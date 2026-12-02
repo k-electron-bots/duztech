@@ -10,7 +10,15 @@ const world = () =>
     [500, -5000, 0, 1000, 5000, 10],
     [1000, -5000, 0, 1100, 5000, 30],
   ])
-const run: UserCmd = { forward: 1, side: 0, jump: false, duck: false, walk: false, yaw: 0, pitch: 0 }
+const run: UserCmd = {
+  forward: 1,
+  side: 0,
+  jump: false,
+  duck: false,
+  walk: false,
+  yaw: 0,
+  pitch: 0,
+}
 const idle: UserCmd = { ...run, forward: 0 }
 
 describe('movement seam', () => {

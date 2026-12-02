@@ -1,6 +1,19 @@
 import {
-  ACCELERATE, AIR_ACCELERATE, AIR_WISH_CAP, BHOP_CAP_MULT, DT, DUCK_MULT, FRICTION, GRAVITY,
-  HULL_DUCK, HULL_HALF, HULL_STAND, JUMP_SPEED, STEP_HEIGHT, STOP_SPEED, WALK_MULT,
+  ACCELERATE,
+  AIR_ACCELERATE,
+  AIR_WISH_CAP,
+  BHOP_CAP_MULT,
+  DT,
+  DUCK_MULT,
+  FRICTION,
+  GRAVITY,
+  HULL_DUCK,
+  HULL_HALF,
+  HULL_STAND,
+  JUMP_SPEED,
+  STEP_HEIGHT,
+  STOP_SPEED,
+  WALK_MULT,
 } from './constants'
 import { type Vec3, forwardOf, rightOf } from './vec'
 import type { World } from './world'
@@ -54,7 +67,13 @@ function friction(m: PlayerMove, dt: number): void {
   m.vel[1] *= ns
 }
 
-function accelerate(m: PlayerMove, wishdir: [number, number], wishspeed: number, accel: number, dt: number): void {
+function accelerate(
+  m: PlayerMove,
+  wishdir: [number, number],
+  wishspeed: number,
+  accel: number,
+  dt: number,
+): void {
   const cur = m.vel[0] * wishdir[0] + m.vel[1] * wishdir[1]
   const add = wishspeed - cur
   if (add <= 0) return

@@ -38,7 +38,12 @@ export class World {
     for (const i of this.candidates(mn[0], mn[1], mx[0], mx[1])) {
       const b = this.boxes[i] as Box
       if (
-        mn[0] < b[3] && mx[0] > b[0] && mn[1] < b[4] && mx[1] > b[1] && mn[2] < b[5] && mx[2] > b[2]
+        mn[0] < b[3] &&
+        mx[0] > b[0] &&
+        mn[1] < b[4] &&
+        mx[1] > b[1] &&
+        mn[2] < b[5] &&
+        mx[2] > b[2]
       )
         return true
     }
@@ -56,11 +61,18 @@ export class World {
     const o2 = (a + 2) % 3
     const lo = [mn[0], mn[1]]
     const hi = [mx[0], mx[1]]
-    if (a === 0) hi[0] = mx[0] + Math.max(delta, 0), lo[0] = mn[0] + Math.min(delta, 0)
-    if (a === 1) hi[1] = mx[1] + Math.max(delta, 0), lo[1] = mn[1] + Math.min(delta, 0)
+    if (a < 2) {
+      hi[a] = mx[a] + Math.max(delta, 0)
+      lo[a] = mn[a] + Math.min(delta, 0)
+    }
     let travel = delta
     let hit = false
-    for (const i of this.candidates(lo[0] as number, lo[1] as number, hi[0] as number, hi[1] as number)) {
+    for (const i of this.candidates(
+      lo[0] as number,
+      lo[1] as number,
+      hi[0] as number,
+      hi[1] as number,
+    )) {
       const b = this.boxes[i] as Box
       if (!(mn[o1] < (b[3 + o1] as number) && mx[o1] > (b[o1] as number))) continue
       if (!(mn[o2] < (b[3 + o2] as number) && mx[o2] > (b[o2] as number))) continue
