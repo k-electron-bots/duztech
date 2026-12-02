@@ -1,0 +1,2 @@
+{ "name": "@duztech/client", "version": "0.0.0", "private": true, "type": "module", "dependencies": { "three": "^0.170.0", "@duztech/sim": "workspace:*", "@duztech/protocol": "workspace:*" }, "devDependencies": { "vite": "^5.4.0", "@types/three": "^0.170.0" }, "scripts": { "dev": "vite", "build": "vite build", "test": "vitest run --passWithNoTests", "typecheck": "tsc --noEmit" }
+}

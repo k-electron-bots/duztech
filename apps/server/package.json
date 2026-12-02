@@ -1,0 +1,2 @@
+{ "name": "@duztech/server", "version": "0.0.0", "private": true, "type": "module", "dependencies": { "ws": "^8.18.0", "@duztech/sim": "workspace:*", "@duztech/protocol": "workspace:*" }, "devDependencies": { "@types/ws": "^8.5.0", "tsx": "^4.19.0" }, "scripts": { "start": "tsx src/main.ts", "test": "vitest run --passWithNoTests", "typecheck": "tsc --noEmit" }
+}

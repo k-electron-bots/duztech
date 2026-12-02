@@ -1,0 +1,78 @@
+{
+  "$schema": "https://biomejs.dev/schemas/2.6.6/schema.json",
+  "vcs": {
+    "enabled": true,
+    "clientKind": "git",
+    "useIgnoreFile": true,
+    "defaultBranch": "main"
+  },
+  "formatter": {
+    "enabled": true,
+    "indentStyle": "space",
+    "indentWidth": 2,
+    "lineWidth": 100
+  },
+  "javascript": {
+    "formatter": {
+      "quoteStyle": "single",
+      "semicolons": "asNeeded"
+    }
+  },
+  "linter": {
+    "enabled": true,
+    "rules": {
+      "preset": "recommended",
+      // Phased debt burn-down, tracked in issue #32. From the 2026-11-08 baseline
+      // (full recommended: 42 errors / 416 warnings): noGlobalIsFinite + useButtonType
+      // burned down 2026-11-08; useImportType, noArrayIndexKey, noAssignInExpressions,
+      // useAriaPropsSupportedByRole, useIterableCallbackReturn, noImportantStyles,
+      // noDangerouslySetInnerHtml, useTemplate, useValidAnchor and useSemanticElements
+      // burned down 2026-11-09; useExhaustiveDependencies burned down 2026-11-13
+      // (Spec035). All recommended rules now enforced; every
+      // other recommended rule stays enforced. noNonNullAssertion is being burned down
+      // in directory-bounded phases (Spec037).
+      "style": {
+        "noNonNullAssertion": "error", // burned down to 0 repo-wide 2026-11-14 (Spec037, tickets 01-03); now globally enforced.
+        "useTemplate": "error",
+        "useImportType": "error"
+      },
+      "suspicious": {
+        "noExplicitAny": "error", // burned down to 0 repo-wide 2026-11-15 (Spec044, tickets 01-03); now globally enforced.
+        "useIterableCallbackReturn": "error",
+        "noArrayIndexKey": "error",
+        "noAssignInExpressions": "error"
+      },
+      "a11y": {
+        "useValidAnchor": "error",
+        "useSemanticElements": "error",
+        "useAriaPropsSupportedByRole": "error"
+      },
+
+      "complexity": {
+        "noImportantStyles": "error"
+      },
+      "security": {
+        "noDangerouslySetInnerHtml": "error"
+      }
+    }
+  },
+
+  "css": {
+    "parser": {
+      "tailwindDirectives": true
+    }
+  },
+  "files": {
+    "includes": [
+      "apps/**",
+      "packages/**",
+      "scripts/**",
+      "!**/dist",
+      "!**/node_modules",
+      "!docs",
+      // Vendored pre-0031 client bytes (old-client-compat-149 proof): historical,
+      // never reformatted or linted against current rules.
+      "!apps/web/test/fixtures/backend-pre0031.ts"
+    ]
+  }
+}
