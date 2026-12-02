@@ -1,0 +1,14 @@
+# Render blueprint: one free Node web service serving the client and the WebSocket game server.
+# The GitHub connection is granted in the Render dashboard; this file declares the service.
+services:
+  - type: web
+    name: duztech
+    runtime: node
+    plan: free
+    buildCommand: npm install --global pnpm@9.0.0 && pnpm install --frozen-lockfile && pnpm build
+    startCommand: pnpm start
+    healthCheckPath: /health
+    autoDeploy: true
+    envVars:
+      - key: NODE_VERSION
+        value: 22
