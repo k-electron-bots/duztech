@@ -1,0 +1,14 @@
+{
+  "name": "@duztech/room",
+  "version": "0.0.0",
+  "private": true,
+  "type": "module",
+  "main": "src/index.ts",
+  "dependencies": {
+    "@duztech/sim": "workspace:*",
+    "@duztech/protocol": "workspace:*"
+  },
+  "scripts": {
+    "typecheck": "tsc --noEmit"
+  }
+}

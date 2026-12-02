@@ -26,6 +26,9 @@ importers:
       '@duztech/protocol':
         specifier: workspace:*
         version: link:../../packages/protocol
+      '@duztech/room':
+        specifier: workspace:*
+        version: link:../../packages/room
       '@duztech/sim':
         specifier: workspace:*
         version: link:../../packages/sim
@@ -45,6 +48,9 @@ importers:
       '@duztech/protocol':
         specifier: workspace:*
         version: link:../../packages/protocol
+      '@duztech/room':
+        specifier: workspace:*
+        version: link:../../packages/room
       '@duztech/sim':
         specifier: workspace:*
         version: link:../../packages/sim
@@ -67,6 +73,15 @@ importers:
       zod:
         specifier: ^3.23.0
         version: 3.25.76
+
+  packages/room:
+    dependencies:
+      '@duztech/protocol':
+        specifier: workspace:*
+        version: link:../protocol
+      '@duztech/sim':
+        specifier: workspace:*
+        version: link:../sim
 
   packages/sim: {}
 
