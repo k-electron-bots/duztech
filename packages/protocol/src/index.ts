@@ -1,0 +1,96 @@
+import { z } from 'zod'
+
+const num = z.number().finite()
+export const Vec3 = z.tuple([num, num, num])
+
+export const CmdSchema = z.object({
+  seq: z.number().int().nonnegative(),
+  forward: z.number().min(-1).max(1),
+  side: z.number().min(-1).max(1),
+  jump: z.boolean(),
+  duck: z.boolean(),
+  walk: z.boolean(),
+  yaw: num,
+  pitch: num.min(-89).max(89),
+  fire: z.boolean(),
+  reload: z.boolean(),
+  scope: z.boolean(),
+  slot: z.number().int().min(0).max(3),
+  viewTick: z.number().int().nonnegative(),
+})
+export type Cmd = z.infer<typeof CmdSchema>
+
+export const ROOM_CODE_LEN = 5
+export const ROOM_ALPHABET = 'BCDFGHJKLMNPQRSTVWXZ'
+export const RoomCode = z
+  .string()
+  .length(ROOM_CODE_LEN)
+  .regex(/^[A-Z]+$/)
+export const PlayerName = z.string().trim().min(1).max(16)
+
+export const ClientMsg = z.discriminatedUnion('t', [
+  z.object({ t: z.literal('create'), name: PlayerName }),
+  z.object({ t: z.literal('join'), code: RoomCode, name: PlayerName }),
+  z.object({ t: z.literal('input'), cmds: z.array(CmdSchema).min(1).max(10) }),
+  z.object({ t: z.literal('bots'), perTeam: z.number().int().min(0).max(6) }),
+  z.object({ t: z.literal('team'), team: z.enum(['T', 'CT']) }),
+  z.object({ t: z.literal('ping'), c: num }),
+])
+export type ClientMsg = z.infer<typeof ClientMsg>
+
+export interface PlayerSnap {
+  id: number
+  name: string
+  team: 'T' | 'CT'
+  bot: boolean
+  pos: [number, number, number]
+  vel: [number, number, number]
+  yaw: number
+  pitch: number
+  ducked: boolean
+  alive: boolean
+  health: number
+  armor: number
+  weapon: string
+  ammo: number
+  reserve: number
+  reloading: boolean
+  scoped: number
+  kills: number
+  deaths: number
+}
+
+export type NetEvent =
+  | { t: 'shot'; id: number; from: [number, number, number]; ends: [number, number, number][] }
+  | { t: 'hit'; id: number; target: number; group: string; dmg: number; killed: boolean }
+  | { t: 'kill'; killer: number; victim: number; weapon: string; headshot: boolean }
+  | { t: 'spawn'; id: number }
+  | { t: 'pickup'; id: number; weapon: string }
+  | { t: 'matchOver'; winner: 'T' | 'CT' | 'draw' }
+
+export type ServerMsg =
+  | { t: 'welcome'; id: number; code: string; host: boolean; tickRate: number }
+  | {
+      t: 'snap'
+      tick: number
+      ack: number
+      players: PlayerSnap[]
+      pickups: boolean[]
+      score: { T: number; CT: number }
+      events: NetEvent[]
+      over: boolean
+    }
+  | { t: 'error'; message: string }
+  | { t: 'pong'; c: number }
+  | { t: 'room'; code: string; humans: number; bots: number }
+
+export function parseClientMsg(raw: string): ClientMsg | null {
+  let json: unknown
+  try {
+    json = JSON.parse(raw)
+  } catch {
+    return null
+  }
+  const r = ClientMsg.safeParse(json)
+  return r.success ? r.data : null
+}
