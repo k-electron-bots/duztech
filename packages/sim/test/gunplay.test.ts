@@ -1,0 +1,172 @@
+import { describe, expect, it } from 'vitest'
+import { computeDamage, hitboxes, traceShot } from '../src/damage'
+import { type FireInput, currentSpread, newGun, startReload, tickGun, tryFire } from '../src/gun'
+import { Rng } from '../src/rng'
+import { WEAPONS, weapon } from '../src/weapons'
+import { World } from '../src/world'
+
+const base = (o: Partial<FireInput> = {}): FireInput => ({
+  tick: 100,
+  speed2d: 0,
+  onGround: true,
+  ducked: false,
+  yaw: 0,
+  pitch: 0,
+  trigger: true,
+  triggerEdge: true,
+  rng: new Rng(1),
+  ...o,
+})
+
+describe('weapon table', () => {
+  it('has all 24 reference game firearms plus the knife (grenades are phase 3) with verified AK numbers', () => {
+    expect(WEAPONS.filter((w) => w.id !== 'knife')).toHaveLength(24)
+    const ak = weapon('ak47')
+    expect([ak.price, ak.damage, ak.mag, ak.rpm, ak.speed, ak.armorRatio]).toEqual([
+      2500, 36, 30, 600, 221, 0.775,
+    ])
+    expect(weapon('awp').damage).toBe(115)
+  })
+})
+
+describe('damage seam', () => {
+  const none = { armor: 0, helmet: false }
+  it('applies hit-group multipliers (AK 36: head 144, chest 36, stomach 45, legs 27 at point blank)', () => {
+    const ak = { ...weapon('ak47'), rangeMod: 1 }
+    expect(computeDamage(ak, 'head', 0, none).health).toBeCloseTo(144, 5)
+    expect(computeDamage(ak, 'chest', 0, none).health).toBeCloseTo(36, 5)
+    expect(computeDamage(ak, 'stomach', 0, none).health).toBeCloseTo(45, 5)
+    expect(computeDamage(ak, 'legs', 0, none).health).toBeCloseTo(27, 5)
+  })
+  it('range falloff: 0.98^(1000/500) of base at 1000 units', () => {
+    expect(computeDamage(weapon('ak47'), 'chest', 1000, none).health).toBeCloseTo(
+      36 * 0.98 * 0.98,
+      4,
+    )
+  })
+  it('armor worked example: 36 dmg, armor 100, ratio 0.775 -> 27.9 health, 4.05 armor lost', () => {
+    const r = computeDamage({ ...weapon('ak47'), rangeMod: 1 }, 'chest', 0, {
+      armor: 100,
+      helmet: false,
+    })
+    expect(r.health).toBeCloseTo(27.9, 4)
+    expect(r.armorLoss).toBeCloseTo(4.05, 4)
+  })
+  it('headshot ignores armor without helmet, uses it with helmet', () => {
+    const ak = { ...weapon('ak47'), rangeMod: 1 }
+    expect(computeDamage(ak, 'head', 0, { armor: 100, helmet: false }).health).toBeCloseTo(144, 5)
+    expect(computeDamage(ak, 'head', 0, { armor: 100, helmet: true }).health).toBeCloseTo(
+      144 * 0.775,
+      4,
+    )
+  })
+  it('depleted armor passes the rest of the damage to health', () => {
+    const r = computeDamage({ ...weapon('ak47'), rangeMod: 1 }, 'chest', 0, {
+      armor: 2,
+      helmet: false,
+    })
+    expect(r.armorLoss).toBe(2)
+    expect(r.health).toBeCloseTo(36 - 4, 5)
+  })
+})
+
+describe('hit tracing', () => {
+  const world = new World([[500, -100, 0, 520, 100, 200]]) // wall at x=500
+  const body = {
+    id: 2,
+    pos: [300, 0, 0] as [number, number, number],
+    ducked: false,
+    health: 100,
+    armor: 0,
+    helmet: false,
+    alive: true,
+  }
+  it('hits the head box at eye height and the legs low', () => {
+    const head = traceShot(world, [0, 0, 64], [1, 0, 0], [body], 1)
+    expect(head).toMatchObject({ kind: 'player', target: 2, group: 'head' })
+    const legs = traceShot(world, [0, 0, 10], [1, 0, 0], [body], 1)
+    expect(legs.group).toBe('legs')
+  })
+  it('a wall in front blocks the shot, and the shooter is never hit', () => {
+    const behind = { ...body, id: 3, pos: [600, 0, 0] as [number, number, number] }
+    expect(traceShot(world, [0, 0, 64], [1, 0, 0], [behind], 1).kind).toBe('world')
+    const self = { ...body, id: 1, pos: [0, 0, 0] as [number, number, number] }
+    expect(traceShot(world, [0, 0, 64], [1, 0, 0], [self], 1).target).not.toBe(1)
+  })
+  it('ducked hitboxes are half height', () => {
+    const top = Math.max(...hitboxes({ pos: [0, 0, 0], ducked: true }).map((h) => h.box[5]))
+    expect(top).toBeCloseTo(36, 5)
+  })
+})
+
+describe('gun seam', () => {
+  it('fire rate: AK at 600 RPM waits 6 ticks at 60 Hz between shots', () => {
+    const g = newGun('ak47')
+    expect(tryFire(g, base({ tick: 100 }))).not.toBeNull()
+    for (let t = 101; t < 106; t++) expect(tryFire(g, base({ tick: t }))).toBeNull()
+    expect(tryFire(g, base({ tick: 106 }))).not.toBeNull()
+  })
+  it('semi-auto pistol needs a fresh trigger press', () => {
+    const g = newGun('deagle')
+    expect(tryFire(g, base({ tick: 100 }))).not.toBeNull()
+    expect(tryFire(g, base({ tick: 200, triggerEdge: false }))).toBeNull()
+    expect(tryFire(g, base({ tick: 200, triggerEdge: true }))).not.toBeNull()
+  })
+  it('moving accuracy is about 10x worse than standing, air worse again; walking counts as standing', () => {
+    const g = newGun('ak47')
+    const w = weapon('ak47')
+    const stand = currentSpread(w, g, { speed2d: 0, onGround: true, ducked: false })
+    const walk = currentSpread(w, g, { speed2d: 139, onGround: true, ducked: false })
+    const run = currentSpread(w, g, { speed2d: 221, onGround: true, ducked: false })
+    const air = currentSpread(w, g, { speed2d: 221, onGround: false, ducked: false })
+    expect(walk).toBe(stand)
+    expect(run / stand).toBeGreaterThan(9)
+    expect(run / stand).toBeLessThan(11)
+    expect(air).toBeGreaterThan(run)
+  })
+  it('AWP crouched and scoped has zero spread; standing unscoped adds 0.08', () => {
+    const g = newGun('awp')
+    const w = weapon('awp')
+    g.scoped = 1
+    expect(currentSpread(w, g, { speed2d: 0, onGround: true, ducked: true })).toBe(0)
+    g.scoped = 0
+    expect(currentSpread(w, g, { speed2d: 0, onGround: true, ducked: false })).toBeCloseTo(0.081, 6)
+  })
+  it('spread grows with consecutive shots and recovers after a pause', () => {
+    const g = newGun('ak47')
+    const w = weapon('ak47')
+    const s0 = currentSpread(w, g, { speed2d: 0, onGround: true, ducked: false })
+    let t = 100
+    for (let k = 0; k < 8; k++) {
+      tryFire(g, base({ tick: t }))
+      t += 6
+    }
+    const s8 = currentSpread(w, g, { speed2d: 0, onGround: true, ducked: false })
+    expect(s8 / s0).toBeGreaterThan(3)
+    for (let k = 0; k < 120; k++) tickGun(g, t + k)
+    expect(currentSpread(w, g, { speed2d: 0, onGround: true, ducked: false })).toBeCloseTo(s0, 6)
+  })
+  it('recoil kicks the view up and recovers', () => {
+    const g = newGun('ak47')
+    tryFire(g, base())
+    expect(g.punchPitch).toBeGreaterThan(0.5)
+    for (let k = 0; k < 120; k++) tickGun(g, 200 + k)
+    expect(g.punchPitch).toBeLessThan(0.01)
+  })
+  it('same seed gives the same rays (determinism)', () => {
+    const a = tryFire(newGun('ak47'), base({ rng: new Rng(7), speed2d: 200 }))
+    const b = tryFire(newGun('ak47'), base({ rng: new Rng(7), speed2d: 200 }))
+    expect(a).toEqual(b)
+  })
+  it('shotguns fire all pellets; reload refills from reserve; dry fire starts a reload', () => {
+    expect(tryFire(newGun('m3'), base())).toHaveLength(9)
+    const g = newGun('ak47')
+    g.ammo = 0
+    expect(tryFire(g, base({ tick: 10 }))).toBeNull()
+    expect(g.reloadDoneTick).toBe(10 + Math.round(2.45 * 60))
+    tickGun(g, g.reloadDoneTick)
+    expect([g.ammo, g.reserve]).toEqual([30, 60])
+    const h = newGun('ak47')
+    expect(startReload(h, 0)).toBe(false) // full mag
+  })
+})

@@ -18,7 +18,7 @@ multiplayer for arena, playable in the browser in up to 6v6.
    bhop slowdown, crouch, walk, step height).
 2. Gunplay: separate spread and recoil, 140 u/s moving threshold, shot-count
    inaccuracy, hitbox multipliers, armor, range falloff.
-3. Full 26-weapon table with 1.6 prices, damage, magazine, RPM, speed.
+3. Full table: 24 firearms + knife (grenades phase 3) with 1.6 prices, damage, magazine, RPM, speed.
 4. Aim-mode rules: team deathmatch, short respawn, weapon pickups on stairs.
 5. 6v6 over WebSocket: prediction, reconciliation, interpolation, lag comp.
 

@@ -1,2 +1,15 @@
-{ "name": "@duztech/protocol", "version": "0.0.0", "private": true, "type": "module", "main": "src/index.ts", "dependencies": { "zod": "^3.23.0", "@duztech/sim": "workspace:*" }, "scripts": { "test": "vitest run --passWithNoTests", "typecheck": "tsc --noEmit" }
+{
+  "name": "@duztech/protocol",
+  "version": "0.0.0",
+  "private": true,
+  "type": "module",
+  "main": "src/index.ts",
+  "dependencies": {
+    "zod": "^3.23.0",
+    "@duztech/sim": "workspace:*"
+  },
+  "scripts": {
+    "test": "vitest run --passWithNoTests",
+    "typecheck": "tsc --noEmit"
+  }
 }
