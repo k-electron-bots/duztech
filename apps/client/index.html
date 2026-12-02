@@ -1,0 +1,44 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><title>duztech</title>
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<style>
+html,body{margin:0;height:100%;background:#111;color:#eee;font-family:Verdana,Arial,sans-serif;overflow:hidden}
+canvas{display:block}
+#lobby{position:fixed;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center;background:#1b1d12;gap:10px;z-index:5}
+#lobby h1{font-size:48px;margin:0;color:#e8c14a;letter-spacing:4px}
+#lobby input,#lobby button{font-size:18px;padding:8px 14px;border:1px solid #6b6a3a;background:#2b2d1a;color:#eee}
+#lobby button{cursor:pointer;background:#4c5a21}
+#lobby button:hover{background:#667a2c}
+#msg{color:#f77;min-height:20px}
+#credit{position:fixed;bottom:6px;left:0;right:0;text-align:center;font-size:11px;opacity:.6}
+#hud{position:fixed;inset:0;pointer-events:none;display:none}
+#hp,#ammo{position:absolute;bottom:18px;font-size:34px;color:#ffd24a;text-shadow:0 0 4px #000}
+#hp{left:24px}#ammo{right:24px}
+#cross{position:absolute;left:50%;top:50%;width:0;height:0}
+#cross i{position:absolute;background:#3f3;display:block}
+#feed{position:absolute;top:12px;right:12px;text-align:right;font-size:14px;text-shadow:0 0 3px #000}
+#top{position:absolute;top:8px;left:12px;font-size:14px;text-shadow:0 0 3px #000}
+#score{position:absolute;left:50%;top:10%;transform:translateX(-50%);background:#000b;padding:12px 20px;display:none;font-size:14px;min-width:420px}
+#score td{padding:2px 10px}
+#scope{position:absolute;inset:0;display:none;background:radial-gradient(circle at center,transparent 28%,#000 29%)}
+#dead{position:absolute;left:50%;top:40%;transform:translateX(-50%);font-size:28px;color:#f55;display:none;text-shadow:0 0 4px #000}
+#flash{position:absolute;inset:0;background:#f00;opacity:0;transition:opacity .25s}
+</style></head><body>
+<div id="lobby">
+  <h1>DUZTECH</h1>
+  <div>arena &middot; 6v6 &middot; aim mode</div>
+  <input id="name" placeholder="Your name" maxlength="16">
+  <div><button id="practice">Practice vs bots (offline)</button> <button id="create">Create room</button></div>
+  <div><input id="code" placeholder="ROOM CODE" maxlength="5" style="text-transform:uppercase;width:130px"> <button id="join">Join</button></div>
+  <div id="msg"></div>
+  <div style="font-size:12px;opacity:.7;text-align:center">WASD move &middot; mouse aim &middot; click fire &middot; R reload &middot; 1/2/3 weapon &middot; right-click scope &middot; Shift walk &middot; Ctrl duck &middot; Tab scoreboard</div>
+</div>
+<div id="hud">
+  <div id="scope"></div><div id="flash"></div>
+  <div id="cross"><i style="left:-12px;top:-1px;width:8px;height:2px"></i><i style="left:4px;top:-1px;width:8px;height:2px"></i><i style="left:-1px;top:-12px;width:2px;height:8px"></i><i style="left:-1px;top:4px;width:2px;height:8px"></i></div>
+  <div id="top"></div><div id="feed"></div><div id="hp"></div><div id="ammo"></div><div id="dead"></div>
+  <div id="score"></div>
+</div>
+<div id="credit">arena by Marcus Kultti (gamebanana.com/mods/94361), CC BY-NC-ND 4.0, rebuilt as blocks. duztech is an unofficial fan project, not affiliated with the original publisher.</div>
+<script type="module" src="/src/main.ts"></script>
+</body></html>

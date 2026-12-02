@@ -1,0 +1,470 @@
+import type { Cmd, NetEvent, PlayerSnap, ServerMsg } from '@duztech/protocol'
+import {
+  type PlayerMove,
+  type UserCmd,
+  forwardOf,
+  loadArena,
+  newPlayerMove,
+  stepPlayer,
+  weapon,
+} from '@duztech/sim'
+import * as THREE from 'three'
+import { type Transport, connectLocal, connectWs } from './net'
+import { buildMap } from './world3d'
+
+const $ = <T extends HTMLElement>(id: string) => document.getElementById(id) as T
+const MAP = loadArena()
+const TICK = 1 / 60
+const INTERP_MS = 100
+
+// ---------- three setup ----------
+const renderer = new THREE.WebGLRenderer({ antialias: true, preserveDrawingBuffer: true })
+renderer.setPixelRatio(Math.min(devicePixelRatio, 2))
+renderer.setSize(innerWidth, innerHeight)
+document.body.prepend(renderer.domElement)
+const scene = new THREE.Scene()
+const camera = new THREE.PerspectiveCamera(90, innerWidth / innerHeight, 2, 8000)
+camera.up.set(0, 0, 1)
+buildMap(MAP, scene)
+addEventListener('resize', () => {
+  renderer.setSize(innerWidth, innerHeight)
+  camera.aspect = innerWidth / innerHeight
+  camera.updateProjectionMatrix()
+})
+
+const teamColor = { T: 0xc9503a, CT: 0x3a6fc9 }
+interface Avatar {
+  g: THREE.Group
+  body: THREE.Mesh
+  head: THREE.Mesh
+  gun: THREE.Mesh
+}
+const avatars = new Map<number, Avatar>()
+function avatar(p: PlayerSnap): Avatar {
+  let a = avatars.get(p.id)
+  if (!a) {
+    const g = new THREE.Group()
+    const body = new THREE.Mesh(
+      new THREE.BoxGeometry(32, 32, 44),
+      new THREE.MeshLambertMaterial({ color: teamColor[p.team] }),
+    )
+    body.position.z = 22
+    const head = new THREE.Mesh(
+      new THREE.BoxGeometry(16, 16, 16),
+      new THREE.MeshLambertMaterial({ color: 0xe0b890 }),
+    )
+    head.position.z = 52
+    const gun = new THREE.Mesh(
+      new THREE.BoxGeometry(30, 4, 5),
+      new THREE.MeshLambertMaterial({ color: 0x222222 }),
+    )
+    gun.position.set(20, -8, 36)
+    g.add(body, head, gun)
+    scene.add(g)
+    a = { g, body, head, gun }
+    avatars.set(p.id, a)
+  }
+  ;(a.body.material as THREE.MeshLambertMaterial).color.setHex(teamColor[p.team])
+  return a
+}
+const pickupMeshes = MAP.pickups.map((p) => {
+  const m = new THREE.Mesh(
+    new THREE.BoxGeometry(34, 8, 8),
+    new THREE.MeshLambertMaterial({ color: p.weapon === 'awp' ? 0x2a5a2a : 0x333333 }),
+  )
+  m.position.set(p.pos[0], p.pos[1], p.pos[2] + 14)
+  scene.add(m)
+  return m
+})
+const tracers: { m: THREE.Line; die: number }[] = []
+function tracer(from: number[], to: number[]) {
+  const g = new THREE.BufferGeometry().setFromPoints([
+    new THREE.Vector3(from[0], from[1], from[2]),
+    new THREE.Vector3(to[0], to[1], to[2]),
+  ])
+  const m = new THREE.Line(g, new THREE.LineBasicMaterial({ color: 0xffee66 }))
+  scene.add(m)
+  tracers.push({ m, die: performance.now() + 70 })
+}
+
+// first-person weapon model
+const vm = new THREE.Group()
+const vmBody = new THREE.Mesh(
+  new THREE.BoxGeometry(24, 4, 6),
+  new THREE.MeshLambertMaterial({ color: 0x2b2b2b }),
+)
+vm.add(vmBody)
+vm.position.set(14, -7, -7)
+vm.rotation.set(0, 0, 0)
+camera.add(vm)
+scene.add(camera)
+
+// ---------- game state ----------
+let net: Transport | null = null
+let myId = -1
+let code = ''
+let host = false
+let snaps: { t: number; s: Extract<ServerMsg, { t: 'snap' }> }[] = []
+let lastSnap: Extract<ServerMsg, { t: 'snap' }> | null = null
+let lastSnapAt = 0
+let pred: PlayerMove = newPlayerMove([0, 0, 0])
+let predInit = false
+let seq = 0
+const pending: Cmd[] = []
+const outbox: Cmd[] = []
+let yaw = 0
+let pitch = 0
+const keys = new Set<string>()
+let mouseDown = false
+let scopeToggle = false
+let reloadReq = false
+let slotReq = 0
+let playing = false
+const feed: { text: string; die: number }[] = []
+let myHealthPrev = 100
+
+function onMsg(m: ServerMsg) {
+  if (m.t === 'welcome') {
+    myId = m.id
+    code = m.code
+    host = m.host
+    start()
+  } else if (m.t === 'error') {
+    $('msg').textContent = m.message
+    if (playing && m.message === 'Disconnected') {
+      playing = false
+      document.exitPointerLock()
+      $('lobby').style.display = 'flex'
+      $('hud').style.display = 'none'
+    }
+  } else if (m.t === 'snap') {
+    lastSnap = m
+    lastSnapAt = performance.now()
+    snaps.push({ t: lastSnapAt, s: m })
+    if (snaps.length > 30) snaps.shift()
+    reconcile(m)
+    for (const e of m.events) handleEvent(e, m)
+  }
+}
+
+const nameOf = (id: number) => lastSnap?.players.find((p) => p.id === id)?.name ?? '?'
+function handleEvent(e: NetEvent, m: Extract<ServerMsg, { t: 'snap' }>) {
+  if (e.t === 'shot') for (const end of e.ends) tracer(e.from, end)
+  else if (e.t === 'kill') {
+    const k = m.players.find((p) => p.id === e.killer)
+    const v = m.players.find((p) => p.id === e.victim)
+    feed.push({
+      text: `<span style="color:${k?.team === 'T' ? '#f86' : '#6af'}">${k?.name ?? '?'}</span> [${e.weapon}${e.headshot ? ' HS' : ''}] <span style="color:${v?.team === 'T' ? '#f86' : '#6af'}">${v?.name ?? '?'}</span>`,
+      die: performance.now() + 6000,
+    })
+  } else if (e.t === 'hit' && e.target === myId) {
+    $('flash').style.opacity = '0.35'
+    setTimeout(() => ($('flash').style.opacity = '0'), 120)
+  } else if (e.t === 'spawn' && e.id === myId) predInit = false
+}
+
+const maxSpeedFor = (id: string) => weapon(id).speed
+
+function toUser(c: Cmd): UserCmd {
+  return {
+    forward: c.forward,
+    side: c.side,
+    jump: c.jump,
+    duck: c.duck,
+    walk: c.walk,
+    yaw: c.yaw,
+    pitch: c.pitch,
+  }
+}
+
+function reconcile(m: Extract<ServerMsg, { t: 'snap' }>) {
+  const me = m.players.find((p) => p.id === myId)
+  if (!me) return
+  if (!me.alive) {
+    predInit = false
+    pending.length = 0
+    return
+  }
+  const speed = maxSpeedFor(me.weapon)
+  if (!predInit) {
+    pred = newPlayerMove([...me.pos] as [number, number, number], me.yaw)
+    pred.vel = [...me.vel] as [number, number, number]
+    pred.ducked = me.ducked
+    yaw = me.yaw
+    predInit = true
+    pending.length = 0
+    return
+  }
+  while (pending.length && (pending[0] as Cmd).seq <= m.ack) pending.shift()
+  const p: PlayerMove = {
+    pos: [...me.pos] as [number, number, number],
+    vel: [...me.vel] as [number, number, number],
+    yaw: me.yaw,
+    pitch: me.pitch,
+    onGround: false,
+    ducked: me.ducked,
+    jumpHeld: pending[0]?.jump ?? false,
+  }
+  for (const c of pending) stepPlayer(MAP.world, p, toUser(c), speed)
+  const err = Math.hypot(p.pos[0] - pred.pos[0], p.pos[1] - pred.pos[1], p.pos[2] - pred.pos[2])
+  if (err > 64) pred = p
+  else if (err > 0.5) {
+    for (let i = 0; i < 3; i++)
+      (pred.pos as number[])[i] += ((p.pos[i] as number) - (pred.pos[i] as number)) * 0.3
+  }
+}
+
+// ---------- input ----------
+addEventListener('keydown', (e) => {
+  if (!playing) return
+  const k = e.code
+  if (k === 'Tab') {
+    e.preventDefault()
+    $('score').style.display = 'block'
+  }
+  if (k === 'KeyR') reloadReq = true
+  if (k === 'Digit1') slotReq = 1
+  if (k === 'Digit2') slotReq = 2
+  if (k === 'Digit3') slotReq = 3
+  if (['Space', 'ControlLeft'].includes(k)) e.preventDefault()
+  keys.add(k)
+})
+addEventListener('keyup', (e) => {
+  keys.delete(e.code)
+  if (e.code === 'Tab') $('score').style.display = 'none'
+})
+addEventListener('mousedown', (e) => {
+  if (!playing) return
+  if (document.pointerLockElement !== renderer.domElement) renderer.domElement.requestPointerLock()
+  if (e.button === 0) mouseDown = true
+  if (e.button === 2) scopeToggle = true
+})
+addEventListener('mouseup', (e) => {
+  if (e.button === 0) mouseDown = false
+})
+addEventListener('contextmenu', (e) => e.preventDefault())
+addEventListener('mousemove', (e) => {
+  if (!playing || document.pointerLockElement !== renderer.domElement) return
+  const sens = 0.022 * 2.2 // reference engine m_yaw 0.022 x sensitivity (UNVERIFIED default feel)
+  const zoom = (lastSnap?.players.find((p) => p.id === myId)?.scoped ?? 0) > 0 ? 0.4 : 1
+  yaw -= e.movementX * sens * zoom
+  pitch = Math.max(-89, Math.min(89, pitch + e.movementY * sens * zoom))
+})
+
+// test hook for automated playthroughs (same inputs a human would produce)
+;(window as unknown as { __duz: unknown }).__duz = {
+  look: (y: number, p: number) => {
+    yaw = y
+    pitch = p
+  },
+  keys,
+  press: (down: boolean) => (mouseDown = down),
+  state: () => ({ pos: pred.pos, vel: pred.vel, yaw, pitch, snap: lastSnap, myId }),
+}
+
+let acc = 0
+let prevT = performance.now()
+function simTicks(dt: number) {
+  if (!playing || !predInit) return
+  const me = lastSnap?.players.find((p) => p.id === myId)
+  if (!me?.alive) return
+  acc += dt
+  let guard = 0
+  while (acc >= TICK && guard++ < 8) {
+    acc -= TICK
+    const f = (keys.has('KeyW') ? 1 : 0) - (keys.has('KeyS') ? 1 : 0)
+    const s = (keys.has('KeyD') ? 1 : 0) - (keys.has('KeyA') ? 1 : 0)
+    const serverTick = lastSnap ? lastSnap.tick + ((performance.now() - lastSnapAt) / 1000) * 60 : 0
+    const cmd: Cmd = {
+      seq: ++seq,
+      forward: f,
+      side: s,
+      jump: keys.has('Space'),
+      duck: keys.has('ControlLeft') || keys.has('KeyC'),
+      walk: keys.has('ShiftLeft'),
+      yaw,
+      pitch,
+      fire: mouseDown,
+      reload: reloadReq,
+      scope: scopeToggle,
+      slot: slotReq,
+      viewTick: Math.max(0, Math.floor(serverTick - (INTERP_MS / 1000) * 60)),
+    }
+    reloadReq = false
+    scopeToggle = false
+    slotReq = 0
+    stepPlayer(MAP.world, pred, toUser(cmd), maxSpeedFor(me.weapon))
+    pending.push(cmd)
+    if (pending.length > 120) pending.shift()
+    outbox.push(cmd)
+  }
+  if (outbox.length >= 3) {
+    net?.send({ t: 'input', cmds: outbox.splice(0, 10) })
+  }
+}
+
+function lerp(a: number, b: number, t: number) {
+  return a + (b - a) * t
+}
+function interpolated(
+  id: number,
+  renderT: number,
+): { pos: number[]; yaw: number; s: PlayerSnap } | null {
+  for (let i = snaps.length - 1; i > 0; i--) {
+    const b = snaps[i] as (typeof snaps)[number]
+    const a = snaps[i - 1] as (typeof snaps)[number]
+    if (a.t <= renderT && renderT <= b.t) {
+      const pa = a.s.players.find((p) => p.id === id)
+      const pb = b.s.players.find((p) => p.id === id)
+      if (!pb) return null
+      if (!pa) return { pos: pb.pos, yaw: pb.yaw, s: pb }
+      const t = (renderT - a.t) / (b.t - a.t || 1)
+      if (Math.hypot(pb.pos[0] - pa.pos[0], pb.pos[1] - pa.pos[1]) > 300)
+        return { pos: pb.pos, yaw: pb.yaw, s: pb }
+      return {
+        pos: [
+          lerp(pa.pos[0], pb.pos[0], t),
+          lerp(pa.pos[1], pb.pos[1], t),
+          lerp(pa.pos[2], pb.pos[2], t),
+        ],
+        yaw: pb.yaw,
+        s: pb,
+      }
+    }
+  }
+  const last = lastSnap?.players.find((p) => p.id === id)
+  return last ? { pos: last.pos, yaw: last.yaw, s: last } : null
+}
+
+function frame() {
+  requestAnimationFrame(frame)
+  const now = performance.now()
+  const dt = Math.min((now - prevT) / 1000, 0.1)
+  prevT = now
+  if (!playing || !lastSnap) {
+    renderer.render(scene, camera)
+    return
+  }
+  simTicks(dt)
+  const renderT = now - INTERP_MS
+  const me = lastSnap.players.find((p) => p.id === myId)
+  const seen = new Set<number>()
+  for (const p of lastSnap.players) {
+    seen.add(p.id)
+    const a = avatar(p)
+    if (p.id === myId || !p.alive) {
+      a.g.visible = false
+      continue
+    }
+    const ip = interpolated(p.id, renderT)
+    if (!ip) continue
+    a.g.visible = true
+    a.g.position.set(ip.pos[0] as number, ip.pos[1] as number, ip.pos[2] as number)
+    a.g.rotation.z = (ip.yaw * Math.PI) / 180
+    a.g.scale.z = p.ducked ? 0.62 : 1
+  }
+  for (const [id, a] of avatars)
+    if (!seen.has(id)) {
+      scene.remove(a.g)
+      avatars.delete(id)
+    }
+  for (let i = 0; i < pickupMeshes.length; i++)
+    (pickupMeshes[i] as THREE.Mesh).visible = lastSnap.pickups[i] ?? true
+  for (const m of pickupMeshes) m.rotation.z += dt * 1.5
+  for (let i = tracers.length - 1; i >= 0; i--) {
+    const t = tracers[i] as (typeof tracers)[number]
+    if (t.die < now) {
+      scene.remove(t.m)
+      tracers.splice(i, 1)
+    }
+  }
+
+  // camera
+  if (me?.alive && predInit) {
+    const eye = pred.ducked ? 28 : 64
+    camera.position.set(pred.pos[0], pred.pos[1], pred.pos[2] + eye)
+    const f = forwardOf(yaw, pitch)
+    camera.lookAt(camera.position.x + f[0], camera.position.y + f[1], camera.position.z + f[2])
+    camera.fov = me.scoped === 1 ? 40 : me.scoped === 2 ? 10 : 90
+    camera.updateProjectionMatrix()
+    vm.visible = me.scoped === 0
+    ;(vmBody.geometry as THREE.BoxGeometry).dispose()
+    vmBody.geometry = new THREE.BoxGeometry(me.weapon === 'knife' ? 14 : 24, 3, 5)
+  } else if (me) {
+    // dead: orbit view of death location
+    camera.position.set(pred.pos[0] - 40, pred.pos[1], pred.pos[2] + 120)
+    camera.lookAt(pred.pos[0], pred.pos[1], pred.pos[2] + 30)
+    vm.visible = false
+  }
+  renderer.render(scene, camera)
+  hud(me)
+}
+
+function hud(me: PlayerSnap | undefined) {
+  if (!me || !lastSnap) return
+  $('hp').textContent = `HP ${me.health}  AP ${me.armor}`
+  $('ammo').textContent =
+    `${me.weapon.toUpperCase()}  ${me.reloading ? 'reloading' : me.ammo} / ${me.reserve}`
+  $('scope').style.display = me.scoped ? 'block' : 'none'
+  $('cross').style.display = me.scoped ? 'none' : 'block'
+  $('dead').style.display = me.alive ? 'none' : 'block'
+  $('dead').textContent = 'You are dead. Respawning...'
+  $('top').innerHTML =
+    `Room <b>${code}</b> &middot; T ${lastSnap.score.T} : ${lastSnap.score.CT} CT &middot; frag limit 30${lastSnap.over ? ' &middot; MATCH OVER' : ''}${host && code !== 'LOCAL' ? ' &middot; host' : ''}`
+  const t = performance.now()
+  while (feed.length && (feed[0] as (typeof feed)[number]).die < t) feed.shift()
+  $('feed').innerHTML = feed.map((f) => `<div>${f.text}</div>`).join('')
+  if ($('score').style.display === 'block') {
+    const rows = (team: 'T' | 'CT') =>
+      lastSnap?.players
+        .filter((p) => p.team === team)
+        .sort((a, b) => b.kills - a.kills)
+        .map(
+          (p) =>
+            `<tr style="${p.id === myId ? 'color:#ff6' : ''}"><td>${p.name}${p.bot ? ' (bot)' : ''}</td><td>${p.kills}</td><td>${p.deaths}</td></tr>`,
+        )
+        .join('')
+    $('score').innerHTML =
+      `<table width="100%"><tr><th align=left style="color:#f86">T</th><th>K</th><th>D</th></tr>${rows('T')}<tr><th align=left style="color:#6af">CT</th><th>K</th><th>D</th></tr>${rows('CT')}</table>`
+  }
+  myHealthPrev = me.health
+}
+
+// ---------- lobby ----------
+function start() {
+  playing = true
+  snaps = []
+  predInit = false
+  $('lobby').style.display = 'none'
+  $('hud').style.display = 'block'
+  net?.send({ t: 'bots', perTeam: 6 })
+}
+const nameVal = () =>
+  (
+    $<HTMLInputElement>('name').value.trim() || `Player${Math.floor(Math.random() * 900 + 100)}`
+  ).slice(0, 16)
+async function go(kind: 'practice' | 'create' | 'join') {
+  $('msg').textContent = ''
+  try {
+    if (kind === 'practice') net = connectLocal(nameVal())
+    else net = await connectWs()
+    net.onmsg = onMsg
+    if (kind === 'create') net.send({ t: 'create', name: nameVal() })
+    if (kind === 'join') {
+      const c = $<HTMLInputElement>('code').value.trim().toUpperCase()
+      net.send({ t: 'join', code: c, name: nameVal() })
+    }
+  } catch (e) {
+    $('msg').textContent = (e as Error).message
+  }
+}
+if (new URLSearchParams(location.search).has('autostart')) {
+  const q = new URLSearchParams(location.search)
+  $<HTMLInputElement>('name').value = q.get('name') ?? 'Tester'
+  go('practice')
+}
+$('practice').onclick = () => go('practice')
+$('create').onclick = () => go('create')
+$('join').onclick = () => go('join')
+setInterval(() => net?.send({ t: 'ping', c: Date.now() }), 2000)
+frame()
