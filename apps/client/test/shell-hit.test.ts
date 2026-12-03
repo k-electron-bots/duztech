@@ -69,3 +69,33 @@ describe('attacker hit confirmation', () => {
     expect(k.ms).toBeGreaterThan(hitMarkerFor('head', false).ms)
   })
 })
+
+describe('shell floor and bounce (#55 review)', () => {
+  it('the floor is the shooter feet plus half the casing height, standing or ducked', () => {
+    expect(SHELL_HALF_HEIGHT).toBe(0.75)
+    expect(shellFloorZ(-64)).toBeCloseTo(-63.25, 9)
+    expect(shellFloorZ(-40)).toBeCloseTo(-39.25, 9)
+  })
+  it('a bounce damps the horizontal speed to 60% and flips and scales the vertical speed by 0.4', () => {
+    const s = stepShell({ pos: [0, 0, 0.5], vel: [100, -50, -200], ageMs: 0 }, 0.01, 0)
+    expect(s.vel[0]).toBeCloseTo(60, 6)
+    expect(s.vel[1]).toBeCloseTo(-30, 6)
+    expect(s.vel[2]).toBeCloseTo(0.4 * (200 + 8), 6)
+  })
+})
+
+describe('hit marker priority', () => {
+  it('a body hit never cuts a running kill or headshot marker short', () => {
+    const kill = markerAfter(null, 'chest', true, 1000)
+    expect(kill.until).toBe(1400)
+    expect(markerAfter(kill, 'chest', false, 1100)).toBe(kill)
+    const head = markerAfter(null, 'head', false, 1000)
+    expect(markerAfter(head, 'legs', false, 1100)).toBe(head)
+  })
+  it('a stronger or expired marker replaces the current one', () => {
+    const body = markerAfter(null, 'chest', false, 1000)
+    expect(markerAfter(body, 'head', false, 1050).color).toBe('#f33')
+    const kill = markerAfter(null, 'chest', true, 1000)
+    expect(markerAfter(kill, 'chest', false, 1500).until).toBe(1620)
+  })
+})
