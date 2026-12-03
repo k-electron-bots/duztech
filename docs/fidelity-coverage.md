@@ -17,6 +17,34 @@ definition: nothing is assumed fine until it is checked.
 | DNP | Deliberately not ported: judged to have no player-perceivable effect or parked by directive |
 | OOS | Out of current product scope (guns-only arena directive) |
 
+
+## Verification oracle per row
+
+Tier ladder, strongest first:
+
+- **A (VERIFIED)**: differential rig measurement. Scripted inputs on the stock
+  reference server (plugin logs per-frame state to CSV) replayed against the
+  replica sim; series diffed. Oracle = reference server binary behavior on the
+  arena map. VERIFIED is only ever tier A.
+- **B ([R])**: constants and mechanisms read from published reverse-engineered
+  server sources or the public engine SDK. Lower tier; never called verified.
+- **C (binary disassembly)**: reserved for rows with no A/B oracle. Not yet used.
+
+Every row's status encodes its tier. Numbers from tiers B/C are reported as
+UNVERIFIED until a tier-A measurement lands.
+
+Rows with NO practical oracle (candidates for an explicit accept-as-unknown
+call, never silent fixes):
+
+- Renderer-side visuals (1.57 FOV/aspect, 1.64 view distance/fog): the renderer
+  is not in the public sources and the server-side rig cannot produce client
+  pixels. Weak oracle: reference client screenshots with manual comparison.
+- Sound attenuation / occlusion curves (1.96-1.97): measurable only on a
+  client; A/B demo capture is the practical oracle (weak).
+- Netcode rows (1.71-1.73, 1.93, 1.95): the oracle exists (reference netplay)
+  but the parity TARGET is a product decision because the architectures
+  differ. Decision first, measurement second.
+
 ## Differential-testing methodology
 
 Where behavior is input-driven and deterministic, the same scripted input
@@ -50,8 +78,13 @@ server-authoritative TS sim, not a transliteration.
 | 1.11 | Water-jump-out (climb at banks) | GAP | part of the swim lane; banks exist at both trench ends |
 | 1.12 | Drowning (air timer + rising damage ticks) | GAP | judge ruling: thin timer on top of swim; constants UNVERIFIED per judge |
 | 1.13 | Ladders | DNP | no ladder entity or ladder texture exists in the arena map data |
-| 1.14 | Bunnyhopping (emergent from air model) | UNCHECKED | follows from air model; no dedicated measurement |
 | 1.15 | Spectator movement | UNCHECKED | replica has post-death spectate; reference behavior unaudited |
+| 1.74 | Duck-jump | UNCHECKED | |
+| 1.75 | Crouch transition + hull change (standing 72u / ducked 36u) | [R] | hull dims source-read; collision behavior unchecked |
+| 1.76 | Slope sliding | UNCHECKED | grass end-banks are sloped |
+| 1.77 | Landing effects (view punch / speed penalty / landing sound) | UNCHECKED | |
+| 1.78 | Walk-key slow + silent movement | UNCHECKED | |
+| 1.79 | Jump speed cap / bhop emergence | UNCHECKED | replaces old row 1.14 |
 
 ### Weapons (arena loadout: sidearm + M4A1 + AWP ground pickups)
 
@@ -73,6 +106,11 @@ server-authoritative TS sim, not a transliteration.
 | 1.29 | Knife / melee | OOS | guns-only arena directive |
 | 1.30 | All other reference weapons (not in arena) | OOS | guns-only arena directive |
 | 1.31 | Grenades (flash/smoke/HE) | OOS | guns-only arena directive |
+| 1.80 | Damage falloff with range (per-gun range modifier) | VERIFIED | part of cycle-2 cores |
+| 1.81 | First-shot accuracy | VERIFIED | part of cycle-2 cores |
+| 1.82 | Reload cancel / partial-reload semantics | UNCHECKED | |
+| 1.83 | Scope-in / unscope delay timing | UNCHECKED | |
+| 1.84 | Dropped weapon on death + pickup rules | UNCHECKED | reference drops the held primary; replica behavior unaudited |
 
 ### Damage, armor, victim effects
 
@@ -102,6 +140,10 @@ server-authoritative TS sim, not a transliteration.
 | 1.48 | Ground pickups: 20 M4A1 + 12 AWP placed items, per-round respawn | GAP | arena entity data (see list 2); replica pickup/respawn behavior unaudited; gap queue #8 |
 | 1.49 | Win conditions / scoring | GAP | reference: round win by elimination + round score; replica: deathmatch kills | |
 | 1.50 | Kill feed / scoring HUD | UNCHECKED | |
+| 1.85 | Money rewards / kill bonuses / loss streak / buy flow | DNP | no-buy directive |
+| 1.86 | Team switch / auto-balance | UNCHECKED | |
+| 1.87 | Bomb / hostage modes | OOS | no bomb or hostage entities exist in the map |
+| 1.88 | TK penalty / friendly fire | UNCHECKED | assumed off |
 
 ### Sounds
 
@@ -113,6 +155,8 @@ server-authoritative TS sim, not a transliteration.
 | 1.54 | Jump / land / fall-pain sounds | UNCHECKED | |
 | 1.55 | Bullet impact sounds per material | UNCHECKED | |
 | 1.56 | Water sounds (entry, swim, drown) | GAP | judge: cheap splash/muffle only, rides with swim lane |
+| 1.96 | Sound distance attenuation | UNCHECKED | weak oracle (client-side A/B capture) |
+| 1.97 | Sound occlusion | UNCHECKED | weak oracle (client-side A/B capture) |
 
 ### View and visuals
 
@@ -137,6 +181,10 @@ server-authoritative TS sim, not a transliteration.
 | 1.68 | Scoreboard | UNCHECKED | |
 | 1.69 | Buy menu / team menu | DNP | parked by directive (no buy store) |
 | 1.70 | Chat / radio / sprays | DNP | parked by directive |
+| 1.89 | Death animation / death cam | UNCHECKED | |
+| 1.90 | Screen flash / shake on damage | UNCHECKED | |
+| 1.91 | Shell ejection | UNCHECKED | |
+| 1.92 | Radar | UNCHECKED | browser-UI product call pending |
 
 ### Netcode-visible behavior
 
@@ -145,6 +193,9 @@ server-authoritative TS sim, not a transliteration.
 | 1.71 | Tick rate | UNCHECKED | architecture-dependent; INTERPRETATION expected |
 | 1.72 | Client prediction / interpolation | UNCHECKED | architecture-dependent; INTERPRETATION expected |
 | 1.73 | Lag compensation / hit registration window | UNCHECKED | needs a decision on what parity means here |
+| 1.93 | cl_interp / command rate | UNCHECKED | architecture-dependent; folds into 1.71-1.73 decision |
+| 1.94 | Hitbox dims + standing/ducked hulls | [R] | source-read; not binary-verified |
+| 1.95 | Packet-loss / rate behavior | UNCHECKED | architecture-dependent |
 
 Replica additions not present in the reference arena flow (bots, room codes,
 browser client) are out of fidelity scope by construction.
@@ -224,13 +275,13 @@ config may override these; each is UNVERIFIED until confirmed on the rig.
 
 ## Coverage summary (this pass)
 
-Rows in audit scope across all three lists (excluding DNP / OOS / n-a): 103
-- VERIFIED (harness-measured): 21 (20%)
-- [R] source-read, not yet harness-verified: 17
-- GAP (checked, deviation found, ticketed or ruled): 9
-- UNCHECKED: 54
+Rows in audit scope across all three lists (excluding DNP / OOS / n-a): 124
+- VERIFIED (tier-A differential rig measurement): 23 (19%)
+- [R] source-read, tier B, not verified: 19
+- GAP (checked, deviation found, ticketed or ruled): 13
+- UNCHECKED: 67
 
-Characterized (VERIFIED + [R] + GAP + CHECKED): 49/103 = 48%.
+Characterized (VERIFIED + [R] + GAP + CHECKED): 57/124 = 46%.
 Every UNCHECKED row is a gap by default and flows into the queue below in
 priority order. Rows marked with two tags (e.g. a cvar whose engine default is
 [R] but whose reference-server value is UNVERIFIED) count once, at the
