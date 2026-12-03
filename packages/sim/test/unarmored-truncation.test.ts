@@ -68,9 +68,8 @@ describe('flinch input is the pre-armor float damage (issue #32 / #18)', () => {
     armor = Math.max(0, armor - first.armorLoss)
     expect(armor).toBe(0)
     const second = computeDamage(w, 'chest', 128, { armor, helmet: false })
-    expect(victimFlinch('chest', second.flinchDamage, { armor, helmet: false }, never)?.x).toBeCloseTo(
-      -3.1,
-      9,
-    )
+    expect(
+      victimFlinch('chest', second.flinchDamage, { armor, helmet: false }, never)?.x,
+    ).toBeCloseTo(-3.1, 9)
   })
 })
