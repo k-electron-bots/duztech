@@ -1,185 +1,263 @@
 # Fidelity coverage map
 
-Standing audit (owner directive, 2026-12-03): reproduce every aspect of the
-reference game's behavior on the reference arena, apart from the blocky
-graphics. Sources of truth, in order: the private differential harness on the
-stock reference server (VERIFIED), the published reverse-engineered server
-sources ([R] until harness-confirmed), then recall (never shipped silently).
+Exhaustive-by-construction audit of the replica against the reference arena and
+the reference server binary. Systems are enumerated from the reference outward
+(published reverse-engineered server sources, the movement-physics source, and
+the arena map data), not from noticed differences. An UNCHECKED row is a gap by
+definition: nothing is assumed fine until it is checked.
 
-Status key:
-- VERIFIED - harness-measured and matching in the sim (replay tests pin it).
-- [R] - source-extracted or recalled; ported or carried, not harness-measured.
-- MISMATCH - measured difference; ticketed.
-- DEVIATION - known difference, accepted (owner decision or scope call).
-- UNEXAMINED - no measurement or source pass yet.
-- PARKED - owner deferred (no cycles spent).
+## Status legend
 
-Primary record: ADR 0004 (fidelity ledger) holds the per-measurement detail;
-this map is the system-level index. Gaps feed the issue tracker in priority
-order (see "Gap queue" at the bottom).
+| Status | Meaning |
+| --- | --- |
+| VERIFIED | Measured on the private reference-rig harness and matched in the replica (numbers in `docs/adr/0004-fidelity-ledger.md`) |
+| [R] | Read from published reverse-engineered server sources; spec written; not yet harness-verified |
+| GAP | Checked, deviation found, ticket filed |
+| UNCHECKED | Not yet checked. A gap until checked |
+| DNP | Deliberately not ported: judged to have no player-perceivable effect or parked by directive |
+| OOS | Out of current product scope (guns-only arena directive) |
 
-## 1. Weapon cores (per weapon: damage, rangeMod, armor ratio, cycle, clip,
-   reload, maxspeed, spread model, accuracy update, kick/punch + decay,
-   secondary mode, penetration spec)
+## Differential-testing methodology
 
-| Weapon | Status | Notes |
-| --- | --- | --- |
-| glock (Red spawn pistol) | VERIFIED | 2a: fire interval, zero punch, damage at 3 distances, spread model + accuracy mechanism tick-for-tick, bullet RNG algorithm. Hit-group multipliers pinned (#1). |
-| USP (Blue spawn pistol) | VERIFIED core | 2c: damage both modes, rangeMod, cycle, silencer 3.0s, accuracy model, punch, reload 2.7s. [R]: silenced move 0.25 / silenced air 1.3 spread factors, maxspeed 250 (unmeasurable on rig). |
-| M4A1 | VERIFIED core | 2b: damage 32, silencer 2.0s (33 silenced), accuracy cubic-cap model, all four KickBack sets + branch order, reload 3.05s, cycle 9f. rangeMod 0.97 bracketed, not exact-fit. [R]: maxspeed 230 (unmeasurable on rig). |
-| AWP | VERIFIED core | 2b: damage 115, rangeMod 0.99, cycle 146f, reload 2.5s, zoom FOV cycle + auto-rezoom-to-held, scoped/unscoped spread constants, flat punch 2.0, maxspeed 210/150 zoomed. |
-| 20 other firearms | PARKED | owner decision: measurement tables stay in code, no cycles spent. |
-| knife | PARKED | owner decision (spec 003). |
+Where behavior is input-driven and deterministic, the same scripted input
+sequence is run on the reference rig (server plugin logging per-frame state to
+CSV) and on the replica sim, and the state series are diffed. This is how the
+weapon cores, accuracy models, wall-penetration, stairs, spawns, and flinch
+were verified, and it extends to the remaining measurable systems (freeze
+time, respawn timing, pickup respawn, fall damage, deploy times). Sound and
+visual systems use manual A/B capture instead. Netcode behavior is
+architecture-dependent and tagged INTERPRETATION: the replica is a
+server-authoritative TS sim, not a transliteration.
 
-Cross-weapon:
-- Bullet RNG (seed table, U_Srand, 4 slots per bullet): VERIFIED on glock;
-  shared code path serves all ported guns. Shotgun pellet seeding UNVERIFIED
-  (parked with shotguns).
-- Global punch decay (10 + len*0.5)/s per frame: VERIFIED (4-decimal replay).
-- Shot blocks secondary timer (M4A1/AWP only): VERIFIED (source + rig).
-- Per-weapon armor ratios: [R] (USP/M4A1/AWP values source-extracted; armor
-  math shape VERIFIED via the glock and M4A1 armored replays).
-- Deploy/switch times: UNEXAMINED per weapon (rig shows ~260-frame deploy
-  cost at run start; no per-weapon table recorded).
-- Reserve ammo counts: [R] (rig is fed 250; reference per-ammo maxima not
-  ported).
-- Death weapon drop behavior: UNEXAMINED.
+---
 
-## 2. Wall penetration (slice 2f, merged)
+## List 1 - engine / server-side subsystems
 
-- Penetration counts AWP 3 / M4A1 2 / USP 1 / glock 1: VERIFIED.
-- Per-segment int-truncated damage chain (int per travel segment, int per
-  surface transition, hit-group last): VERIFIED (32>31>15>14, both walls).
-- Material damage modifiers: concrete-type 0.5 VERIFIED on two arena walls;
-  full reference table ported, all non-concrete rows [R] (no non-0.5 fight
-  line exists on this map).
-- Ammo penetration power/distance budget: 5.56mm jump-8 VERIFIED; the 35/4000
-  and other ammo values [R]; budget-charging rule [R] (pinned by unit test).
-- DEVIATION: bullets do not penetrate player bodies (first player on the ray
-  takes the hit). Not ported.
-- Only the 4 perfected weapons penetrate; others stop at the first wall
-  (consistent with PARKED status).
+### Movement (movement-physics source)
 
-## 3. Movement and physics constants
+| # | System | Status | Notes |
+| --- | --- | --- | --- |
+| 1.1 | Ground movement: friction, accelerate, maxspeed crop | VERIFIED | ground set (stand/duck/move sequences) |
+| 1.2 | Air movement / strafe control (airaccelerate) | VERIFIED | air capture |
+| 1.3 | Jump arc and height | VERIFIED | part of air/stand captures |
+| 1.4 | Duck / unduck, ducked speed | VERIFIED | duck capture |
+| 1.5 | Stairs / step-up (stepsize 18) | VERIFIED | stairs confirmation |
+| 1.6 | Gravity | VERIFIED | fall arcs in air captures |
+| 1.7 | Edge friction | UNCHECKED | |
+| 1.8 | Fall damage | UNCHECKED | gap queue #5 |
+| 1.9 | Waterlevel detection (feet/waist/eyes) | [R] | movement source: 3-point content probe; spec `docs/fidelity/damage-victim-effects.md` |
+| 1.10 | Swim movement (view-pitch vertical control, jump-up, sink -60, wishspeed x0.8, water friction/accel) | GAP | judge ruling: minimal swim lane, scheduled later; movement source read, numbers UNVERIFIED |
+| 1.11 | Water-jump-out (climb at banks) | GAP | part of the swim lane; banks exist at both trench ends |
+| 1.12 | Drowning (air timer + rising damage ticks) | GAP | judge ruling: thin timer on top of swim; constants UNVERIFIED per judge |
+| 1.13 | Ladders | DNP | no ladder entity or ladder texture exists in the arena map data |
+| 1.14 | Bunnyhopping (emergent from air model) | UNCHECKED | follows from air model; no dedicated measurement |
+| 1.15 | Spectator movement | UNCHECKED | replica has post-death spectate; reference behavior unaudited |
 
-- VERIFIED: ground accel/friction (stop 75, friction 4), gravity 800, jump
-  launch 268.32, air accel wishspeed 30 cap, post-jump slowdown timer
-  (1315.789ms, 1 - t*0.00019), mega-bunny cap (1.2x in, 0.8x out), walk-key
-  0.52 scaling, command magnitude clamp, stairs on real hulls (+32/+16/+16),
-  duck state machine (0.42s timer, 18u snaps), duck view smoothstep + eye
-  heights 53/30, air duck +/-18, edge friction 2x with 16u lead.
-- [R]: edge-friction probe depth 34; ducked edge probe (source reading only).
-- UNVERIFIED: duck-walk off a ledge, blocked unduck under a low ceiling,
-  edge friction at other speeds/angles; walk-key diagonal client shaping [R].
-- DEVIATION (scope): general slope physics out of scope (replay stops before
-  the slope slide); water trench non-solid, no swim physics.
-- Tick 100 Hz: VERIFIED match, approved. Snapshots 20 Hz, lag-comp window 16
-  ticks: DEVIATION (netcode shape, approved).
+### Weapons (arena loadout: sidearm + M4A1 + AWP ground pickups)
 
-## 4. Damage, armor, hitboxes
+| # | System | Status | Notes |
+| --- | --- | --- | --- |
+| 1.16 | Sidearm core (damage, accuracy, rate, reload, ammo) | VERIFIED | cycle-2 cores |
+| 1.17 | Sidearm burst-fire mode | UNCHECKED | reference sidearm has a burst toggle |
+| 1.18 | Sidearm silencer toggle (incl. bit flips at toggle start) | VERIFIED | |
+| 1.19 | M4A1 core (damage, accuracy incl. shot-after-shot model, rate, reload) | VERIFIED | |
+| 1.20 | M4A1 silencer toggle | UNCHECKED | reference M4A1 has a silencer; no audit or port yet |
+| 1.21 | AWP core (damage, accuracy, bolt cycle, reload) | VERIFIED | |
+| 1.22 | AWP zoom levels and FOV | VERIFIED | zoom FOV pinned on rig |
+| 1.23 | AWP auto-rezoom restoring shot-time zoom | VERIFIED | |
+| 1.24 | Per-weapon movement speed (maxspeed) | [R] | unmeasurable on rig (fake-client think chain); values source-read only |
+| 1.25 | Deploy / weapon-switch times | UNCHECKED | gap queue #7 |
+| 1.26 | Reserve ammo rules | UNCHECKED | gap queue #4 |
+| 1.27 | Dry-fire behavior | UNCHECKED | |
+| 1.28 | Crosshair spread feedback tied to accuracy | UNCHECKED | |
+| 1.29 | Knife / melee | OOS | guns-only arena directive |
+| 1.30 | All other reference weapons (not in arena) | OOS | guns-only arena directive |
+| 1.31 | Grenades (flash/smoke/HE) | OOS | guns-only arena directive |
 
-- VERIFIED: floor placement (after range scaling, before hit-group mult);
-  head x4 (glock, AK-class, M4A1); glock stomach/legs multipliers (#1);
-  origin-to-origin distance basis; armor absorb shape (0.5 loss split).
-- [R]: hitbox dimensions (source-extracted sizes; multipliers verified but
-  box geometry not re-measured); per-weapon armor ratios (see 1).
-- UNEXAMINED: fall damage; player-vs-player body collision (the reference's
-  player clip rules); friendly fire (no team damage rules examined).
+### Damage, armor, victim effects
 
-## 5. Match flow, scoring, teams
+| # | System | Status | Notes |
+| --- | --- | --- | --- |
+| 1.32 | Hitgroup damage multipliers | VERIFIED | 2g set |
+| 1.33 | Wall penetration (verified materials: arena wall + statue, both 0.5 concrete-type) | VERIFIED | 2f matrix + material-table addendum |
+| 1.34 | Full material table (7 classes) | [R] | only 2 arena materials verified; others source-read |
+| 1.35 | Kevlar damage reduction ratio | UNCHECKED | gap queue #2; also unconfirmed whether the reference server grants armor |
+| 1.36 | Helmet behavior | UNCHECKED | same armor question |
+| 1.37 | Flinch, chest/stomach (dmg x -0.1 punch, standard decay) | VERIFIED | chest case on rig; ticket #18 |
+| 1.38 | Flinch, head (with/without helmet) | UNCHECKED | [R] spec written (x-0.5 cap -12 + roll); rig aim failed 3x, low priority |
+| 1.39 | Flinch, arms/legs (none) | [R] | source-read |
+| 1.40 | Camera punch on firing (attacker) | VERIFIED | PR #12 |
+| 1.41 | Damage-direction HUD indicator | UNCHECKED | |
+| 1.42 | Hit / kill confirmation sounds | UNCHECKED | |
+| 1.43 | Blood / impact decals | UNCHECKED | visual fidelity |
 
-- DEVIATION (owner): frag-limit 30 + 3s respawn instead of round play; no
-  bomb, no economy, no buy menu; manual team picker, bots optional 0-6 per
-  team, match gated on both teams non-empty.
-- [R]: freeze time 3s (recalled default; never measured on the reference
-  server).
-- Teams/layout: VERIFIED (Red east / Blue west per the reference spawn
-  entity classes; team-correct spawn pistols).
-- UNEXAMINED: scoring details beyond frags (assists, team score semantics
-  vs the reference's deathmatch/round scoring); win/loss ceremony; suicide
-  and team-kill scoring; disconnect handling of held pickups.
-- Pickup respawn timing: [R] (rules.pickupRespawnSeconds, not measured).
+### Match and round flow
 
-## 6. Bots
+| # | System | Status | Notes |
+| --- | --- | --- | --- |
+| 1.44 | Spawn positions and team assignment (18 west / 20 east) | VERIFIED | from map data |
+| 1.45 | Freeze time | UNCHECKED | gap queue #3; rig-measurable |
+| 1.46 | Round timer | UNCHECKED | rig-measurable |
+| 1.47 | Respawn behavior (arena is respawn-based) | UNCHECKED | rig-measurable |
+| 1.48 | Ground pickups: 20 M4A1 + 12 AWP placed items, per-round respawn | GAP | arena entity data (see list 2); replica pickup/respawn behavior unaudited; gap queue #8 |
+| 1.49 | Win conditions / scoring | UNCHECKED | |
+| 1.50 | Kill feed / scoring HUD | UNCHECKED | |
 
-- The reference server ships no bots; the sim's bots are a product feature.
-  Bot movement runs on the same VERIFIED physics; bot aim/fire behavior is
-  product tuning, not fidelity surface. No fidelity gaps tracked.
+### Sounds
 
-## 7. Grenades, knife, spectating, sound, visuals
+| # | System | Status | Notes |
+| --- | --- | --- | --- |
+| 1.51 | Footstep sounds per surface material | UNCHECKED | 8 distinct surface textures in arena (list 2) |
+| 1.52 | Weapon fire sounds (incl. silenced variants) | UNCHECKED | |
+| 1.53 | Reload / draw / toggle sounds | UNCHECKED | |
+| 1.54 | Jump / land / fall-pain sounds | UNCHECKED | |
+| 1.55 | Bullet impact sounds per material | UNCHECKED | |
+| 1.56 | Water sounds (entry, swim, drown) | GAP | judge: cheap splash/muffle only, rides with swim lane |
 
-- Grenades (HE/flash/smoke): PARKED (owner).
-- Knife: PARKED (owner).
-- Spectating/observer modes: UNEXAMINED (no spectator path in the sim).
-- Sound: DEVIATION (none, phase 1).
-- Visuals (textures, decals, lightmaps, viewmodel): DEVIATION by design
-  (blocky graphics are the explicit exception).
+### View and visuals
 
-## 8. Client/input surface
+| # | System | Status | Notes |
+| --- | --- | --- | --- |
+| 1.57 | Base FOV and aspect-ratio handling | UNCHECKED | sourcing pass next; INTERPRETATION until sourced |
+| 1.58 | Viewmodel size / position | UNCHECKED | INTERPRETATION until sourced |
+| 1.59 | View bob (idle/walk sway) | UNCHECKED | |
+| 1.60 | Muzzle flash | UNCHECKED | |
+| 1.61 | Tracers | UNCHECKED | reference default may render none |
+| 1.62 | Scope overlay | VERIFIED | |
+| 1.63 | Zoom sensitivity ratio | UNCHECKED | gap queue #9 |
+| 1.64 | View distance / fog / sky handling | UNCHECKED | |
+| 1.65 | Sun lighting (single light_environment) | UNCHECKED | visual parity pass |
 
-- VERIFIED: camera punch equals sim tickGun (2h): signed yaw, multi-tick
-  decay, clamps.
-- [R]: zoom sensitivity ratio (client uses 0.4 under scope; the reference's
-  zoom_sensitivity_ratio default is recalled, not measured).
-- MISMATCH ticketed: frame-polled input drops short clicks at low fps
-  (#13, latch edges, low priority).
-- Desktop-only product call (owner, 2026-12-03): phone viewport out of
-  scope; #14 closed not-planned.
+### HUD / UI
 
-## 9. Visibility and scale (owner directive 2026-12-03)
+| # | System | Status | Notes |
+| --- | --- | --- | --- |
+| 1.66 | Health / armor / ammo HUD | UNCHECKED | |
+| 1.67 | Crosshair style and dynamics | UNCHECKED | pairs with 1.28 |
+| 1.68 | Scoreboard | UNCHECKED | |
+| 1.69 | Buy menu / team menu | DNP | parked by directive (no buy store) |
+| 1.70 | Chat / radio / sprays | DNP | parked by directive |
 
-Every visibility and scale value must come from the reference itself: FOV and
-aspect handling, view distance/fog/clipping, viewmodel size and position per
-weapon, player model and hitbox dimensions, prop and map geometry scale.
-Nothing eyeballed. Values not yet sourced are tagged INTERPRETATION so they
-can be found and replaced.
+### Netcode-visible behavior
 
-- FOV/aspect: UNEXAMINED (client renders with its own default; INTERPRETATION).
-- View distance/fog/clipping: UNEXAMINED (the arena is small; no far plane
-  issue observed; INTERPRETATION).
-- Viewmodel size/position: DEVIATION by design (no viewmodels; blocky
-  graphics exception).
-- Player model + hitbox dimensions: hitbox geometry [R] (source-extracted);
-  player render is a block (graphics exception); collision hull VERIFIED via
-  the movement replays.
-- Map/prop geometry scale: VERIFIED (BSP decompile cross-checked three ways;
-  corridor tracelines agree with the reference server to the unit).
+| # | System | Status | Notes |
+| --- | --- | --- | --- |
+| 1.71 | Tick rate | UNCHECKED | architecture-dependent; INTERPRETATION expected |
+| 1.72 | Client prediction / interpolation | UNCHECKED | architecture-dependent; INTERPRETATION expected |
+| 1.73 | Lag compensation / hit registration window | UNCHECKED | needs a decision on what parity means here |
 
-## 10. Damage victim effects
+Replica additions not present in the reference arena flow (bots, room codes,
+browser client) are out of fidelity scope by construction.
 
-Spec: docs/fidelity/damage-victim-effects.md.
-- Flinch: VERIFIED mechanism (chest, rig) + [R] constants per hitgroup; sim
-  does nothing on being shot - MISMATCH, ticketed.
-- Drowning: [R] spec recorded; deliberately not ported (no water volumes).
+---
 
-## Audit working agreements (owner directive chain, 2026-12-03)
+## List 2 - arena map data inventory (entity classes and brush contents)
 
-- Output format: per-system requirements/constraints specs under
-  docs/fidelity/, written for our TypeScript sim and architecture - not C++
-  transliterations. This map stays the index.
-- Faithful without bloat: implement only player-experiencable behavior;
-  binary behavior with no player-visible effect is noted deliberately-not-
-  ported, never cargo-culted.
-- Open decisions (fidelity tradeoffs, not-ported calls, scope choices) go to
-  the standing judge agent via main: decision, context, options,
-  recommendation, facts pre-looked-up. Engineering execution stays ours.
+Parsed from the arena map file. This is the complete entity census: every
+entity class present, with counts.
 
-## Gap queue (tickets filed in this order)
+| Entity class | Count | Status | Notes |
+| --- | --- | --- | --- |
+| worldspawn | 1 | CHECKED | map metadata only |
+| light_environment | 1 | UNCHECKED | sun lighting; visual parity row 1.65 |
+| infodecal | 16 | DNP | baked light decals; no gameplay effect |
+| info_player_start | 18 | VERIFIED | west / Blue spawns |
+| info_player_deathmatch | 20 | VERIFIED | east / Red spawns |
+| armoury_entity item 6 (M4A1) | 20 | GAP | ground pickups; replica pickup + per-round respawn behavior unaudited (queue #8) |
+| armoury_entity item 10 (AWP) | 12 | GAP | same |
 
-1. Flinch MISMATCH - sim applies no view punch to damage victims; spec in
-   docs/fidelity/damage-victim-effects.md section 1 (ticket filed).
-2. Per-weapon armor ratios [R] - harness-measurable with an armored target.
-3. Freeze time [R] - one harness run with a round start.
-4. Reserve ammo maxima [R] - source pass + one rig readout.
-5. Fall damage UNEXAMINED - one drop-run set at several heights.
-6. Player-vs-player collision rules UNEXAMINED - two-bot push test.
-7. Deploy/switch times UNEXAMINED - rig readout per perfected weapon.
-8. Pickup respawn timing [R] - one timed pickup run.
-9. Zoom sensitivity ratio [R] - client-side, cheap rig probe.
-10. USP silenced move/air spread [R] - low value (source-read already).
-11. Weapon maxspeeds (USP 250 / M4A1 230) [R] - not measurable on the rig;
-    recorded mechanism; accept [R] unless a normal-client rig appears.
-12. Player-body bullet penetration DEVIATION - owner call whether to port.
-13. Spectating UNEXAMINED
-14. Visibility/scale sourcing (section 9) - FOV/aspect first, then view
-   distance/clipping; replace INTERPRETATION rows with sourced values. - owner call whether in product scope.
+No trigger, hurt, ladder, or clip entities exist in the map data.
+
+Brush content and texture census (all 20 textures):
+
+| Texture(s) | Count | Behavior | Status |
+| --- | --- | --- | --- |
+| `!watergreen` | 30 faces | water volume: trench, max depth 256u | GAP (swim lane, judge ruling) |
+| `sky` | - | sky surfaces | CHECKED (visual only) |
+| `cstrike_fj2dk` (-0/-1) | 2 variants | concrete-type wall: pen factor 0.5, concrete steps/impacts | pen VERIFIED; sounds UNCHECKED |
+| `AzStatA` | 1 | statue shell: pen factor 0.5 (concrete-type) | pen VERIFIED; sounds UNCHECKED |
+| `AzGrass`, `AzGrnd` | 2 | grass/dirt ground: footstep material | UNCHECKED |
+| `AzDirt` (-0/-1/-2/-3) | 4 | dirt ground: footstep material | UNCHECKED |
+| `AzWll` (-0/-1) | 2 | wall material: pen + footstep/impact | pen UNCHECKED; sounds UNCHECKED |
+| `out_rk5` (-0/-1/-2/-3) | 4 | rock: footstep/impact material | UNCHECKED |
+| `out_snbag2` | 1 | sandbags: soft-material pen + sounds | UNCHECKED |
+| `AzTrim` | 1 | trim material | UNCHECKED |
+
+The `-N` prefixes are random-tile variant selectors, not separate materials.
+
+Geometry: full collision survey VERIFIED (boxes derived from map data);
+trench water volume surveyed (surface z=-64 over x -1920..-1664, floor z=-320,
+max depth 256u = 3.5x standing height; ground corridor interrupted; plateau
+ring bridges above; grass banks at both ends are the swim-out routes).
+
+---
+
+## List 3 - player-feelable console-variable defaults
+
+Engine defaults from the movement-physics source. The actual reference-server
+config may override these; each is UNVERIFIED until confirmed on the rig.
+
+| Cvar | Engine default | Status | Feel |
+| --- | --- | --- | --- |
+| sv_gravity | 800 | [R] VERIFIED via fall arcs | jump/fall feel |
+| sv_friction | 4 | [R] VERIFIED via ground set | stopping |
+| sv_accelerate | 5 | [R] | ground acceleration |
+| sv_airaccelerate | 10 | [R] VERIFIED via air capture | air control |
+| sv_wateraccelerate | 10 | [R] UNVERIFIED | swim (gap) |
+| sv_waterfriction | 1 | [R] UNVERIFIED | swim (gap) |
+| sv_stopspeed | 100 | [R] | ground stop threshold |
+| sv_stepsize | 18 | [R] VERIFIED via stairs | step-up |
+| sv_maxvelocity | 2000 | [R] | velocity clamp |
+| edgefriction | 2 | [R] | edge slide |
+| sv_footsteps | 1 | [R] | footstep sounds on |
+| default_fov | 90 | UNCHECKED | base FOV (row 1.57) |
+| zoom_sensitivity_ratio | 1.2 | UNCHECKED | scoped aim feel (queue #9) |
+| m_yaw / m_pitch | 0.022 | [R] | mouse-to-angle |
+| cl_bobcycle / cl_bob / cl_bobup | 0.8 / 0.002 / 0.5 | UNCHECKED | view bob (row 1.59) |
+| mp_freezetime | (server config) | UNCHECKED | rig-measurable (queue #3) |
+| mp_roundtime | (server config) | UNCHECKED | rig-measurable |
+| mp_friendlyfire | (server config) | UNCHECKED | assumed off |
+| mp_footsteps | (server config) | UNCHECKED | assumed on |
+| sensitivity | user setting | n/a | per-player, no parity target |
+
+---
+
+## Coverage summary (this pass)
+
+Rows in audit scope across all three lists (excluding DNP / OOS / n-a): 103
+- VERIFIED (harness-measured): 21 (20%)
+- [R] source-read, not yet harness-verified: 17
+- GAP (checked, deviation found, ticketed or ruled): 9
+- UNCHECKED: 54
+
+Characterized (VERIFIED + [R] + GAP + CHECKED): 49/103 = 48%.
+Every UNCHECKED row is a gap by default and flows into the queue below in
+priority order. Rows marked with two tags (e.g. a cvar whose engine default is
+[R] but whose reference-server value is UNVERIFIED) count once, at the
+stronger status.
+
+## Gap queue (priority order)
+
+| # | Gap | Source rows | How it closes |
+| --- | --- | --- | --- |
+| 1 | Flinch head case | 1.38 | rig retry after pitch-sign diagnostic (ticket #18) |
+| 2 | Swim + water-jump-out + drowning lane | 1.9-1.12, 1.56, list 2 water | judge ruling: minimal model, scheduled behind gunplay/movement parity; spec exists, numbers need binary verification when the lane runs |
+| 3 | M4A1 silencer | 1.20 | rig capture + port (mirrors sidearm silencer path) |
+| 4 | Ground pickups + per-round respawn | 1.48, list 2 armoury | rig capture of pickup/respawn timing + port |
+| 5 | Armor/helmet: does the reference server grant any; reduction ratios | 1.35-1.36 | rig capture |
+| 6 | Freeze time / round timer / respawn timing | 1.45-1.47 | rig capture (differential timing) |
+| 7 | Reserve ammo rules | 1.26 | rig capture |
+| 8 | Fall damage | 1.8 | rig capture (drop tests) |
+| 9 | Sidearm burst mode | 1.17 | rig capture + port |
+| 10 | Deploy / switch times | 1.25 | rig capture |
+| 11 | Crosshair spread feedback | 1.28, 1.67 | capture + client port |
+| 12 | Zoom sensitivity ratio | 1.63 | cvar check + input port |
+| 13 | Sound pass (footsteps per material, weapons, impacts, jump/land) | 1.51-1.55 | A/B capture + port |
+| 14 | Visibility/scale sourcing: FOV/aspect, viewmodel, bob, view distance | 1.57-1.65, list 3 | source pass (engine-side; server sources do not cover renderer) |
+| 15 | Damage-direction indicator, hit/kill sounds, blood/decals | 1.41-1.43 | A/B capture + port |
+| 16 | Netcode behavior: tick, interp, lag comp | 1.71-1.73 | decision needed on parity target (INTERPRETATION) |
+| 17 | Edge friction, bunnyhop emergence, spectator | 1.7, 1.14, 1.15 | rig capture |
+
+Interim (judge ruling, water): the trench is a loud known deviation; players
+falling in are not damaged and not trapped (non-solid fallback). The swim lane
+removes the deviation when scheduled.
