@@ -21,6 +21,7 @@ export interface GunState {
   lastFire: number // sim seconds of the previous shot; 0 = never fired (accModel)
   punchPitch: number // degrees, positive = view kicked up
   punchYaw: number
+  punchRoll: number // degrees, camera roll (landing punch). Never offsets the fire direction.
   yawDir: 1 | -1
   scoped: number // 0 = unscoped, else index+1 into scope list
   silenced: boolean // silencer fitted (weapons with a silencer)
@@ -42,6 +43,7 @@ export function newGun(id: string): GunState {
     lastFire: 0,
     punchPitch: 0,
     punchYaw: 0,
+    punchRoll: 0,
     yawDir: 1,
     scoped: 0,
     silenced: false,
@@ -130,23 +132,27 @@ export function tickGun(g: GunState, tick: number): void {
   if (g.shots > 0 && tick - g.lastShotTick > DECAY_DELAY_TICKS) {
     g.shots = Math.max(0, g.shots - DT / DECAY_SECONDS_PER_SHOT)
   }
-  const len = Math.hypot(g.punchPitch, g.punchYaw)
+  const len = Math.hypot(g.punchPitch, g.punchYaw, g.punchRoll)
   if (len > 0) {
     const dec = (10 + len * 0.5) * DT // reference PM_DropPunchAngle: len -= (10 + len*0.5) * frametime (VERIFIED, USP replay)
     const k = Math.max(0, len - dec) / len
     g.punchPitch *= k
     g.punchYaw *= k
+    g.punchRoll *= k
   }
 }
 
 /**
- * Landing view punch: a landing faster than 250 u/s kicks the view down by fallVelocity x 0.013 degrees
- * (the reference assigns the pitch punch, it does not add to it). The punch then recovers through the same
- * decay as recoil (tickGun). Returns whether it fired. VERIFIED value (issue #23); sign: down = negative pitch punch.
+ * Landing view punch: a landing faster than 250 u/s rolls the view by fallVelocity x 0.013 degrees (judge ruling
+ * on issue #23: the original game DLL assigns punchangle[2], the roll component, and the rig capture read
+ * punch.z; an earlier version of this port wrongly used pitch). Assigned, not added. Pitch and yaw punch (recoil)
+ * are untouched and roll never enters the fire direction. It recovers through the shared decay (tickGun), where
+ * the reference decays the punch vector's full length. Returns whether it fired. VERIFIED magnitude; the lean
+ * direction (sign) is not observable in the rig data: positive roll here, drawn as a lean by the client [R].
  */
-export function landingPunch(g: Pick<GunState, 'punchPitch'>, fallVelocity: number): boolean {
+export function landingPunch(g: Pick<GunState, 'punchRoll'>, fallVelocity: number): boolean {
   if (fallVelocity <= LANDING_PUNCH_VELOCITY) return false
-  g.punchPitch = -fallVelocity * LANDING_PUNCH_SCALE
+  g.punchRoll = fallVelocity * LANDING_PUNCH_SCALE
   return true
 }
 

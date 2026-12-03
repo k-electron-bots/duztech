@@ -514,16 +514,18 @@ function frame() {
     // The camera kicks by the sim's punch and recovers as it decays. Input angles (yaw/pitch,
     // sent in commands) are untouched: the server already applies the punch to the fire direction.
     viewPunch = decayViewPunch(
-      { pitch: me.punchPitch, yaw: me.punchYaw },
+      { pitch: me.punchPitch, yaw: me.punchYaw, roll: me.punchRoll },
       (now - lastSnapAt) / 1000,
     )
     const view = applyViewPunch(yaw, pitch, viewPunch)
     const f = forwardOf(view.yaw, view.pitch)
     camera.lookAt(camera.position.x + f[0], camera.position.y + f[1], camera.position.z + f[2])
+    // Landing roll: lean about the view axis (the server never lets roll affect shots). Direction is [R], magnitude VERIFIED.
+    camera.rotateZ(-((viewPunch.roll ?? 0) * Math.PI) / 180)
     camera.fov = me.scoped === 1 ? 40 : me.scoped === 2 ? 10 : 90
     camera.updateProjectionMatrix()
   } else if (me) {
-    viewPunch = { pitch: 0, yaw: 0 }
+    viewPunch = { pitch: 0, yaw: 0, roll: 0 }
     camera.fov = 90
     camera.updateProjectionMatrix()
     if (!deadAt) {

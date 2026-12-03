@@ -94,3 +94,16 @@ describe('decayViewPunch', () => {
     expect(decayViewPunch({ pitch: 0, yaw: 0 }, 0.5)).toEqual({ pitch: 0, yaw: 0 })
   })
 })
+
+describe('landing roll', () => {
+  it('decays with the full vector length and keeps roll only when present', () => {
+    const d = decayViewPunch({ pitch: 3, yaw: 0, roll: 4 }, 0.01)
+    const k = (5 - (10 + 5 * 0.5) * 0.01) / 5
+    expect(d.pitch).toBeCloseTo(3 * k, 9)
+    expect(d.roll).toBeCloseTo(4 * k, 9)
+    expect(decayViewPunch({ pitch: 1, yaw: 0 }, 0.01)).not.toHaveProperty('roll')
+  })
+  it('roll does not move yaw or pitch of the aim', () => {
+    expect(applyViewPunch(10, 5, { pitch: 0, yaw: 0, roll: 9 })).toEqual({ yaw: 10, pitch: 5 })
+  })
+})
