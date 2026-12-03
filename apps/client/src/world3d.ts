@@ -1,7 +1,8 @@
+import renderData from '@duztech/sim/src/maps/arena-render.json'
 import type { GameMap } from '@duztech/sim'
 import * as THREE from 'three'
 
-// Flat colors per the source texture set texture (deviation D1 in ADR 0004: no WAD textures).
+// Flat color per source texture (ADR 0004: textures are not redistributed; geometry is exact).
 const COLORS: Record<string, number> = {
   AzDirt: 0x8b6b45,
   AzGrass: 0x5f7f3a,
@@ -14,36 +15,37 @@ const COLORS: Record<string, number> = {
   out_snbag2: 0xa89463,
   watergreen: 0x2f7f6f,
 }
+const baseName = (n: string) => n.replace(/^[-!+]\d?/, '').replace(/^\d/, '')
 
+/** Renders every face of the compiled map, exactly as measured (no merging, no simplification). */
 export function buildMap(map: GameMap, scene: THREE.Scene): void {
-  for (const b of map.boxes) {
-    const [x0, y0, z0, x1, y1, z1] = b.box
-    const geo = new THREE.BoxGeometry(x1 - x0, y1 - y0, z1 - z0)
-    const side = new THREE.Color(COLORS[map.materials[b.side] as string] ?? 0x999999)
-    const top = new THREE.Color(COLORS[map.materials[b.top] as string] ?? 0x999999)
-    const mats = [side, side, side, side, top, side].map(
-      (c, i) =>
-        new THREE.MeshLambertMaterial({
-          color: c.clone().multiplyScalar(i < 4 ? (i < 2 ? 0.85 : 0.75) : i === 4 ? 1 : 0.6),
-        }),
-    )
-    const m = new THREE.Mesh(geo, mats)
-    m.position.set((x0 + x1) / 2, (y0 + y1) / 2, (z0 + z1) / 2)
-    scene.add(m)
-    const edges = new THREE.LineSegments(
-      new THREE.EdgesGeometry(geo),
-      new THREE.LineBasicMaterial({ color: 0x000000, transparent: true, opacity: 0.18 }),
-    )
-    edges.position.copy(m.position)
-    scene.add(edges)
+  const byTex = new Map<string, number[]>()
+  for (const poly of (renderData as { polys: { t: string; v: number[][] }[] }).polys) {
+    const v = poly.v
+    if (v.length < 3) continue
+    let arr = byTex.get(poly.t)
+    if (!arr) {
+      arr = []
+      byTex.set(poly.t, arr)
+    }
+    for (let i = 1; i < v.length - 1; i++) {
+      for (const k of [0, i, i + 1]) arr.push(...(v[k] as number[]))
+    }
   }
-  // Water trench: translucent plane, visual only in phase 1.
-  const water = new THREE.Mesh(
-    new THREE.PlaneGeometry(256, 1088),
-    new THREE.MeshBasicMaterial({ color: 0x2f9f8f, transparent: true, opacity: 0.55 }),
-  )
-  water.position.set(-1792, -480, -64)
-  scene.add(water)
+  for (const [tex, pos] of byTex) {
+    const name = baseName(tex)
+    const water = tex.startsWith('!')
+    const geo = new THREE.BufferGeometry()
+    geo.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3))
+    geo.computeVertexNormals()
+    const mat = new THREE.MeshLambertMaterial({
+      color: COLORS[name] ?? 0x999999,
+      side: THREE.DoubleSide,
+      transparent: water,
+      opacity: water ? 0.55 : 1,
+    })
+    scene.add(new THREE.Mesh(geo, mat))
+  }
   const [r, g, bl] = map.sunColor
   const sun = new THREE.DirectionalLight(
     new THREE.Color(r, g, bl).lerp(new THREE.Color(1, 1, 1), 0.5),
