@@ -166,7 +166,7 @@ server-authoritative TS sim, not a transliteration.
 
 | # | System | Status | Notes |
 | --- | --- | --- | --- |
-| 1.51 | Footstep sounds per surface material | accept-as-unknown, UPGRADE PENDING | Upgrade pending: gameplay part from source [R] (walk near-silent, crouch quiet, run audible, landing sound, audible range, all driven by movement code). Per-surface samples stay placeholders. |
+| 1.51 | Footstep sounds per surface material | [R] gameplay part; samples accept-as-unknown | Source (pm_shared.cpp PM_UpdateStepSound, played at normal attenuation): no step sound at speed <= 150 u/s (timer reset to 400 ms), so walking (130 u/s) is silent. Over 150 on the ground: interval 300 ms, volume 0.5 concrete/metal/grate/tile, 0.55 dirt, 0.7 vent. Ducking: interval +100 ms, volume x0.35 once duck time < 950. Ladder: 350 ms +100, vol 0.35. Knee in water: 600 ms vol 0.65; feet in water: 300 ms vol 0.5. No steps while frozen. Per-surface samples stay placeholders. Judge upgrade requested Dec 3: done for the gameplay part. |
 | 1.52 | Weapon fire sounds (incl. silenced variants) | TICKETED (#53), [U] parts recorded | Ticket #53. Samples [U]. |
 | 1.53 | Reload / draw / toggle sounds | APPROVED accept-as-unknown (judge, Dec 3) | Reload/draw/toggle sample files and timing offsets are asset side. Reload and deploy durations themselves are VERIFIED/[R] (rows 1.22, 1.25). Replica: placeholder sounds cued to those times. |
 | 1.54 | Jump / land / fall-pain sounds | APPROVED accept-as-unknown (judge, Dec 3) | Fall-pain damage is VERIFIED (fall-damage.md). Jump/land/pain sample choice is asset side. Replica: placeholders. |
