@@ -1,3 +1,5 @@
+import * as THREE from 'three'
+
 // Shell ejection and attacker hit confirmation (issue #53 slice 2). Presentation only, never feeds the sim.
 
 /** [R] the server schedules brass eject per shot: AWP 0.55 s after the shot (end of the bolt cycle), the others at the shot. null = no brass. */
@@ -73,4 +75,57 @@ export function markerAfter(
   const rank = killed ? 2 : group === 'head' ? 1 : 0
   if (cur && cur.until > nowMs && cur.rank > rank) return cur
   return { color: hm.color, until: nowMs + hm.ms, rank }
+}
+
+export interface ShellRig {
+  scene: THREE.Scene
+  camera: THREE.Camera
+  geo: THREE.BufferGeometry
+}
+
+export interface ShellView {
+  m: THREE.Mesh
+  s: Shell
+  floor: number
+}
+
+/**
+ * Eject a casing for one of MY shots: it spawns right-and-down of the camera, tossed up and right, after the
+ * server-side eject delay (AWP waits out the bolt cycle). The bounce floor is the shooter's sim feet z plus
+ * half the casing height, captured at the shot: a camera-derived offset drifts with duck and pitch (#58
+ * review). Presentation only, never feeds the sim.
+ */
+export function ejectShell(
+  rig: ShellRig,
+  weaponId: string,
+  feetZ: number,
+  onShell: (v: ShellView) => void,
+): void {
+  const delay = ejectDelayMs(weaponId)
+  if (delay === null) return
+  setTimeout(() => {
+    const { camera, scene, geo } = rig
+    const dir = camera.getWorldDirection(new THREE.Vector3())
+    const right = new THREE.Vector3().crossVectors(dir, camera.up).normalize()
+    const up = camera.up
+    const r = () => Math.random() - 0.5
+    const p = camera.position
+      .clone()
+      .addScaledVector(right, 9)
+      .addScaledVector(up, -6)
+      .addScaledVector(dir, 14)
+    const v = right
+      .clone()
+      .multiplyScalar(90 + r() * 40)
+      .addScaledVector(up, 70 + r() * 30)
+      .addScaledVector(dir, r() * 30)
+    const m = new THREE.Mesh(geo, new THREE.MeshBasicMaterial({ color: 0xd9a441, transparent: true }))
+    m.position.copy(p)
+    scene.add(m)
+    onShell({
+      m,
+      s: { pos: [p.x, p.y, p.z], vel: [v.x, v.y, v.z], ageMs: 0 },
+      floor: shellFloorZ(feetZ),
+    })
+  }, delay)
 }

@@ -19,9 +19,8 @@ import { connectLocal, connectWs, type Transport } from './net'
 import { updateViewCamera, type ViewPunch } from './punch'
 import {
   type MarkerState,
-  ejectDelayMs,
+  ejectShell as ejectShellFx,
   markerAfter,
-  shellFloorZ,
   type Shell,
   shellAlpha,
   stepShell,
@@ -131,37 +130,10 @@ function tracer(from: number[], to: number[]) {
 
 const shells: { m: THREE.Mesh; s: Shell; floor: number }[] = []
 const shellGeo = new THREE.BoxGeometry(5, 1.5, 1.5)
-function ejectShell(weaponId: string) {
-  const delay = ejectDelayMs(weaponId)
-  if (delay === null) return
-  setTimeout(() => {
-    const dir = camera.getWorldDirection(new THREE.Vector3())
-    const right = new THREE.Vector3().crossVectors(dir, camera.up).normalize()
-    const up = camera.up
-    const r = () => Math.random() - 0.5
-    const p = camera.position
-      .clone()
-      .addScaledVector(right, 9)
-      .addScaledVector(up, -6)
-      .addScaledVector(dir, 14)
-    const v = right
-      .clone()
-      .multiplyScalar(90 + r() * 40)
-      .addScaledVector(up, 70 + r() * 30)
-      .addScaledVector(dir, r() * 30)
-    const m = new THREE.Mesh(
-      shellGeo,
-      new THREE.MeshBasicMaterial({ color: 0xd9a441, transparent: true }),
-    )
-    m.position.copy(p)
-    scene.add(m)
-    // floor = the shooter's feet (sim pos) plus half the casing height, standing or ducked
-    shells.push({
-      m,
-      s: { pos: [p.x, p.y, p.z], vel: [v.x, v.y, v.z], ageMs: 0 },
-      floor: p.z - 36 - 2,
-    })
-  }, delay)
+const shellRig = { scene, camera, geo: shellGeo }
+// The bounce floor comes from the shooter's sim feet z (pos is the feet centre), never from the camera.
+function ejectShell(weaponId: string, feetZ: number) {
+  ejectShellFx(shellRig, weaponId, feetZ, (v) => shells.push(v))
 }
 let hitMarkerTimer: ReturnType<typeof setTimeout> | undefined
 let marker: MarkerState | null = null
@@ -250,7 +222,7 @@ function handleEvent(e: NetEvent, m: Extract<ServerMsg, { t: 'snap' }>) {
       const mine = m.players.find((p) => p.id === myId)
       if (mine) {
         viewModel.fire(mine.weapon, e.silenced ?? false, performance.now())
-        ejectShell(mine.weapon)
+        ejectShell(mine.weapon, mine.pos[2])
         playFire(mine.weapon, e.silenced ?? false, 1)
       }
     } else if (e.id !== myId) {
@@ -475,7 +447,7 @@ function simTicks(dt: number) {
     // Own-shot flash and kick start now, on the local click (the server event confirms it later, never doubles it).
     if (firePredictor.predict(performance.now(), inp.fire, inp.firePresses > 0, me, frozen)) {
       viewModel.fire(me.weapon, me.silenced, performance.now())
-      ejectShell(me.weapon)
+      ejectShell(me.weapon, me.pos[2])
       playFire(me.weapon, me.silenced, 1)
     }
     const cmd = buildCmd(inp, {
