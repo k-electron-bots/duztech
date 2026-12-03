@@ -16,6 +16,7 @@ export interface PlayerInput {
   scope: boolean // toggled on edge
   slot: number // 0 = no change, 1 primary, 2 pistol, 3 knife
   viewTick: number // tick the shooter was seeing (lag compensation)
+  hold?: boolean // no fresh command this tick: the player does not move (keeps server and prediction in step)
 }
 
 export const emptyInput = (): PlayerInput => ({
@@ -219,12 +220,13 @@ export class Game {
         }
       }
       const g = this.gun(p)
-      stepPlayer(
-        this.map.bsp,
-        p.move,
-        inp.cmd,
-        g?.scoped ? Math.min(this.weaponSpeed(p), 150) : this.weaponSpeed(p),
-      )
+      if (!inp.hold)
+        stepPlayer(
+          this.map.bsp,
+          p.move,
+          inp.cmd,
+          g?.scoped ? Math.min(this.weaponSpeed(p), 150) : this.weaponSpeed(p),
+        )
       if (g) {
         tickGun(g, this.tick)
         if (inp.reload && !p.prevReload) startReload(g, this.tick)

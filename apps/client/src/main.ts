@@ -12,6 +12,7 @@ import * as THREE from 'three'
 import { type Transport, connectLocal, connectWs } from './net'
 import { buildMap } from './world3d'
 
+declare const __BUILD_SHA__: string
 const $ = <T extends HTMLElement>(id: string) => document.getElementById(id) as T
 const MAP = loadArena()
 const TICK = 1 / 100
@@ -177,6 +178,39 @@ function toUser(c: Cmd): UserCmd {
   }
 }
 
+// ---------- diagnostics (F3 toggles the overlay; corrections are logged to the console) ----------
+const diag = {
+  fps: 0,
+  worstFrameMs: 0,
+  corrections: 0,
+  snaps: 0,
+  lastErr: 0,
+  maxErr: 0,
+  pending: 0,
+  ring: [] as { t: number; err: number; kind: string; pending: number }[],
+}
+let diagOn = false
+function logCorrection(err: number, kind: string) {
+  diag.lastErr = err
+  diag.maxErr = Math.max(diag.maxErr, err)
+  diag.pending = pending.length
+  if (kind === 'snap') diag.snaps++
+  else if (kind === 'smooth') diag.corrections++
+  if (kind !== 'ok') {
+    diag.ring.push({
+      t: Math.round(performance.now()),
+      err: Math.round(err * 10) / 10,
+      kind,
+      pending: pending.length,
+    })
+    if (diag.ring.length > 60) diag.ring.shift()
+    if (err > 8)
+      console.warn(
+        `[duztech ${__BUILD_SHA__}] reconcile ${kind} err=${err.toFixed(1)} pending=${pending.length}`,
+      )
+  }
+}
+
 function reconcile(m: Extract<ServerMsg, { t: 'snap' }>) {
   const me = m.players.find((p) => p.id === myId)
   if (!me) return
@@ -208,6 +242,7 @@ function reconcile(m: Extract<ServerMsg, { t: 'snap' }>) {
   }
   for (const c of pending) stepPlayer(MAP.bsp, p, toUser(c), speed)
   const err = Math.hypot(p.pos[0] - pred.pos[0], p.pos[1] - pred.pos[1], p.pos[2] - pred.pos[2])
+  logCorrection(err, err > 64 ? 'snap' : err > 0.5 ? 'smooth' : 'ok')
   if (err > 64) pred = p
   else if (err > 0.5) {
     for (let i = 0; i < 3; i++)
@@ -216,6 +251,8 @@ function reconcile(m: Extract<ServerMsg, { t: 'snap' }>) {
 }
 
 // ---------- input ----------
+console.log(`duztech build ${__BUILD_SHA__}`)
+$('credit').textContent += ` Build ${__BUILD_SHA__}.`
 addEventListener('keydown', (e) => {
   if (!playing) return
   const k = e.code
@@ -224,6 +261,11 @@ addEventListener('keydown', (e) => {
     $('score').style.display = 'block'
   }
   if (k === 'KeyR') reloadReq = true
+  if (k === 'F3') {
+    e.preventDefault()
+    diagOn = !diagOn
+    $('diag').style.display = diagOn ? 'block' : 'none'
+  }
   if (k === 'Digit1') slotReq = 1
   if (k === 'Digit2') slotReq = 2
   if (k === 'Digit3') slotReq = 3
@@ -260,6 +302,7 @@ addEventListener('mousemove', (e) => {
   },
   keys,
   press: (down: boolean) => (mouseDown = down),
+  diag: () => diag,
   state: () => ({ pos: pred.pos, vel: pred.vel, yaw, pitch, snap: lastSnap, myId }),
 }
 
@@ -343,6 +386,16 @@ function frame() {
   requestAnimationFrame(frame)
   const now = performance.now()
   const dt = Math.min((now - prevT) / 1000, 0.1)
+  if (now - prevT > 0) diag.fps = diag.fps * 0.9 + (1000 / (now - prevT)) * 0.1
+  diag.worstFrameMs = Math.max(diag.worstFrameMs * 0.995, now - prevT)
+  if (diagOn) {
+    const el = $('diag')
+    const recent = diag.ring
+      .slice(-5)
+      .map((r) => `${r.kind} ${r.err}`)
+      .join(', ')
+    el.textContent = `build ${__BUILD_SHA__} | fps ${diag.fps.toFixed(0)} worst ${diag.worstFrameMs.toFixed(0)}ms | pending ${pending.length} | err ${diag.lastErr.toFixed(1)} max ${diag.maxErr.toFixed(1)} | smooth ${diag.corrections} snap ${diag.snaps}\n${recent}`
+  }
   prevT = now
   if (!playing || !lastSnap) {
     renderer.render(scene, camera)

@@ -1,4 +1,5 @@
 import { Room } from '@duztech/room'
+import { loadArena, newPlayerMove, stepPlayer } from '@duztech/sim'
 import type { Cmd } from '@duztech/protocol'
 import { describe, expect, it } from 'vitest'
 
@@ -34,5 +35,40 @@ describe('room input handling', () => {
     room.pushInput(id, cmds)
     for (let t = 0; t < 400; t++) room.tick()
     expect(gun.ammo).toBe(full)
+  })
+
+  it('server position equals a replay of exactly the commands it received, whatever the arrival gaps', () => {
+    const room = new Room('TESTY', 2)
+    const id = room.join('a', { send: () => {} } as never) as number
+    room.tick()
+    const p = room.game.players.get(id)
+    if (!p) throw new Error('no player')
+    const m = newPlayerMove([...p.move.pos] as [number, number, number], 0)
+    const map = loadArena()
+    let seq = 0
+    for (let burst = 0; burst < 30; burst++) {
+      const n = 1 + (burst % 4)
+      const cmds = Array.from({ length: n }, () => cmd(++seq, { forward: 1, yaw: 10 }))
+      room.pushInput(id, cmds)
+      for (const c of cmds)
+        stepPlayer(
+          map.bsp,
+          m,
+          {
+            forward: c.forward,
+            side: c.side,
+            jump: false,
+            duck: false,
+            walk: false,
+            yaw: c.yaw,
+            pitch: 0,
+          },
+          250,
+        )
+      for (let t = 0; t < 5; t++) room.tick() // gaps with no new commands
+    }
+    for (let t = 0; t < 20; t++) room.tick()
+    expect(p.move.pos[0]).toBeCloseTo(m.pos[0], 3)
+    expect(p.move.pos[1]).toBeCloseTo(m.pos[1], 3)
   })
 })

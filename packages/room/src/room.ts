@@ -134,7 +134,8 @@ export class Room {
     for (const s of this.seats.values()) {
       const p = g.players.get(s.id)
       if (!p) continue
-      const c = s.queue.shift() ?? s.last
+      const fresh = s.queue.shift()
+      const c = fresh ?? s.last
       if (c) {
         if (s.queue.length > 40) {
           // catch up after a long stall without losing one-shot button presses
@@ -163,6 +164,7 @@ export class Room {
           scope: c.scope,
           slot: c.slot,
           viewTick: c.viewTick,
+          hold: fresh === undefined,
         }
       }
     }
