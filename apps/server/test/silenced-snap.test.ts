@@ -28,7 +28,7 @@ function setup() {
   room.setBots(1)
   room.tick()
   room.game.freezeUntilTick = 0
-  for (let t = 0; t < 12; t++) room.tick()
+  for (let t = 0; t < 90; t++) room.tick() // past the 0.75 s deploy delay (issue #39)
   const mine = () => {
     const snaps = msgs.filter((m): m is Extract<ServerMsg, { t: 'snap' }> => m.t === 'snap')
     return snaps[snaps.length - 1]?.players.find((p) => p.id === id)

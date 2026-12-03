@@ -71,6 +71,12 @@ export interface WeaponDef {
    * `spacingTicks` apart; `gateTicks` is the primary gate after a burst starts; `toggleTicks` blocks the toggle.
    */
   burst?: { rounds: number; spacingTicks: number; gateTicks: number; toggleTicks: number }
+  /**
+   * Deploy (switch, spawn, round restart): the weapon cannot fire for `deployTicks` (default DEFAULT_DEPLOY_TICKS) and,
+   * when `scopeLockTicks` is set, cannot zoom for that long. [R] source-read, rig-blocked (issue #39, row 1.25).
+   */
+  deployTicks?: number
+  scopeLockTicks?: number
   /** Primary-fire cycle in sim ticks (100 Hz = reference frames). Overrides the rpm-derived cycle. */
   cycleTicks?: number
   /** Integer-division shot-count accuracy (M4A1 family): acc(n) = min(cap, floor(prior^3 / divisor) + base), prior = shots already fired in the burst. */
@@ -689,6 +695,8 @@ export const WEAPONS: WeaponDef[] = [
     reserve: 30,
     rpm: 41,
     cycleTicks: 146, // VERIFIED: 146 frames (1.45 s + quantization)
+    deployTicks: 145, // [R] source-read: deploy sets the primary timer to 1.45 s (issue #39)
+    scopeLockTicks: 100, // [R] source-read: and the secondary (scope) timer to 1.0 s
     shotBlocksSecondary: true,
     speed: 210, // VERIFIED
     zoomSpeed: 150, // VERIFIED
