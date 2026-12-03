@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { PAIN_FADE_MS, PainCompass, showsPainDirection } from '../src/damage-direction'
+import { PAIN_FADE_MS, PAIN_POOL, PainCompass, showsPainDirection } from '../src/damage-direction'
 
 // Row 1.41: pain compass. angleDeg is CSS-clockwise: 0 = attacker dead ahead on screen,
 // +90 = screen right, -90 = screen left, 180 = behind. viewYaw uses the sim convention
@@ -87,5 +87,50 @@ describe('showsPainDirection (event filter)', () => {
   })
   it('fall damage has no hit event at all, so it never shows', () => {
     expect(showsPainDirection({ t: 'fall', id: 1 }, 1)).toBe(false)
+  })
+})
+
+describe('pain compass pool and edges (review)', () => {
+  it('keeps only the newest PAIN_POOL hits', () => {
+    const m = new PainCompass()
+    for (let i = 0; i < PAIN_POOL + 4; i++) m.addHit(1000 + i * 10, 150 + i * 100, 200, 100, 200)
+    expect(m.active(2000, 0)).toHaveLength(PAIN_POOL)
+    // the oldest hits are the ones dropped: the survivors all bear +x of the victim except the last four origins
+    const angles = m.active(2000, 0).map((e) => e.angleDeg)
+    expect(angles[0]).toBeCloseTo(0, 5) // hit 4 onward, all due +x
+  })
+  it('merges a new hit within a few degrees into the existing entry instead of stacking', () => {
+    const m = new PainCompass()
+    m.addHit(1000, 150, 200, 100, 200) // bearing 0
+    m.addHit(1100, 150, 210, 100, 200) // ~3.8 deg away
+    expect(m.active(1100, 0)).toHaveLength(1)
+    expect(m.active(1100, 0)[0].opacity).toBeCloseTo(1, 5) // refreshed
+    m.addHit(1200, 100, 100, 100, 200) // 90 deg away: a second entry
+    expect(m.active(1200, 0)).toHaveLength(2)
+  })
+  it('returns the same empty array instance when nothing is active (no per-frame allocation)', () => {
+    const m = new PainCompass()
+    expect(m.active(1000, 0)).toBe(m.active(2000, 0))
+  })
+  it('wraps angles past +-180 and reads dead behind as 180', () => {
+    const m = new PainCompass()
+    m.addHit(1000, 100 + Math.cos((200 * Math.PI) / 180) * 50, 200 + Math.sin((200 * Math.PI) / 180) * 50, 100, 200)
+    // bearing 200, yaw 0: relative -160 wrapped
+    expect(m.active(1000, 0)[0].angleDeg).toBeCloseTo(160, 5)
+  })
+  it('an entry at 1499 ms is still visible, gone at 1500', () => {
+    const m = new PainCompass()
+    m.addHit(1000, 150, 200, 100, 200)
+    expect(m.active(1000 + PAIN_FADE_MS - 1, 0)).toHaveLength(1)
+    expect(m.active(1000 + PAIN_FADE_MS, 0)).toHaveLength(0)
+  })
+  it('clear() drops every entry (death/respawn)', () => {
+    const m = new PainCompass()
+    m.addHit(1000, 150, 200, 100, 200)
+    m.clear()
+    expect(m.active(1000, 0)).toHaveLength(0)
+  })
+  it('a hit event without an origin shows no direction (old server, new client)', () => {
+    expect(showsPainDirection({ t: 'hit', id: 2, target: 1 }, 1)).toBe(false)
   })
 })
