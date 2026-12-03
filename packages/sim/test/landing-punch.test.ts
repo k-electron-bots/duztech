@@ -81,4 +81,24 @@ describe('landing view punch', () => {
     expect(a.health).toBe(100)
     expect(minPunch).toBeCloseTo(-392 * 0.013, 0) // ~ -5.1 degrees at a 392 u/s landing
   })
+
+  it('a hold tick after the landing tick does not re-kick the view', () => {
+    const g = new Game(loadArena(), 3)
+    g.awaitingStart = false
+    const a = g.addPlayer(1, 't1', 'T')
+    g.addPlayer(2, 'c1', 'CT')
+    g.startRound()
+    while (g.phase === 'freeze') g.step()
+    a.move = newPlayerMove([-2300, -416, FLOOR + 464])
+    const gun = a.guns[a.slot]
+    if (!gun) throw new Error('no gun')
+    for (let i = 0; i < 300 && !(a.move.landed > 0); i++) g.step()
+    const first = gun.punchPitch
+    expect(first).toBeLessThan(-5)
+    a.input.hold = true
+    g.step()
+    expect(Math.abs(gun.punchPitch)).toBeLessThan(Math.abs(first))
+    for (let i = 0; i < 100; i++) g.step()
+    expect(gun.punchPitch).toBeCloseTo(0, 6)
+  })
 })

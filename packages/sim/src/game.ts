@@ -323,7 +323,7 @@ export class Game {
       if (g) {
         tickGun(g, this.tick)
         // After the decay step, so the landing tick reads the full punch (rig: exactly fv x 0.013).
-        if (p.move.landed > 0) landingPunch(g, p.move.landed)
+        if (!inp.hold && p.move.landed > 0) landingPunch(g, p.move.landed)
         if (inp.reload && !p.prevReload) startReload(g, this.tick)
         if (inp.scope && !p.prevScope) secondaryAttack(g, this.tick)
         const speed2d = Math.hypot(p.move.vel[0], p.move.vel[1])
