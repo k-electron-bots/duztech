@@ -64,8 +64,9 @@ export function loadArena(): GameMap {
   let sun: [number, number, number] = [1, 1, 0.5]
   for (const e of ents) {
     if (!e.origin) continue
-    if (e.classname === 'info_player_start') T.push(drop(bsp, parse(e.origin)))
-    else if (e.classname === 'info_player_deathmatch') CT.push(drop(bsp, parse(e.origin)))
+    // Reference layout: Blue (CT) west on info_player_start, Red (T) east on info_player_deathmatch.
+    if (e.classname === 'info_player_start') CT.push(drop(bsp, parse(e.origin)))
+    else if (e.classname === 'info_player_deathmatch') T.push(drop(bsp, parse(e.origin)))
     else if (e.classname === 'armoury_entity') {
       const weapon = ARMOURY_ITEMS[Number(e.item)]
       if (weapon) pickups.push({ pos: drop(bsp, parse(e.origin)), weapon })

@@ -157,7 +157,7 @@ export class Game {
       }
     }
     this.spawnCursor[p.team]++
-    const yaw = p.team === 'T' ? 0 : 180
+    const yaw = p.team === 'T' ? 180 : 0 // Red (T) east faces west, Blue (CT) west faces east
     p.move = newPlayerMove(best, yaw)
     p.move.yaw = yaw
     p.health = MAX_HEALTH

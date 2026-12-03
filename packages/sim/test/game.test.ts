@@ -27,17 +27,23 @@ const aimAt = (g: Game, from: number, to: number): Pick<PlayerInput['cmd'], 'yaw
 }
 
 describe('game seam', () => {
-  it('spawns players on their team side with knife, pistol, 100 health and armor', () => {
+  it('spawns Red (T) east with a glock and Blue (CT) west with a USP, each facing the arena (reference layout)', () => {
     const { a, b } = mk()
     expect(a.alive && b.alive).toBe(true)
-    expect(a.move.pos[0]).toBeLessThan(-2200)
-    expect(b.move.pos[0]).toBeGreaterThan(-1200)
+    // Red (T): info_player_deathmatch spawns, east side (mean x -1085), facing west
+    expect(a.move.pos[0]).toBeGreaterThan(-1200)
+    expect(a.move.yaw).toBe(180)
+    // Blue (CT): info_player_start spawns, west side (mean x -2304), facing east
+    expect(b.move.pos[0]).toBeLessThan(-2200)
+    expect(b.move.yaw).toBe(0)
     expect([a.health, a.armor, a.guns[2]?.weaponId, b.guns[2]?.weaponId]).toEqual([
       100,
       100,
       'glock18',
       'usp',
     ])
+    expect(a.guns[3]?.weaponId).toBe('knife')
+    expect(b.guns[3]?.weaponId).toBe('knife')
   })
 
   it('kills an enemy with sustained point-blank deagle fire and awards the frag, then respawns them', () => {

@@ -4,8 +4,9 @@ import { loadArena } from '../src/maps/arena'
 describe('arena map seam', () => {
   const map = loadArena()
   it('has the decompiled entity counts and verified pickup identities', () => {
-    expect(map.spawns.T).toHaveLength(18)
-    expect(map.spawns.CT).toHaveLength(20)
+    // reference layout: Red (T) = 20 info_player_deathmatch (east), Blue (CT) = 18 info_player_start (west)
+    expect(map.spawns.T).toHaveLength(20)
+    expect(map.spawns.CT).toHaveLength(18)
     expect(map.pickups).toHaveLength(32)
     expect(map.pickups.filter((p) => p.weapon === 'm4a1')).toHaveLength(20)
     expect(map.pickups.filter((p) => p.weapon === 'awp')).toHaveLength(12)
@@ -20,7 +21,7 @@ describe('arena map seam', () => {
     }
   })
   it('pit floor is at z=-64 and the plateau top at z=224 (decompile measurements)', () => {
-    const pit = map.spawns.T[0] as [number, number, number]
+    const pit = map.spawns.CT[0] as [number, number, number]
     expect(pit[2]).toBeCloseTo(-64, 0)
     expect(
       map.pickups.filter((p) => p.weapon === 'awp').every((p) => Math.abs(p.pos[2] - 224) < 1),

@@ -9,7 +9,7 @@ Status key: VERIFIED (sourced), UNVERIFIED (recalled from reference implementati
 - DEVIATION: stair treads are boxed approximations (165 boxes, volume within 0.04%). Slanted collision is stepped.
 - DEVIATION: flat material colors instead of the the source texture set WAD textures. The WAD textures are not redistributed.
 - DEVIATION (phase 1): water trench is non-solid and has no swim physics.
-- DEVIATION: team split of spawns (18 T / 20 CT) is our assignment. The BSP has no team tags.
+- Team split of spawns: Red (T) = the 20 info_player_deathmatch spawns (east), Blue (CT) = the 18 info_player_start spawns (west), per the reference layout (slice 2b flip). The BSP has no team tags; the assignment follows the entity classnames.
 - DEVIATION: 16 infodecal entities and light_environment are not rendered as decals/lightmaps.
 
 ## Gameplay
@@ -72,7 +72,7 @@ Replays: packages/sim/test/movement-harness.test.ts (0.03 tolerance, every frame
 
 - UNVERIFIED: freeze time is 3 s (FREEZE_SECONDS = 3 in packages/sim/src/constants.ts), recalled from the reference's default mp_freezetime, not measured against the reference server this session.
 - DEVIATION: team selection is manual (Red/Blue picker) with no auto-balance, bots optional (0-6 per team), and the match refuses to start until both teams have at least one player. The reference auto-assigns on join and auto-balances; this shape is the owner's explicit product decision (Dec 2), not a fidelity miss.
-- Player-facing team labels are RED (west spawn side) and BLUE (east); internal code keys remain T/CT and are never rendered.
+- Player-facing team labels are RED (east spawn side, info_player_deathmatch, spawns facing west, glock) and BLUE (west spawn side, info_player_start, spawns facing east, USP); internal code keys remain T/CT and are never rendered. VERIFIED layout per the reference arena (slice 2b flip, 2026-12-03): the map loader previously had the sides swapped.
 
 ## Gunplay harness run 1: glock (duzguns probe, Dec 2)
 
