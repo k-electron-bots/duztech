@@ -1,5 +1,6 @@
 import { DT, MAX_HEALTH, TICK_RATE } from './constants'
 import { type Body, computeDamage, traceShot } from './damage'
+import { AMMO, type PenSpec } from './penetration'
 import {
   type GunState,
   currentDamage,
@@ -310,8 +311,11 @@ export class Game {
     )
     const bodies = this.bodies(viewTick)
     const ends: Vec3[] = []
+    const ammo = w.fire ? AMMO[w.fire.bullet] : undefined
+    const pen: PenSpec | undefined =
+      w.fire && ammo ? { count: w.fire.penetration, ...ammo } : undefined
     for (const d of rays) {
-      const hit = traceShot(this.map.world, from, d, bodies, p.id)
+      const hit = traceShot(this.map.world, from, d, bodies, p.id, w.fire?.range, pen)
       ends.push([from[0] + d[0] * hit.dist, from[1] + d[1] * hit.dist, from[2] + d[2] * hit.dist])
       if (hit.kind === 'player' && hit.target !== undefined && hit.group) {
         const victim = this.players.get(hit.target)
@@ -329,6 +333,7 @@ export class Game {
           victim,
           currentDamage(w, g),
           currentRangeMod(w, g),
+          hit.path,
         )
         this.damage(p, victim, r.health, r.armorLoss, hit.group, w.id, ev)
       }
