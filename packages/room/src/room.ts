@@ -205,7 +205,7 @@ export class Room {
         ducked: p.move.ducked,
         alive: p.alive,
         health: Math.round(p.health),
-        armor: Math.round(p.armor),
+        armor: Math.floor(p.armor + 1e-6),
         weapon: gun?.weaponId ?? 'knife',
         ammo: gun?.ammo ?? 0,
         reserve: gun?.reserve ?? 0,

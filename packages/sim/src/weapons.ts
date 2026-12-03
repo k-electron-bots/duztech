@@ -225,7 +225,7 @@ export const WEAPONS: WeaponDef[] = [
     reserve: 100,
     rpm: 400, // VERIFIED: 15-frame semi cycle (0.15 s) both modes
     speed: 250, // [R] source-extracted; not measurable on fake clients
-    armorRatio: 0.5,
+    armorRatio: 0.5, // VERIFIED (issue #26, rig: raw 31.99 -> 16 hp, 8 armor)
     rangeMod: 0.79, // VERIFIED, both modes
     reload: 2.7, // VERIFIED (harness, Dec 3 2026: 270 frames exact, issue #4)
     auto: false,
@@ -580,7 +580,7 @@ export const WEAPONS: WeaponDef[] = [
     cycleTicks: 9,
     shotBlocksSecondary: true,
     speed: 230, // [R] maxspeed, not harness-measurable
-    armorRatio: 0.7,
+    armorRatio: 0.6775, // VERIFIED (issue #26, rig chest vs armor 100 at 128u: raw 30.99 -> 21 hp, armor reads 95 truncated; 0.677 would read 94, so ~0.6773-0.678). Binary beats the sources' global 0.5
     rangeMod: 0.97, // consistent with the 512u spot check (one floored point only brackets it); silenced 0.95 VERIFIED
     reload: 3.05, // VERIFIED (m4rel2: tap frame 323, refill 629 = 305 frames)
     accCap: 1.0,
@@ -684,7 +684,7 @@ export const WEAPONS: WeaponDef[] = [
     shotBlocksSecondary: true,
     speed: 210, // VERIFIED
     zoomSpeed: 150, // VERIFIED
-    armorRatio: 0.975,
+    armorRatio: 0.974, // VERIFIED (issue #26, rig: raw 113.99 -> 111 hp kill; armor 98.52 reads 98 truncated = rig 2.0 consumed, see docs/fidelity/armor.md)
     rangeMod: 0.99, // VERIFIED
     reload: 2.5, // VERIFIED
     auto: false,

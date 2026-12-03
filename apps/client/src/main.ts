@@ -558,7 +558,7 @@ function frame() {
 function hud(me: PlayerSnap | undefined) {
   if (!me || !lastSnap) return
   // Dead: no HP/ammo readout while spectating.
-  $('hp').textContent = me.alive ? `HP ${me.health}  AP ${me.armor}` : ''
+  $('hp').textContent = me.alive ? `HP ${me.health}  AP ${Math.floor(me.armor)}` : ''
   $('ammo').textContent = me.alive
     ? `${me.weapon.toUpperCase()}  ${me.reloading ? 'reloading' : me.ammo} / ${me.reserve}`
     : ''
