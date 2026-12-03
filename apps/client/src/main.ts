@@ -53,6 +53,7 @@ const INTERP_MS = 100
 
 // ---------- three setup ----------
 const renderer = new THREE.WebGLRenderer({ antialias: true, preserveDrawingBuffer: true })
+renderer.shadowMap.enabled = true // #81: real sun shadows (world and avatars)
 renderer.setPixelRatio(Math.min(devicePixelRatio, 2))
 renderer.setSize(innerWidth, innerHeight)
 document.body.prepend(renderer.domElement)
@@ -112,6 +113,9 @@ function avatar(p: PlayerSnap): Avatar {
     )
     gun.position.set(20, -8, 44)
     g.add(...legs, body, head, gun)
+    g.traverse((o) => {
+      o.castShadow = true // #81: players cast shadows
+    })
     scene.add(g)
     a = { g, body, head, gun, legs }
     avatars.set(p.id, a)

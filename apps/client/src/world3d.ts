@@ -1,6 +1,7 @@
 import renderData from '@duztech/sim/src/maps/arena-render.json'
 import type { GameMap } from '@duztech/sim'
 import * as THREE from 'three'
+import { makeAmbient, makeSun, shadowQuality } from './lighting'
 
 // Flat color per source texture (ADR 0004: textures are not redistributed; geometry is exact).
 const COLORS: Record<string, number> = {
@@ -18,7 +19,7 @@ const COLORS: Record<string, number> = {
 const baseName = (n: string) => n.replace(/^[-!+]\d?/, '').replace(/^\d/, '')
 
 /** Renders every face of the compiled map, exactly as measured (no merging, no simplification). */
-export function buildMap(map: GameMap, scene: THREE.Scene): void {
+export function buildMap(_map: GameMap, scene: THREE.Scene): void {
   const byTex = new Map<string, number[]>()
   for (const poly of (renderData as { polys: { t: string; v: number[][] }[] }).polys) {
     const v = poly.v
@@ -44,15 +45,14 @@ export function buildMap(map: GameMap, scene: THREE.Scene): void {
       transparent: water,
       opacity: water ? 0.55 : 1,
     })
-    scene.add(new THREE.Mesh(geo, mat))
+    const mesh = new THREE.Mesh(geo, mat)
+    // #81: the world casts (statues, sandbags, ledges, walls) and receives (floors).
+    mesh.castShadow = true
+    mesh.receiveShadow = true
+    scene.add(mesh)
   }
-  const [r, g, bl] = map.sunColor
-  const sun = new THREE.DirectionalLight(
-    new THREE.Color(r, g, bl).lerp(new THREE.Color(1, 1, 1), 0.5),
-    1.4,
-  )
-  sun.position.set(-600, -400, 1000)
-  scene.add(sun, new THREE.AmbientLight(0xffffff, 1.1))
+  // #81, docs/lighting-spec.md: one directional sun + neutral hemisphere ambient, no other lights.
+  scene.add(makeSun(shadowQuality()), makeAmbient())
   scene.background = new THREE.Color(0x9fc4e8)
   scene.fog = new THREE.Fog(0x9fc4e8, 2500, 6000)
 }
