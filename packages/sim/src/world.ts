@@ -1,3 +1,4 @@
+import type { Material } from './penetration'
 import type { Vec3 } from './vec'
 
 /** Axis-aligned solid: [minX,minY,minZ,maxX,maxY,maxZ]. */
@@ -6,8 +7,17 @@ export type Box = [number, number, number, number, number, number]
 const CELL = 128
 const key = (cx: number, cy: number) => `${cx},${cy}`
 
+export interface SurfaceHit {
+  dist: number
+  material: Material
+  /** Gap between `dist` and the true surface plane (the BSP trace backs off 0.03125). */
+  inset: number
+}
+
 export interface RayWorld {
   raycast(o: Vec3, d: Vec3, maxDist: number): number
+  /** Like raycast, with the surface material. Worlds without it are all concrete. */
+  surface?(o: Vec3, d: Vec3, maxDist: number): SurfaceHit | null
 }
 
 /** Box-list world, kept for unit tests of hit-scan. The game uses exact BSP collision (bsp.ts). */
