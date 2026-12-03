@@ -110,7 +110,7 @@ server-authoritative TS sim, not a transliteration.
 | 1.22 | AWP zoom levels and FOV | VERIFIED | zoom FOV pinned on rig |
 | 1.23 | AWP auto-rezoom restoring shot-time zoom | VERIFIED | |
 | 1.24 | Per-weapon movement speed (maxspeed) | [R] | unmeasurable on rig (fake-client think chain); values source-read only |
-| 1.25 | Deploy / weapon-switch times | UNCHECKED | gap queue #7 |
+| 1.25 | Deploy / weapon-switch times | [R] (rig-blocked) | Sources: DefaultDeploy sets m_flNextAttack = 0.75s for ALL four guns (weapons.cpp:1492-1519); deploy also resets FOV/zoom to 90. RIG-BLOCKED: fake-client mid-round weapon switch (client_cmd or engclient_cmd, both tested) switches the held weapon but permanently breaks its fire path (>300 frames, no fire) - deploy timing unmeasurable on the rig; spawn-give fire-readiness artifact ~3s also masks it. Recorded as source-read per doctrine; real-client check would upgrade. |
 | 1.26 | Reserve ammo rules | UNCHECKED | gap queue #4 |
 | 1.27 | Dry-fire behavior | UNCHECKED | |
 | 1.28 | Crosshair spread feedback tied to accuracy | UNCHECKED | |
