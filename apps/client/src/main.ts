@@ -12,7 +12,7 @@ import {
 } from '@duztech/sim'
 import * as THREE from 'three'
 import { buildCmd } from './cmd'
-import { crosshairGapPx } from './crosshair'
+import { crosshairGapPx, crosshairVisible } from './crosshair'
 import { InputSampler } from './input'
 import { applyMouseLook, PITCH_CLAMP, scopedFov, zoomSensitivityMultiplier } from './look'
 import { connectLocal, connectWs, type Transport } from './net'
@@ -21,7 +21,6 @@ import { ejectDelayMs, hitMarkerFor, type Shell, shellAlpha, stepShell } from '.
 import { chaseTarget, spectateMode } from './spectate'
 import { FirePredictor, ownShotFeedback } from './shot-fx'
 import { ViewModel } from './viewmodel'
-import { crosshairGapPx, crosshairVisible } from './crosshair'
 import { buildMap } from './world3d'
 
 declare const __BUILD_SHA__: string
