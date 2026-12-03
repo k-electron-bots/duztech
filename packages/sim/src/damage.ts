@@ -76,9 +76,12 @@ export function computeDamage(
   group: HitGroup,
   dist: number,
   victim: Pick<Body, 'armor' | 'helmet'>,
+  silenced = false,
 ): { health: number; armorLoss: number } {
+  const base = silenced && w.silencer ? w.silencer.damage : w.damage
+  const rangeMod = silenced && w.silencer ? w.silencer.rangeMod : w.rangeMod
   // VERIFIED (harness D-rows): the reference floors AFTER range scaling, BEFORE the hit-group multiplier
-  let dmg = Math.floor(w.damage * w.rangeMod ** (dist / 500)) * HIT_MULT[group]
+  let dmg = Math.floor(base * rangeMod ** (dist / 500)) * HIT_MULT[group]
   let armorLoss = 0
   const armored = victim.armor > 0 && (group !== 'head' || victim.helmet)
   if (armored) {

@@ -47,8 +47,65 @@ export interface WeaponDef {
   recoil: number // view punch pitch degrees per shot [R]
   recoilMax: number
   scope?: number[] // fov list for scoped weapons
+  /** Max run speed while zoomed. Weapons without it fall back to DEFAULT_ZOOM_SPEED ([R], parked weapons). */
+  zoomSpeed?: number
+  /** Primary-fire cycle in sim ticks (100 Hz = reference frames). Overrides the rpm-derived cycle. */
+  cycleTicks?: number
+  /** Integer-division shot-count accuracy (M4A1 family): acc(n) = min(cap, floor(prior^3 / divisor) + base), prior = shots already fired in the burst. */
+  cubicAcc?: { base: number; divisor: number; cap: number }
+  /** Per-stance spread constants for a cubicAcc weapon. stand/silStand multiply acc; move/air are base + slope*acc. */
+  cubicSpread?: {
+    stand: number
+    silStand: number
+    moveBase: number
+    moveSlope: number
+    airBase: number
+    airSlope: number
+  }
+  /** KickBack parameter sets per stance (reference contract, see KickBack in gun.ts). */
+  kick?: { stand: KickBack; duck: KickBack; move: KickBack; air: KickBack }
+  /** Flat vertical punch per shot, no lateral, no cap (AWP). */
+  punchFlat?: number
+  /** Silencer variant, toggled by SecondaryAttack. */
+  silencer?: { damage: number; rangeMod: number; toggleSeconds: number }
+  /** State-based spread (AWP): no accuracy growth. */
+  stateSpread?: {
+    air: number
+    fast: number // above fastAbove u/s
+    fastAbove: number
+    mid: number // above midAbove u/s
+    midAbove: number
+    duck: number
+    stand: number
+    unscopedAdd: number
+  }
+  /** FireBullets3 inputs. Penetration count and bullet type are data for the wall-penetration slice (2f). */
+  fire?: { range: number; penetration: number; bullet: string }
   verified: boolean
 }
+
+/** Reference KickBack(upBase, lateralBase, upMod, lateralMod, upMax, lateralMax, directionChange). */
+export interface KickBack {
+  upBase: number
+  lateralBase: number
+  upMod: number
+  lateralMod: number
+  upMax: number
+  lateralMax: number
+  directionChange: number
+}
+const kb = (
+  upBase: number,
+  lateralBase: number,
+  upMod: number,
+  lateralMod: number,
+  upMax: number,
+  lateralMax: number,
+  directionChange: number,
+): KickBack => ({ upBase, lateralBase, upMod, lateralMod, upMax, lateralMax, directionChange })
+
+/** Zoomed max speed for scoped weapons without a measured value. [R], parked weapons only. */
+export const DEFAULT_ZOOM_SPEED = 150
 
 const W = (
   d: Partial<WeaponDef> &
@@ -474,18 +531,40 @@ export const WEAPONS: WeaponDef[] = [
     team: 'CT',
     slot: 1,
     price: 3100,
-    damage: 33,
+    damage: 32, // VERIFIED (harness 2026-12-03: 31 at 512u = floor(32*0.97^1.024))
     mag: 30,
     reserve: 90,
-    rpm: 666,
-    speed: 230,
+    rpm: 686, // VERIFIED: cycle 9 frames (0.0875 s), see cycleTicks
+    cycleTicks: 9,
+    speed: 230, // [R] maxspeed, not harness-confirmed yet
     armorRatio: 0.7,
-    rangeMod: 0.97,
-    reload: 3.05,
+    rangeMod: 0.97, // VERIFIED (via the 512u spot check; silenced 0.95 VERIFIED)
+    reload: 3.05, // [R] 3.05 s both configs, not harness-confirmed yet
     accCap: 1.0,
     recoil: 0.9,
-    spreadStand: 0.005,
-    verified: false,
+    spreadStand: 0.02,
+    // VERIFIED (m4scatter2.csv, 30 shots + m_flAccuracy dumps, 2026-12-03): integer division, 0.3 flat shots 1-7, cap at shot 8.
+    cubicAcc: { base: 0.3, divisor: 220, cap: 1 },
+    // stand/silenced-stand/move/air cones: stand VERIFIED, silenced stand VERIFIED, move and air CONSISTENT with measured draws (cones, not envelope maxima).
+    cubicSpread: {
+      stand: 0.02,
+      silStand: 0.025,
+      moveBase: 0.035,
+      moveSlope: 0.07,
+      airBase: 0.035,
+      airSlope: 0.4,
+    },
+    // stand VERIFIED shots 1-6 incl. the 3.5 cap at shot 6; duck, move, air are [R] (fake clients cannot duck on the reference rig).
+    kick: {
+      stand: kb(0.65, 0.35, 0.25, 0.015, 3.5, 2.25, 7),
+      duck: kb(0.6, 0.3, 0.2, 0.0125, 3.25, 2.0, 7),
+      move: kb(1.0, 0.45, 0.28, 0.045, 3.75, 3.0, 7),
+      air: kb(1.2, 0.5, 0.23, 0.15, 5.5, 3.5, 6),
+    },
+    // VERIFIED: silenced 33 damage / 0.95 rangeMod, 2.0 s SecondaryAttack toggle that blocks firing.
+    silencer: { damage: 33, rangeMod: 0.95, toggleSeconds: 2.0 },
+    fire: { range: 8192, penetration: 2, bullet: '556mm' }, // penetration verified in slice 2f
+    verified: false, // reload, maxspeed and the duck/move/air kick sets are still [R]
   }),
   W({
     id: 'sg552',
@@ -554,22 +633,37 @@ export const WEAPONS: WeaponDef[] = [
     team: 'both',
     slot: 1,
     price: 4750,
-    damage: 115,
-    mag: 10,
+    damage: 115, // VERIFIED (scoped fov-40 shot at 512u: 113 = floor(115*0.99^1.024))
+    mag: 10, // VERIFIED
     reserve: 30,
     rpm: 41,
-    speed: 200,
+    cycleTicks: 146, // VERIFIED: 146 frames (1.45 s + quantization)
+    speed: 210, // VERIFIED
+    zoomSpeed: 150, // VERIFIED
     armorRatio: 0.975,
-    rangeMod: 0.99,
-    reload: 2.5,
+    rangeMod: 0.99, // VERIFIED
+    reload: 2.5, // VERIFIED
     auto: false,
     spreadStand: 0.001,
     spreadMove: 0.25,
     spreadAir: 0.85,
     accCap: 1,
-    recoil: 3.0,
-    recoilMax: 5,
-    scope: [40, 10],
+    recoil: 2.0,
+    recoilMax: 0,
+    // VERIFIED: unscoped standing 0.081. Scoped values are source constants (scoped scatter is sub-resolution on the rig); 0.1 mid-speed and duck 0.0 are source-only.
+    stateSpread: {
+      air: 0.85,
+      fast: 0.25,
+      fastAbove: 140,
+      mid: 0.1,
+      midAbove: 10,
+      duck: 0,
+      stand: 0.001,
+      unscopedAdd: 0.08,
+    },
+    punchFlat: 2.0, // VERIFIED: KickBack(2.0,0,0,0,0,0,0), flat 2.0 up, no cap
+    scope: [40, 10], // VERIFIED: FOV 90 -> 40 -> 10 -> 90
+    fire: { range: 8192, penetration: 3, bullet: '338mag' }, // penetration verified in slice 2f
   }),
   W({
     id: 'g3sg1',
