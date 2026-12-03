@@ -99,6 +99,20 @@ describe('bank exit: waterjump trigger conditions', () => {
     stepPlayer(ok.map.bsp, ok.m, CMD, 250)
     expect(ok.m.waterJump).toBeGreaterThan(0)
   })
+  it('a fresh jump press on the trigger tick does not clobber the 225 kick with the 100 swim-up', () => {
+    // The rig never measured this combination (reference order unmeasured, recorded in row 1.11): the
+    // waterjump trigger must win, else the climb runs at ~96 and never makes the bank.
+    const { map, m } = atWall(-110, [180, 0, 60])
+    stepPlayer(map.bsp, m, { ...CMD, jump: true }, 250)
+    expect(m.waterJump).toBe(2000) // triggered
+    expect(m.vel[2]).toBeGreaterThan(200) // 225 less one friction tick, not the 100 swim-up impulse
+  })
+  it('does not trigger at waterlevel 3 (eyes wet)', () => {
+    const { map, m } = atWall(-130, [180, 0, 60])
+    stepPlayer(map.bsp, m, CMD, 250)
+    expect(m.waterLevel).toBe(3) // precondition: eyes are under
+    expect(m.waterJump).toBe(0)
+  })
   it('a running waterjump holds vz constant (no gravity, no friction) and ends on a timer too', () => {
     const { map, m } = atWall(-110, [180, 0, 60])
     stepPlayer(map.bsp, m, CMD, 250)
