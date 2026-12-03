@@ -116,5 +116,6 @@ Replays: packages/sim/test/usp-harness.test.ts. Expected values are quoted from 
 - [R] source-read, not harness-measured: silenced move 0.25 and silenced air 1.3.
 - VERIFIED: view punch KickBack(2.0,0,0,0,0,0,0): flat +2.0 pitch per shot, no lateral, no cap; -2.00 on shot 1, -4.32 by shot 12 at 16-frame cadence under the global decay.
 - DEVIATION fixed: the sim's punch decay used (10 + len*5) per second; the reference rule is len -= (10 + len*0.5) * frametime. Replaying the recorded USP punch accumulation requires the reference rule. Applies to all weapons with punch; their own values remain UNVERIFIED.
-- [R] reload 2.7 s and maxspeed 250 (source-extracted): harness confirmation still pending, so they ship tagged [R].
-- Silencer mode flips when the toggle starts (secondary attack, same input as scope) and blocks fire for 3.0 s; the flip timing inside the 3.0 s is [R].
+- VERIFIED: reload 2.7 s (harness, Dec 3 2026: 270 frames exact; issue #4 comment 7375417492).
+- [R] maxspeed 250 (source-extracted; not measurable on fake clients).
+- Silencer mode flips when the toggle starts (secondary attack, same input as scope) and blocks fire for 3.0 s; the flip happens at toggle START (source-pinned, issue #4 comment 7375417492).
