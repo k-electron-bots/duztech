@@ -120,7 +120,7 @@ server-authoritative TS sim, not a transliteration.
 | 1.80 | Damage falloff with range (per-gun range modifier) | VERIFIED | part of cycle-2 cores |
 | 1.81 | First-shot accuracy | VERIFIED | part of cycle-2 cores |
 | 1.82 | Reload cancel / partial-reload semantics | UNCHECKED | |
-| 1.83 | Scope-in / unscope delay timing | UNCHECKED | |
+| 1.83 | Scope-in / unscope delay timing | VERIFIED (toggle) / see 1.25 (deploy) | Rig (AWP zoom runs awp5-awp7): zoom changes the same frame as the press (90->40->10->90, no scope-in animation delay on the server), next toggle locked 0.3s (matches wpn_awp.cpp:92 secondary attack). Port already has the 0.3s cooldown (gun.ts). Post-deploy scope lock (1.0s) and post-fire unscope: see 1.25 / ticket #39 and the AWP refire rows. |
 | 1.84 | Dropped weapon on death + pickup rules | UNCHECKED | reference drops the held primary; replica behavior unaudited |
 
 ### Damage, armor, victim effects
