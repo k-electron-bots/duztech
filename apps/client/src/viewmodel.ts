@@ -78,10 +78,12 @@ export class ViewModel {
   private flashUntil = 0
   private kickStart = -1
   private kickMs = 0
-  private weaponId = 'knife'
 
-  /** Muzzle position of the shown gun (gun space: the frontmost part's far end). */
-  private muzzle(weaponId: string, silenced: boolean): [number, number, number] {
+  /** Muzzle position per shape+silencer variant, computed once when the variant is built. */
+  private readonly muzzles = new Map<string, [number, number, number]>()
+  private curMuzzle: [number, number, number] = [0, 0, -40]
+
+  private static muzzleOf(weaponId: string, silenced: boolean): [number, number, number] {
     let best: [number, number, number] = [0, 0, -40]
     let front = 0
     for (const p of viewParts(weaponId, silenced)) {
@@ -94,13 +96,17 @@ export class ViewModel {
     return best
   }
 
+  get flashVisible(): boolean {
+    return this.flash.visible
+  }
+
   /** A shot left the barrel: start the kick and the muzzle flash. Called for real shots only, never dry fire. */
   fire(weaponId: string, silenced: boolean, nowMs: number): void {
     this.kickStart = nowMs
     this.kickMs = kickDurationMs(weaponId)
     const f = flashFor(weaponId, silenced)
     if (f) {
-      const m = this.muzzle(weaponId, silenced)
+      const m = this.curMuzzle
       this.flash.position.set(m[0], m[1], m[2] - 1)
       this.flash.scale.setScalar(f.size)
       this.flash.rotation.z = Math.random() * Math.PI
@@ -112,7 +118,7 @@ export class ViewModel {
   animate(nowMs: number): void {
     const k = kickOffset(nowMs - this.kickStart, this.kickMs)
     this.root.position.set(PLACEMENT.pos[0], PLACEMENT.pos[1] + k.up, PLACEMENT.pos[2] + k.back)
-    this.flash.visible = nowMs < this.flashUntil
+    this.flash.visible = this.visible && nowMs < this.flashUntil
   }
 
   constructor() {
@@ -145,15 +151,16 @@ export class ViewModel {
       g.visible = false
       this.root.add(g)
       this.variants.set(key, g)
+      this.muzzles.set(key, ViewModel.muzzleOf(weaponId, silenced))
     }
     if (this.shown !== g) {
       if (this.shown) this.shown.visible = false
       g.visible = true
       this.shown = g
     }
+    this.curMuzzle = this.muzzles.get(key) ?? this.curMuzzle
     this.kind = kind
     this.silenced = silenced
-    this.weaponId = weaponId
     return kind
   }
 

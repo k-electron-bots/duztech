@@ -17,8 +17,9 @@ import { PITCH_CLAMP, applyMouseLook, scopedFov, zoomSensitivityMultiplier } fro
 import { type ViewPunch, updateViewCamera } from './punch'
 import { type Transport, connectLocal, connectWs } from './net'
 import { chaseTarget, spectateMode } from './spectate'
+import { FirePredictor, ownShotFeedback } from './shot-fx'
 import { ViewModel } from './viewmodel'
-import { crosshairGapPx } from './crosshair'
+import { crosshairGapPx, crosshairVisible } from './crosshair'
 import { buildMap } from './world3d'
 
 declare const __BUILD_SHA__: string
@@ -184,7 +185,7 @@ const _nameOf = (id: number) => lastSnap?.players.find((p) => p.id === id)?.name
 function handleEvent(e: NetEvent, m: Extract<ServerMsg, { t: 'snap' }>) {
   if (e.t === 'shot') {
     for (const end of e.ends) tracer(e.from, end)
-    if (e.id === myId) {
+    if (ownShotFeedback(e.id, myId, firePredictor, performance.now())) {
       const mine = m.players.find((p) => p.id === myId)
       if (mine) viewModel.fire(mine.weapon, e.silenced ?? false, performance.now())
     }
@@ -369,6 +370,7 @@ addEventListener('mousemove', (e) => {
   state: () => ({ pos: pred.pos, vel: pred.vel, yaw, pitch, viewPunch, snap: lastSnap, myId }),
 }
 
+const firePredictor = new FirePredictor()
 let acc = 0
 let prevT = performance.now()
 function simTicks(dt: number) {
@@ -380,6 +382,9 @@ function simTicks(dt: number) {
   while (acc >= TICK && guard++ < 12) {
     acc -= TICK
     const inp = input.sample()
+    // Own-shot flash and kick start now, on the local click (the server event confirms it later, never doubles it).
+    if (firePredictor.predict(performance.now(), inp.fire, inp.firePresses > 0, me))
+      viewModel.fire(me.weapon, me.silenced, performance.now())
     const serverTick = lastSnap
       ? lastSnap.tick + ((performance.now() - lastSnapAt) / 1000) * 100
       : 0
@@ -573,6 +578,16 @@ function frame() {
   hud(me)
 }
 
+const ARM_L = 10 // crosshair arm length px
+const ARM_W = 2
+const crossArms = Array.from($('cross').children) as HTMLElement[]
+function setArm(el: HTMLElement | undefined, l: number, t: number, w: number, h: number) {
+  if (!el) return
+  el.style.left = `${l}px`
+  el.style.top = `${t}px`
+  el.style.width = `${w}px`
+  el.style.height = `${h}px`
+}
 function hud(me: PlayerSnap | undefined) {
   if (!me || !lastSnap) return
   // Dead: no HP/ammo readout while spectating.
@@ -581,23 +596,14 @@ function hud(me: PlayerSnap | undefined) {
     ? `${me.weapon.toUpperCase()}  ${me.reloading ? 'reloading' : me.ammo} / ${me.reserve}`
     : ''
   $('scope').style.display = me.scoped ? 'block' : 'none'
-  $('cross').style.display = me.scoped || !me.alive ? 'none' : 'block'
-  if (me.alive && !me.scoped) {
+  const showCross = crosshairVisible(me)
+  $('cross').style.display = showCross ? 'block' : 'none'
+  if (showCross) {
     const gap = crosshairGapPx(me.spread, innerHeight, camera.fov)
-    const L = 10 // arm length
-    const w = 2
-    const arms = $('cross').children as HTMLCollectionOf<HTMLElement>
-    const set = (el: HTMLElement | undefined, l: number, t: number, ww: number, hh: number) => {
-      if (!el) return
-      el.style.left = `${l}px`
-      el.style.top = `${t}px`
-      el.style.width = `${ww}px`
-      el.style.height = `${hh}px`
-    }
-    set(arms[0], -gap - L, -w / 2, L, w)
-    set(arms[1], gap, -w / 2, L, w)
-    set(arms[2], -w / 2, -gap - L, w, L)
-    set(arms[3], -w / 2, gap, w, L)
+    setArm(crossArms[0], -gap - ARM_L, -ARM_W / 2, ARM_L, ARM_W)
+    setArm(crossArms[1], gap, -ARM_W / 2, ARM_L, ARM_W)
+    setArm(crossArms[2], -ARM_W / 2, -gap - ARM_L, ARM_W, ARM_L)
+    setArm(crossArms[3], -ARM_W / 2, gap, ARM_W, ARM_L)
   }
   $('dead').style.display = me.alive ? 'none' : 'block'
   $('dead').textContent = 'You are dead. Spectating until the next round.'

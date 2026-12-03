@@ -1,6 +1,14 @@
 import { describe, expect, it } from 'vitest'
 import { MIN_GAP_PX, crosshairGapPx, crosshairVisible } from '../src/crosshair'
-import { DEPLOY_MS, FirePredictor, MUZZLE_FLASH_MS, flashFor, kickDurationMs, kickOffset, ownShotFeedback } from '../src/shot-fx'
+import {
+  DEPLOY_MS,
+  FirePredictor,
+  MUZZLE_FLASH_MS,
+  flashFor,
+  kickDurationMs,
+  kickOffset,
+  ownShotFeedback,
+} from '../src/shot-fx'
 
 // Issue #53 slice 1: crosshair gap follows the sim's real shot cone; muzzle flash and viewmodel kick per shot.
 describe('crosshair gap (#53, [U] pixel curve; the cone itself is the sim state)', () => {
@@ -100,7 +108,9 @@ describe('crosshair visibility and bad input (#53)', () => {
 })
 
 describe('own-shot feedback is predicted on local fire, deduped against the server event (#53)', () => {
-  const me = (o: Partial<{ alive: boolean; weapon: string; ammo: number; reloading: boolean }> = {}) => ({
+  const me = (
+    o: Partial<{ alive: boolean; weapon: string; ammo: number; reloading: boolean }> = {},
+  ) => ({
     alive: true,
     weapon: 'm4a1',
     ammo: 30,

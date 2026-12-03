@@ -7,7 +7,12 @@ export const MIN_GAP_PX = 4
 
 /** spread = half-width of the shot cone in unit-direction space (tan of the half-angle). */
 export function crosshairGapPx(spread: number, screenHeightPx: number, vFovDeg: number): number {
-  const rad = Math.atan(Math.max(0, spread))
+  const rad = Number.isFinite(spread) ? Math.atan(Math.max(0, spread)) : 0
   const pxPerRad = screenHeightPx / ((vFovDeg * Math.PI) / 180)
   return Math.max(MIN_GAP_PX, rad * pxPerRad)
+}
+
+/** Drawn only for a living player who is not scoped (the scope overlay replaces it). */
+export function crosshairVisible(me: { alive: boolean; scoped: number } | undefined): boolean {
+  return !!me && me.alive && !me.scoped
 }

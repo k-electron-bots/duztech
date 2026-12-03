@@ -23,9 +23,7 @@ export function flashFor(weaponId: string, silenced: boolean): FlashSpec | null 
 
 /** Kick duration: the weapon's fire cycle, capped at 300 ms, so it finishes before the next shot is allowed. */
 export function kickDurationMs(weaponId: string): number {
-  const w = weapon(weaponId)
-  const ticks = w.cycleTicks ?? Math.max(1, Math.round((60 / w.rpm) * 100))
-  return Math.min(ticks * 10, 300)
+  return Math.min(cycleMs(weaponId), 300)
 }
 
 const KICK_BACK = 3 // viewmodel units toward the camera. [U]
@@ -38,4 +36,76 @@ export function kickOffset(sinceShotMs: number, durationMs: number): { back: num
   const k = x < 0.15 ? x / 0.15 : (1 - x) / 0.85
   const e = k * k * (3 - 2 * k)
   return { back: KICK_BACK * e, up: KICK_UP * e }
+}
+
+/** [R] deploy gate 0.75 s after a weapon change (row 1.25): no shot can leave before it. */
+export const DEPLOY_MS = 750
+const PREDICT_EXPIRY_MS = 1500
+
+export interface FireState {
+  alive: boolean
+  weapon: string
+  ammo: number
+  reloading: boolean
+}
+
+/**
+ * Own-shot feedback must not wait for ping + snapshot, so it starts on the local click, from the same rules the
+ * server gates a shot on (alive, ammo, not reloading, deploy gate, fire cycle, semi needs a fresh press). The
+ * server 'shot' event that follows is matched against the prediction (confirm) so a shot never plays twice; a
+ * shot the server did not predict still plays when its event arrives. A predicted shot the server rejects (rare
+ * mismatch) expires after 1.5 s. Presentation only: the sim never reads this.
+ */
+export class FirePredictor {
+  private pending: number[] = []
+  private lastMs = Number.NEGATIVE_INFINITY
+  private weaponId = ''
+  private readyAt = 0
+
+  predict(nowMs: number, fire: boolean, pressed: boolean, me: FireState | undefined): boolean {
+    this.expire(nowMs)
+    if (!me || !me.alive) {
+      this.weaponId = ''
+      return false
+    }
+    if (me.weapon !== this.weaponId) {
+      this.weaponId = me.weapon
+      this.readyAt = nowMs + DEPLOY_MS
+    }
+    if (!fire || me.reloading || nowMs < this.readyAt || me.weapon === 'knife') return false
+    if (me.ammo - this.pending.length <= 0) return false
+    const w = weapon(me.weapon)
+    if (!w.auto && !pressed) return false
+    if (nowMs - this.lastMs < cycleMs(me.weapon)) return false
+    this.lastMs = nowMs
+    this.pending.push(nowMs)
+    return true
+  }
+
+  /** A server shot event for me. true = play the feedback now (it was not predicted). */
+  confirm(nowMs: number): boolean {
+    this.expire(nowMs)
+    return this.pending.shift() === undefined
+  }
+
+  private expire(nowMs: number): void {
+    while (this.pending.length && nowMs - (this.pending[0] as number) > PREDICT_EXPIRY_MS)
+      this.pending.shift()
+  }
+}
+
+/** Fire cycle in ms, the same cycle the sim gates on. */
+export function cycleMs(weaponId: string): number {
+  const w = weapon(weaponId)
+  return (w.cycleTicks ?? Math.max(1, Math.round((60 / w.rpm) * 100))) * 10
+}
+
+/** A server 'shot' event: does it need to start feedback now? Only my own, and only if not predicted. */
+export function ownShotFeedback(
+  shooterId: number,
+  myId: number,
+  p: FirePredictor,
+  nowMs: number,
+): boolean {
+  return shooterId === myId && p.confirm(nowMs)
 }
