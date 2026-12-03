@@ -86,6 +86,15 @@ describe('AWP zoom', () => {
     secondaryAttack(g, 1060)
     expect(g.scoped).toBe(0) // back to 90
   })
+  it('a shot blocks zoom toggling for the whole bolt cycle', () => {
+    const g = newGun('awp')
+    fire(g, 1000)
+    secondaryAttack(g, 1100)
+    expect(g.scoped).toBe(0)
+    tickGun(g, 1146)
+    secondaryAttack(g, 1146)
+    expect(g.scoped).toBe(1)
+  })
   it('firing zoomed drops to fov 90 for the bolt cycle, then restores the zoom when the cooldown expires', () => {
     for (const zoom of [1, 2]) {
       const g = newGun('awp')

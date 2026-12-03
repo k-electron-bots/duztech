@@ -16,6 +16,6 @@ Pipeline per skills/ADOPTED.md "Standing pipeline". Status: implementation compl
 Slice 2b outcomes: see "Slice 2b" in docs/adr/0004-fidelity-ledger.md.
 
 Open items, stated plainly:
-- Tick-for-tick replay of per-shot punch rows needs the recorded CSVs, which stay out of the repo and were not part of the brief. The punch tests assert the recorded facts (first-shot kick, cap reached exactly at shot 6, lateral cap, flat AWP 2.0) rather than per-row values.
-- [R] values still [R]: M4A1 reload 3.05 s, maxspeed 230, duck/move/air kick sets.
-- AWP re-zoom restores the zoom held at the shot (last zoom). The issue text says "restores one step"; the two readings differ only when the shot was fired at fov 10.
+- Follow-up (verify-tags PR): the m4stand recording is now quoted and replayed tick for tick (shot-frame and decay rows); reload 3.05 s and the duck/move/air kick sets flipped to VERIFIED from the builder's corroboration (issue #3 comment 7375418049).
+- Still [R]: M4A1 maxspeed 230 (not measurable on the rig).
+- AWP re-zoom restores the zoom held at the shot (source: restore fov = m_iLastZoom). A harness pin for the fov-10 corner is queued on the rig.

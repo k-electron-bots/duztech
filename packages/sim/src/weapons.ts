@@ -574,10 +574,10 @@ export const WEAPONS: WeaponDef[] = [
     reserve: 90,
     rpm: 686, // VERIFIED: cycle 9 frames (0.0875 s), see cycleTicks
     cycleTicks: 9,
-    speed: 230, // [R] maxspeed, not harness-confirmed yet
+    speed: 230, // [R] maxspeed, not harness-measurable
     armorRatio: 0.7,
     rangeMod: 0.97, // consistent with the 512u spot check (one floored point only brackets it); silenced 0.95 VERIFIED
-    reload: 3.05, // [R] 3.05 s both configs, not harness-confirmed yet
+    reload: 3.05, // VERIFIED (m4rel2: tap frame 323, refill 629 = 305 frames)
     accCap: 1.0,
     recoil: 0.9,
     spreadStand: 0.02,
@@ -592,7 +592,7 @@ export const WEAPONS: WeaponDef[] = [
       airBase: 0.035,
       airSlope: 0.4,
     },
-    // stand VERIFIED shots 1-6 incl. the 3.5 cap at shot 6; duck, move, air are [R] (fake clients cannot duck on the reference rig).
+    // All four sets VERIFIED (m4stand, m4duck, m4move, m4air, 2026-12-03). The move branch is ANY 2D motion (velocity > 0), not the 140 spread threshold.
     kick: {
       stand: kb(0.65, 0.35, 0.25, 0.015, 3.5, 2.25, 7),
       duck: kb(0.6, 0.3, 0.2, 0.0125, 3.25, 2.0, 7),
@@ -602,7 +602,7 @@ export const WEAPONS: WeaponDef[] = [
     // VERIFIED: silenced 33 damage / 0.95 rangeMod, 2.0 s SecondaryAttack toggle that blocks firing.
     silencer: { damage: 33, rangeMod: 0.95, toggleSeconds: 2.0 },
     fire: { range: 8192, penetration: 2, bullet: '556mm' }, // penetration verified in slice 2f
-    verified: false, // reload, maxspeed and the duck/move/air kick sets are still [R]
+    verified: false, // maxspeed 230 is still [R]
   }),
   W({
     id: 'sg552',
