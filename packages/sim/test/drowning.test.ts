@@ -80,6 +80,16 @@ describe('drowning (#77, row 1.12)', () => {
     expect(b.deaths).toBe(1)
   })
 
+  it('a hold tick (stale water level) never fires or starts a drown tick', () => {
+    const { g, b } = mk()
+    stepAt(g, b, WET)
+    for (let i = 0; i < 1167; i++) stepAt(g, b, WET)
+    b.input.hold = true
+    expect(drownEv(stepAt(g, b, WET))).toEqual([]) // frame 1168 on a hold tick: no tick
+    b.input.hold = false
+    expect(drownEv(stepAt(g, b, WET)).map((e) => e.dmg)).toEqual([3]) // next live tick fires
+  })
+
   it('waist-deep water (waterlevel 2, eyes above the surface) never drowns', () => {
     const { g, b } = mk()
     const shallow: Vec3 = [-1800, -600, -100] // feet/waist wet, eyes at -47 above the -64 surface

@@ -51,10 +51,14 @@ export interface WeaponBox {
 }
 
 /** Dropped weapon boxes expire after 300 s. */
-/** Drowning air window: 12.0 s from submersion to the first damage tick (rig-VERIFIED, #77). */
-export const DROWN_AIR_TICKS = 1200
-/** Drowning damage cadence: one tick every 1 s (rig ~0.97 s; the source 1 s cadence). */
-export const DROWN_TICK_EVERY = 100
+/** Drowning air window: the first damage tick lands 1168 frames after submersion (11.68 s at the
+ * rig's exact 10 ms frame, row 1.71; rig-VERIFIED, #77). The earlier ~12.0 s wall-clock reading
+ * is superseded by the exact-frame capture. */
+export const DROWN_FIRST_TICK = 1168
+/** Drowning damage cadence: frame gaps alternate 97, 98, 97, ... after the first tick
+ * (rig-VERIFIED frame list, #77). The k-th tick (0-based) lands at
+ * DROWN_FIRST_TICK + 97*k + floor(k/2) frames under. */
+export const drownTickAt = (k: number): number => DROWN_FIRST_TICK + 97 * k + Math.floor(k / 2)
 
 export const WEAPON_BOX_LIFETIME_TICKS = 300 * TICK_RATE
 /** The box inherits this fraction of the victim's velocity. */
@@ -435,7 +439,10 @@ export class Game {
         )
       // A hold tick runs no movement step: a landing flagged by the previous step must not apply twice.
       if (!inp.hold && p.move.landed > 0) this.land(p, p.move.landed, ev)
-      if (p.alive) this.drown(p, ev)
+      // Hold ticks run no movement step, so the water level is the previous tick's: do not let
+      // the drown timer act on that stale reading (frozen round starts are dry, but a held tick
+      // mid-swim must not start or advance the window early).
+      if (!inp.hold && p.alive) this.drown(p, ev)
       // A player killed by this tick's landing plays no step.
       if (!inp.hold && p.alive) {
         // Footsteps (row 1.51): knee point at 0.2 x the active hull's height above the feet,
@@ -590,9 +597,10 @@ export class Game {
   }
 
   /**
-   * Drowning (issue #77, row 1.12, rig-VERIFIED 20261203, drown1/2/3 + surfacing csv): 12.0 s of
-   * air from submersion (waterlevel 3 = eyes under), then one damage tick every 1 s, ramp 3/4/5
-   * steady. Overkill allowed (health is NOT clamped at 0: the rig's last tick reads -2). No
+   * Drowning (issue #77, row 1.12, rig-VERIFIED 20261203, drown1/2/3 + surfacing csv): the first
+   * damage tick lands 1168 frames after submersion (waterlevel 3 = eyes under), then one tick
+   * every 97/98 frames alternating (drownTickAt), ramp 3/4/5 steady. Dead health clamps at 0 like
+   * fall and bullet deaths (the rig's last-tick -2 is a reference-side, HUD-hidden reading). No
    * flinch/punch. Armor is bypassed (DMG_DROWN skips the kevlar branch, [R] source), so this never
    * goes through damage(). Surfacing stops the ticks instantly and, source-consistently, refills
    * the whole window and resets the ramp at once (rig measured a full fresh window after 18 s
@@ -606,11 +614,12 @@ export class Game {
     }
     p.drownSince ??= this.tick
     const under = this.tick - p.drownSince
-    if (under < DROWN_AIR_TICKS || (under - DROWN_AIR_TICKS) % DROWN_TICK_EVERY !== 0) return
+    if (under < drownTickAt(p.drownTicks)) return
     const dmg = Math.min(3 + p.drownTicks, 5)
     p.drownTicks++
     p.health -= dmg
     const killed = p.health <= 0
+    if (killed) p.health = 0 // dead health clamps at 0, like fall and bullet deaths
     ev.push({ t: 'drown', id: p.id, dmg, killed })
     if (killed) {
       p.alive = false
