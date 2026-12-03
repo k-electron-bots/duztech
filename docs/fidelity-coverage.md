@@ -112,7 +112,7 @@ server-authoritative TS sim, not a transliteration.
 | 1.24 | Per-weapon movement speed (maxspeed) | [R] | unmeasurable on rig (fake-client think chain); values source-read only |
 | 1.25 | Deploy / weapon-switch times | [R] (rig-blocked) | Sources: DefaultDeploy sets m_flNextAttack = 0.75s for ALL four guns (weapons.cpp:1492-1519); deploy also resets FOV/zoom to 90. RIG-BLOCKED: fake-client mid-round weapon switch (client_cmd or engclient_cmd, both tested) switches the held weapon but permanently breaks its fire path (>300 frames, no fire) - deploy timing unmeasurable on the rig; spawn-give fire-readiness artifact ~3s also masks it. Recorded as source-read per doctrine; real-client check would upgrade. |
 | 1.26 | Reserve ammo rules | UNCHECKED | gap queue #4 |
-| 1.27 | Dry-fire behavior | UNCHECKED | |
+| 1.27 | Dry-fire behavior | VERIFIED (reload-suppression while trigger held) / [R] (click lock 0.2s) | Rig (M4A1, trigger held through the last round, released at f600): clip hit 0 at f561, no reload started while the trigger stayed held; reload completed f916 = 305 frames (3.05s) after f~611, i.e. it began ~11 frames after release. Source (weapons.cpp:1073-1100, 1160-1185; wpn_m4a1.cpp:145-151): attack on empty = click + next-attack lock 0.2s (0.15s underwater), auto-reload only runs when no attack branch ran that frame. Port today starts the reload on the first empty trigger pull (gun.ts tryFire): MISMATCH, ticketed. Click lock 0.2s itself not separately measurable (sound only), [R]. |
 | 1.28 | Crosshair spread feedback tied to accuracy | UNCHECKED | |
 | 1.29 | Knife / melee | OOS | guns-only arena directive |
 | 1.30 | All other reference weapons (not in arena) | OOS | guns-only arena directive |
