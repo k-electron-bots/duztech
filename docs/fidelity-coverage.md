@@ -136,7 +136,7 @@ server-authoritative TS sim, not a transliteration.
 | 1.38 | Flinch, head (with/without helmet) | [R] | x -0.5 clamp -12, roll dmg x uniform(-1,1) clamp +/-9, helmet suppresses; constants from source and builder report, head-box rig pin still pending (aim failed 3x). REPLICA PORTED (#18); independent verification pending |
 | 1.39 | Flinch, arms/legs (none) | [R] | legs: none, rig VERIFIED (#32); arms source-read [R]. REPLICA PORTED (#18); independent verification pending |
 | 1.40 | Camera punch on firing (attacker) | VERIFIED | PR #12 |
-| 1.41 | Damage-direction HUD indicator | UNCHECKED | |
+| 1.41 | Damage-direction HUD indicator | [R] (server side); HUD art [U] | Server sends a damage message to the victim after each damage tick: armor-absorbed amount, health taken, visible damage-type bits, and the inflictor center as the direction origin (player.cpp:7790-7815). Fall damage sends origin (0,0,0), so no direction shown. The client draws the pain compass from that origin; arrow art and timing are [U]. Replica: send the shooter position with each hit event and none for falls. Needs a ticket with #53 follow-up. |
 | 1.42 | Hit / kill confirmation sounds | TICKETED (#53), [U] parts recorded | Ticket #53. Sample set [U]. |
 | 1.43 | Blood / impact decals | UNCHECKED | visual fidelity |
 
@@ -198,8 +198,8 @@ server-authoritative TS sim, not a transliteration.
 | 1.68 | Scoreboard | UNCHECKED | |
 | 1.69 | Buy menu / team menu | DNP | parked by directive (no buy store) |
 | 1.70 | Chat / radio / sprays | DNP | parked by directive |
-| 1.89 | Death animation / death cam | UNCHECKED | |
-| 1.90 | Screen flash / shake on damage | UNCHECKED | |
+| 1.89 | Death animation / death cam | [R] (behavior) / [U] (camera feel) | On death the player is put into observer mode (StartDeathCam -> StartObserver, player.cpp:4136+): weapon holstered, view starts at the death origin, then chase/free spectate. Ties to row 1.15. |
+| 1.90 | Screen flash / shake on damage | [R] (trigger) / [U] (look) | The same damage message makes the client flash the screen (strength scales with damage, pain-compass color); player.cpp:7790. The victim punch (flinch) is VERIFIED separately (1.37). Flash color and fade curve are in the closed client [U]; the existing red flash (120 ms, 0.35) is an interpretation. |
 | 1.91 | Shell ejection | TICKETED (#53), [U] parts recorded | Ticket #53. Eject timing [R]; model [U]. |
 | 1.92 | Radar | UNCHECKED | browser-UI product call pending |
 
