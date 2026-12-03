@@ -90,11 +90,11 @@ server-authoritative TS sim, not a transliteration.
 | 1.12 | Drowning (air timer + rising damage ticks) | GAP | judge ruling: thin timer on top of swim; constants UNVERIFIED per judge |
 | 1.13 | Ladders | DNP | no ladder entity or ladder texture exists in the arena map data |
 | 1.15 | Spectator movement | GAP | KARIM RULED: spectate when dead as in the reference (chase/free modes [R]) |
-| 1.74 | Duck-jump | UNCHECKED | |
-| 1.75 | Crouch transition + hull change (standing 72u / ducked 36u) | [R] | hull dims source-read; collision behavior unchecked |
+| 1.74 | Duck-jump | VERIFIED | rig (walkduck): ducked jump = same ~268 u/s takeoff, ~45u rise from ducked origin, hull unducks mid-air (lands standing) |
+| 1.75 | Crouch transition + hull change (standing 72u / ducked 36u) | [R] | hull dims source-read; duck view-drop and origin shift (-28 -> -46) observed on rig (walkduck capture); collision behavior unchecked |
 | 1.76 | Slope sliding | UNCHECKED | grass end-banks are sloped |
 | 1.77 | Landing effects (view punch / speed penalty / landing sound) | VERIFIED | rig (fall464): landing punch.z = impact-vel x 0.013 (10.712 at 824 u/s), spring-style decay; no speed penalty observed; sound = client row |
-| 1.78 | Walk-key slow + silent movement | UNCHECKED | |
+| 1.78 | Walk-key slow + silent movement | VERIFIED | mechanism = client input scaling 0.52 (cl_movespeedkey [R]): rig plateau 129.99 u/s at 0.52x250 input; IN_RUN button alone produces no movement (rig). Footstep audibility = sound row |
 | 1.79 | Jump speed cap / bhop emergence | UNCHECKED | replaces old row 1.14 |
 
 ### Weapons (arena loadout: sidearm + M4A1 + AWP ground pickups)
