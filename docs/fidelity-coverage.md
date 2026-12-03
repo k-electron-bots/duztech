@@ -83,7 +83,7 @@ server-authoritative TS sim, not a transliteration.
 | 1.5 | Stairs / step-up (stepsize 18) | VERIFIED | stairs confirmation |
 | 1.6 | Gravity | VERIFIED | fall arcs in air captures |
 | 1.7 | Edge friction | UNCHECKED | |
-| 1.8 | Fall damage | UNCHECKED | harness limitation: fake clients never run the fall TakeDamage path (0 dmg events on a 428u / 824 u/s drop, fall464 rig capture). Needs a real-client rig approach |
+| 1.8 | Fall damage | UNCHECKED | RIG-LIMITED: fake clients never run the fall TakeDamage path (0 dmg events on a 428u / 824 u/s drop, fall464 rig capture). Needs a real-client rig approach |
 | 1.9 | Waterlevel detection (feet/waist/eyes) | [R] | movement source: 3-point content probe; spec `docs/fidelity/damage-victim-effects.md` |
 | 1.10 | Swim movement (view-pitch vertical control, jump-up, sink -60, wishspeed x0.8, water friction/accel) | GAP | judge ruling: minimal swim lane, scheduled later; movement source read, numbers UNVERIFIED |
 | 1.11 | Water-jump-out (climb at banks) | GAP | part of the swim lane; banks exist at both trench ends |
@@ -145,9 +145,9 @@ server-authoritative TS sim, not a transliteration.
 | # | System | Status | Notes |
 | --- | --- | --- | --- |
 | 1.44 | Spawn positions and team assignment (18 west / 20 east) | VERIFIED | from map data |
-| 1.45 | Freeze time | GAP | KARIM RULED: match the reference (default 6s, server sources; rig-confirm). Gates on the round-loop lane |
-| 1.46 | Round timer | GAP | KARIM RULED: match the reference (default 5 min, server sources; rig-confirm) |
-| 1.47 | Round flow: elimination vs respawn | GAP | reference is round-based team elimination (no bomb/hostage entities in map, so elimination is the only win path; no mid-round respawn). Replica is 3-second deathmatch respawn. KARIM RULED: match the reference - rounds, freeze, elimination, spectate-when-dead; REMOVE the 3s respawn; no buy/economy. Round-loop spec FIRST, then implementation (queue #3) |
+| 1.45 | Freeze time | GAP | KARIM RULED: match the reference. Default 6s (server sources). RIG-LIMITED: fake clients driven via the engine move path bypass the freeze-period movement block (measured: movement resumes 0.02s after restart with mp_freezetime 6) - implement from source [R], verify via real-client check |
+| 1.46 | Round timer | GAP | KARIM RULED: match the reference. Default 5 min (server sources) |
+| 1.47 | Round flow: elimination vs respawn | GAP | reference is round-based team elimination (no bomb/hostage entities in map, so elimination is the only win path; no mid-round respawn). Replica is 3-second deathmatch respawn. KARIM RULED: match the reference - rounds, freeze, elimination, spectate-when-dead; REMOVE the 3s respawn; no buy/economy. Round-loop spec FIRST. RIG-MEASURED on the stock server: kill -> round restart 2.9s (reproduced 3x); restart teleports ALL players to team spawn points (survivor too); survivor kept weapon + clip (M4A1 clip 24 kept); reserve ammo zeroed (methodology caveat: artificial bp value + rig bots spawn outside the normal round flow - confirm); dead player respawns with 100hp (default loadout pending weapon logging) |
 | 1.48 | Ground pickups: 20 M4A1 + 12 AWP placed items, per-round respawn | GAP | KARIM RULED: per-round respawn as in the reference; rig-measure pickup rules (queue #8) |
 | 1.49 | Win conditions / scoring | GAP | KARIM RULED: elimination rounds + round score as in the reference | |
 | 1.50 | Kill feed / scoring HUD | UNCHECKED | |
