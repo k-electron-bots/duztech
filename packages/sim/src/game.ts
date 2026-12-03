@@ -20,6 +20,7 @@ import {
   tickGun,
   tryBurstFollowUp,
   tryFire,
+  autoReload,
 } from './gun'
 import type { GameMap } from './maps/arena'
 import { type PlayerMove, type UserCmd, eyeHeight, newPlayerMove, stepPlayer } from './movement'
@@ -76,6 +77,7 @@ export type GameEvent =
   | { t: 'fall'; id: number; dmg: number; velocity: number; killed: boolean }
   | { t: 'spawn'; id: number }
   | { t: 'pickup'; id: number; weapon: string }
+  | { t: 'dry'; id: number }
   | { t: 'roundEnd'; winner: RoundWinner }
 
 export type RoundWinner = TeamId | 'draw'
@@ -377,6 +379,8 @@ export class Game {
           if (follow) this.resolveShot(p, follow, ev)
           const rays = follow ? null : tryFire(g, fireIn)
           if (rays) this.resolveShot(p, rays, ev)
+          if (g.dryClickTick === this.tick) ev.push({ t: 'dry', id: p.id })
+          autoReload(g, this.tick, inp.fire)
         }
       }
       // Not updated while frozen (the freeze branch `continue`s above): a button held through the
