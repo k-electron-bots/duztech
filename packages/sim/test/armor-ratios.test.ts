@@ -48,6 +48,14 @@ describe('per-weapon armor penetration ratios (issue #26)', () => {
     }
   })
 
+  it('flinchDamage on an armored victim is the pre-armor float product (post-armor is OPEN, #32 review)', () => {
+    const r = chest('m4a1', 100)
+    expect(r.flinchDamage).toBe(31)
+    expect(r.health).toBe(21)
+    const stomach = computeDamage(weapon('m4a1'), 'stomach', 128, { armor: 100, helmet: true })
+    expect(stomach.flinchDamage).toBeCloseTo(38.75, 9)
+  })
+
   it('head + helmet M4A1 (raw 124): 86 hp (int of 86.8), armor 18.6, no extra helmet term', () => {
     const r = computeDamage(weapon('m4a1'), 'head', 128, { armor: 100, helmet: true })
     expect(r.health).toBe(86)
@@ -55,7 +63,7 @@ describe('per-weapon armor penetration ratios (issue #26)', () => {
   })
 
   it('no armor means full damage; armor running out spills the rest to health, floored at 0 armor', () => {
-    expect(chest('m4a1', 0)).toMatchObject({ health: 31, armorLoss: 0 })
+    expect(chest('m4a1', 0)).toEqual({ health: 31, armorLoss: 0, flinchDamage: 31 })
     const r = chest('m4a1', 2) // absorbs only 2 armor points worth
     expect(r.armorLoss).toBe(2)
     expect(r.health).toBe(31 - 2 * 2) // exhaustion: raw - 2 x pool (reference form)

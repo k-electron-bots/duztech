@@ -17,9 +17,10 @@ to - the current punch vector; the existing global decay
 - Chest or stomach hit: pitch punch = -(post-multiplier damage) x 0.1,
   clamped at -4; no roll. VERIFIED (chest, below).
 - Leg hit: no flinch, punch stays 0. VERIFIED (rig, issue #32). Arm hit: no flinch. [R]
+- OPEN: on an armored victim, whether the flinch reads pre-armor or post-armor damage is not rig-checked (see armor.md).
 - The flinch uses the FLOAT post-multiplier damage, not the int-truncated health taken: stomach 38.75 gives
   -3.875 (rig -3.874), while 38 hp is taken. VERIFIED (issue #32). Rule in `flinchPitch`
-  (`packages/sim/src/damage.ts`, chest/stomach/legs; head left to #18); not yet wired into the Game loop.
+  (`packages/sim/src/damage.ts`: chest/stomach apply, legs return 0, head returns null and is left to #18); not yet wired into the Game loop.
 - Fall/drown and other non-bullet damage: no flinch path observed in the
   bullet switch; time-based damage does not punch. [R]
 
