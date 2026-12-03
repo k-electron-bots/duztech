@@ -70,6 +70,49 @@ server-authoritative TS sim, not a transliteration.
 
 ---
 
+## Work queue (ranked 2026-12-03, orchestrator)
+
+Gameplay-impact order: gunplay/movement rig work first, then sim-verification
+requests, then visual/audio styling (judge/Karim, one at a time with a
+recommendation). 18 UNCHECKED + 2 GAP + 21 mixed rows sorted:
+
+### Tier 1 - rig-measurable, gunplay (orchestrator rig queue, in order)
+1. **1.34a** Close target just past a penetrated wall's exit (<19u) - replica predicts finalDist 0 (no range falloff on the final segment); rig run on the sandbag corridor, long post-exit distance for distinguishing power.
+2. **1.84** Dropped weapon on death + pickup rules - [R] source-read, ported #44; rig: kill a carrier, probe drop entity position/content/pickup.
+3. **1.27** Dry-fire residue - reload-suppression rig-verified; click lock 0 [R] residue only.
+
+### Tier 2 - rig-measurable, movement/world
+4. **1.7** Edge-friction 34u probe depth ([R] residue; multiplier VERIFIED).
+5. **1.76** Slope sliding - GAP retracted, row reads N/A as filed; confirm no playable slope exists (arena is flat + stairs) and close.
+
+### Tier 3 - independent verification of ported sim behavior (implementer replay/trace tests, orchestrator reviews)
+6. **1.41** Damage-direction HUD (#56) - sim side; HUD art stays [U] (judge).
+7. **1.50** Kill feed / scoring HUD (#57) - scoring events; HUD look [U].
+8. **1.51** Footstep gameplay part (#60) - step events; samples stay [U].
+9. **1.59** View bob formula (#62) - ported formula; cvar feel [U].
+10. **1.28** Crosshair spread feedback - accuracy value rig-readable (m_flAccuracy dump); pixel curve [U] visual.
+11. **1.71** Tick rate [R] residue (stock default) - document-only.
+
+### Tier 4 - visual/audio styling and samples (judge or Karim, one at a time)
+12. **1.92** Radar - with Karim already (decision pending).
+13. **1.58** Viewmodel size/position - accept-as-unknown, A/B pending.
+14. **1.89** Death cam feel ([R] behavior done).
+15. **1.90** Screen flash/shake look ([R] trigger done).
+16. **1.60a** Viewmodel fire/draw/reload/bolt shapes.
+17. **1.60** Muzzle flash look ([R] intensities done).
+18. **1.61** Tracers (ticketed #53).
+19. **1.67** Crosshair style (ported #53; style [U]).
+20. **1.91** Shell ejection casing look ([R] timing done).
+21. **1.42** Hit/kill confirmation samples.
+22. **1.43** Blood/impact decal look (judge accepted accept-as-unknown Dec 3 - confirm closure).
+23. **1.52** Weapon fire sample set (placeholders).
+24. **1.51 samples** Per-surface footstep samples (placeholders).
+
+### Recorded closed / not rows to work
+- **1.103** Reserve-mag harness artifact - GAP by rig limitation, judge-recorded Dec 3.
+- **1.76** see tier 2 (close after slope census).
+- Drowning port gap = ticket #77 (1.12 row VERIFIED on the reference side).
+
 ## List 1 - engine / server-side subsystems
 
 ### Movement (movement-physics source)
