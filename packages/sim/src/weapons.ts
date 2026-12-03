@@ -66,6 +66,11 @@ export interface WeaponDef {
   scope?: number[] // fov list for scoped weapons
   /** Max run speed while zoomed. Weapons without it fall back to DEFAULT_ZOOM_SPEED ([R], parked weapons). */
   zoomSpeed?: number
+  /**
+   * Burst-fire mode toggled by the secondary attack (Glock-18, issue #22). One press fires `rounds` rounds
+   * `spacingTicks` apart; `gateTicks` is the primary gate after a burst starts; `toggleTicks` blocks the toggle.
+   */
+  burst?: { rounds: number; spacingTicks: number; gateTicks: number; toggleTicks: number }
   /** Primary-fire cycle in sim ticks (100 Hz = reference frames). Overrides the rpm-derived cycle. */
   cycleTicks?: number
   /** Integer-division shot-count accuracy (M4A1 family): acc(n) = min(cap, floor(prior^3 / divisor) + base), prior = shots already fired in the burst. */
@@ -185,7 +190,10 @@ export const WEAPONS: WeaponDef[] = [
     fire: { range: 8192, penetration: 1, bullet: '9mm' }, // penetration 1 VERIFIED (slice 2f harness: 0 damage events through the 8u arena wall, 4 taps)
     mag: 20,
     reserve: 120,
-    rpm: 400, // VERIFIED: semi cycle 0.15s (reference: 0.2 - 0.05 semi adjustment; measured 16 frames includes 2-frame press-edge quantization)
+    rpm: 400, // semi cycle 0.15 s [R] (sources: 0.2 cycle less the 0.05 semi adjustment). Rig bracket (0.10, 0.17] s, precision pass queued. The earlier 0.2 s claim was retracted.
+    // VERIFIED (issue #22 rig): attack2 toggles burst, 3 rounds 10 ms apart (binary beats the sources' 0.1 s), secondary gate 0.3 s.
+    // Burst refire gate 0.5 s is rig-bracketed (0.43, 0.52]: blocked at 0.21 and 0.43 s, fired at 0.52 and 0.92 s.
+    burst: { rounds: 3, spacingTicks: 1, gateTicks: 50, toggleTicks: 30 },
     speed: 250,
     armorRatio: 0.5, // VERIFIED (harness: chest 17.99 -> 9 hp, armor 100->95, matches ratio 0.5)
     rangeMod: 0.75, // VERIFIED (harness: corrected fit, 0.725 was a mis-fit that agreed at 128/512/1024u only without the floor step)

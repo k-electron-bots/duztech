@@ -17,6 +17,7 @@ import {
   secondaryAttack,
   startReload,
   tickGun,
+  tryBurstFollowUp,
   tryFire,
 } from './gun'
 import type { GameMap } from './maps/arena'
@@ -213,6 +214,7 @@ export class Game {
           g.ammo = old.ammo
           g.reserve = carriedReserve(old)
           g.silenced = old.silenced
+          g.burstMode = old.burstMode // a kept Glock stays in its mode; a pending burst does not carry
           p.guns[slot] = g
         }
         p.slot = k.slot
@@ -296,7 +298,11 @@ export class Game {
       const frozen = this.tick < this.freezeUntilTick
       if (inp.slot >= 1 && inp.slot <= 3 && p.guns[inp.slot as 1 | 2 | 3] && p.slot !== inp.slot) {
         const carriedRoll = this.gun(p)?.punchRoll ?? 0
-        if (carriedRoll) (this.gun(p) as GunState).punchRoll = 0
+        const leaving = this.gun(p)
+        if (leaving) {
+          leaving.punchRoll = 0
+          leaving.burstLeft = 0 // a burst in progress is dropped with the weapon
+        }
         p.slot = inp.slot as 1 | 2 | 3
         const g = this.gun(p)
         if (g) {
@@ -304,6 +310,7 @@ export class Game {
           g.resumeScope = 0
           g.reloadDoneTick = 0
           g.punchRoll = carriedRoll // the landing roll is the player's view, it survives a weapon switch
+          g.burstLeft = 0
           g.nextFireTick = Math.max(g.nextFireTick, this.tick + Math.round(0.75 * TICK_RATE * 0.5))
         }
       }
@@ -337,7 +344,7 @@ export class Game {
             this.melee(p, ev)
           }
         } else {
-          const rays = tryFire(g, {
+          const fireIn = {
             tick: this.tick,
             speed2d,
             onGround: p.move.onGround,
@@ -348,7 +355,10 @@ export class Game {
             triggerEdge: inp.fire && !p.prevFire,
             seed: inp.cmd.seed ?? 0,
             rng: this.rng,
-          })
+          }
+          const follow = tryBurstFollowUp(g, fireIn)
+          if (follow) this.resolveShot(p, follow, ev)
+          const rays = follow ? null : tryFire(g, fireIn)
           if (rays) this.resolveShot(p, rays, ev)
         }
       }
