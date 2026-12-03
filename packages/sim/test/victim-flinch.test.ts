@@ -185,4 +185,59 @@ describe('victim flinch wired into the game (issue #18)', () => {
     const shooterGun = g.players.get(2)?.guns[2]
     expect(shooterGun?.punchRoll).toBe(0)
   })
+
+  it('a killing blow leaves the victim punch at 0 (alive gate)', () => {
+    const { a, gun, shoot } = setup(50)
+    a.health = 10
+    gun.punchPitch = 0
+    const hits = shoot()
+    expect(hits[0]?.group).toBe('chest')
+    expect(a.alive).toBe(false)
+    expect([gun.punchPitch, gun.punchYaw, gun.punchRoll]).toEqual([0, 0, 0])
+  })
+
+  it('the pool-zeroing shot does not flinch, the next shot does', () => {
+    const { g, a, gun, shoot } = setup(50)
+    a.armor = 1
+    shoot()
+    expect(a.armor).toBe(0)
+    expect(gun.punchPitch).toBe(0)
+    for (let i = 0; i < 60; i++) g.step() // clear the USP refire delay
+    shoot()
+    expect(gun.punchPitch).toBeGreaterThan(2)
+  })
+
+  it('a head flinch ASSIGNS over an existing landing roll', () => {
+    const clean = setup(64)
+    clean.shoot()
+    const { gun, shoot } = setup(64)
+    gun.punchRoll = 8.5
+    expect(shoot()[0]?.group).toBe('head')
+    expect(gun.punchRoll).toBe(clean.gun.punchRoll) // same seed: identical to the roll with no prior landing roll
+  })
+
+  it('punch is the player view: a weapon switch carries it and it keeps decaying', () => {
+    const { g, a, gun, shoot } = setup(50)
+    a.guns[1] = newGun('m4a1')
+    gun.punchYaw = 2
+    shoot()
+    const before = gun.punchPitch
+    expect(before).toBeCloseTo(3.3, 9)
+    a.input = { ...a.input, slot: 1 }
+    g.step()
+    a.input = { ...a.input, slot: 0 }
+    const other = a.guns[1]
+    expect(gun.punchPitch).toBe(0)
+    expect(other?.punchPitch).toBeGreaterThan(0)
+    expect(gun.punchYaw).toBe(0)
+    expect(other?.punchYaw).toBeGreaterThan(0)
+    expect(other?.punchPitch).toBeLessThan(before)
+    const mid = other?.punchPitch ?? 0
+    for (let i = 0; i < 300; i++) g.step()
+    expect(other?.punchPitch).toBeLessThan(mid)
+    // switching back does not resurrect an undecayed old-gun punch
+    a.input = { ...a.input, slot: a.slot === 1 ? 2 : 1 }
+    g.step()
+    expect(a.guns[a.slot]?.punchPitch ?? 0).toBeCloseTo(0, 6)
+  })
 })

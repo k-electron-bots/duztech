@@ -74,3 +74,10 @@ Submerged cover exists (statue crown at z=-32, blocks at -144/-256); grass
 banks at the trench ends (y 64..192 and y -1088..-1024) rise -320 -> -64.
 Judge ruling (via main, 2026-12-03): full submersion is possible on a normal
 route, so water gets option (b): minimal swim + drowning, when scheduled.
+
+## Punch is player-level (issue #18 review)
+
+In 1.6 `punchangle` belongs to the player, not the weapon. The sim stores it on the active gun for historical
+reasons, so a weapon switch now moves the whole vector (pitch, yaw, roll) to the newly active gun and zeroes the
+old one. It keeps decaying on whichever gun is active and never returns undecayed on switch-back. Applies to recoil
+and flinch alike. [R] replica-ported, independent verification pending.

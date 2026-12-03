@@ -300,9 +300,16 @@ export class Game {
       const inp = p.input
       const frozen = this.tick < this.freezeUntilTick
       if (inp.slot >= 1 && inp.slot <= 3 && p.guns[inp.slot as 1 | 2 | 3] && p.slot !== inp.slot) {
-        const carriedRoll = this.gun(p)?.punchRoll ?? 0
+        // punchangle is the player's view, not the gun's (1.6): it survives a weapon switch and keeps decaying.
         const leaving = this.gun(p)
+        const carried = {
+          pitch: leaving?.punchPitch ?? 0,
+          yaw: leaving?.punchYaw ?? 0,
+          roll: leaving?.punchRoll ?? 0,
+        }
         if (leaving) {
+          leaving.punchPitch = 0
+          leaving.punchYaw = 0
           leaving.punchRoll = 0
           leaving.burstLeft = 0 // a burst in progress is dropped with the weapon
         }
@@ -312,7 +319,9 @@ export class Game {
           g.scoped = 0
           g.resumeScope = 0
           g.reloadDoneTick = 0
-          g.punchRoll = carriedRoll // the landing roll is the player's view, it survives a weapon switch
+          g.punchPitch = carried.pitch
+          g.punchYaw = carried.yaw
+          g.punchRoll = carried.roll
           g.burstLeft = 0
           g.nextFireTick = Math.max(g.nextFireTick, this.tick + Math.round(0.75 * TICK_RATE * 0.5))
         }
