@@ -116,7 +116,7 @@ export const WEAPONS: WeaponDef[] = [
     reserve: 120,
     rpm: 400, // VERIFIED: semi cycle 0.15s (reference: 0.2 - 0.05 semi adjustment; measured 16 frames includes 2-frame press-edge quantization)
     speed: 250,
-    armorRatio: 0.5, // UNVERIFIED
+    armorRatio: 0.5, // VERIFIED (harness: chest 17.99 -> 9 hp, armor 100->95, matches ratio 0.5)
     rangeMod: 0.725, // VERIFIED (harness, three distances, origin-to-origin)
     reload: 2.2, // UNVERIFIED
     auto: false,
