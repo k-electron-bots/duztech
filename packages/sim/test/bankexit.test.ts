@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest'
+import { CONTENTS_EMPTY, CONTENTS_WATER, type Hull } from '../src/bsp'
 import { loadArena } from '../src/maps/arena'
-import { newPlayerMove, stepPlayer } from '../src/movement'
+import { newPlayerMove, stepPlayer, type PlayerMove } from '../src/movement'
 
 // Issue #43 PR 2 (row 1.11 bank exit / water-jump-out). Rig comment 7387921806: origin z = feet + 36.
 // Setup: start (-1760, -988, -100 origin), pitch -20 (looking up), forward 250 held after tick 3, yaw 0 (+x
@@ -27,10 +28,22 @@ const RIG: [number, number, number, number, number, number][] = [
 function runBankExit() {
   const map = loadArena()
   const m = newPlayerMove([-1760, -988, -100 - 36], 0)
+  // The rig log's tick 1 follows one spawn tick: one no-input sink tick already ran (fits x, z and vz at 0.05).
+  stepPlayer(
+    map.bsp,
+    m,
+    { forward: 0, side: 0, jump: false, duck: false, walk: false, yaw: 0, pitch: -20 },
+    250,
+  )
   const out = new Map<number, number[]>()
   for (let t = 1; t <= 140; t++) {
     const fwd = t >= 3 ? 0.625 : 0
-    stepPlayer(map.bsp, m, { forward: fwd, side: 0, jump: false, duck: false, walk: false, yaw: 0, pitch: -20 }, 250)
+    stepPlayer(
+      map.bsp,
+      m,
+      { forward: fwd, side: 0, jump: false, duck: false, walk: false, yaw: 0, pitch: -20 },
+      250,
+    )
     out.set(t, [m.pos[0], m.pos[2] + 36, m.vel[0], m.vel[2], m.waterLevel])
   }
   return out
@@ -63,7 +76,7 @@ describe('bank exit: waterjump trigger conditions', () => {
   it('triggers at waterlevel 2 facing a near-vertical wall: vz kicks and xy pins into the wall', () => {
     const { map, m } = atWall(-110, [180, 0, 60])
     stepPlayer(map.bsp, m, CMD, 250)
-    expect(m.waterJump).toBeGreaterThan(0)
+    expect(m.waterJump).toBe(2000) // the full 2000 ms run starts on the trigger tick
     expect(m.vel[2]).toBeGreaterThan(200) // 225 less one friction tick
     stepPlayer(map.bsp, m, CMD, 250)
     expect(m.vel[0]).toBeCloseTo(50, 5) // -50 x wall normal, into the wall
@@ -78,10 +91,13 @@ describe('bank exit: waterjump trigger conditions', () => {
     stepPlayer(map.bsp, m, CMD, 250)
     expect(m.waterJump).toBe(0)
   })
-  it('does not trigger while sinking fast (vz < -180)', () => {
-    const { map, m } = atWall(-110, [180, 0, -200])
-    stepPlayer(map.bsp, m, CMD, 250)
-    expect(m.waterJump).toBe(0)
+  it('does not trigger while sinking fast (vz < -180), but -150 is inside the window', () => {
+    const slow = atWall(-110, [180, 0, -200])
+    stepPlayer(slow.map.bsp, slow.m, CMD, 250)
+    expect(slow.m.waterJump).toBe(0)
+    const ok = atWall(-110, [180, 0, -150])
+    stepPlayer(ok.map.bsp, ok.m, CMD, 250)
+    expect(ok.m.waterJump).toBeGreaterThan(0)
   })
   it('a running waterjump holds vz constant (no gravity, no friction) and ends on a timer too', () => {
     const { map, m } = atWall(-110, [180, 0, 60])
@@ -91,5 +107,50 @@ describe('bank exit: waterjump trigger conditions', () => {
     stepPlayer(map.bsp, m, CMD, 250)
     stepPlayer(map.bsp, m, CMD, 250)
     expect(m.waterJump).toBe(0)
+  })
+})
+
+// A fake bsp pins what the arena geometry cannot: the probe start (origin z + 8), the near-vertical
+// normal bound (|z| < 0.1), and the movedir from the wall normal.
+describe('bank exit: trigger probe geometry (fake bsp)', () => {
+  interface TraceCall {
+    start: number[]
+    end: number[]
+  }
+  function fakeBsp(normal: [number, number, number], calls: TraceCall[]) {
+    const hull = { offsetZ: 0, head: 0, nodes: [] } as unknown as Hull
+    return {
+      hulls: [hull, hull, hull, hull],
+      pointContents: (_h: Hull, p: number[]) => (p[2] < -64 ? CONTENTS_WATER : CONTENTS_EMPTY),
+      trace: (_h: Hull, start: number[], end: number[]) => {
+        calls.push({ start: [...start], end: [...end] })
+        const probe = end[0] - start[0] === 24 && end[1] === start[1] && end[2] === start[2]
+        if (probe) return { fraction: 0.5, normal, endPos: end, startSolid: false, inOpen: false }
+        return { fraction: 1, normal: [0, 0, 1], endPos: end, startSolid: false, inOpen: true }
+      },
+    } as never
+  }
+  const feet: [number, number, number] = [-1685, -988, -110] // waist wet, eyes dry: waterlevel 2
+  it('the probe runs 24u along flat forward from origin z + 8, and vz 225 / movedir -50 x normal', () => {
+    const calls: TraceCall[] = []
+    const m: PlayerMove = newPlayerMove(feet, 0)
+    m.vel = [180, 0, 60]
+    stepPlayer(fakeBsp([-1, 0, 0], calls), m, CMD, 250)
+    const probe = calls.find((c) => c.end[0] - c.start[0] === 24)
+    expect(probe).toBeDefined()
+    expect(probe?.start[2]).toBeCloseTo(-110 + 8, 9)
+    expect(m.waterJump).toBe(2000)
+    expect(m.waterJumpDir[0]).toBe(50) // -50 x normal [-1,0,0]
+    expect(m.waterJumpDir[1]).toBeCloseTo(0, 9)
+  })
+  it('no trigger on a sloped plane (|normal z| >= 0.1)', () => {
+    const m: PlayerMove = newPlayerMove(feet, 0)
+    m.vel = [180, 0, 60]
+    stepPlayer(fakeBsp([-0.97, 0, 0.24], []), m, CMD, 250) // 76 deg from vertical: above the bound
+    expect(m.waterJump).toBe(0)
+    const steep: PlayerMove = newPlayerMove(feet, 0)
+    steep.vel = [180, 0, 60]
+    stepPlayer(fakeBsp([-0.999, 0, 0.05], []), steep, CMD, 250) // near-vertical: triggers
+    expect(steep.waterJump).toBe(2000)
   })
 })
