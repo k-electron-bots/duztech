@@ -8,7 +8,15 @@
  * [R] (recalled, not on the issue): per-ammo penetration power and distance, and wood power decay.
  */
 
-export type Material = 'concrete' | 'wood' | 'metal' | 'grate' | 'vent' | 'computer' | 'tile'
+export type Material =
+  | 'concrete'
+  | 'wood'
+  | 'metal'
+  | 'grate'
+  | 'vent'
+  | 'computer'
+  | 'tile'
+  | 'dirt'
 
 export interface MaterialDef {
   /** Damage multiplier applied once per surface transition (int-truncated). */
@@ -26,12 +34,15 @@ export const MATERIALS: Record<Material, MaterialDef> = {
   vent: { dmgMod: 0.45, powerDecay: 0.5 }, // [R]
   computer: { dmgMod: 0.45, powerDecay: 0.4 }, // [R]
   tile: { dmgMod: 0.3, powerDecay: 0.65 }, // [R]
+  // Rig-VERIFIED 20261203 (issue #68): out_snbag2 hits the reference default branch — dmgMod 0.5
+  // and no power decay; the measured entry jump cleared a 16u wall in one hop (full ammo power).
+  dirt: { dmgMod: 0.5, powerDecay: 1.0 },
 }
 
 export const DEFAULT_MATERIAL: Material = 'concrete'
 
-/** Texture (without the animated `-N`/`+N` prefix) to material. Arena textures all fall to the concrete default: both measured walls read 0.5. */
-export const TEXTURE_MATERIALS: Record<string, Material> = {}
+/** Texture (without the animated `-N`/`+N` prefix) to material. Arena textures fall to the concrete default except the sandbag emplacement: out_snbag2 is dirt-class (rig, issue #68). */
+export const TEXTURE_MATERIALS: Record<string, Material> = { out_snbag2: 'dirt' }
 
 export function materialOfTexture(name: string): Material {
   const bare = name.replace(/^[-+]\d/, '')
