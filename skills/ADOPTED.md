@@ -55,3 +55,16 @@ improve-codebase-architecture - in this vendored set that is a grill-with-docs
 session using the codebase-design vocabulary, ending in ADR/GLOSSARY updates
 and refactor tickets. Run at a natural merge boundary after every ~3 shipped
 feature cycles.
+
+**Demo videos** (owner, 23:35, verbatim: "Oh and demo video captures with
+explainers for the dev vlog"): every cycle ships with a narrated demo video
+(desktop and mobile where relevant, real dev environment) plus explainer
+content for the dev vlog. Part of done for each cycle, same as merge + retro.
+
+**Cycle-2 scope** (owner answers, 23:35 and 23:48): guns only (knife and
+grenades deferred to a later cycle); 23:48, verbatim: "No buy store for now.
+Just perfect the guns that duztec comes with" - no buy menu, no loadout
+setting, no access-path work. Cycle 2 guns: glock (done), M4A1, AWP; the other
+21 firearms are parked (measurement tables stay, no cycles spent). Movement
+work (walk scaling, stairs, edge friction, ledge-duck, duck view curve, bhop
+cap) is unaffected: "every movement" stands.
