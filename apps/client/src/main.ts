@@ -26,7 +26,7 @@ import {
   stepShell,
 } from './shell'
 import { PainCompass, showsPainDirection } from './damage-direction'
-import { Sfx, browserCtx, distanceGain, fireSoundId, hitSoundId } from './sfx'
+import { Sfx, browserCtx, distanceGain, fireSoundId, hitSoundId, stepSoundId } from './sfx'
 import { chaseTarget, spectateMode } from './spectate'
 import { FireFeedback } from './fire-feedback'
 import { scoreRowsHtml } from './scoreboard'
@@ -275,6 +275,20 @@ function handleEvent(e: NetEvent, m: Extract<ServerMsg, { t: 'snap' }>) {
   } else if (e.t === 'hit' && e.id === myId && e.target !== myId) {
     showHitMarker(e.group, e.killed)
     sfx.play(hitSoundId(e.group), 1)
+  } else if (e.t === 'step') {
+    // Row 1.51: own steps non-positional, everyone else's at the normal distance curve.
+    const id = stepSoundId(e.surface)
+    if (e.id === myId) sfx.play(id, e.volume)
+    else {
+      const p = m.players.find((p) => p.id === e.id)
+      if (p) {
+        const c = camera.position
+        sfx.play(
+          id,
+          e.volume * distanceGain(Math.hypot(p.pos[0] - c.x, p.pos[1] - c.y, p.pos[2] - c.z)),
+        )
+      }
+    }
   } else if (e.t === 'dry' && e.id === myId) {
     sfx.play('dry', 1)
   } else if (e.t === 'hit' && e.target === myId) {

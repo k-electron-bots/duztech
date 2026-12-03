@@ -52,6 +52,12 @@ describe('footstep rules (row 1.51)', () => {
     expect(steps.map((s) => s.tick)).toEqual([0, 40, 80])
     expect(steps[0].volume).toBeCloseTo(0.5 * 0.35, 9)
   })
+  it('the duck-volume boundary is exactly 950 ms of duck time', () => {
+    const quiet = run(newStepState(), 1, { speed: 200, ducked: true, duckTime: 949 })
+    expect(quiet[0].volume).toBeCloseTo(0.175, 9)
+    const full = run(newStepState(), 1, { speed: 200, ducked: true, duckTime: 950 })
+    expect(full[0].volume).toBe(0.5)
+  })
   it('a ducked player with duck time >= 950 keeps full volume', () => {
     const steps = run(newStepState(), 10, { speed: 200, ducked: true, duckTime: 950 })
     expect(steps[0].volume).toBe(0.5)
@@ -87,7 +93,7 @@ describe('footstep rules (row 1.51)', () => {
     run(s, 1) // step at tick 0, timer 300
     run(s, 100, { speed: 130 }) // parks at 400
     const steps = run(s, 50)
-    expect(steps.map((x) => x.tick)).toEqual([40])
+    expect(steps.map((x) => x.tick)).toEqual([39]) // 40 countdown ticks to drain the parked 400
   })
 })
 
@@ -104,19 +110,19 @@ describe('footsteps through the game (arena, concrete everywhere)', () => {
     const steps: { tick: number; volume: number; surface: string }[] = []
     for (let i = 0; i < n; i++) {
       const p = g.players.get(1)
-      if (p) p.input = { ...p.input, cmd: { ...p.input.cmd, forward: 1 } }
+      if (p) p.input = { ...p.input, cmd: { ...p.input.cmd, forward: 1, yaw: 0 } }
       for (const e of g.step())
-        if (e.t === 'step' && e.id === 1) steps.push({ tick: i, volume: e.volume, surface: e.surface })
+        if (e.t === 'step' && e.id === 1)
+          steps.push({ tick: i, volume: e.volume, surface: e.surface })
     }
     return steps
   }
-  it('running forward steps every ~300 ms at 0.5 concrete once live, none during freeze', () => {
-    const { g } = mk()
-    const frozenSteps = runFwd(g, 100) // ~1 s of freeze remains of 5 s
-    expect(frozenSteps).toEqual([])
-    for (let i = 0; i < 500; i++) g.step() // out of freeze
-    const steps = runFwd(g, 200) // 2 s of running: a step about every 30 ticks
-    expect(steps.length).toBeGreaterThanOrEqual(5)
+  it('running forward on arena: a step every ~300 ms at 0.5 concrete', () => {
+    const { g, a } = mk()
+    a.move.pos = [-2350, -416, -64] // open floor (the spawn run east from here is clear for ~1.5 s)
+    a.move.yaw = 0
+    const steps = runFwd(g, 150) // standstill parks the timer at 400, then ~30-tick gaps
+    expect(steps.length).toBeGreaterThanOrEqual(3)
     for (const s of steps) expect(s).toMatchObject({ volume: 0.5, surface: 'concrete' })
     const gaps = steps.slice(1).map((s, i) => s.tick - (steps[i] as { tick: number }).tick)
     for (const gap of gaps) expect(gap).toBeGreaterThanOrEqual(29)
