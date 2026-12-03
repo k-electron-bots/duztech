@@ -45,20 +45,19 @@ describe('damage seam', () => {
       4,
     )
   })
-  it('armor worked example: 36 dmg, armor 100, ratio 0.775 -> 27.9 health, 4.05 armor lost', () => {
+  it('armor worked example: 36 dmg, armor 100, ratio 0.775 -> int(27.9) = 27 health, 4.05 armor lost (float)', () => {
     const r = computeDamage({ ...weapon('ak47'), rangeMod: 1 }, 'chest', 0, {
       armor: 100,
       helmet: false,
     })
-    expect(r.health).toBeCloseTo(27.9, 4)
+    expect(r.health).toBe(27) // truncated (issue #30)
     expect(r.armorLoss).toBeCloseTo(4.05, 4)
   })
   it('headshot ignores armor without helmet, uses it with helmet', () => {
     const ak = { ...weapon('ak47'), rangeMod: 1 }
     expect(computeDamage(ak, 'head', 0, { armor: 100, helmet: false }).health).toBeCloseTo(144, 5)
-    expect(computeDamage(ak, 'head', 0, { armor: 100, helmet: true }).health).toBeCloseTo(
-      144 * 0.775,
-      4,
+    expect(computeDamage(ak, 'head', 0, { armor: 100, helmet: true }).health).toBe(
+      Math.trunc(144 * 0.775),
     )
   })
   it('depleted armor passes the rest of the damage to health', () => {
