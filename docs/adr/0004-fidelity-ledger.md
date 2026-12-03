@@ -47,6 +47,14 @@ The sim now ports all of this (ducking/duckTime/duckRise on PlayerMove). All thr
 
 Still UNVERIFIED: the view-height curve during the 0.4 s transition (the harness traces the origin, not the view offset; the sim interpolates linearly between standing and ducked eye height), walking off a ledge mid-transition, and duck hitbox timing during the transition.
 
+## Slice 2g movement, batch 1: walk-key, diagonal, jump/air (recorded 2026-12-03)
+
+Recorded on the stock reference server at 100 fps with the USP in hand (maxspeed 250). Replays: packages/sim/test/movement-harness.test.ts (expected values quoted from the recordings, tolerances 0.02-0.05).
+
+- VERIFIED: walk-key. A 130 command (0.52 of 250) accelerates 6.49, 10.00, 13.49, then +3.5 per frame (6.5 accel minus 3.0 friction below the stop speed) and caps at 129.99. The sim's order (cap the command at the weapon speed, then scale by 0.52) reproduces the single-axis recording to 0.02. The WALK_MULT 0.52 constant is VERIFIED for a forward command. The recording covers a forward walk only; the diagonal walk command magnitude the reference client sends stays [R] (the sim yields 130 total on a diagonal walk).
+- VERIFIED: diagonal command. forwardmove 250 + sidemove 250 is clamped to the maxspeed 250 by magnitude (first frame 12.5 split 8.83 / 8.83), then follows the same accel/friction curve. Frames after 69 were a wall-slide and are not replayed; a clean open-floor run is pending.
+- VERIFIED: jump launch 268.32 (260.32 after same-frame gravity), gravity 800, air accel capped at wishspeed 30 (first jump frame 24.99, then 30.00 flat), landing, and the post-landing slowdown recovery curve (ground ratio 1 - t * 0.00019) reproduce the 140-frame jump recording.
+
 ## Match flow: freeze time and team picking (Dec 2)
 
 - UNVERIFIED: freeze time is 3 s (FREEZE_SECONDS = 3 in packages/sim/src/constants.ts), recalled from the reference's default mp_freezetime, not measured against the reference server this session.
