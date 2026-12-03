@@ -142,7 +142,6 @@ describe('deploy wired into the game', () => {
     const pk = g.map.pickups.find((p) => p.weapon === 'awp') ?? g.map.pickups[0]
     if (!pk) throw new Error('no pickups')
     a.move.pos = [pk.pos[0], pk.pos[1], pk.pos[2]]
-    g.pickupTaken.fill(false)
     g.step()
     const picked = a.guns[1]
     expect(picked).toBeDefined()
