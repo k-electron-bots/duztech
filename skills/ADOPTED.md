@@ -29,3 +29,29 @@ teach, to-questionnaire, wait-what, writing-for-agents, triage, misc/*.
 Per-slice compliance: docs/qa/<slice>/skills-compliance.md lists every stage
 with its evidence link or an explicit skip reason; the active slice is named in
 docs/qa/active-slice.
+
+## Standing pipeline (owner directives 2026-12-02 23:31-23:33, verbatim order)
+
+Every new thing implemented runs this cycle:
+
+1. **grill-me** (grilling skill) initiates it: relentless interview, design
+   tree, rounds with recommended answers. Facts are found by the agent, never
+   asked of the owner; only genuine decisions go to the owner.
+2. **to-spec** turns the opined grill into a spec (docs/specs).
+3. **to-tickets** slices the spec into tickets (GitHub issues, blocking edges).
+4. **A new agent with fresh context implements the spec** (requested from the
+   orchestrator's parent per slice).
+5. **code-review** at the integration point, then the **pr** skill for the PR
+   body; implementation lands via PR + merge (not direct pushes to main).
+6. **retro** after the merge; findings become checks/standards/docs.
+7. Start the next grill - again with fresh-context agents. Rinse repeat.
+
+Every stage of every cycle runs in a fresh-context agent. The orchestrator
+carries state between cycles through this repo (specs, ADRs, tickets, retro
+notes).
+
+**Architecture cadence** (owner, 23:33): every few features, run
+improve-codebase-architecture - in this vendored set that is a grill-with-docs
+session using the codebase-design vocabulary, ending in ADR/GLOSSARY updates
+and refactor tickets. Run at a natural merge boundary after every ~3 shipped
+feature cycles.
