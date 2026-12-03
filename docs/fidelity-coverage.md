@@ -94,7 +94,7 @@ server-authoritative TS sim, not a transliteration.
 | 1.17 | Sidearm burst-fire mode | UNCHECKED | reference sidearm has a burst toggle |
 | 1.18 | Sidearm silencer toggle (incl. bit flips at toggle start) | VERIFIED | |
 | 1.19 | M4A1 core (damage, accuracy incl. shot-after-shot model, rate, reload) | VERIFIED | |
-| 1.20 | M4A1 silencer toggle | UNCHECKED | reference M4A1 has a silencer; no audit or port yet |
+| 1.20 | M4A1 silencer toggle | VERIFIED | reference measured (toggle 2.0s, silenced dmg 33 / rangeMod 0.95) and ported (weapons.ts) |
 | 1.21 | AWP core (damage, accuracy, bolt cycle, reload) | VERIFIED | |
 | 1.22 | AWP zoom levels and FOV | VERIFIED | zoom FOV pinned on rig |
 | 1.23 | AWP auto-rezoom restoring shot-time zoom | VERIFIED | |
@@ -276,12 +276,12 @@ config may override these; each is UNVERIFIED until confirmed on the rig.
 ## Coverage summary (this pass)
 
 Rows in audit scope across all three lists (excluding DNP / OOS / n-a): 124
-- VERIFIED (tier-A differential rig measurement): 23 (19%)
+- VERIFIED (tier-A differential rig measurement): 24 (19%)
 - [R] source-read, tier B, not verified: 19
 - GAP (checked, deviation found, ticketed or ruled): 13
-- UNCHECKED: 67
+- UNCHECKED: 66
 
-Characterized (VERIFIED + [R] + GAP + CHECKED): 57/124 = 46%.
+Characterized (VERIFIED + [R] + GAP + CHECKED): 58/124 = 47%.
 Every UNCHECKED row is a gap by default and flows into the queue below in
 priority order. Rows marked with two tags (e.g. a cvar whose engine default is
 [R] but whose reference-server value is UNVERIFIED) count once, at the
@@ -293,7 +293,6 @@ stronger status.
 | --- | --- | --- | --- |
 | 1 | Flinch head case | 1.38 | rig retry after pitch-sign diagnostic (ticket #18) |
 | 2 | Swim + water-jump-out + drowning lane | 1.9-1.12, 1.56, list 2 water | judge ruling: minimal model, scheduled behind gunplay/movement parity; spec exists, numbers need binary verification when the lane runs |
-| 3 | M4A1 silencer | 1.20 | rig capture + port (mirrors sidearm silencer path) |
 | 4 | Ground pickups + per-round respawn | 1.48, list 2 armoury | rig capture of pickup/respawn timing + port |
 | 5 | Armor/helmet: does the reference server grant any; reduction ratios | 1.35-1.36 | rig capture |
 | 6 | Freeze time / round timer / respawn timing | 1.45-1.47 | rig capture (differential timing) |
