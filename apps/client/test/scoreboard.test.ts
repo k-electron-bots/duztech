@@ -14,8 +14,8 @@ describe('scoreboard rows (#57, row 1.68 layout is [U])', () => {
     const rows = sortScoreRows([
       p(1, 'a', 2, 5),
       p(2, 'b', 5, 1),
-      p(3, 'c', 2, 3),
       p(4, 'd', 2, 3),
+      p(3, 'c', 2, 3),
       p(5, 'e', -1, 0),
     ])
     expect(rows.map((r) => r.id)).toEqual([2, 3, 4, 1, 5])
