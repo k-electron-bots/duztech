@@ -138,7 +138,7 @@ server-authoritative TS sim, not a transliteration.
 | 1.40 | Camera punch on firing (attacker) | VERIFIED | PR #12 |
 | 1.41 | Damage-direction HUD indicator | [R] (server side); HUD art [U] | Server sends a damage message to the victim after each damage tick: armor-absorbed amount, health taken, visible damage-type bits, and the inflictor center as the direction origin (player.cpp:7790-7815). Fall damage sends origin (0,0,0), so no direction shown. The client draws the pain compass from that origin; arrow art and timing are [U]. Replica: send the shooter position with each hit event and none for falls. Needs a ticket with #53 follow-up. Ticket #56. |
 | 1.42 | Hit / kill confirmation sounds | TICKETED (#53), [U] parts recorded | Ticket #53. Sample set [U]. |
-| 1.43 | Blood / impact decals | ACCEPT-AS-UNKNOWN [U] (proposed, awaiting judge) | Decal/puff look is client art, closed client; no oracle. Replica: small bullet-hole decal and puff on world hits (part of #53 hit feedback). |
+| 1.43 | Blood / impact decals | APPROVED accept-as-unknown (judge, Dec 3) | Decal/puff look is client art, closed client; no oracle. Replica: small bullet-hole decal and puff on world hits (part of #53 hit feedback). |
 
 ### Match and round flow
 
@@ -166,36 +166,36 @@ server-authoritative TS sim, not a transliteration.
 
 | # | System | Status | Notes |
 | --- | --- | --- | --- |
-| 1.51 | Footstep sounds per surface material | ACCEPT-AS-UNKNOWN [U] (proposed, awaiting judge) | Server picks the footstep sound by surface texture; the sample set and per-material mapping are client/asset side. No oracle. Replica: placeholder per-material footsteps, step interval from the movement code. |
+| 1.51 | Footstep sounds per surface material | accept-as-unknown, UPGRADE PENDING | Upgrade pending: gameplay part from source [R] (walk near-silent, crouch quiet, run audible, landing sound, audible range, all driven by movement code). Per-surface samples stay placeholders. |
 | 1.52 | Weapon fire sounds (incl. silenced variants) | TICKETED (#53), [U] parts recorded | Ticket #53. Samples [U]. |
-| 1.53 | Reload / draw / toggle sounds | ACCEPT-AS-UNKNOWN [U] (proposed, awaiting judge) | Reload/draw/toggle sample files and timing offsets are asset side. Reload and deploy durations themselves are VERIFIED/[R] (rows 1.22, 1.25). Replica: placeholder sounds cued to those times. |
-| 1.54 | Jump / land / fall-pain sounds | ACCEPT-AS-UNKNOWN [U] (proposed, awaiting judge) | Fall-pain damage is VERIFIED (fall-damage.md). Jump/land/pain sample choice is asset side. Replica: placeholders. |
-| 1.55 | Bullet impact sounds per material | ACCEPT-AS-UNKNOWN [U] (proposed, awaiting judge) | Impact sound per material is asset side. Replica: placeholders. |
-| 1.56 | Water sounds (entry, swim, drown) | ACCEPT-AS-UNKNOWN [U] (proposed, awaiting judge) | Splash/muffle only (judge ruling); samples are asset side. Rides with the swim lane #43. |
-| 1.96 | Sound distance attenuation | ACCEPT-AS-UNKNOWN [U] (proposed, awaiting judge) | Attenuation curve lives in the sound engine of the closed client; weak oracle only (client A/B capture). Replica: inverse-distance falloff, recorded as interpretation. |
-| 1.97 | Sound occlusion | ACCEPT-AS-UNKNOWN [U] (proposed, awaiting judge) | Occlusion is engine-side, no oracle. Replica: none beyond distance falloff. |
+| 1.53 | Reload / draw / toggle sounds | APPROVED accept-as-unknown (judge, Dec 3) | Reload/draw/toggle sample files and timing offsets are asset side. Reload and deploy durations themselves are VERIFIED/[R] (rows 1.22, 1.25). Replica: placeholder sounds cued to those times. |
+| 1.54 | Jump / land / fall-pain sounds | APPROVED accept-as-unknown (judge, Dec 3) | Fall-pain damage is VERIFIED (fall-damage.md). Jump/land/pain sample choice is asset side. Replica: placeholders. |
+| 1.55 | Bullet impact sounds per material | APPROVED accept-as-unknown (judge, Dec 3) | Impact sound per material is asset side. Replica: placeholders. |
+| 1.56 | Water sounds (entry, swim, drown) | APPROVED accept-as-unknown (judge, Dec 3) | Splash/muffle only (judge ruling); samples are asset side. Rides with the swim lane #43. |
+| 1.96 | Sound distance attenuation | accept-as-unknown, UPGRADE PENDING | Upgrade pending: read engine/SDK attenuation constants for fire and footsteps [R]. Judge belief (unverified): distance plus PVS/PAS culling, no geometry occlusion. Check, do not assume. Inverse-distance stays only if it matches. |
+| 1.97 | Sound occlusion | accept-as-unknown, UPGRADE PENDING | Upgrade pending: see 1.96; check whether any geometry occlusion exists at all. |
 
 ### View and visuals
 
 | # | System | Status | Notes |
 | --- | --- | --- | --- |
 | 1.57 | Base FOV and aspect-ratio handling | [R] | recorded chosen value: default_fov 90 (public engine default), aspect = horizontal-plus; reason: public default, no renderer source; status: no strong oracle - accept-as-unknown recorded |
-| 1.58 | Viewmodel size / position | ACCEPT-AS-UNKNOWN [U] (proposed, awaiting judge) | Viewmodel size and position come from the closed client and model files. The current box viewmodel is an interpretation. |
-| 1.59 | View bob (idle/walk sway) | ACCEPT-AS-UNKNOWN [U] (proposed, awaiting judge) | Walk bob formula is in the closed client; no oracle. Replica: simple sinusoidal bob scaled by horizontal speed, recorded as interpretation. |
+| 1.58 | Viewmodel size / position | accept-as-unknown, UPGRADE PENDING | Upgrade pending: match reference viewmodel position per weapon at fixed FOV; the offset scales with FOV/aspect. A/B against reference footage if sources lack it, record the delta. |
+| 1.59 | View bob (idle/walk sway) | accept-as-unknown, UPGRADE PENDING | Upgrade pending: follow client default bob cvars (cl_bobcycle 0.8, cl_bob 0.002, cl_bobup 0.5 per the constants table); A/B footage if the formula is unavailable and record the delta. |
 | 1.60 | Muzzle flash | REPLICA PORTED (#53 slice 1), [R] intensities / [U] look | Server intensities [R]: M4A1 512, USP 128, Glock 256, AWP 256; silenced none. Additive sprite at the viewmodel muzzle for 40 ms ([U] duration) on real shots only, never on dry fire. Shooter view only in slice 1: other players' third-person flash is not done yet. |
 | 1.61 | Tracers | TICKETED (#53), [U] parts recorded | Ticket #53. Frequency [U]; interim tracer kept. |
 | 1.62 | Scope overlay | VERIFIED | |
 | 1.63 | Zoom sensitivity ratio | [R] source-read (client SDK), REPLICA PORTED (#48: look.ts zoomSensitivityMultiplier, fov from the held weapon's scope list; unit-tested, not played; independent verification pending) | Client formula (alliedmodders/hlsdk cl_dll/hud.cpp, the public client SDK the reference client is built on): while zoomed, sensitivity = base x (zoomed FOV / default FOV 90) x zoom_sensitivity_ratio (default 1.2); at default FOV the saved sensitivity is used. AWP zoom levels: FOV 40 -> x0.5333, FOV 10 -> x0.1333. Port today: flat x0.4 for any scope (apps/client/src/main.ts:338). Client-only, no rig oracle. |
 | 1.64 | View distance / fog / sky handling | CHECKED | oracle EXISTS: map data - worldspawn MaxRange 4096 (view-distance cap), no fog entity, sky texture surfaces; recorded chosen value: clip at 4096, no fog |
-| 1.65 | Sun lighting (single light_environment) | ACCEPT-AS-UNKNOWN [U] (proposed, awaiting judge) | Lighting is baked in the map plus client rendering; no oracle in sources. Replica: single directional light, tuned by eye. |
+| 1.65 | Sun lighting (single light_environment) | accept-as-unknown, UPGRADE PENDING | REJECTED "single directional light". Use the map baked lightmaps if the renderer can; otherwise record the deviation (matters for seeing enemies in shadow). |
 
 ### HUD / UI
 
 | # | System | Status | Notes |
 | --- | --- | --- | --- |
-| 1.66 | Health / armor / ammo HUD | ACCEPT-AS-UNKNOWN [U] (proposed, awaiting judge) | Health/armor/ammo HUD layout is client art. Values shown are sim truth. |
+| 1.66 | Health / armor / ammo HUD | APPROVED accept-as-unknown (judge, Dec 3) | Health/armor/ammo HUD layout is client art. Values shown are sim truth. |
 | 1.67 | Crosshair style and dynamics | REPLICA PORTED (#53 slice 1), [U] style | Green 4-line cross with a black outline, 10 px arms, 2 px thick: our interpretation. Pairs with 1.28. |
-| 1.68 | Scoreboard | ACCEPT-AS-UNKNOWN [U] (proposed, awaiting judge) | Scoreboard layout is client art. Contents: name, frags, deaths per team (scoring rules in #57). |
+| 1.68 | Scoreboard | APPROVED accept-as-unknown (judge, Dec 3) | Scoreboard layout is client art. Contents: name, frags, deaths per team (scoring rules in #57). |
 | 1.69 | Buy menu / team menu | DNP | parked by directive (no buy store) |
 | 1.70 | Chat / radio / sprays | DNP | parked by directive |
 | 1.89 | Death animation / death cam | [R] (behavior) / [U] (camera feel) | On death the player is put into observer mode (StartDeathCam -> StartObserver, player.cpp:4136+): weapon holstered, view starts at the death origin, then chase/free spectate. Ties to row 1.15. |
