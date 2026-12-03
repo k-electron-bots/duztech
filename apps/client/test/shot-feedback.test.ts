@@ -267,6 +267,7 @@ describe('Glock burst prediction (#58 review)', () => {
     expect(p.predict(t, true, true, glock())).toBe(true)
     p.takeFollowUps()
     expect(p.predict(t + 100, true, true, glock())).toBe(false) // mid-gate
+    expect(p.predict(t + 499, true, true, glock())).toBe(false) // still inside the 0.5 s burst gate
     expect(p.predict(t + 500, true, true, glock())).toBe(true)
     expect(p.takeFollowUps()).toEqual([10, 20])
   })

@@ -302,6 +302,7 @@ export class Room {
               })
             : 0,
         silenced: gun?.silenced ?? false,
+        burst: gun?.burstMode ?? false,
         punchPitch: gun?.punchPitch ?? 0,
         punchYaw: gun?.punchYaw ?? 0,
         punchRoll: gun?.punchRoll ?? 0,

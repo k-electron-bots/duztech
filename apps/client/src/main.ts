@@ -446,9 +446,15 @@ function simTicks(dt: number) {
     const frozen = lastSnap ? serverTick < lastSnap.freezeUntil : false
     // Own-shot flash and kick start now, on the local click (the server event confirms it later, never doubles it).
     if (firePredictor.predict(performance.now(), inp.fire, inp.firePresses > 0, me, frozen)) {
-      viewModel.fire(me.weapon, me.silenced, performance.now())
-      ejectShell(me.weapon, me.pos[2])
-      playFire(me.weapon, me.silenced, 1)
+      const shotFeedback = () => {
+        viewModel.fire(me.weapon, me.silenced, performance.now())
+        ejectShell(me.weapon, me.pos[2])
+        playFire(me.weapon, me.silenced, 1)
+      }
+      shotFeedback()
+      // A predicted burst fires its follow-ups without more input; play them on the server's 10 ms spacing
+      // (their shot events confirm silently, never doubling the feedback).
+      for (const d of firePredictor.takeFollowUps()) setTimeout(shotFeedback, d)
     }
     const cmd = buildCmd(inp, {
       seq: ++seq,
