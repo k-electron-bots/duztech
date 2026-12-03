@@ -17,7 +17,7 @@ Unarmored (and head without helmet) damage follows the same truncation (issue #3
 
 ```
 health_taken = trunc(raw x hitgroup_mult)    stomach 38.75 -> 38, legs 23.25 -> 23, chest 31 -> 31, head 124 -> 124
-flinch pitch = -min(0.1 x float(raw x mult), 4)   chest/stomach; float damage (stomach -3.875); legs 0; head left to #18
+flinch pitch = -min(0.1 x float(raw x mult), 4)   chest/stomach, only if no kevlar equipped (pre-armor float damage; stomach -3.875); legs 0; head left to #18
 ```
 
 `computeDamage` returns `flinchDamage` (the untruncated product) for the flinch path; `flinchPitch` in
@@ -35,13 +35,9 @@ Head + helmet M4A1 (rig raw 123.99): health 86 (int of 86.793), armor 18.6. Sim 
 
 ## Open
 
-- Flinch damage on an ARMORED victim: the sim feeds the flinch the float damage BEFORE armor (`flinchDamage`, e.g. M4A1
-  chest vs armor 100: 31 pre-armor vs 21 hp taken). Whether the reference flinch reads the pre-armor or the
-  post-armor damage is NOT rig-checked (the #32 measurements are unarmored only). OPEN; rig check queued with the
-  builder. Do not wire the armored flinch (ticket #18) until it is measured.
 - Other weapons keep recalled ratios ([R], unverified). Replica-vs-rig only; independent verification pending.
 
-Resolved (kept for the record): the exhaustion branch is rig-confirmed as health = int(raw - 2 x pool) (M4 pool 4 -> 23,
+Resolved (kept for the record): flinch reads the PRE-ARMOR float damage, and chest/stomach flinch is suppressed while kevlar is equipped (builder rig answer, #32 review; see damage-victim-effects.md); the exhaustion branch is rig-confirmed as health = int(raw - 2 x pool) (M4 pool 4 -> 23,
 USP pool 5 -> 22, AWP pool 1 -> 112); the USP 15-vs-16 anomaly was a logging artifact (raw chest damage is an exact int).
 
 ## Evidence

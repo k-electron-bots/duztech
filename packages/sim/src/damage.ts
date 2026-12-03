@@ -161,14 +161,21 @@ export function computeDamage(
 }
 
 /**
- * Victim view-punch pitch for a bullet hit, from the FLOAT post-multiplier damage (issue #32; spec
- * docs/fidelity/damage-victim-effects.md). Chest and stomach: -0.1 x damage clamped at -4 (VERIFIED, rig chest
- * 22.99 -> -2.299, stomach 38.75 -> -3.874). Legs: no flinch (VERIFIED, punch stays 0). Head: not ported here
- * (ticket #18), returns null. Not yet wired into the Game loop: #18 owns that.
+ * Victim view-punch pitch for a bullet hit (issue #32; spec docs/fidelity/damage-victim-effects.md). Uses the
+ * PRE-ARMOR post-hitgroup FLOAT damage (`computeDamage().flinchDamage`), and chest/stomach flinch only when the
+ * victim has NO kevlar equipped before the shot (armor > 0 suppresses it, whatever the remaining value; the shot
+ * that zeroes the pool does not flinch, the next one does). Chest/stomach: -0.1 x damage clamped at -4 (VERIFIED:
+ * rig chest 22.99 -> -2.299, stomach 38.75 -> -3.874). Legs: never (VERIFIED, punch stays 0). Head: not ported
+ * here (ticket #18), returns null. Not wired into the Game loop: #18 owns that.
  */
-export function flinchPitch(group: HitGroup, floatDamage: number): number | null {
+export function flinchPitch(
+  group: HitGroup,
+  floatDamage: number,
+  victim: Pick<Body, 'armor'>,
+): number | null {
   if (group === 'legs') return 0
   if (group === 'head') return null
+  if (victim.armor > 0) return 0
   return -Math.min(floatDamage * 0.1, 4)
 }
 

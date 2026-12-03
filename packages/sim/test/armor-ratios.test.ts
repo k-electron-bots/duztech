@@ -48,7 +48,7 @@ describe('per-weapon armor penetration ratios (issue #26)', () => {
     }
   })
 
-  it('flinchDamage on an armored victim is the pre-armor float product (post-armor is OPEN, #32 review)', () => {
+  it('flinchDamage on an armored victim is the pre-armor float product (resolved, #32 review)', () => {
     const r = chest('m4a1', 100)
     expect(r.flinchDamage).toBe(31)
     expect(r.health).toBe(21)
