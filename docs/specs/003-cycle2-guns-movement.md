@@ -411,3 +411,25 @@ The sim owns the punch values; the client only renders them. No sim change.
   fire-direction mapping.
 - Tests: `apps/client/test/punch.test.ts` (mapping and decay against recorded values),
   `apps/server/test/punch-snap.test.ts` (USP punch reaches snapshots over real websockets).
+
+### Slice 2i: first-person viewmodel shows the held weapon (client presentation, #16)
+
+Client presentation only. No sim change and no gameplay effect.
+
+- The local player's viewmodel draws the weapon in `PlayerSnap.weapon` (USP, glock18, M4A1, AWP,
+  knife; any other id gets a generic block gun). Slot keys and pickups change `weapon`, so the
+  viewmodel swaps with them. Hidden while scoped and while dead.
+- Snapshots carry `silenced` (read-only copy of `GunState.silenced`, the only non-client change).
+  USP and M4A1 draw silencer boxes when it is true and remove them when it is false. It doubles
+  as the silencer-state indicator the playtester asked for.
+- Shapes are boxes defined as data in `apps/client/src/viewmodel-spec.ts`; no external art. The
+  viewmodel is rendered in its own pass with the depth buffer cleared, so it never clips into walls.
+- REFERENCE: a fitted silencer is visible on the viewmodel in the reference game.
+- INTERPRETATION (not measured): every gun's shape, proportions, colors, hands and sleeves, and the
+  screen position and angle of the viewmodel.
+- DEVIATION: the silencer appears when the sim state flips (at the toggle press, in the next
+  snapshot). The reference plays an attach animation over the toggle time; we show no animation.
+  No recoil, bob or reload animation on the viewmodel.
+- Tests: `apps/client/test/viewmodel-spec.test.ts` (shape contract),
+  `apps/server/test/silenced-snap.test.ts` (silenced reaches snapshots after a toggle).
+  Rendered screenshots from the real client are attached to the PR (`docs/qa/2i-viewmodel/`).
