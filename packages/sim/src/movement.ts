@@ -330,7 +330,8 @@ export function stepPlayer(bsp: Bsp, m: PlayerMove, cmd: UserCmd, maxSpeed: numb
         m.vel[0] *= k
         m.vel[1] *= k
       }
-      m.vel[2] = JUMP_SPEED
+      // a jump made while the slowdown timer still runs is lower by the same ratio (measured)
+      m.vel[2] = JUMP_SPEED * (m.jumpSlow > 0 ? 1 - m.jumpSlow * 0.00019 : 1)
       m.jumpSlow = JUMP_SLOW_MS
       m.onGround = false
       m.vel[2] -= GRAVITY * 0.5 * dt // FixupGravity applies after jump in the same frame

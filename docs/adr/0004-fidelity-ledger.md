@@ -29,5 +29,6 @@ Each UNVERIFIED row gets closed by sourcing the reference implementation value o
 - VERIFIED: ducking in the air raises the feet by 18 so the hull centre stays put; unducking in the air lowers them by 18.
 - VERIFIED: a trace that never leaves solid reports fraction 0 (wall stops).
 - CHANGED: edge friction is not applied (none observed at a plateau edge). UNVERIFIED at other edges.
-- OPEN: the second jump of the run (frame 568) launches at vz 250.3 in the reference versus 260.3 in the sim. Cause not found yet.
+- VERIFIED: a jump made while the slowdown timer still runs launches with vertical speed scaled by 1 - timer * 0.00019.
+- RESULT: the full 800-frame run (stairs, air-strafe, duck-walk, four bunny hops) now matches: max position error 0.004 units, velocity error 0. Not exercised by this run: walk-key speed scaling, duck transition on the ground at speed, slopes, water.
 - Tick rate: 100 Hz now, matching the reference server.
