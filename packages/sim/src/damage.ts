@@ -132,7 +132,7 @@ export function computeDamage(
   baseDamage: number = w.damage,
   rangeMod: number = w.rangeMod,
   path?: ShotPath,
-): { health: number; armorLoss: number } {
+): { health: number; armorLoss: number; flinchDamage: number } {
   // VERIFIED (harness D-rows): the reference floors AFTER range scaling, BEFORE the hit-group multiplier
   // Through walls: per-segment int truncation (VERIFIED, issue #5 comment 7376842580): travel loss and dmgMod floor at each step, hit group last.
   const stages = path?.walls.length ? penetrationChain(baseDamage, rangeMod, path) : null
@@ -140,6 +140,8 @@ export function computeDamage(
     (stages
       ? (stages[stages.length - 1] as number)
       : Math.floor(baseDamage * rangeMod ** (dist / 500))) * HIT_MULT[group]
+  // Flinch reads the float damage after the multiplier, before any int truncation (issue #32: stomach 38.75 -> -3.875).
+  const flinchDamage = dmg
   let armorLoss = 0
   const armored = victim.armor > 0 && (group !== 'head' || victim.helmet)
   if (armored) {
@@ -151,9 +153,23 @@ export function computeDamage(
       health = dmg - loss * 2
     }
     armorLoss = loss
-    dmg = Math.trunc(health) // reference passes int(flDamage) to the health path (issue #30); armor stays float
+    dmg = health
   }
-  return { health: dmg, armorLoss }
+  // The reference passes int(flDamage) to the health path after the hit-group multiplier, armored or not
+  // (issues #30 armored, #32 unarmored: stomach 38.75 -> 38, legs 23.25 -> 23). Armor stays float.
+  return { health: Math.trunc(dmg), armorLoss, flinchDamage }
+}
+
+/**
+ * Victim view-punch pitch for a bullet hit, from the FLOAT post-multiplier damage (issue #32; spec
+ * docs/fidelity/damage-victim-effects.md). Chest and stomach: -0.1 x damage clamped at -4 (VERIFIED, rig chest
+ * 22.99 -> -2.299, stomach 38.75 -> -3.874). Legs: no flinch (VERIFIED, punch stays 0). Head: not ported here
+ * (ticket #18), returns null. Not yet wired into the Game loop: #18 owns that.
+ */
+export function flinchPitch(group: HitGroup, floatDamage: number): number | null {
+  if (group === 'legs') return 0
+  if (group === 'head') return null
+  return -Math.min(floatDamage * 0.1, 4)
 }
 
 /**

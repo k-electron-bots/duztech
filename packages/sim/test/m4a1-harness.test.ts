@@ -83,9 +83,11 @@ describe('M4A1 damage (floor after range scaling, before hit group)', () => {
   it('31 at 512u chest (floor(32*0.97^1.024))', () => {
     expect(computeDamage(M4, 'chest', 512, none).health).toBe(31)
   })
-  it('stomach 38.75 and legs 23.25 at 512u (measured 38.74 / 23.24 incl. the hook artifact)', () => {
-    expect(computeDamage(M4, 'stomach', 512, none).health).toBeCloseTo(38.75, 5)
-    expect(computeDamage(M4, 'legs', 512, none).health).toBeCloseTo(23.25, 5)
+  it('stomach 38.75 and legs 23.25 at 512u float (measured 38.74 / 23.24 incl. the hook artifact); health taken is int-truncated 38 / 23 (issue #32)', () => {
+    expect(computeDamage(M4, 'stomach', 512, none).flinchDamage).toBeCloseTo(38.75, 5)
+    expect(computeDamage(M4, 'legs', 512, none).flinchDamage).toBeCloseTo(23.25, 5)
+    expect(computeDamage(M4, 'stomach', 512, none).health).toBe(38)
+    expect(computeDamage(M4, 'legs', 512, none).health).toBe(23)
   })
   it('silenced does MORE damage: 33 at point blank vs 32', () => {
     expect(computeDamage(M4, 'chest', 0, none).health).toBe(32)
