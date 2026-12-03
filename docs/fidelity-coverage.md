@@ -18,6 +18,15 @@ definition: nothing is assumed fine until it is checked.
 | OOS | Out of current product scope (guns-only arena directive) |
 
 
+## Standing conditions (judge)
+
+1. Spread and recoil stay explicitly listed in the tier-A weapons set (they
+   are; the rig logs per-shot traces and per-frame punch).
+2. At each milestone (at least weekly): rerun the three-list enumeration
+   against the repo; any gap found by differential tests means the list was
+   incomplete - add the row and note how it was missed. Keep the verified
+   percentage visible in the changelog (currently 19%, 24/124).
+
 ## Verification oracle per row
 
 Tier ladder, strongest first:
@@ -74,17 +83,17 @@ server-authoritative TS sim, not a transliteration.
 | 1.5 | Stairs / step-up (stepsize 18) | VERIFIED | stairs confirmation |
 | 1.6 | Gravity | VERIFIED | fall arcs in air captures |
 | 1.7 | Edge friction | UNCHECKED | |
-| 1.8 | Fall damage | UNCHECKED | gap queue #5 |
+| 1.8 | Fall damage | UNCHECKED | harness limitation: fake clients never run the fall TakeDamage path (0 dmg events on a 428u / 824 u/s drop, fall464 rig capture). Needs a real-client rig approach |
 | 1.9 | Waterlevel detection (feet/waist/eyes) | [R] | movement source: 3-point content probe; spec `docs/fidelity/damage-victim-effects.md` |
 | 1.10 | Swim movement (view-pitch vertical control, jump-up, sink -60, wishspeed x0.8, water friction/accel) | GAP | judge ruling: minimal swim lane, scheduled later; movement source read, numbers UNVERIFIED |
 | 1.11 | Water-jump-out (climb at banks) | GAP | part of the swim lane; banks exist at both trench ends |
 | 1.12 | Drowning (air timer + rising damage ticks) | GAP | judge ruling: thin timer on top of swim; constants UNVERIFIED per judge |
 | 1.13 | Ladders | DNP | no ladder entity or ladder texture exists in the arena map data |
-| 1.15 | Spectator movement | UNCHECKED | replica has post-death spectate; reference behavior unaudited |
+| 1.15 | Spectator movement | GAP | KARIM RULED: spectate when dead as in the reference (chase/free modes [R]) |
 | 1.74 | Duck-jump | UNCHECKED | |
 | 1.75 | Crouch transition + hull change (standing 72u / ducked 36u) | [R] | hull dims source-read; collision behavior unchecked |
 | 1.76 | Slope sliding | UNCHECKED | grass end-banks are sloped |
-| 1.77 | Landing effects (view punch / speed penalty / landing sound) | UNCHECKED | |
+| 1.77 | Landing effects (view punch / speed penalty / landing sound) | VERIFIED | rig (fall464): landing punch.z = impact-vel x 0.013 (10.712 at 824 u/s), spring-style decay; no speed penalty observed; sound = client row |
 | 1.78 | Walk-key slow + silent movement | UNCHECKED | |
 | 1.79 | Jump speed cap / bhop emergence | UNCHECKED | replaces old row 1.14 |
 
@@ -136,16 +145,21 @@ server-authoritative TS sim, not a transliteration.
 | # | System | Status | Notes |
 | --- | --- | --- | --- |
 | 1.44 | Spawn positions and team assignment (18 west / 20 east) | VERIFIED | from map data |
-| 1.45 | Freeze time | GAP | reference default 6s (server sources); SPEC-ONLY pending Karim's round-flow call; replica interim: none |
-| 1.46 | Round timer | GAP | reference default 5 min (server sources); SPEC-ONLY pending Karim |
-| 1.47 | Round flow: elimination vs respawn | GAP | reference is round-based team elimination (no bomb/hostage entities in map, so elimination is the only win path; no mid-round respawn). Replica is 3-second deathmatch respawn. STRUCTURAL - escalated to Karim (judge recommends rounds+elimination+buy); interim 3s respawn DM stays |
-| 1.48 | Ground pickups: 20 M4A1 + 12 AWP placed items, per-round respawn | GAP | arena entity data (see list 2); replica pickup/respawn behavior unaudited; gap queue #8 |
-| 1.49 | Win conditions / scoring | GAP | SPEC-ONLY pending Karim's round-flow call | |
+| 1.45 | Freeze time | GAP | KARIM RULED: match the reference (default 6s, server sources; rig-confirm). Gates on the round-loop lane |
+| 1.46 | Round timer | GAP | KARIM RULED: match the reference (default 5 min, server sources; rig-confirm) |
+| 1.47 | Round flow: elimination vs respawn | GAP | reference is round-based team elimination (no bomb/hostage entities in map, so elimination is the only win path; no mid-round respawn). Replica is 3-second deathmatch respawn. KARIM RULED: match the reference - rounds, freeze, elimination, spectate-when-dead; REMOVE the 3s respawn; no buy/economy. Round-loop spec FIRST, then implementation (queue #3) |
+| 1.48 | Ground pickups: 20 M4A1 + 12 AWP placed items, per-round respawn | GAP | KARIM RULED: per-round respawn as in the reference; rig-measure pickup rules (queue #8) |
+| 1.49 | Win conditions / scoring | GAP | KARIM RULED: elimination rounds + round score as in the reference | |
 | 1.50 | Kill feed / scoring HUD | UNCHECKED | |
-| 1.85 | Money rewards / kill bonuses / loss streak / buy flow | DNP | parked; judge recommends buy phase if Karim picks rounds - reopen with that decision |
+| 1.85 | Money rewards / kill bonuses / loss streak / buy flow | DNP | KARIM RULED: no buy phase / no economy purchases. Everything else about rounds matches the reference |
 | 1.86 | Team switch / auto-balance | UNCHECKED | |
 | 1.87 | Bomb / hostage modes | OOS | no bomb or hostage entities exist in the map |
 | 1.88 | TK penalty / friendly fire | UNCHECKED | assumed off |
+| 1.98 | Weapon carry-over for round survivors | GAP | KARIM RULED: alive at round end keep weapons (reference behavior); dead players get default loadout |
+| 1.99 | Ammo reset vs carry-over between rounds | UNCHECKED | KARIM: do exactly what the reference does - rig-measure, no guessing |
+| 1.100 | Default loadout for dead players next round | GAP | KARIM RULED; exact loadout from reference (sidearm + knife-equivalent? rig-check) |
+| 1.101 | Team balance / switch between rounds | UNCHECKED | sub-decision routed to judge with recommendation |
+| 1.102 | Round-end handling (end conditions, intermission timing) | UNCHECKED | part of the round-loop spec |
 
 ### Sounds
 
@@ -277,18 +291,18 @@ config may override these; each is UNVERIFIED until confirmed on the rig.
 
 ## Coverage summary (this pass)
 
-Rows in audit scope across all three lists (excluding DNP / OOS / n-a): 124
-- VERIFIED (tier-A differential rig measurement): 24 (19%)
+Rows in audit scope across all three lists (excluding DNP / OOS / n-a): 129
+- VERIFIED (tier-A differential rig measurement): 25 (19%)
 - [R] source-read, tier B, not verified: 20
-- GAP (checked, deviation found, ticketed or ruled): 13
-- UNCHECKED: 64
+- GAP (checked, deviation found, ticketed or ruled): 16
+- UNCHECKED: 65
 
-Characterized (VERIFIED + [R] + GAP + CHECKED): 60/124 = 48%.
+Characterized (VERIFIED + [R] + GAP + CHECKED): 64/129 = 50%.
 Every UNCHECKED row is a gap by default and flows into the queue below in
 priority order. Rows marked with two tags (e.g. a cvar whose engine default is
 [R] but whose reference-server value is UNVERIFIED) count once, at the
-stronger status. Round-dependent rows are spec-only until Karim's round-flow
-call; the replica's interim 3s respawn DM stays until then.
+stronger status. Round-dependent rows are ruled by Karim (match the reference,
+no buy/economy); the round-loop spec gates them.
 
 ## Unchecked-row prioritization (judge Q3)
 
@@ -301,13 +315,18 @@ disassembly needed) - about 26 of the unchecked rows:
 - Movement (10): edge friction, fall damage, duck-jump, crouch transition +
   hull, slope sliding, landing effects, walk-silent, bhop speed cap, swim
   trio when the lane is scheduled.
-- Weapons (8): burst mode, deploy/switch times, reserve ammo, dry fire,
-  scope delay, reload-cancel, dropped weapons, pickup behavior (spec-level
-  while round flow is pending).
+- Weapons (8 + spread/recoil, judge standing condition 1): burst mode,
+  deploy/switch times, reserve ammo, dry fire, scope delay, reload-cancel,
+  dropped weapons, pickup behavior (spec-level while round flow is pending).
+  SPREAD and RECOIL are explicitly tier-A-covered: recoil via the logged
+  per-frame punch vectors (already VERIFIED for all four guns), spread via
+  wall-scatter captures and the per-shot trace log (the rig's trace forward
+  records every shot's path, so per-shot bullet direction IS logged).
 - Damage/armor (5): armor reduction, helmet, whether the reference server
   grants armor at all, flinch head (after pitch-sign fix), armor-vs-drown.
-- Round flow (3, spec-only until Karim rules): freeze time, round timer,
-  respawn/elimination timing.
+- Round flow (now un-parked per Karim, spec-first): freeze time, round timer,
+  elimination/respawn timing, carry-over, pickups. The round loop gates these
+  rows, so docs/fidelity/round-flow.md is the next spec.
 
 Not tier-A-able on the server rig (~38 rows): client-side feedback and visuals
 (crosshair feedback, damage indicator, blood/decals, shell ejection, death
