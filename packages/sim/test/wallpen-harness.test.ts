@@ -97,8 +97,11 @@ describe('pen-1 negatives (USP and glock, same wall and spots: 0 damage events i
 })
 
 describe('thick walls (budget by jump)', () => {
-  it('statue A hollow positive: ~8u front shell, 128u in, 156u out: chain 31 > 15 > 14, applied 14', () => {
-    // Recorded 2f-statue (y=-496, z=-11): 4/4 D 13.99 hg 2 = 14; chain int(32x0.97^(128/500))=31, int(31x0.5)=15, int(15x0.97^(156/500))=14.
+  it('statue A solid 96u block, M4: 128u in, 156u through: chain 31 > 15 > 14, applied 14', () => {
+    // Rig-verified (#71 correction, 20261203 PM; statue96-m4): statue A is a SOLID 96u concrete
+    // block; the M4 flies through it: 3/3 hits, 14 applied. Chain int(32x0.97^(128/500))=31,
+    // int(31x0.5)=15, int(15x0.97^(156/500))=14. One surface hit (the entry) for the whole block:
+    // the post-jump retrace ignores the containing solid (no second hit, dmgMod or pen cost).
     // Entry jump ~8u: 5.56mm power x concrete decay 0.25 = int(8.75) = 8 (entry -2272.03, retrace start -2264.0).
     expect(penetrationJump(AMMO['556mm']?.power as number, 'concrete')).toBe(8)
     const h = traceShot(
@@ -115,16 +118,68 @@ describe('thick walls (budget by jump)', () => {
     expect(penetrationChain(32, 0.97, path)).toEqual([31, 15, 14])
     expect(computeDamage(weapon('m4a1'), 'chest', 0, none, 32, 0.97, path).health).toBe(14)
   })
-  it('a wall thicker than the entry jump uses another trace and stops an M4A1 (pen 2)', () => {
-    const w = new World([[100, -50, 0, 164, 50, 200]]) // 64u concrete block
+  it('statue A solid 96u block, AWP scoped (rig: 2/2 hits, 56 applied): chain 114 > 57 > 56', () => {
+    // Rig-verified (#71 correction, statue96-awp): int(115x0.99^(128/500))=114, int(114x0.5)=57,
+    // int(57x0.99^(156/500))=56. Same geometry as the M4 through-shot.
+    const h = traceShot(
+      arena.world,
+      [-2272 - 128, -496, -11],
+      [1, 0, 0],
+      [body(-2264 + 156 + 14, -496, -64)],
+      1,
+      8192,
+      spec('awp'),
+    )
+    expect(h).toMatchObject({ kind: 'player', group: 'chest' })
+    const path = h.path as NonNullable<typeof h.path>
+    expect(penetrationChain(115, 0.99, path)).toEqual([114, 57, 56])
+    expect(computeDamage(weapon('awp'), 'chest', 0, none, 115, 0.99, path).health).toBe(56)
+  })
+  it('a 64u concrete block still passes the M4A1 in ONE wall-charge (#71: the retrace ignores the containing solid)', () => {
+    // No interior re-hit, no second dmgMod, one pen spent, however thick the block. Post-jump at
+    // 108, free flight to the chest near face at 286: finalDist 178. Chain int(32x0.97^(100/500))=31,
+    // int(31x0.5)=15, int(15x0.97^(178/500))=14.
+    const w = new World([[100, -50, 0, 164, 50, 200]])
+    const h = traceShot(w, [0, 0, 53], [1, 0, 0], [body(300, 0, 0)], 1, 8192, spec('m4a1'))
+    expect(h).toMatchObject({ kind: 'player', group: 'chest' })
+    const path = h.path as NonNullable<typeof h.path>
+    expect(path.walls.length).toBe(1)
+    expect(penetrationChain(32, 0.97, path)).toEqual([31, 15, 14])
+  })
+  it('an AWP (pen 3) also passes the 64u block with ONE dmgMod, never the old interior chain', () => {
+    // Chain int(115x0.99^(100/500))=114, int(114x0.5)=57, int(57x0.99^(178/500))=56.
+    const w = new World([[100, -50, 0, 164, 50, 200]])
+    const h = traceShot(w, [0, 0, 64], [1, 0, 0], [body(300, 0, 0)], 1, 8192, spec('awp'))
+    expect(h.kind).toBe('player')
+    const path = h.path as NonNullable<typeof h.path>
+    expect(path.walls.length).toBe(1)
+    expect(penetrationChain(115, 0.99, path)).toEqual([114, 57, 56])
+  })
+  it('two SEPARATE 16u solids with an air gap are two real hits: AWP passes both, chain 114 > 57 > 56 > 28 > 27', () => {
+    // #71: max-thickness questions only arise for two separate solids. Wall2 entry is 39u past the
+    // post-jump point (at 111): 5u marched out of slab1 + 34u of air. After wall2 the jump lands
+    // inside solid again and the flight continues.
+    // int(57x0.99^(39/500))=56, int(56x0.5)=28, int(28x0.99^(125/500))=27.
+    const w = new World([
+      [100, -50, 0, 116, 50, 200],
+      [150, -50, 0, 166, 50, 200],
+    ])
+    const h = traceShot(w, [0, 0, 64], [1, 0, 0], [body(300, 0, 0)], 1, 8192, spec('awp'))
+    expect(h.kind).toBe('player')
+    const path = h.path as NonNullable<typeof h.path>
+    expect(path.walls.length).toBe(2)
+    // Wall distances keep measuring from the post-jump segment start: skip + flight.
+    expect(path.walls[1].dist).toBeCloseTo(39, 6)
+    expect(penetrationChain(115, 0.99, path)).toEqual([114, 57, 56, 28, 27])
+  })
+  it('two separate 16u solids stop the M4A1 (pen 2) at the SECOND wall, at its true position', () => {
+    const w = new World([
+      [100, -50, 0, 116, 50, 200],
+      [150, -50, 0, 166, 50, 200],
+    ])
     const h = traceShot(w, [0, 0, 64], [1, 0, 0], [body(300, 0, 0)], 1, 8192, spec('m4a1'))
     expect(h.kind).toBe('world')
-  })
-  it('an AWP (pen 3, jump 11) spends two re-traces and still stops inside a 64u block', () => {
-    const w = new World([[100, -50, 0, 164, 50, 200]])
-    expect(traceShot(w, [0, 0, 64], [1, 0, 0], [body(300, 0, 0)], 1, 8192, spec('awp')).kind).toBe(
-      'world',
-    )
+    expect(h.dist).toBeCloseTo(150, 5)
   })
   it('a 7.9u slab (box worlds have no trace inset, so 8u would sit exactly on the jump) is passed by an M4A1 but not by a pen-1 gun', () => {
     const w = new World([[100, -50, 0, 107.9, 50, 200]])
@@ -273,16 +328,14 @@ describe('the sandbag wall is dirt-class (issue #68, rig-measured 20261203)', ()
     expect(penetrationChain(115, 0.99, path)).toEqual([114, 57, 56])
     expect(computeDamage(weapon('awp'), 'chest', 0, none, 115, 0.99, path).health).toBe(56)
   })
-  it('a concrete wall of the same 16u thickness stops the M4A1 at the interior re-hit (box world)', () => {
-    // The contrast that rules concrete out on the rig: jump 8 < 16, so the second trace starts
-    // inside the wall and the pen-2 count is spent. The reference's exit branch (its 11 chain) is
-    // not part of the port's model; the port stops the shot instead. Box world: the real BSP's
-    // trace reports no surface when the post-jump point starts inside a solid, so the re-hit path
-    // is only observable on box worlds (see the thick-wall tests above).
+  it('a concrete wall of the same 16u thickness also passes the M4A1, with one wall-charge (#71)', () => {
+    // Corrected rule: concrete vs dirt differ in the JUMP (8 vs 35), not in whether a 16u wall
+    // stops the bullet: a single solid never re-hits, so both pass. Chain int(32x0.97^(100/500))=31,
+    // int(31x0.5)=15, int(15x0.97^(178/500))=14.
     const w = new World([[100, -50, 0, 116, 50, 200]])
-    expect(traceShot(w, [0, 0, 64], [1, 0, 0], [body(300, 0, 0)], 1, 8192, spec('m4a1')).kind).toBe(
-      'world',
-    )
+    const h = traceShot(w, [0, 0, 64], [1, 0, 0], [body(300, 0, 0)], 1, 8192, spec('m4a1'))
+    expect(h.kind).toBe('player')
+    expect((h.path as NonNullable<typeof h.path>).walls.length).toBe(1)
   })
   it('a 16u dirt slab of the same geometry passes in one hop (box world)', () => {
     const boxes = new World([[100, -50, 0, 116, 50, 200]])
