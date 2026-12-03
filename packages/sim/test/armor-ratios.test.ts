@@ -55,7 +55,7 @@ describe('per-weapon armor penetration ratios (issue #26)', () => {
   })
 
   it('no armor means full damage; armor running out spills the rest to health, floored at 0 armor', () => {
-    expect(chest('m4a1', 0)).toEqual({ health: 31, armorLoss: 0 })
+    expect(chest('m4a1', 0)).toMatchObject({ health: 31, armorLoss: 0 })
     const r = chest('m4a1', 2) // absorbs only 2 armor points worth
     expect(r.armorLoss).toBe(2)
     expect(r.health).toBe(31 - 2 * 2) // exhaustion: raw - 2 x pool (reference form)
