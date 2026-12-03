@@ -106,7 +106,16 @@ export interface Player {
 }
 
 export type GameEvent =
-  | { t: 'shot'; id: number; from: Vec3; dirs: Vec3[]; ends: Vec3[]; silenced: boolean }
+  | {
+      t: 'shot'
+      id: number
+      from: Vec3
+      dirs: Vec3[]
+      ends: Vec3[]
+      /** Points where a ray STOPPED in the world (kind 'world'), with its direction (#53 slice 6: impact decals). Penetrated walls along the way are not reported. */
+      worldHits: { at: Vec3; dir: Vec3 }[]
+      silenced: boolean
+    }
   | {
       t: 'hit'
       id: number
@@ -503,9 +512,16 @@ export class Game {
     const ammo = w.fire ? AMMO[w.fire.bullet] : undefined
     const pen: PenSpec | undefined =
       w.fire && ammo ? { count: w.fire.penetration, ...ammo } : undefined
+    const worldHits: { at: Vec3; dir: Vec3 }[] = []
     for (const d of rays) {
       const hit = traceShot(this.map.world, from, d, bodies, p.id, w.fire?.range, pen)
-      ends.push([from[0] + d[0] * hit.dist, from[1] + d[1] * hit.dist, from[2] + d[2] * hit.dist])
+      const end: Vec3 = [
+        from[0] + d[0] * hit.dist,
+        from[1] + d[1] * hit.dist,
+        from[2] + d[2] * hit.dist,
+      ]
+      ends.push(end)
+      if (hit.kind === 'world') worldHits.push({ at: end, dir: d })
       if (hit.kind === 'player' && hit.target !== undefined && hit.group) {
         const victim = this.players.get(hit.target)
         if (!victim?.alive || victim.team === p.team) continue
@@ -535,7 +551,7 @@ export class Game {
         }
       }
     }
-    ev.push({ t: 'shot', id: p.id, from, dirs: rays, ends, silenced: g.silenced })
+    ev.push({ t: 'shot', id: p.id, from, dirs: rays, ends, worldHits, silenced: g.silenced })
   }
 
   /**

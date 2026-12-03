@@ -15,6 +15,7 @@ import { buildCmd } from './cmd'
 import { crosshairGapPx, crosshairVisible } from './crosshair'
 import { PainCompass, showsPainDirection } from './damage-direction'
 import { FireFeedback } from './fire-feedback'
+import { ImpactDecals, decalPosition, puffAlpha, type Decal, type Puff } from './impact-decals'
 import { InputSampler } from './input'
 import { applyMouseLook, PITCH_CLAMP, scopedFov, zoomSensitivityMultiplier } from './look'
 import { connectLocal, connectWs, type Transport } from './net'
@@ -132,6 +133,10 @@ function tracer(from: number[], to: number[]) {
   tracers.push({ m, die: performance.now() + 70 })
 }
 
+const impactDecals = new ImpactDecals()
+const decalMeshes = new Map<Decal, THREE.Mesh>()
+const puffSprites = new Map<Puff, THREE.Sprite>()
+
 const shells: { m: THREE.Mesh; s: Shell; floor: number }[] = []
 const shellGeo = new THREE.BoxGeometry(5, 1.5, 1.5)
 const shellRig = { scene, camera, geo: shellGeo }
@@ -239,6 +244,8 @@ function onMsg(m: ServerMsg) {
       $('hud').style.display = 'none'
     }
   } else if (m.t === 'snap') {
+    // Round restart (the dwell ended): the reference clears its decals, so the replica does too.
+    if (lastSnap?.roundWinner != null && m.roundWinner == null) impactDecals.clear()
     lastSnap = m
     lastSnapAt = performance.now()
     snaps.push({ t: lastSnapAt, s: m })
@@ -252,6 +259,7 @@ const _nameOf = (id: number) => lastSnap?.players.find((p) => p.id === id)?.name
 function handleEvent(e: NetEvent, m: Extract<ServerMsg, { t: 'snap' }>) {
   if (e.t === 'shot') {
     for (const end of e.ends) tracer(e.from, end)
+    impactDecals.spawn(e.worldHits ?? [], performance.now())
     if (e.id === myId) {
       // My own shot: plays only if the local prediction did not already show it (never doubles).
       const mine = m.players.find((p) => p.id === myId)
@@ -717,6 +725,50 @@ function frame() {
       scene.remove(t.m)
       tracers.splice(i, 1)
     }
+  }
+  // Impact decals (slice 6): meshes mirror the decal list (FIFO-capped), puffs fade and prune.
+  impactDecals.prune(now)
+  for (const [d, mesh] of decalMeshes)
+    if (!impactDecals.decals.includes(d)) {
+      scene.remove(mesh)
+      mesh.geometry.dispose()
+      ;(mesh.material as THREE.Material).dispose()
+      decalMeshes.delete(d)
+    }
+  for (const d of impactDecals.decals) {
+    let mesh = decalMeshes.get(d)
+    if (!mesh) {
+      // [U] look: small dark quad facing back along the ray.
+      mesh = new THREE.Mesh(
+        new THREE.PlaneGeometry(2, 2),
+        new THREE.MeshBasicMaterial({ color: 0x141414 }),
+      )
+      const pos = decalPosition(d)
+      mesh.position.set(pos[0], pos[1], pos[2])
+      mesh.lookAt(pos[0] - d.dir[0] * 10, pos[1] - d.dir[1] * 10, pos[2] - d.dir[2] * 10)
+      scene.add(mesh)
+      decalMeshes.set(d, mesh)
+    }
+  }
+  for (const [p, sprite] of puffSprites)
+    if (!impactDecals.puffs.includes(p)) {
+      scene.remove(sprite)
+      ;(sprite.material as THREE.Material).dispose()
+      puffSprites.delete(p)
+    }
+  for (const p of impactDecals.puffs) {
+    let sprite = puffSprites.get(p)
+    if (!sprite) {
+      // [U] look: small gray dust sprite.
+      sprite = new THREE.Sprite(
+        new THREE.SpriteMaterial({ color: 0x999999, transparent: true, depthWrite: false }),
+      )
+      sprite.scale.set(6, 6, 1)
+      scene.add(sprite)
+      puffSprites.set(p, sprite)
+    }
+    sprite.position.set(p.at[0], p.at[1], p.at[2])
+    ;(sprite.material as THREE.SpriteMaterial).opacity = puffAlpha(now - p.bornMs)
   }
 
   // camera

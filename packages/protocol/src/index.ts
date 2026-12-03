@@ -90,6 +90,8 @@ export type NetEvent =
       id: number
       from: [number, number, number]
       ends: [number, number, number][]
+      /** World-impact points (ray stops in the world) with the ray direction, for impact decals. */
+      worldHits?: { at: [number, number, number]; dir: [number, number, number] }[]
       silenced?: boolean
     }
   | {
