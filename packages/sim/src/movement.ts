@@ -543,7 +543,8 @@ export function stepPlayer(bsp: Bsp, m: PlayerMove, cmd: UserCmd, maxSpeed: numb
       return
     }
     // Swimming: no gravity. A jump press is a one-time swim-up impulse (rig: one impulse while the key stays held).
-    if (cmd.jump && !m.jumpHeld) {
+    // Not on the trigger tick: the waterjump already set vz 225 this tick and the impulse would clobber it to 100.
+    if (!triggered && cmd.jump && !m.jumpHeld) {
       m.onGround = false
       m.vel[2] = WATER_JUMP_VZ
     }
