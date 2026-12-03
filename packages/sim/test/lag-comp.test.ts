@@ -8,7 +8,7 @@ const Y0 = -500
 const spots = { Z: Y0 - 120, A: Y0 - 60, B: Y0, C: Y0 + 60 } as const
 
 /** Target walks Z -> A -> B -> C. The shooter fires at tick S with a viewTick N ticks old, aiming at `aimAt`. */
-function shotAt(N: number, aimAt: keyof typeof spots): boolean {
+function shotAt(N: number, aimAt: keyof typeof spots, cap?: number): boolean {
   const g = new Game(loadArena(), 5)
   g.awaitingStart = false
   const t = g.addPlayer(1, 'target', 'T')
@@ -16,6 +16,7 @@ function shotAt(N: number, aimAt: keyof typeof spots): boolean {
   for (let i = 0; i < 80; i++) g.step() // past the deploy delay
   t.health = 100000
   s.move.pos = [-1450, Y0, -64]
+  if (cap !== undefined) s.maxRewindTicks = cap
   const S = g.tick + 80
   const place = (tick: number) => {
     const y = tick <= S - 65 ? spots.Z : tick <= S - 40 ? spots.A : tick < S ? spots.B : spots.C
@@ -70,5 +71,33 @@ describe('lag compensation window (#49)', () => {
     g.addPlayer(1, 'a', 'T')
     for (let i = 0; i < 400; i++) g.step()
     expect((g as unknown as { history: unknown[] }).history.length).toBe(LAG_COMP_WINDOW_TICKS + 1)
+  })
+
+  it('a per-player cap (server-measured latency) clamps an inflated viewTick', () => {
+    // claims 55 ticks old but the measured latency allows 23: rewound only 23 -> target at B, not A
+    expect(shotAt(55, 'B', 23)).toBe(true)
+    expect(shotAt(55, 'A', 23)).toBe(false)
+    // cap 60 allows the full claim
+    expect(shotAt(55, 'A', 60)).toBe(true)
+  })
+
+  it('cap boundary: a claim exactly at the cap is honoured, one tick past it is clamped', () => {
+    expect(shotAt(45, 'A', 45)).toBe(true) // 45 ticks back = phase A (S-64..S-40)
+    expect(shotAt(46, 'A', 45)).toBe(true) // clamped to 45: still A
+    expect(shotAt(46, 'Z', 45)).toBe(false)
+    expect(shotAt(39, 'B', 39)).toBe(true)
+    expect(shotAt(40, 'A', 39)).toBe(false) // clamped to 39 -> B, not A
+  })
+
+  it('a target that dies inside the window is not rewound into a hit (dead bodies are not in history)', () => {
+    const g = new Game(loadArena(), 5)
+    g.awaitingStart = false
+    const t = g.addPlayer(1, 'target', 'T')
+    g.addPlayer(2, 'shooter', 'CT')
+    for (let i = 0; i < 100; i++) g.step()
+    t.alive = false
+    g.step()
+    const bodies = (g as unknown as { bodies(tick: number): { id: number }[] }).bodies(g.tick - 1)
+    expect(bodies.find((b) => b.id === 1)).toBeUndefined()
   })
 })
