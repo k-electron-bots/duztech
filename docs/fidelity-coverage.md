@@ -132,9 +132,9 @@ server-authoritative TS sim, not a transliteration.
 | 1.34 | Full material table (7 classes) | [R] | only 2 arena materials verified; others source-read |
 | 1.35 | Kevlar damage reduction ratio | VERIFIED | Model (issue #30, supersedes #26): health = trunc(ratio x raw); armor consumed = (raw - ratio x raw) x 0.5 as FLOAT. Ratios USP 0.50, M4A1 0.70, AWP 0.975. Raw chest dmg are exact ints (31.0/32.0/114.0; earlier .99 readings were a rig logging-format artifact - USP 15-vs-16 resolved, no anomaly). Exhaustion VERIFIED on rig: health = int(raw - 2 x pool), armor zeroed (M4 pool4 -> 23, USP pool5 -> 22, AWP pool1 -> 112) - DIVERGENCE from published sources' raw - pool, binary wins. Unarmored multiplied dmg also int-truncated (stomach 38.75 -> 38, legs 23.25 -> 23); flinch uses float dmg, legs no flinch. Armor stored float, HUD floor for display only. REPLICA PORTED #31 (armored) and #32 (unarmored limb truncation, float flinch damage exposed, legs no flinch; flinch itself not wired, ticket #18); reference-measured, independent verification pending. See docs/fidelity/armor.md |
 | 1.36 | Helmet behavior | UNCHECKED | same armor question |
-| 1.37 | Flinch, chest/stomach (dmg x -0.1 punch, standard decay) | VERIFIED | chest case on rig; ticket #18 |
-| 1.38 | Flinch, head (with/without helmet) | UNCHECKED | [R] spec written (x-0.5 cap -12 + roll); rig aim failed 3x, low priority |
-| 1.39 | Flinch, arms/legs (none) | [R] | source-read |
+| 1.37 | Flinch, chest/stomach (dmg x -0.1 punch, standard decay) | VERIFIED | chest case on rig (22.99 -> -2.299; stomach float 38.75 -> -3.874); pre-armor float damage; suppressed while kevlar equipped (builder-reported). REPLICA PORTED (#18, `victimFlinch`); independent verification pending |
+| 1.38 | Flinch, head (with/without helmet) | [R] | x -0.5 clamp -12, roll dmg x uniform(-1,1) clamp +/-9, helmet suppresses; constants from source and builder report, head-box rig pin still pending (aim failed 3x). REPLICA PORTED (#18); independent verification pending |
+| 1.39 | Flinch, arms/legs (none) | [R] | legs: none, rig VERIFIED (#32); arms source-read [R]. REPLICA PORTED (#18); independent verification pending |
 | 1.40 | Camera punch on firing (attacker) | VERIFIED | PR #12 |
 | 1.41 | Damage-direction HUD indicator | UNCHECKED | |
 | 1.42 | Hit / kill confirmation sounds | UNCHECKED | |

@@ -6,7 +6,7 @@ import {
   TICK_RATE,
   FREEZE_SECONDS,
 } from './constants'
-import { type Body, computeDamage, fallDamage, traceShot } from './damage'
+import { type Body, computeDamage, fallDamage, traceShot, victimFlinch } from './damage'
 import { AMMO, type PenSpec } from './penetration'
 import {
   type GunState,
@@ -104,6 +104,8 @@ export class Game {
   private pickupTaken: boolean[]
   private history: Map<number, Vec3>[] = []
   private rng: Rng
+  /** Separate stream for the head-flinch roll so victim flinch never shifts the spread draws. */
+  private flinchRng: Rng
   private spawnCursor: Record<TeamId, number> = { T: 0, CT: 0 }
 
   constructor(
@@ -111,6 +113,7 @@ export class Game {
     seed = 1,
   ) {
     this.rng = new Rng(seed)
+    this.flinchRng = new Rng(seed ^ 0x5f3759df)
     this.pickupTaken = map.pickups.map(() => false)
   }
 
@@ -297,9 +300,16 @@ export class Game {
       const inp = p.input
       const frozen = this.tick < this.freezeUntilTick
       if (inp.slot >= 1 && inp.slot <= 3 && p.guns[inp.slot as 1 | 2 | 3] && p.slot !== inp.slot) {
-        const carriedRoll = this.gun(p)?.punchRoll ?? 0
+        // punchangle is the player's view, not the gun's (1.6): it survives a weapon switch and keeps decaying.
         const leaving = this.gun(p)
+        const carried = {
+          pitch: leaving?.punchPitch ?? 0,
+          yaw: leaving?.punchYaw ?? 0,
+          roll: leaving?.punchRoll ?? 0,
+        }
         if (leaving) {
+          leaving.punchPitch = 0
+          leaving.punchYaw = 0
           leaving.punchRoll = 0
           leaving.burstLeft = 0 // a burst in progress is dropped with the weapon
         }
@@ -309,7 +319,9 @@ export class Game {
           g.scoped = 0
           g.resumeScope = 0
           g.reloadDoneTick = 0
-          g.punchRoll = carriedRoll // the landing roll is the player's view, it survives a weapon switch
+          g.punchPitch = carried.pitch
+          g.punchYaw = carried.yaw
+          g.punchRoll = carried.roll
           g.burstLeft = 0
           g.nextFireTick = Math.max(g.nextFireTick, this.tick + Math.round(0.75 * TICK_RATE * 0.5))
         }
@@ -411,7 +423,17 @@ export class Game {
           currentRangeMod(w, g),
           hit.path,
         )
+        // Kevlar and helmet state is read BEFORE this shot's armor loss (the pool-zeroing shot does not flinch).
+        const flinch = victimFlinch(hit.group, r.flinchDamage, victim, () =>
+          this.flinchRng.range(-1, 1),
+        )
         this.damage(p, victim, r.health, r.armorLoss, hit.group, w.id, ev)
+        const vg = this.gun(victim)
+        if (flinch && victim.alive && vg) {
+          // Assigned, not added (reference: punchangle.x, and .z for the head). Reference punch.x < 0 is up; sim punchPitch > 0 is up.
+          vg.punchPitch = -flinch.x
+          if (flinch.z !== undefined) vg.punchRoll = flinch.z
+        }
       }
     }
     ev.push({ t: 'shot', id: p.id, from, dirs: rays, ends, silenced: g.silenced })
