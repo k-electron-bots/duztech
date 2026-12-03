@@ -85,6 +85,8 @@ export class FirePredictor {
     }
     if (me.weapon !== this.weaponId) {
       this.weaponId = me.weapon
+      // A pending burst belonged to the old gun: its leftovers must not swallow this gun's shot events.
+      this.pending.length = 0
       this.readyAt = nowMs + deployMs(me.weapon)
       this.silenced = !!me.silenced
     } else if (!!me.silenced !== this.silenced) {
@@ -93,6 +95,10 @@ export class FirePredictor {
       const toggle = weapon(me.weapon).silencer?.toggleSeconds ?? 0
       this.readyAt = Math.max(this.readyAt, nowMs + toggle * 1000)
     }
+    // A burst cut short leaves extra pending entries that would swallow a later real shot's event: a reload
+    // stops the follow-ups server-side, and a short magazine fires fewer rounds than were predicted.
+    if (me.reloading) this.pending.length = 0
+    if (this.pending.length > me.ammo) this.pending.length = me.ammo
     // Freeze [R]: weapon switching and aim work, firing does not (no phantom flash, kick or brass).
     if (frozen || !fire || me.reloading || nowMs < this.readyAt || me.weapon === 'knife')
       return false

@@ -151,7 +151,11 @@ export class Sfx {
 let shared: AudioCtxLike | null | undefined
 export function browserCtx(): AudioCtxLike | null {
   if (shared === undefined) {
-    const AC = (globalThis as { AudioContext?: new () => AudioCtxLike }).AudioContext
+    const g = globalThis as {
+      AudioContext?: new () => AudioCtxLike
+      webkitAudioContext?: new () => AudioCtxLike
+    }
+    const AC = g.AudioContext ?? g.webkitAudioContext // older WebKit only has the prefixed one
     if (!AC) {
       shared = null // no WebAudio at all: never worth retrying
       return null

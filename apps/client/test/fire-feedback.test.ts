@@ -68,7 +68,7 @@ describe('own-shot feedback wiring', () => {
     const fb = new FireFeedback(fx)
     fb.onTick(0, false, false, me({ weapon: 'glock18', burst: true }), false)
     fb.onTick(deployMs('glock18') + 1, true, true, me({ weapon: 'glock18', burst: true }), false)
-    fb.onTick(deployMs('glock18') + 2, false, false, me({ alive: false }), false)
+    fb.onTick(deployMs('glock18') + 2, false, false, me({ alive: false, weapon: 'glock18' }), false)
     vi.advanceTimersByTime(50)
     expect(calls.length).toBe(3)
   })
@@ -89,18 +89,18 @@ describe('own-shot feedback wiring', () => {
   it('gun-state sounds: deploy on the first snapshot, reload edges, and prevGun resets on death', () => {
     const { calls, fx } = rig()
     const fb = new FireFeedback(fx)
-    fb.onGunState(me()) // first snapshot: deploy
+    fb.onGunState(me({ ammo: 12 })) // first snapshot: deploy
     expect(calls).toEqual(['sfx:deploy:1'])
-    fb.onGunState(me()) // unchanged: nothing
+    fb.onGunState(me({ ammo: 12 })) // unchanged: nothing
     expect(calls.length).toBe(1)
-    fb.onGunState(me({ reloading: true }))
+    fb.onGunState(me({ ammo: 12, reloading: true }))
     expect(calls[1]).toBe('sfx:reload_start:1')
-    fb.onGunState(me({ reloading: true }))
+    fb.onGunState(me({ ammo: 12, reloading: true }))
     expect(calls.length).toBe(2) // rising edge only
     fb.onGunState(me({ ammo: 30 })) // reload finished with fresh ammo
     expect(calls[2]).toBe('sfx:reload_clip:1')
     fb.onGunState(undefined) // died: reset
-    fb.onGunState(me({ weapon: 'knife' }))
+    fb.onGunState(me({ ammo: 30 })) // respawned with the same gun in the same state: fresh deploy
     expect(calls[3]).toBe('sfx:deploy:1') // treated as a fresh state, not a reload finish
   })
 })
@@ -111,20 +111,57 @@ describe('burst cut short (predictor pending cleanup)', () => {
     const fb = new FireFeedback(fx)
     fb.onTick(0, false, false, me({ weapon: 'glock18', burst: true }), false)
     fb.onTick(deployMs('glock18') + 1, true, true, me({ weapon: 'glock18', burst: true }), false) // 3 predicted
-    fb.onTick(deployMs('glock18') + 2, false, false, me({ weapon: 'glock18', burst: true, reloading: true }), false)
+    fb.onTick(
+      deployMs('glock18') + 2,
+      false,
+      false,
+      me({ weapon: 'glock18', burst: true, reloading: true }),
+      false,
+    )
+    calls.length = 0
     fb.onShotEvent(me({ weapon: 'glock18', burst: true }), deployMs('glock18') + 60)
-    expect(calls).toContain('sfx:fire_glock18:1') // the event is NOT swallowed: it plays
+    expect(calls).toEqual(['view:glock18:false', 'shell:glock18:-64', 'sfx:fire_glock18:1']) // not swallowed
+  })
+  it('death and a same-gun respawn clears leftover burst predictions', () => {
+    const { calls, fx } = rig()
+    const fb = new FireFeedback(fx)
+    fb.onTick(0, false, false, me({ weapon: 'glock18', burst: true }), false)
+    fb.onTick(deployMs('glock18') + 1, true, true, me({ weapon: 'glock18', burst: true }), false) // 3 predicted
+    fb.onTick(deployMs('glock18') + 2, false, false, me({ alive: false, weapon: 'glock18' }), false) // died
+    fb.onTick(
+      deployMs('glock18') + 102,
+      false,
+      false,
+      me({ weapon: 'glock18', burst: true }),
+      false,
+    ) // respawned, same gun
+    calls.length = 0
+    fb.onShotEvent(me({ weapon: 'glock18' }), deployMs('glock18') + 110)
+    expect(calls).toEqual(['view:glock18:false', 'shell:glock18:-64', 'sfx:fire_glock18:1']) // not swallowed
   })
   it('an empty magazine trims leftover burst predictions', () => {
     const { calls, fx } = rig()
     const fb = new FireFeedback(fx)
     fb.onTick(0, false, false, me({ weapon: 'glock18', burst: true, ammo: 3 }), false)
-    fb.onTick(deployMs('glock18') + 1, true, true, me({ weapon: 'glock18', burst: true, ammo: 3 }), false)
+    fb.onTick(
+      deployMs('glock18') + 1,
+      true,
+      true,
+      me({ weapon: 'glock18', burst: true, ammo: 3 }),
+      false,
+    )
     // server fired only 2 rounds (mag had 3, one was spent before the burst): snapshot now says 1
-    fb.onTick(deployMs('glock18') + 2, false, false, me({ weapon: 'glock18', burst: true, ammo: 1 }), false)
+    fb.onTick(
+      deployMs('glock18') + 2,
+      false,
+      false,
+      me({ weapon: 'glock18', burst: true, ammo: 1 }),
+      false,
+    )
     fb.onShotEvent(me({ weapon: 'glock18' }), deployMs('glock18') + 60)
     fb.onShotEvent(me({ weapon: 'glock18' }), deployMs('glock18') + 70)
     const plays = calls.filter((c) => c.startsWith('view:')).length
-    expect(plays).toBe(1) // the third, unpredicted event plays; it was not swallowed
+    // press tick + the third event (the first event confirms silently; the leftover prediction was trimmed)
+    expect(plays).toBe(2)
   })
 })

@@ -25,9 +25,9 @@ import {
   shellAlpha,
   stepShell,
 } from './shell'
-import { Sfx, browserCtx, distanceGain, fireSoundId, hitSoundId, stateSounds } from './sfx'
+import { Sfx, browserCtx, distanceGain, fireSoundId, hitSoundId } from './sfx'
 import { chaseTarget, spectateMode } from './spectate'
-import { FirePredictor, ownShotFeedback } from './shot-fx'
+import { FireFeedback } from './fire-feedback'
 import { scoreRowsHtml } from './scoreboard'
 import { ViewModel } from './viewmodel'
 import { buildMap } from './world3d'
@@ -218,14 +218,11 @@ const _nameOf = (id: number) => lastSnap?.players.find((p) => p.id === id)?.name
 function handleEvent(e: NetEvent, m: Extract<ServerMsg, { t: 'snap' }>) {
   if (e.t === 'shot') {
     for (const end of e.ends) tracer(e.from, end)
-    if (ownShotFeedback(e.id, myId, firePredictor, performance.now())) {
+    if (e.id === myId) {
+      // My own shot: plays only if the local prediction did not already show it (never doubles).
       const mine = m.players.find((p) => p.id === myId)
-      if (mine) {
-        viewModel.fire(mine.weapon, e.silenced ?? false, performance.now())
-        ejectShell(mine.weapon, mine.pos[2])
-        playFire(mine.weapon, e.silenced ?? false, 1)
-      }
-    } else if (e.id !== myId) {
+      if (mine) fireFeedback.onShotEvent(mine, performance.now())
+    } else {
       const shooter = m.players.find((p) => p.id === e.id)
       if (shooter) {
         const c = camera.position
@@ -426,19 +423,27 @@ addEventListener('mousemove', (e) => {
   state: () => ({ pos: pred.pos, vel: pred.vel, yaw, pitch, viewPunch, snap: lastSnap, myId }),
 }
 
-const firePredictor = new FirePredictor()
 const sfx = new Sfx(browserCtx)
 function playFire(weaponId: string, silenced: boolean, vol: number) {
   const id = fireSoundId(weaponId, silenced)
   if (id) sfx.play(id, vol)
 }
-let prevGun: { weapon: string; reloading: boolean; ammo: number } | undefined
+// Own-shot flash/kick/brass/sound wiring (predicted locally, deduped against server events) lives in a
+// tested module; main.ts only supplies the effects.
+const fireFeedback = new FireFeedback({
+  viewFire: (weapon, silenced, nowMs) => viewModel.fire(weapon, silenced, nowMs),
+  eject: (weapon, feetZ) => ejectShell(weapon, feetZ),
+  play: (id, vol) => sfx.play(id, vol),
+})
 let acc = 0
 let prevT = performance.now()
 function simTicks(dt: number) {
   if (!playing || !predInit) return
   const me = lastSnap?.players.find((p) => p.id === myId)
-  if (!me?.alive) return
+  if (!me?.alive) {
+    fireFeedback.onTick(performance.now(), false, false, me, false) // death cancels burst follow-ups
+    return
+  }
   acc += dt
   let guard = 0
   while (acc >= TICK && guard++ < 12) {
@@ -449,17 +454,7 @@ function simTicks(dt: number) {
       : 0
     const frozen = lastSnap ? serverTick < lastSnap.freezeUntil : false
     // Own-shot flash and kick start now, on the local click (the server event confirms it later, never doubles it).
-    if (firePredictor.predict(performance.now(), inp.fire, inp.firePresses > 0, me, frozen)) {
-      const shotFeedback = () => {
-        viewModel.fire(me.weapon, me.silenced, performance.now())
-        ejectShell(me.weapon, me.pos[2])
-        playFire(me.weapon, me.silenced, 1)
-      }
-      shotFeedback()
-      // A predicted burst fires its follow-ups without more input; play them on the server's 10 ms spacing
-      // (their shot events confirm silently, never doubling the feedback).
-      for (const d of firePredictor.takeFollowUps()) setTimeout(shotFeedback, d)
-    }
+    fireFeedback.onTick(performance.now(), inp.fire, inp.firePresses > 0, me, frozen)
     const cmd = buildCmd(inp, {
       seq: ++seq,
       yaw,
@@ -658,10 +653,7 @@ function frame() {
   // Held weapon and silencer state straight from the snapshot; hidden when dead or scoped.
   viewModel.update(me?.alive && predInit ? me : undefined)
   viewModel.animate(performance.now())
-  if (me?.alive) {
-    for (const id of stateSounds(prevGun, me)) sfx.play(id, 1)
-    prevGun = { weapon: me.weapon, reloading: me.reloading, ammo: me.ammo }
-  } else prevGun = undefined
+  fireFeedback.onGunState(me?.alive ? me : undefined)
   draw()
   hud(me)
 }
