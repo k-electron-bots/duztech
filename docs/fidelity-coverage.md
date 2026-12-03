@@ -185,7 +185,7 @@ server-authoritative TS sim, not a transliteration.
 | 1.60 | Muzzle flash | UNCHECKED | |
 | 1.61 | Tracers | UNCHECKED | reference default may render none |
 | 1.62 | Scope overlay | VERIFIED | |
-| 1.63 | Zoom sensitivity ratio | [R] source-read (client SDK), port MISMATCH, ticketed | Client formula (alliedmodders/hlsdk cl_dll/hud.cpp, the public client SDK the reference client is built on): while zoomed, sensitivity = base x (zoomed FOV / default FOV 90) x zoom_sensitivity_ratio (default 1.2); at default FOV the saved sensitivity is used. AWP zoom levels: FOV 40 -> x0.5333, FOV 10 -> x0.1333. Port today: flat x0.4 for any scope (apps/client/src/main.ts:338). Client-only, no rig oracle. |
+| 1.63 | Zoom sensitivity ratio | [R] source-read (client SDK), REPLICA PORTED (#48: look.ts zoomSensitivityMultiplier, fov from the held weapon's scope list; unit-tested, not played; independent verification pending) | Client formula (alliedmodders/hlsdk cl_dll/hud.cpp, the public client SDK the reference client is built on): while zoomed, sensitivity = base x (zoomed FOV / default FOV 90) x zoom_sensitivity_ratio (default 1.2); at default FOV the saved sensitivity is used. AWP zoom levels: FOV 40 -> x0.5333, FOV 10 -> x0.1333. Port today: flat x0.4 for any scope (apps/client/src/main.ts:338). Client-only, no rig oracle. |
 | 1.64 | View distance / fog / sky handling | CHECKED | oracle EXISTS: map data - worldspawn MaxRange 4096 (view-distance cap), no fog entity, sky texture surfaces; recorded chosen value: clip at 4096, no fog |
 | 1.65 | Sun lighting (single light_environment) | UNCHECKED | visual parity pass |
 
