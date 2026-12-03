@@ -26,6 +26,9 @@ export interface GunState {
   scoped: number // 0 = unscoped, else index+1 into scope list
   silenced: boolean // silencer fitted (weapons with a silencer)
   nextSecondaryTick: number // zoom toggle is blocked until this tick
+  burstMode: boolean // burst-fire mode on (weapons with a burst def)
+  burstLeft: number // follow-up rounds still to fire
+  burstNextTick: number // tick the next follow-up round fires
   resumeScope: number // AWP auto-rezoom: scope index to restore when the primary cooldown expires, 0 = none
 }
 
@@ -48,6 +51,9 @@ export function newGun(id: string): GunState {
     scoped: 0,
     silenced: false,
     nextSecondaryTick: 0,
+    burstMode: false,
+    burstLeft: 0,
+    burstNextTick: 0,
     resumeScope: 0,
   }
 }
@@ -109,6 +115,11 @@ export function secondaryAttack(g: GunState, tick: number): void {
   if (g.reloadDoneTick || tick < g.nextSecondaryTick) return
   if (w.silencer) {
     toggleSilencer(g, tick)
+  } else if (w.burst) {
+    // Glock-18: attack2 toggles burst mode; 0.3 s secondary gate (VERIFIED, issue #22). Not allowed mid-burst.
+    if (g.burstLeft > 0) return
+    g.burstMode = !g.burstMode
+    g.nextSecondaryTick = tick + w.burst.toggleTicks
   } else if (w.scope) {
     g.scoped = g.scoped >= w.scope.length ? 0 : g.scoped + 1
     g.nextSecondaryTick = tick + ZOOM_COOLDOWN_TICKS
@@ -239,6 +250,39 @@ export function tryFire(g: GunState, i: FireInput): Vec3[] | null {
     startReload(g, i.tick)
     return null
   }
+  const rays = fireRound(g, w, i)
+  if (w.burst && g.burstMode) {
+    // One press = `rounds` rounds. Follow-ups come from tryBurstFollowUp on later ticks; the primary gate
+    // after the burst is gateTicks from this press (INTERPRETATION, see weapons.ts).
+    g.burstLeft = w.burst.rounds - 1
+    g.burstNextTick = i.tick + w.burst.spacingTicks
+    g.nextFireTick = i.tick + w.burst.gateTicks
+  }
+  return rays
+}
+
+/**
+ * Next round of a burst in progress, 10 ms after the previous one (VERIFIED on the reference binary: the
+ * sources' 0.1 s idle-time schedule is not what the binary does). Independent of the trigger. Stops when
+ * the magazine is empty, a reload starts, or the weapon is no longer in burst mode.
+ */
+export function tryBurstFollowUp(g: GunState, i: FireInput): Vec3[] | null {
+  if (g.burstLeft <= 0 || i.tick < g.burstNextTick) return null
+  const w = weapon(g.weaponId)
+  if (!w.burst || g.reloadDoneTick || g.ammo <= 0) {
+    g.burstLeft = 0
+    return null
+  }
+  g.burstLeft--
+  g.burstNextTick = i.tick + w.burst.spacingTicks
+  const keepGate = g.nextFireTick
+  const rays = fireRound(g, w, i)
+  g.nextFireTick = keepGate
+  return rays
+}
+
+/** One round leaving the barrel: spread, ammo, accuracy and recoil updates. Gate checks are the caller's. */
+function fireRound(g: GunState, w: WeaponDef, i: FireInput): Vec3[] {
   const spread = currentSpread(w, g, i)
   const pitch = i.pitch - g.punchPitch
   const yaw = i.yaw + g.punchYaw
