@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { ViewMotionTracker, motionOffset } from '../src/viewmotion'
+import { motionOffset, ViewMotionTracker } from '../src/viewmotion'
 
 // Issue #53 slice 5: timed viewmodel motion for draw (deploy), reload and the AWP bolt cycle.
 // Durations come from the sim weapon def (deployTicks, reload seconds, cycleTicks); the motion
@@ -21,15 +21,15 @@ describe('motionOffset', () => {
     expect(c).toBeCloseTo(0, 1)
   })
   it('reload dips and rolls through the middle and returns to zero', () => {
-    expect(motionOffset('reload', 0, 2700)).toEqual({ dip: 0, roll: 0 })
-    const mid = motionOffset('reload', 1350, 2700)
+    expect(motionOffset('reload', 0, 3050)).toEqual({ dip: 0, roll: 0 })
+    const mid = motionOffset('reload', 1525, 3050)
     expect(mid.dip).toBeLessThan(0)
     expect(Math.abs(mid.roll)).toBeGreaterThan(0)
-    expect(motionOffset('reload', 2699, 2700).dip).toBeCloseTo(0, 1)
+    expect(motionOffset('reload', 3049, 3050).dip).toBeCloseTo(0, 1)
   })
   it('bolt is a smaller roll pulse than reload', () => {
     const bolt = Math.abs(motionOffset('bolt', 730, 1460).roll)
-    const reload = Math.abs(motionOffset('reload', 1350, 2700).roll)
+    const reload = Math.abs(motionOffset('reload', 1525, 3050).roll)
     expect(bolt).toBeGreaterThan(0)
     expect(bolt).toBeLessThan(reload)
   })
@@ -53,10 +53,10 @@ describe('ViewMotionTracker', () => {
     const t = new ViewMotionTracker()
     t.onSnapshot(me('m4a1'), 1000)
     t.onSnapshot(me('m4a1', true), 2000)
-    expect(t.current()).toEqual({ kind: 'reload', startMs: 2000, durationMs: 2700 })
+    expect(t.current()).toEqual({ kind: 'reload', startMs: 2000, durationMs: 3050 })
     // Holding the flag does not restart it.
     t.onSnapshot(me('m4a1', true), 2100)
-    expect(t.current()).toEqual({ kind: 'reload', startMs: 2000, durationMs: 2700 })
+    expect(t.current()).toEqual({ kind: 'reload', startMs: 2000, durationMs: 3050 })
   })
   it('the reload flag clearing ends the reload motion', () => {
     const t = new ViewMotionTracker()
@@ -79,9 +79,11 @@ describe('ViewMotionTracker', () => {
     t.startShot('m4a1', 6000)
     expect(t.current()).toEqual({ kind: 'bolt', startMs: 5000, durationMs: 1460 })
   })
-  it('an expired motion reads as null', () => {
+  it('an expired motion reads as null, exactly at the boundary too', () => {
     const t = new ViewMotionTracker()
     t.onSnapshot(me('m4a1'), 1000)
+    expect(t.current(1749)).not.toBeNull()
+    expect(t.current(1750)).toBeNull() // start 1000 + 750 draw
     expect(t.current(2000)).toBeNull()
   })
 })
