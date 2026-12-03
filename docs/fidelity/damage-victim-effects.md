@@ -22,8 +22,7 @@ to - the current punch vector; the existing global decay
   whether the flinch happens, not its size. `computeDamage().flinchDamage` carries it.
 - Leg hit: no flinch, punch stays 0. VERIFIED (rig, issue #32). Arm hit: no flinch. [R]
 - The flinch uses the FLOAT post-multiplier damage, not the int-truncated health taken: stomach 38.75 gives
-  -3.875 (rig -3.874), while 38 hp is taken. VERIFIED (issue #32). Rule in `flinchPitch`
-  (`packages/sim/src/damage.ts`: chest/stomach apply when unarmored, legs return 0, head returns null and is left to #18); not yet wired into the Game loop.
+  -3.875 (rig -3.874), while 38 hp is taken. VERIFIED (issue #32). Rule and wiring: `victimFlinch` (issue #18, below).
 - Fall/drown and other non-bullet damage: no flinch path observed in the
   bullet switch; time-based damage does not punch. [R]
 
@@ -35,9 +34,23 @@ A head-shot rig run is queued to pin the -12/+/-9 constants physically
 (two attempts missed the head box at 128u; same code path as the verified
 chest case).
 
-Sim gap (ticket): the sim currently does nothing to a victim's view on
-being shot. Punch on the victim must feed the same PM_DropPunchAngle-style
-decay the weapon kick uses.
+Replica (issue #18): `victimFlinch` in `packages/sim/src/damage.ts` holds the rules and `Game.resolveShot`
+applies them to the victim's current gun punch, so the global decay and the snapshot punch (client camera) carry
+it with no client change. Details of the port:
+
+- Components are ASSIGNED, not added, and only those the reference assigns: a chest/stomach hit sets pitch only
+  (yaw and roll untouched), a head hit sets pitch and roll. Sim convention is punchPitch > 0 = kicked up, so
+  punchPitch = -punch.x.
+- Applied after the hit resolves, and only if the victim is still alive. Kevlar/helmet state is read before the
+  shot's armor loss.
+- The head roll draws from a separate seeded stream (`flinchRng`), so a flinch never shifts the spread/recoil
+  draws; deterministic per game seed. Roll uses punchRoll (never offsets the fire direction).
+- Bullet hits only (`resolveShot`). Knife hits go through `melee` and flinch is UNCHECKED for them; fall/drown
+  do not flinch.
+- Status: chest/stomach pitch and legs-none are rig-VERIFIED; head constants (x -0.5 clamp -12, z +/-9) are [R]
+  from source, reported confirmed by the builder, and still need the head-box rig pin. Replica ported,
+  independent verification pending.
+- Tests: `packages/sim/test/victim-flinch.test.ts`, `packages/sim/test/unarmored-truncation.test.ts`.
 
 ## 2. Drowning
 

@@ -17,11 +17,11 @@ Unarmored (and head without helmet) damage follows the same truncation (issue #3
 
 ```
 health_taken = trunc(raw x hitgroup_mult)    stomach 38.75 -> 38, legs 23.25 -> 23, chest 31 -> 31, head 124 -> 124
-flinch pitch = -min(0.1 x float(raw x mult), 4)   chest/stomach, only if no kevlar equipped (pre-armor float damage; stomach -3.875); legs 0; head left to #18
+flinch pitch = -min(0.1 x float(raw x mult), 4)   chest/stomach, only if no kevlar equipped (pre-armor float damage; stomach -3.875); legs none; head per damage-victim-effects.md
 ```
 
-`computeDamage` returns `flinchDamage` (the untruncated product) for the flinch path; `flinchPitch` in
-`packages/sim/src/damage.ts` holds the rule. Not wired into the Game loop: victim flinch is ticket #18.
+`computeDamage` returns `flinchDamage` (the untruncated pre-armor product) for the flinch path; `victimFlinch` in
+`packages/sim/src/damage.ts` holds the rule and `Game` applies it (issue #18; see damage-victim-effects.md).
 
 Stored armor is a float. Snapshot and HUD floor it for display only.
 

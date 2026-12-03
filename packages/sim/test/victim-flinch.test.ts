@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest'
 import { victimFlinch } from '../src/damage'
 import { Game, type PlayerInput } from '../src/game'
+import { newGun } from '../src/gun'
 import { loadArena } from '../src/maps/arena'
 
 // Issue #18, rules in docs/fidelity/damage-victim-effects.md (reference convention: punch.x negative = kicked up).
@@ -54,14 +55,14 @@ describe('victimFlinch (pure rule)', () => {
 })
 
 const map = loadArena()
-const setup = (zOffset: number) => {
+const setup = (zOffset: number, dist = 50) => {
   const g = new Game(map, 5)
   g.awaitingStart = false
   const a = g.addPlayer(1, 'a', 'T') // victim, processed before the shooter so the tick's decay never touches the fresh flinch
   const b = g.addPlayer(2, 'b', 'CT') // shooter, USP: 33 chest at 50u
   g.step()
   a.move.pos = [-1500, -500, -64]
-  b.move.pos = [-1450, -500, -64]
+  b.move.pos = [-1500 + dist, -500, -64]
   a.armor = 0
   a.helmet = false
   a.health = 1000 // a 132 head hit must not kill the victim
@@ -151,6 +152,31 @@ describe('victim flinch wired into the game (issue #18)', () => {
     const hits = shoot()
     expect(hits[0]?.group).toBe('legs')
     expect(gun.punchPitch).toBeCloseTo(1.89, 9) // 2 - (10 + 2 x 0.5) x 0.01: only the shared decay, no flinch assignment
+  })
+
+  it('flinch reads the FLOAT damage: USP stomach at 160u does 31 x 1.25 = 38.75 (38 hp), flinch -3.875 not -3.8', () => {
+    const { gun, shoot } = setup(36, 160)
+    const hits = shoot()
+    expect(hits).toEqual([{ group: 'stomach', dmg: 38 }])
+    expect(gun.punchPitch).toBeCloseTo(3.875, 9)
+  })
+
+  it('the head-flinch roll never shifts the shooter spread/recoil stream (separate rng)', () => {
+    const yawSeries = (helmet: boolean) => {
+      const { g, a, shoot } = setup(64)
+      a.helmet = helmet
+      const b = g.players.get(2)
+      if (!b) throw new Error('no shooter')
+      b.guns[b.slot] = newGun('m4a1')
+      const out: number[] = []
+      for (let i = 0; i < 12; i++) {
+        shoot()
+        out.push(b.guns[b.slot]?.punchYaw ?? Number.NaN)
+        for (let j = 0; j < 8; j++) g.step()
+      }
+      return out
+    }
+    expect(yawSeries(false)).toEqual(yawSeries(true))
   })
 
   it('a flinch never changes the shooter, only the victim', () => {
