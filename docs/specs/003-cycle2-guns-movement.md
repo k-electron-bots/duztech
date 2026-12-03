@@ -430,6 +430,6 @@ Client presentation only. No sim change and no gameplay effect.
 - DEVIATION: the silencer appears when the sim state flips (at the toggle press, in the next
   snapshot). The reference plays an attach animation over the toggle time; we show no animation.
   No recoil, bob or reload animation on the viewmodel.
-- Tests: `apps/client/test/viewmodel-spec.test.ts` (shape contract),
-  `apps/server/test/silenced-snap.test.ts` (silenced reaches snapshots after a toggle).
-  Rendered screenshots from the real client are attached to the PR (`docs/qa/2i-viewmodel/`).
+- Tests: `apps/client/test/viewmodel-spec.test.ts` (shape contract), `viewmodel.test.ts` (view state, hide rules, depth-clear order),
+  `apps/server/test/silenced-snap.test.ts` (silenced reaches snapshots after a toggle: USP, M4A1, switch away and back).
+  Rendered screenshots from the real client (all weapons, silencer on/off, scoped, dead, against a wall) are in `docs/qa/2i-viewmodel/`. Placement tunables live in `PLACEMENT` in `viewmodel.ts`.
