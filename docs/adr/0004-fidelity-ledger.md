@@ -83,3 +83,16 @@ New reference probe (duzguns.amxx, outside the repo): two fake clients, shooter 
 - VERIFIED: chest/arm damage 23.0 at 128u, 18.0 at 512u, 13.0 at 1024u (float prints read 22.99/17.99/12.99). Fits damage 25, rangeMod 0.725 with origin-to-origin distance within float error. Sim updated (was 0.75, ray distance).
 - DEVIATION fixed: damage.ts used muzzle-to-hit distance; measured behavior matches origin-to-origin.
 - OBSERVED, not yet ported: after ~6 rapid shots at 512-1024u the glock stops hitting a torso entirely (accuracy collapse). Sim's accuracyFactor (0.35 + shots^3/200, cap 2.5) is UNVERIFIED against this; spread constants UNVERIFIED; head multiplier and armor ratio UNVERIFIED. Semi-auto toggle confirmed: holding attack fires once (press edge), so the probe toggles.
+
+## USP (slice 2c, issue #4; stock reference server, harness runs of Dec 3 2026)
+
+Replays: packages/sim/test/usp-harness.test.ts. Expected values are quoted from the harness record on issue #4 and spec 003, never from the sim's own formulas.
+
+- VERIFIED: damage 34 unsilenced / 30 silenced, rangeMod 0.79 both modes, 15-frame semi cycle both modes, silencer toggle 3.0 s (the 3.13 s alternate source branch is ruled out). Held trigger does not re-fire.
+- VERIFIED (m_flAccuracy readout): accuracy starts 0.92, shot 1 leaves it at 0.92 (first-shot skip), then ~0.036 per shot at the 16-17 frame cadence (0.884, 0.848, 0.813, 0.777, 0.741), floor 0.60, cap 0.92. Fire with the current accuracy, then update. The sim uses 17-tick spacing to reproduce the harness clock, as the glock tests do.
+- VERIFIED (consistency level): cone = factor x (1 - acc), every measured draw inside it. Unsilenced stand 0.10, duck 0.08, move 0.225 (any velocity above 0), air 1.2; silenced stand 0.15, duck 0.125. Draws cluster near-constant per phase, so these are envelope checks, not fits.
+- [R] source-read, not harness-measured: silenced move 0.25 and silenced air 1.3.
+- VERIFIED: view punch KickBack(2.0,0,0,0,0,0,0): flat +2.0 pitch per shot, no lateral, no cap; -2.00 on shot 1, -4.32 by shot 12 at 16-frame cadence under the global decay.
+- DEVIATION fixed: the sim's punch decay used (10 + len*5) per second; the reference rule is len -= (10 + len*0.5) * frametime. Replaying the recorded USP punch accumulation requires the reference rule. Applies to all weapons with punch; their own values remain UNVERIFIED.
+- [R] reload 2.7 s and maxspeed 250 (source-extracted): harness confirmation still pending, so they ship tagged [R].
+- Silencer mode flips when the toggle starts (secondary attack, same input as scope) and blocks fire for 3.0 s; the flip timing inside the 3.0 s is [R].
