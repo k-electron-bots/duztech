@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { Game, type GameEvent, type Player, emptyInput } from '../src/game'
+import { Game, type GameEvent, type Player, type PlayerInput } from '../src/game'
 import {
   type FireInput,
   newGun,
@@ -138,7 +138,7 @@ describe('glock burst mode in the game loop', () => {
     while (g.phase === 'freeze') g.step()
     return { g, a }
   }
-  const press = (a: Player, over: Partial<ReturnType<typeof emptyInput>>) => {
+  const press = (a: Player, over: Partial<PlayerInput>) => {
     a.input = { ...a.input, ...over }
   }
 
