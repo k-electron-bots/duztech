@@ -83,7 +83,7 @@ server-authoritative TS sim, not a transliteration.
 | 1.5 | Stairs / step-up (stepsize 18) | VERIFIED | stairs confirmation |
 | 1.6 | Gravity | VERIFIED | fall arcs in air captures |
 | 1.7 | Edge friction | UNCHECKED | |
-| 1.8 | Fall damage | UNCHECKED | RIG-LIMITED: fake clients never run the fall TakeDamage path (0 dmg events on a 428u / 824 u/s drop, fall464 rig capture). Needs a real-client rig approach |
+| 1.8 | Fall damage | VERIFIED (formula + one point) | real-path unlocked: fake client + per-frame ExecuteHamB(Player_PreThink/PostThink) around RunPlayerMove runs the binary's own landing path (duzfall rig). 450u drop -> dmg 70.83 (DMG_FALL), matches (flFallVelocity-500)x(100/600)x1.25 with fv~840 vs predicted 848 (frame quantization). Safe threshold 500 u/s, punch threshold 250 [R]. Profile at more heights QUEUED |
 | 1.9 | Waterlevel detection (feet/waist/eyes) | [R] | movement source: 3-point content probe; spec `docs/fidelity/damage-victim-effects.md` |
 | 1.10 | Swim movement (view-pitch vertical control, jump-up, sink -60, wishspeed x0.8, water friction/accel) | GAP | judge ruling: minimal swim lane, scheduled later; movement source read, numbers UNVERIFIED |
 | 1.11 | Water-jump-out (climb at banks) | GAP | part of the swim lane; banks exist at both trench ends |
@@ -157,7 +157,7 @@ server-authoritative TS sim, not a transliteration.
 | 1.88 | TK penalty / friendly fire | UNCHECKED | assumed off |
 | 1.98 | Weapon carry-over for round survivors | VERIFIED (held weapon + clip) / INTERPRETATION (rest of inventory) | KARIM RULED: alive at round end keep weapons (reference behavior); dead players get default loadout PORTED #19: survivors keep weapons with current clip; reload/scope/recoil timers reset. |
 | 1.99 | Ammo reset vs carry-over between rounds | UNCHECKED (reserve UNVERIFIED) | KARIM: do exactly what the reference does - rig-measure, no guessing PORTED #19 behind one function, carriedReserve (game.ts): survivors keep reserve. Rig said zeroed (suspect setup), source says carried. Change it there once a real-client check lands. |
-| 1.100 | Default loadout for dead players next round | [R] | KARIM RULED; exact loadout from reference (sidearm + knife-equivalent? rig-check) PORTED #19: dead players restart with melee + team sidearm + 2 spare mags (source-derived; rig saw no weapon, judged an artifact). |
+| 1.100 | Default loadout for dead players next round | [R] + owner-corroborated | KARIM RULED + corroborated Dec 3: dead players start melee + team sidearm + 2 mags (matches source-derived loadout). PORTED #19 (PR #20, merged, live). Still ideally real-client confirmed via the Ham-think rig path |
 | 1.101 | Team balance / switch between rounds | UNCHECKED | sub-decision routed to judge with recommendation |
 | 1.102 | Round-end handling (end conditions, intermission timing) | VERIFIED (dwell 3.0s) | part of the round-loop spec PORTED #19: ROUND_END_DWELL_SECONDS = 3 (binary, 4 reproductions; sources say 5). Round-end banner copy [R]. |
 
