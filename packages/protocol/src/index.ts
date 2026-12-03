@@ -76,6 +76,7 @@ export type NetEvent =
     }
   | { t: 'hit'; id: number; target: number; group: string; dmg: number; killed: boolean }
   | { t: 'kill'; killer: number; victim: number; weapon: string; headshot: boolean }
+  | { t: 'fall'; id: number; dmg: number; velocity: number; killed: boolean }
   | { t: 'spawn'; id: number }
   | { t: 'pickup'; id: number; weapon: string }
   | { t: 'roundEnd'; winner: 'T' | 'CT' | 'draw' }

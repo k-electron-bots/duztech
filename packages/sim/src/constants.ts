@@ -32,3 +32,8 @@ export const MOVING_THRESHOLD = 140
 export const MEGA_BUNNY_CAP_MULT = 1.2
 export const MEGA_BUNNY_SCALE = 0.8
 export const MAX_HEALTH = 100
+/** Fall damage (issue #21). VERIFIED on the reference server: dmg = (fallVelocity - 500) x (100/600) x 1.25, 5-point profile (docs/fidelity/fall-damage.md). */
+export const FALL_SAFE_VELOCITY = 500
+export const FALL_DAMAGE_SCALE = (100 / 600) * 1.25
+/** Fatal speed from the issue (u/s). Damage already exceeds 100 hp before it: the formula caps nothing. */
+export const FALL_FATAL_VELOCITY = 1100

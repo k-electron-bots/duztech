@@ -1,4 +1,12 @@
-import { EYE_DUCK, EYE_STAND, HULL_DUCK, HULL_HALF, HULL_STAND } from './constants'
+import {
+  EYE_DUCK,
+  EYE_STAND,
+  FALL_DAMAGE_SCALE,
+  FALL_SAFE_VELOCITY,
+  HULL_DUCK,
+  HULL_HALF,
+  HULL_STAND,
+} from './constants'
 import type { Vec3 } from './vec'
 import { type Box, type RayWorld, rayBox } from './world'
 import {
@@ -146,4 +154,13 @@ export function computeDamage(
     dmg = health
   }
   return { health: dmg, armorLoss }
+}
+
+/**
+ * Fall damage for a landing at `fallVelocity` u/s (positive = downward). VERIFIED (issue #21, reference server):
+ * nothing at or under 500 u/s, then (v - 500) x (100/600) x 1.25. Not reduced by armor. Unrounded, as the reference.
+ */
+export function fallDamage(fallVelocity: number): number {
+  if (fallVelocity <= FALL_SAFE_VELOCITY) return 0
+  return (fallVelocity - FALL_SAFE_VELOCITY) * FALL_DAMAGE_SCALE
 }
