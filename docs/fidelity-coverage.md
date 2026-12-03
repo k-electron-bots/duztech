@@ -102,7 +102,7 @@ server-authoritative TS sim, not a transliteration.
 | # | System | Status | Notes |
 | --- | --- | --- | --- |
 | 1.16 | Sidearm core (damage, accuracy, rate, reload, ammo) | VERIFIED | cycle-2 cores |
-| 1.17 | Sidearm burst-fire mode | UNCHECKED | reference side VERIFIED (glockburst rig): attack2 toggles burst; one press = 3 rounds fired 10ms apart on the binary (source says 0.1s spacing via FireRemaining - DIVERGENCE noted); refire gate after a burst unresolved (one follow-up tap did not fire); REPLICA PORT UNCHECKED |
+| 1.17 | Sidearm burst-fire mode | UNCHECKED | reference side VERIFIED (glockburst rig): attack2 toggles burst; one press = 3 rounds fired 10ms apart on the binary (source says 0.1s spacing via FireRemaining - DIVERGENCE noted); burst refires freely at ~0.5s spacing (glockburst2 rig: 5/5 taps fired full bursts) - the one earlier non-fire was harness-parity related, not a game refire gate; REPLICA PORT UNCHECKED |
 | 1.18 | Sidearm silencer toggle (incl. bit flips at toggle start) | VERIFIED | |
 | 1.19 | M4A1 core (damage, accuracy incl. shot-after-shot model, rate, reload) | VERIFIED | |
 | 1.20 | M4A1 silencer toggle | VERIFIED | reference measured (toggle 2.0s, silenced dmg 33 / rangeMod 0.95) and ported (weapons.ts) |
