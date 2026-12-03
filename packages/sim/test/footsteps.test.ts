@@ -100,7 +100,7 @@ describe('footstep rules (row 1.51)', () => {
   })
 })
 
-describe('footsteps through the game (arena, concrete everywhere)', () => {
+describe('footsteps through the game (arena surfaces)', () => {
   const mk = () => {
     const g = new Game(loadArena(), 5)
     g.awaitingStart = false
@@ -310,14 +310,22 @@ describe('footstep wiring: water and surface whitelist on the arena (row 1.51 re
     expect(a.move.waterLevel).toBeGreaterThanOrEqual(1)
   })
 
-  it('the surface whitelist passes metal/grate/tile/vent through and defaults the rest to concrete', () => {
+  it('the surface whitelist passes metal/grate/tile/vent/dirt through and defaults the rest to concrete', () => {
     const { g, a } = mk()
     a.move.pos = [-2350, -416, -64]
     const world = g.map.world
     const orig = world.surface
     const got: string[] = []
     try {
-      for (const material of ['metal', 'wood', 'grate', 'tile', 'vent', 'computer'] as const) {
+      for (const material of [
+        'metal',
+        'wood',
+        'grate',
+        'tile',
+        'vent',
+        'computer',
+        'dirt',
+      ] as const) {
         world.surface = () => ({ dist: 1, material, inset: 0.03125 })
         a.step.timer = 0
         a.move.vel = [250, 0, 0]
@@ -327,6 +335,19 @@ describe('footstep wiring: water and surface whitelist on the arena (row 1.51 re
     } finally {
       world.surface = orig
     }
-    expect(got).toEqual(['metal', 'concrete', 'grate', 'tile', 'vent', 'concrete'])
+    expect(got).toEqual(['metal', 'concrete', 'grate', 'tile', 'vent', 'concrete', 'dirt'])
+  })
+
+  it('running on the sandbag emplacement (out_snbag2, rig dirt class #68) steps as dirt: 0.55, dirt', () => {
+    const { g, a } = mk()
+    a.move.pos = [-1030, 472, 320] // top of the sandbag wall (out_snbag2 top material)
+    a.step.timer = 0
+    const steps: { volume: number; surface: string }[] = []
+    for (let i = 0; i < 100 && steps.length === 0; i++) {
+      a.input = { ...a.input, cmd: { ...a.input.cmd, forward: 1, yaw: 0 } }
+      for (const e of g.step())
+        if (e.t === 'step' && e.id === 1) steps.push({ volume: e.volume, surface: e.surface })
+    }
+    expect(steps).toEqual([{ volume: 0.55, surface: 'dirt' }])
   })
 })

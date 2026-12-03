@@ -256,7 +256,10 @@ export class Game {
     )
   }
 
-  /** Step surface under the player: the world material when the map exposes one, else concrete. */
+  /** Step surface under the player: the world material when the map exposes one, else concrete.
+   * dirt passes through for the sandbag emplacements (out_snbag2, rig dirt class #68); wood and
+   * computer have no step sound class and read as concrete, matching the reference's default for
+   * textures its closed texture-type table does not list. */
   private surfaceUnder(p: Player): StepSurface {
     const hit = this.map.world.surface?.(
       [p.move.pos[0], p.move.pos[1], p.move.pos[2] + 1],
@@ -264,7 +267,9 @@ export class Game {
       8,
     )
     const m = hit?.material
-    return m === 'metal' || m === 'grate' || m === 'tile' || m === 'vent' ? m : 'concrete'
+    return m === 'metal' || m === 'grate' || m === 'tile' || m === 'vent' || m === 'dirt'
+      ? m
+      : 'concrete'
   }
 
   gun(p: Player): GunState | undefined {
