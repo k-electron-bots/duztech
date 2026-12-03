@@ -5,6 +5,9 @@ export const FREEZE_SECONDS = 3
 export const DT = 1 / TICK_RATE
 export const GRAVITY = 800
 export const FRICTION = 4
+/** sv_edgefriction multiplier and the floor probe depth below the feet (reference PM_Friction). The multiplier is VERIFIED for a standing 250 u/s run straight at a lip; the 34 probe depth is [R] (source reading, unconstrained by any recording). ADR 0004. */
+export const EDGE_FRICTION = 2
+export const EDGE_FRICTION_DROP = 34
 export const STOP_SPEED = 75
 export const ACCELERATE = 5
 export const AIR_ACCELERATE = 10
@@ -14,10 +17,12 @@ export const STEP_HEIGHT = 18
 export const HULL_HALF = 16
 export const HULL_STAND = 72
 export const HULL_DUCK = 36
-export const EYE_STAND = 64
-export const EYE_DUCK = 28
+export const EYE_STAND = 53
+export const EYE_DUCK = 30
 export const WALK_MULT = 0.52
 export const DUCK_MULT = 0.333
 export const MOVING_THRESHOLD = 140
-export const BHOP_CAP_MULT = 1.2
+/** Reference jump-speed clamp (PM_PreventMegaBunnyJumping): above 1.2 x weapon maxspeed, a jump rescales horizontal speed to 0.8 x that cap. VERIFIED by the 2g bhop sweep (ADR 0004). */
+export const MEGA_BUNNY_CAP_MULT = 1.2
+export const MEGA_BUNNY_SCALE = 0.8
 export const MAX_HEALTH = 100

@@ -2,14 +2,17 @@ import { type Bsp, CONTENTS_SOLID, type Hull } from './bsp'
 import {
   ACCELERATE,
   AIR_ACCELERATE,
-  BHOP_CAP_MULT,
   DT,
+  EDGE_FRICTION,
+  EDGE_FRICTION_DROP,
   DUCK_MULT,
   EYE_DUCK,
   EYE_STAND,
   FRICTION,
   GRAVITY,
   JUMP_SPEED,
+  MEGA_BUNNY_CAP_MULT,
+  MEGA_BUNNY_SCALE,
   STEP_HEIGHT,
   STOP_SPEED,
   WALK_MULT,
@@ -116,14 +119,23 @@ const JUMP_SLOW_MS = 1315.789428
 export const DUCK_TIME_MS = 420
 
 /**
- * Feet-relative eye height. On the ground the view sinks over the duck transition; in the air the
- * ducked flag is immediate. The interpolation curve is UNVERIFIED (linear; see ADR 0004).
+ * View-height transition on the ground: 40 frames at 10 ms, smoothstep (3x^2 - 2x^3), from the press
+ * frame. Harness-recorded (2g-duckview, 2026-12-03). The timer sits at 410 ms after the press frame.
+ */
+const DUCK_VIEW_START_MS = 410
+const DUCK_VIEW_MS = 400
+
+/**
+ * Feet-relative eye height. Standing 53 (view offset 17 above the hull centre 36) and ducked 30
+ * (offset 12 above centre 18), both recorded. On the ground the view sinks along a smoothstep over
+ * the duck transition; in the air the ducked flag is immediate. Unduck restores instantly.
  */
 export function eyeHeight(m: Pick<PlayerMove, 'ducked' | 'ducking' | 'duckTime'>): number {
   if (m.ducked) return EYE_DUCK
   if (m.ducking && m.duckTime > 0) {
-    const t = 1 - m.duckTime / DUCK_TIME_MS
-    return EYE_STAND - (EYE_STAND - EYE_DUCK) * t
+    const x = Math.max(0, Math.min(1, (DUCK_VIEW_START_MS - m.duckTime) / DUCK_VIEW_MS))
+    const s = x * x * (3 - 2 * x)
+    return EYE_STAND - (EYE_STAND - EYE_DUCK) * s
   }
   return EYE_STAND
 }
@@ -132,9 +144,19 @@ function friction(c: Ctx): void {
   const m = c.m
   const speed = Math.hypot(m.vel[0], m.vel[1], m.vel[2])
   if (speed < 0.1) return
-  const fr = FRICTION
+  let fr = FRICTION
   if (m.onGround) {
-    // Edge friction is not applied: the reference run showed none on a plateau edge (ADR 0004, unverified elsewhere).
+    // Edge friction (reference PM_Friction): when the player hull placed 16 units ahead along the
+    // velocity finds no floor within 34 units below the feet, friction is multiplied by sv_edgefriction. VERIFIED only for a
+    // standing 250 u/s run straight at the lip (2g edge recording); the 34 depth is [R]; other speeds,
+    // angles and ducked are UNVERIFIED (ADR 0004).
+    const s2 = Math.hypot(m.vel[0], m.vel[1])
+    if (s2 > 0) {
+      const sx = m.pos[0] + (m.vel[0] / s2) * 16
+      const sy = m.pos[1] + (m.vel[1] / s2) * 16
+      const tr = ptrace(c, [sx, sy, m.pos[2]], [sx, sy, m.pos[2] - EDGE_FRICTION_DROP])
+      if (tr.fraction === 1) fr *= EDGE_FRICTION
+    }
     const control = Math.max(speed, STOP_SPEED)
     const drop = control * fr * c.dt
     const ns = Math.max(speed - drop, 0) / speed
@@ -296,6 +318,9 @@ export function stepPlayer(bsp: Bsp, m: PlayerMove, cmd: UserCmd, maxSpeed: numb
   m.jumpSlow = Math.max(0, m.jumpSlow - dt * 1000)
   // The duck collision hull applies from key press to unduck (bInDuck), not from the ducked flag.
   const c: Ctx = { bsp, m, dt, hull: hullFor(bsp, m.ducking) }
+  // The command scaling reads the duck state from before this frame's duck update (the reference
+  // clamps the command in CheckParameters, before PM_Duck): the release frame is still scaled 0.333.
+  const duckScaled = cmd.duck || m.ducking || m.ducked
   categorize(c)
 
   // Duck state machine, from the reference PM_Duck/PM_UnDuck (harness-verified, ADR 0004):
@@ -344,7 +369,7 @@ export function stepPlayer(bsp: Bsp, m: PlayerMove, cmd: UserCmd, maxSpeed: numb
   }
 
   // Wish speed is capped at the weapon speed first, then walk (x0.52) and duck (x0.333) scale it.
-  // UNVERIFIED order and constants: checked by the reference harness (ADR 0004).
+  // Order and constants VERIFIED for a forward walk command and a diagonal run command (ADR 0004, 2g).
   let fmove = cmd.forward * CL_SPEED
   let smove = cmd.side * CL_SPEED
   const spd = Math.hypot(fmove, smove)
@@ -353,8 +378,8 @@ export function stepPlayer(bsp: Bsp, m: PlayerMove, cmd: UserCmd, maxSpeed: numb
     fmove *= r0
     smove *= r0
   }
-  // Duck scales the command from key press (buttons & IN_DUCK || bInDuck), not from the flag.
-  const mult = (cmd.walk ? WALK_MULT : 1) * (cmd.duck || m.ducking ? DUCK_MULT : 1)
+  // Duck scales the command from key press (buttons & IN_DUCK || bInDuck || FL_DUCKING) of the prior state.
+  const mult = (cmd.walk ? WALK_MULT : 1) * (duckScaled ? DUCK_MULT : 1)
   fmove *= mult
   smove *= mult
   const f = forwardOf(cmd.yaw, 0)
@@ -380,9 +405,9 @@ export function stepPlayer(bsp: Bsp, m: PlayerMove, cmd: UserCmd, maxSpeed: numb
         m.duckTime = 0
       }
       const speed = Math.hypot(m.vel[0], m.vel[1])
-      const cap = BHOP_CAP_MULT * maxSpeed
+      const cap = MEGA_BUNNY_CAP_MULT * maxSpeed
       if (speed > cap) {
-        const k = (cap / speed) * 0.8
+        const k = (cap / speed) * MEGA_BUNNY_SCALE
         m.vel[0] *= k
         m.vel[1] *= k
       }
