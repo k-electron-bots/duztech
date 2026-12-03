@@ -256,6 +256,7 @@ describe('M4A1 punch (KickBack, all four stance sets VERIFIED 2026-12-03)', () =
       let maxSide = 0
       for (let t = 1000; n < 40; t++) {
         tickGun(g, t)
+        g.ammo = 30 // 40 shots exceed the magazine; an empty pull is a dry click now (#42), not a reload
         if (fire(g, t, { ...o, rng: noFlip })) {
           n++
           maxUp = Math.max(maxUp, g.punchPitch)

@@ -13,7 +13,7 @@ import {
 import * as THREE from 'three'
 import { buildCmd } from './cmd'
 import { InputSampler } from './input'
-import { PITCH_CLAMP, applyMouseLook } from './look'
+import { PITCH_CLAMP, applyMouseLook, scopedFov, zoomSensitivityMultiplier } from './look'
 import { type ViewPunch, updateViewCamera } from './punch'
 import { type Transport, connectLocal, connectWs } from './net'
 import { chaseTarget, spectateMode } from './spectate'
@@ -336,7 +336,10 @@ addEventListener('mouseup', (e) => {
 addEventListener('contextmenu', (e) => e.preventDefault())
 addEventListener('mousemove', (e) => {
   if (!playing || document.pointerLockElement !== renderer.domElement) return
-  const zoom = (lastSnap?.players.find((p) => p.id === myId)?.scoped ?? 0) > 0 ? 0.4 : 1
+  const mine = lastSnap?.players.find((p) => p.id === myId)
+  const zoom = mine
+    ? zoomSensitivityMultiplier(scopedFov(weapon(mine.weapon).scope, mine.scoped))
+    : 1
   const next = applyMouseLook(yaw, pitch, e.movementX, e.movementY, zoom)
   yaw = next.yaw
   pitch = next.pitch
@@ -528,7 +531,7 @@ function frame() {
     // The camera kicks by the sim's punch and recovers as it decays. Input angles (yaw/pitch,
     // sent in commands) are untouched: the server already applies the punch to the fire direction.
     viewPunch = updateViewCamera(camera, me, yaw, pitch, (now - lastSnapAt) / 1000)
-    camera.fov = me.scoped === 1 ? 40 : me.scoped === 2 ? 10 : 90
+    camera.fov = scopedFov(weapon(me.weapon).scope, me.scoped)
     camera.updateProjectionMatrix()
   } else if (me) {
     viewPunch = { pitch: 0, yaw: 0, roll: 0 }
