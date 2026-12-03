@@ -606,6 +606,7 @@ function frame() {
   prevT = now
   if (!playing || !lastSnap) {
     viewModel.update(undefined)
+    viewMotion.onSnapshot(undefined, now) // not playing / no snap: reset so the next alive snapshot draws
     draw()
     return
   }

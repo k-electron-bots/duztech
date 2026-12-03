@@ -79,6 +79,40 @@ describe('ViewMotionTracker', () => {
     t.startShot('m4a1', 6000)
     expect(t.current()).toEqual({ kind: 'bolt', startMs: 5000, durationMs: 1460 })
   })
+  it('death then respawn with the SAME weapon restarts the draw (state resets while dead)', () => {
+    const t = new ViewMotionTracker()
+    t.onSnapshot(me('m4a1'), 1000)
+    t.onSnapshot(undefined, 2000) // dead
+    expect(t.current()).toBeNull()
+    t.onSnapshot(me('m4a1'), 3000) // respawned, same weapon
+    expect(t.current()).toEqual({ kind: 'draw', startMs: 3000, durationMs: 750 })
+  })
+  it('a round restart (undefined between rounds) restarts the draw on the next alive snapshot', () => {
+    const t = new ViewMotionTracker()
+    t.onSnapshot(me('awp'), 1000)
+    t.onSnapshot(undefined, 5000) // round over / not playing
+    t.onSnapshot(me('awp'), 9000) // new round, same weapon
+    expect(t.current()).toEqual({ kind: 'draw', startMs: 9000, durationMs: 1450 })
+  })
+  it('the knife never draws', () => {
+    const t = new ViewMotionTracker()
+    t.onSnapshot(me('knife'), 1000)
+    expect(t.current()).toBeNull()
+    t.onSnapshot(me('knife'), 2000)
+    expect(t.current()).toBeNull()
+  })
+  it('a reload flag on a weapon with reload 0 starts nothing', () => {
+    const t = new ViewMotionTracker()
+    t.onSnapshot(me('knife'), 1000)
+    t.onSnapshot(me('knife', true), 2000) // knife reload is 0 s
+    expect(t.current()).toBeNull()
+  })
+  it('the reload flag clearing leaves an active draw alone', () => {
+    const t = new ViewMotionTracker()
+    t.onSnapshot(me('m4a1', true), 2000) // weapon change adopts the flag; motion is the draw
+    t.onSnapshot(me('m4a1', false), 2100) // flag clears, but only a reload motion would end
+    expect(t.current()).toEqual({ kind: 'draw', startMs: 2000, durationMs: 750 })
+  })
   it('an expired motion reads as null, exactly at the boundary too', () => {
     const t = new ViewMotionTracker()
     t.onSnapshot(me('m4a1'), 1000)

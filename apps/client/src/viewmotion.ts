@@ -2,7 +2,7 @@
 // Presentation only, never feeds the sim.
 //
 // Durations come from the sim weapon def: deployTicks (0.75 s default VERIFIED/[R] row 1.25, AWP
-// 1.45 s), reload seconds (M4A1 2.7 VERIFIED, issue #4), cycleTicks (AWP 146 VERIFIED). The motion
+// 1.45 s), reload seconds (M4A1 3.05 VERIFIED; 2.7 is the USP), cycleTicks (AWP 146 VERIFIED). The motion
 // SHAPES are [U]: the reference viewmodel animations live in the closed client, so these are
 // recorded procedural interpretations (dip down for a reload, rise-in for a draw, a smaller roll
 // pulse for the bolt).
@@ -67,7 +67,14 @@ export class ViewMotionTracker {
   private reloading = false
 
   onSnapshot(me: SnapLike | undefined, nowMs: number): void {
-    if (!me) return
+    if (!me) {
+      // Dead, spectating, or the round reset: drop all state so the next alive snapshot draws
+      // fresh, even when it carries the same weapon.
+      this.weapon = ''
+      this.reloading = false
+      this.motion = null
+      return
+    }
     if (me.weapon !== this.weapon) {
       this.weapon = me.weapon
       this.reloading = me.reloading
