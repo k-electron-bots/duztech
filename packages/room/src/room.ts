@@ -175,6 +175,7 @@ export class Room {
             walk: c.walk,
             yaw: c.yaw,
             pitch: c.pitch,
+            seed: c.seed,
           },
           fire: c.fire,
           reload: c.reload,

@@ -43,6 +43,7 @@ export interface UserCmd {
   walk: boolean
   yaw: number
   pitch: number
+  seed?: number // 0-255 bullet-spread seed, as the reference takes from each client command
 }
 
 export const newPlayerMove = (pos: Vec3, yaw = 0): PlayerMove => ({

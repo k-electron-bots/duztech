@@ -192,6 +192,7 @@ function toUser(c: Cmd): UserCmd {
     walk: c.walk,
     yaw: c.yaw,
     pitch: c.pitch,
+    seed: c.seed,
   }
 }
 
@@ -356,6 +357,7 @@ function simTicks(dt: number) {
       walk: inp.walk,
       yaw,
       pitch,
+      seed: Math.floor(Math.random() * 256),
       fire: inp.fire,
       reload: inp.reload,
       scope: inp.scope,

@@ -258,6 +258,7 @@ export class Game {
             pitch: inp.cmd.pitch,
             trigger: inp.fire,
             triggerEdge: inp.fire && !p.prevFire,
+            seed: inp.cmd.seed ?? 0,
             rng: this.rng,
           })
           if (rays) this.resolveShot(p, rays, ev)

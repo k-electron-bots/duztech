@@ -1,5 +1,5 @@
 import { DT, MOVING_THRESHOLD, TICK_RATE } from './constants'
-import type { Rng } from './rng'
+import { type Rng, bulletSpread } from './rng'
 import { type Vec3, forwardOf, norm, rightOf, upOf } from './vec'
 import { type WeaponDef, weapon } from './weapons'
 
@@ -36,6 +36,7 @@ export function newGun(id: string): GunState {
 
 export interface FireInput {
   tick: number
+  seed: number // 0-255, from the client command; drives the reference spread draws
   speed2d: number
   onGround: boolean
   ducked: boolean
@@ -103,6 +104,12 @@ export function currentSpread(
   else if (i.speed2d > MOVING_THRESHOLD) base = w.spreadMove
   else if (i.ducked && w.cls === 'sniper') base = 0
   else if (i.ducked && w.id === 'deagle') base *= 0.85
+  // VERIFIED for glock (harness): first freeShots at base, then linear growth.
+  // Other weapons keep the legacy curve until measured (UNVERIFIED).
+  if (w.spreadGrow !== undefined) {
+    const grown = Math.max(0, g.shots - (w.freeShots ?? 0) + 1)
+    return base + (grown > 0 ? w.spreadGrow * grown : 0)
+  }
   let s = base * accuracyFactor(w, g.shots)
   if (w.cls === 'sniper' && w.scope && g.scoped === 0) s += 0.08
   return s
@@ -130,8 +137,7 @@ export function tryFire(g: GunState, i: FireInput): Vec3[] | null {
   const u = upOf(yaw, pitch)
   const rays: Vec3[] = []
   for (let p = 0; p < w.pellets; p++) {
-    const sx = i.rng.range(-0.5, 0.5) + i.rng.range(-0.5, 0.5)
-    const sy = i.rng.range(-0.5, 0.5) + i.rng.range(-0.5, 0.5)
+    const [sx, sy] = bulletSpread(i.seed + p * 4)
     rays.push(
       norm([
         f[0] + (r[0] * sx + u[0] * sy) * spread,

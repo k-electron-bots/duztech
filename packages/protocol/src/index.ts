@@ -12,6 +12,7 @@ export const CmdSchema = z.object({
   walk: z.boolean(),
   yaw: num,
   pitch: num.min(-89).max(89),
+  seed: z.number().int().min(0).max(255).optional(),
   fire: z.boolean(),
   reload: z.boolean(),
   scope: z.boolean(),

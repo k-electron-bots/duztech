@@ -1,0 +1,81 @@
+import { describe, expect, it } from 'vitest'
+import { currentSpread, newGun, tryFire } from '../src/gun'
+import { bulletSpread } from '../src/rng'
+import { Rng } from '../src/rng'
+import { weapon } from '../src/weapons'
+
+/**
+ * Measured on the reference server (duzguns probe, 2026-12-02): fake client with
+ * cmd seed 0 fired a glock at a wall whose near face is 223.75u away. Impact
+ * offsets (lateral y, vertical z from the aim point) for shots 1-8:
+ */
+const MEASURED: [number, number][] = [
+  [1.07, -1.25],
+  [1.07, -1.25],
+  [1.53, -1.79],
+  [1.99, -2.32],
+  [2.45, -2.85],
+  [2.91, -3.38],
+  [3.36, -3.91],
+  [3.82, -4.44],
+]
+const WALL_DIST = 223.75
+
+describe('glock harness parity (tick-for-tick vs reference)', () => {
+  it('reproduces the reference spread draw for seed 0', () => {
+    const [x, y] = bulletSpread(0)
+    expect(x).toBeCloseTo(-0.4815, 3)
+    expect(y).toBeCloseTo(-0.5583, 3)
+  })
+
+  it('reproduces all 8 measured wall impacts with the same seed stream', () => {
+    const w = weapon('glock18')
+    const g = newGun('glock18')
+    const rng = new Rng(1)
+    for (let n = 0; n < 8; n++) {
+      const rays = tryFire(g, {
+        tick: 275 + n * 16,
+        seed: 0,
+        speed2d: 0,
+        onGround: true,
+        ducked: false,
+        yaw: 0,
+        pitch: 0,
+        trigger: true,
+        triggerEdge: true,
+        rng,
+      })
+      expect(rays).not.toBeNull()
+      if (!rays) continue
+      // reference geometry: forward=(1,0,0), right=(0,-1,0), up=(0,0,1)
+      // ray = norm(f + (r*x + u*y) * spread) -> offsets at the wall:
+      const ray = rays[0]
+      const dy = ray[1] * WALL_DIST
+      const dz = ray[2] * WALL_DIST
+      expect(dy).toBeCloseTo(MEASURED[n][0], 1)
+      expect(dz).toBeCloseTo(MEASURED[n][1], 1)
+    }
+  })
+
+  it('grows spread linearly after 2 free shots (measured sequence)', () => {
+    const w = weapon('glock18')
+    const g = newGun('glock18')
+    const expected = [0.01, 0.01, 0.01427, 0.01853, 0.0228, 0.02707, 0.03133, 0.0356]
+    for (let n = 0; n < 8; n++) {
+      const s = currentSpread(w, g, { speed2d: 0, onGround: true, ducked: false })
+      expect(s).toBeCloseTo(expected[n], 4)
+      tryFire(g, {
+        tick: 275 + n * 16,
+        seed: 0,
+        speed2d: 0,
+        onGround: true,
+        ducked: false,
+        yaw: 0,
+        pitch: 0,
+        trigger: true,
+        triggerEdge: true,
+        rng: new Rng(1),
+      })
+    }
+  })
+})

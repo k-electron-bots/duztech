@@ -7,6 +7,7 @@ import { World } from '../src/world'
 
 const base = (o: Partial<FireInput> = {}): FireInput => ({
   tick: 100,
+  seed: 0,
   speed2d: 0,
   onGround: true,
   ducked: false,

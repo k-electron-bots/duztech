@@ -28,7 +28,9 @@ export interface WeaponDef {
   spreadStand: number
   spreadMove: number
   spreadAir: number
-  accCap: number // cap on shot-count accuracy factor
+  accCap: number // cap on shot-count accuracy factor (legacy curve, UNVERIFIED)
+  freeShots?: number // shots at base spread before growth starts (VERIFIED for glock: 2)
+  spreadGrow?: number // absolute spread added per shot after freeShots (VERIFIED for glock: 0.00427)
   recoil: number // view punch pitch degrees per shot [R]
   recoilMax: number
   scope?: number[] // fov list for scoped weapons
@@ -109,6 +111,8 @@ export const WEAPONS: WeaponDef[] = [
     spreadMove: 0.06, // UNVERIFIED
     spreadAir: 0.1, // UNVERIFIED
     accCap: 2.5, // UNVERIFIED
+    freeShots: 2, // VERIFIED: shots 1-2 fire at base spread (harness)
+    spreadGrow: 0.00427, // VERIFIED: linear growth from shot 3 (harness: 0.0143/0.0186/0.0229/0.0271/0.0313/0.0356 for shots 3-8)
     recoil: 0, // VERIFIED: reference view punch stays 0.00000 under sustained fire
     recoilMax: 0,
   }),
