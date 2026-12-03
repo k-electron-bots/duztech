@@ -166,7 +166,7 @@ export const WEAPONS: WeaponDef[] = [
     mag: 12,
     reserve: 100,
     rpm: 400, // VERIFIED: 15-frame semi cycle (0.15 s) both modes
-    speed: 250, // source-extracted, harness confirmation pending
+    speed: 250, // [R] source-extracted; not measurable on fake clients
     armorRatio: 0.5,
     rangeMod: 0.79, // VERIFIED, both modes
     reload: 2.7, // [R] harness confirmation pending

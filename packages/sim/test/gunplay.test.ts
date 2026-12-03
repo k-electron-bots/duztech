@@ -171,3 +171,20 @@ describe('gun seam', () => {
     expect(startReload(h, 0)).toBe(false) // full mag
   })
 })
+
+describe('view punch decay (reference PM_DropPunchAngle, weapon-agnostic)', () => {
+  it('len -= (10 + 0.5*len) per second, every 10 ms tick, floored at 0', () => {
+    for (const id of ['ak47', 'usp', 'awp']) {
+      const g = newGun(id)
+      g.punchPitch = 6
+      tickGun(g, 1)
+      expect(g.punchPitch).toBeCloseTo(5.87, 5) // 6 - (10 + 3) * 0.01
+      tickGun(g, 2)
+      expect(g.punchPitch).toBeCloseTo(5.74065, 5) // 5.87 - (10 + 2.935) * 0.01
+      for (let t = 3; t <= 10; t++) tickGun(g, t)
+      expect(g.punchPitch).toBeCloseTo(4.72886, 4)
+      for (let t = 11; t <= 100; t++) tickGun(g, t)
+      expect(g.punchPitch).toBe(0)
+    }
+  })
+})
