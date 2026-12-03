@@ -166,7 +166,7 @@ export class Room {
         }
       }
     }
-    for (const p of g.players.values()) if (p.bot) botThink(g, p, this.botRng, 0.55)
+    for (const p of g.players.values()) if (p.bot) botThink(g, p, this.botRng, 0.4)
     const events = g.step()
     for (const e of events) this.pending.push(toNet(e))
     if (g.over && !this.intermissionUntil) this.intermissionUntil = Date.now() + 10000

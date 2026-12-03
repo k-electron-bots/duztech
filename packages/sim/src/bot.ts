@@ -1,5 +1,6 @@
 import type { Game, Player } from './game'
 import type { Rng } from './rng'
+import { DT, TICK_RATE } from './constants'
 import type { Vec3 } from './vec'
 
 interface BotMem {
@@ -11,6 +12,7 @@ interface BotMem {
   fireToggle: boolean
   yawErrNoise: number
   noiseUntil: number
+  seenSince: number // tick the current target came into view, -1 when none
 }
 const mem = new WeakMap<Player, BotMem>()
 
@@ -30,6 +32,7 @@ export function botThink(game: Game, p: Player, rng: Rng, skill = 0.5): void {
       fireToggle: false,
       yawErrNoise: 0,
       noiseUntil: 0,
+      seenSince: -1,
     }
     mem.set(p, m)
   }
@@ -79,10 +82,10 @@ export function botThink(game: Game, p: Player, rng: Rng, skill = 0.5): void {
     aimPitch = (-Math.atan2(dz, Math.hypot(dx, dy)) * 180) / Math.PI
   }
   if (game.tick >= m.noiseUntil) {
-    m.yawErrNoise = rng.range(-1, 1) * (1 - skill) * 6
-    m.noiseUntil = game.tick + 20
+    m.yawErrNoise = rng.range(-1, 1) * (1.4 - skill) * 5
+    m.noiseUntil = game.tick + Math.round(0.25 * TICK_RATE)
   }
-  const turn = 2 + skill * 6
+  const turn = (50 + skill * 140) * DT // degrees per tick: about 90 to 190 deg/s
   const cur = p.input.cmd
   const yaw = cur.yaw + Math.max(-turn, Math.min(turn, wrap(aimYaw + m.yawErrNoise - cur.yaw)))
   const pitch = cur.pitch + Math.max(-turn, Math.min(turn, aimPitch - cur.pitch))
@@ -105,6 +108,13 @@ export function botThink(game: Game, p: Player, rng: Rng, skill = 0.5): void {
   }
 
   const engaging = best !== null && bestSeen
+  if (!engaging) m.seenSince = -1
+  else if (m.seenSince < 0) m.seenSince = game.tick
+  // reaction time before the first shot, then bursts of 0.3 s with 0.5 s pauses
+  const reacted =
+    m.seenSince >= 0 && game.tick - m.seenSince > Math.round((0.45 - skill * 0.2) * TICK_RATE)
+  const burst =
+    (game.tick - m.seenSince) % Math.round(0.8 * TICK_RATE) < Math.round(0.3 * TICK_RATE)
   let forward = 1
   if (engaging && bestD < 500) forward = bestD < 250 ? -0.5 : 0
   const unstick = game.tick < m.unstickUntil
@@ -122,6 +132,8 @@ export function botThink(game: Game, p: Player, rng: Rng, skill = 0.5): void {
     },
     fire:
       engaging &&
+      reacted &&
+      burst &&
       yawErr < 4 + (1 - skill) * 6 &&
       (p.guns[slot]?.weaponId === 'knife' ? bestD < 60 : true) &&
       m.fireToggle,

@@ -23,9 +23,10 @@ describe('room input handling', () => {
   it('a reload press completes after the reload time, even after a long input stall', () => {
     const room = new Room('TESTX', 1)
     const id = room.join('a', { send: () => {} } as never) as number
-    const p = room.game.players.get(id)!
+    const p = room.game.players.get(id)
     room.tick()
-    const gun = p.guns[p.slot]!
+    const gun = p?.guns[p.slot]
+    if (!p || !gun) throw new Error('no player or gun')
     gun.ammo = gun.ammo - 1
     const full = gun.ammo + 1
     // 60 queued commands arrive at once (stall), with the reload press near the start
