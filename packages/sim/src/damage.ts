@@ -1,6 +1,6 @@
 import { EYE_DUCK, EYE_STAND, HULL_DUCK, HULL_HALF, HULL_STAND } from './constants'
 import type { Vec3 } from './vec'
-import { type Box, type World, rayBox } from './world'
+import { type Box, type RayWorld, rayBox } from './world'
 import type { WeaponDef } from './weapons'
 
 export type HitGroup = 'head' | 'chest' | 'stomach' | 'legs'
@@ -47,7 +47,7 @@ export interface ShotHit {
 }
 
 export function traceShot(
-  world: World,
+  world: RayWorld,
   origin: Vec3,
   dir: Vec3,
   bodies: Body[],

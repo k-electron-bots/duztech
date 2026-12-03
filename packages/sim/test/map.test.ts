@@ -11,17 +11,12 @@ describe('arena map seam', () => {
     expect(map.pickups.filter((p) => p.weapon === 'awp')).toHaveLength(12)
   })
   it('every spawn stands on solid ground inside free space', () => {
+    const h = map.bsp.hulls[1] as (typeof map.bsp.hulls)[number]
     for (const p of [...map.spawns.T, ...map.spawns.CT]) {
-      expect(
-        map.world.overlaps([p[0] - 16, p[1] - 16, p[2] + 0.01], [p[0] + 16, p[1] + 16, p[2] + 72]),
-      ).toBe(false)
-      const { hit } = map.world.sweepAxis(
-        [p[0] - 16, p[1] - 16, p[2]],
-        [p[0] + 16, p[1] + 16, p[2] + 72],
-        2,
-        -2,
-      )
-      expect(hit).toBe(true)
+      const c: [number, number, number] = [p[0], p[1], p[2] + h.offsetZ]
+      expect(map.bsp.trace(h, c, c).startSolid).toBe(false)
+      const down = map.bsp.trace(h, c, [c[0], c[1], c[2] - 2])
+      expect(down.fraction).toBeLessThan(1)
     }
   })
   it('pit floor is at z=-64 and the plateau top at z=224 (decompile measurements)', () => {

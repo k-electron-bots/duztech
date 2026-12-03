@@ -121,7 +121,7 @@ let reloadReq = false
 let slotReq = 0
 let playing = false
 const feed: { text: string; die: number }[] = []
-let myHealthPrev = 100
+let _myHealthPrev = 100
 
 function onMsg(m: ServerMsg) {
   if (m.t === 'welcome') {
@@ -147,7 +147,7 @@ function onMsg(m: ServerMsg) {
   }
 }
 
-const nameOf = (id: number) => lastSnap?.players.find((p) => p.id === id)?.name ?? '?'
+const _nameOf = (id: number) => lastSnap?.players.find((p) => p.id === id)?.name ?? '?'
 function handleEvent(e: NetEvent, m: Extract<ServerMsg, { t: 'snap' }>) {
   if (e.t === 'shot') for (const end of e.ends) tracer(e.from, end)
   else if (e.t === 'kill') {
@@ -205,7 +205,7 @@ function reconcile(m: Extract<ServerMsg, { t: 'snap' }>) {
     ducked: me.ducked,
     jumpHeld: pending[0]?.jump ?? false,
   }
-  for (const c of pending) stepPlayer(MAP.world, p, toUser(c), speed)
+  for (const c of pending) stepPlayer(MAP.bsp, p, toUser(c), speed)
   const err = Math.hypot(p.pos[0] - pred.pos[0], p.pos[1] - pred.pos[1], p.pos[2] - pred.pos[2])
   if (err > 64) pred = p
   else if (err > 0.5) {
@@ -293,7 +293,7 @@ function simTicks(dt: number) {
     reloadReq = false
     scopeToggle = false
     slotReq = 0
-    stepPlayer(MAP.world, pred, toUser(cmd), maxSpeedFor(me.weapon))
+    stepPlayer(MAP.bsp, pred, toUser(cmd), maxSpeedFor(me.weapon))
     pending.push(cmd)
     if (pending.length > 120) pending.shift()
     outbox.push(cmd)
@@ -427,7 +427,7 @@ function hud(me: PlayerSnap | undefined) {
     $('score').innerHTML =
       `<table width="100%"><tr><th align=left style="color:#f86">T</th><th>K</th><th>D</th></tr>${rows('T')}<tr><th align=left style="color:#6af">CT</th><th>K</th><th>D</th></tr>${rows('CT')}</table>`
   }
-  myHealthPrev = me.health
+  _myHealthPrev = me.health
 }
 
 // ---------- lobby ----------

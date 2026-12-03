@@ -220,10 +220,10 @@ export class Game {
       }
       const g = this.gun(p)
       stepPlayer(
-        this.map.world,
+        this.map.bsp,
         p.move,
         inp.cmd,
-        g && g.scoped ? Math.min(this.weaponSpeed(p), 150) : this.weaponSpeed(p),
+        g?.scoped ? Math.min(this.weaponSpeed(p), 150) : this.weaponSpeed(p),
       )
       if (g) {
         tickGun(g, this.tick)
@@ -287,7 +287,7 @@ export class Game {
       ends.push([from[0] + d[0] * hit.dist, from[1] + d[1] * hit.dist, from[2] + d[2] * hit.dist])
       if (hit.kind === 'player' && hit.target !== undefined && hit.group) {
         const victim = this.players.get(hit.target)
-        if (!victim || !victim.alive || victim.team === p.team) continue
+        if (!victim?.alive || victim.team === p.team) continue
         const r = computeDamage(w, hit.group, hit.dist, victim)
         this.damage(p, victim, r.health, r.armorLoss, hit.group, w.id, ev)
       }

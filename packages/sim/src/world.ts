@@ -6,6 +6,11 @@ export type Box = [number, number, number, number, number, number]
 const CELL = 128
 const key = (cx: number, cy: number) => `${cx},${cy}`
 
+export interface RayWorld {
+  raycast(o: Vec3, d: Vec3, maxDist: number): number
+}
+
+/** Box-list world, kept for unit tests of hit-scan. The game uses exact BSP collision (bsp.ts). */
 export class World {
   readonly boxes: Box[]
   private grid = new Map<string, number[]>()

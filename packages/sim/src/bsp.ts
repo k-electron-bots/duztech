@@ -188,3 +188,11 @@ export class Bsp {
     return false
   }
 }
+
+/** Ray vs the render hull (exact surfaces). Returns distance or Infinity. */
+export function bspRaycast(bsp: Bsp, o: Vec3, d: Vec3, maxDist: number): number {
+  const end: Vec3 = [o[0] + d[0] * maxDist, o[1] + d[1] * maxDist, o[2] + d[2] * maxDist]
+  const tr = bsp.trace(bsp.hulls[0] as Hull, o, end)
+  if (tr.fraction >= 1) return Number.POSITIVE_INFINITY
+  return tr.fraction * maxDist
+}

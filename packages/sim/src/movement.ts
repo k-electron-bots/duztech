@@ -1,23 +1,24 @@
+import { type Bsp, CONTENTS_SOLID, type Hull } from './bsp'
 import {
   ACCELERATE,
   AIR_ACCELERATE,
-  AIR_WISH_CAP,
   BHOP_CAP_MULT,
   DT,
   DUCK_MULT,
   FRICTION,
   GRAVITY,
-  HULL_DUCK,
-  HULL_HALF,
-  HULL_STAND,
   JUMP_SPEED,
   STEP_HEIGHT,
   STOP_SPEED,
   WALK_MULT,
 } from './constants'
 import { type Vec3, forwardOf, rightOf } from './vec'
-import type { World } from './world'
 
+/**
+ * Player movement ported from the original engine's pmove (PM_PlayerMove): categorize, duck, jump,
+ * friction, walk/air move, fly-move with plane clipping, step-up. Traces use the map's exact clip hulls.
+ * pos is the feet center. Unverified details are listed in ADR 0004 and checked by the reference harness.
+ */
 export interface PlayerMove {
   pos: Vec3 // feet center
   vel: Vec3
@@ -25,7 +26,7 @@ export interface PlayerMove {
   pitch: number
   onGround: boolean
   ducked: boolean
-  jumpHeld: boolean
+  jumpHeld: boolean // jump button state of the previous frame (oldbuttons & IN_JUMP)
 }
 
 export interface UserCmd {
@@ -48,116 +49,275 @@ export const newPlayerMove = (pos: Vec3, yaw = 0): PlayerMove => ({
   jumpHeld: false,
 })
 
-export const hullHeight = (ducked: boolean) => (ducked ? HULL_DUCK : HULL_STAND)
+const MAX_VELOCITY = 2000
+const CL_SPEED = 400 // client forward/side speed (cl_forwardspeed / cl_sidespeed)
+const WALK_THRESHOLD_NORMAL_Z = 0.7
 
-function hull(pos: Vec3, ducked: boolean): [Vec3, Vec3] {
-  return [
-    [pos[0] - HULL_HALF, pos[1] - HULL_HALF, pos[2]],
-    [pos[0] + HULL_HALF, pos[1] + HULL_HALF, pos[2] + hullHeight(ducked)],
-  ]
+interface Ctx {
+  bsp: Bsp
+  m: PlayerMove
+  dt: number
+  hull: Hull
 }
 
-function friction(m: PlayerMove, dt: number): void {
-  const speed = Math.hypot(m.vel[0], m.vel[1])
-  if (speed < 0.1) return
-  const control = speed < STOP_SPEED ? STOP_SPEED : speed
-  const drop = control * FRICTION * dt
-  const ns = Math.max(speed - drop, 0) / speed
-  m.vel[0] *= ns
-  m.vel[1] *= ns
+const hullFor = (bsp: Bsp, ducked: boolean): Hull => bsp.hulls[ducked ? 3 : 1] as Hull
+
+function ptrace(c: Ctx, from: Vec3, to: Vec3) {
+  const o = c.hull.offsetZ
+  const tr = c.bsp.trace(c.hull, [from[0], from[1], from[2] + o], [to[0], to[1], to[2] + o])
+  tr.endPos = [tr.endPos[0], tr.endPos[1], tr.endPos[2] - o]
+  return tr
 }
 
-function accelerate(
-  m: PlayerMove,
-  wishdir: [number, number],
-  wishspeed: number,
-  accel: number,
-  dt: number,
-): void {
-  const cur = m.vel[0] * wishdir[0] + m.vel[1] * wishdir[1]
-  const add = wishspeed - cur
-  if (add <= 0) return
-  const a = Math.min(accel * dt * wishspeed, add)
-  m.vel[0] += a * wishdir[0]
-  m.vel[1] += a * wishdir[1]
-}
-
-/** Move along one axis with collision; returns true if blocked. */
-function moveAxis(w: World, m: PlayerMove, axis: 0 | 1 | 2, delta: number): boolean {
-  const [mn, mx] = hull(m.pos, m.ducked)
-  const { travel, hit } = w.sweepAxis(mn, mx, axis, delta)
-  m.pos[axis] += travel
-  return hit
-}
-
-function tryStepMove(w: World, m: PlayerMove, axis: 0 | 1, delta: number): void {
-  const start: Vec3 = [...m.pos]
-  const blocked = moveAxis(w, m, axis, delta)
-  if (!blocked) return
-  const afterSlide = m.pos[axis]
-  if (!m.onGround) {
-    m.vel[axis] = 0
-    return
+function clipVelocity(inV: Vec3, n: Vec3, out: Vec3, overbounce: number): void {
+  const backoff = (inV[0] * n[0] + inV[1] * n[1] + inV[2] * n[2]) * overbounce
+  for (let i = 0; i < 3; i++) {
+    const v = (inV[i] as number) - (n[i] as number) * backoff
+    out[i] = Math.abs(v) < 0.1 ? 0 : v
   }
-  // Step up: raise, retry the remaining travel, drop back down.
-  const saved: Vec3 = [...m.pos]
-  m.pos[axis] = start[axis]
-  const up: Vec3 = [...m.pos]
-  moveAxis(w, m, 2, STEP_HEIGHT)
-  const raised = m.pos[2] - up[2]
-  moveAxis(w, m, axis, delta)
-  moveAxis(w, m, 2, -(raised + 0.01))
-  const progressed = Math.abs(m.pos[axis] - start[axis]) > Math.abs(afterSlide - start[axis]) + 0.01
-  const ended = m.pos[2] >= start[2] - 0.001
-  if (progressed && ended) return
-  m.pos = saved
-  m.vel[axis] = 0
 }
 
-export function checkGround(w: World, m: PlayerMove): void {
+function checkVelocity(m: PlayerMove): void {
+  for (let i = 0; i < 3; i++) {
+    const v = m.vel[i] as number
+    m.vel[i] = Math.max(-MAX_VELOCITY, Math.min(MAX_VELOCITY, v))
+  }
+}
+
+export function categorize(c: Ctx): void {
+  const m = c.m
   if (m.vel[2] > 180) {
     m.onGround = false
     return
   }
-  const [mn, mx] = hull(m.pos, m.ducked)
-  const { hit } = w.sweepAxis(mn, mx, 2, -2)
-  m.onGround = hit
+  const tr = ptrace(c, m.pos, [m.pos[0], m.pos[1], m.pos[2] - 2])
+  if (tr.normal[2] < WALK_THRESHOLD_NORMAL_Z || tr.fraction >= 1) {
+    m.onGround = false
+  } else {
+    m.onGround = true
+    if (!tr.startSolid && !tr.allSolid) m.pos = tr.endPos
+  }
 }
 
-/** One fixed tick of reference engine-style movement. maxSpeed comes from the held weapon. */
-export function stepPlayer(w: World, m: PlayerMove, cmd: UserCmd, maxSpeed: number, dt = DT): void {
+function friction(c: Ctx): void {
+  const m = c.m
+  const speed = Math.hypot(m.vel[0], m.vel[1], m.vel[2])
+  if (speed < 0.1) return
+  let fr = FRICTION
+  if (m.onGround) {
+    // edge friction: trace from ahead of the player down; no ground there means more friction
+    const sx = m.pos[0] + (m.vel[0] / speed) * 16
+    const sy = m.pos[1] + (m.vel[1] / speed) * 16
+    const tr = ptrace(c, [sx, sy, m.pos[2]], [sx, sy, m.pos[2] - 34])
+    if (tr.fraction === 1) fr *= 2
+    const control = Math.max(speed, STOP_SPEED)
+    const drop = control * fr * c.dt
+    const ns = Math.max(speed - drop, 0) / speed
+    m.vel[0] *= ns
+    m.vel[1] *= ns
+    m.vel[2] *= ns
+  }
+}
+
+function accelerate(m: PlayerMove, wd: Vec3, wishspeed: number, accel: number, dt: number): void {
+  const cur = m.vel[0] * wd[0] + m.vel[1] * wd[1] + m.vel[2] * wd[2]
+  const add = wishspeed - cur
+  if (add <= 0) return
+  const a = Math.min(accel * dt * wishspeed, add)
+  for (let i = 0; i < 3; i++) m.vel[i] += a * (wd[i] as number)
+}
+
+function airAccelerate(
+  m: PlayerMove,
+  wd: Vec3,
+  wishspeed: number,
+  accel: number,
+  dt: number,
+): void {
+  const wishspd = Math.min(wishspeed, 30)
+  const cur = m.vel[0] * wd[0] + m.vel[1] * wd[1] + m.vel[2] * wd[2]
+  const add = wishspd - cur
+  if (add <= 0) return
+  const a = Math.min(accel * wishspeed * dt, add)
+  for (let i = 0; i < 3; i++) m.vel[i] += a * (wd[i] as number)
+}
+
+/** Slide move with up to 4 bumps; returns blocked flags (1 floor, 2 wall/step). */
+function flyMove(c: Ctx): number {
+  const m = c.m
+  const primal: Vec3 = [...m.vel]
+  let original: Vec3 = [...m.vel]
+  const planes: Vec3[] = []
+  let blocked = 0
+  let timeLeft = c.dt
+  let allFraction = 0
+  for (let bump = 0; bump < 4; bump++) {
+    if (m.vel[0] === 0 && m.vel[1] === 0 && m.vel[2] === 0) break
+    const end: Vec3 = [
+      m.pos[0] + timeLeft * m.vel[0],
+      m.pos[1] + timeLeft * m.vel[1],
+      m.pos[2] + timeLeft * m.vel[2],
+    ]
+    const tr = ptrace(c, m.pos, end)
+    allFraction += tr.fraction
+    if (tr.allSolid) {
+      m.vel = [0, 0, 0]
+      return 4
+    }
+    if (tr.fraction > 0) {
+      m.pos = tr.endPos
+      original = [...m.vel]
+      planes.length = 0
+    }
+    if (tr.fraction === 1) break
+    if (tr.normal[2] > WALK_THRESHOLD_NORMAL_Z) blocked |= 1
+    if (tr.normal[2] === 0) blocked |= 2
+    timeLeft -= timeLeft * tr.fraction
+    if (planes.length >= 5) {
+      m.vel = [0, 0, 0]
+      break
+    }
+    planes.push(tr.normal)
+    const nv: Vec3 = [0, 0, 0]
+    let i = 0
+    for (; i < planes.length; i++) {
+      clipVelocity(original, planes[i] as Vec3, nv, 1)
+      let j = 0
+      for (; j < planes.length; j++) {
+        if (j !== i) {
+          const p = planes[j] as Vec3
+          if (nv[0] * p[0] + nv[1] * p[1] + nv[2] * p[2] < 0) break
+        }
+      }
+      if (j === planes.length) break
+    }
+    if (i !== planes.length) m.vel = [...nv]
+    else {
+      if (planes.length !== 2) {
+        m.vel = [0, 0, 0]
+        break
+      }
+      const a = planes[0] as Vec3
+      const b = planes[1] as Vec3
+      const cross: Vec3 = [
+        a[1] * b[2] - a[2] * b[1],
+        a[2] * b[0] - a[0] * b[2],
+        a[0] * b[1] - a[1] * b[0],
+      ]
+      const d = cross[0] * m.vel[0] + cross[1] * m.vel[1] + cross[2] * m.vel[2]
+      m.vel = [cross[0] * d, cross[1] * d, cross[2] * d]
+    }
+    if (m.vel[0] * primal[0] + m.vel[1] * primal[1] + m.vel[2] * primal[2] <= 0) {
+      m.vel = [0, 0, 0]
+      break
+    }
+  }
+  if (allFraction === 0) m.vel = [0, 0, 0]
+  return blocked
+}
+
+function walkMove(c: Ctx, wd: Vec3, wishspeed: number): void {
+  const m = c.m
+  m.vel[2] = 0
+  accelerate(m, wd, wishspeed, ACCELERATE, c.dt)
+  m.vel[2] = 0
+  const spd = Math.hypot(m.vel[0], m.vel[1], m.vel[2])
+  if (spd < 1) {
+    m.vel = [0, 0, 0]
+    return
+  }
+  const dest: Vec3 = [m.pos[0] + m.vel[0] * c.dt, m.pos[1] + m.vel[1] * c.dt, m.pos[2]]
+  let tr = ptrace(c, m.pos, dest)
+  if (tr.fraction === 1) {
+    m.pos = tr.endPos
+    return
+  }
+  const original: Vec3 = [...m.pos]
+  const originalVel: Vec3 = [...m.vel]
+  flyMove(c)
+  const down: Vec3 = [...m.pos]
+  const downVel: Vec3 = [...m.vel]
+  m.pos = [...original]
+  m.vel = [...originalVel]
+  const upDest: Vec3 = [m.pos[0], m.pos[1], m.pos[2] + STEP_HEIGHT]
+  tr = ptrace(c, m.pos, upDest)
+  if (!tr.startSolid && !tr.allSolid) m.pos = tr.endPos
+  flyMove(c)
+  const downDest: Vec3 = [m.pos[0], m.pos[1], m.pos[2] - STEP_HEIGHT]
+  tr = ptrace(c, m.pos, downDest)
+  let useDown = false
+  if (tr.normal[2] < WALK_THRESHOLD_NORMAL_Z) useDown = true
+  else if (!tr.startSolid && !tr.allSolid) m.pos = tr.endPos
+  if (!useDown) {
+    const downDist = (down[0] - original[0]) ** 2 + (down[1] - original[1]) ** 2
+    const upDist = (m.pos[0] - original[0]) ** 2 + (m.pos[1] - original[1]) ** 2
+    useDown = downDist > upDist
+  }
+  if (useDown) {
+    m.pos = down
+    m.vel = downVel
+  } else m.vel[2] = downVel[2] as number
+}
+
+function airMove(c: Ctx, wd: Vec3, wishspeed: number): void {
+  airAccelerate(c.m, wd, wishspeed, AIR_ACCELERATE, c.dt)
+  flyMove(c)
+}
+
+/** One movement frame. maxSpeed comes from the held weapon. */
+export function stepPlayer(bsp: Bsp, m: PlayerMove, cmd: UserCmd, maxSpeed: number, dt = DT): void {
   m.yaw = cmd.yaw
   m.pitch = cmd.pitch
-  checkGround(w, m)
+  const c: Ctx = { bsp, m, dt, hull: hullFor(bsp, m.ducked) }
+  categorize(c)
 
-  // Duck / unduck (instant; unduck needs headroom).
-  if (cmd.duck && !m.ducked && m.onGround) m.ducked = true
-  else if (!cmd.duck && m.ducked) {
-    const [mn, mx] = hull(m.pos, false)
-    if (!w.overlaps([mn[0], mn[1], mn[2] + 0.01], [mx[0], mx[1], mx[2]])) m.ducked = false
+  // Duck: the hull switches immediately on the ground or in the air; unduck needs headroom.
+  if (cmd.duck && !m.ducked) {
+    m.ducked = true
+    c.hull = hullFor(bsp, true)
+  } else if (!cmd.duck && m.ducked) {
+    const stand = hullFor(bsp, false)
+    const o = stand.offsetZ
+    const tr = bsp.trace(
+      stand,
+      [m.pos[0], m.pos[1], m.pos[2] + o],
+      [m.pos[0], m.pos[1], m.pos[2] + o],
+    )
+    if (!tr.startSolid) {
+      m.ducked = false
+      c.hull = stand
+    }
   }
 
-  let speedCap = maxSpeed
-  if (m.ducked) speedCap *= DUCK_MULT
-  else if (cmd.walk) speedCap *= WALK_MULT
-
+  // Wish speed is capped at the weapon speed first, then walk (x0.52) and duck (x0.333) scale it.
+  // UNVERIFIED order and constants: checked by the reference harness (ADR 0004).
+  let fmove = cmd.forward * CL_SPEED
+  let smove = cmd.side * CL_SPEED
+  const spd = Math.hypot(fmove, smove)
+  if (spd > maxSpeed && spd !== 0) {
+    const r0 = maxSpeed / spd
+    fmove *= r0
+    smove *= r0
+  }
+  const mult = (cmd.walk ? WALK_MULT : 1) * (m.ducked ? DUCK_MULT : 1)
+  fmove *= mult
+  smove *= mult
   const f = forwardOf(cmd.yaw, 0)
   const r = rightOf(cmd.yaw)
-  let wx = f[0] * cmd.forward + r[0] * cmd.side
-  let wy = f[1] * cmd.forward + r[1] * cmd.side
-  const wl = Math.hypot(wx, wy)
-  let wishspeed = Math.min(wl, 1) * speedCap
-  if (wl > 0) {
-    wx /= wl
-    wy /= wl
+  let wx = f[0] * fmove + r[0] * smove
+  let wy = f[1] * fmove + r[1] * smove
+  let wishspeed = Math.hypot(wx, wy)
+  if (wishspeed > 0) {
+    wx /= wishspeed
+    wy /= wishspeed
   }
-  const wishdir: [number, number] = [wx, wy]
+  if (wishspeed > maxSpeed) wishspeed = maxSpeed
+  const wd: Vec3 = [wx, wy, 0]
 
-  if (!cmd.jump) m.jumpHeld = false
-
-  if (m.onGround) {
-    if (cmd.jump && !m.jumpHeld) {
-      // bhop slowdown (reference implementation PM_PreventMegaBunnyJumping) [R]
+  // start-of-frame half gravity
+  m.vel[2] -= GRAVITY * 0.5 * dt
+  if (cmd.jump) {
+    if (m.onGround && !m.jumpHeld) {
       const speed = Math.hypot(m.vel[0], m.vel[1])
       const cap = BHOP_CAP_MULT * maxSpeed
       if (speed > cap) {
@@ -167,24 +327,21 @@ export function stepPlayer(w: World, m: PlayerMove, cmd: UserCmd, maxSpeed: numb
       }
       m.vel[2] = JUMP_SPEED
       m.onGround = false
-      m.jumpHeld = true
-    } else {
-      friction(m, dt)
-      accelerate(m, wishdir, wishspeed, ACCELERATE, dt)
-      m.vel[2] = 0
+      m.vel[2] -= GRAVITY * 0.5 * dt // FixupGravity applies after jump in the same frame
     }
   }
-  if (!m.onGround) {
-    if (wishspeed > AIR_WISH_CAP) wishspeed = AIR_WISH_CAP
-    accelerate(m, wishdir, wishspeed, AIR_ACCELERATE, dt)
-    m.vel[2] -= GRAVITY * dt * 0.5
+  if (m.onGround) {
+    m.vel[2] = 0
+    friction(c)
   }
-
-  tryStepMove(w, m, 0, m.vel[0] * dt)
-  tryStepMove(w, m, 1, m.vel[1] * dt)
-  const hitZ = moveAxis(w, m, 2, m.vel[2] * dt)
-  if (hitZ) m.vel[2] = 0
-  if (!m.onGround) m.vel[2] -= GRAVITY * dt * 0.5
-  checkGround(w, m)
-  if (m.onGround && m.vel[2] < 0) m.vel[2] = 0
+  checkVelocity(m)
+  if (m.onGround) walkMove(c, wd, wishspeed)
+  else airMove(c, wd, wishspeed)
+  categorize(c)
+  checkVelocity(m)
+  m.vel[2] -= GRAVITY * 0.5 * dt
+  if (m.onGround) m.vel[2] = 0
+  m.jumpHeld = cmd.jump
 }
+
+export const SOLID = CONTENTS_SOLID
