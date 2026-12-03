@@ -381,3 +381,28 @@ side of the map.
   need a new shooting lane, which 2a sets up if 2f needs it.
 - AK-47 research is complete and parked with its owner-approved scope; its
   CSVs stay available if a later cycle unparks it.
+
+### Slice 2h: camera view punch (client presentation, #7)
+
+The sim owns the punch values; the client only renders them. No sim change.
+
+- Snapshots carry `punchPitch`/`punchYaw` (degrees, positive pitch = kicked up) per player,
+  read from the active gun. The client renders its own player's punch.
+- Camera = mouse angles with `pitch - punchPitch`, `yaw + punchYaw`: the same mapping the sim
+  applies to the fire direction, so the view points where shots go. Commands still carry the raw
+  mouse angles (fire direction unchanged).
+- Between snapshots the client decays the last punch with the sim's rule
+  (len -= (10 + len*0.5) * 0.01 per 10 ms tick, VERIFIED on the USP replay).
+- Values (cited, not re-measured): USP flat 2.000 pitch per shot, glock exactly 0.000
+  (VERIFIED, #4/#2); M4A1 stand shot 1 = (0.650, 0.350) up/side, clamps (3.5/3.5 stand set),
+  recorded m4stand-20261203 (VERIFIED, PR #11). AWP kick is the flat generic KickBack in the sim.
+- Note: the issue text quotes M4A1 shot 1 as (1.000, 0.450); the recorded standing replay is
+  (0.650, 0.350). 1.000 is the move set. The recorded standing values are what the client shows.
+- DEVIATION: the reference applies punch to the camera on the client every frame; here it
+  appears when the next snapshot arrives (one snapshot interval plus latency) because the gun is
+  server-authoritative and not predicted client-side.
+- [R] the exact reference camera mapping of punch to view angles (sign and whether it adds to
+  mouse angles) is recalled from the engine, not measured; the sign matches the verified
+  fire-direction mapping.
+- Tests: `apps/client/test/punch.test.ts` (mapping and decay against recorded values),
+  `apps/server/test/punch-snap.test.ts` (USP punch reaches snapshots over real websockets).
