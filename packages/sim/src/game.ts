@@ -214,6 +214,7 @@ export class Game {
           g.ammo = old.ammo
           g.reserve = carriedReserve(old)
           g.silenced = old.silenced
+          g.burstMode = old.burstMode // a kept Glock stays in its mode; a pending burst does not carry
           p.guns[slot] = g
         }
         p.slot = k.slot

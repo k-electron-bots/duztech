@@ -253,7 +253,7 @@ export function tryFire(g: GunState, i: FireInput): Vec3[] | null {
   const rays = fireRound(g, w, i)
   if (w.burst && g.burstMode) {
     // One press = `rounds` rounds. Follow-ups come from tryBurstFollowUp on later ticks; the primary gate
-    // after the burst is gateTicks from this press (INTERPRETATION, see weapons.ts).
+    // after the burst is gateTicks from this press (rig-bracketed (0.43, 0.52] s, see weapons.ts).
     g.burstLeft = w.burst.rounds - 1
     g.burstNextTick = i.tick + w.burst.spacingTicks
     g.nextFireTick = i.tick + w.burst.gateTicks
