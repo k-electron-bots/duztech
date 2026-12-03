@@ -53,6 +53,30 @@ describe('third-person brass', () => {
     expect(sh.shell.vel[1]).toBeCloseTo(-90)
     expect(sh.shell.vel[2]).toBeCloseTo(70)
   })
+  it('the toss follows the shooter yaw: right of facing at 90 and 180 degrees', () => {
+    for (const [yaw, ex, ey] of [
+      [90, 90, 0],
+      [180, 0, 90],
+    ] as const) {
+      const fx = new ThirdPersonFx(() => 0.5)
+      fx.onShot(0, 'usp', false, feet, yaw)
+      fx.onTick(0, 0)
+      const sh = fx.shells[0] as (typeof fx.shells)[number]
+      expect(sh.shell.vel[0]).toBeCloseTo(ex)
+      expect(sh.shell.vel[1]).toBeCloseTo(ey)
+      expect(sh.shell.vel[2]).toBeCloseTo(70)
+    }
+  })
+  it('a pending casing releases exactly once, on its due tick only', () => {
+    const fx = new ThirdPersonFx(() => 0.5)
+    fx.onShot(0, 'awp', false, feet, 0)
+    fx.onTick(549, 16)
+    fx.onTick(560, 16) // due: one casing
+    expect(fx.shells.length).toBe(1)
+    fx.onTick(580, 16)
+    fx.onTick(600, 16)
+    expect(fx.shells.length).toBe(1) // later ticks do not spawn it again
+  })
   it('a silenced gun still ejects brass; the knife does not', () => {
     const fx = new ThirdPersonFx(() => 0.5)
     fx.onShot(0, 'm4a1', true, feet, 0)
