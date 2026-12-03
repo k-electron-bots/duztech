@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest'
 import { MIN_GAP_PX, crosshairGapPx, crosshairVisible } from '../src/crosshair'
 import {
-  DEPLOY_MS,
+  deployMs,
   FirePredictor,
   MUZZLE_FLASH_MS,
   flashFor,
@@ -121,7 +121,7 @@ describe('own-shot feedback is predicted on local fire, deduped against the serv
   it('fires on the local click, with no server round trip', () => {
     const p = new FirePredictor()
     ready(p)
-    expect(p.predict(DEPLOY_MS + 1, true, true, me())).toBe(true)
+    expect(p.predict(deployMs('m4a1') + 1, true, true, me())).toBe(true)
   })
   it('the server shot event that follows does not play it a second time', () => {
     const p = new FirePredictor()
@@ -160,8 +160,8 @@ describe('own-shot feedback is predicted on local fire, deduped against the serv
     const q = new FirePredictor()
     ready(q)
     q.predict(1000, false, false, me({ weapon: 'usp' }))
-    expect(q.predict(1000 + DEPLOY_MS + 10, true, false, me({ weapon: 'usp' }))).toBe(false)
-    expect(q.predict(1000 + DEPLOY_MS + 10, true, true, me({ weapon: 'usp' }))).toBe(true)
+    expect(q.predict(1000 + deployMs('m4a1') + 10, true, false, me({ weapon: 'usp' }))).toBe(false)
+    expect(q.predict(1000 + deployMs('m4a1') + 10, true, true, me({ weapon: 'usp' }))).toBe(true)
   })
   it('an unconfirmed prediction expires instead of swallowing a later real shot', () => {
     const p = new FirePredictor()
@@ -177,5 +177,50 @@ describe('own-shot feedback is predicted on local fire, deduped against the serv
     expect(ownShotFeedback(3, 3, p, 1100)).toBe(false) // mine, already predicted
     expect(ownShotFeedback(3, 3, p, 1200)).toBe(true) // mine, not predicted
     expect(ownShotFeedback(7, 3, p, 1300)).toBe(false)
+  })
+})
+
+describe('predictor gates (#55 review)', () => {
+  const me = (
+    o: Partial<{
+      alive: boolean
+      weapon: string
+      ammo: number
+      reloading: boolean
+      silenced: boolean
+    }> = {},
+  ) => ({
+    alive: true,
+    weapon: 'm4a1',
+    ammo: 30,
+    reloading: false,
+    silenced: false,
+    ...o,
+  })
+  it('no feedback during the round freeze', () => {
+    const p = new FirePredictor()
+    p.predict(0, false, false, me())
+    expect(p.predict(5000, true, true, me(), true)).toBe(false)
+    expect(p.predict(5001, true, true, me(), false)).toBe(true)
+  })
+  it('deploy gate is per weapon: AWP 1.45 s, default 0.75 s', () => {
+    expect(deployMs('awp')).toBe(1450)
+    expect(deployMs('m4a1')).toBe(750)
+    const p = new FirePredictor()
+    p.predict(0, false, false, me({ weapon: 'awp' }))
+    expect(p.predict(1400, true, true, me({ weapon: 'awp' }))).toBe(false)
+    expect(p.predict(1460, true, true, me({ weapon: 'awp' }))).toBe(true)
+  })
+  it('a silencer toggle blocks firing for the toggle time (M4A1 2.0 s, USP 3.0 s)', () => {
+    const p = new FirePredictor()
+    p.predict(0, false, false, me())
+    expect(p.predict(1000, false, false, me({ silenced: true }))).toBe(false) // toggle seen
+    expect(p.predict(2900, true, true, me({ silenced: true }))).toBe(false)
+    expect(p.predict(3100, true, true, me({ silenced: true }))).toBe(true)
+    const q = new FirePredictor()
+    q.predict(0, false, false, me({ weapon: 'usp' }))
+    q.predict(1000, false, false, me({ weapon: 'usp', silenced: true }))
+    expect(q.predict(3900, true, true, me({ weapon: 'usp', silenced: true }))).toBe(false)
+    expect(q.predict(4100, true, true, me({ weapon: 'usp', silenced: true }))).toBe(true)
   })
 })

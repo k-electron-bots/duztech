@@ -200,7 +200,7 @@ server-authoritative TS sim, not a transliteration.
 | 1.70 | Chat / radio / sprays | DNP | parked by directive |
 | 1.89 | Death animation / death cam | [R] (behavior) / [U] (camera feel) | On death the player is put into observer mode (StartDeathCam -> StartObserver, player.cpp:4136+): weapon holstered, view starts at the death origin, then chase/free spectate. Ties to row 1.15. |
 | 1.90 | Screen flash / shake on damage | [R] (trigger) / [U] (look) | The same damage message makes the client flash the screen (strength scales with damage, pain-compass color); player.cpp:7790. The victim punch (flinch) is VERIFIED separately (1.37). Flash color and fade curve are in the closed client [U]; the existing red flash (120 ms, 0.35) is an interpretation. |
-| 1.91 | Shell ejection | TICKETED (#53), [U] parts recorded | Ticket #53. Eject timing [R]; model [U]. |
+| 1.91 | Shell ejection | REPLICA PORTED (#53 slice 2), [R] timing / [U] casing | [R] schedule: AWP ejects 0.55 s after the shot (end of the bolt cycle), other guns at the shot, knife none. Casing look, velocities, gravity 800, bounce 0.4, 1.5 s life with a 400 ms fade are [U]. Shooter's own shots only; other players' brass not done. Not played, not VERIFIED. |
 | 1.92 | Radar | UNCHECKED | browser-UI product call pending |
 
 ### Netcode-visible behavior
