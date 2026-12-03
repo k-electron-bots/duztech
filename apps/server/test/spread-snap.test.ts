@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { type ServerMsg } from '@duztech/protocol'
+import type { ServerMsg } from '@duztech/protocol'
 import { Room } from '@duztech/room'
 import { currentSpread, weapon } from '@duztech/sim'
 

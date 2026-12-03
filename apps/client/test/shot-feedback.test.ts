@@ -77,6 +77,8 @@ describe('viewmodel kick (#53, procedural, [U])', () => {
     expect(peak.back).toBeCloseTo(3, 6)
     expect(kickOffset(14, 100).back).toBeLessThan(peak.back)
     expect(kickOffset(16, 100).back).toBeLessThan(peak.back)
+    const k = 0.7 / 0.85
+    expect(kickOffset(30, 100).back).toBeCloseTo(3 * k * k * (3 - 2 * k), 6)
     expect(kickOffset(99.9, 100).back).toBeGreaterThan(0)
     expect(kickOffset(100, 100).back).toBe(0)
   })
