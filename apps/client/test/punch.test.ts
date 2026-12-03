@@ -1,4 +1,4 @@
-import { Rng, newGun, tryFire } from '@duztech/sim'
+import { Rng, newGun, tickGun, tryFire } from '@duztech/sim'
 import { describe, expect, it } from 'vitest'
 import { applyViewPunch, decayViewPunch } from '../src/punch'
 
@@ -42,6 +42,21 @@ describe('applyViewPunch', () => {
     expect(v).toEqual({ yaw: 33, pitch: -7 })
   })
 
+  it('signs yaw like the sim: positive sim punchYaw turns the camera +yaw, negative turns it -yaw', () => {
+    expect(applyViewPunch(10, 0, { pitch: 1, yaw: 0.5 })).toEqual({ yaw: 10.5, pitch: -1 })
+    expect(applyViewPunch(10, 0, { pitch: 1, yaw: -0.5 })).toEqual({ yaw: 9.5, pitch: -1 })
+    // From the live sim: M4A1 stand shot 1 with the start direction +1 is +0.35 yaw.
+    const g = shoot('m4a1', 300, newGun('m4a1'), false)
+    expect(g.yawDir).toBe(1)
+    expect(applyViewPunch(0, 0, { pitch: g.punchPitch, yaw: g.punchYaw }).yaw).toBeCloseTo(0.35, 3)
+    const flipped = newGun('m4a1')
+    flipped.yawDir = -1
+    shoot('m4a1', 300, flipped, false)
+    expect(
+      applyViewPunch(0, 0, { pitch: flipped.punchPitch, yaw: flipped.punchYaw }).yaw,
+    ).toBeCloseTo(-0.35, 3)
+  })
+
   it('keeps pitch inside the mouse clamp when the kick would push past it', () => {
     expect(applyViewPunch(0, -88, { pitch: 5, yaw: 0 }).pitch).toBe(-89)
   })
@@ -58,6 +73,20 @@ describe('decayViewPunch', () => {
     expect(d.pitch / d.yaw).toBeCloseTo(2, 6)
     expect(Math.hypot(d.pitch, d.yaw)).toBeLessThan(Math.hypot(3, 1.5))
     expect(decayViewPunch({ pitch: 2, yaw: 0 }, 1)).toEqual({ pitch: 0, yaw: 0 })
+  })
+
+  it('matches the sim tickGun decay over many ticks, not just one', () => {
+    const g = newGun('m4a1')
+    g.punchPitch = 3
+    g.punchYaw = 1.5
+    const tick = 1000
+    for (const ticks of [1, 4, 7, 20]) {
+      const h = { ...g }
+      for (let n = 0; n < ticks; n++) tickGun(h, tick + n)
+      const d = decayViewPunch({ pitch: 3, yaw: 1.5 }, ticks * 0.01)
+      expect(d.pitch).toBeCloseTo(h.punchPitch, 9)
+      expect(d.yaw).toBeCloseTo(h.punchYaw, 9)
+    }
   })
 
   it('is a no-op for zero elapsed time and zero punch', () => {
