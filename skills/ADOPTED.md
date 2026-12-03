@@ -64,7 +64,8 @@ content for the dev vlog. Part of done for each cycle, same as merge + retro.
 **Cycle-2 scope** (owner answers, 23:35 and 23:48): guns only (knife and
 grenades deferred to a later cycle); 23:48, verbatim: "No buy store for now.
 Just perfect the guns that duztec comes with" - no buy menu, no loadout
-setting, no access-path work. Cycle 2 guns: glock (done), M4A1, AWP; the other
-21 firearms are parked (measurement tables stay, no cycles spent). Movement
+setting, no access-path work. Cycle 2 guns: glock (done), USP, M4A1, AWP (USP
+added 23:50, owner: reference spawn pistols are Blue = USP, Red = glock);
+the other 20 firearms are parked (measurement tables stay, no cycles spent). Movement
 work (walk scaling, stairs, edge friction, ledge-duck, duck view curve, bhop
 cap) is unaffected: "every movement" stands.
