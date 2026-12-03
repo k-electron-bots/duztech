@@ -52,3 +52,13 @@ Still UNVERIFIED: the view-height curve during the 0.4 s transition (the harness
 - UNVERIFIED: freeze time is 3 s (FREEZE_SECONDS = 3 in packages/sim/src/constants.ts), recalled from the reference's default mp_freezetime, not measured against the reference server this session.
 - DEVIATION: team selection is manual (Red/Blue picker) with no auto-balance, bots optional (0-6 per team), and the match refuses to start until both teams have at least one player. The reference auto-assigns on join and auto-balances; this shape is the owner's explicit product decision (Dec 2), not a fidelity miss.
 - Player-facing team labels are RED (west spawn side) and BLUE (east); internal code keys remain T/CT and are never rendered.
+
+## Gunplay harness run 1: glock (duzguns probe, Dec 2)
+
+New reference probe (duzguns.amxx, outside the repo): two fake clients, shooter driven via RunPlayerMove with toggled IN_ATTACK, Ham_TakeDamage logged on the target, per-frame clip + pev_punchangle + target health in duz_guntrace.csv. Geometry cross-check: the sim's block map and the reference agree on wall distances to the unit along the test corridor (240u and 1588u tracelines identical).
+
+- VERIFIED: glock fire interval is exactly 16 frames at 100 fps (375 rpm), not 15. Sim updated (was 400 rpm).
+- VERIFIED: pev_punchangle stays 0.00000 through sustained fire: the reference has no view punch on the glock. Sim glock recoil zeroed (was 1.2/5). Other weapons still UNVERIFIED (their sim punch stays for now).
+- VERIFIED: chest/arm damage 23.0 at 128u, 18.0 at 512u, 13.0 at 1024u (float prints read 22.99/17.99/12.99). Fits damage 25, rangeMod 0.725 with origin-to-origin distance within float error. Sim updated (was 0.75, ray distance).
+- DEVIATION fixed: damage.ts used muzzle-to-hit distance; measured behavior matches origin-to-origin.
+- OBSERVED, not yet ported: after ~6 rapid shots at 512-1024u the glock stops hitting a torso entirely (accuracy collapse). Sim's accuracyFactor (0.35 + shots^3/200, cap 2.5) is UNVERIFIED against this; spread constants UNVERIFIED; head multiplier and armor ratio UNVERIFIED. Semi-auto toggle confirmed: holding attack fires once (press edge), so the probe toggles.

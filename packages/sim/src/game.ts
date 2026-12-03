@@ -300,7 +300,13 @@ export class Game {
       if (hit.kind === 'player' && hit.target !== undefined && hit.group) {
         const victim = this.players.get(hit.target)
         if (!victim?.alive || victim.team === p.team) continue
-        const r = computeDamage(w, hit.group, hit.dist, victim)
+        // VERIFIED (harness, glock): range falloff uses origin-to-origin distance, not muzzle-to-hit
+        const od = Math.hypot(
+          victim.move.pos[0] - p.move.pos[0],
+          victim.move.pos[1] - p.move.pos[1],
+          victim.move.pos[2] - p.move.pos[2],
+        )
+        const r = computeDamage(w, hit.group, od, victim)
         this.damage(p, victim, r.health, r.armorLoss, hit.group, w.id, ev)
       }
     }

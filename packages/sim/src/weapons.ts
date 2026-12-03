@@ -96,21 +96,21 @@ export const WEAPONS: WeaponDef[] = [
     team: 'T',
     slot: 2,
     price: 400,
-    damage: 25,
+    damage: 25, // VERIFIED (harness: 23/18/13 at 128/512/1024u, chest+arm)
     mag: 20,
     reserve: 120,
-    rpm: 400,
+    rpm: 375, // VERIFIED (harness: exactly 16 frames between shots at 100 Hz)
     speed: 250,
-    armorRatio: 0.5,
-    rangeMod: 0.75,
-    reload: 2.2,
+    armorRatio: 0.5, // UNVERIFIED
+    rangeMod: 0.725, // VERIFIED (harness, three distances, origin-to-origin)
+    reload: 2.2, // UNVERIFIED
     auto: false,
-    spreadStand: 0.01,
-    spreadMove: 0.06,
-    spreadAir: 0.1,
-    accCap: 2.5,
-    recoil: 1.2,
-    recoilMax: 5,
+    spreadStand: 0.01, // UNVERIFIED
+    spreadMove: 0.06, // UNVERIFIED
+    spreadAir: 0.1, // UNVERIFIED
+    accCap: 2.5, // UNVERIFIED
+    recoil: 0, // VERIFIED: reference view punch stays 0.00000 under sustained fire
+    recoilMax: 0,
   }),
   W({
     id: 'usp',
