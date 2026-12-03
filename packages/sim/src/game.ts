@@ -3,18 +3,18 @@ import { type Body, computeDamage, traceShot } from './damage'
 import {
   type GunState,
   currentDamage,
-  cycleScope,
+  currentRangeMod,
   newGun,
+  secondaryAttack,
   startReload,
   tickGun,
-  toggleSilencer,
   tryFire,
 } from './gun'
 import type { GameMap } from './maps/arena'
 import { type PlayerMove, type UserCmd, eyeHeight, newPlayerMove, stepPlayer } from './movement'
 import { Rng } from './rng'
 import type { Vec3 } from './vec'
-import { weapon } from './weapons'
+import { DEFAULT_ZOOM_SPEED, weapon } from './weapons'
 
 export type TeamId = 'T' | 'CT'
 
@@ -166,7 +166,7 @@ export class Game {
       }
     }
     this.spawnCursor[p.team]++
-    const yaw = p.team === 'T' ? 0 : 180
+    const yaw = p.team === 'T' ? 180 : 0 // Red (T) east faces west, Blue (CT) west faces east
     p.move = newPlayerMove(best, yaw)
     p.move.yaw = yaw
     p.health = MAX_HEALTH
@@ -181,6 +181,11 @@ export class Game {
   private weaponSpeed(p: Player): number {
     const g = this.gun(p)
     return g ? weapon(g.weaponId).speed : 250
+  }
+
+  private zoomSpeed(p: Player): number {
+    const g = this.gun(p)
+    return (g && weapon(g.weaponId).zoomSpeed) || DEFAULT_ZOOM_SPEED
   }
 
   private bodies(atTick: number): Body[] {
@@ -234,6 +239,7 @@ export class Game {
         const g = this.gun(p)
         if (g) {
           g.scoped = 0
+          g.resumeScope = 0
           g.reloadDoneTick = 0
           g.nextFireTick = Math.max(g.nextFireTick, this.tick + Math.round(0.75 * TICK_RATE * 0.5))
         }
@@ -244,15 +250,12 @@ export class Game {
           this.map.bsp,
           p.move,
           inp.cmd,
-          g?.scoped ? Math.min(this.weaponSpeed(p), 150) : this.weaponSpeed(p),
+          g?.scoped ? Math.min(this.weaponSpeed(p), this.zoomSpeed(p)) : this.weaponSpeed(p),
         )
       if (g) {
         tickGun(g, this.tick)
         if (inp.reload && !p.prevReload) startReload(g, this.tick)
-        if (inp.scope && !p.prevScope) {
-          if (weapon(g.weaponId).silencer) toggleSilencer(g, this.tick)
-          else cycleScope(g)
-        }
+        if (inp.scope && !p.prevScope) secondaryAttack(g, this.tick)
         const speed2d = Math.hypot(p.move.vel[0], p.move.vel[1])
         const w = weapon(g.weaponId)
         if (w.cls === 'knife') {
@@ -319,7 +322,14 @@ export class Game {
           victim.move.pos[1] - p.move.pos[1],
           victim.move.pos[2] - p.move.pos[2],
         )
-        const r = computeDamage(w, hit.group, od, victim, currentDamage(w, g))
+        const r = computeDamage(
+          w,
+          hit.group,
+          od,
+          victim,
+          currentDamage(w, g),
+          currentRangeMod(w, g),
+        )
         this.damage(p, victim, r.health, r.armorLoss, hit.group, w.id, ev)
       }
     }

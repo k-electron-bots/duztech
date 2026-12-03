@@ -1,7 +1,7 @@
 import { DT, MOVING_THRESHOLD, TICK_RATE } from './constants'
 import { type Rng, bulletSpread } from './rng'
 import { type Vec3, forwardOf, norm, rightOf, upOf } from './vec'
-import { type WeaponDef, weapon } from './weapons'
+import { type KickBack, type WeaponDef, weapon } from './weapons'
 
 export interface GunState {
   weaponId: string
@@ -18,6 +18,8 @@ export interface GunState {
   yawDir: 1 | -1
   scoped: number // 0 = unscoped, else index+1 into scope list
   silenced: boolean // silencer fitted (weapons with a silencer)
+  nextSecondaryTick: number // zoom toggle is blocked until this tick
+  resumeScope: number // AWP auto-rezoom: scope index to restore when the primary cooldown expires, 0 = none
 }
 
 export function newGun(id: string): GunState {
@@ -37,6 +39,8 @@ export function newGun(id: string): GunState {
     yawDir: 1,
     scoped: 0,
     silenced: false,
+    nextSecondaryTick: 0,
+    resumeScope: 0,
   }
 }
 
@@ -53,6 +57,9 @@ export interface FireInput {
   rng: Rng
 }
 
+/** Zoom toggle cooldown, ticks (0.3 s). VERIFIED (AWP harness). */
+const ZOOM_COOLDOWN_TICKS = 30
+
 /** Silencer attach/detach (secondary attack): flips the mode and blocks firing for the toggle time. */
 export function toggleSilencer(g: GunState, tick: number): boolean {
   const w = weapon(g.weaponId)
@@ -67,6 +74,11 @@ export function currentDamage(w: WeaponDef, g: Pick<GunState, 'silenced'>): numb
   return g.silenced && w.silencer ? w.silencer.damage : w.damage
 }
 
+/** Range modifier in the gun's current mode. */
+export function currentRangeMod(w: WeaponDef, g: Pick<GunState, 'silenced'>): number {
+  return g.silenced && w.silencer?.rangeMod !== undefined ? w.silencer.rangeMod : w.rangeMod
+}
+
 const DECAY_DELAY_TICKS = Math.round(0.4 * TICK_RATE)
 const DECAY_SECONDS_PER_SHOT = 0.0225
 
@@ -74,14 +86,25 @@ export function startReload(g: GunState, tick: number): boolean {
   const w = weapon(g.weaponId)
   if (g.reloadDoneTick || w.mag === 0 || g.ammo >= w.mag || g.reserve <= 0) return false
   g.reloadDoneTick = tick + Math.round(w.reload * TICK_RATE)
-  g.scoped = 0
+  g.scoped = 0 // VERIFIED (AWP): reload while zoomed lands on fov 90
+  g.resumeScope = 0
   return true
 }
 
-export function cycleScope(g: GunState): void {
+/**
+ * SecondaryAttack. M4A1: toggles the silencer and blocks firing for the toggle time
+ * (VERIFIED 2.0 s). Scoped weapons: cycle zoom 90 -> 40 -> 10 -> 90 with a 0.3 s cooldown
+ * (VERIFIED, AWP). Ignored while reloading.
+ */
+export function secondaryAttack(g: GunState, tick: number): void {
   const w = weapon(g.weaponId)
-  if (!w.scope) return
-  g.scoped = g.scoped >= w.scope.length ? 0 : g.scoped + 1
+  if (g.reloadDoneTick || tick < g.nextSecondaryTick) return
+  if (w.silencer) {
+    toggleSilencer(g, tick)
+  } else if (w.scope) {
+    g.scoped = g.scoped >= w.scope.length ? 0 : g.scoped + 1
+    g.nextSecondaryTick = tick + ZOOM_COOLDOWN_TICKS
+  }
 }
 
 /** Per-tick housekeeping: reload completion, accuracy and punch recovery. */
@@ -92,6 +115,11 @@ export function tickGun(g: GunState, tick: number): void {
     g.ammo += take
     g.reserve -= take
     g.reloadDoneTick = 0
+  }
+  // VERIFIED (AWP): once the bolt cycle ends, the server restores the zoom held when the shot fired.
+  if (g.resumeScope && tick >= g.nextFireTick) {
+    g.scoped = g.resumeScope
+    g.resumeScope = 0
   }
   if (g.shots > 0 && tick - g.lastShotTick > DECAY_DELAY_TICKS) {
     g.shots = Math.max(0, g.shots - DT / DECAY_SECONDS_PER_SHOT)
@@ -119,6 +147,24 @@ export function currentSpread(
   g: GunState,
   i: Pick<FireInput, 'speed2d' | 'onGround' | 'ducked'>,
 ): number {
+  if (w.cubicAcc && w.cubicSpread) {
+    const c = w.cubicAcc
+    const prior = Math.ceil(g.shots - 1e-9) // reference counter is an integer
+    const acc = Math.min(c.cap, Math.floor(prior ** 3 / c.divisor) + c.base)
+    const t = w.cubicSpread
+    if (!i.onGround) return t.airBase + t.airSlope * acc
+    if (i.speed2d > MOVING_THRESHOLD) return t.moveBase + t.moveSlope * acc
+    return (g.silenced ? t.silStand : t.stand) * acc
+  }
+  if (w.stateSpread) {
+    const t = w.stateSpread
+    let s = t.stand
+    if (!i.onGround) s = t.air
+    else if (i.speed2d > t.fastAbove) s = t.fast
+    else if (i.speed2d > t.midAbove) s = t.mid
+    else if (i.ducked) s = t.duck
+    return s + (g.scoped === 0 ? t.unscopedAdd : 0)
+  }
   let base = w.spreadStand
   if (!i.onGround) base = w.spreadAir
   else if (i.speed2d > MOVING_THRESHOLD) base = w.spreadMove
@@ -128,13 +174,32 @@ export function currentSpread(
   // The reference treats any velocity > 0 as moving for this weapon class.
   if (w.accModel) {
     const m = w.accModel
-    const m2 = g.silenced && w.silencer ? w.silencer : m
-    const k = !i.onGround ? m2.kAir : i.speed2d > 0 ? m2.kMove : i.ducked ? m2.kDuck : m2.kStand
+    const s = g.silenced ? w.silencer : undefined
+    const k = !i.onGround
+      ? (s?.kAir ?? m.kAir)
+      : i.speed2d > 0
+        ? (s?.kMove ?? m.kMove)
+        : i.ducked
+          ? (s?.kDuck ?? m.kDuck)
+          : (s?.kStand ?? m.kStand)
     return k * (1 - g.acc)
   }
   let s = base * accuracyFactor(w, g.shots)
   if (w.cls === 'sniper' && w.scope && g.scoped === 0) s += 0.08
   return s
+}
+
+/**
+ * Reference KickBack contract (VERIFIED on AK, M4A1 stand set): shot 1 adds (upBase, lateralBase);
+ * shot n > 1 adds (upBase + upMod*n, lateralBase + lateralMod*n); each axis clamps at its max;
+ * the lateral direction flips when RANDOM_LONG(0, directionChange) == 0.
+ */
+export function kickBack(g: GunState, k: KickBack, n: number, rng: Rng): void {
+  const up = n <= 1 ? k.upBase : k.upBase + k.upMod * n
+  const side = n <= 1 ? k.lateralBase : k.lateralBase + k.lateralMod * n
+  g.punchPitch = Math.min(g.punchPitch + up, k.upMax)
+  g.punchYaw = Math.max(-k.lateralMax, Math.min(k.lateralMax, g.punchYaw + side * g.yawDir))
+  if (rng.next() < 1 / (k.directionChange + 1)) g.yawDir = g.yawDir === 1 ? -1 : 1
 }
 
 /**
@@ -169,7 +234,7 @@ export function tryFire(g: GunState, i: FireInput): Vec3[] | null {
     )
   }
   if (w.mag > 0) g.ammo--
-  g.nextFireTick = i.tick + Math.max(1, Math.round((60 / w.rpm) * TICK_RATE))
+  g.nextFireTick = i.tick + (w.cycleTicks ?? Math.max(1, Math.round((60 / w.rpm) * TICK_RATE)))
   g.lastShotTick = i.tick
   g.shots += 1
   // VERIFIED (reverse-engineered + harness): accuracy update runs AFTER the shot's
@@ -184,16 +249,25 @@ export function tryFire(g: GunState, i: FireInput): Vec3[] | null {
     g.lastFire = t
   }
   if (w.flatKick) {
-    g.punchPitch += w.recoil
-    return rays
+    g.punchPitch += w.recoil // flat KickBack(up,0,0,0,0,0,0): no lateral, no cap
+  } else if (w.kick) {
+    // Reference KickBack branch order: move (velocity > 0) -> air -> duck -> stand.
+    const k: KickBack =
+      i.speed2d > 0 ? w.kick.move : !i.onGround ? w.kick.air : i.ducked ? w.kick.duck : w.kick.stand
+    kickBack(g, k, Math.round(g.shots), i.rng)
+  } else {
+    const kick = w.recoil * (i.ducked ? 0.9 : 1) * (1 + Math.min(g.shots, 10) * 0.1)
+    g.punchPitch = Math.min(g.punchPitch + kick, w.recoilMax)
+    if (i.rng.next() < 1 / 9) g.yawDir = g.yawDir === 1 ? -1 : 1
+    g.punchYaw = Math.max(
+      -w.recoilMax / 2,
+      Math.min(w.recoilMax / 2, g.punchYaw + g.yawDir * w.recoil * 0.3),
+    )
   }
-  const kick = w.recoil * (i.ducked ? 0.9 : 1) * (1 + Math.min(g.shots, 10) * 0.1)
-  g.punchPitch = Math.min(g.punchPitch + kick, w.recoilMax)
-  if (i.rng.next() < 1 / 9) g.yawDir = g.yawDir === 1 ? -1 : 1
-  g.punchYaw = Math.max(
-    -w.recoilMax / 2,
-    Math.min(w.recoilMax / 2, g.punchYaw + g.yawDir * w.recoil * 0.3),
-  )
-  if (w.cls === 'sniper' && !w.auto) g.scoped = 0
+  // VERIFIED (AWP): firing zoomed drops to fov 90 for the bolt cycle and arms the auto-rezoom.
+  if (w.cls === 'sniper' && !w.auto && g.scoped) {
+    g.resumeScope = g.scoped
+    g.scoped = 0
+  }
   return rays
 }
