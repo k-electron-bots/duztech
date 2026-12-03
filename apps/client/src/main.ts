@@ -279,6 +279,8 @@ function reconcile(m: Extract<ServerMsg, { t: 'snap' }>) {
     duckRise: pred.duckRise,
     jumpHeld: pending[0]?.jump ?? false,
     jumpSlow: pred.jumpSlow,
+    fallVelocity: Math.max(0, -me.vel[2]),
+    landed: 0,
   }
   for (const c of pending) stepPlayer(MAP.bsp, p, toUser(c), speed)
   const err = Math.hypot(p.pos[0] - pred.pos[0], p.pos[1] - pred.pos[1], p.pos[2] - pred.pos[2])

@@ -36,6 +36,10 @@ export interface PlayerMove {
   duckRise: boolean // jumping mid ground-duck: the +18 hull shrink lands on the next frame (PM_Duck runs before PM_Jump)
   jumpHeld: boolean // jump button state of the previous frame (oldbuttons & IN_JUMP)
   jumpSlow: number // post-jump slowdown timer in ms: set on jump, counts down, scales ground speed
+  /** Downward speed (u/s, positive) tracked while airborne: the reference flFallVelocity. */
+  fallVelocity: number
+  /** Fall velocity of the landing that happened in the last step, 0 when the last step was not a landing. */
+  landed: number
 }
 
 export interface UserCmd {
@@ -61,6 +65,8 @@ export const newPlayerMove = (pos: Vec3, yaw = 0): PlayerMove => ({
   duckRise: false,
   jumpHeld: false,
   jumpSlow: 0,
+  fallVelocity: 0,
+  landed: 0,
 })
 
 const MAX_VELOCITY = 2000
@@ -321,6 +327,7 @@ export function stepPlayer(bsp: Bsp, m: PlayerMove, cmd: UserCmd, maxSpeed: numb
   // The command scaling reads the duck state from before this frame's duck update (the reference
   // clamps the command in CheckParameters, before PM_Duck): the release frame is still scaled 0.333.
   const duckScaled = cmd.duck || m.ducking || m.ducked
+  const wasAirborne = !m.onGround
   categorize(c)
 
   // Duck state machine, from the reference PM_Duck/PM_UnDuck (harness-verified, ADR 0004):
@@ -435,6 +442,11 @@ export function stepPlayer(bsp: Bsp, m: PlayerMove, cmd: UserCmd, maxSpeed: numb
   m.vel[2] -= GRAVITY * 0.5 * dt
   if (m.onGround) m.vel[2] = 0
   m.jumpHeld = cmd.jump
+  // Landing: the step that turns an airborne player grounded. The fall velocity is the downward
+  // speed tracked at the end of the previous airborne step (before the floor clip zeroes vel[2]).
+  // VERIFIED against the reference fall profile at 6 drop heights (docs/fidelity/fall-damage.md).
+  m.landed = wasAirborne && m.onGround ? m.fallVelocity : 0
+  if (!m.onGround) m.fallVelocity = Math.max(0, -m.vel[2])
 }
 
 export const SOLID = CONTENTS_SOLID
