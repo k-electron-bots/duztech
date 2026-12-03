@@ -94,10 +94,13 @@ M4A1:
 - VERIFIED: accuracy. acc(shot n) = min(1.0, floor((n-1)^3 / 220) + 0.3), pre-increment counter, integer division. Standing spread 0.02*acc is 0.006 for shots 1-7 and 0.02 from shot 8 (m4scatter2, 30 shots; m_flAccuracy dumps 0.3 flat through shot 6, 1.0 from shot 7's post-shot read). The measured deviations (0.00442, 0.01476) sit inside those cones; the draw is constant per run, so the tests assert the cone, never draw variety. Silenced standing 0.025*acc VERIFIED.
 - CONSISTENT, not envelope-fitted: move (>140 u/s) 0.035+0.07*acc and air 0.035+0.4*acc; measured draws land at 0.6-0.75 of those bounds. Spread branch order: air, then >140 u/s, then stand. The 140 threshold applies only to the spread branch.
 - VERIFIED: KickBack stand set (0.65,0.35,0.25,0.015,3.5,2.25,7) for shots 1-6 including the 3.5 cap at shot 6.
-- [R]: KickBack duck (0.6,0.3,0.2,0.0125,3.25,2.0,7), move (1.0,0.45,0.28,0.045,3.75,3.0,7) and air (1.2,0.5,0.23,0.15,5.5,3.5,6) sets. Fake clients cannot be ducked on the reference rig (IN_DUCK reaches the engine, PM duck physics never engages; verified 2026-12-03), so these are source-only. Branch order is move (velocity > 0) -> air -> duck -> stand. The playtester covers crouch-spray feel.
-- [R]: reload 3.05 s (both configs) and maxspeed 230 are recalled values, not yet harness-confirmed (requested from the measurement lane).
+- VERIFIED (follow-up, 2026-12-03, issue #3 comment 7375418049): KickBack duck (0.6,0.3,0.2,0.0125,3.25,2.0,7), move (1.0,0.45,0.28,0.045,3.75,3.0,7) and air (1.2,0.5,0.23,0.15,5.5,3.5,6): m4duck/m4move/m4air runs, 6/6 shots within 0.00001, clamps exact. The earlier note that fake clients cannot duck was retracted after a rig fix. Kick branch order is move (ANY 2D motion, velocity > 0) -> air -> duck -> stand; running jumps use the move set; landing clamps the punch down to the standing clamps. The SPREAD branch keeps the > 140 threshold.
+- VERIFIED: stand kick replay m4stand-20261203 (pitch/yaw at each shot frame s1-s6 and the following decay frames), quoted in m4a1-harness.test.ts.
+- VERIFIED: reload 3.05 s (m4rel2: tap frame 323, refill frame 629, 305 net frames). Maxspeed 230 stays [R] (not measurable on the rig).
+- VERIFIED (source): a shot blocks the secondary timer (zoom, silencer) for the whole cycle on M4A1 and AWP only (weapon flag shotBlocksSecondary; other scoped weapons and the USP are not changed by it).
+- VERIFIED (awprezoom-20261203, issue #3 comment 7375483493): AWP zoomed 40 then 10, shot at 10, auto-restore after exactly 146 frames to fov 10 (the zoom held at the shot, not one step back).
+- Kick clamps for the duck (3.25/2.0) and move (3.75/3.0) sets are asserted directly in tests; their per-shot rows are the builder's recordings, cited rather than quoted.
 - FireBullets3 range 8192, penetration 2, 5.56mm: carried as data; the penetration count is verified in slice 2f.
-- NOT RECORDED: whether the silencer toggle and a shot interlock each other's secondary timers beyond the 2.0 s fire block.
 
 AWP:
 - VERIFIED: damage 115 (113 at 512u scoped, zoom-independent), rangeMod 0.99, clip 10, reload 2.5 s, cycle 146 frames, maxspeed 210 and 150 zoomed (the sim's hardcoded 150 scoped cap now follows the weapon's zoomSpeed; other scoped weapons keep 150 as [R]).

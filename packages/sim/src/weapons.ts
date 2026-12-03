@@ -57,6 +57,8 @@ export interface WeaponDef {
     kMove?: number
     kAir?: number
   }
+  /** A shot blocks the secondary timer (zoom, silencer) for the whole cycle. VERIFIED by source for M4A1 and AWP only. */
+  shotBlocksSecondary?: boolean
   /** Flat vertical view punch (reference KickBack(up,0,0,0,0,0,0)): +recoil pitch per shot, no lateral, no cap. */
   flatKick?: boolean
   recoil: number // view punch pitch degrees per shot [R]
@@ -574,10 +576,11 @@ export const WEAPONS: WeaponDef[] = [
     reserve: 90,
     rpm: 686, // VERIFIED: cycle 9 frames (0.0875 s), see cycleTicks
     cycleTicks: 9,
-    speed: 230, // [R] maxspeed, not harness-confirmed yet
+    shotBlocksSecondary: true,
+    speed: 230, // [R] maxspeed, not harness-measurable
     armorRatio: 0.7,
     rangeMod: 0.97, // consistent with the 512u spot check (one floored point only brackets it); silenced 0.95 VERIFIED
-    reload: 3.05, // [R] 3.05 s both configs, not harness-confirmed yet
+    reload: 3.05, // VERIFIED (m4rel2: tap frame 323, refill 629 = 305 frames)
     accCap: 1.0,
     recoil: 0.9,
     spreadStand: 0.02,
@@ -592,7 +595,7 @@ export const WEAPONS: WeaponDef[] = [
       airBase: 0.035,
       airSlope: 0.4,
     },
-    // stand VERIFIED shots 1-6 incl. the 3.5 cap at shot 6; duck, move, air are [R] (fake clients cannot duck on the reference rig).
+    // All four sets VERIFIED (m4stand, m4duck, m4move, m4air, 2026-12-03). The move branch is ANY 2D motion (velocity > 0), not the 140 spread threshold.
     kick: {
       stand: kb(0.65, 0.35, 0.25, 0.015, 3.5, 2.25, 7),
       duck: kb(0.6, 0.3, 0.2, 0.0125, 3.25, 2.0, 7),
@@ -602,7 +605,7 @@ export const WEAPONS: WeaponDef[] = [
     // VERIFIED: silenced 33 damage / 0.95 rangeMod, 2.0 s SecondaryAttack toggle that blocks firing.
     silencer: { damage: 33, rangeMod: 0.95, toggleSeconds: 2.0 },
     fire: { range: 8192, penetration: 2, bullet: '556mm' }, // penetration verified in slice 2f
-    verified: false, // reload, maxspeed and the duck/move/air kick sets are still [R]
+    verified: false, // maxspeed 230 is still [R]
   }),
   W({
     id: 'sg552',
@@ -676,6 +679,7 @@ export const WEAPONS: WeaponDef[] = [
     reserve: 30,
     rpm: 41,
     cycleTicks: 146, // VERIFIED: 146 frames (1.45 s + quantization)
+    shotBlocksSecondary: true,
     speed: 210, // VERIFIED
     zoomSpeed: 150, // VERIFIED
     armorRatio: 0.975,

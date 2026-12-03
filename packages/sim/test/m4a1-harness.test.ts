@@ -21,7 +21,7 @@ import { weapon } from '../src/weapons'
  *   The draw is constant per run, so the tests assert the cone (spread) and that the measured
  *   deviation sits inside it, never draw variety.
  * MEASURED cycle: 9 frames. Silencer: toggle blocks fire 2.0 s, silenced 33 dmg / rangeMod 0.95.
- * MEASURED damage: 31 at 512u (D-row 30.99), stomach 38.74, legs 23.24 (the -0.01 is the hook artifact).
+ * MEASURED damage: 31 at 512u (D rows 30.99 x3, m4stand-20261203), stomach 38.74, legs 23.24 (the -0.01 is the hook artifact).
  */
 const M4 = weapon('m4a1')
 const none = { armor: 0, helmet: false }
@@ -169,21 +169,68 @@ describe('M4A1 accuracy (pre-increment counter, integer division)', () => {
   })
 })
 
-describe('M4A1 punch (KickBack, standing set VERIFIED shots 1-6)', () => {
-  it('stand set climbs and reaches the 3.5 cap exactly at shot 6', () => {
-    const { punch } = spray(8)
-    for (let n = 0; n < 5; n++) expect(punch[n]).toBeLessThan(3.5)
-    expect(punch[5]).toBeCloseTo(3.5, 6)
-    expect(punch[6]).toBeCloseTo(3.5, 6)
-    // first shot adds exactly upBase 0.65 (no decay yet)
-    expect(punch[0]).toBeCloseTo(0.65, 6)
+/**
+ * MEASURED m4stand-20261203 (stock reference server, fake client standing, hold-fire): the punch
+ * (pitch, yaw) as read on the frame each shot fired, incl. the inter-shot decay. The reference
+ * pitch is negative = up; the sim keeps positive = up, so pitch is negated. The lateral direction
+ * is a random flip (never flipped in these six shots) and the sim's start direction is arbitrary,
+ * so yaw is compared by magnitude.
+ */
+const M4_STAND_PUNCH: [number, number][] = [
+  [-0.64999, -0.34999],
+  [-1.14999, -0.37999],
+  [-1.66161, -0.48144],
+  [-2.39096, -0.62469],
+  [-3.33193, -0.79912],
+  [-3.49999, -0.99812],
+]
+/** Same run, frames 311-316 after the sixth shot (decay only, frame by frame). */
+const M4_STAND_DECAY: [number, number][] = [
+  [-3.49999, -0.99812],
+  [-3.38633, -0.9657],
+  [-3.27323, -0.93345],
+  [-3.1607, -0.90136],
+  [-3.04873, -0.86943],
+  [-2.93732, -0.83766],
+]
+const noFlip = { next: () => 0.99, range: () => 0 } as unknown as Rng
+
+describe('M4A1 punch (KickBack, all four stance sets VERIFIED 2026-12-03)', () => {
+  it('stand set replays the recorded shot-frame punch, incl. the exact 3.5 cap at shot 6', () => {
+    const g = newGun('m4a1')
+    let shot = 0
+    for (let t = 1000; shot < 6; t++) {
+      tickGun(g, t)
+      if (fire(g, t, { rng: noFlip })) {
+        const [px, py] = M4_STAND_PUNCH[shot] as [number, number]
+        expect(g.punchPitch).toBeCloseTo(-px, 3)
+        expect(Math.abs(g.punchYaw)).toBeCloseTo(Math.abs(py), 3)
+        shot++
+      }
+    }
+  })
+  it('decays frame by frame after the last shot as recorded', () => {
+    const g = newGun('m4a1')
+    let shot = 0
+    let t = 1000
+    for (; shot < 6; t++) {
+      tickGun(g, t)
+      if (fire(g, t, { rng: noFlip })) shot++
+    }
+    // t is one past the shot-6 tick; frame 311 of the recording is the shot tick itself
+    for (let k = 1; k < M4_STAND_DECAY.length; k++) {
+      tickGun(g, t - 1 + k)
+      const [px, py] = M4_STAND_DECAY[k] as [number, number]
+      expect(g.punchPitch).toBeCloseTo(-px, 3)
+      expect(Math.abs(g.punchYaw)).toBeCloseTo(Math.abs(py), 3)
+    }
   })
   it('lateral stays inside the 2.25 cap', () => {
     const { yaw } = spray(20)
     for (const y of yaw) expect(Math.abs(y)).toBeLessThanOrEqual(2.25 + 1e-9)
   })
-  // The duck / move / air sets are [R] (source only): fake clients cannot duck on the reference rig.
-  it('first-shot kick follows the branch order move(velocity>0) -> air -> duck -> stand [R sets]', () => {
+  // duck, move and air sets: VERIFIED (builder's m4duck / m4move / m4air runs, issue #3 comment 7375418049: 6/6 shots within 0.00001, clamps exact).
+  it('first-shot kick follows the branch order move (ANY 2D motion) -> air -> duck -> stand', () => {
     const first = (o: Partial<FireInput>) => {
       const g = newGun('m4a1')
       fire(g, 1000, o)
@@ -192,13 +239,59 @@ describe('M4A1 punch (KickBack, standing set VERIFIED shots 1-6)', () => {
     expect(first({})).toBeCloseTo(0.65, 6)
     expect(first({ ducked: true })).toBeCloseTo(0.6, 6)
     expect(first({ onGround: false })).toBeCloseTo(1.2, 6)
-    expect(first({ speed2d: 1 })).toBeCloseTo(1.0, 6) // any velocity counts as moving here
-    expect(first({ speed2d: 1, onGround: false })).toBeCloseTo(1.0, 6) // move wins over air
+    expect(first({ speed2d: 12.49 })).toBeCloseTo(1.0, 6) // recorded: shot 1 at 12.49 u/s already uses the move set
+    expect(first({ speed2d: 1, onGround: false })).toBeCloseTo(1.0, 6) // running jumps use the move set
     expect(first({ speed2d: 1, ducked: true })).toBeCloseTo(1.0, 6)
+  })
+  it('duck and move sets clamp exactly at their maxima (3.25 / 2.0 and 3.75 / 3.0)', () => {
+    for (const [o, up, side] of [
+      [{ ducked: true }, 3.25, 2.0],
+      [{ speed2d: 12.49 }, 3.75, 3.0],
+    ] as [Partial<FireInput>, number, number][]) {
+      const g = newGun('m4a1')
+      let n = 0
+      let maxUp = 0
+      let maxSide = 0
+      for (let t = 1000; n < 40; t++) {
+        tickGun(g, t)
+        if (fire(g, t, { ...o, rng: noFlip })) {
+          n++
+          maxUp = Math.max(maxUp, g.punchPitch)
+          maxSide = Math.max(maxSide, Math.abs(g.punchYaw))
+        }
+      }
+      expect(maxUp).toBeCloseTo(up, 6)
+      expect(maxSide).toBeCloseTo(side, 6)
+    }
+  })
+  it('air clamps: x 5.5 by shot 5, y 3.5 by shot 6; landing clamps DOWN to the standing 3.5 / 2.25', () => {
+    const g = newGun('m4a1')
+    let t = 1000
+    let n = 0
+    for (; n < 8; t++) {
+      tickGun(g, t)
+      if (fire(g, t, { onGround: false, rng: noFlip })) n++
+    }
+    expect(g.punchPitch).toBeCloseTo(5.5, 6)
+    expect(Math.abs(g.punchYaw)).toBeCloseTo(3.5, 6)
+    for (; ; t++) {
+      tickGun(g, t)
+      if (fire(g, t, { rng: noFlip })) break
+    }
+    expect(g.punchPitch).toBeCloseTo(3.5, 6)
+    expect(Math.abs(g.punchYaw)).toBeLessThanOrEqual(2.25 + 1e-9)
   })
 })
 
 describe('M4A1 silencer toggle (SecondaryAttack, 2.0 s)', () => {
+  it('a shot blocks the toggle for the whole 9-frame cycle (source: next secondary = next primary)', () => {
+    const g = newGun('m4a1')
+    fire(g, 1000)
+    secondaryAttack(g, 1008)
+    expect(g.silenced).toBe(false)
+    secondaryAttack(g, 1009)
+    expect(g.silenced).toBe(true)
+  })
   it('toggles on, blocks fire for 200 ticks, then fires; toggling again is blocked until then', () => {
     const g = newGun('m4a1')
     secondaryAttack(g, 1000)
