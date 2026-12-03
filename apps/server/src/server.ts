@@ -120,8 +120,12 @@ export function startServer(port: number) {
           return s.room && s.id === s.room.hostId ? s.room.setBots(msg.perTeam) : undefined
         case 'team': {
           if (!s.room || s.id === undefined) return undefined
+          const message = s.room.teamRefusalMessage(s.id, msg.team)
           const ok = s.room.setTeam(s.id, msg.team)
-          if (!ok) ws.send(JSON.stringify({ t: 'error', message: 'That team is full (6 players)' }))
+          if (!ok)
+            ws.send(
+              JSON.stringify({ t: 'error', message: message ?? 'That team is full (6 players)' }),
+            )
           return undefined
         }
       }
