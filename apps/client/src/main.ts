@@ -244,6 +244,8 @@ function onMsg(m: ServerMsg) {
       $('hud').style.display = 'none'
     }
   } else if (m.t === 'snap') {
+    // Round restart (the dwell ended): the reference clears its decals, so the replica does too.
+    if (lastSnap?.roundWinner != null && m.roundWinner == null) impactDecals.clear()
     lastSnap = m
     lastSnapAt = performance.now()
     snaps.push({ t: lastSnapAt, s: m })

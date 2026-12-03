@@ -23,6 +23,8 @@ describe('ImpactDecals', () => {
     expect(d.decals.length).toBe(2)
     expect(d.puffs.length).toBe(2)
     expect(d.decals[0].bornMs).toBe(1000)
+    // The puff floats off the surface along the reverse ray, same as the decal.
+    expect(d.puffs[0].at[0]).toBeCloseTo(5 - DECAL_OFFSET, 6)
   })
 
   it('floats the decal OFF the surface along the reverse ray (against z-fighting)', () => {
@@ -51,5 +53,13 @@ describe('ImpactDecals', () => {
     d.prune(1000 + PUFF_MS)
     expect(d.puffs).toEqual([])
     expect(d.decals.length).toBe(1) // the decal stays
+  })
+
+  it('clear() drops every decal and puff (round restart, as the reference clears decals)', () => {
+    const d = new ImpactDecals()
+    d.spawn([hit(1), hit(2)], 1000)
+    d.clear()
+    expect(d.decals).toEqual([])
+    expect(d.puffs).toEqual([])
   })
 })

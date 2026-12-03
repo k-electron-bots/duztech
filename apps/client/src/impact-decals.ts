@@ -4,7 +4,9 @@
 //
 // The reference decal/puff art lives in the closed client, so the look is [U] throughout: a small
 // dark quad floated just off the surface along the reverse ray, a gray puff sprite that fades
-// over PUFF_MS, and a FIFO cap so an arena cannot accumulate decals without bound.
+// over PUFF_MS, and a FIFO cap so an arena cannot accumulate decals without bound. The quad
+// ignores impact obliquity (no stretch or angle by incidence): [U], unmeasured nit. Decals and
+// puffs clear on round restart, as the reference clears its decals.
 
 export interface WorldImpact {
   at: [number, number, number]
@@ -51,9 +53,15 @@ export class ImpactDecals {
   spawn(impacts: WorldImpact[], nowMs: number): void {
     for (const h of impacts) {
       this.decals.push({ ...h, bornMs: nowMs })
-      this.puffs.push({ at: h.at, bornMs: nowMs })
+      this.puffs.push({ at: decalPosition(h), bornMs: nowMs }) // floated off the surface too
     }
     if (this.decals.length > DECAL_CAP) this.decals.splice(0, this.decals.length - DECAL_CAP)
+  }
+
+  /** Round restart: the reference clears its decals, so the replica does too. */
+  clear(): void {
+    this.decals.length = 0
+    this.puffs.length = 0
   }
 
   /** Drops puffs whose fade has finished. Decals persist (until the FIFO cap drops them). */
