@@ -27,6 +27,7 @@ export interface PlayerMove {
   onGround: boolean
   ducked: boolean
   jumpHeld: boolean // jump button state of the previous frame (oldbuttons & IN_JUMP)
+  jumpSlow: number // post-jump slowdown timer in ms: set on jump, counts down, scales ground speed
 }
 
 export interface UserCmd {
@@ -47,6 +48,7 @@ export const newPlayerMove = (pos: Vec3, yaw = 0): PlayerMove => ({
   onGround: false,
   ducked: false,
   jumpHeld: false,
+  jumpSlow: 0,
 })
 
 const MAX_VELOCITY = 2000
@@ -99,17 +101,16 @@ export function categorize(c: Ctx): void {
   }
 }
 
+/** Measured against the reference engine: 1315.789428 ms timer, ground speed scaled by 1 - t * 0.00019. */
+const JUMP_SLOW_MS = 1315.789428
+
 function friction(c: Ctx): void {
   const m = c.m
   const speed = Math.hypot(m.vel[0], m.vel[1], m.vel[2])
   if (speed < 0.1) return
-  let fr = FRICTION
+  const fr = FRICTION
   if (m.onGround) {
-    // edge friction: trace from ahead of the player down; no ground there means more friction
-    const sx = m.pos[0] + (m.vel[0] / speed) * 16
-    const sy = m.pos[1] + (m.vel[1] / speed) * 16
-    const tr = ptrace(c, [sx, sy, m.pos[2]], [sx, sy, m.pos[2] - 34])
-    if (tr.fraction === 1) fr *= 2
+    // Edge friction is not applied: the reference run showed none on a plateau edge (ADR 0004, unverified elsewhere).
     const control = Math.max(speed, STOP_SPEED)
     const drop = control * fr * c.dt
     const ns = Math.max(speed - drop, 0) / speed
@@ -268,12 +269,15 @@ function airMove(c: Ctx, wd: Vec3, wishspeed: number): void {
 export function stepPlayer(bsp: Bsp, m: PlayerMove, cmd: UserCmd, maxSpeed: number, dt = DT): void {
   m.yaw = cmd.yaw
   m.pitch = cmd.pitch
+  m.jumpSlow = Math.max(0, m.jumpSlow - dt * 1000)
   const c: Ctx = { bsp, m, dt, hull: hullFor(bsp, m.ducked) }
   categorize(c)
 
   // Duck: the hull switches immediately on the ground or in the air; unduck needs headroom.
   if (cmd.duck && !m.ducked) {
     m.ducked = true
+    // in the air the feet rise so the hull centre stays put (measured against the reference engine)
+    if (!m.onGround) m.pos[2] += 18
     c.hull = hullFor(bsp, true)
   } else if (!cmd.duck && m.ducked) {
     const stand = hullFor(bsp, false)
@@ -285,6 +289,7 @@ export function stepPlayer(bsp: Bsp, m: PlayerMove, cmd: UserCmd, maxSpeed: numb
     )
     if (!tr.startSolid) {
       m.ducked = false
+      if (!m.onGround) m.pos[2] -= 18
       c.hull = stand
     }
   }
@@ -326,6 +331,7 @@ export function stepPlayer(bsp: Bsp, m: PlayerMove, cmd: UserCmd, maxSpeed: numb
         m.vel[1] *= k
       }
       m.vel[2] = JUMP_SPEED
+      m.jumpSlow = JUMP_SLOW_MS
       m.onGround = false
       m.vel[2] -= GRAVITY * 0.5 * dt // FixupGravity applies after jump in the same frame
     }
@@ -333,6 +339,11 @@ export function stepPlayer(bsp: Bsp, m: PlayerMove, cmd: UserCmd, maxSpeed: numb
   if (m.onGround) {
     m.vel[2] = 0
     friction(c)
+    if (m.jumpSlow > 0) {
+      const ratio = 1 - m.jumpSlow * 0.00019
+      m.vel[0] *= ratio
+      m.vel[1] *= ratio
+    }
   }
   checkVelocity(m)
   if (m.onGround) walkMove(c, wd, wishspeed)

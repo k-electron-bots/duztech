@@ -21,3 +21,13 @@ Status key: VERIFIED (sourced), UNVERIFIED (recalled from reference implementati
 - DEVIATION: no grenades, no sounds (phase 1) unless later added.
 
 Each UNVERIFIED row gets closed by sourcing the reference implementation value or recorded as an open deviation.
+
+## Harness results, movement (800-frame scripted run against the reference server)
+
+- VERIFIED exact (under 0.005 units, 0 velocity error) for frames 0 to 567: ground accelerate/friction (stop speed 75, friction 4), air strafing, stairs, walk-off ledge, air duck, unduck, duck-walk, landing.
+- VERIFIED: post-jump slowdown. A 1315.789428 ms timer starts at each jump, counts down 1 ms per ms, and while on the ground scales horizontal speed by 1 - timer * 0.00019 after friction.
+- VERIFIED: ducking in the air raises the feet by 18 so the hull centre stays put; unducking in the air lowers them by 18.
+- VERIFIED: a trace that never leaves solid reports fraction 0 (wall stops).
+- CHANGED: edge friction is not applied (none observed at a plateau edge). UNVERIFIED at other edges.
+- OPEN: the second jump of the run (frame 568) launches at vz 250.3 in the reference versus 260.3 in the sim. Cause not found yet.
+- Tick rate: 100 Hz now, matching the reference server.
