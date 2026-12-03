@@ -107,6 +107,19 @@ describe('AWP zoom', () => {
       expect(g.scoped).toBe(zoom)
     }
   })
+  it('recorded awprezoom-20261203: zoom 40, then 10, shot at 10, restores to 10 (not one step back) after 146 frames', () => {
+    const g = newGun('awp')
+    secondaryAttack(g, 266) // fov 40
+    expect(g.scoped).toBe(1)
+    secondaryAttack(g, 362) // fov 10
+    expect(g.scoped).toBe(2)
+    fire(g, 369)
+    expect(g.scoped).toBe(0) // fov 90 for the shot
+    tickGun(g, 514)
+    expect(g.scoped).toBe(0)
+    tickGun(g, 515) // exactly 146 frames later
+    expect(g.scoped).toBe(2)
+  })
   it('firing unscoped does not arm a re-zoom', () => {
     const g = newGun('awp')
     fire(g, 1000)

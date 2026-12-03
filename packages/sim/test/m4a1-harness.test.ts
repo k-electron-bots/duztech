@@ -243,6 +243,27 @@ describe('M4A1 punch (KickBack, all four stance sets VERIFIED 2026-12-03)', () =
     expect(first({ speed2d: 1, onGround: false })).toBeCloseTo(1.0, 6) // running jumps use the move set
     expect(first({ speed2d: 1, ducked: true })).toBeCloseTo(1.0, 6)
   })
+  it('duck and move sets clamp exactly at their maxima (3.25 / 2.0 and 3.75 / 3.0)', () => {
+    for (const [o, up, side] of [
+      [{ ducked: true }, 3.25, 2.0],
+      [{ speed2d: 12.49 }, 3.75, 3.0],
+    ] as [Partial<FireInput>, number, number][]) {
+      const g = newGun('m4a1')
+      let n = 0
+      let maxUp = 0
+      let maxSide = 0
+      for (let t = 1000; n < 40; t++) {
+        tickGun(g, t)
+        if (fire(g, t, { ...o, rng: noFlip })) {
+          n++
+          maxUp = Math.max(maxUp, g.punchPitch)
+          maxSide = Math.max(maxSide, Math.abs(g.punchYaw))
+        }
+      }
+      expect(maxUp).toBeCloseTo(up, 6)
+      expect(maxSide).toBeCloseTo(side, 6)
+    }
+  })
   it('air clamps: x 5.5 by shot 5, y 3.5 by shot 6; landing clamps DOWN to the standing 3.5 / 2.25', () => {
     const g = newGun('m4a1')
     let t = 1000
@@ -263,6 +284,14 @@ describe('M4A1 punch (KickBack, all four stance sets VERIFIED 2026-12-03)', () =
 })
 
 describe('M4A1 silencer toggle (SecondaryAttack, 2.0 s)', () => {
+  it('a shot blocks the toggle for the whole 9-frame cycle (source: next secondary = next primary)', () => {
+    const g = newGun('m4a1')
+    fire(g, 1000)
+    secondaryAttack(g, 1008)
+    expect(g.silenced).toBe(false)
+    secondaryAttack(g, 1009)
+    expect(g.silenced).toBe(true)
+  })
   it('toggles on, blocks fire for 200 ticks, then fires; toggling again is blocked until then', () => {
     const g = newGun('m4a1')
     secondaryAttack(g, 1000)

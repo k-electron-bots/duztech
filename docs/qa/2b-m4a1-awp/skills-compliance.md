@@ -18,4 +18,4 @@ Slice 2b outcomes: see "Slice 2b" in docs/adr/0004-fidelity-ledger.md.
 Open items, stated plainly:
 - Follow-up (verify-tags PR): the m4stand recording is now quoted and replayed tick for tick (shot-frame and decay rows); reload 3.05 s and the duck/move/air kick sets flipped to VERIFIED from the builder's corroboration (issue #3 comment 7375418049).
 - Still [R]: M4A1 maxspeed 230 (not measurable on the rig).
-- AWP re-zoom restores the zoom held at the shot (source: restore fov = m_iLastZoom). A harness pin for the fov-10 corner is queued on the rig.
+- AWP re-zoom restores the zoom held at the shot (source: restore fov = m_iLastZoom). Pinned on the rig (awprezoom-20261203, issue #3 comment 7375483493): zoom 40, zoom 10, shot, restore to fov 10 after exactly 146 frames; replayed in awp-harness.test.ts.

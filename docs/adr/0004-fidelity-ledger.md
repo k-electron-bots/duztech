@@ -97,7 +97,9 @@ M4A1:
 - VERIFIED (follow-up, 2026-12-03, issue #3 comment 7375418049): KickBack duck (0.6,0.3,0.2,0.0125,3.25,2.0,7), move (1.0,0.45,0.28,0.045,3.75,3.0,7) and air (1.2,0.5,0.23,0.15,5.5,3.5,6): m4duck/m4move/m4air runs, 6/6 shots within 0.00001, clamps exact. The earlier note that fake clients cannot duck was retracted after a rig fix. Kick branch order is move (ANY 2D motion, velocity > 0) -> air -> duck -> stand; running jumps use the move set; landing clamps the punch down to the standing clamps. The SPREAD branch keeps the > 140 threshold.
 - VERIFIED: stand kick replay m4stand-20261203 (pitch/yaw at each shot frame s1-s6 and the following decay frames), quoted in m4a1-harness.test.ts.
 - VERIFIED: reload 3.05 s (m4rel2: tap frame 323, refill frame 629, 305 net frames). Maxspeed 230 stays [R] (not measurable on the rig).
-- VERIFIED (source): a shot blocks the secondary timer (zoom, silencer) for the whole cycle on M4A1 and AWP.
+- VERIFIED (source): a shot blocks the secondary timer (zoom, silencer) for the whole cycle on M4A1 and AWP only (weapon flag shotBlocksSecondary; other scoped weapons and the USP are not changed by it).
+- VERIFIED (awprezoom-20261203, issue #3 comment 7375483493): AWP zoomed 40 then 10, shot at 10, auto-restore after exactly 146 frames to fov 10 (the zoom held at the shot, not one step back).
+- Kick clamps for the duck (3.25/2.0) and move (3.75/3.0) sets are asserted directly in tests; their per-shot rows are the builder's recordings, cited rather than quoted.
 - FireBullets3 range 8192, penetration 2, 5.56mm: carried as data; the penetration count is verified in slice 2f.
 
 AWP:

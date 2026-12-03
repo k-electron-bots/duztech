@@ -236,7 +236,8 @@ export function tryFire(g: GunState, i: FireInput): Vec3[] | null {
   if (w.mag > 0) g.ammo--
   g.nextFireTick = i.tick + (w.cycleTicks ?? Math.max(1, Math.round((60 / w.rpm) * TICK_RATE)))
   g.lastShotTick = i.tick
-  g.nextSecondaryTick = Math.max(g.nextSecondaryTick, g.nextFireTick) // VERIFIED (source, M4A1/AWP): a shot blocks zoom/silencer for the whole cycle
+  // VERIFIED (source, M4A1/AWP only): a shot blocks zoom/silencer for the whole cycle
+  if (w.shotBlocksSecondary) g.nextSecondaryTick = Math.max(g.nextSecondaryTick, g.nextFireTick)
   g.shots += 1
   // VERIFIED (reverse-engineered + harness): accuracy update runs AFTER the shot's
   // spread was computed, so the first two shots fire at the initial accuracy.
