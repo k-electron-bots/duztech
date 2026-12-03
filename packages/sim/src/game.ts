@@ -110,7 +110,17 @@ export type RoundPhase = 'freeze' | 'live' | 'dwell'
  */
 export const carriedReserve = (kept: GunState): number => kept.reserve
 
-const HISTORY = 16 // ticks of position history for lag compensation (~266 ms)
+/** Reference sv_maxunlag 0.5 s at 100 Hz. [R], row 1.73 (reference server command list). */
+export const MAX_UNLAG_TICKS = 50
+/** Client interpolation (100 ms) that the shooter's viewTick already reflects. */
+export const INTERP_TICKS = 10
+/**
+ * Ticks of hitbox history kept and the furthest a shooter's viewTick may be rewound: 0.5 s + interp.
+ * How the reference orders the interp add and the 0.5 s cap is engine code, not in the published
+ * sources, so the sum is [R] (row 1.73).
+ */
+export const LAG_COMP_WINDOW_TICKS = MAX_UNLAG_TICKS + INTERP_TICKS
+const HISTORY = LAG_COMP_WINDOW_TICKS // 600 ms at 100 Hz
 
 export class Game {
   tick = 0
