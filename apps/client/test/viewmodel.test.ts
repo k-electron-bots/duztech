@@ -1,4 +1,5 @@
 import { describe, expect, it } from 'vitest'
+import { MUZZLE_FLASH_MS } from '../src/shot-fx'
 import { ViewModel } from '../src/viewmodel'
 import { type ViewSource, viewState } from '../src/viewmodel-spec'
 
@@ -65,5 +66,30 @@ describe('ViewModel wiring', () => {
     v.update(me({ scoped: 1 }))
     v.render(r)
     expect(calls).toEqual([])
+  })
+})
+
+describe('muzzle flash follows the viewmodel (#53)', () => {
+  it('hides with the viewmodel when scoped or dead, and shows only for the flash window', () => {
+    const v = new ViewModel()
+    v.update(me({ weapon: 'm4a1' }))
+    v.fire('m4a1', false, 1000)
+    v.animate(1010)
+    expect(v.flashVisible).toBe(true)
+    v.animate(1000 + MUZZLE_FLASH_MS)
+    expect(v.flashVisible).toBe(false)
+    v.fire('m4a1', false, 2000)
+    v.update(me({ weapon: 'm4a1', scoped: 1 }))
+    v.animate(2010)
+    expect(v.flashVisible).toBe(false)
+    v.update(me({ weapon: 'm4a1', alive: false }))
+    expect(v.flashVisible).toBe(false)
+  })
+  it('a silenced gun never shows a flash', () => {
+    const v = new ViewModel()
+    v.update(me({ weapon: 'm4a1', silenced: true }))
+    v.fire('m4a1', true, 1000)
+    v.animate(1010)
+    expect(v.flashVisible).toBe(false)
   })
 })

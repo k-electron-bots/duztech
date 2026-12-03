@@ -1,4 +1,5 @@
 import * as THREE from 'three'
+import { MUZZLE_FLASH_MS, flashFor, kickDurationMs, kickOffset } from './shot-fx'
 import {
   type Part,
   type ViewKind,
@@ -63,6 +64,62 @@ export class ViewModel {
   /** Shape and silencer state currently shown (for tests and diagnostics). */
   kind: ViewKind | null = null
   silenced = false
+  private readonly flash = new THREE.Mesh(
+    new THREE.PlaneGeometry(1, 1),
+    new THREE.MeshBasicMaterial({
+      color: 0xffd27a,
+      transparent: true,
+      opacity: 0.95,
+      blending: THREE.AdditiveBlending,
+      depthWrite: false,
+      side: THREE.DoubleSide,
+    }),
+  )
+  private flashUntil = 0
+  private kickStart = -1
+  private kickMs = 0
+
+  /** Muzzle position per shape+silencer variant, computed once when the variant is built. */
+  private readonly muzzles = new Map<string, [number, number, number]>()
+  private curMuzzle: [number, number, number] = [0, 0, -40]
+
+  private static muzzleOf(weaponId: string, silenced: boolean): [number, number, number] {
+    let best: [number, number, number] = [0, 0, -40]
+    let front = 0
+    for (const p of viewParts(weaponId, silenced)) {
+      const z = p.pos[2] - p.size[2] / 2
+      if (z < front) {
+        front = z
+        best = [p.pos[0], p.pos[1], z]
+      }
+    }
+    return best
+  }
+
+  get flashVisible(): boolean {
+    return this.flash.visible
+  }
+
+  /** A shot left the barrel: start the kick and the muzzle flash. Called for real shots only, never dry fire. */
+  fire(weaponId: string, silenced: boolean, nowMs: number): void {
+    this.kickStart = nowMs
+    this.kickMs = kickDurationMs(weaponId)
+    const f = flashFor(weaponId, silenced)
+    if (f) {
+      const m = this.curMuzzle
+      this.flash.position.set(m[0], m[1], m[2] - 1)
+      this.flash.scale.setScalar(f.size)
+      this.flash.rotation.z = Math.random() * Math.PI
+      this.flashUntil = nowMs + MUZZLE_FLASH_MS
+    }
+  }
+
+  /** Per-frame: apply the kick offset and hide the flash when its time is up. */
+  animate(nowMs: number): void {
+    const k = kickOffset(nowMs - this.kickStart, this.kickMs)
+    this.root.position.set(PLACEMENT.pos[0], PLACEMENT.pos[1] + k.up, PLACEMENT.pos[2] + k.back)
+    this.flash.visible = this.visible && nowMs < this.flashUntil
+  }
 
   constructor() {
     // Gun space has the muzzle at -z, which is camera forward. Offset to the lower right.
@@ -70,6 +127,8 @@ export class ViewModel {
     this.root.scale.setScalar(PLACEMENT.scale)
     this.root.rotation.set(...PLACEMENT.rot)
     this.scene.add(this.root)
+    this.flash.visible = false
+    this.root.add(this.flash)
     this.scene.add(new THREE.AmbientLight(0xffffff, 1.4))
     const sun = new THREE.DirectionalLight(0xffffff, 1.2)
     sun.position.set(-3, 5, 4)
@@ -92,12 +151,14 @@ export class ViewModel {
       g.visible = false
       this.root.add(g)
       this.variants.set(key, g)
+      this.muzzles.set(key, ViewModel.muzzleOf(weaponId, silenced))
     }
     if (this.shown !== g) {
       if (this.shown) this.shown.visible = false
       g.visible = true
       this.shown = g
     }
+    this.curMuzzle = this.muzzles.get(key) ?? this.curMuzzle
     this.kind = kind
     this.silenced = silenced
     return kind

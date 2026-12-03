@@ -1,0 +1,111 @@
+import { weapon } from '@duztech/sim'
+
+// Per-shot presentation: muzzle flash and viewmodel kick (issue #53). Presentation only, never feeds the sim.
+
+/** [R] server flash intensity per weapon (BRIGHT 512, NORMAL 256, DIM 128). A silenced gun has none. */
+const FLASH_INTENSITY: Record<string, number> = { m4a1: 512, usp: 128, glock18: 256, awp: 256 }
+const DEFAULT_INTENSITY = 256
+
+/** [U] flash lifetime in the closed client; 30-50 ms band, 40 used. */
+export const MUZZLE_FLASH_MS = 40
+
+export interface FlashSpec {
+  intensity: number
+  /** Sprite size in viewmodel units, proportional to intensity. [U] */
+  size: number
+}
+
+export function flashFor(weaponId: string, silenced: boolean): FlashSpec | null {
+  if (silenced || weaponId === 'knife') return null
+  const intensity = FLASH_INTENSITY[weaponId] ?? DEFAULT_INTENSITY
+  return { intensity, size: (intensity / 256) * 6 }
+}
+
+/** Kick duration: the weapon's fire cycle, capped at 300 ms, so it finishes before the next shot is allowed. */
+export function kickDurationMs(weaponId: string): number {
+  return Math.min(cycleMs(weaponId), 300)
+}
+
+const KICK_BACK = 3 // viewmodel units toward the camera. [U]
+const KICK_UP = 1.2 // [U]
+
+/** Procedural kick: fast rise to the peak at 15% of the duration, then ease back to 0. */
+export function kickOffset(sinceShotMs: number, durationMs: number): { back: number; up: number } {
+  if (sinceShotMs < 0 || sinceShotMs >= durationMs) return { back: 0, up: 0 }
+  const x = sinceShotMs / durationMs
+  const k = x < 0.15 ? x / 0.15 : (1 - x) / 0.85
+  const e = k * k * (3 - 2 * k)
+  return { back: KICK_BACK * e, up: KICK_UP * e }
+}
+
+/** [R] deploy gate 0.75 s after a weapon change (row 1.25): no shot can leave before it. */
+export const DEPLOY_MS = 750
+const PREDICT_EXPIRY_MS = 1500
+
+export interface FireState {
+  alive: boolean
+  weapon: string
+  ammo: number
+  reloading: boolean
+}
+
+/**
+ * Own-shot feedback must not wait for ping + snapshot, so it starts on the local click, from the same rules the
+ * server gates a shot on (alive, ammo, not reloading, deploy gate, fire cycle, semi needs a fresh press). The
+ * server 'shot' event that follows is matched against the prediction (confirm) so a shot never plays twice; a
+ * shot the server did not predict still plays when its event arrives. A predicted shot the server rejects (rare
+ * mismatch) expires after 1.5 s. Presentation only: the sim never reads this.
+ */
+export class FirePredictor {
+  private pending: number[] = []
+  private lastMs = Number.NEGATIVE_INFINITY
+  private weaponId = ''
+  private readyAt = 0
+
+  predict(nowMs: number, fire: boolean, pressed: boolean, me: FireState | undefined): boolean {
+    this.expire(nowMs)
+    if (!me || !me.alive) {
+      this.weaponId = ''
+      return false
+    }
+    if (me.weapon !== this.weaponId) {
+      this.weaponId = me.weapon
+      this.readyAt = nowMs + DEPLOY_MS
+    }
+    if (!fire || me.reloading || nowMs < this.readyAt || me.weapon === 'knife') return false
+    if (me.ammo - this.pending.length <= 0) return false
+    const w = weapon(me.weapon)
+    if (!w.auto && !pressed) return false
+    if (nowMs - this.lastMs < cycleMs(me.weapon)) return false
+    this.lastMs = nowMs
+    this.pending.push(nowMs)
+    return true
+  }
+
+  /** A server shot event for me. true = play the feedback now (it was not predicted). */
+  confirm(nowMs: number): boolean {
+    this.expire(nowMs)
+    return this.pending.shift() === undefined
+  }
+
+  private expire(nowMs: number): void {
+    while (this.pending.length && nowMs - (this.pending[0] as number) > PREDICT_EXPIRY_MS)
+      this.pending.shift()
+  }
+}
+
+/** Fire cycle in ms, the same cycle the sim gates on. */
+export function cycleMs(weaponId: string): number {
+  const w = weapon(weaponId)
+  return (w.cycleTicks ?? Math.max(1, Math.round((60 / w.rpm) * 100))) * 10
+}
+
+/** A server 'shot' event: does it need to start feedback now? Only my own, and only if not predicted. */
+export function ownShotFeedback(
+  shooterId: number,
+  myId: number,
+  p: FirePredictor,
+  nowMs: number,
+): boolean {
+  return shooterId === myId && p.confirm(nowMs)
+}
