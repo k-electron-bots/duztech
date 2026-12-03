@@ -12,6 +12,7 @@ import {
 import * as THREE from 'three'
 import { InputSampler } from './input'
 import { PITCH_CLAMP, applyMouseLook } from './look'
+import { type ViewPunch, applyViewPunch, decayViewPunch } from './punch'
 import { type Transport, connectLocal, connectWs } from './net'
 import { buildMap } from './world3d'
 
@@ -129,6 +130,8 @@ let host = false
 let snaps: { t: number; s: Extract<ServerMsg, { t: 'snap' }> }[] = []
 let lastSnap: Extract<ServerMsg, { t: 'snap' }> | null = null
 let lastSnapAt = 0
+// View punch as rendered this frame (sim punch from the last snapshot, recovered since it arrived).
+let viewPunch: ViewPunch = { pitch: 0, yaw: 0 }
 let pred: PlayerMove = newPlayerMove([0, 0, 0])
 let predInit = false
 let seq = 0
@@ -330,7 +333,7 @@ addEventListener('mousemove', (e) => {
   },
   press: (down: boolean) => input.setFire(down),
   diag: () => diag,
-  state: () => ({ pos: pred.pos, vel: pred.vel, yaw, pitch, snap: lastSnap, myId }),
+  state: () => ({ pos: pred.pos, vel: pred.vel, yaw, pitch, viewPunch, snap: lastSnap, myId }),
 }
 
 let acc = 0
@@ -483,7 +486,14 @@ function frame() {
   if (me?.alive && predInit) {
     const eye = eyeHeight(pred)
     camera.position.set(pred.pos[0], pred.pos[1], pred.pos[2] + eye)
-    const f = forwardOf(yaw, pitch)
+    // The camera kicks by the sim's punch and recovers as it decays. Input angles (yaw/pitch,
+    // sent in commands) are untouched: the server already applies the punch to the fire direction.
+    viewPunch = decayViewPunch(
+      { pitch: me.punchPitch, yaw: me.punchYaw },
+      (now - lastSnapAt) / 1000,
+    )
+    const view = applyViewPunch(yaw, pitch, viewPunch)
+    const f = forwardOf(view.yaw, view.pitch)
     camera.lookAt(camera.position.x + f[0], camera.position.y + f[1], camera.position.z + f[2])
     camera.fov = me.scoped === 1 ? 40 : me.scoped === 2 ? 10 : 90
     camera.updateProjectionMatrix()
@@ -491,6 +501,7 @@ function frame() {
     ;(vmBody.geometry as THREE.BoxGeometry).dispose()
     vmBody.geometry = new THREE.BoxGeometry(me.weapon === 'knife' ? 14 : 24, 3, 5)
   } else if (me) {
+    viewPunch = { pitch: 0, yaw: 0 }
     // dead: orbit view of death location
     camera.position.set(pred.pos[0] - 40, pred.pos[1], pred.pos[2] + 120)
     camera.lookAt(pred.pos[0], pred.pos[1], pred.pos[2] + 30)

@@ -57,6 +57,9 @@ export interface PlayerSnap {
   reserve: number
   reloading: boolean
   scoped: number
+  /** Sim view punch in degrees, positive pitch = kicked up (GunState.punchPitch/punchYaw). */
+  punchPitch: number
+  punchYaw: number
   kills: number
   deaths: number
 }
