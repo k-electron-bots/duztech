@@ -394,7 +394,7 @@ The sim owns the punch values; the client only renders them. No sim change.
 - Between snapshots the client decays the last punch with the sim's rule
   (len -= (10 + len*0.5) * 0.01 per 10 ms tick, VERIFIED on the USP replay).
 - Values (cited, not re-measured): USP flat 2.000 pitch per shot, glock exactly 0.000
-  (VERIFIED, #4/#2); M4A1 stand shot 1 = (0.650, 0.350) up/side, clamps (3.5/3.5 stand set),
+  (VERIFIED, usp-harness and glock-harness tests); M4A1 stand shot 1 = (0.650, 0.350) up/side, clamps (3.5/3.5 stand set),
   recorded m4stand-20261203 (VERIFIED, PR #11). AWP kick is the flat generic KickBack in the sim.
 - Note: the issue text quotes M4A1 shot 1 as (1.000, 0.450); the recorded standing replay is
   (0.650, 0.350). 1.000 is the move set. The recorded standing values are what the client shows.
