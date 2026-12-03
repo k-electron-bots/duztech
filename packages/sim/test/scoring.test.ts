@@ -5,7 +5,15 @@ import { loadArena } from '../src/maps/arena'
 
 // Issue #57, row 1.50 [R] (multiplay_gamerules.cpp:3928-4036):
 // enemy kill: killer +1, victim deaths +1; team kill: killer -1 and a team-kill count +1; suicide / world / fall: -1 and deaths +1.
-type Dmg = (att: unknown, victim: unknown, health: number, armor: number, group: string, w: string, ev: GameEvent[]) => void
+type Dmg = (
+  att: unknown,
+  victim: unknown,
+  health: number,
+  armor: number,
+  group: string,
+  w: string,
+  ev: GameEvent[],
+) => void
 const setup = () => {
   const g = new Game(loadArena(), 5)
   const a = g.addPlayer(1, 'a', 'T')
