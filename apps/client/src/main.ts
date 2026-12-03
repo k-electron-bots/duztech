@@ -556,15 +556,18 @@ function hud(me: PlayerSnap | undefined) {
   $('ammo').textContent =
     `${me.weapon.toUpperCase()}  ${me.reloading ? 'reloading' : me.ammo} / ${me.reserve}`
   $('scope').style.display = me.scoped ? 'block' : 'none'
-  $('cross').style.display = me.scoped ? 'none' : 'block'
+  $('cross').style.display = me.scoped || !me.alive ? 'none' : 'block'
   $('dead').style.display = me.alive ? 'none' : 'block'
   $('dead').textContent = 'You are dead. Spectating until the next round.'
   const left =
-    Math.max(
-      0,
-      lastSnap.freezeUntil +
-        ROUND_TIME_SECONDS * 100 -
-        (lastSnap.tick + ((performance.now() - lastSnapAt) / 1000) * 100),
+    Math.min(
+      ROUND_TIME_SECONDS * 100, // shows the full time during freeze [R]; 0:00 is a floor, expiry ends nothing
+      Math.max(
+        0,
+        lastSnap.freezeUntil +
+          ROUND_TIME_SECONDS * 100 -
+          (lastSnap.tick + ((performance.now() - lastSnapAt) / 1000) * 100),
+      ),
     ) / 100
   const clock = `${Math.floor(left / 60)}:${String(Math.floor(left % 60)).padStart(2, '0')}`
   $('top').innerHTML =
