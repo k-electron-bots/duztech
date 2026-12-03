@@ -439,7 +439,7 @@ function frame() {
   }
   prevT = now
   if (!playing || !lastSnap) {
-    viewModel.visible = false
+    viewModel.update(undefined)
     draw()
     return
   }
@@ -499,16 +499,14 @@ function frame() {
     camera.lookAt(camera.position.x + f[0], camera.position.y + f[1], camera.position.z + f[2])
     camera.fov = me.scoped === 1 ? 40 : me.scoped === 2 ? 10 : 90
     camera.updateProjectionMatrix()
-    // Held weapon (and silencer state) straight from the authoritative snapshot; hidden while scoped.
-    viewModel.set(me.weapon, me.silenced)
-    viewModel.visible = me.scoped === 0
   } else if (me) {
     viewPunch = { pitch: 0, yaw: 0 }
     // dead: orbit view of death location
     camera.position.set(pred.pos[0] - 40, pred.pos[1], pred.pos[2] + 120)
     camera.lookAt(pred.pos[0], pred.pos[1], pred.pos[2] + 30)
-    viewModel.visible = false
   }
+  // Held weapon and silencer state straight from the snapshot; hidden when dead or scoped.
+  viewModel.update(me?.alive && predInit ? me : undefined)
   draw()
   hud(me)
 }

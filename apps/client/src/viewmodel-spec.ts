@@ -85,7 +85,7 @@ const BODY: Record<ViewKind, Part[]> = {
   m4a1: [
     { name: 'receiver', size: [3.6, 4.6, 15], pos: [0, 0, -7], color: STEEL },
     { name: 'handle', size: [2, 1.8, 9], pos: [0, 3.2, -7], color: DARK },
-    { name: 'guard', size: [3.4, 3.4, 12], pos: [0, -0.3, -20.5], color: POLY },
+    { name: 'guard', size: [3.4, 3.4, 12], pos: [0, -0.3, -20.5], color: 0x2a2a2f },
     { name: 'barrel', size: [1.2, 1.2, 6], pos: [0, -0.3, -29], color: DARK },
     { name: 'mag', size: [2.6, 9, 3.6], pos: [0, -7, -9], color: DARK, rotX: -0.2 },
     { name: 'grip', size: [2.6, 6, 3], pos: [0, -5.2, -1.5], color: DARK, rotX: 0.3 },
@@ -124,15 +124,16 @@ const BODY: Record<ViewKind, Part[]> = {
 
 const SILENCER: Partial<Record<ViewKind, Part[]>> = {
   usp: [
-    // sits on the muzzle, in front of the slide
-    { name: 'silencer', size: [2.4, 2.4, 11], pos: [0, 0.1, -18.5], color: 0x6a6a76 },
-    { name: 'silencer-ring', size: [2.8, 2.8, 1], pos: [0, 0.1, -13.4], color: 0xd0d0da },
-    { name: 'silencer-ring', size: [2.8, 2.8, 1], pos: [0, 0.1, -23.4], color: 0xd0d0da },
+    // fills the gap from the slide front to the new muzzle; thicker than the slide stub so it reads
+    { name: 'silencer', size: [2.9, 2.9, 12], pos: [0, 0.1, -19.2], color: 0x8a8a96 },
+    { name: 'silencer-ring', size: [3.3, 3.3, 1], pos: [0, 0.1, -13.6], color: 0xd0d0da },
+    { name: 'silencer-ring', size: [3.3, 3.3, 1], pos: [0, 0.1, -24.8], color: 0xd0d0da },
   ],
   m4a1: [
-    { name: 'silencer', size: [2.8, 2.8, 14], pos: [0, -0.3, -35], color: 0x6a6a76 },
-    { name: 'silencer-ring', size: [3.2, 3.2, 1], pos: [0, -0.3, -28.3], color: 0xd0d0da },
-    { name: 'silencer-ring', size: [3.2, 3.2, 1], pos: [0, -0.3, -41.8], color: 0xd0d0da },
+    // wider and lighter than the handguard so it reads as a separate part
+    { name: 'silencer', size: [3.8, 3.8, 16], pos: [0, -0.3, -34.7], color: 0x8a8a96 },
+    { name: 'silencer-ring', size: [4.2, 4.2, 1], pos: [0, -0.3, -27.2], color: 0xd0d0da },
+    { name: 'silencer-ring', size: [4.2, 4.2, 1], pos: [0, -0.3, -42.2], color: 0xd0d0da },
   ],
 }
 
@@ -148,4 +149,24 @@ export function viewParts(weaponId: string, silenced: boolean): Part[] {
 
 export function hasSilencer(parts: Part[]): boolean {
   return parts.some((p) => p.name === 'silencer')
+}
+
+/** The part of a snapshot the viewmodel reads. */
+export interface ViewSource {
+  alive: boolean
+  weapon: string
+  silenced: boolean
+  scoped: number
+}
+
+export interface ViewState {
+  weapon: string
+  silenced: boolean
+  visible: boolean
+}
+
+/** What the viewmodel shows: hidden when there is no player, when dead, and while scoped. */
+export function viewState(me: ViewSource | undefined): ViewState {
+  if (!me) return { weapon: 'knife', silenced: false, visible: false }
+  return { weapon: me.weapon, silenced: me.silenced, visible: me.alive && me.scoped === 0 }
 }

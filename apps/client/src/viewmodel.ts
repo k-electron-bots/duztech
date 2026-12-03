@@ -1,5 +1,29 @@
 import * as THREE from 'three'
-import { type Part, type ViewKind, viewKind, viewParts } from './viewmodel-spec'
+import {
+  type Part,
+  type ViewKind,
+  type ViewSource,
+  viewKind,
+  viewParts,
+  viewState,
+} from './viewmodel-spec'
+
+/**
+ * Placement tunables: the one place to change size, position and angle (issue #16, tagged
+ * INTERPRETATION; to be replaced by values sourced from the reference game).
+ */
+export const PLACEMENT = {
+  fov: 50,
+  pos: [9, -6.5, -26] as [number, number, number],
+  rot: [0.04, 0.32, 0.02] as [number, number, number],
+  scale: 1,
+}
+
+/** The two renderer calls the viewmodel pass needs (a stub in tests). */
+export interface PassRenderer {
+  clearDepth(): void
+  render(scene: THREE.Scene, camera: THREE.Camera): void
+}
 
 // Three.js side of the first-person viewmodel. Presentation only: it reads the local player's
 // snapshot (weapon id, silenced) and draws boxes. It never feeds anything back into the sim.
@@ -31,17 +55,20 @@ function mesh(p: Part): THREE.Mesh {
  */
 export class ViewModel {
   readonly scene = new THREE.Scene()
-  readonly camera = new THREE.PerspectiveCamera(50, 1, 0.5, 200)
+  readonly camera = new THREE.PerspectiveCamera(PLACEMENT.fov, 1, 0.5, 200)
   private readonly root = new THREE.Group()
   private variants = new Map<string, THREE.Group>()
   private shown: THREE.Group | null = null
   visible = true
+  /** Shape and silencer state currently shown (for tests and diagnostics). */
+  kind: ViewKind | null = null
+  silenced = false
 
   constructor() {
     // Gun space has the muzzle at -z, which is camera forward. Offset to the lower right.
-    this.root.position.set(9, -6.5, -26)
-    this.root.scale.setScalar(1)
-    this.root.rotation.set(0.04, 0.32, 0.02)
+    this.root.position.set(...PLACEMENT.pos)
+    this.root.scale.setScalar(PLACEMENT.scale)
+    this.root.rotation.set(...PLACEMENT.rot)
     this.scene.add(this.root)
     this.scene.add(new THREE.AmbientLight(0xffffff, 1.4))
     const sun = new THREE.DirectionalLight(0xffffff, 1.2)
@@ -71,10 +98,19 @@ export class ViewModel {
       g.visible = true
       this.shown = g
     }
+    this.kind = kind
+    this.silenced = silenced
     return kind
   }
 
-  render(renderer: THREE.WebGLRenderer): void {
+  /** Per-frame entry point: show the local player's held weapon, or hide when there is no one to show. */
+  update(me: ViewSource | undefined): void {
+    const st = viewState(me)
+    this.visible = st.visible
+    if (st.visible) this.set(st.weapon, st.silenced)
+  }
+
+  render(renderer: PassRenderer): void {
     if (!this.visible) return
     renderer.clearDepth()
     renderer.render(this.scene, this.camera)
