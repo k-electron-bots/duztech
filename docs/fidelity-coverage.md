@@ -367,4 +367,4 @@ Input edges (issues #13, #37): the client latches mousedown between sim ticks (e
 as the trigger edge, so a release + re-press between two ticks is not lost. The room sums presses across a stall
 catch-up and never repeats them on a hold tick. Older clients omit the field (0). Scope and reload presses on
 consecutive ticks have the same shape and are not changed here. Not a rig-measured behavior (client plumbing);
-replica-ported, independent verification pending.
+replica-ported, independent verification pending. Sim/unit-tested, not played on a live client.

@@ -152,7 +152,9 @@ export class Room {
       const c = fresh ?? s.last
       if (c) {
         if (s.queue.length > 40) {
-          // catch up after a long stall without losing one-shot button presses
+          // catch up after a long stall without losing one-shot button presses: reload/scope/slot are OR-ed and
+          // firePresses are SUMMED into the first kept cmd, so a click inside the dropped span still fires once
+          // (the cooldown decides; a press is never remembered past that cmd).
           const dropped = s.queue.splice(0, s.queue.length - 20)
           const next = s.queue[0] as Cmd
           for (const d of dropped) {
