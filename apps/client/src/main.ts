@@ -19,13 +19,13 @@ import { connectLocal, connectWs, type Transport } from './net'
 import { updateViewCamera, type ViewPunch } from './punch'
 import {
   type MarkerState,
-  ejectDelayMs,
+  ejectShell as ejectShellFx,
   markerAfter,
-  shellFloorZ,
   type Shell,
   shellAlpha,
   stepShell,
 } from './shell'
+import { Sfx, browserCtx, distanceGain, fireSoundId, hitSoundId, stateSounds } from './sfx'
 import { chaseTarget, spectateMode } from './spectate'
 import { FirePredictor, ownShotFeedback } from './shot-fx'
 import { scoreRowsHtml } from './scoreboard'
@@ -130,37 +130,10 @@ function tracer(from: number[], to: number[]) {
 
 const shells: { m: THREE.Mesh; s: Shell; floor: number }[] = []
 const shellGeo = new THREE.BoxGeometry(5, 1.5, 1.5)
-function ejectShell(weaponId: string) {
-  const delay = ejectDelayMs(weaponId)
-  if (delay === null) return
-  setTimeout(() => {
-    const dir = camera.getWorldDirection(new THREE.Vector3())
-    const right = new THREE.Vector3().crossVectors(dir, camera.up).normalize()
-    const up = camera.up
-    const r = () => Math.random() - 0.5
-    const p = camera.position
-      .clone()
-      .addScaledVector(right, 9)
-      .addScaledVector(up, -6)
-      .addScaledVector(dir, 14)
-    const v = right
-      .clone()
-      .multiplyScalar(90 + r() * 40)
-      .addScaledVector(up, 70 + r() * 30)
-      .addScaledVector(dir, r() * 30)
-    const m = new THREE.Mesh(
-      shellGeo,
-      new THREE.MeshBasicMaterial({ color: 0xd9a441, transparent: true }),
-    )
-    m.position.copy(p)
-    scene.add(m)
-    // floor = the shooter's feet (sim pos) plus half the casing height, standing or ducked
-    shells.push({
-      m,
-      s: { pos: [p.x, p.y, p.z], vel: [v.x, v.y, v.z], ageMs: 0 },
-      floor: p.z - 36 - 2,
-    })
-  }, delay)
+const shellRig = { scene, camera, geo: shellGeo }
+// The bounce floor comes from the shooter's sim feet z (pos is the feet centre), never from the camera.
+function ejectShell(weaponId: string, feetZ: number) {
+  ejectShellFx(shellRig, weaponId, feetZ, (v) => shells.push(v))
 }
 let hitMarkerTimer: ReturnType<typeof setTimeout> | undefined
 let marker: MarkerState | null = null
@@ -249,7 +222,18 @@ function handleEvent(e: NetEvent, m: Extract<ServerMsg, { t: 'snap' }>) {
       const mine = m.players.find((p) => p.id === myId)
       if (mine) {
         viewModel.fire(mine.weapon, e.silenced ?? false, performance.now())
-        ejectShell(mine.weapon)
+        ejectShell(mine.weapon, mine.pos[2])
+        playFire(mine.weapon, e.silenced ?? false, 1)
+      }
+    } else if (e.id !== myId) {
+      const shooter = m.players.find((p) => p.id === e.id)
+      if (shooter) {
+        const c = camera.position
+        playFire(
+          shooter.weapon,
+          e.silenced ?? false,
+          distanceGain(Math.hypot(e.from[0] - c.x, e.from[1] - c.y, e.from[2] - c.z)),
+        )
       }
     }
   } else if (e.t === 'kill') {
@@ -261,6 +245,9 @@ function handleEvent(e: NetEvent, m: Extract<ServerMsg, { t: 'snap' }>) {
     })
   } else if (e.t === 'hit' && e.id === myId && e.target !== myId) {
     showHitMarker(e.group, e.killed)
+    sfx.play(hitSoundId(e.group), 1)
+  } else if (e.t === 'dry' && e.id === myId) {
+    sfx.play('dry', 1)
   } else if (e.t === 'hit' && e.target === myId) {
     $('flash').style.opacity = '0.35'
     setTimeout(() => ($('flash').style.opacity = '0'), 120)
@@ -436,6 +423,12 @@ addEventListener('mousemove', (e) => {
 }
 
 const firePredictor = new FirePredictor()
+const sfx = new Sfx(browserCtx)
+function playFire(weaponId: string, silenced: boolean, vol: number) {
+  const id = fireSoundId(weaponId, silenced)
+  if (id) sfx.play(id, vol)
+}
+let prevGun: { weapon: string; reloading: boolean; ammo: number } | undefined
 let acc = 0
 let prevT = performance.now()
 function simTicks(dt: number) {
@@ -453,8 +446,15 @@ function simTicks(dt: number) {
     const frozen = lastSnap ? serverTick < lastSnap.freezeUntil : false
     // Own-shot flash and kick start now, on the local click (the server event confirms it later, never doubles it).
     if (firePredictor.predict(performance.now(), inp.fire, inp.firePresses > 0, me, frozen)) {
-      viewModel.fire(me.weapon, me.silenced, performance.now())
-      ejectShell(me.weapon)
+      const shotFeedback = () => {
+        viewModel.fire(me.weapon, me.silenced, performance.now())
+        ejectShell(me.weapon, me.pos[2])
+        playFire(me.weapon, me.silenced, 1)
+      }
+      shotFeedback()
+      // A predicted burst fires its follow-ups without more input; play them on the server's 10 ms spacing
+      // (their shot events confirm silently, never doubling the feedback).
+      for (const d of firePredictor.takeFollowUps()) setTimeout(shotFeedback, d)
     }
     const cmd = buildCmd(inp, {
       seq: ++seq,
@@ -654,6 +654,10 @@ function frame() {
   // Held weapon and silencer state straight from the snapshot; hidden when dead or scoped.
   viewModel.update(me?.alive && predInit ? me : undefined)
   viewModel.animate(performance.now())
+  if (me?.alive) {
+    for (const id of stateSounds(prevGun, me)) sfx.play(id, 1)
+    prevGun = { weapon: me.weapon, reloading: me.reloading, ammo: me.ammo }
+  } else prevGun = undefined
   draw()
   hud(me)
 }

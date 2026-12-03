@@ -1,0 +1,167 @@
+// Placeholder sounds (issue #53 slice 3). The reference sample set is [U] (closed client): these are synthesized
+// stand-ins, NOT the reference samples. Each has a spec so a real sample can replace it. Presentation only.
+
+export const SOUND_IDS = [
+  'fire_m4a1',
+  'fire_usp',
+  'fire_glock18',
+  'fire_awp',
+  'fire_silenced',
+  'dry',
+  'reload_start',
+  'reload_clip',
+  'deploy',
+  'hit',
+  'hit_head',
+] as const
+export type SoundId = (typeof SOUND_IDS)[number]
+
+export interface SoundSpec {
+  /** 'noise' = filtered noise burst (shots, clicks), 'tone' = falling sine (hit markers). */
+  kind: 'noise' | 'tone'
+  freq: number
+  endFreq: number
+  durMs: number
+  gain: number
+}
+
+export const SOUND_SPECS: Record<SoundId, SoundSpec> = {
+  fire_m4a1: { kind: 'noise', freq: 1800, endFreq: 300, durMs: 110, gain: 0.5 },
+  fire_usp: { kind: 'noise', freq: 1500, endFreq: 250, durMs: 90, gain: 0.4 },
+  fire_glock18: { kind: 'noise', freq: 2000, endFreq: 350, durMs: 80, gain: 0.4 },
+  fire_awp: { kind: 'noise', freq: 900, endFreq: 100, durMs: 280, gain: 0.8 },
+  fire_silenced: { kind: 'noise', freq: 1200, endFreq: 400, durMs: 60, gain: 0.2 },
+  dry: { kind: 'noise', freq: 4000, endFreq: 3000, durMs: 25, gain: 0.25 },
+  reload_start: { kind: 'noise', freq: 2500, endFreq: 1500, durMs: 60, gain: 0.3 },
+  reload_clip: { kind: 'noise', freq: 3000, endFreq: 1800, durMs: 70, gain: 0.3 },
+  deploy: { kind: 'noise', freq: 2200, endFreq: 1200, durMs: 80, gain: 0.25 },
+  hit: { kind: 'tone', freq: 1200, endFreq: 800, durMs: 70, gain: 0.3 },
+  hit_head: { kind: 'tone', freq: 1900, endFreq: 1300, durMs: 110, gain: 0.4 },
+}
+
+const FIRE_BY_WEAPON: Record<string, SoundId> = {
+  m4a1: 'fire_m4a1',
+  usp: 'fire_usp',
+  glock18: 'fire_glock18',
+  awp: 'fire_awp',
+}
+
+export function fireSoundId(weaponId: string, silenced: boolean): SoundId | null {
+  if (weaponId === 'knife') return null
+  if (silenced) return 'fire_silenced'
+  return FIRE_BY_WEAPON[weaponId] ?? 'fire_m4a1'
+}
+
+export function hitSoundId(group: string): SoundId {
+  return group === 'head' ? 'hit_head' : 'hit'
+}
+
+export interface GunView {
+  weapon: string
+  reloading: boolean
+  ammo: number
+}
+
+/** Sounds for a change in MY held-gun state between two snapshots: reload start, reload finished (clip in), deploy on a weapon change. No previous state = a spawn or join: deploy. */
+export function stateSounds(prev: GunView | undefined, cur: GunView): SoundId[] {
+  if (!prev) return ['deploy']
+  if (prev.weapon !== cur.weapon) return ['deploy'] // the knife slot draws with a sound too
+  const out: SoundId[] = []
+  if (!prev.reloading && cur.reloading) out.push('reload_start')
+  if (prev.reloading && !cur.reloading && cur.ammo > prev.ammo) out.push('reload_clip')
+  return out
+}
+
+const MIN_GAIN = 0.05
+
+/** Other players' sounds get quieter with distance (world units). [U] curve; never fully silent, never above 1. */
+export function distanceGain(dist: number): number {
+  if (Number.isNaN(dist)) return MIN_GAIN
+  if (dist <= 0) return 1
+  return Math.max(MIN_GAIN, 1 / (1 + dist / 400))
+}
+
+interface ParamLike {
+  setValueAtTime(v: number, t: number): unknown
+  exponentialRampToValueAtTime(v: number, t: number): unknown
+}
+interface NodeLike {
+  connect(n: unknown): unknown
+  start?(t?: number): void
+  stop?(t?: number): void
+  frequency?: ParamLike
+  gain?: ParamLike
+  type?: string
+  buffer?: unknown
+}
+export interface AudioCtxLike {
+  currentTime: number
+  sampleRate: number
+  destination: unknown
+  state?: string
+  resume?: () => Promise<void>
+  createOscillator(): NodeLike
+  createGain(): NodeLike
+  createBufferSource(): NodeLike
+  createBuffer(ch: number, len: number, rate: number): { getChannelData(c: number): Float32Array }
+}
+
+export class Sfx {
+  constructor(private readonly getCtx: () => AudioCtxLike | null) {}
+
+  /** vol: 0..1 distance gain; a zero request plays nothing. */
+  play(id: SoundId, vol: number): void {
+    const ctx = this.getCtx()
+    if (!ctx || !(vol > 0)) return
+    const s = SOUND_SPECS[id]
+    const t = ctx.currentTime
+    const dur = s.durMs / 1000
+    const g = ctx.createGain()
+    const peak = Math.min(1, s.gain * Math.min(1, vol))
+    g.gain?.setValueAtTime(peak, t)
+    g.gain?.exponentialRampToValueAtTime(0.0001, t + dur)
+    g.connect(ctx.destination)
+    if (s.kind === 'tone') {
+      const o = ctx.createOscillator()
+      o.type = 'sine'
+      o.frequency?.setValueAtTime(s.freq, t)
+      o.frequency?.exponentialRampToValueAtTime(s.endFreq, t + dur)
+      o.connect(g)
+      o.start?.(t)
+      o.stop?.(t + dur)
+      return
+    }
+    const n = Math.max(1, Math.floor(ctx.sampleRate * dur))
+    const buf = ctx.createBuffer(1, n, ctx.sampleRate)
+    const d = buf.getChannelData(0)
+    for (let i = 0; i < n; i++) d[i] = Math.random() * 2 - 1
+    const src = ctx.createBufferSource()
+    src.buffer = buf
+    src.connect(g)
+    src.start?.(t)
+    src.stop?.(t + dur)
+  }
+}
+
+/**
+ * Real browser context, created lazily so autoplay rules are met. Construction can throw (context limits):
+ * that failure is not cached, so the next call retries. While the context is suspended every call resumes
+ * it again, so the first user gesture after a blocked start unlocks the sound; callers invoke this per play.
+ */
+let shared: AudioCtxLike | null | undefined
+export function browserCtx(): AudioCtxLike | null {
+  if (shared === undefined) {
+    const AC = (globalThis as { AudioContext?: new () => AudioCtxLike }).AudioContext
+    if (!AC) {
+      shared = null // no WebAudio at all: never worth retrying
+      return null
+    }
+    try {
+      shared = new AC()
+    } catch {
+      return null
+    }
+  }
+  if (shared && shared.state === 'suspended') shared.resume?.()?.catch(() => {})
+  return shared
+}

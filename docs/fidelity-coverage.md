@@ -137,7 +137,7 @@ server-authoritative TS sim, not a transliteration.
 | 1.39 | Flinch, arms/legs (none) | [R] | legs: none, rig VERIFIED (#32); arms source-read [R]. REPLICA PORTED (#18); independent verification pending |
 | 1.40 | Camera punch on firing (attacker) | VERIFIED | PR #12 |
 | 1.41 | Damage-direction HUD indicator | [R] (server side); HUD art [U] | Server sends a damage message to the victim after each damage tick: armor-absorbed amount, health taken, visible damage-type bits, and the inflictor center as the direction origin (player.cpp:7790-7815). Fall damage sends origin (0,0,0), so no direction shown. The client draws the pain compass from that origin; arrow art and timing are [U]. Replica: send the shooter position with each hit event and none for falls. Needs a ticket with #53 follow-up. Ticket #56. |
-| 1.42 | Hit / kill confirmation sounds | TICKETED (#53), [U] parts recorded | Ticket #53. Sample set [U]. |
+| 1.42 | Hit / kill confirmation sounds | REPLICA PORTED (#53 slice 3) with PLACEHOLDER sounds, [U] sample set | Synthesized stand-in (WebAudio tone, higher for a headshot), not the reference samples; plays on your damaging shots. Not played, not VERIFIED. |
 | 1.43 | Blood / impact decals | APPROVED accept-as-unknown (judge, Dec 3) | Decal/puff look is client art, closed client; no oracle. Replica: small bullet-hole decal and puff on world hits (part of #53 hit feedback). |
 
 ### Match and round flow
@@ -167,7 +167,7 @@ server-authoritative TS sim, not a transliteration.
 | # | System | Status | Notes |
 | --- | --- | --- | --- |
 | 1.51 | Footstep sounds per surface material | [R] gameplay part; samples accept-as-unknown | Source (pm_shared.cpp PM_UpdateStepSound, played at normal attenuation): no step sound at speed <= 150 u/s (timer reset to 400 ms), so walking (130 u/s) is silent. Over 150 on the ground: interval 300 ms, volume 0.5 concrete/metal/grate/tile, 0.55 dirt, 0.7 vent. Ducking: interval +100 ms, volume x0.35 once duck time < 950. Ladder: 350 ms +100, vol 0.35. Knee in water: 600 ms vol 0.65; feet in water: 300 ms vol 0.5. No steps while frozen. Per-surface samples stay placeholders. Judge upgrade requested Dec 3: done for the gameplay part. |
-| 1.52 | Weapon fire sounds (incl. silenced variants) | TICKETED (#53), [U] parts recorded | Ticket #53. Samples [U]. |
+| 1.52 | Weapon fire sounds (incl. silenced variants) | REPLICA PORTED (#53 slice 3) with PLACEHOLDER sounds, [U] sample set | Synthesized noise bursts per weapon (M4A1, USP, Glock, AWP, one silenced), plus dry click, reload start / clip, deploy; other players' shots attenuate with distance ([U] curve). Not the reference samples. Footstep material sounds not done. Not played, not VERIFIED. |
 | 1.53 | Reload / draw / toggle sounds | APPROVED accept-as-unknown (judge, Dec 3) | Reload/draw/toggle sample files and timing offsets are asset side. Reload and deploy durations themselves are VERIFIED/[R] (rows 1.22, 1.25). Replica: placeholder sounds cued to those times. |
 | 1.54 | Jump / land / fall-pain sounds | APPROVED accept-as-unknown (judge, Dec 3) | Fall-pain damage is VERIFIED (fall-damage.md). Jump/land/pain sample choice is asset side. Replica: placeholders. |
 | 1.55 | Bullet impact sounds per material | APPROVED accept-as-unknown (judge, Dec 3) | Impact sound per material is asset side. Replica: placeholders. |

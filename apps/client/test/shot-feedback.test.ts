@@ -109,7 +109,13 @@ describe('crosshair visibility and bad input (#53)', () => {
 
 describe('own-shot feedback is predicted on local fire, deduped against the server event (#53)', () => {
   const me = (
-    o: Partial<{ alive: boolean; weapon: string; ammo: number; reloading: boolean }> = {},
+    o: Partial<{
+      alive: boolean
+      weapon: string
+      ammo: number
+      reloading: boolean
+      burst: boolean
+    }> = {},
   ) => ({
     alive: true,
     weapon: 'm4a1',
@@ -222,5 +228,55 @@ describe('predictor gates (#55 review)', () => {
     q.predict(1000, false, false, me({ weapon: 'usp', silenced: true }))
     expect(q.predict(3900, true, true, me({ weapon: 'usp', silenced: true }))).toBe(false)
     expect(q.predict(4100, true, true, me({ weapon: 'usp', silenced: true }))).toBe(true)
+  })
+})
+
+describe('Glock burst prediction (#58 review)', () => {
+  const glock = (ammo = 30) => ({
+    alive: true,
+    weapon: 'glock18',
+    ammo,
+    reloading: false,
+    burst: true,
+  })
+  const readyGlock = (p: FirePredictor, t = 0) => p.predict(t, false, false, glock())
+  it('one burst press predicts all three rounds locally, follow-ups 10 ms apart', () => {
+    const p = new FirePredictor()
+    readyGlock(p)
+    const t = deployMs('glock18') + 1
+    expect(p.predict(t, true, true, glock())).toBe(true)
+    expect(p.takeFollowUps()).toEqual([10, 20])
+    expect(p.takeFollowUps()).toEqual([]) // drained
+    // all three rounds were predicted, so the three server events confirm silently
+    expect(p.confirm(t + 400)).toBe(false)
+    expect(p.confirm(t + 410)).toBe(false)
+    expect(p.confirm(t + 420)).toBe(false)
+    expect(p.confirm(t + 430)).toBe(true) // a fourth, unpredicted shot still shows
+  })
+  it('a low magazine caps the predicted rounds, like the server', () => {
+    const p = new FirePredictor()
+    readyGlock(p)
+    const t = deployMs('glock18') + 1
+    expect(p.predict(t, true, true, glock(2))).toBe(true)
+    expect(p.takeFollowUps()).toEqual([10]) // only one follow-up fits the magazine
+  })
+  it('the burst gate blocks a re-press for 0.5 s, then allows the next burst', () => {
+    const p = new FirePredictor()
+    readyGlock(p)
+    const t = deployMs('glock18') + 1
+    expect(p.predict(t, true, true, glock())).toBe(true)
+    p.takeFollowUps()
+    expect(p.predict(t + 100, true, true, glock())).toBe(false) // mid-gate
+    expect(p.predict(t + 499, true, true, glock())).toBe(false) // still inside the 0.5 s burst gate
+    expect(p.predict(t + 500, true, true, glock())).toBe(true)
+    expect(p.takeFollowUps()).toEqual([10, 20])
+  })
+  it('a Glock not in burst mode predicts a single round with no follow-ups', () => {
+    const p = new FirePredictor()
+    const semi = { ...glock(), burst: false }
+    p.predict(0, false, false, semi)
+    const t = deployMs('glock18') + 1
+    expect(p.predict(t, true, true, semi)).toBe(true)
+    expect(p.takeFollowUps()).toEqual([])
   })
 })

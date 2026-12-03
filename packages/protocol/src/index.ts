@@ -73,6 +73,8 @@ export interface PlayerSnap {
   spread: number
   /** Silencer fitted on the held gun (GunState.silenced). Read-only copy for the first-person viewmodel. */
   silenced: boolean
+  /** Burst mode on the held gun (GunState.burstMode); the client predicts the follow-up rounds locally. */
+  burst: boolean
   /** Sim view punch in degrees, positive pitch = kicked up (GunState.punchPitch/punchYaw). */
   punchPitch: number
   punchYaw: number

@@ -52,6 +52,8 @@ export interface FireState {
   ammo: number
   reloading: boolean
   silenced?: boolean
+  /** Burst mode on the held gun (snapshot GunState.burstMode). */
+  burst?: boolean
 }
 
 /**
@@ -63,6 +65,7 @@ export interface FireState {
  */
 export class FirePredictor {
   private pending: number[] = []
+  private followUps: number[] = []
   private lastMs = Number.NEGATIVE_INFINITY
   private weaponId = ''
   private readyAt = 0
@@ -98,8 +101,25 @@ export class FirePredictor {
     if (!w.auto && !pressed) return false
     if (nowMs - this.lastMs < cycleMs(me.weapon)) return false
     this.lastMs = nowMs
-    this.pending.push(nowMs)
+    if (w.burst && me.burst) {
+      // One press = `rounds` rounds [R]. Predict the whole burst now so the follow-ups' flash, brass and
+      // sound fire on the server's 10 ms spacing instead of one RTT late; their events confirm silently.
+      // Like the server: the magazine caps the rounds, and the next press waits out the burst gate.
+      const rounds = Math.min(w.burst.rounds, me.ammo - this.pending.length)
+      for (let k = 0; k < rounds; k++) this.pending.push(nowMs)
+      for (let k = 1; k < rounds; k++) this.followUps.push(k * w.burst.spacingTicks * 10)
+      this.readyAt = Math.max(this.readyAt, nowMs + w.burst.gateTicks * 10)
+    } else {
+      this.pending.push(nowMs)
+    }
     return true
+  }
+
+  /** Delays (ms) of the follow-up rounds the last predicted burst scheduled. Drains the list. */
+  takeFollowUps(): number[] {
+    const out = this.followUps
+    this.followUps = []
+    return out
   }
 
   /** A server shot event for me. true = play the feedback now (it was not predicted). */
