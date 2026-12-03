@@ -240,8 +240,12 @@ describe('probe discipline and wiring (row 1.51 review)', () => {
       return orig.call(this, p, dz)
     }
     try {
-      for (let i = 0; i < 140; i++) {
-        a.input = { ...a.input, cmd: { ...a.input.cmd, forward: 1, yaw: 0, duck: i >= 50 } }
+      for (let i = 0; i < 60; i++) {
+        // Tick 41 (one tick after the first step): duck pressed with the timer poked to 0, so a
+        // step plays on the press tick itself, with ducking set but the ducked flag not yet.
+        const duck = i >= 41
+        if (i === 41) a.step.timer = 0
+        a.input = { ...a.input, cmd: { ...a.input.cmd, forward: 1, yaw: 0, duck } }
         g.step()
       }
     } finally {

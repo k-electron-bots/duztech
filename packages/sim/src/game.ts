@@ -412,10 +412,14 @@ export class Game {
         )
       // A hold tick runs no movement step: a landing flagged by the previous step must not apply twice.
       if (!inp.hold && p.move.landed > 0) this.land(p, p.move.landed, ev)
-      if (!inp.hold) {
-        // Footsteps (row 1.51): knee point at 0.2 x hull height above the feet, matching the
-        // reference's origin-centre - 0.3 x hull; feet wet reads from the swim water level.
-        const knee = this.wetAt(p, p.move.ducked ? 7.2 : 14.4)
+      // A player killed by this tick's landing plays no step.
+      if (!inp.hold && p.alive) {
+        // Footsteps (row 1.51): knee point at 0.2 x the active hull's height above the feet,
+        // matching the reference's origin-centre - 0.3 x hull (the active hull follows `ducking`,
+        // not the lagging `ducked` flag); feet wet reads from the swim water level. The knee and
+        // surface probes run only when a step can play.
+        const hull = this.map.bsp.hulls[p.move.ducking ? 3 : 1] as Hull
+        const kneeDz = 0.2 * (hull.maxs[2] - hull.mins[2])
         const st = stepTick(p.step, {
           dtMs: 1000 / TICK_RATE,
           speed: Math.hypot(p.move.vel[0], p.move.vel[1], p.move.vel[2]),
@@ -423,10 +427,10 @@ export class Game {
           onLadder: false, // no ladder volumes on arena; the ladder rule is unit-tested only
           ducked: p.move.ducked,
           duckTime: p.move.duckTime,
-          kneeWater: knee,
+          kneeWater: () => this.wetAt(p, kneeDz),
           feetWater: p.move.waterLevel >= 1,
           frozen: false, // frozen players never reach here (the freeze branch continues)
-          surface: this.surfaceUnder(p),
+          surface: () => this.surfaceUnder(p),
         })
         if (st)
           ev.push({

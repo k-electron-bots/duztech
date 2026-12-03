@@ -28,13 +28,15 @@ export interface FootstepInput {
   ducked: boolean
   /** ms left in the ground duck transition (engine flDuckTime). */
   duckTime: number
-  /** Reference knee point: origin (hull centre) z - 0.3 x hull height is in water. */
-  kneeWater: boolean
+  /** Reference knee point: origin (hull centre) z - 0.3 x hull height is in water. Probed lazily,
+   * only when a step can play (the probe is a BSP contents query). */
+  kneeWater: () => boolean
   /** Reference feet point: origin z - 0.5 x hull height is in water. */
   feetWater: boolean
   frozen: boolean
-  /** Surface class under the player; default concrete. */
-  surface: StepSurface
+  /** Surface class under the player; default concrete. Probed lazily, only for a played step
+   * that is not a ladder or water step. */
+  surface: () => StepSurface
 }
 
 export interface Step {
@@ -73,11 +75,12 @@ export function stepTick(s: StepState, i: FootstepInput): Step | null {
   if (!i.onGround && !i.onLadder) return null
   let volume: number
   let interval: number
-  let surface = i.surface
+  let surface: StepSurface
   if (i.onLadder) {
     volume = 0.35
     interval = 350
-  } else if (i.kneeWater) {
+    surface = i.surface() // ladder steps keep the under-foot class; the client maps the sample
+  } else if (i.kneeWater()) {
     volume = 0.65
     interval = 600
     surface = 'water'
@@ -86,6 +89,7 @@ export function stepTick(s: StepState, i: FootstepInput): Step | null {
     interval = 300
     surface = 'water'
   } else {
+    surface = i.surface()
     volume = SURFACE_VOLUME[surface] ?? 0.5
     interval = 300
   }
