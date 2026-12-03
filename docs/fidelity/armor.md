@@ -1,42 +1,35 @@
-# Kevlar damage ratios (spec, issue #26)
+# Kevlar damage model (spec, issue #26, corrected by issue #30)
 
-Tags: VERIFIED = measured on the stock reference server (rig). Desktop only.
+Tags: VERIFIED = measured on the stock reference server (rig, float-logged). Desktop only.
+This supersedes the #26 model (0.6775 / 0.974 fit, armor floored), which read integer health as float.
 
 ## Model
 
-Per weapon (chest hitgroup, vest, helmet irrelevant for chest):
+Per shot, victim has armor and the hitgroup is armored (head only with helmet):
 
 ```
-health = raw x ratio(weapon)
-armor points -= (raw - health) x 0.5      (floored at 0 armor; when armor runs out, health takes raw - 2 x remaining armor)
+health_damage  = trunc(ratio x raw)                 int, truncated (reference passes int(flDamage) to the health path)
+armor_consumed = (raw - ratio x raw) x 0.5          float, never truncated, from the untruncated health share
+if armor_consumed > armor pool: armor_consumed = pool; health = trunc(raw - 2 x pool)   (reference exhaustion form)
 ```
 
-| weapon | ratio | rig raw | rig health | rig armor consumed | sim (raw floored) |
+Stored armor is a float. Snapshot and HUD floor it for display only.
+
+| weapon | ratio | rig raw | rig health | rig armor consumed (float) | sim (raw floored) |
 |---|---|---|---|---|---|
-| USP | 0.500 | 31.99 | 16.0 | 8.0 | 32 -> 16.0 / 8.0 |
-| M4A1 | 0.6775 | 30.99 | 21.0 | 5.0 | 31 -> 20.99 / 5.0 |
-| AWP | 0.974 | 113.99 | 111 (kill) | 2.0 | 114 -> 111.04 / 1.48 |
+| USP | 0.500 | 31.99 | 16 | 8.001 | 32 -> 16 / 8.0 |
+| M4A1 | 0.700 | 30.99 | 21 (int of 21.693) | 4.6485 | 31 -> 21 / 4.65 |
+| AWP | 0.975 | 113.99 | 111 (int of 111.14) | 1.4249 | 114 -> 111 / 1.425 |
 
-- The binary does not use the sources' global armor ratio 0.5. The per-weapon armor penetration is
-  part of the measured composite. M4A1 is a bracket (0.667-0.678, integer hp quantization): 0.677 is
-  the issue's value, not a tighter fit.
-- Before this change M4A1 used 0.7 and AWP 0.975 (USP already 0.5). The other weapons keep their
-  recalled ratios ([R], unverified).
-- Helmet and head behavior is measured separately (row 1.36), unchanged here.
+Head + helmet M4A1 (rig raw 123.99): health 86 (int of 86.793), armor 18.6. Sim raw 124 -> 86 / 18.6. No separate helmet term on the armor side.
 
-## Armor reads truncated
+## Open
 
-The rig reads armor as a truncated float: AWP 98.52 reads 98, which is the '2.0 consumed' (not a
-different rule). Under truncation M4A1 at 0.677 leaves 94.99 and reads 94 where the rig reads 95, so the
-ratio is likely about 0.6773-0.678; 0.6775 is used (health 21.0025 reads 21, armor 95.001 reads 95).
-The snapshot and HUD now floor armor instead of rounding.
-
-## Former open note (resolved by the above)
-
-AWP 1.48 consumed reads as 2.0 after truncation (98.52 -> 98). Matches; builder re-checking AWP at armor 50 and consecutive shots on the rig.
+- Unarmored legs/stomach (and no-armor) health: whether int truncation applies there is NOT rig-checked. The sim truncates only on the armored path. OPEN, do not guess; builder rig-check requested.
+- USP 15-vs-16 boundary: 0.5 x 31.99 = 15.995 would truncate to 15, rig shows 16 (3/3). The sim floors raw to 32 so it yields 16 and matches, but the cause is unresolved (raw a hair above 31.99, or a rounding subtlety). 1 hp boundary discrepancy, not silently dropped.
+- Exhaustion branch: the issue text says health takes `raw - armor_pool`; the reference form kept here is `raw - 2 x pool` (armor absorbs at 2:1). Not measured on the rig. UNVERIFIED, flagged for the fidelity judge.
+- Other weapons keep recalled ratios ([R], unverified). Replica-vs-rig only; independent verification pending.
 
 ## Evidence
 
-`packages/sim/test/armor-ratios.test.ts`: ratios pinned; USP 16/8; M4A1 21/5 over 3 shots to armor
-85; AWP one-shot kill at armor 100; armor points = 0.5 x absorbed; no-armor and exhaustion branch.
-Mutation (M4A1 0.677 to 0.7) fails tests.
+`apps/server/test/armor-snap.test.ts` (snapshot floors stored float armor: 98.575 -> 98), `packages/sim/test/armor-ratios.test.ts` and `gunplay.test.ts` (AK 36 dmg armored now 27 hp, truncated).

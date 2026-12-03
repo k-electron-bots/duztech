@@ -151,7 +151,7 @@ export function computeDamage(
       health = dmg - loss * 2
     }
     armorLoss = loss
-    dmg = health
+    dmg = Math.trunc(health) // reference passes int(flDamage) to the health path (issue #30); armor stays float
   }
   return { health: dmg, armorLoss }
 }
