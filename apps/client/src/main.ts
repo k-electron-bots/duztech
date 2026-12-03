@@ -552,9 +552,11 @@ function frame() {
 
 function hud(me: PlayerSnap | undefined) {
   if (!me || !lastSnap) return
-  $('hp').textContent = `HP ${me.health}  AP ${me.armor}`
-  $('ammo').textContent =
-    `${me.weapon.toUpperCase()}  ${me.reloading ? 'reloading' : me.ammo} / ${me.reserve}`
+  // Dead: no HP/ammo readout while spectating.
+  $('hp').textContent = me.alive ? `HP ${me.health}  AP ${me.armor}` : ''
+  $('ammo').textContent = me.alive
+    ? `${me.weapon.toUpperCase()}  ${me.reloading ? 'reloading' : me.ammo} / ${me.reserve}`
+    : ''
   $('scope').style.display = me.scoped ? 'block' : 'none'
   $('cross').style.display = me.scoped || !me.alive ? 'none' : 'block'
   $('dead').style.display = me.alive ? 'none' : 'block'

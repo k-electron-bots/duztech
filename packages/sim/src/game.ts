@@ -343,6 +343,8 @@ export class Game {
           if (rays) this.resolveShot(p, rays, ev)
         }
       }
+      // Not updated while frozen (the freeze branch `continue`s above): a button held through the
+      // freeze reads as a fresh press on the first live tick. Matches a held key at unfreeze. INTERPRETATION.
       p.prevFire = inp.fire
       p.prevScope = inp.scope
       p.prevReload = inp.reload

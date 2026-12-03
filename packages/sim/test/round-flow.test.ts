@@ -229,6 +229,32 @@ describe('round flow: restart', () => {
     expect(t[0].guns[1]?.reserve).toBe(carriedReserve(kept))
   })
 
+  it('a survivor keeps a fitted silencer on the M4A1 and on the USP', () => {
+    const { g, t, ct } = setup()
+    live(g)
+    t[0].guns[1] = Object.assign(newGun('m4a1'), { silenced: true })
+    ct[0].guns[2] = Object.assign(newGun('usp'), { silenced: true })
+    kill(t[1], ct[1]) // T1 and CT1 are left
+    g.step()
+    expect(g.phase).toBe('live')
+    kill(ct[0]) // CT1 dies: T1 survives, CT1 gets the default loadout
+    g.step()
+    expect(g.roundWinner).toBe('T')
+    stepN(g, DWELL)
+    expect(t[0].guns[1]?.silenced).toBe(true)
+    expect(ct[0].guns[2]?.silenced).toBe(false) // dead: default loadout
+  })
+
+  it('a surviving silenced USP stays silenced into the next round', () => {
+    const { g, t, ct } = setup()
+    live(g)
+    t[0].guns[2] = Object.assign(newGun('usp'), { silenced: true })
+    kill(...ct)
+    stepN(g, 1 + DWELL)
+    expect(t[0].guns[2]?.weaponId).toBe('usp')
+    expect(t[0].guns[2]?.silenced).toBe(true)
+  })
+
   it('dead players get the default loadout: knife + team sidearm with two spare mags (source-derived)', () => {
     const { g, t, ct } = setup()
     live(g)
@@ -281,6 +307,28 @@ describe('round flow: freeze and no mid-round respawn', () => {
     expect(p.slot).toBe(3)
   })
 
+  it('freeze also blocks reload and scope while weapon switching still works', () => {
+    const { g, t } = setup()
+    const p = t[0]
+    const awp = newGun('awp')
+    awp.ammo = 3
+    p.guns[1] = awp
+    const start = [...p.move.pos]
+    p.input = {
+      ...p.input,
+      fire: true,
+      reload: true,
+      scope: true,
+      slot: 1,
+      cmd: { ...p.input.cmd, forward: 1 },
+    }
+    stepN(g, 50)
+    expect(g.phase).toBe('freeze')
+    expect(p.slot).toBe(1)
+    expect([awp.reloadDoneTick, awp.scoped, awp.ammo]).toEqual([0, 0, 3])
+    expect(p.move.pos).toEqual(start)
+  })
+
   it('movement and firing work once the freeze ends', () => {
     const { g, t } = setup()
     live(g)
@@ -314,5 +362,48 @@ describe('round flow: freeze and no mid-round respawn', () => {
     expect(g.roundWinner).toBe('T')
     stepN(g, DWELL)
     expect(late.alive).toBe(true) // enters at the next round start
+  })
+})
+
+describe('round flow: disconnects and joins', () => {
+  it('a player leaving during freeze or dwell does not break the round loop', () => {
+    const { g, t, ct } = setup()
+    g.removePlayer(t[1].id) // leaves during freeze
+    live(g)
+    expect(g.phase).toBe('live')
+    kill(...ct)
+    g.step()
+    expect(g.phase).toBe('dwell')
+    g.removePlayer(ct[0].id) // leaves during the dwell
+    stepN(g, DWELL)
+    expect(g.phase).toBe('freeze')
+    expect([...g.players.keys()].sort()).toEqual([1, 4])
+    expect(t[0].alive && ct[1].alive).toBe(true)
+  })
+
+  it('the last alive player leaving ends the round (alive counts are checked every tick)', () => {
+    const { g, t, ct } = setup()
+    live(g)
+    kill(ct[0])
+    g.removePlayer(ct[1].id)
+    g.step()
+    expect(g.roundWinner).toBe('T')
+    expect(t[0].alive).toBe(true)
+  })
+
+  it('ODDITY (recorded, current behavior): a team that fully disconnects leaves the round live, and a joiner on it spawns dead and hands the round to the other team at once', () => {
+    const { g, t, ct } = setup()
+    live(g)
+    g.removePlayer(ct[0].id)
+    g.removePlayer(ct[1].id)
+    stepN(g, 300)
+    expect(g.phase).toBe('live') // no opposing players: nothing to decide
+    const joiner = g.addPlayer(11, 'new', 'CT')
+    g.step()
+    expect(joiner.alive).toBe(false)
+    expect(g.roundWinner).toBe('T')
+    expect(t[0].alive).toBe(true)
+    stepN(g, DWELL)
+    expect(joiner.alive).toBe(true)
   })
 })

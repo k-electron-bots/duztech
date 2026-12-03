@@ -9,7 +9,7 @@ const mk = () => {
   g.awaitingStart = false
   const a = g.addPlayer(1, 'a', 'T')
   const b = g.addPlayer(2, 'b', 'CT')
-  g.step() // spawns both (respawnTick = 0 tick)
+  g.step() // both spawn: the first round is still in freeze
   return { g, a, b }
 }
 const aimAt = (g: Game, from: number, to: number): Pick<PlayerInput['cmd'], 'yaw' | 'pitch'> => {
