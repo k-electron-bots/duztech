@@ -29,7 +29,7 @@ describe('third-person muzzle flash', () => {
     ])
     fx.onTick(1000 + MUZZLE_FLASH_MS - 1, 16)
     expect(fx.activeFlashes().length).toBe(1)
-    fx.onTick(1000 + MUZZLE_FLASH_MS + 1, 16)
+    fx.onTick(1000 + MUZZLE_FLASH_MS, 16) // dead exactly at the boundary
     expect(fx.activeFlashes().length).toBe(0)
   })
   it('a silenced shot and the knife flash nothing', () => {
