@@ -18,6 +18,8 @@ export interface RayWorld {
   raycast(o: Vec3, d: Vec3, maxDist: number): number
   /** Like raycast, with the surface material. Worlds without it are all concrete. */
   surface?(o: Vec3, d: Vec3, maxDist: number): SurfaceHit | null
+  /** True when the point is inside solid geometry (rig #71: a trace starting inside solid ignores the containing solid). */
+  inside?(p: Vec3): boolean
 }
 
 /** Box-list world, kept for unit tests of hit-scan. The game uses exact BSP collision (bsp.ts). */
@@ -106,6 +108,16 @@ export class World {
       }
     }
     return { travel, hit }
+  }
+
+  /** True when the point is strictly inside a solid box. */
+  inside(p: Vec3): boolean {
+    for (const i of this.candidates(p[0], p[1], p[0], p[1])) {
+      const b = this.boxes[i] as Box
+      if (p[0] > b[0] && p[0] < b[3] && p[1] > b[1] && p[1] < b[4] && p[2] > b[2] && p[2] < b[5])
+        return true
+    }
+    return false
   }
 
   /** Ray vs world. Returns distance along dir (dir normalized) or Infinity. */
