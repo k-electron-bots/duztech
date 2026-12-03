@@ -1,0 +1,161 @@
+import { describe, expect, it } from 'vitest'
+import { victimFlinch } from '../src/damage'
+import { Game, type PlayerInput } from '../src/game'
+import { loadArena } from '../src/maps/arena'
+
+// Issue #18, rules in docs/fidelity/damage-victim-effects.md (reference convention: punch.x negative = kicked up).
+const bare = { armor: 0, helmet: false }
+const never = () => {
+  throw new Error('rng must not be drawn')
+}
+
+describe('victimFlinch (pure rule)', () => {
+  it('chest: x = -0.1 x float damage (rig glock chest 22.99 -> -2.299), no roll', () => {
+    const f = victimFlinch('chest', 22.99, bare, never)
+    expect(f?.x).toBeCloseTo(-2.299, 9)
+    expect(f?.z).toBeUndefined()
+  })
+
+  it('stomach: float damage 38.75 -> -3.875, clamp -4 from 40 up', () => {
+    expect(victimFlinch('stomach', 38.75, bare, never)?.x).toBeCloseTo(-3.875, 9)
+    expect(victimFlinch('stomach', 40, bare, never)?.x).toBe(-4)
+    expect(victimFlinch('chest', 39.9, bare, never)?.x).toBeCloseTo(-3.99, 9)
+    expect(victimFlinch('chest', 400, bare, never)?.x).toBe(-4)
+  })
+
+  it('head without helmet: x = -0.5 x dmg clamp -12; z = dmg x uniform(-1, 1) clamp +/-9', () => {
+    expect(victimFlinch('head', 16, bare, () => 0.5)).toEqual({ x: -8, z: 8 })
+    expect(victimFlinch('head', 16, bare, () => -0.25)).toEqual({ x: -8, z: -4 })
+    expect(victimFlinch('head', 132, bare, () => 0.5)).toEqual({ x: -12, z: 9 })
+    expect(victimFlinch('head', 132, bare, () => -0.5)).toEqual({ x: -12, z: -9 })
+    expect(victimFlinch('head', 24, bare, () => 0)).toEqual({ x: -12, z: 0 })
+    expect(victimFlinch('head', 23.9, bare, () => 0)?.x).toBeCloseTo(-11.95, 9)
+  })
+
+  it('head: a helmet suppresses it (and draws no random); kevlar alone does not', () => {
+    expect(victimFlinch('head', 132, { armor: 100, helmet: true }, never)).toBeNull()
+    expect(victimFlinch('head', 132, { armor: 0, helmet: true }, never)).toBeNull()
+    expect(victimFlinch('head', 132, { armor: 100, helmet: false }, () => 0.5)).toEqual({
+      x: -12,
+      z: 9,
+    })
+  })
+
+  it('chest/stomach: kevlar equipped suppresses it whatever the remaining value; the pool-zeroing shot does not flinch, the next does', () => {
+    expect(victimFlinch('chest', 31, { armor: 100, helmet: true }, never)).toBeNull()
+    expect(victimFlinch('stomach', 38.75, { armor: 0.0001, helmet: false }, never)).toBeNull()
+    expect(victimFlinch('chest', 31, { armor: 0, helmet: true }, never)?.x).toBeCloseTo(-3.1, 9)
+  })
+
+  it('legs never flinch', () => {
+    expect(victimFlinch('legs', 23.25, bare, never)).toBeNull()
+    expect(victimFlinch('legs', 500, bare, never)).toBeNull()
+  })
+})
+
+const map = loadArena()
+const setup = (zOffset: number) => {
+  const g = new Game(map, 5)
+  g.awaitingStart = false
+  const a = g.addPlayer(1, 'a', 'T') // victim, processed before the shooter so the tick's decay never touches the fresh flinch
+  const b = g.addPlayer(2, 'b', 'CT') // shooter, USP: 33 chest at 50u
+  g.step()
+  a.move.pos = [-1500, -500, -64]
+  b.move.pos = [-1450, -500, -64]
+  a.armor = 0
+  a.helmet = false
+  const gun = a.guns[a.slot]
+  if (!gun) throw new Error('victim has no gun')
+  const e = g.eyePos(b)
+  const dx = a.move.pos[0] - e[0]
+  const dy = a.move.pos[1] - e[1]
+  const dz = a.move.pos[2] + zOffset - e[2]
+  const aim: Pick<PlayerInput['cmd'], 'yaw' | 'pitch'> = {
+    yaw: (Math.atan2(dy, dx) * 180) / Math.PI,
+    pitch: (-Math.atan2(dz, Math.hypot(dx, dy)) * 180) / Math.PI,
+  }
+  const shoot = () => {
+    b.input = { ...b.input, fire: true, cmd: { ...b.input.cmd, ...aim } }
+    const hits: { group: string; dmg: number }[] = []
+    for (const e2 of g.step()) if (e2.t === 'hit') hits.push({ group: e2.group, dmg: e2.dmg })
+    b.input = { ...b.input, fire: false }
+    return hits
+  }
+  return { g, a, gun, shoot }
+}
+
+describe('victim flinch wired into the game (issue #18)', () => {
+  it('chest hit: victim view kicks up by 0.1 x 33 = 3.3 on the hit tick; roll and yaw untouched; global decay recovers it', () => {
+    const { g, gun, shoot } = setup(50)
+    gun.punchYaw = 1.5
+    gun.punchRoll = 2
+    const hits = shoot()
+    expect(hits).toEqual([{ group: 'chest', dmg: 33 }])
+    expect(gun.punchPitch).toBeCloseTo(3.3, 9)
+    expect([gun.punchYaw, gun.punchRoll]).toEqual([1.5, 2])
+    g.step()
+    expect(gun.punchPitch).toBeLessThan(3.3)
+    for (let i = 0; i < 300; i++) g.step()
+    expect(gun.punchPitch).toBeCloseTo(0, 6)
+  })
+
+  it('REPLACES the existing pitch punch rather than adding to it', () => {
+    const { gun, shoot } = setup(50)
+    gun.punchPitch = 5
+    shoot()
+    expect(gun.punchPitch).toBeCloseTo(3.3, 9)
+  })
+
+  it('stomach 41 (33 x 1.25 = 41.25) clamps at 4', () => {
+    const { gun, shoot } = setup(36)
+    const hits = shoot()
+    expect(hits[0]?.group).toBe('stomach')
+    expect(gun.punchPitch).toBeCloseTo(4, 9)
+  })
+
+  it('head without helmet: pitch 12 (clamped) and roll within +/-9, non-zero, seed-deterministic', () => {
+    const run = () => {
+      const { gun, shoot } = setup(64)
+      expect(shoot()[0]?.group).toBe('head')
+      return [gun.punchPitch, gun.punchRoll]
+    }
+    const [pitch, roll] = run() as [number, number]
+    expect(pitch).toBeCloseTo(12, 9)
+    expect(Math.abs(roll)).toBeLessThanOrEqual(9)
+    expect(roll).not.toBe(0)
+    expect(run()).toEqual([pitch, roll])
+  })
+
+  it('head with helmet: no flinch', () => {
+    const { a, gun, shoot } = setup(64)
+    a.helmet = true
+    a.armor = 100
+    shoot()
+    expect([gun.punchPitch, gun.punchYaw, gun.punchRoll]).toEqual([0, 0, 0])
+  })
+
+  it('chest with kevlar: no flinch (health still drops by the armored amount)', () => {
+    const { a, gun, shoot } = setup(50)
+    a.armor = 100
+    const hits = shoot()
+    expect(hits[0]?.dmg).toBeLessThan(33)
+    expect(gun.punchPitch).toBe(0)
+  })
+
+  it('legs: no flinch, and existing punch is left alone', () => {
+    const { gun, shoot } = setup(14)
+    gun.punchPitch = 2
+    const hits = shoot()
+    expect(hits[0]?.group).toBe('legs')
+    expect(gun.punchPitch).toBeCloseTo(2 - 0, 0)
+    expect(gun.punchPitch).toBeLessThanOrEqual(2)
+    expect(gun.punchPitch).toBeGreaterThan(1.9)
+  })
+
+  it('a flinch never changes the shooter, only the victim', () => {
+    const { g, shoot } = setup(50)
+    shoot()
+    const shooterGun = g.players.get(2)?.guns[2]
+    expect(shooterGun?.punchRoll).toBe(0)
+  })
+})
