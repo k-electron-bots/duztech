@@ -95,6 +95,7 @@ describe('server seam (real websockets)', () => {
       (m) => m.t === 'snap' && m.players.some((p) => p.id === w.id && p.alive),
     )) as Extract<ServerMsg, { t: 'snap' }>
     const p0 = first.players.find((p) => p.id === w.id)?.pos
+    if (!p0) throw new Error('p0 missing')
     const yaw = first.players.find((p) => p.id === w.id)?.yaw
     let seq = 1
     const iv = setInterval(
@@ -116,6 +117,7 @@ describe('server seam (real websockets)', () => {
       { t: 'snap' }
     >
     const p1 = last.players.find((p) => p.id === w.id)?.pos
+    if (!p1) throw new Error('p1 missing')
     expect(Math.hypot(p1[0] - p0[0], p1[1] - p0[1])).toBeGreaterThan(80)
     expect(last.ack).toBeGreaterThan(30)
     a.ws.close()

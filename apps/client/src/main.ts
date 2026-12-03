@@ -9,6 +9,7 @@ import {
   weapon,
 } from '@duztech/sim'
 import * as THREE from 'three'
+import { PITCH_CLAMP, applyMouseLook } from './look'
 import { type Transport, connectLocal, connectWs } from './net'
 import { buildMap } from './world3d'
 
@@ -288,17 +289,17 @@ addEventListener('mouseup', (e) => {
 addEventListener('contextmenu', (e) => e.preventDefault())
 addEventListener('mousemove', (e) => {
   if (!playing || document.pointerLockElement !== renderer.domElement) return
-  const sens = 0.022 * 2.2 // reference engine m_yaw 0.022 x sensitivity (UNVERIFIED default feel)
   const zoom = (lastSnap?.players.find((p) => p.id === myId)?.scoped ?? 0) > 0 ? 0.4 : 1
-  yaw -= e.movementX * sens * zoom
-  pitch = Math.max(-89, Math.min(89, pitch + e.movementY * sens * zoom))
+  const next = applyMouseLook(yaw, pitch, e.movementX, e.movementY, zoom)
+  yaw = next.yaw
+  pitch = next.pitch
 })
 
 // test hook for automated playthroughs (same inputs a human would produce)
 ;(window as unknown as { __duz: unknown }).__duz = {
   look: (y: number, p: number) => {
     yaw = y
-    pitch = p
+    pitch = Math.max(-PITCH_CLAMP, Math.min(PITCH_CLAMP, p))
   },
   keys,
   press: (down: boolean) => (mouseDown = down),
