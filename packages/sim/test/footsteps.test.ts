@@ -1,0 +1,332 @@
+import { describe, expect, it } from 'vitest'
+import { type FootstepInput, type StepState, newStepState, stepTick } from '../src/footsteps'
+import { Game, type PlayerInput } from '../src/game'
+import { loadArena } from '../src/maps/arena'
+
+// Row 1.51 (pm_shared.cpp PM_UpdateStepSound): a step timer in ms counts down with frame time.
+// Frozen or speed <= 150: no step (slow sets the timer to 400). Over 150 on ground/ladder: play,
+// interval/volume by ladder, water depth, then surface. Ducking: +100 ms, volume x0.35 once duck
+// time < 950. Placeholder samples stay [U].
+const base = (o: Partial<FootstepInput> = {}): FootstepInput => ({
+  dtMs: 10,
+  speed: 250,
+  onGround: true,
+  onLadder: false,
+  ducked: false,
+  duckTime: 0,
+  kneeWater: () => false,
+  feetWater: false,
+  frozen: false,
+  surface: () => 'concrete',
+  ...o,
+})
+/** Run n ticks, returning the steps played. */
+const run = (s: StepState, n: number, o: Partial<FootstepInput> = {}) => {
+  const out = []
+  for (let i = 0; i < n; i++) {
+    const st = stepTick(s, base(o))
+    if (st) out.push({ tick: i, ...st })
+  }
+  return out
+}
+
+describe('footstep rules (row 1.51)', () => {
+  it('walking at 130 u/s is silent; a slow tick with a drained timer parks it at 400', () => {
+    const s = newStepState()
+    expect(run(s, 100, { speed: 130 })).toEqual([])
+    const t = newStepState()
+    run(t, 1, { speed: 130 })
+    expect(t.timer).toBe(400)
+  })
+  it('running at 250 u/s steps every 300 ms at 0.5 on concrete', () => {
+    const steps = run(newStepState(), 100)
+    expect(steps.map((s) => s.tick)).toEqual([0, 30, 60, 90])
+    for (const s of steps) {
+      expect(s.volume).toBe(0.5)
+      expect(s.surface).toBe('concrete')
+    }
+  })
+  it('a ducked player at or under 150 u/s (normal crouch-walk) is silent', () => {
+    expect(run(newStepState(), 100, { speed: 150, ducked: true, duckTime: 0 })).toEqual([])
+  })
+  it('a ducked player still above 150 u/s steps every 400 ms at 0.175 once duck time < 950', () => {
+    const steps = run(newStepState(), 100, { speed: 200, ducked: true, duckTime: 500 })
+    expect(steps.map((s) => s.tick)).toEqual([0, 40, 80])
+    expect(steps[0].volume).toBeCloseTo(0.5 * 0.35, 9)
+  })
+  it('the duck-volume boundary is exactly 950 ms of duck time', () => {
+    const quiet = run(newStepState(), 1, { speed: 200, ducked: true, duckTime: 949 })
+    expect(quiet[0].volume).toBeCloseTo(0.175, 9)
+    const full = run(newStepState(), 1, { speed: 200, ducked: true, duckTime: 950 })
+    expect(full[0].volume).toBe(0.5)
+  })
+  it('a ducked player with duck time >= 950 keeps full volume', () => {
+    const steps = run(newStepState(), 10, { speed: 200, ducked: true, duckTime: 950 })
+    expect(steps[0].volume).toBe(0.5)
+  })
+  it('no step while frozen, even at speed', () => {
+    expect(run(newStepState(), 100, { frozen: true })).toEqual([])
+  })
+  it('no step while airborne', () => {
+    expect(run(newStepState(), 100, { onGround: false })).toEqual([])
+  })
+  it('ladder: 450 ms at 0.35 (350 + 100 ladder bump)', () => {
+    const steps = run(newStepState(), 100, { onLadder: true })
+    expect(steps.map((s) => s.tick)).toEqual([0, 45, 90])
+    expect(steps[0].volume).toBe(0.35)
+  })
+  it('knee in water: 600 ms at 0.65; feet in water: 300 ms at 0.5, both slosh class', () => {
+    const knee = run(newStepState(), 100, { kneeWater: () => true, feetWater: true })
+    expect(knee.map((s) => s.tick)).toEqual([0, 60])
+    expect(knee[0]).toMatchObject({ volume: 0.65, surface: 'water' })
+    const feet = run(newStepState(), 100, { feetWater: true })
+    expect(feet.map((s) => s.tick)).toEqual([0, 30, 60, 90])
+    expect(feet[0]).toMatchObject({ volume: 0.5, surface: 'water' })
+  })
+  it('dirt 0.55, vent 0.7, other hard surfaces 0.5', () => {
+    expect(run(newStepState(), 1, { surface: () => 'dirt' })[0].volume).toBe(0.55)
+    expect(run(newStepState(), 1, { surface: () => 'vent' })[0].volume).toBe(0.7)
+    expect(run(newStepState(), 1, { surface: () => 'metal' })[0].volume).toBe(0.5)
+    expect(run(newStepState(), 1, { surface: () => 'grate' })[0].volume).toBe(0.5)
+    expect(run(newStepState(), 1, { surface: () => 'tile' })[0].volume).toBe(0.5)
+  })
+  it('slow ticks drain a live timer before re-parking at 400 (PM_ReduceTimers order)', () => {
+    const s = newStepState()
+    run(s, 1) // step at tick 0, timer 300
+    run(s, 100, { speed: 130 }) // 300 drains over 30 ticks, then re-parks at 400 per drained tick
+    const steps = run(s, 50)
+    // 100 slow ticks: 30 drain + (40 drain + park) + 30 drain = 100 ms left on the last park.
+    expect(steps.map((x) => x.tick)).toEqual([9, 39])
+  })
+})
+
+describe('footsteps through the game (arena, concrete everywhere)', () => {
+  const mk = () => {
+    const g = new Game(loadArena(), 5)
+    g.awaitingStart = false
+    const a = g.addPlayer(1, 'a', 'T')
+    const b = g.addPlayer(2, 'b', 'CT')
+    g.step() // both spawn, round in freeze
+    return { g, a, b }
+  }
+  const runFwd = (g: Game, n: number) => {
+    const steps: { tick: number; volume: number; surface: string }[] = []
+    for (let i = 0; i < n; i++) {
+      const p = g.players.get(1)
+      if (p) p.input = { ...p.input, cmd: { ...p.input.cmd, forward: 1, yaw: 0 } }
+      for (const e of g.step())
+        if (e.t === 'step' && e.id === 1)
+          steps.push({ tick: i, volume: e.volume, surface: e.surface })
+    }
+    return steps
+  }
+  it('running forward on arena: a step every ~300 ms at 0.5 concrete', () => {
+    const { g, a } = mk()
+    a.move.pos = [-2350, -416, -64] // open floor (the spawn run east from here is clear for ~1.5 s)
+    a.move.yaw = 0
+    const steps = runFwd(g, 150) // standstill parks the timer at 400, then ~30-tick gaps
+    expect(steps.length).toBeGreaterThanOrEqual(3)
+    for (const s of steps) expect(s).toMatchObject({ volume: 0.5, surface: 'concrete' })
+    const gaps = steps.slice(1).map((s, i) => s.tick - (steps[i] as { tick: number }).tick)
+    for (const gap of gaps) expect(gap).toBeGreaterThanOrEqual(29)
+    for (const gap of gaps) expect(gap).toBeLessThanOrEqual(31)
+  })
+})
+
+describe('step timer lifecycle (pm_shared PM_ReduceTimers / PM_UpdateStepSound order)', () => {
+  it('the timer counts down while frozen; the frozen gate only blocks the step', () => {
+    // Source order: PM_ReduceTimers counts flTimeStepSound down every frame, frozen or not;
+    // PM_UpdateStepSound's FL_FROZEN check only suppresses the sound. No parking while frozen.
+    const s = newStepState()
+    s.timer = 25
+    expect(run(s, 1, { frozen: true })).toEqual([])
+    expect(s.timer).toBe(15)
+    expect(run(s, 3, { frozen: true })).toEqual([])
+    expect(s.timer).toBe(0)
+    // A frozen tick with a drained timer does not park at 400, even when slow.
+    run(s, 5, { frozen: true, speed: 130 })
+    expect(s.timer).toBe(0)
+  })
+  it('a slow tick with a live timer does not re-park: the remainder keeps draining', () => {
+    const s = newStepState()
+    run(s, 1) // step at tick 0, timer 300
+    run(s, 10, { speed: 130 }) // 100 ms drained; the park does not re-pin it to 400
+    expect(s.timer).toBe(200)
+    // The park fires only once the timer has fully drained (the reference's timer-gate order).
+    run(s, 20, { speed: 130 })
+    expect(s.timer).toBe(400)
+  })
+  it('the game counts step timers down during freeze', () => {
+    const g = new Game(loadArena(), 5)
+    g.awaitingStart = false
+    const a = g.addPlayer(1, 'a', 'T')
+    g.addPlayer(2, 'b', 'CT')
+    g.step()
+    a.step.timer = 50
+    g.freezeUntilTick = g.tick + 1000
+    g.step()
+    expect(a.step.timer).toBe(40)
+  })
+  it('round start resets the step timer', () => {
+    const g = new Game(loadArena(), 5)
+    g.awaitingStart = false
+    const a = g.addPlayer(1, 'a', 'T')
+    g.addPlayer(2, 'b', 'CT')
+    g.step()
+    a.step.timer = 300
+    g.startRound()
+    expect(a.step.timer).toBe(0)
+  })
+})
+
+describe('probe discipline and wiring (row 1.51 review)', () => {
+  it('the knee and surface probes run only when a step can play', () => {
+    let knee = 0
+    let surf = 0
+    const probes = {
+      kneeWater: () => {
+        knee++
+        return false
+      },
+      surface: () => {
+        surf++
+        return 'concrete' as const
+      },
+    }
+    const s = newStepState()
+    s.timer = 200
+    run(s, 5, probes) // timer live: no probes
+    run(s, 5, { ...probes, frozen: true })
+    run(s, 5, { ...probes, speed: 130 })
+    run(s, 5, { ...probes, onGround: false })
+    expect(knee).toBe(0)
+    expect(surf).toBe(0)
+    const s2 = newStepState()
+    run(s2, 1, probes) // a step plays on dry ground: both probed once
+    expect(knee).toBe(1)
+    expect(surf).toBe(1)
+    // a wading step never probes the surface under the player
+    knee = 0
+    surf = 0
+    run(newStepState(), 1, {
+      ...probes,
+      kneeWater: () => {
+        knee++
+        return true
+      },
+    })
+    expect(knee).toBe(1)
+    expect(surf).toBe(0)
+  })
+
+  const mk = () => {
+    const g = new Game(loadArena(), 5)
+    g.awaitingStart = false
+    const a = g.addPlayer(1, 'a', 'T')
+    g.addPlayer(2, 'b', 'CT')
+    g.step()
+    return { g, a }
+  }
+
+  it('the knee probe reads the active duck hull: 0.2 x hull height, 14.4 standing, 7.2 ducking', () => {
+    const { g, a } = mk()
+    a.move.pos = [-2350, -416, -64]
+    a.step.timer = 0
+    const seen: { dz: number; ducking: boolean; ducked: boolean }[] = []
+    const proto = Game.prototype as unknown as { wetAt(p: unknown, dz: number): boolean }
+    const orig = proto.wetAt
+    proto.wetAt = function (this: unknown, p: unknown, dz: number): boolean {
+      seen.push({ dz, ducking: a.move.ducking, ducked: a.move.ducked })
+      return orig.call(this, p, dz)
+    }
+    try {
+      for (let i = 0; i < 60; i++) {
+        // Tick 41 (one tick after the first step): duck pressed with the timer poked to 0, so a
+        // step plays on the press tick itself, with ducking set but the ducked flag not yet.
+        const duck = i >= 41
+        if (i === 41) a.step.timer = 0
+        a.input = { ...a.input, cmd: { ...a.input.cmd, forward: 1, yaw: 0, duck } }
+        g.step()
+      }
+    } finally {
+      proto.wetAt = orig
+    }
+    expect(seen.some((c) => c.dz === 14.4 && !c.ducking)).toBe(true) // standing hull 72
+    // duck held from tick 50: the duck collision hull applies from the press (ducking), while the
+    // ducked flag lags ~400 ms; steps in that window must probe the duck hull (36) already.
+    const transition = seen.filter((c) => c.ducking && !c.ducked)
+    expect(transition.length).toBeGreaterThan(0)
+    for (const c of transition) expect(c.dz).toBe(7.2)
+  })
+
+  it('a fatal fall plays no step on the death tick; a survivable fast landing does', () => {
+    const setup = (health: number) => {
+      const { g, a } = mk()
+      a.move.pos = [-2350, -416, 36]
+      a.move.vel = [250, 0, -400]
+      a.step.timer = 0
+      a.health = health
+      return { g, a }
+    }
+    const runFall = (g: Game, id: number) => {
+      for (let i = 0; i < 100; i++) {
+        const ev = g.step()
+        const fall = ev.find((e) => e.t === 'fall' && e.id === id)
+        if (fall && fall.t === 'fall')
+          return { killed: fall.killed, stepped: ev.some((e) => e.t === 'step' && e.id === id) }
+      }
+      return null
+    }
+    const fatal = setup(1)
+    const dead = runFall(fatal.g, 1)
+    expect(dead).toEqual({ killed: true, stepped: false })
+    const alive = setup(100000)
+    const lived = runFall(alive.g, 1)
+    expect(lived).toEqual({ killed: false, stepped: true })
+  })
+})
+
+describe('footstep wiring: water and surface whitelist on the arena (row 1.51 review)', () => {
+  const mk = () => {
+    const g = new Game(loadArena(), 5)
+    g.awaitingStart = false
+    const a = g.addPlayer(1, 'a', 'T')
+    g.addPlayer(2, 'b', 'CT')
+    g.step()
+    return { g, a }
+  }
+
+  it('walking the trench floor (feetWater >= 1, knee submerged) plays wade steps: 0.65, water', () => {
+    const { g, a } = mk()
+    a.move.pos = [-1790, -988, -256] // trench floor; surface z -64, so knee and feet are wet
+    a.step.timer = 0
+    const steps: { volume: number; surface: string }[] = []
+    for (let i = 0; i < 50 && steps.length === 0; i++) {
+      a.input = { ...a.input, cmd: { ...a.input.cmd, forward: 1, yaw: 0 } }
+      for (const e of g.step())
+        if (e.t === 'step' && e.id === 1) steps.push({ volume: e.volume, surface: e.surface })
+    }
+    expect(steps).toEqual([{ volume: 0.65, surface: 'water' }])
+    expect(a.move.waterLevel).toBeGreaterThanOrEqual(1)
+  })
+
+  it('the surface whitelist passes metal/grate/tile/vent through and defaults the rest to concrete', () => {
+    const { g, a } = mk()
+    a.move.pos = [-2350, -416, -64]
+    const world = g.map.world
+    const orig = world.surface
+    const got: string[] = []
+    try {
+      for (const material of ['metal', 'wood', 'grate', 'tile', 'vent', 'computer'] as const) {
+        world.surface = () => ({ dist: 1, material, inset: 0.03125 })
+        a.step.timer = 0
+        a.move.vel = [250, 0, 0]
+        const st = g.step().find((e) => e.t === 'step' && e.id === 1)
+        got.push(st?.t === 'step' ? st.surface : 'none')
+      }
+    } finally {
+      world.surface = orig
+    }
+    expect(got).toEqual(['metal', 'concrete', 'grate', 'tile', 'vent', 'concrete'])
+  })
+})

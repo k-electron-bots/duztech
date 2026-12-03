@@ -105,6 +105,7 @@ export type NetEvent =
     }
   | { t: 'kill'; killer: number; victim: number; weapon: string; headshot: boolean }
   | { t: 'fall'; id: number; dmg: number; velocity: number; killed: boolean }
+  | { t: 'step'; id: number; volume: number; surface: string }
   | { t: 'spawn'; id: number }
   | { t: 'pickup'; id: number; weapon: string }
   | { t: 'dry'; id: number }

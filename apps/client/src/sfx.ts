@@ -13,6 +13,14 @@ export const SOUND_IDS = [
   'deploy',
   'hit',
   'hit_head',
+  'step_concrete',
+  'step_metal',
+  'step_grate',
+  'step_tile',
+  'step_slosh',
+  'step_dirt',
+  'step_vent',
+  'step_water',
 ] as const
 export type SoundId = (typeof SOUND_IDS)[number]
 
@@ -37,6 +45,15 @@ export const SOUND_SPECS: Record<SoundId, SoundSpec> = {
   deploy: { kind: 'noise', freq: 2200, endFreq: 1200, durMs: 80, gain: 0.25 },
   hit: { kind: 'tone', freq: 1200, endFreq: 800, durMs: 70, gain: 0.3 },
   hit_head: { kind: 'tone', freq: 1900, endFreq: 1300, durMs: 110, gain: 0.4 },
+  // Footstep placeholders (row 1.51): one stand-in per surface class, event volume scales at play time.
+  step_concrete: { kind: 'noise', freq: 900, endFreq: 200, durMs: 60, gain: 0.35 },
+  step_metal: { kind: 'noise', freq: 1600, endFreq: 500, durMs: 80, gain: 0.35 },
+  step_grate: { kind: 'noise', freq: 1400, endFreq: 400, durMs: 75, gain: 0.35 },
+  step_tile: { kind: 'noise', freq: 1200, endFreq: 300, durMs: 60, gain: 0.35 },
+  step_slosh: { kind: 'noise', freq: 700, endFreq: 150, durMs: 90, gain: 0.35 },
+  step_dirt: { kind: 'noise', freq: 600, endFreq: 120, durMs: 70, gain: 0.35 },
+  step_vent: { kind: 'noise', freq: 1800, endFreq: 600, durMs: 90, gain: 0.35 },
+  step_water: { kind: 'noise', freq: 800, endFreq: 200, durMs: 100, gain: 0.35 },
 }
 
 const FIRE_BY_WEAPON: Record<string, SoundId> = {
@@ -50,6 +67,12 @@ export function fireSoundId(weaponId: string, silenced: boolean): SoundId | null
   if (weaponId === 'knife') return null
   if (silenced) return 'fire_silenced'
   return FIRE_BY_WEAPON[weaponId] ?? 'fire_m4a1'
+}
+
+/** Footstep sample per surface class [U placeholder]; unknown classes fall to concrete. */
+export function stepSoundId(surface: string): SoundId {
+  const id = `step_${surface}`
+  return (SOUND_IDS as readonly string[]).includes(id) ? (id as SoundId) : 'step_concrete'
 }
 
 export function hitSoundId(group: string): SoundId {

@@ -7,8 +7,15 @@ import {
   FREEZE_SECONDS,
   GRAVITY,
 } from './constants'
-import type { Hull } from './bsp'
+import { CONTENTS_WATER, type Hull } from './bsp'
 import { type Body, computeDamage, fallDamage, traceShot, victimFlinch } from './damage'
+import {
+  type StepState,
+  type StepSurface,
+  newStepState,
+  stepCountdown,
+  stepTick,
+} from './footsteps'
 import { AMMO, type PenSpec } from './penetration'
 import {
   type GunState,
@@ -79,6 +86,8 @@ export interface Player {
   team: TeamId
   bot: boolean
   move: PlayerMove
+  step: StepState
+  /** Footstep timer (row 1.51). */
   guns: Partial<Record<1 | 2 | 3, GunState>>
   slot: 1 | 2 | 3
   health: number
@@ -110,6 +119,7 @@ export type GameEvent =
     }
   | { t: 'kill'; killer: number; victim: number; weapon: string; headshot: boolean }
   | { t: 'fall'; id: number; dmg: number; velocity: number; killed: boolean }
+  | { t: 'step'; id: number; volume: number; surface: StepSurface }
   | { t: 'spawn'; id: number }
   | { t: 'pickup'; id: number; weapon: string }
   | { t: 'dry'; id: number }
@@ -176,6 +186,7 @@ export class Game {
       team,
       bot,
       move: newPlayerMove([0, 0, 0]),
+      step: newStepState(),
       guns: {},
       slot: 2,
       health: 0,
@@ -208,6 +219,29 @@ export class Game {
     return [p.move.pos[0], p.move.pos[1], p.move.pos[2] + eyeHeight(p.move)]
   }
 
+  /** Is the point dz above the player's feet in water? Same contents probe as checkWater. */
+  private wetAt(p: Player, dz: number): boolean {
+    const bsp = this.map.bsp
+    return (
+      bsp.pointContents(bsp.hulls[0] as (typeof bsp.hulls)[number], [
+        p.move.pos[0],
+        p.move.pos[1],
+        p.move.pos[2] + dz,
+      ]) === CONTENTS_WATER
+    )
+  }
+
+  /** Step surface under the player: the world material when the map exposes one, else concrete. */
+  private surfaceUnder(p: Player): StepSurface {
+    const hit = this.map.world.surface?.(
+      [p.move.pos[0], p.move.pos[1], p.move.pos[2] + 1],
+      [0, 0, -1],
+      8,
+    )
+    const m = hit?.material
+    return m === 'metal' || m === 'grate' || m === 'tile' || m === 'vent' ? m : 'concrete'
+  }
+
   gun(p: Player): GunState | undefined {
     return p.guns[p.slot]
   }
@@ -234,6 +268,7 @@ export class Game {
     const yaw = p.team === 'T' ? 180 : 0 // Red (T) east faces west, Blue (CT) west faces east
     p.move = newPlayerMove(best, yaw)
     p.move.yaw = yaw
+    p.step = newStepState() // a fresh pmove: the step timer does not carry across spawns/rounds
     p.health = MAX_HEALTH
     p.armor = 100
     p.helmet = true
@@ -361,6 +396,8 @@ export class Game {
       }
       if (frozen) {
         // Freeze [R]: aim and weapon switching work; movement, firing and reloading do not.
+        // The step timer still counts down (PM_ReduceTimers runs frozen or not).
+        stepCountdown(p.step, 1000 / TICK_RATE)
         p.move.yaw = inp.cmd.yaw
         p.move.pitch = inp.cmd.pitch
         continue
@@ -375,6 +412,34 @@ export class Game {
         )
       // A hold tick runs no movement step: a landing flagged by the previous step must not apply twice.
       if (!inp.hold && p.move.landed > 0) this.land(p, p.move.landed, ev)
+      // A player killed by this tick's landing plays no step.
+      if (!inp.hold && p.alive) {
+        // Footsteps (row 1.51): knee point at 0.2 x the active hull's height above the feet,
+        // matching the reference's origin-centre - 0.3 x hull (the active hull follows `ducking`,
+        // not the lagging `ducked` flag); feet wet reads from the swim water level. The knee and
+        // surface probes run only when a step can play.
+        const hull = this.map.bsp.hulls[p.move.ducking ? 3 : 1] as Hull
+        const kneeDz = 0.2 * (hull.maxs[2] - hull.mins[2])
+        const st = stepTick(p.step, {
+          dtMs: 1000 / TICK_RATE,
+          speed: Math.hypot(p.move.vel[0], p.move.vel[1], p.move.vel[2]),
+          onGround: p.move.onGround,
+          onLadder: false, // no ladder volumes on arena; the ladder rule is unit-tested only
+          ducked: p.move.ducked,
+          duckTime: p.move.duckTime,
+          kneeWater: () => this.wetAt(p, kneeDz),
+          feetWater: p.move.waterLevel >= 1,
+          frozen: false, // frozen players never reach here (the freeze branch continues)
+          surface: () => this.surfaceUnder(p),
+        })
+        if (st)
+          ev.push({
+            t: 'step',
+            id: p.id,
+            volume: Math.round(st.volume * 1000) / 1000,
+            surface: st.surface,
+          })
+      }
       if (g) {
         tickGun(g, this.tick)
         // After the decay step, so the landing tick reads the full punch (rig: exactly fv x 0.013).

@@ -321,7 +321,7 @@ export class Room {
     for (const s of this.seats.values()) {
       // Row 1.41: the pain-compass origin is victim-addressed (reference damage message); every
       // other seat gets the same hit without `from`.
-      const seatEvents = events.some((e) => e.t === 'hit' && e.target !== s.id)
+      const stripped = events.some((e) => e.t === 'hit' && e.target !== s.id)
         ? events.map((e) =>
             e.t === 'hit' && e.target !== s.id
               ? {
@@ -335,6 +335,19 @@ export class Room {
               : e,
           )
         : events
+      // Row 1.51: steps carry only to seats inside the normal attenuation range (sound locality).
+      const hearer = this.game.players.get(s.id)?.move.pos
+      const seatEvents = hearer
+        ? stripped.filter((e) => {
+            if (e.t !== 'step') return true
+            const from = this.game.players.get(e.id)?.move.pos
+            if (!from) return false
+            return (
+              Math.hypot(from[0] - hearer[0], from[1] - hearer[1], from[2] - hearer[2]) <=
+              STEP_HEAR_RANGE
+            )
+          })
+        : stripped
       s.conn.send({
         t: 'snap',
         tick: this.game.tick,
@@ -356,6 +369,9 @@ export class Room {
     }
   }
 }
+
+/** [R] ATTN_NORM (0.8) over the engine's 1000 u nominal clip distance: how far a step carries. */
+const STEP_HEAR_RANGE = 1250
 
 function toNet(e: GameEvent): NetEvent {
   if (e.t === 'shot')
