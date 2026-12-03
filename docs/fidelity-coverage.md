@@ -181,7 +181,7 @@ server-authoritative TS sim, not a transliteration.
 | --- | --- | --- | --- |
 | 1.57 | Base FOV and aspect-ratio handling | [R] | recorded chosen value: default_fov 90 (public engine default), aspect = horizontal-plus; reason: public default, no renderer source; status: no strong oracle - accept-as-unknown recorded |
 | 1.58 | Viewmodel size / position | accept-as-unknown, UPGRADE PENDING | Upgrade pending: match reference viewmodel position per weapon at fixed FOV; the offset scales with FOV/aspect. A/B against reference footage if sources lack it, record the delta. |
-| 1.59 | View bob (idle/walk sway) | accept-as-unknown, UPGRADE PENDING | Upgrade pending: follow client default bob cvars (cl_bobcycle 0.8, cl_bob 0.002, cl_bobup 0.5 per the constants table); A/B footage if the formula is unavailable and record the delta. |
+| 1.59 | View bob (idle/walk sway) | [R] formula (published SDK); cvar defaults open | Published SDK view.cpp V_CalcBob: only while on the ground; bobtime += frametime; cycle = (bobtime mod bobcycle)/bobcycle; if cycle < bobup: cycle = pi*cycle/bobup, else cycle = pi + pi*(cycle-bobup)/(1-bobup); bob = horizontal speed * cl_bob; bob = bob*0.3 + bob*0.7*sin(cycle); clamp to [-7, 4]; added to view origin z (and the viewmodel origin). Airborne keeps the last value. SDK defaults: cl_bobcycle 0.8, cl_bob 0.01, cl_bobup 0.5. The constants table below says cl_bob 0.002; that value has no source in my notes and conflicts with the SDK, so cl_bob is OPEN between 0.01 (SDK) and 0.002 (unsourced) until an A/B with reference footage. Use the formula with 0.01 as the recorded interim. Whether the retail game changed the formula is unknown (closed client). |
 | 1.60 | Muzzle flash | REPLICA PORTED (#53 slice 1), [R] intensities / [U] look | Server intensities [R]: M4A1 512, USP 128, Glock 256, AWP 256; silenced none. Additive sprite at the viewmodel muzzle for 40 ms ([U] duration) on real shots only, never on dry fire. Shooter view only in slice 1: other players' third-person flash is not done yet. |
 | 1.61 | Tracers | TICKETED (#53), [U] parts recorded | Ticket #53. Frequency [U]; interim tracer kept. |
 | 1.62 | Scope overlay | VERIFIED | |
@@ -281,7 +281,7 @@ config may override these; each is UNVERIFIED until confirmed on the rig.
 | default_fov | 90 | UNCHECKED | base FOV (row 1.57) |
 | zoom_sensitivity_ratio | 1.2 | [R] | public client SDK default (hud.cpp); see row 1.63 |
 | m_yaw / m_pitch | 0.022 | [R] | mouse-to-angle |
-| cl_bobcycle / cl_bob / cl_bobup | 0.8 / 0.002 / 0.5 | UNCHECKED | view bob (row 1.59) |
+| cl_bobcycle / cl_bob / cl_bobup | 0.8 / 0.01 (SDK) or 0.002 (unsourced) / 0.5 | UNCHECKED | view bob (row 1.59) |
 | mp_freezetime | (server config) | UNCHECKED | rig-measurable (queue #3) |
 | mp_roundtime | (server config) | UNCHECKED | rig-measurable |
 | mp_friendlyfire | 0 | [R] | default 0 in game.cpp:24 (CVAR_REGISTER game.cpp:281); the game rules also reset it to 0 (multiplay_gamerules.cpp:359). Port: off by default. Team-kill scoring still ported in #57 for if it is switched on. |
