@@ -2,7 +2,6 @@ import { type Bsp, CONTENTS_SOLID, type Hull } from './bsp'
 import {
   ACCELERATE,
   AIR_ACCELERATE,
-  BHOP_CAP_MULT,
   DT,
   DUCK_MULT,
   EYE_DUCK,
@@ -10,6 +9,8 @@ import {
   FRICTION,
   GRAVITY,
   JUMP_SPEED,
+  MEGA_BUNNY_CAP_MULT,
+  MEGA_BUNNY_SCALE,
   STEP_HEIGHT,
   STOP_SPEED,
   WALK_MULT,
@@ -389,9 +390,9 @@ export function stepPlayer(bsp: Bsp, m: PlayerMove, cmd: UserCmd, maxSpeed: numb
         m.duckTime = 0
       }
       const speed = Math.hypot(m.vel[0], m.vel[1])
-      const cap = BHOP_CAP_MULT * maxSpeed
+      const cap = MEGA_BUNNY_CAP_MULT * maxSpeed
       if (speed > cap) {
-        const k = (cap / speed) * 0.8
+        const k = (cap / speed) * MEGA_BUNNY_SCALE
         m.vel[0] *= k
         m.vel[1] *= k
       }

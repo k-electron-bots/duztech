@@ -19,5 +19,7 @@ export const EYE_DUCK = 30
 export const WALK_MULT = 0.52
 export const DUCK_MULT = 0.333
 export const MOVING_THRESHOLD = 140
-export const BHOP_CAP_MULT = 1.2
+/** Reference jump-speed clamp (PM_PreventMegaBunnyJumping): above 1.2 x weapon maxspeed, a jump rescales horizontal speed to 0.8 x that cap. VERIFIED by the 2g bhop sweep (ADR 0004). */
+export const MEGA_BUNNY_CAP_MULT = 1.2
+export const MEGA_BUNNY_SCALE = 0.8
 export const MAX_HEALTH = 100

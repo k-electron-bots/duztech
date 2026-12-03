@@ -14,7 +14,7 @@ Pipeline per skills/ADOPTED.md "Standing pipeline". Status as of the first batch
 | retro | pending | after merge |
 
 Slice 2g progress:
-- Done from recordings: walk-key (forward), diagonal command accel, jump/air/landing recovery, duck view-height curve.
-- Waiting on recordings: bhop sweep (BHOP_CAP_MULT), stairs on real hulls, edge friction, ledge-duck cases, clean open-floor diagonal.
+- Done from recordings: walk-key (forward), diagonal command accel, jump/air/landing recovery, duck view-height curve, bhop sweep (cap is the reference's mega-bunny clamp, ported as measured and renamed).
+- Waiting on recordings: stairs on real hulls, edge friction, ledge-duck cases, clean open-floor diagonal.
 
 The measurement harness is private tooling and stays out of the repo; evidence here is repo artifacts only.
