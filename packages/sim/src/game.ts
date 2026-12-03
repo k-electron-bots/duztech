@@ -612,6 +612,7 @@ export class Game {
   private touchBoxes(p: Player, ev: GameEvent[]): void {
     if (!p.alive) return
     for (const b of this.boxes) {
+      if (!b.resting) continue
       if (Math.abs(p.move.pos[0] - b.pos[0]) > 28 || Math.abs(p.move.pos[1] - b.pos[1]) > 28)
         continue
       if (p.move.pos[2] > b.pos[2] + 48 || p.move.pos[2] < b.pos[2] - 24) continue

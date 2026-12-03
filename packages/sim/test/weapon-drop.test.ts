@@ -96,8 +96,14 @@ describe('box physics and pickup (issue #44)', () => {
     const box = g.boxes[0]
     expect(box?.resting).toBe(false)
     const z0 = box?.pos[2] ?? 0
+    const b = g.players.get(2)
+    if (!b) throw new Error('no b')
+    b.guns = { 3: newGun('knife'), 2: b.guns[2] }
+    b.move.pos = [...(box?.pos ?? [0, 0, 0])] as [number, number, number]
     g.step()
     expect(g.boxes[0]?.resting).toBe(false)
+    expect(b.guns[1]).toBeUndefined() // still falling: not takeable
+    b.move.pos = [-1000, 300, -64]
     for (let i = 0; i < 400 && !g.boxes[0]?.resting; i++) g.step()
     expect(g.boxes[0]?.resting).toBe(true)
     expect(g.boxes[0]?.pos[2]).toBeLessThan(z0)
