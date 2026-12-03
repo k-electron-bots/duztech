@@ -5,7 +5,7 @@ export const FREEZE_SECONDS = 3
 export const DT = 1 / TICK_RATE
 export const GRAVITY = 800
 export const FRICTION = 4
-/** sv_edgefriction multiplier and the floor probe depth below the feet (reference PM_Friction). VERIFIED, ADR 0004. */
+/** sv_edgefriction multiplier and the floor probe depth below the feet (reference PM_Friction). The multiplier is VERIFIED for a standing 250 u/s run straight at a lip; the 34 probe depth is [R] (source reading, unconstrained by any recording). ADR 0004. */
 export const EDGE_FRICTION = 2
 export const EDGE_FRICTION_DROP = 34
 export const STOP_SPEED = 75
