@@ -32,3 +32,9 @@ Each UNVERIFIED row gets closed by sourcing the reference implementation value o
 - VERIFIED: a jump made while the slowdown timer still runs launches with vertical speed scaled by 1 - timer * 0.00019.
 - RESULT: the full 800-frame run (stairs, air-strafe, duck-walk, four bunny hops) now matches: max position error 0.004 units, velocity error 0. Not exercised by this run: walk-key speed scaling, duck transition on the ground at speed, slopes, water.
 - Tick rate: 100 Hz now, matching the reference server.
+
+## Open: ground duck and unduck (second scripted run, 313 frames)
+
+- With the duck button held on the ground, the reference scales the wish speed by 0.333 at once (speed decays from 196 to 83.25 under friction), but the recorded hull centre does not move and the player is not flagged as ducking.
+- On release the reference origin jumps up 18 units and the player is airborne for the next frames (vz -8, -16, ...). The sim ducks instantly (hull switches at once) and has no such pop.
+- NOT matched yet. The reference run used a scripted test client, so the next step is to check whether a normal client behaves the same before changing the sim. Until then ground duck timing stays UNVERIFIED.
