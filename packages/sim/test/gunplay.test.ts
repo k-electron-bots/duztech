@@ -100,11 +100,11 @@ describe('hit tracing', () => {
 })
 
 describe('gun seam', () => {
-  it('fire rate: AK at 600 RPM waits 6 ticks at 60 Hz between shots', () => {
+  it('fire rate: AK at 600 RPM waits 10 ticks at 100 Hz between shots', () => {
     const g = newGun('ak47')
     expect(tryFire(g, base({ tick: 100 }))).not.toBeNull()
-    for (let t = 101; t < 106; t++) expect(tryFire(g, base({ tick: t }))).toBeNull()
-    expect(tryFire(g, base({ tick: 106 }))).not.toBeNull()
+    for (let t = 101; t < 110; t++) expect(tryFire(g, base({ tick: t }))).toBeNull()
+    expect(tryFire(g, base({ tick: 110 }))).not.toBeNull()
   })
   it('semi-auto pistol needs a fresh trigger press', () => {
     const g = newGun('deagle')
@@ -139,7 +139,7 @@ describe('gun seam', () => {
     let t = 100
     for (let k = 0; k < 8; k++) {
       tryFire(g, base({ tick: t }))
-      t += 6
+      t += 10
     }
     const s8 = currentSpread(w, g, { speed2d: 0, onGround: true, ducked: false })
     expect(s8 / s0).toBeGreaterThan(3)
@@ -163,7 +163,7 @@ describe('gun seam', () => {
     const g = newGun('ak47')
     g.ammo = 0
     expect(tryFire(g, base({ tick: 10 }))).toBeNull()
-    expect(g.reloadDoneTick).toBe(10 + Math.round(2.45 * 60))
+    expect(g.reloadDoneTick).toBe(10 + Math.round(2.45 * 100))
     tickGun(g, g.reloadDoneTick)
     expect([g.ammo, g.reserve]).toEqual([30, 60])
     const h = newGun('ak47')

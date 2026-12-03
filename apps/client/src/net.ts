@@ -40,7 +40,7 @@ export function connectLocal(name: string): Transport {
     else if (m.t === 'bots') room.setBots(m.perTeam)
     else if (m.t === 'ping') t.onmsg({ t: 'pong', c: m.c })
   }
-  const STEP = 1000 / 60
+  const STEP = 1000 / 100
   let last = performance.now()
   let acc = 0
   const timer = setInterval(() => {
@@ -52,6 +52,6 @@ export function connectLocal(name: string): Transport {
       room.tick()
     }
   }, 4)
-  setTimeout(() => t.onmsg({ t: 'welcome', id, code: 'LOCAL', host: true, tickRate: 60 }), 0)
+  setTimeout(() => t.onmsg({ t: 'welcome', id, code: 'LOCAL', host: true, tickRate: 100 }), 0)
   return t
 }

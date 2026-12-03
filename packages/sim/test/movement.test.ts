@@ -48,9 +48,9 @@ describe('movement seam', () => {
     const m = newPlayerMove([...START])
     stepPlayer(w, m, idle, 250)
     stepPlayer(w, m, run, 250)
-    // 5 * (1/60) * 250 = 20.8333
-    expect(ACCELERATE * DT * 250).toBeCloseTo(20.8333, 3)
-    expect(Math.abs(m.vel[0])).toBeCloseTo(20.8333, 2)
+    // 5 * (1/100) * 250 = 12.5
+    expect(ACCELERATE * DT * 250).toBeCloseTo(12.5, 3)
+    expect(Math.abs(m.vel[0])).toBeCloseTo(12.5, 2)
   })
 
   it('walk (shift) caps speed at 0.52 of max', () => {

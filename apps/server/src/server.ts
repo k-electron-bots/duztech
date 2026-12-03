@@ -96,7 +96,7 @@ export function startServer(port: number) {
           if (id === null) return conn.send({ t: 'error', message: 'room full' })
           s.room = room
           s.id = id
-          return conn.send({ t: 'welcome', id, code, host: true, tickRate: 60 })
+          return conn.send({ t: 'welcome', id, code, host: true, tickRate: 100 })
         }
         case 'join': {
           if (s.room) return
@@ -111,7 +111,7 @@ export function startServer(port: number) {
             id,
             code: room.code,
             host: room.hostId === id,
-            tickRate: 60,
+            tickRate: 100,
           })
         }
         case 'input':
@@ -128,7 +128,7 @@ export function startServer(port: number) {
   })
 
   // Fixed-step loop with catch-up (bounded) so a slow tick does not spiral.
-  const STEP = 1000 / 60
+  const STEP = 1000 / 100
   let last = Date.now()
   let acc = 0
   const loop = setInterval(() => {

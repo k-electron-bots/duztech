@@ -24,7 +24,7 @@ interface Seat {
 }
 
 const MAP = loadArena()
-const SNAP_EVERY = 3
+const SNAP_EVERY = 5
 
 export function makeCode(rand: () => number): string {
   let s = ''
@@ -128,7 +128,7 @@ export class Room {
     return [...this.game.players.values()].filter((p) => !p.bot && p.team === team).length
   }
 
-  /** One 60 Hz tick. */
+  /** One 100 Hz tick. */
   tick(): void {
     const g = this.game
     for (const s of this.seats.values()) {
@@ -175,7 +175,7 @@ export class Room {
       p.kills = 0
       p.deaths = 0
       p.alive = false
-      p.respawnTick = g.tick + 60
+      p.respawnTick = g.tick + 100
     }
   }
 

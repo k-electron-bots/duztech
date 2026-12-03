@@ -17,7 +17,7 @@ Status key: VERIFIED (sourced), UNVERIFIED (recalled from reference implementati
 - UNVERIFIED: recoil constants, spread constants, reload times, range modifiers, armor penetration ratios, Dual Elites values, M4A1 silencer-off values, bhop cap.
 - UNVERIFIED: hitbox sizes and hit-group multipliers (recalled).
 - DEVIATION: aim-mode first. No buy menu, economy, bomb or rounds. Match is frag-limit 30, respawn 3 s.
-- DEVIATION: netcode is 60 Hz sim / 20 Hz snapshots, not reference engine rates. Lag compensation window is 16 ticks.
+- DEVIATION: sim runs at 100 Hz (matches the reference server tick, approved 2026-12-02); snapshots 20 Hz. Lag compensation window is 16 ticks.
 - DEVIATION: no grenades, no sounds (phase 1) unless later added.
 
 Each UNVERIFIED row gets closed by sourcing the reference implementation value or recorded as an open deviation.

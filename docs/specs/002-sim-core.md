@@ -5,7 +5,7 @@ The game needs one deterministic implementation of reference game movement and g
 that client prediction and the authoritative server both run.
 
 ## Solution
-`@duztech/sim`: pure TypeScript, fixed 60 Hz tick, Z-up source units, no DOM, no
+`@duztech/sim`: pure TypeScript, fixed 100 Hz tick, Z-up source units, no DOM, no
 clock, no Math.random (seeded Rng).
 
 ## User stories

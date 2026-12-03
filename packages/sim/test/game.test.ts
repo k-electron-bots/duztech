@@ -46,7 +46,7 @@ describe('game seam', () => {
     a.guns[2] = newGun('deagle')
     b.armor = 0
     const kills: string[] = []
-    for (let i = 0; i < 400 && b.alive; i++) {
+    for (let i = 0; i < 700 && b.alive; i++) {
       const aim = aimAt(g, 1, 2)
       a.input = { ...a.input, fire: i % 2 === 0, cmd: { ...a.input.cmd, ...aim } }
       for (const e of g.step()) if (e.t === 'kill') kills.push(`${e.killer}>${e.victim}`)
@@ -55,7 +55,7 @@ describe('game seam', () => {
     expect(kills).toEqual(['1>2'])
     expect(a.kills).toBe(1)
     expect(g.score.T).toBe(1)
-    for (let i = 0; i < 200; i++) g.step()
+    for (let i = 0; i < 400; i++) g.step()
     expect(b.alive).toBe(true)
     expect(b.health).toBe(100)
   })
@@ -82,7 +82,7 @@ describe('game seam', () => {
     expect(a.guns[1]?.weaponId).toBe('m4a1')
     expect(a.slot).toBe(1)
     expect(g.pickupAvailable(map.pickups.indexOf(pk))).toBe(false)
-    for (let i = 0; i < 20 * 60 + 2; i++) g.step()
+    for (let i = 0; i < 20 * 100 + 2; i++) g.step()
     expect(g.pickupAvailable(map.pickups.indexOf(pk))).toBe(true)
   })
 

@@ -14,7 +14,7 @@ import { buildMap } from './world3d'
 
 const $ = <T extends HTMLElement>(id: string) => document.getElementById(id) as T
 const MAP = loadArena()
-const TICK = 1 / 60
+const TICK = 1 / 100
 const INTERP_MS = 100
 
 // ---------- three setup ----------
@@ -270,11 +270,13 @@ function simTicks(dt: number) {
   if (!me?.alive) return
   acc += dt
   let guard = 0
-  while (acc >= TICK && guard++ < 8) {
+  while (acc >= TICK && guard++ < 12) {
     acc -= TICK
     const f = (keys.has('KeyW') ? 1 : 0) - (keys.has('KeyS') ? 1 : 0)
     const s = (keys.has('KeyD') ? 1 : 0) - (keys.has('KeyA') ? 1 : 0)
-    const serverTick = lastSnap ? lastSnap.tick + ((performance.now() - lastSnapAt) / 1000) * 60 : 0
+    const serverTick = lastSnap
+      ? lastSnap.tick + ((performance.now() - lastSnapAt) / 1000) * 100
+      : 0
     const cmd: Cmd = {
       seq: ++seq,
       forward: f,
@@ -288,7 +290,7 @@ function simTicks(dt: number) {
       reload: reloadReq,
       scope: scopeToggle,
       slot: slotReq,
-      viewTick: Math.max(0, Math.floor(serverTick - (INTERP_MS / 1000) * 60)),
+      viewTick: Math.max(0, Math.floor(serverTick - (INTERP_MS / 1000) * 100)),
     }
     reloadReq = false
     scopeToggle = false
