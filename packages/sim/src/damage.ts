@@ -85,6 +85,8 @@ export function traceShot(
     // containing solid - no second hit, no second dmgMod, no pen cost - and keeps tracing to its
     // endpoint, so entities beyond take the chained damage. March out of the solid explicitly and
     // trace from there; distances keep measuring from the segment start (skip offsets them back).
+    // Bodies inside the containing solid are skipped (the retrace starts past its exit face), and
+    // a sub-2u air gap inside the march reads as continuous solid (march granularity).
     let traceFrom = src
     let skip = 0
     if (world.inside?.(src)) {
@@ -124,7 +126,9 @@ export function traceShot(
     if (!pen || count <= 1) return { kind: 'world', dist: hitAt }
     const mat = MATERIALS[surf.material]
     const jump = penetrationJump(pen.power, surf.material)
-    budget -= skip + surf.dist + jump
+    // The march-out skip costs NO pen budget (literal #71 rule: the containing solid is ignored,
+    // as if the segment started at the exit face). [U] unmeasured in the rig runs.
+    budget -= surf.dist + jump
     if (budget <= 0) return { kind: 'world', dist: hitAt }
     count--
     walls.push({ dist: skip + surf.dist, dmgMod: mat.dmgMod })

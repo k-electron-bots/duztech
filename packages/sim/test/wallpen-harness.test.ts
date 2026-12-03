@@ -181,6 +181,33 @@ describe('thick walls (budget by jump)', () => {
     expect(h.kind).toBe('world')
     expect(h.dist).toBeCloseTo(150, 5)
   })
+  it('the march-out costs NO pen budget: a 3800u block plus a far second slab still passes the AWP (literal #71 rule, [U] unmeasured)', () => {
+    // 338mag budget 8000. Entry wall costs 100 + jump 11 = 111 -> 7889 left. From the post-jump
+    // point at 111 the skip (3789u through the block) plus the flight to the far slab (4150u)
+    // plus its jump totals 7950: if the skip were charged the budget would bust and the bullet
+    // would stop at the slab. Uncharged, the AWP (pen 3) passes both and hits. (An M4A1 cannot
+    // pin this: pen 2 passes only one wall.)
+    const w = new World([
+      [100, -50, 0, 3900, 50, 200],
+      [8050, -50, 0, 8066, 50, 200],
+    ])
+    const h = traceShot(w, [0, 0, 53], [1, 0, 0], [body(8150, 0, 0)], 1, 8192, spec('awp'))
+    expect(h.kind).toBe('player')
+    const path = h.path as NonNullable<typeof h.path>
+    expect(path.walls.length).toBe(2)
+  })
+  it('a segment that never leaves the solid within range hits nothing', () => {
+    // Post-jump at 108 inside a 9000u block: the exit (8892u away) is past the remaining 8084u.
+    const w = new World([[100, -50, 0, 9000, 50, 200]])
+    const h = traceShot(w, [0, 0, 53], [1, 0, 0], [body(9500, 0, 0)], 1, 8192, spec('m4a1'))
+    expect(h.kind).toBe('none')
+  })
+  it('march-out precision: a body 1u past the exit face is still hit (the epsilon skips no one)', () => {
+    const w = new World([[100, -50, 0, 164, 50, 200]])
+    const h = traceShot(w, [0, 0, 53], [1, 0, 0], [body(179, 0, 0)], 1, 8192, spec('m4a1'))
+    expect(h.kind).toBe('player')
+    expect(h.dist).toBeCloseTo(165, 5) // near face at 179-14, 1u past the exit face
+  })
   it('a 7.9u slab (box worlds have no trace inset, so 8u would sit exactly on the jump) is passed by an M4A1 but not by a pen-1 gun', () => {
     const w = new World([[100, -50, 0, 107.9, 50, 200]])
     const t = [body(140, 0, 0)]
