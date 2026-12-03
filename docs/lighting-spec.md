@@ -1,0 +1,71 @@
+# Lighting spec - reference arena (rig data vs our styling)
+
+Karim ruling (2026-12-03, via main): no bundled original textures/lightmaps; keep
+flat or our own look, BUT figure out the map's light source and shadows must work.
+
+Column A below is measured from the reference BSP (entity lump + lightmap lump,
+2026-12-03). Column B is our styling choice. Keep them separate.
+
+## A. Measured from the reference BSP
+
+### Light entities (full census)
+- Exactly ONE light entity in the whole map: a `light_environment` (the sun).
+  No point lights, no spot lights, no other light sources.
+- origin `-1760 -273 1520` (far above the arena center; position is nominal for
+  an environment light, direction is what matters).
+- angles `0 0 0`: light travels toward +x (east), pitch 0 (horizontal).
+- `_light 255 255 128 200`: warm pale yellow, brightness 200.
+- worldspawn has no ambient key; no `_ambient`, no `_diffuse_light` keys anywhere.
+
+### Lightmap-derived measurements
+Luxel-weighted average brightness (0-255) by face orientation:
+
+| Face orientation | Avg brightness | Interpretation |
+| --- | --- | --- |
+| -x (west-facing walls) | 128.2 (peak 230) | direct sun |
+| -z (down-facing, undersides) | 95.2 | bounce-lit |
+| -y (south-facing) | 75.7 | ambient/bounce only |
+| +y (north-facing) | 74.6 | ambient/bounce only |
+| +z (floors, up-facing) | 72.3 | NO direct sun - ambient/bounce only |
+| +x (east-facing walls) | 68.8 | ambient/bounce only |
+
+- Sun azimuth: west-facing walls are ~1.7-1.8x brighter than floors and ~1.9x
+  brighter than east-facing walls; every one of the brightest faces in the map
+  has normal (-1,0,0). The sun sits to the WEST and shines toward +x, exactly
+  matching the entity's yaw 0. Confirmed independently of the entity data.
+- Sun color on directly lit surfaces: average luxel RGB (255, 255, 181) on the
+  brightest west walls (saturated from the entity's 255 255 128).
+- Ambient/shadow floor: darkest shadowed floors read flat neutral (7, 7, 7) -
+  about 3% gray, NO color tint in shadow.
+- Floors average 76 (min 7, max 101, stdev 20.5): floors receive no direct sun,
+  and hard-edged shadows from walls/statues/ledges cross them (7 in full shadow
+  vs 101 near lit walls). Shadow edges are sharp at the reference lightmap
+  density (1 luxel per 16 units).
+- Sun elevation: the entity says pitch 0 (horizontal, sunset-style grazing
+  light). Floors getting zero direct sun supports a very low sun; the
+  wall/floor brightness ratio (~1.7) is consistent with elevation roughly
+  0-30 degrees. Treat the exact elevation as unmeasured; the measured facts are
+  azimuth west (+x travel) and "floors are not directly lit".
+
+## B. Our styling (to implement - recommendation)
+- One directional sun: direction of travel (+1, 0, -0.25) normalized
+  (from the west, slight downward tilt ~15 degrees to keep shadow lengths
+  readable rather than infinite), color warm pale yellow around
+  RGB (1.0, 1.0, 0.71) matching the measured lit-wall tint, intensity tuned so
+  directly lit surfaces read ~2x ambient-lit ones (measured ratio 128 vs ~72).
+- Ambient: neutral gray (NO tint), floor level ~3-8% for full shadow, with a
+  mild sky/ground hemisphere term so undersides read brighter than shadowed
+  floors (measured 95 vs 7 - the reference has strong bounce on down-facing
+  surfaces).
+- Shadows: real-time shadow map (or equivalent) from the sun direction; must
+  reproduce hard-edged building/statue/ledge shadows on floors. Reference
+  shadow edges are hard (lightmap at 16u/luxel); a single 2048-4096 shadow map
+  over the arena bounds x[-3088,-488] y[-1344,1152] z[-389,449] should match
+  that density.
+- NO point lights or spot lights: the reference has none. Do not add any.
+
+## Verification notes
+- Entity census and lightmap analysis scripts ran directly on the reference BSP
+  file; numbers above are from the actual shipped data, not source reads.
+- The elevation number (0-30 degrees) is the only soft value; everything else is
+  a direct measurement or an entity keyvalue.
