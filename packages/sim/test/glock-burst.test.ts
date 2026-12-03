@@ -211,7 +211,7 @@ describe('glock burst mode in the game loop', () => {
     expect((ticks[2] as number) - (ticks[0] as number)).toBe(2)
   })
 
-  it('a kept Glock stays in burst mode across a new round, a pending burst does not carry', () => {
+  it('a new round redeploys the held Glock: burst mode is cleared (deploy), a pending burst never carries', () => {
     const { g, a } = setup()
     const gun = a.guns[2]
     if (!gun) throw new Error('no gun')
@@ -219,8 +219,29 @@ describe('glock burst mode in the game loop', () => {
     gun.burstLeft = 2
     g.startRound()
     const kept = a.guns[2]
-    expect(kept?.burstMode).toBe(true)
+    expect(a.slot).toBe(2)
+    expect(kept?.burstMode).toBe(false)
     expect(kept?.burstLeft).toBe(0)
+  })
+
+  it('a HOLSTERED Glock keeps its burst mode across a round, and the next deploy (switch back) clears it', () => {
+    const { g, a } = setup()
+    const gun = a.guns[2]
+    if (!gun) throw new Error('no gun')
+    gun.burstMode = true
+    press(a, { slot: 3 })
+    g.step()
+    press(a, { slot: 0 })
+    expect(a.slot).toBe(3)
+    g.startRound()
+    expect(a.slot).toBe(3)
+    expect(a.guns[2]?.burstMode).toBe(true) // not deployed, not cleared
+    press(a, { slot: 2 })
+    while (g.phase === 'freeze') g.step()
+    press(a, { slot: 2 })
+    g.step()
+    expect(a.slot).toBe(2)
+    expect(a.guns[2]?.burstMode).toBe(false)
   })
 
   it('switching weapon mid-burst drops the remaining rounds', () => {

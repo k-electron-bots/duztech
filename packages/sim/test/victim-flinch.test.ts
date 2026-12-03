@@ -60,7 +60,7 @@ const setup = (zOffset: number, dist = 50) => {
   g.awaitingStart = false
   const a = g.addPlayer(1, 'a', 'T') // victim, processed before the shooter so the tick's decay never touches the fresh flinch
   const b = g.addPlayer(2, 'b', 'CT') // shooter, USP: 33 chest at 50u
-  g.step()
+  for (let i = 0; i < 80; i++) g.step() // past the 0.75 s deploy delay (issue #39)
   a.move.pos = [-1500, -500, -64]
   b.move.pos = [-1500 + dist, -500, -64]
   a.armor = 0

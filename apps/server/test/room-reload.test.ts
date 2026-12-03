@@ -32,6 +32,7 @@ describe('room input handling', () => {
     room.tick()
     const gun = p?.guns[p.slot]
     if (!p || !gun) throw new Error('no player or gun')
+    for (let t = 0; t < 90; t++) room.tick() // past the 0.75 s deploy gate (issue #39)
     gun.ammo = gun.ammo - 1
     const full = gun.ammo + 1
     // 60 queued commands arrive at once (stall), with the reload press near the start

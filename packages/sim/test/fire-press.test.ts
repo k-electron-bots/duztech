@@ -9,7 +9,7 @@ const setup = () => {
   g.awaitingStart = false
   const a = g.addPlayer(1, 'a', 'T')
   const b = g.addPlayer(2, 'b', 'CT')
-  g.step()
+  for (let i = 0; i < 80; i++) g.step() // past the 0.75 s deploy delay (issue #39)
   a.move.pos = [-1500, -500, -64]
   b.move.pos = [-1450, -500, -64]
   a.health = 100000
