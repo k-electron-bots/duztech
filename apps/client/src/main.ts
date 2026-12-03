@@ -14,6 +14,7 @@ import { InputSampler } from './input'
 import { PITCH_CLAMP, applyMouseLook } from './look'
 import { type ViewPunch, applyViewPunch, decayViewPunch } from './punch'
 import { type Transport, connectLocal, connectWs } from './net'
+import { ViewModel } from './viewmodel'
 import { buildMap } from './world3d'
 
 declare const __BUILD_SHA__: string
@@ -35,6 +36,7 @@ addEventListener('resize', () => {
   renderer.setSize(innerWidth, innerHeight)
   camera.aspect = innerWidth / innerHeight
   camera.updateProjectionMatrix()
+  viewModel.resize(innerWidth / innerHeight)
 })
 
 const teamColor = { T: 0xc9503a, CT: 0x3a6fc9 }
@@ -110,17 +112,16 @@ function tracer(from: number[], to: number[]) {
   tracers.push({ m, die: performance.now() + 70 })
 }
 
-// first-person weapon model
-const vm = new THREE.Group()
-const vmBody = new THREE.Mesh(
-  new THREE.BoxGeometry(24, 4, 6),
-  new THREE.MeshLambertMaterial({ color: 0x2b2b2b }),
-)
-vm.add(vmBody)
-vm.position.set(14, -7, -7)
-vm.rotation.set(0, 0, 0)
-camera.add(vm)
-scene.add(camera)
+// first-person weapon model: drawn in its own pass after the world (see viewmodel.ts)
+const viewModel = new ViewModel()
+viewModel.resize(innerWidth / innerHeight)
+renderer.autoClear = false
+/** Render the world, then the held weapon on top with a cleared depth buffer. */
+function draw() {
+  renderer.clear()
+  renderer.render(scene, camera)
+  viewModel.render(renderer)
+}
 
 // ---------- game state ----------
 let net: Transport | null = null
@@ -438,7 +439,8 @@ function frame() {
   }
   prevT = now
   if (!playing || !lastSnap) {
-    renderer.render(scene, camera)
+    viewModel.update(undefined)
+    draw()
     return
   }
   simTicks(dt)
@@ -497,17 +499,15 @@ function frame() {
     camera.lookAt(camera.position.x + f[0], camera.position.y + f[1], camera.position.z + f[2])
     camera.fov = me.scoped === 1 ? 40 : me.scoped === 2 ? 10 : 90
     camera.updateProjectionMatrix()
-    vm.visible = me.scoped === 0
-    ;(vmBody.geometry as THREE.BoxGeometry).dispose()
-    vmBody.geometry = new THREE.BoxGeometry(me.weapon === 'knife' ? 14 : 24, 3, 5)
   } else if (me) {
     viewPunch = { pitch: 0, yaw: 0 }
     // dead: orbit view of death location
     camera.position.set(pred.pos[0] - 40, pred.pos[1], pred.pos[2] + 120)
     camera.lookAt(pred.pos[0], pred.pos[1], pred.pos[2] + 30)
-    vm.visible = false
   }
-  renderer.render(scene, camera)
+  // Held weapon and silencer state straight from the snapshot; hidden when dead or scoped.
+  viewModel.update(me?.alive && predInit ? me : undefined)
+  draw()
   hud(me)
 }
 

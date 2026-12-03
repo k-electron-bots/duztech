@@ -231,6 +231,7 @@ export class Room {
         reserve: gun?.reserve ?? 0,
         reloading: !!gun?.reloadDoneTick,
         scoped: gun?.scoped ?? 0,
+        silenced: gun?.silenced ?? false,
         punchPitch: gun?.punchPitch ?? 0,
         punchYaw: gun?.punchYaw ?? 0,
         kills: p.kills,
