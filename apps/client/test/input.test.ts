@@ -1,0 +1,70 @@
+import { describe, expect, it } from 'vitest'
+import { InputSampler } from '../src/input'
+
+describe('InputSampler', () => {
+  it('a key tap between ticks still produces exactly one tick with the action held', () => {
+    const i = new InputSampler()
+    // Simulates a slow frame: keydown and keyup both arrive before the next tick.
+    i.keyDown('Space')
+    i.keyUp('Space')
+    expect(i.sample().jump).toBe(true)
+    expect(i.sample().jump).toBe(false)
+    expect(i.sample().jump).toBe(false)
+  })
+
+  it('a held key stays held on every tick', () => {
+    const i = new InputSampler()
+    i.keyDown('Space')
+    expect(i.sample().jump).toBe(true)
+    expect(i.sample().jump).toBe(true)
+    i.keyUp('Space')
+    expect(i.sample().jump).toBe(false)
+  })
+
+  it('a mouse click between ticks fires on exactly one tick', () => {
+    const i = new InputSampler()
+    i.setFire(true)
+    i.setFire(false)
+    expect(i.sample().fire).toBe(true)
+    expect(i.sample().fire).toBe(false)
+  })
+
+  it('a held mouse button fires on every tick', () => {
+    const i = new InputSampler()
+    i.setFire(true)
+    expect(i.sample().fire).toBe(true)
+    expect(i.sample().fire).toBe(true)
+    i.setFire(false)
+    expect(i.sample().fire).toBe(false)
+  })
+
+  it('reload, scope and slot are consume-once latches', () => {
+    const i = new InputSampler()
+    i.setReload()
+    i.setScope()
+    i.setSlot(2)
+    const s1 = i.sample()
+    expect(s1.reload).toBe(true)
+    expect(s1.scope).toBe(true)
+    expect(s1.slot).toBe(2)
+    const s2 = i.sample()
+    expect(s2.reload).toBe(false)
+    expect(s2.scope).toBe(false)
+    expect(s2.slot).toBe(0)
+  })
+
+  it('a movement tap between ticks still registers one tick of movement', () => {
+    const i = new InputSampler()
+    i.keyDown('KeyW')
+    i.keyUp('KeyW')
+    expect(i.sample().forward).toBe(1)
+    expect(i.sample().forward).toBe(0)
+  })
+
+  it('opposing directions cancel', () => {
+    const i = new InputSampler()
+    i.keyDown('KeyW')
+    i.keyDown('KeyS')
+    expect(i.sample().forward).toBe(0)
+  })
+})

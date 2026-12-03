@@ -10,6 +10,7 @@ import {
   weapon,
 } from '@duztech/sim'
 import * as THREE from 'three'
+import { InputSampler } from './input'
 import { PITCH_CLAMP, applyMouseLook } from './look'
 import { type Transport, connectLocal, connectWs } from './net'
 import { buildMap } from './world3d'
@@ -117,11 +118,7 @@ const pending: Cmd[] = []
 const outbox: Cmd[] = []
 let yaw = 0
 let pitch = 0
-const keys = new Set<string>()
-let mouseDown = false
-let scopeToggle = false
-let reloadReq = false
-let slotReq = 0
+const input = new InputSampler()
 let playing = false
 const feed: { text: string; die: number }[] = []
 let _myHealthPrev = 100
@@ -267,30 +264,30 @@ addEventListener('keydown', (e) => {
     e.preventDefault()
     $('score').style.display = 'block'
   }
-  if (k === 'KeyR') reloadReq = true
+  if (k === 'KeyR') input.setReload()
   if (k === 'F3') {
     e.preventDefault()
     diagOn = !diagOn
     $('diag').style.display = diagOn ? 'block' : 'none'
   }
-  if (k === 'Digit1') slotReq = 1
-  if (k === 'Digit2') slotReq = 2
-  if (k === 'Digit3') slotReq = 3
+  if (k === 'Digit1') input.setSlot(1)
+  if (k === 'Digit2') input.setSlot(2)
+  if (k === 'Digit3') input.setSlot(3)
   if (['Space', 'ControlLeft'].includes(k)) e.preventDefault()
-  keys.add(k)
+  input.keyDown(k)
 })
 addEventListener('keyup', (e) => {
-  keys.delete(e.code)
+  input.keyUp(e.code)
   if (e.code === 'Tab') $('score').style.display = 'none'
 })
 addEventListener('mousedown', (e) => {
   if (!playing) return
   if (document.pointerLockElement !== renderer.domElement) renderer.domElement.requestPointerLock()
-  if (e.button === 0) mouseDown = true
-  if (e.button === 2) scopeToggle = true
+  if (e.button === 0) input.setFire(true)
+  if (e.button === 2) input.setScope()
 })
 addEventListener('mouseup', (e) => {
-  if (e.button === 0) mouseDown = false
+  if (e.button === 0) input.setFire(false)
 })
 addEventListener('contextmenu', (e) => e.preventDefault())
 addEventListener('mousemove', (e) => {
@@ -307,8 +304,12 @@ addEventListener('mousemove', (e) => {
     yaw = y
     pitch = Math.max(-PITCH_CLAMP, Math.min(PITCH_CLAMP, p))
   },
-  keys,
-  press: (down: boolean) => (mouseDown = down),
+  keys: {
+    add: (k: string) => input.keyDown(k),
+    delete: (k: string) => input.keyUp(k),
+    has: (k: string) => input.held.has(k),
+  },
+  press: (down: boolean) => input.setFire(down),
   diag: () => diag,
   state: () => ({ pos: pred.pos, vel: pred.vel, yaw, pitch, snap: lastSnap, myId }),
 }
@@ -323,29 +324,25 @@ function simTicks(dt: number) {
   let guard = 0
   while (acc >= TICK && guard++ < 12) {
     acc -= TICK
-    const f = (keys.has('KeyW') ? 1 : 0) - (keys.has('KeyS') ? 1 : 0)
-    const s = (keys.has('KeyD') ? 1 : 0) - (keys.has('KeyA') ? 1 : 0)
+    const inp = input.sample()
     const serverTick = lastSnap
       ? lastSnap.tick + ((performance.now() - lastSnapAt) / 1000) * 100
       : 0
     const cmd: Cmd = {
       seq: ++seq,
-      forward: f,
-      side: s,
-      jump: keys.has('Space'),
-      duck: keys.has('ControlLeft') || keys.has('KeyC'),
-      walk: keys.has('ShiftLeft'),
+      forward: inp.forward,
+      side: inp.side,
+      jump: inp.jump,
+      duck: inp.duck,
+      walk: inp.walk,
       yaw,
       pitch,
-      fire: mouseDown,
-      reload: reloadReq,
-      scope: scopeToggle,
-      slot: slotReq,
+      fire: inp.fire,
+      reload: inp.reload,
+      scope: inp.scope,
+      slot: inp.slot,
       viewTick: Math.max(0, Math.floor(serverTick - (INTERP_MS / 1000) * 100)),
     }
-    reloadReq = false
-    scopeToggle = false
-    slotReq = 0
     stepPlayer(MAP.bsp, pred, toUser(cmd), maxSpeedFor(me.weapon))
     pending.push(cmd)
     if (pending.length > 120) pending.shift()
@@ -500,7 +497,8 @@ function start() {
   predInit = false
   $('lobby').style.display = 'none'
   $('hud').style.display = 'block'
-  net?.send({ t: 'bots', perTeam: 6 })
+  const q = new URLSearchParams(location.search)
+  net?.send({ t: 'bots', perTeam: q.has('bots') ? Number(q.get('bots')) : 6 })
 }
 const nameVal = () =>
   (

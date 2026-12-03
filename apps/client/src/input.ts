@@ -1,0 +1,73 @@
+// Input sampler: decouples raw key/button events from the sim tick. Events latch, so a tap
+// shorter than a rendered frame (slow machine, hitching frame) still yields exactly one tick
+// with the action held, while a held key stays held on every tick.
+
+export interface SampledInput {
+  forward: number
+  side: number
+  jump: boolean
+  duck: boolean
+  walk: boolean
+  fire: boolean
+  reload: boolean
+  scope: boolean
+  slot: number
+}
+
+export class InputSampler {
+  readonly held = new Set<string>()
+  private latched = new Set<string>()
+  private fireHeld = false
+  private fireLatch = false
+  private reloadLatch = false
+  private scopeLatch = false
+  private slotLatch = 0
+
+  keyDown(code: string): void {
+    this.held.add(code)
+    this.latched.add(code)
+  }
+
+  keyUp(code: string): void {
+    this.held.delete(code)
+  }
+
+  setFire(down: boolean): void {
+    if (down) this.fireLatch = true
+    this.fireHeld = down
+  }
+
+  setReload(): void {
+    this.reloadLatch = true
+  }
+
+  setScope(): void {
+    this.scopeLatch = true
+  }
+
+  setSlot(n: number): void {
+    this.slotLatch = n
+  }
+
+  /** Snapshot the current input and consume the latches. Call once per sim tick. */
+  sample(): SampledInput {
+    const h = (c: string) => this.held.has(c) || this.latched.has(c)
+    const out: SampledInput = {
+      forward: (h('KeyW') ? 1 : 0) - (h('KeyS') ? 1 : 0),
+      side: (h('KeyD') ? 1 : 0) - (h('KeyA') ? 1 : 0),
+      jump: h('Space'),
+      duck: h('ControlLeft') || h('KeyC'),
+      walk: h('ShiftLeft'),
+      fire: this.fireHeld || this.fireLatch,
+      reload: this.reloadLatch,
+      scope: this.scopeLatch,
+      slot: this.slotLatch,
+    }
+    this.latched.clear()
+    this.fireLatch = false
+    this.reloadLatch = false
+    this.scopeLatch = false
+    this.slotLatch = 0
+    return out
+  }
+}
