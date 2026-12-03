@@ -115,6 +115,11 @@ export class Bsp {
       planeDist: 0,
     }
     this.recurse(hull, hull.head, 0, 1, start, end, tr)
+    if (tr.allSolid) {
+      // the engine reports a trace that never leaves solid as fraction 0 at the start
+      tr.fraction = 0
+      tr.endPos = [start[0], start[1], start[2]]
+    }
     return tr
   }
 
