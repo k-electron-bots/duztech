@@ -207,12 +207,12 @@ server-authoritative TS sim, not a transliteration.
 
 | # | System | Status | Notes |
 | --- | --- | --- | --- |
-| 1.71 | Tick rate | UNCHECKED | judge ruling: match player-visible semantics (same tick/command-rate model where cheap); 100 Hz figure UNVERIFIED - confirm against reference server logs or pick nearest recorded |
-| 1.72 | Client prediction / interpolation | UNCHECKED | judge ruling: interp delay near cl_interp default (0.1s figure UNVERIFIED); UDP transport/packet format NOT ported |
-| 1.73 | Lag compensation / hit registration window | UNCHECKED | judge ruling: server-side hitbox rewind lag compensation IS the parity target |
-| 1.93 | cl_interp / command rate | UNCHECKED | architecture-dependent; folds into 1.71-1.73 decision |
+| 1.71 | Tick rate | VERIFIED (rig) / [R] (stock default) | Every rig movement capture steps exactly 10 ms per server frame (gravity -8.00 u/s per frame = 800 u/s^2 x 0.01; cooldowns and decay curves all fit dt 0.01), and the reference server's own cvar list gives sys_ticrate default 100 (slashplay.gg CS 1.6 command list). Port: TICK_RATE = 100 (constants.ts). Match. |
+| 1.72 | Client prediction / interpolation | [R], accept-as-unknown candidate | Public defaults: ex_interp 0.1 s, cl_updaterate 20 (older docs) vs 40 (current Steam build per ValveSoftware/halflife#395, which also says current default interp should be 2/updaterate = 0.05): the current client defaults cannot be confirmed without the reference client. Port: INTERP_MS = 100 (main.ts:27), matching the older default. Client prediction details not ported (judge: UDP transport / packet format not ported). Needs a judge pick: keep 0.1 s, or 0.05 s. |
+| 1.73 | Lag compensation / hit registration window | [R], port MISMATCH (window too short), ticketed | Reference: sv_unlag 1, sv_maxunlag 0.5 s, sv_unlagsamples 1, sv_unlagpush 0 (CS 1.6 command list). Port: server rewinds hitboxes to the shooter's viewTick but only keeps HISTORY = 16 ticks (160 ms; the code comment says 266 ms, stale) in game.ts:92, so a shooter with ping + interp above 160 ms is silently treated as 160 ms. Needs at least 0.5 s of history. Where interp is added relative to the 0.5 s cap lives in the engine, not in the published game sources: unread. |
+| 1.93 | cl_interp / command rate | [R], accept-as-unknown candidate | Client defaults cl_cmdrate 30, cl_updaterate 20 or 40, ex_interp 0.1 (see 1.72). Port sends one command per tick over a reliable socket and snapshots every tick: no player-visible difference except bandwidth. Folds into the 1.72 pick. |
 | 1.94 | Hitbox dims + standing/ducked hulls | [R] | source-read; not binary-verified |
-| 1.95 | Packet-loss / rate behavior | UNCHECKED | architecture-dependent |
+| 1.95 | Packet-loss / rate behavior | OOS (transport) | Browser WebSocket is reliable and ordered; there is no packet loss behavior to match. judge-confirmable. |
 
 Replica additions not present in the reference arena flow (bots, room codes,
 browser client) are out of fidelity scope by construction.
