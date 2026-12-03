@@ -279,6 +279,7 @@ function reconcile(m: Extract<ServerMsg, { t: 'snap' }>) {
     duckRise: pred.duckRise,
     jumpHeld: pending[0]?.jump ?? false,
     jumpSlow: pred.jumpSlow,
+    // Matches the server's end-of-step value while airborne. Fall damage is server-only; the `fall` event has no client handling yet.
     fallVelocity: Math.max(0, -me.vel[2]),
     landed: 0,
   }
