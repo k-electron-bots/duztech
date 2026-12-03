@@ -89,7 +89,7 @@ New reference probe (duzguns.amxx, outside the repo): two fake clients, shooter 
 Replays: packages/sim/test/m4a1-harness.test.ts and awp-harness.test.ts. Expected values are quoted from the recordings as spec 003 and issue #3 carry them (harness CSVs stay out of the repo), asserted at the gun seams (tryFire, tickGun, startReload, secondaryAttack, currentSpread) plus computeDamage and the game's zoomed maxspeed.
 
 M4A1:
-- VERIFIED: damage 32 (31 at 512u, stomach 38.74, legs 23.24 with the -0.01 hook artifact), rangeMod 0.97, cycle 9 frames. The recalled 33 base is replaced.
+- VERIFIED: damage 32 (31 at 512u, stomach 38.74, legs 23.24 with the -0.01 hook artifact), cycle 9 frames. rangeMod 0.97 is consistent with the 512u spot check, but one floored point only brackets it (not an exact fit). The recalled 33 base is replaced.
 - VERIFIED: silencer. SecondaryAttack toggles it and blocks firing for 2.0 s; silenced damage 33 (MORE than unsilenced), rangeMod 0.95.
 - VERIFIED: accuracy. acc(shot n) = min(1.0, floor((n-1)^3 / 220) + 0.3), pre-increment counter, integer division. Standing spread 0.02*acc is 0.006 for shots 1-7 and 0.02 from shot 8 (m4scatter2, 30 shots; m_flAccuracy dumps 0.3 flat through shot 6, 1.0 from shot 7's post-shot read). The measured deviations (0.00442, 0.01476) sit inside those cones; the draw is constant per run, so the tests assert the cone, never draw variety. Silenced standing 0.025*acc VERIFIED.
 - CONSISTENT, not envelope-fitted: move (>140 u/s) 0.035+0.07*acc and air 0.035+0.4*acc; measured draws land at 0.6-0.75 of those bounds. Spread branch order: air, then >140 u/s, then stand. The 140 threshold applies only to the spread branch.
@@ -105,4 +105,4 @@ AWP:
 - VERIFIED: unscoped standing spread 0.081. SOURCE CONSTANT (scoped scatter is sub-resolution on the constant-draw rig): scoped stand 0.001, duck 0.0, >10 u/s 0.1, >140 u/s 0.25, air 0.85; unscoped adds 0.08.
 - VERIFIED: punch is a flat 2.0 up per shot, no lateral, no cap.
 - FireBullets3 range 8192, penetration 3, .338 Magnum: carried as data; verified in slice 2f.
-- UNVERIFIED: the global punch decay constant. The sim used (10 + len*5)/s; spec 003 records (10 + len*0.5)/s verified to 4 decimals, so the sim now uses 0.5. No weapon recorded before this slice had a punch.
+- VERIFIED: the global punch decay, len -= (10 + len*0.5)/s per frame (spec 003, PM_DropPunchAngle, verified to 4 decimals against per-frame CSVs). The sim used 5 for the coefficient; it now uses 0.5. No weapon with punch had been recorded before this slice.

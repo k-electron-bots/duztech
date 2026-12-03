@@ -102,6 +102,21 @@ describe('M4A1 cycle', () => {
   })
 })
 
+describe('M4A1 fire-then-update ordering (spread the shot actually used)', () => {
+  it('emitted rays: shots 1-7 share one deviation, shot 8 jumps by exactly 1/0.3', () => {
+    const g = newGun('m4a1')
+    const dev: number[] = []
+    for (let n = 0; n < 9; n++) {
+      const rays = fire(g, 1000 + n * 9)
+      const r = (rays as number[][])[0] as number[]
+      dev.push(Math.hypot(r[1] as number, r[2] as number)) // forward = +x, so y/z are the deviation
+    }
+    for (let n = 1; n < 7; n++) expect(dev[n]).toBeCloseTo(dev[0] as number, 9)
+    expect((dev[7] as number) / (dev[6] as number)).toBeCloseTo(1 / 0.3, 3)
+    expect(dev[8]).toBeCloseTo(dev[7] as number, 9)
+  })
+})
+
 describe('M4A1 accuracy (pre-increment counter, integer division)', () => {
   it('standing cone is 0.006 flat for shots 1-7 and jumps to 0.02 at shot 8', () => {
     const { spreads } = spray(12)

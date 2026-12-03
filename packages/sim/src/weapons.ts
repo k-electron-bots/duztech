@@ -538,7 +538,7 @@ export const WEAPONS: WeaponDef[] = [
     cycleTicks: 9,
     speed: 230, // [R] maxspeed, not harness-confirmed yet
     armorRatio: 0.7,
-    rangeMod: 0.97, // VERIFIED (via the 512u spot check; silenced 0.95 VERIFIED)
+    rangeMod: 0.97, // consistent with the 512u spot check (one floored point only brackets it); silenced 0.95 VERIFIED
     reload: 3.05, // [R] 3.05 s both configs, not harness-confirmed yet
     accCap: 1.0,
     recoil: 0.9,
