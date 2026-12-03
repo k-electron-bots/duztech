@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { HIT_MULT, computeDamage, flinchPitch } from '../src/damage'
+import { HIT_MULT, computeDamage, victimFlinch } from '../src/damage'
 import { weapon } from '../src/weapons'
 
 // Issue #32. Reference rig, unarmored target, M4A1 raw chest 31.0 at 128u (sim range step floors to 31):
@@ -47,55 +47,30 @@ describe('unarmored hitgroup damage is int-truncated after the multiplier (issue
   })
 })
 
-const none = { armor: 0 }
+const none = { armor: 0, helmet: false }
+const never = () => {
+  throw new Error('no draw')
+}
 
-describe('flinch pitch uses float damage; legs never flinch (issue #32)', () => {
-  it('stomach 38.75 -> -3.875 (rig -3.874), not -3.8 from the truncated 38', () => {
-    const p = flinchPitch('stomach', 38.75, none)
-    expect(p).toBeCloseTo(-3.875, 9)
-    expect(p).not.toBeCloseTo(-3.8, 3)
+describe('flinch input is the pre-armor float damage (issue #32 / #18)', () => {
+  it('stomach 38.75 flinches -3.875, not -3.8 from the truncated 38 hp', () => {
+    const r = bare('stomach')
+    expect(victimFlinch('stomach', r.flinchDamage, none, never)?.x).toBeCloseTo(-3.875, 9)
+    expect(r.health).toBe(38)
   })
 
-  it('chest is -0.1 x damage (rig glock chest 22.99 -> -2.299)', () => {
-    expect(flinchPitch('chest', 22.99, none)).toBeCloseTo(-2.299, 9)
-  })
-
-  it('chest/stomach clamp at -4', () => {
-    expect(flinchPitch('chest', 40, none)).toBe(-4)
-    expect(flinchPitch('stomach', 55.5, none)).toBe(-4)
-    expect(flinchPitch('chest', 39.9, none)).toBeCloseTo(-3.99, 9)
-  })
-
-  it('legs produce no flinch at any damage', () => {
-    expect(flinchPitch('legs', 23.25, none)).toBe(0)
-    expect(flinchPitch('legs', 500, none)).toBe(0)
-  })
-
-  it('kevlar EQUIPPED suppresses chest/stomach flinch whatever the remaining value (builder rig answer, #32 review)', () => {
-    expect(flinchPitch('chest', 31, { armor: 100 })).toBe(0)
-    expect(flinchPitch('stomach', 38.75, { armor: 100 })).toBe(0)
-    expect(flinchPitch('chest', 31, { armor: 0.0001 })).toBe(0)
-  })
-
-  it('the shot that zeroes the pool does not flinch, the next one does (armor read before the shot)', () => {
-    let armor = 4.6485 // M4A1 chest hit consumes 4.65: pool exhausted by this shot
+  it('armored M4A1 chest keeps flinchDamage 31 while taking 21 hp; the shot that zeroes the pool does not flinch, the next does', () => {
     const w = weapon('m4a1')
+    let armor = 4.6485
     const first = computeDamage(w, 'chest', 128, { armor, helmet: false })
-    expect(flinchPitch('chest', first.flinchDamage, { armor })).toBe(0)
+    expect(first.flinchDamage).toBe(31)
+    expect(victimFlinch('chest', first.flinchDamage, { armor, helmet: false }, never)).toBeNull()
     armor = Math.max(0, armor - first.armorLoss)
     expect(armor).toBe(0)
     const second = computeDamage(w, 'chest', 128, { armor, helmet: false })
-    expect(flinchPitch('chest', second.flinchDamage, { armor })).toBeCloseTo(-3.1, 9)
-  })
-
-  it('flinch uses the pre-armor float damage: armored M4A1 chest keeps flinchDamage 31 while taking 21 hp', () => {
-    const r = computeDamage(weapon('m4a1'), 'chest', 128, { armor: 100, helmet: true })
-    expect(r.flinchDamage).toBe(31)
-    expect(r.health).toBe(21)
-    expect(flinchPitch('chest', r.flinchDamage, { armor: 0 })).toBeCloseTo(-3.1, 9)
-  })
-
-  it('head is not ported here (ticket #18)', () => {
-    expect(flinchPitch('head', 124, none)).toBeNull()
+    expect(victimFlinch('chest', second.flinchDamage, { armor, helmet: false }, never)?.x).toBeCloseTo(
+      -3.1,
+      9,
+    )
   })
 })

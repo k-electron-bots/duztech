@@ -64,6 +64,7 @@ const setup = (zOffset: number) => {
   b.move.pos = [-1450, -500, -64]
   a.armor = 0
   a.helmet = false
+  a.health = 1000 // a 132 head hit must not kill the victim
   const gun = a.guns[a.slot]
   if (!gun) throw new Error('victim has no gun')
   const e = g.eyePos(b)
@@ -92,7 +93,9 @@ describe('victim flinch wired into the game (issue #18)', () => {
     const hits = shoot()
     expect(hits).toEqual([{ group: 'chest', dmg: 33 }])
     expect(gun.punchPitch).toBeCloseTo(3.3, 9)
-    expect([gun.punchYaw, gun.punchRoll]).toEqual([1.5, 2])
+    // not assigned by the flinch: only this tick's shared decay (k = 1 - (10 + 2.5 x 0.5) x 0.01 / 2.5 = 0.955) touched them
+    expect(gun.punchYaw).toBeCloseTo(1.5 * 0.955, 9)
+    expect(gun.punchRoll).toBeCloseTo(2 * 0.955, 9)
     g.step()
     expect(gun.punchPitch).toBeLessThan(3.3)
     for (let i = 0; i < 300; i++) g.step()
@@ -147,9 +150,7 @@ describe('victim flinch wired into the game (issue #18)', () => {
     gun.punchPitch = 2
     const hits = shoot()
     expect(hits[0]?.group).toBe('legs')
-    expect(gun.punchPitch).toBeCloseTo(2 - 0, 0)
-    expect(gun.punchPitch).toBeLessThanOrEqual(2)
-    expect(gun.punchPitch).toBeGreaterThan(1.9)
+    expect(gun.punchPitch).toBeCloseTo(1.89, 9) // 2 - (10 + 2 x 0.5) x 0.01: only the shared decay, no flinch assignment
   })
 
   it('a flinch never changes the shooter, only the victim', () => {

@@ -6,7 +6,7 @@ import {
   TICK_RATE,
   FREEZE_SECONDS,
 } from './constants'
-import { type Body, computeDamage, fallDamage, traceShot } from './damage'
+import { type Body, computeDamage, fallDamage, traceShot, victimFlinch } from './damage'
 import { AMMO, type PenSpec } from './penetration'
 import {
   type GunState,
@@ -104,6 +104,8 @@ export class Game {
   private pickupTaken: boolean[]
   private history: Map<number, Vec3>[] = []
   private rng: Rng
+  /** Separate stream for the head-flinch roll so victim flinch never shifts the spread draws. */
+  private flinchRng: Rng
   private spawnCursor: Record<TeamId, number> = { T: 0, CT: 0 }
 
   constructor(
@@ -111,6 +113,7 @@ export class Game {
     seed = 1,
   ) {
     this.rng = new Rng(seed)
+    this.flinchRng = new Rng(seed ^ 0x5f3759df)
     this.pickupTaken = map.pickups.map(() => false)
   }
 
@@ -411,7 +414,17 @@ export class Game {
           currentRangeMod(w, g),
           hit.path,
         )
+        // Kevlar and helmet state is read BEFORE this shot's armor loss (the pool-zeroing shot does not flinch).
+        const flinch = victimFlinch(hit.group, r.flinchDamage, victim, () =>
+          this.flinchRng.range(-1, 1),
+        )
         this.damage(p, victim, r.health, r.armorLoss, hit.group, w.id, ev)
+        const vg = this.gun(victim)
+        if (flinch && victim.alive && vg) {
+          // Assigned, not added (reference: punchangle.x, and .z for the head). Reference punch.x < 0 is up; sim punchPitch > 0 is up.
+          vg.punchPitch = -flinch.x
+          if (flinch.z !== undefined) vg.punchRoll = flinch.z
+        }
       }
     }
     ev.push({ t: 'shot', id: p.id, from, dirs: rays, ends, silenced: g.silenced })

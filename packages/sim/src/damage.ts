@@ -161,22 +161,31 @@ export function computeDamage(
 }
 
 /**
- * Victim view-punch pitch for a bullet hit (issue #32; spec docs/fidelity/damage-victim-effects.md). Uses the
- * PRE-ARMOR post-hitgroup FLOAT damage (`computeDamage().flinchDamage`), and chest/stomach flinch only when the
- * victim has NO kevlar equipped before the shot (armor > 0 suppresses it, whatever the remaining value; the shot
- * that zeroes the pool does not flinch, the next one does). Chest/stomach: -0.1 x damage clamped at -4 (VERIFIED:
- * rig chest 22.99 -> -2.299, stomach 38.75 -> -3.874). Legs: never (VERIFIED, punch stays 0). Head: not ported
- * here (ticket #18), returns null. Not wired into the Game loop: #18 owns that.
+ * Victim view punch for a bullet hit (issue #18; rules in docs/fidelity/damage-victim-effects.md), in the reference
+ * convention (punch.x negative = view kicked up). Input is the PRE-ARMOR post-hitgroup FLOAT damage
+ * (`computeDamage().flinchDamage`), and armor only decides WHETHER it happens:
+ * - chest/stomach: x = -0.1 x dmg, clamp -4 (VERIFIED, rig chest 22.99 -> -2.299, stomach 38.75 -> -3.874), only when
+ *   the victim has NO kevlar equipped before the shot (armor > 0 suppresses it whatever the remaining value: the shot
+ *   that zeroes the pool does not flinch, the next one does). No roll.
+ * - head, no helmet: x = -0.5 x dmg clamp -12; z = dmg x uniform(-1, 1) clamp +/-9 ([R] constants, builder-confirmed).
+ *   `draw` supplies the uniform(-1, 1) and is called for head hits only. A helmet suppresses it.
+ * - legs/arms: none.
+ * Returns the components the reference ASSIGNS (a chest hit assigns x only), or null for no flinch.
  */
-export function flinchPitch(
+export function victimFlinch(
   group: HitGroup,
   floatDamage: number,
-  victim: Pick<Body, 'armor'>,
-): number | null {
-  if (group === 'legs') return 0
-  if (group === 'head') return null
-  if (victim.armor > 0) return 0
-  return -Math.min(floatDamage * 0.1, 4)
+  victim: Pick<Body, 'armor' | 'helmet'>,
+  draw: () => number,
+): { x: number; z?: number } | null {
+  if (group === 'legs') return null
+  if (group === 'head') {
+    if (victim.helmet) return null
+    const z = floatDamage * draw()
+    return { x: -Math.min(floatDamage * 0.5, 12), z: Math.max(-9, Math.min(9, z)) }
+  }
+  if (victim.armor > 0) return null
+  return { x: -Math.min(floatDamage * 0.1, 4) }
 }
 
 /**
