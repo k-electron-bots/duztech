@@ -268,6 +268,12 @@ export class Room {
         ack: s.lastSeq,
         players,
         pickups,
+        boxes: this.game.boxes.map((b) => ({
+          id: b.id,
+          weapon: b.weapon,
+          pos: b.pos,
+          resting: b.resting,
+        })),
         score: { ...this.game.score },
         events,
         roundWinner: this.game.roundWinner,

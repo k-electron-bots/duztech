@@ -104,6 +104,7 @@ const pickupMeshes = MAP.pickups.map((p) => {
   scene.add(m)
   return m
 })
+const boxMeshes = new Map<number, THREE.Mesh>()
 const tracers: { m: THREE.Line; die: number }[] = []
 function tracer(from: number[], to: number[]) {
   const g = new THREE.BufferGeometry().setFromPoints([
@@ -484,6 +485,27 @@ function frame() {
   for (let i = 0; i < pickupMeshes.length; i++)
     (pickupMeshes[i] as THREE.Mesh).visible = lastSnap.pickups[i] ?? true
   for (const m of pickupMeshes) m.rotation.z += dt * 1.5
+  const liveBoxes = new Set<number>()
+  for (const b of lastSnap.boxes ?? []) {
+    liveBoxes.add(b.id)
+    let m = boxMeshes.get(b.id)
+    if (!m) {
+      m = new THREE.Mesh(
+        new THREE.BoxGeometry(34, 8, 8),
+        new THREE.MeshLambertMaterial({ color: b.weapon === 'awp' ? 0x2a5a2a : 0x333333 }),
+      )
+      scene.add(m)
+      boxMeshes.set(b.id, m)
+    }
+    m.position.set(b.pos[0], b.pos[1], b.pos[2] + 14)
+  }
+  for (const [id, m] of boxMeshes)
+    if (!liveBoxes.has(id)) {
+      scene.remove(m)
+      m.geometry.dispose()
+      ;(m.material as THREE.Material).dispose()
+      boxMeshes.delete(id)
+    }
   for (let i = tracers.length - 1; i >= 0; i--) {
     const t = tracers[i] as (typeof tracers)[number]
     if (t.die < now) {

@@ -5,7 +5,9 @@ import {
   ROUND_END_DWELL_SECONDS,
   TICK_RATE,
   FREEZE_SECONDS,
+  GRAVITY,
 } from './constants'
+import type { Hull } from './bsp'
 import { type Body, computeDamage, fallDamage, traceShot, victimFlinch } from './damage'
 import { AMMO, type PenSpec } from './penetration'
 import {
@@ -26,6 +28,25 @@ import { type PlayerMove, type UserCmd, eyeHeight, newPlayerMove, stepPlayer } f
 import { Rng } from './rng'
 import type { Vec3 } from './vec'
 import { DEFAULT_ZOOM_SPEED, weapon } from './weapons'
+
+/** A dropped weapon on the ground (issue #44, row 1.84). [R] source-read. */
+export interface WeaponBox {
+  id: number
+  weapon: string
+  ammo: number
+  reserve: number
+  silenced: boolean
+  pos: Vec3 // feet-level origin, like a player's pos
+  vel: Vec3
+  resting: boolean
+  bornTick: number
+}
+
+/** Dropped weapon boxes expire after 300 s. */
+export const WEAPON_BOX_LIFETIME_TICKS = 300 * TICK_RATE
+/** The box inherits this fraction of the victim's velocity. */
+export const WEAPON_BOX_VELOCITY_SCALE = 0.75
+const BOX_WEIGHT: Record<string, number> = { awp: 3, m4a1: 2 }
 
 export type TeamId = 'T' | 'CT'
 
@@ -104,6 +125,9 @@ export class Game {
   /** Waiting for both teams to have at least one player before the match starts. */
   awaitingStart = true
   private pickupTaken: boolean[]
+  /** Dropped weapons on the ground; cleared at every round restart. */
+  boxes: WeaponBox[] = []
+  private nextBoxId = 1
   private history: Map<number, Vec3>[] = []
   private rng: Rng
   /** Separate stream for the head-flinch roll so victim flinch never shifts the spread draws. */
@@ -233,6 +257,7 @@ export class Game {
     this.roundWinner = null
     this.freezeUntilTick = this.tick + Math.round(FREEZE_SECONDS * TICK_RATE)
     this.pickupTaken.fill(false) // [R] ground pickups return each round
+    this.boxes = [] // every weapon box is removed at every round restart
     this.history = []
     return ev
   }
@@ -305,31 +330,7 @@ export class Game {
       const inp = p.input
       const frozen = this.tick < this.freezeUntilTick
       if (inp.slot >= 1 && inp.slot <= 3 && p.guns[inp.slot as 1 | 2 | 3] && p.slot !== inp.slot) {
-        // punchangle is the player's view, not the gun's (1.6): it survives a weapon switch and keeps decaying.
-        const leaving = this.gun(p)
-        const carried = {
-          pitch: leaving?.punchPitch ?? 0,
-          yaw: leaving?.punchYaw ?? 0,
-          roll: leaving?.punchRoll ?? 0,
-        }
-        if (leaving) {
-          leaving.punchPitch = 0
-          leaving.punchYaw = 0
-          leaving.punchRoll = 0
-          leaving.burstLeft = 0 // a burst in progress is dropped with the weapon
-        }
-        p.slot = inp.slot as 1 | 2 | 3
-        const g = this.gun(p)
-        if (g) {
-          g.scoped = 0
-          g.resumeScope = 0
-          g.reloadDoneTick = 0
-          g.punchPitch = carried.pitch
-          g.punchYaw = carried.yaw
-          g.punchRoll = carried.roll
-          g.burstLeft = 0
-          deployGun(g, this.tick)
-        }
+        this.switchSlot(p, inp.slot as 1 | 2 | 3)
       }
       if (frozen) {
         // Freeze [R]: aim and weapon switching work; movement, firing and reloading do not.
@@ -385,8 +386,10 @@ export class Game {
       p.prevScope = inp.scope
       p.prevReload = inp.reload
       this.touchPickups(p, ev)
+      this.touchBoxes(p, ev)
     }
 
+    this.stepBoxes()
     if (this.phase === 'freeze' && this.tick >= this.freezeUntilTick) this.phase = 'live'
     if (this.phase === 'live') this.checkElimination(ev)
     else if (this.phase === 'dwell' && this.tick >= this.dwellUntilTick)
@@ -458,6 +461,7 @@ export class Game {
       p.health = 0
       p.alive = false
       p.deaths++
+      this.dropWeapon(p)
       ev.push({ t: 'kill', killer: p.id, victim: p.id, weapon: 'fall', headshot: false })
     }
   }
@@ -492,6 +496,7 @@ export class Game {
       victim.alive = false
       victim.deaths++
       att.kills++
+      this.dropWeapon(victim)
       ev.push({
         t: 'kill',
         killer: att.id,
@@ -517,6 +522,118 @@ export class Game {
       this.pickupTaken[i] = true // back at the next round start, not before [R]
       ev.push({ t: 'pickup', id: p.id, weapon: w.id })
     })
+  }
+
+  /**
+   * Death drop: the best weapon among primary and secondary (AWP, then M4A1, then pistols; the knife never drops)
+   * becomes a box at the victim's origin with 0.75 x the victim's velocity. Carries clip and reserve. [R] source-read.
+   */
+  private dropWeapon(v: Player): void {
+    let best: GunState | null = null
+    let bestW = -1
+    for (const slot of [1, 2] as const) {
+      const gun = v.guns[slot]
+      if (!gun) continue
+      const wt = BOX_WEIGHT[gun.weaponId] ?? (slot === 1 ? 1.5 : 1)
+      if (wt > bestW) {
+        best = gun
+        bestW = wt
+      }
+    }
+    if (!best) return
+    this.boxes.push({
+      id: this.nextBoxId++,
+      weapon: best.weaponId,
+      ammo: best.ammo,
+      reserve: best.reserve,
+      silenced: best.silenced,
+      pos: [...v.move.pos] as Vec3,
+      vel: v.move.vel.map((c) => c * WEAPON_BOX_VELOCITY_SCALE) as Vec3,
+      resting: false,
+      bornTick: this.tick,
+    })
+  }
+
+  /** Boxes fall under normal gravity on the exact clip hull until they rest on a walkable floor; expire after 300 s. */
+  private stepBoxes(): void {
+    const hull = this.map.bsp.hulls[3] as Hull
+    this.boxes = this.boxes.filter((b) => this.tick - b.bornTick < WEAPON_BOX_LIFETIME_TICKS)
+    for (const b of this.boxes) {
+      if (b.resting) continue
+      b.vel[2] -= GRAVITY * DT
+      const o = hull.offsetZ
+      const from: Vec3 = [b.pos[0], b.pos[1], b.pos[2] + o]
+      const to: Vec3 = [from[0] + b.vel[0] * DT, from[1] + b.vel[1] * DT, from[2] + b.vel[2] * DT]
+      const tr = this.map.bsp.trace(hull, from, to)
+      b.pos = [tr.endPos[0], tr.endPos[1], tr.endPos[2] - o]
+      if (tr.fraction >= 1) continue
+      if (tr.normal[2] > 0.7) {
+        b.resting = true
+        b.vel = [0, 0, 0]
+      } else {
+        const back = b.vel[0] * tr.normal[0] + b.vel[1] * tr.normal[1] + b.vel[2] * tr.normal[2]
+        b.vel = [
+          b.vel[0] - tr.normal[0] * back,
+          b.vel[1] - tr.normal[1] * back,
+          b.vel[2] - tr.normal[2] * back,
+        ]
+      }
+    }
+  }
+
+  /**
+   * A live player touching a RESTING box takes it, unless it already holds a weapon in that slot (then the box is
+   * ignored: no swap, the box stays). Everyone spawns with a pistol, so dropped pistols are never pickable.
+   */
+  /** Weapon switch: punch is the player's, a burst or scope in progress ends, the new gun deploys. Also used by pickups. */
+  private switchSlot(p: Player, slot: 1 | 2 | 3): void {
+    // punchangle is the player's view, not the gun's (1.6): it survives a weapon switch and keeps decaying.
+    const leaving = this.gun(p)
+    const carried = {
+      pitch: leaving?.punchPitch ?? 0,
+      yaw: leaving?.punchYaw ?? 0,
+      roll: leaving?.punchRoll ?? 0,
+    }
+    if (leaving) {
+      leaving.punchPitch = 0
+      leaving.punchYaw = 0
+      leaving.punchRoll = 0
+      leaving.burstLeft = 0 // a burst in progress is dropped with the weapon
+    }
+    p.slot = slot
+    const g = this.gun(p)
+    if (g) {
+      g.scoped = 0
+      g.resumeScope = 0
+      g.reloadDoneTick = 0
+      g.punchPitch = carried.pitch
+      g.punchYaw = carried.yaw
+      g.punchRoll = carried.roll
+      g.burstLeft = 0
+      deployGun(g, this.tick)
+    }
+  }
+
+  private touchBoxes(p: Player, ev: GameEvent[]): void {
+    if (!p.alive) return
+    for (const b of this.boxes) {
+      if (!b.resting) continue
+      if (Math.abs(p.move.pos[0] - b.pos[0]) > 28 || Math.abs(p.move.pos[1] - b.pos[1]) > 28)
+        continue
+      if (p.move.pos[2] > b.pos[2] + 48 || p.move.pos[2] < b.pos[2] - 24) continue
+      const w = weapon(b.weapon)
+      if (p.guns[w.slot]) continue
+      const gun = newGun(w.id)
+      gun.ammo = b.ammo
+      gun.reserve = b.reserve
+      gun.silenced = b.silenced
+      deployGun(gun, this.tick) // a picked-up weapon is deployed like any other
+      p.guns[w.slot] = gun
+      if (w.slot === 1) this.switchSlot(p, 1) // a primary beats the pistol, via the normal switch path
+      this.boxes = this.boxes.filter((x) => x !== b)
+      ev.push({ t: 'pickup', id: p.id, weapon: w.id })
+      return
+    }
   }
 
   pickupAvailable(i: number): boolean {

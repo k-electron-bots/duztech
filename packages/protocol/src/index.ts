@@ -41,6 +41,14 @@ export const ClientMsg = z.discriminatedUnion('t', [
 ])
 export type ClientMsg = z.infer<typeof ClientMsg>
 
+/** A dropped weapon on the ground (issue #44). */
+export interface WeaponBoxSnap {
+  id: number
+  weapon: string
+  pos: [number, number, number]
+  resting: boolean
+}
+
 export interface PlayerSnap {
   id: number
   name: string
@@ -93,6 +101,7 @@ export type ServerMsg =
       ack: number
       players: PlayerSnap[]
       pickups: boolean[]
+      boxes: WeaponBoxSnap[]
       score: { T: number; CT: number }
       events: NetEvent[]
       /** Set from the round decision until the restart (the dwell); null while a round is on. */
