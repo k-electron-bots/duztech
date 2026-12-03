@@ -13,6 +13,7 @@ import {
 import * as THREE from 'three'
 import { buildCmd } from './cmd'
 import { crosshairGapPx, crosshairVisible } from './crosshair'
+import { scopeSounds } from './scope'
 import { PainCompass, showsPainDirection } from './damage-direction'
 import { FireFeedback } from './fire-feedback'
 import { ImpactDecals, decalPosition, puffAlpha, type Decal, type Puff } from './impact-decals'
@@ -827,6 +828,7 @@ function frame() {
   hud(me)
 }
 
+let prevScoped = 0
 const ARM_L = 10 // crosshair arm length px
 const ARM_W = 2
 const crossArms = Array.from($('cross').children) as HTMLElement[]
@@ -845,6 +847,9 @@ function hud(me: PlayerSnap | undefined) {
     ? `${me.weapon.toUpperCase()}  ${me.reloading ? 'reloading' : me.ammo} / ${me.reserve}`
     : ''
   $('scope').style.display = me.scoped ? 'block' : 'none'
+  // Scope in/out sound on any zoom-level change (row 1.62, placeholder sample).
+  if (me.scoped !== prevScoped) for (const s of scopeSounds(prevScoped, me.scoped)) sfx.play(s, 1)
+  prevScoped = me.scoped
   const showCross = crosshairVisible(me)
   $('cross').style.display = showCross ? 'block' : 'none'
   if (showCross) {
