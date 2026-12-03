@@ -1,4 +1,10 @@
-import { DT, MOVING_THRESHOLD, TICK_RATE } from './constants'
+import {
+  DT,
+  LANDING_PUNCH_SCALE,
+  LANDING_PUNCH_VELOCITY,
+  MOVING_THRESHOLD,
+  TICK_RATE,
+} from './constants'
 import { type Rng, bulletSpread } from './rng'
 import { type Vec3, forwardOf, norm, rightOf, upOf } from './vec'
 import { type KickBack, type WeaponDef, weapon } from './weapons'
@@ -131,6 +137,17 @@ export function tickGun(g: GunState, tick: number): void {
     g.punchPitch *= k
     g.punchYaw *= k
   }
+}
+
+/**
+ * Landing view punch: a landing faster than 250 u/s kicks the view down by fallVelocity x 0.013 degrees
+ * (the reference assigns the pitch punch, it does not add to it). The punch then recovers through the same
+ * decay as recoil (tickGun). Returns whether it fired. VERIFIED value (issue #23); sign: down = negative pitch punch.
+ */
+export function landingPunch(g: Pick<GunState, 'punchPitch'>, fallVelocity: number): boolean {
+  if (fallVelocity <= LANDING_PUNCH_VELOCITY) return false
+  g.punchPitch = -fallVelocity * LANDING_PUNCH_SCALE
+  return true
 }
 
 /** Shot-count accuracy factor relative to the first shot (1 = best). */
