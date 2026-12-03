@@ -113,7 +113,7 @@ server-authoritative TS sim, not a transliteration.
 | 1.25 | Deploy / weapon-switch times | [R] (rig-blocked) | Sources: DefaultDeploy sets m_flNextAttack = 0.75s for ALL four guns (weapons.cpp:1492-1519); deploy also resets FOV/zoom to 90. RIG-BLOCKED: fake-client mid-round weapon switch (client_cmd or engclient_cmd, both tested) switches the held weapon but permanently breaks its fire path (>300 frames, no fire) - deploy timing unmeasurable on the rig; spawn-give fire-readiness artifact ~3s also masks it. Recorded as source-read per doctrine; real-client check would upgrade. REPLICA PORTED #39 (stays [R], source-read only, not rig-measured): one `deployGun` path for switch, spawn, round restart and pickup: 75 ticks no-fire (glock/USP/M4A1), AWP 145 ticks no-fire + 100 ticks scope lock; Glock deploy clears burst mode and counters and sets accuracy 0.9; uses max() so a running longer lock (silencer) is never shortened. The deploy gate is player-level (reference m_flNextAttack): it also refuses reload start, zoom, Glock burst toggle and silencer toggle; AWP zoom therefore unlocks at 1.45 s, not at the 1.0 s scope timer. Deploy resets zoom to FOV 90 on every path. A holstered Glock keeps its burst mode over a round restart until its next deploy clears it. Independent verification pending. |
 | 1.26 | Reserve ammo rules | [R] | Max carry per source (weapontype.h:252-258): 9mm 120, 45acp 100, 556nato 90, 338 magnum 30. Port matches: glock 120, USP 100, M4A1 90, AWP 30 (weapons.ts). Reload takes min(clip space, reserve) (weapons.cpp:1038-1055); rig reload runs agree (reserve 250->247 for 3 rounds). Start-of-round reserve for survivors/dead players: see 1.99/1.100. A rig check of the cap is blocked by the fake-client give artifact. |
 | 1.27 | Dry-fire behavior | Reference: rig-verified reload-suppression while trigger held, [R] click lock 0.2s. Port: REPLICA PORTED (#42), not VERIFIED until a played check; held semi trigger and manual reload during the lock are unverified interpretations | Rig (M4A1, trigger held through the last round, released at f600): clip hit 0 at f561, no reload started while the trigger stayed held; reload completed f916 = 305 frames (3.05s) after f~611, i.e. it began ~11 frames after release. Source (weapons.cpp:1073-1100, 1160-1185; wpn_m4a1.cpp:145-151): attack on empty = click + next-attack lock 0.2s (0.15s underwater), auto-reload only runs when no attack branch ran that frame. REPLICA PORTED (#42): empty pull = click event ('dry'), 0.2 s lock, no reload; autoReload starts only with the trigger released and the lock expired (gun.ts). Tested at the unit and game level, not played; independent verification pending. Client has no audio, so the click is an event only. Semi guns click once per press and a held semi trigger also blocks auto-reload (interpretation). Click lock 0.2s itself not separately measurable (sound only), [R]. |
-| 1.28 | Crosshair spread feedback tied to accuracy | UNCHECKED | |
+| 1.28 | Crosshair spread feedback tied to accuracy | TICKETED (#53), [U] parts recorded | Ticket #53. Cone formulas [R]; client gap curve [U]. |
 | 1.29 | Knife / melee | OOS | guns-only arena directive |
 | 1.30 | All other reference weapons (not in arena) | OOS | guns-only arena directive |
 | 1.31 | Grenades (flash/smoke/HE) | OOS | guns-only arena directive |
@@ -137,7 +137,7 @@ server-authoritative TS sim, not a transliteration.
 | 1.39 | Flinch, arms/legs (none) | [R] | legs: none, rig VERIFIED (#32); arms source-read [R]. REPLICA PORTED (#18); independent verification pending |
 | 1.40 | Camera punch on firing (attacker) | VERIFIED | PR #12 |
 | 1.41 | Damage-direction HUD indicator | UNCHECKED | |
-| 1.42 | Hit / kill confirmation sounds | UNCHECKED | |
+| 1.42 | Hit / kill confirmation sounds | TICKETED (#53), [U] parts recorded | Ticket #53. Sample set [U]. |
 | 1.43 | Blood / impact decals | UNCHECKED | visual fidelity |
 
 ### Match and round flow
@@ -167,7 +167,7 @@ server-authoritative TS sim, not a transliteration.
 | # | System | Status | Notes |
 | --- | --- | --- | --- |
 | 1.51 | Footstep sounds per surface material | UNCHECKED | 8 distinct surface textures in arena (list 2) |
-| 1.52 | Weapon fire sounds (incl. silenced variants) | UNCHECKED | |
+| 1.52 | Weapon fire sounds (incl. silenced variants) | TICKETED (#53), [U] parts recorded | Ticket #53. Samples [U]. |
 | 1.53 | Reload / draw / toggle sounds | UNCHECKED | |
 | 1.54 | Jump / land / fall-pain sounds | UNCHECKED | |
 | 1.55 | Bullet impact sounds per material | UNCHECKED | |
@@ -182,8 +182,8 @@ server-authoritative TS sim, not a transliteration.
 | 1.57 | Base FOV and aspect-ratio handling | [R] | recorded chosen value: default_fov 90 (public engine default), aspect = horizontal-plus; reason: public default, no renderer source; status: no strong oracle - accept-as-unknown recorded |
 | 1.58 | Viewmodel size / position | UNCHECKED | INTERPRETATION until sourced |
 | 1.59 | View bob (idle/walk sway) | UNCHECKED | |
-| 1.60 | Muzzle flash | UNCHECKED | |
-| 1.61 | Tracers | UNCHECKED | reference default may render none |
+| 1.60 | Muzzle flash | TICKETED (#53), [U] parts recorded | Ticket #53. Intensity per gun [R]; duration/sprite [U]. |
+| 1.61 | Tracers | TICKETED (#53), [U] parts recorded | Ticket #53. Frequency [U]; interim tracer kept. |
 | 1.62 | Scope overlay | VERIFIED | |
 | 1.63 | Zoom sensitivity ratio | [R] source-read (client SDK), REPLICA PORTED (#48: look.ts zoomSensitivityMultiplier, fov from the held weapon's scope list; unit-tested, not played; independent verification pending) | Client formula (alliedmodders/hlsdk cl_dll/hud.cpp, the public client SDK the reference client is built on): while zoomed, sensitivity = base x (zoomed FOV / default FOV 90) x zoom_sensitivity_ratio (default 1.2); at default FOV the saved sensitivity is used. AWP zoom levels: FOV 40 -> x0.5333, FOV 10 -> x0.1333. Port today: flat x0.4 for any scope (apps/client/src/main.ts:338). Client-only, no rig oracle. |
 | 1.64 | View distance / fog / sky handling | CHECKED | oracle EXISTS: map data - worldspawn MaxRange 4096 (view-distance cap), no fog entity, sky texture surfaces; recorded chosen value: clip at 4096, no fog |
@@ -194,13 +194,13 @@ server-authoritative TS sim, not a transliteration.
 | # | System | Status | Notes |
 | --- | --- | --- | --- |
 | 1.66 | Health / armor / ammo HUD | UNCHECKED | |
-| 1.67 | Crosshair style and dynamics | UNCHECKED | pairs with 1.28 |
+| 1.67 | Crosshair style and dynamics | TICKETED (#53), [U] parts recorded | Ticket #53. Style [U]; pairs with 1.28. |
 | 1.68 | Scoreboard | UNCHECKED | |
 | 1.69 | Buy menu / team menu | DNP | parked by directive (no buy store) |
 | 1.70 | Chat / radio / sprays | DNP | parked by directive |
 | 1.89 | Death animation / death cam | UNCHECKED | |
 | 1.90 | Screen flash / shake on damage | UNCHECKED | |
-| 1.91 | Shell ejection | UNCHECKED | |
+| 1.91 | Shell ejection | TICKETED (#53), [U] parts recorded | Ticket #53. Eject timing [R]; model [U]. |
 | 1.92 | Radar | UNCHECKED | browser-UI product call pending |
 
 ### Netcode-visible behavior
