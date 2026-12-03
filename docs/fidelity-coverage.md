@@ -119,7 +119,7 @@ server-authoritative TS sim, not a transliteration.
 | 1.31 | Grenades (flash/smoke/HE) | OOS | guns-only arena directive |
 | 1.80 | Damage falloff with range (per-gun range modifier) | VERIFIED | part of cycle-2 cores |
 | 1.81 | First-shot accuracy | VERIFIED | part of cycle-2 cores |
-| 1.82 | Reload cancel / partial-reload semantics | UNCHECKED | |
+| 1.82 | Reload cancel / partial-reload semantics | VERIFIED (weapon-switch cancel) | Rig (M4A1, 3 shots fired, reload pressed ~f381, switch to knife f483, back f504): clip stays 27 and reserve stays 250 for 600 more frames, no resume. Control without the switch: reload completes f686 (305 frames after start, clip 27->30, reserve 250->247). Source: Holster clears m_fInReload (weapons.cpp:1680-1690). Port clears reloadDoneTick on switch (game.ts:321) - matches. Partial/shell reload: no such weapon in scope (OOS). |
 | 1.83 | Scope-in / unscope delay timing | VERIFIED (toggle) / see 1.25 (deploy) | Rig (AWP zoom runs awp5-awp7): zoom changes the same frame as the press (90->40->10->90, no scope-in animation delay on the server), next toggle locked 0.3s (matches wpn_awp.cpp:92 secondary attack). Port already has the 0.3s cooldown (gun.ts). Post-deploy scope lock (1.0s) and post-fire unscope: see 1.25 / ticket #39 and the AWP refire rows. |
 | 1.84 | Dropped weapon on death + pickup rules | UNCHECKED | reference drops the held primary; replica behavior unaudited |
 
