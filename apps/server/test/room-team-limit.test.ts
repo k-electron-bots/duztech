@@ -89,4 +89,54 @@ describe('team join / switch limit', () => {
     // Room.join caps seats at 12, so no 13th seat exists
     expect(room.join('over', conn)).toBe(null)
   })
+
+  it("the 'full' reason: 6 T vs 5 CT passes the limit but the team is full", () => {
+    const room = new Room('LIM8', 1)
+    for (let i = 0; i < 5; i++) {
+      humans(room, 'T', 1)
+      humans(room, 'CT', 1)
+    }
+    humans(room, 'T', 1)
+    const x = room.join('x', conn) as number
+    expect(room.teamRefusal(x, 'T')).toBe('full')
+    expect(room.setTeam(x, 'T')).toBe(false)
+    expect(room.teamRefusalMessage(x, 'T')).toBe('That team is full (6 players)')
+  })
+
+  it('leaving frees room: refused, then accepted after a teammate leaves', () => {
+    const room = new Room('LIM9', 1)
+    const t = humans(room, 'T', 2)
+    const c = room.join('c', conn) as number
+    expect(room.setTeam(c, 'T')).toBe(false)
+    room.leave(t[0] as number)
+    expect(room.setTeam(c, 'T')).toBe(true) // 1+1 <= 0+2
+  })
+
+  it('bots count toward the limit', () => {
+    const room = new Room('LIMB', 1)
+    for (let i = 0; i < 3; i++) room.game.addPlayer(1000 + i, `bot${i}`, 'T', true)
+    const x = room.join('x', conn) as number
+    expect(room.teamRefusal(x, 'T')).toBe('unbalanced') // 3 bots: 3+1 > 0+2
+    expect(room.teamRefusal(x, 'CT')).toBe(null)
+    room.game.removePlayer(1000)
+    expect(room.teamRefusal(x, 'T')).toBe('unbalanced') // 2 bots: 2+1 > 0+2
+    room.game.removePlayer(1001)
+    expect(room.teamRefusal(x, 'T')).toBe(null) // 1 bot: 1+1 <= 0+2
+  })
+
+  it('refusal text: switcher vs new player', () => {
+    const room = new Room('LIMM', 1)
+    humans(room, 'T', 2)
+    const ct = humans(room, 'CT', 1)
+    expect(room.teamRefusalMessage(ct[0] as number, 'T')).toBe(
+      "You can't switch teams: they would be uneven (max difference 2).",
+    )
+    const room2 = new Room('LIMN', 1)
+    humans(room2, 'T', 2)
+    const n = room2.join('n', conn) as number
+    expect(room2.teamRefusalMessage(n, 'T')).toBe(
+      "You can't join that team: teams would be uneven (max difference 2).",
+    )
+    expect(room2.teamRefusalMessage(n, 'CT')).toBe(null)
+  })
 })

@@ -92,6 +92,17 @@ export class Room {
     return null
   }
 
+  /** Plain refusal text for the client. A switcher is told they cannot switch; a new player cannot join. */
+  teamRefusalMessage(id: number, team: TeamId): string | null {
+    const why = this.teamRefusal(id, team)
+    if (why === 'unbalanced')
+      return this.game.players.has(id)
+        ? "You can't switch teams: they would be uneven (max difference 2)."
+        : "You can't join that team: teams would be uneven (max difference 2)."
+    if (why === 'full') return 'That team is full (6 players)'
+    return null
+  }
+
   setTeam(id: number, team: TeamId): boolean {
     const s = this.seats.get(id)
     if (!s) return false
