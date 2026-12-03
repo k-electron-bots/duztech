@@ -156,4 +156,12 @@ describe('browser audio context (autoplay policy)', () => {
     browserCtx()
     expect(resumes).toBe(2) // running: no more resume attempts
   })
+  it('falls back to webkitAudioContext when AudioContext is absent (older WebKit)', async () => {
+    const ctx = { state: 'running', resume: () => Promise.resolve() }
+    vi.stubGlobal('webkitAudioContext', function () {
+      return ctx
+    })
+    const { browserCtx } = await import('../src/sfx')
+    expect(browserCtx()).toBe(ctx)
+  })
 })
