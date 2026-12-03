@@ -621,6 +621,7 @@ export class Game {
       gun.ammo = b.ammo
       gun.reserve = b.reserve
       gun.silenced = b.silenced
+      deployGun(gun, this.tick) // a picked-up weapon is deployed like any other
       p.guns[w.slot] = gun
       if (w.slot === 1) p.slot = 1 // the existing switch-to-best rule: a primary beats the pistol
       this.boxes = this.boxes.filter((x) => x !== b)

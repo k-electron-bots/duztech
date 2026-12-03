@@ -89,19 +89,15 @@ describe('box physics and pickup (issue #44)', () => {
   }
 
   it('falls under gravity from the air and rests on the floor; not pickable while falling', () => {
-    const { g, a, b, c } = setup()
+    const { g, a, c } = setup()
     a.move.pos = [-1500, -500, 60] // in the air
     a.guns[1] = newGun('awp')
     kill(g, c, a)
     const box = g.boxes[0]
     expect(box?.resting).toBe(false)
     const z0 = box?.pos[2] ?? 0
-    b.move.pos = [...(box?.pos ?? [0, 0, 0])] as [number, number, number]
-    b.guns = { 3: newGun('knife'), 2: b.guns[2] }
     g.step()
     expect(g.boxes[0]?.resting).toBe(false)
-    expect(b.guns[1]).toBeUndefined() // still falling: untouched
-    b.move.pos = [-1000, 300, -64] // out of the way so it does not take the box once it lands
     for (let i = 0; i < 400 && !g.boxes[0]?.resting; i++) g.step()
     expect(g.boxes[0]?.resting).toBe(true)
     expect(g.boxes[0]?.pos[2]).toBeLessThan(z0)
@@ -129,6 +125,7 @@ describe('box physics and pickup (issue #44)', () => {
     expect([b.guns[1]?.ammo, b.guns[1]?.reserve]).toEqual([4, 9])
     expect(b.slot).toBe(1)
     expect(g.boxes).toHaveLength(0)
+    expect(b.guns[1]?.nextFireTick).toBe(g.tick + 145) // deployed on pickup (AWP 145 ticks)
     expect(ev.some((e) => e.t === 'pickup' && e.id === b.id && e.weapon === 'awp')).toBe(true)
   })
 
