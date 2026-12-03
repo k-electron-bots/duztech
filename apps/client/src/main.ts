@@ -13,7 +13,7 @@ import {
 import * as THREE from 'three'
 import { InputSampler } from './input'
 import { PITCH_CLAMP, applyMouseLook } from './look'
-import { type ViewPunch, applyViewPunch, decayViewPunch } from './punch'
+import { type ViewPunch, updateViewCamera } from './punch'
 import { type Transport, connectLocal, connectWs } from './net'
 import { chaseTarget, spectateMode } from './spectate'
 import { ViewModel } from './viewmodel'
@@ -513,15 +513,7 @@ function frame() {
     camera.position.set(pred.pos[0], pred.pos[1], pred.pos[2] + eye)
     // The camera kicks by the sim's punch and recovers as it decays. Input angles (yaw/pitch,
     // sent in commands) are untouched: the server already applies the punch to the fire direction.
-    viewPunch = decayViewPunch(
-      { pitch: me.punchPitch, yaw: me.punchYaw, roll: me.punchRoll },
-      (now - lastSnapAt) / 1000,
-    )
-    const view = applyViewPunch(yaw, pitch, viewPunch)
-    const f = forwardOf(view.yaw, view.pitch)
-    camera.lookAt(camera.position.x + f[0], camera.position.y + f[1], camera.position.z + f[2])
-    // Landing roll: lean about the view axis (the server never lets roll affect shots). Direction is [R], magnitude VERIFIED.
-    camera.rotateZ(-((viewPunch.roll ?? 0) * Math.PI) / 180)
+    viewPunch = updateViewCamera(camera, me, yaw, pitch, (now - lastSnapAt) / 1000)
     camera.fov = me.scoped === 1 ? 40 : me.scoped === 2 ? 10 : 90
     camera.updateProjectionMatrix()
   } else if (me) {
