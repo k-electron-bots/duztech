@@ -17,6 +17,7 @@ import { PainCompass, showsPainDirection } from './damage-direction'
 import { FireFeedback } from './fire-feedback'
 import { ImpactDecals, decalPosition, puffAlpha, type Decal, type Puff } from './impact-decals'
 import { InputSampler } from './input'
+import { killConfirmActive, killFeedEntry, type FeedEntry } from './killfeed'
 import { applyMouseLook, PITCH_CLAMP, scopedFov, zoomSensitivityMultiplier } from './look'
 import { connectLocal, connectWs, type Transport } from './net'
 import { updateViewCamera, type ViewPunch } from './punch'
@@ -220,7 +221,7 @@ let yaw = 0
 let pitch = 0
 const input = new InputSampler()
 let playing = false
-const feed: { text: string; die: number }[] = []
+const feed: FeedEntry[] = []
 let _myHealthPrev = 100
 // Dead-player view state: when I died, where, and which living teammate the chase cam follows.
 let deadAt = 0
@@ -284,12 +285,15 @@ function handleEvent(e: NetEvent, m: Extract<ServerMsg, { t: 'snap' }>) {
       }
     }
   } else if (e.t === 'kill') {
-    const k = m.players.find((p) => p.id === e.killer)
-    const v = m.players.find((p) => p.id === e.victim)
-    feed.push({
-      text: `${e.killer === myId ? '<b>' : ''}<span style="color:${k?.team === 'T' ? '#f86' : '#6af'}">${k?.name ?? '?'}</span> [${e.weapon}${e.headshot ? ' HS' : ''}] <span style="color:${v?.team === 'T' ? '#f86' : '#6af'}">${v?.name ?? '?'}</span>${e.killer === myId ? '</b>' : ''}`,
-      die: performance.now() + 6000,
-    })
+    feed.push(
+      killFeedEntry(
+        e,
+        myId,
+        (id) => m.players.find((p) => p.id === id)?.name ?? '?',
+        (id) => m.players.find((p) => p.id === id)?.team,
+        performance.now(),
+      ),
+    )
   } else if (e.t === 'hit' && e.id === myId && e.target !== myId) {
     showHitMarker(e.group, e.killed)
     sfx.play(hitSoundId(e.group), 1)
@@ -867,7 +871,10 @@ function hud(me: PlayerSnap | undefined) {
     `Room <b>${code}</b> &middot; <span style="color:#f86">RED</span> ${lastSnap.score.T} : ${lastSnap.score.CT} <span style="color:#6af">BLUE</span> &middot; ${clock}${host && code !== 'LOCAL' ? ' &middot; host' : ''}`
   const t = performance.now()
   while (feed.length && (feed[0] as (typeof feed)[number]).die < t) feed.shift()
-  $('feed').innerHTML = feed.map((f) => `<div>${f.text}</div>`).join('')
+  // Slice 7: your own kill's entry highlights briefly (the kill-confirmation).
+  $('feed').innerHTML = feed
+    .map((f) => `<div${killConfirmActive(f, t) ? ' class="kc"' : ''}>${f.text}</div>`)
+    .join('')
   if ($('score').style.display === 'block') {
     const rows = (team: 'T' | 'CT') =>
       scoreRowsHtml(lastSnap?.players.filter((p) => p.team === team) ?? [], myId)
