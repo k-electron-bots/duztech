@@ -3,6 +3,8 @@ import {
   ACCELERATE,
   AIR_ACCELERATE,
   DT,
+  EDGE_FRICTION,
+  EDGE_FRICTION_DROP,
   DUCK_MULT,
   EYE_DUCK,
   EYE_STAND,
@@ -142,9 +144,18 @@ function friction(c: Ctx): void {
   const m = c.m
   const speed = Math.hypot(m.vel[0], m.vel[1], m.vel[2])
   if (speed < 0.1) return
-  const fr = FRICTION
+  let fr = FRICTION
   if (m.onGround) {
-    // Edge friction is not applied: the reference run showed none on a plateau edge (ADR 0004, unverified elsewhere).
+    // Edge friction (reference PM_Friction): when the player hull placed 16 units ahead along the
+    // velocity finds no floor within 34 units below the feet, friction is multiplied by sv_edgefriction. VERIFIED by the
+    // 2g edge and ledge-duck recordings (ADR 0004).
+    const s2 = Math.hypot(m.vel[0], m.vel[1])
+    if (s2 > 0) {
+      const sx = m.pos[0] + (m.vel[0] / s2) * 16
+      const sy = m.pos[1] + (m.vel[1] / s2) * 16
+      const tr = ptrace(c, [sx, sy, m.pos[2]], [sx, sy, m.pos[2] - EDGE_FRICTION_DROP])
+      if (tr.fraction === 1) fr *= EDGE_FRICTION
+    }
     const control = Math.max(speed, STOP_SPEED)
     const drop = control * fr * c.dt
     const ns = Math.max(speed - drop, 0) / speed
@@ -306,6 +317,9 @@ export function stepPlayer(bsp: Bsp, m: PlayerMove, cmd: UserCmd, maxSpeed: numb
   m.jumpSlow = Math.max(0, m.jumpSlow - dt * 1000)
   // The duck collision hull applies from key press to unduck (bInDuck), not from the ducked flag.
   const c: Ctx = { bsp, m, dt, hull: hullFor(bsp, m.ducking) }
+  // The command scaling reads the duck state from before this frame's duck update (the reference
+  // clamps the command in CheckParameters, before PM_Duck): the release frame is still scaled 0.333.
+  const duckScaled = cmd.duck || m.ducking || m.ducked
   categorize(c)
 
   // Duck state machine, from the reference PM_Duck/PM_UnDuck (harness-verified, ADR 0004):
@@ -363,8 +377,8 @@ export function stepPlayer(bsp: Bsp, m: PlayerMove, cmd: UserCmd, maxSpeed: numb
     fmove *= r0
     smove *= r0
   }
-  // Duck scales the command from key press (buttons & IN_DUCK || bInDuck), not from the flag.
-  const mult = (cmd.walk ? WALK_MULT : 1) * (cmd.duck || m.ducking ? DUCK_MULT : 1)
+  // Duck scales the command from key press (buttons & IN_DUCK || bInDuck || FL_DUCKING) of the prior state.
+  const mult = (cmd.walk ? WALK_MULT : 1) * (duckScaled ? DUCK_MULT : 1)
   fmove *= mult
   smove *= mult
   const f = forwardOf(cmd.yaw, 0)

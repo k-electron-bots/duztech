@@ -13,8 +13,8 @@ Pipeline per skills/ADOPTED.md "Standing pipeline". Status as of the first batch
 | pr | pending | PR body from the pr skill |
 | retro | pending | after merge |
 
-Slice 2g progress:
-- Done from recordings: walk-key (forward), diagonal command accel, jump/air/landing recovery, duck view-height curve, bhop sweep (cap is the reference's mega-bunny clamp, ported as measured and renamed).
-- Waiting on recordings: stairs on real hulls, edge friction, ledge-duck cases, clean open-floor diagonal.
+Slice 2g outcomes (all from recorded traces, all in ADR 0004):
+- VERIFIED and ported: walk-key (forward), diagonal command clamp, jump/air/landing recovery, duck view-height curve and eye heights 53/30, bhop cap (the reference's mega-bunny clamp, kept and renamed), edge friction (new), duck release-frame scaling (fixed), stairs (sim hull already matches).
+- Not recorded, left UNVERIFIED: duck-walk off a ledge, a blocked unduck under a low ceiling, edge friction at other speeds/angles and when ducked, the reference client's diagonal walk command shape.
 
 The measurement harness is private tooling and stays out of the repo; evidence here is repo artifacts only.
