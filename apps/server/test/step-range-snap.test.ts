@@ -27,40 +27,41 @@ const cmd = (seq: number, yaw: number) => ({
   viewTick: 0,
 })
 
+// A live room with A on the open corridor spot, B placed at a chosen distance. A runs south
+// (open toward y -512), which keeps the A-B distance near constant for the run's duration.
+const mk = (bPos: [number, number, number]) => {
+  const room = new Room('TEST', 5)
+  const aMsgs: ServerMsg[] = []
+  const bMsgs: ServerMsg[] = []
+  const a = room.join('A', { send: (m) => aMsgs.push(m) }) as number
+  const b = room.join('B', { send: (m) => bMsgs.push(m) }) as number
+  room.setTeam(a, 'T')
+  room.setTeam(b, 'CT')
+  for (let i = 0; i < 1500 && room.game.phase !== 'live'; i++) room.tick()
+  const pa = room.game.players.get(a)
+  const pb = room.game.players.get(b)
+  if (!pa?.alive || !pb?.alive) throw new Error('not live')
+  pa.move.pos = [-2350, -416, -64]
+  pb.move.pos = bPos
+  for (let i = 0; i < 50; i++) room.tick()
+  aMsgs.length = 0
+  bMsgs.length = 0
+  for (let i = 0; i < 60; i++) {
+    room.pushInput(a, [cmd(i + 1, 270)])
+    room.tick()
+  }
+  return { a, b, aMsgs, bMsgs }
+}
+
 describe('step event range cull (row 1.51)', () => {
-  it('a seat beyond the normal attenuation range hears no steps; a near seat and the runner do', () => {
-    const room = new Room('TEST', 5)
-    const aMsgs: ServerMsg[] = []
-    const bMsgs: ServerMsg[] = []
-    const a = room.join('A', { send: (m) => aMsgs.push(m) }) as number
-    const b = room.join('B', { send: (m) => bMsgs.push(m) }) as number
-    room.setTeam(a, 'T')
-    room.setTeam(b, 'CT')
-    for (let i = 0; i < 1500 && room.game.phase !== 'live'; i++) room.tick()
-    const pa = room.game.players.get(a)
-    const pb = room.game.players.get(b)
-    if (!pa?.alive || !pb?.alive) throw new Error('not live')
-    pa.move.pos = [-2350, -416, -64] // open corridor
-    pb.move.pos = [-1152, -896, -64] // ~1290 u away: outside the 1250 u range
-    for (let i = 0; i < 50; i++) room.tick() // settle
-    aMsgs.length = 0
-    bMsgs.length = 0
-    for (let i = 0; i < 60; i++) {
-      room.pushInput(a, [cmd(i + 1, 180)]) // run west, away from b
-      room.tick()
-    }
-    expect(steps(aMsgs, a).length).toBeGreaterThan(0) // the runner hears their own steps
-    expect(steps(bMsgs, a)).toEqual([]) // the far seat does not
-    // Bring b within range: the same steps are delivered again.
-    pb.move.pos = [pa.move.pos[0] + 300, pa.move.pos[1], pa.move.pos[2]]
-    for (let i = 0; i < 30; i++) room.tick()
-    aMsgs.length = 0
-    bMsgs.length = 0
-    for (let i = 0; i < 60; i++) {
-      room.pushInput(a, [cmd(i + 101, 0)]) // run east, back across open floor
-      room.tick()
-    }
+  it('a seat 1200 u away hears the steps, as does the runner', () => {
+    const { a, aMsgs, bMsgs } = mk([-1150, -416, -64]) // 1200 u east: inside 1250
     expect(steps(aMsgs, a).length).toBeGreaterThan(0)
     expect(steps(bMsgs, a).length).toBeGreaterThan(0)
+  })
+  it('a seat 1290 u away hears nothing', () => {
+    const { a, aMsgs, bMsgs } = mk([-1152, -896, -64]) // ~1290 u: outside 1250
+    expect(steps(aMsgs, a).length).toBeGreaterThan(0) // the runner still hears their own
+    expect(steps(bMsgs, a)).toEqual([])
   })
 })
