@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { CL_BOB, CL_BOBCYCLE, CL_BOBUP, newBobState, viewBob } from '../src/viewbob'
+import { CL_BOB, CL_BOBCYCLE, CL_BOBUP, newBobState, viewBob, viewmodelBob } from '../src/viewbob'
 
 // Row 1.59 (SDK view.cpp V_CalcBob): client-side view bob. bobtime advances on the ground only;
 // cycle is piecewise over cl_bobup; bob = speed2d x cl_bob x (0.3 + 0.7 sin(cycle)), clamped [-7, 4].
@@ -58,5 +58,49 @@ describe('view bob (row 1.59)', () => {
     for (let i = 0; i < Math.round(CL_BOBCYCLE * 0.75 * 1000); i++)
       dip = viewBob(down, 0.001, 5000, true)
     expect(dip).toBe(-7)
+  })
+})
+
+describe('view bob review pins', () => {
+  it('airborne frames do not advance bobtime (grounded twin comparison)', () => {
+    const a = newBobState()
+    const b = newBobState()
+    let lastA = 0
+    let lastB = 0
+    for (let i = 0; i < 30; i++) lastA = viewBob(a, 0.016, 250, true)
+    for (let i = 0; i < 30; i++) lastB = viewBob(b, 0.016, 250, true)
+    for (let i = 0; i < 20; i++) lastA = viewBob(a, 0.016, 250, false) // a spends 20 frames airborne
+    expect(lastA).toBe(lastB) // the airborne frames return the last ground value
+    expect(viewBob(a, 0.016, 250, true)).toBe(viewBob(b, 0.016, 250, true)) // phase resumes in step
+  })
+  it('pins the second branch mid-way: at t=0.5 s, cycle = pi x 1.25, bob = 2.5 x (0.3 - 0.7 x sin(45deg))', () => {
+    const s = newBobState()
+    let bob = 0
+    for (let i = 0; i < 500; i++) bob = viewBob(s, 0.001, 250, true)
+    expect(bob).toBeCloseTo(2.5 * (0.3 + 0.7 * Math.sin(Math.PI * 1.25)), 2)
+    expect(bob).toBeCloseTo(-0.4874, 3)
+  })
+})
+
+// SDK view.cpp V_CalcRefdef viewmodel block (lines 651-660): origin += bob x 0.4 x forward on all
+// three axes, origin.z += bob, then YAW -= bob x 0.5, ROLL -= bob x 1, PITCH -= bob x 0.3 (degrees).
+// Camera-space mapping (interpretation): forward is the view camera's -z, up is +y; angles map to
+// rotation x=pitch, y=yaw, z=roll in radians.
+describe('viewmodel bob (SDK V_CalcRefdef viewmodel block)', () => {
+  it('maps bob to origin offset and angle deltas', () => {
+    const vb = viewmodelBob(2.5)
+    expect(vb.offset).toEqual([0, 2.5, -1.0]) // up by bob, forward by bob x 0.4
+    const deg = (r: number) => (r * 180) / Math.PI
+    expect(deg(vb.angles[0])).toBeCloseTo(-0.75, 9) // pitch -= bob x 0.3
+    expect(deg(vb.angles[1])).toBeCloseTo(-1.25, 9) // yaw -= bob x 0.5
+    expect(deg(vb.angles[2])).toBeCloseTo(-2.5, 9) // roll -= bob x 1
+  })
+  it('scales linearly with a negative bob', () => {
+    const vb = viewmodelBob(-7)
+    expect(vb.offset).toEqual([0, -7, 2.8])
+    expect(vb.angles[2]).toBeCloseTo((7 * Math.PI) / 180, 9)
+  })
+  it('zero bob is the identity', () => {
+    expect(viewmodelBob(0)).toEqual({ offset: [0, 0, 0], angles: [0, 0, 0] })
   })
 })
