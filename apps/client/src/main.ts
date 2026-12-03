@@ -508,7 +508,7 @@ function hud(me: PlayerSnap | undefined) {
   $('dead').style.display = me.alive ? 'none' : 'block'
   $('dead').textContent = 'You are dead. Respawning...'
   $('top').innerHTML =
-    `Room <b>${code}</b> &middot; T ${lastSnap.score.T} : ${lastSnap.score.CT} CT &middot; frag limit 30${lastSnap.over ? ' &middot; MATCH OVER' : ''}${host && code !== 'LOCAL' ? ' &middot; host' : ''}`
+    `Room <b>${code}</b> &middot; <span style="color:#f86">RED</span> ${lastSnap.score.T} : ${lastSnap.score.CT} <span style="color:#6af">BLUE</span> &middot; frag limit 30${lastSnap.over ? ' &middot; MATCH OVER' : ''}${host && code !== 'LOCAL' ? ' &middot; host' : ''}`
   const t = performance.now()
   while (feed.length && (feed[0] as (typeof feed)[number]).die < t) feed.shift()
   $('feed').innerHTML = feed.map((f) => `<div>${f.text}</div>`).join('')
@@ -523,7 +523,7 @@ function hud(me: PlayerSnap | undefined) {
         )
         .join('')
     $('score').innerHTML =
-      `<table width="100%"><tr><th align=left style="color:#f86">T</th><th>K</th><th>D</th></tr>${rows('T')}<tr><th align=left style="color:#6af">CT</th><th>K</th><th>D</th></tr>${rows('CT')}</table>`
+      `<table width="100%"><tr><th align=left style="color:#f86">RED</th><th>K</th><th>D</th></tr>${rows('T')}<tr><th align=left style="color:#6af">BLUE</th><th>K</th><th>D</th></tr>${rows('CT')}</table>`
   }
   _myHealthPrev = me.health
 }
@@ -554,14 +554,15 @@ function updateTeamsOverlay(now: number) {
   const show = playing && !!lastSnap && (lastSnap.waiting || frozen || !meNow)
   $('teams').style.display = show ? 'flex' : 'none'
   if (!show || !lastSnap) return
+  const snap = lastSnap
   const names = (t: string) =>
-    lastSnap.players
+    snap.players
       .filter((p) => p.team === t)
       .map((p) => p.name)
       .join('<br>')
   $('listT').innerHTML = names('T')
   $('listCT').innerHTML = names('CT')
-  $('tstatus').textContent = lastSnap.waiting
+  $('tstatus').textContent = snap.waiting
     ? 'Waiting for both teams to have at least one player...'
     : frozen
       ? 'Match starting - you can still switch teams'

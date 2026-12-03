@@ -46,3 +46,9 @@ Re-ran with normal-client framing (10 ms frames, standard button flags). The ref
 The sim now ports all of this (ducking/duckTime/duckRise on PlayerMove). All three harness runs match: 800-frame mixed run (0.004 max pos error, 0 vel error), 313-frame air-duck/jump run (0.007, 0), 310-frame ground-duck run (0.001, 0).
 
 Still UNVERIFIED: the view-height curve during the 0.4 s transition (the harness traces the origin, not the view offset; the sim interpolates linearly between standing and ducked eye height), walking off a ledge mid-transition, and duck hitbox timing during the transition.
+
+## Match flow: freeze time and team picking (Dec 2)
+
+- UNVERIFIED: freeze time is 3 s (FREEZE_SECONDS = 3 in packages/sim/src/constants.ts), recalled from the reference's default mp_freezetime, not measured against the reference server this session.
+- DEVIATION: team selection is manual (Red/Blue picker) with no auto-balance, bots optional (0-6 per team), and the match refuses to start until both teams have at least one player. The reference auto-assigns on join and auto-balances; this shape is the owner's explicit product decision (Dec 2), not a fidelity miss.
+- Player-facing team labels are RED (west spawn side) and BLUE (east); internal code keys remain T/CT and are never rendered.
