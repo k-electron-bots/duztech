@@ -1,0 +1,49 @@
+import { describe, expect, it } from 'vitest'
+import { buildCmd } from '../src/cmd'
+import { InputSampler } from '../src/input'
+
+describe('buildCmd (client wiring, issue #37)', () => {
+  const ctx = { seq: 7, yaw: 12, pitch: -3, seed: 9, viewTick: 100 }
+
+  it('carries firePresses from the sampler to the wire cmd', () => {
+    const i = new InputSampler()
+    i.setFire(true)
+    i.sample() // tick with fire held
+    i.setFire(false)
+    i.setFire(true) // re-press between ticks
+    const c = buildCmd(i.sample(), ctx)
+    expect(c.fire).toBe(true)
+    expect(c.firePresses).toBe(1)
+  })
+
+  it('maps every other field through', () => {
+    const c = buildCmd(
+      {
+        forward: 1,
+        side: -1,
+        jump: true,
+        duck: true,
+        walk: true,
+        fire: false,
+        firePresses: 0,
+        reload: true,
+        scope: true,
+        slot: 2,
+      },
+      ctx,
+    )
+    expect(c).toEqual({
+      ...ctx,
+      forward: 1,
+      side: -1,
+      jump: true,
+      duck: true,
+      walk: true,
+      fire: false,
+      firePresses: 0,
+      reload: true,
+      scope: true,
+      slot: 2,
+    })
+  })
+})

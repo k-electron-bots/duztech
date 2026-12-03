@@ -9,6 +9,7 @@ export interface SampledInput {
   duck: boolean
   walk: boolean
   fire: boolean
+  firePresses: number
   reload: boolean
   scope: boolean
   slot: number
@@ -19,6 +20,7 @@ export class InputSampler {
   private latched = new Set<string>()
   private fireHeld = false
   private fireLatch = false
+  private firePresses = 0
   private reloadLatch = false
   private scopeLatch = false
   private slotLatch = 0
@@ -33,7 +35,10 @@ export class InputSampler {
   }
 
   setFire(down: boolean): void {
-    if (down) this.fireLatch = true
+    if (down) {
+      this.fireLatch = true
+      this.firePresses = Math.min(255, this.firePresses + 1)
+    }
     this.fireHeld = down
   }
 
@@ -59,12 +64,14 @@ export class InputSampler {
       duck: h('ControlLeft') || h('KeyC'),
       walk: h('ShiftLeft'),
       fire: this.fireHeld || this.fireLatch,
+      firePresses: this.firePresses,
       reload: this.reloadLatch,
       scope: this.scopeLatch,
       slot: this.slotLatch,
     }
     this.latched.clear()
     this.fireLatch = false
+    this.firePresses = 0
     this.reloadLatch = false
     this.scopeLatch = false
     this.slotLatch = 0

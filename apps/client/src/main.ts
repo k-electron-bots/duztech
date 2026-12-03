@@ -11,6 +11,7 @@ import {
   weapon,
 } from '@duztech/sim'
 import * as THREE from 'three'
+import { buildCmd } from './cmd'
 import { InputSampler } from './input'
 import { PITCH_CLAMP, applyMouseLook } from './look'
 import { type ViewPunch, updateViewCamera } from './punch'
@@ -371,22 +372,13 @@ function simTicks(dt: number) {
       ? lastSnap.tick + ((performance.now() - lastSnapAt) / 1000) * 100
       : 0
     const frozen = lastSnap ? serverTick < lastSnap.freezeUntil : false
-    const cmd: Cmd = {
+    const cmd = buildCmd(inp, {
       seq: ++seq,
-      forward: inp.forward,
-      side: inp.side,
-      jump: inp.jump,
-      duck: inp.duck,
-      walk: inp.walk,
       yaw,
       pitch,
       seed: Math.floor(Math.random() * 256),
-      fire: inp.fire,
-      reload: inp.reload,
-      scope: inp.scope,
-      slot: inp.slot,
       viewTick: Math.max(0, Math.floor(serverTick - (INTERP_MS / 1000) * 100)),
-    }
+    })
     if (!frozen) stepPlayer(MAP.bsp, pred, toUser(cmd), maxSpeedFor(me.weapon))
     pred.yaw = cmd.yaw
     pred.pitch = cmd.pitch

@@ -68,3 +68,26 @@ describe('InputSampler', () => {
     expect(i.sample().forward).toBe(0)
   })
 })
+
+describe('InputSampler press counter (issue #37)', () => {
+  it('counts each press edge, clears on sample, and a hold adds none', () => {
+    const i = new InputSampler()
+    i.setFire(true)
+    expect(i.sample()).toMatchObject({ fire: true, firePresses: 1 })
+    expect(i.sample()).toMatchObject({ fire: true, firePresses: 0 })
+    i.setFire(false)
+    i.setFire(true) // release and re-press between ticks while the last tick sent fire=true
+    expect(i.sample()).toMatchObject({ fire: true, firePresses: 1 })
+    i.setFire(false)
+    expect(i.sample()).toMatchObject({ fire: false, firePresses: 0 })
+  })
+
+  it('two presses inside one tick count as two', () => {
+    const i = new InputSampler()
+    i.setFire(true)
+    i.setFire(false)
+    i.setFire(true)
+    i.setFire(false)
+    expect(i.sample()).toMatchObject({ fire: true, firePresses: 2 })
+  })
+})

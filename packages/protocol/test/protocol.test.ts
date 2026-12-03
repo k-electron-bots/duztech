@@ -38,4 +38,13 @@ describe('protocol seam', () => {
   it('room code alphabet has no vowels or lookalikes', () => {
     expect(ROOM_ALPHABET).not.toMatch(/[AEIOUY01]/)
   })
+  it('firePresses: accepts 0, 1 and 255; omitted is fine; rejects negative, >255, float, NaN-ish', () => {
+    const ok = (v: unknown) =>
+      parseClientMsg(JSON.stringify({ t: 'input', cmds: [{ ...cmd, firePresses: v }] }))
+    for (const v of [0, 1, 255]) expect(ok(v)).not.toBeNull()
+    expect(parseClientMsg(JSON.stringify({ t: 'input', cmds: [cmd] }))).not.toBeNull()
+    for (const v of [-1, 256, 1.5, null, 'NaN', '3'] as unknown[]) expect(ok(v)).toBeNull()
+    // JSON cannot carry NaN: a raw NaN token is a parse failure
+    expect(parseClientMsg('{"t":"input","cmds":[{"firePresses":NaN}]}')).toBeNull()
+  })
 })

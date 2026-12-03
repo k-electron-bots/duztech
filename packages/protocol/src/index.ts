@@ -14,6 +14,8 @@ export const CmdSchema = z.object({
   pitch: num.min(-89).max(89),
   seed: z.number().int().min(0).max(255).optional(),
   fire: z.boolean(),
+  // Press edges since the previous cmd (0 when omitted by an older client): lets a release + re-press between ticks reach the sim.
+  firePresses: z.number().int().min(0).max(255).optional(),
   reload: z.boolean(),
   scope: z.boolean(),
   slot: z.number().int().min(0).max(3),
