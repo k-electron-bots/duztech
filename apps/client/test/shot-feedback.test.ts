@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest'
-import { crosshairGapPx, MIN_GAP_PX } from '../src/crosshair'
-import { MUZZLE_FLASH_MS, flashFor, kickOffset, kickDurationMs } from '../src/shot-fx'
+import { MIN_GAP_PX, crosshairGapPx, crosshairVisible } from '../src/crosshair'
+import { DEPLOY_MS, FirePredictor, MUZZLE_FLASH_MS, flashFor, kickDurationMs, kickOffset, ownShotFeedback } from '../src/shot-fx'
 
 // Issue #53 slice 1: crosshair gap follows the sim's real shot cone; muzzle flash and viewmodel kick per shot.
 describe('crosshair gap (#53, [U] pixel curve; the cone itself is the sim state)', () => {
@@ -81,5 +81,91 @@ describe('viewmodel kick (#53, procedural, [U])', () => {
     expect(kickOffset(30, 100).back).toBeCloseTo(3 * k * k * (3 - 2 * k), 6)
     expect(kickOffset(99.9, 100).back).toBeGreaterThan(0)
     expect(kickOffset(100, 100).back).toBe(0)
+  })
+})
+
+describe('crosshair visibility and bad input (#53)', () => {
+  it('visible only when alive and not scoped', () => {
+    expect(crosshairVisible({ alive: true, scoped: 0 })).toBe(true)
+    expect(crosshairVisible({ alive: true, scoped: 1 })).toBe(false)
+    expect(crosshairVisible({ alive: true, scoped: 2 })).toBe(false)
+    expect(crosshairVisible({ alive: false, scoped: 0 })).toBe(false)
+    expect(crosshairVisible(undefined)).toBe(false)
+  })
+  it('a non-finite or negative spread falls back to the minimum gap', () => {
+    expect(crosshairGapPx(Number.NaN, 1080, 90)).toBe(MIN_GAP_PX)
+    expect(crosshairGapPx(Number.POSITIVE_INFINITY, 1080, 90)).toBe(MIN_GAP_PX)
+    expect(crosshairGapPx(-1, 1080, 90)).toBe(MIN_GAP_PX)
+  })
+})
+
+describe('own-shot feedback is predicted on local fire, deduped against the server event (#53)', () => {
+  const me = (o: Partial<{ alive: boolean; weapon: string; ammo: number; reloading: boolean }> = {}) => ({
+    alive: true,
+    weapon: 'm4a1',
+    ammo: 30,
+    reloading: false,
+    ...o,
+  })
+  const ready = (p: FirePredictor, t = 0) => p.predict(t, false, false, me()) // registers the weapon, starts the deploy gate
+  it('fires on the local click, with no server round trip', () => {
+    const p = new FirePredictor()
+    ready(p)
+    expect(p.predict(DEPLOY_MS + 1, true, true, me())).toBe(true)
+  })
+  it('the server shot event that follows does not play it a second time', () => {
+    const p = new FirePredictor()
+    ready(p)
+    expect(p.predict(1000, true, true, me())).toBe(true)
+    expect(p.confirm(1090)).toBe(false)
+    expect(p.confirm(1200)).toBe(true) // a shot we did not predict is still shown
+  })
+  it('never on a dry gun, while reloading, dead, or during the deploy gate', () => {
+    const p = new FirePredictor()
+    ready(p)
+    expect(p.predict(100, true, true, me())).toBe(false) // deploying
+    expect(p.predict(1000, true, true, me({ ammo: 0 }))).toBe(false)
+    expect(p.predict(1000, true, true, me({ reloading: true }))).toBe(false)
+    expect(p.predict(1000, true, true, me({ alive: false }))).toBe(false)
+    expect(p.predict(1000, false, false, me())).toBe(false) // not firing
+    expect(p.predict(1000, true, true, undefined)).toBe(false)
+  })
+  it('respects the fire cycle: M4A1 9 ticks, not faster', () => {
+    const p = new FirePredictor()
+    ready(p)
+    expect(p.predict(1000, true, true, me())).toBe(true)
+    expect(p.predict(1050, true, false, me())).toBe(false)
+    expect(p.predict(1090, true, false, me())).toBe(true)
+  })
+  it('predicted shots not yet confirmed count against the magazine', () => {
+    const p = new FirePredictor()
+    ready(p)
+    expect(p.predict(1000, true, true, me({ ammo: 1 }))).toBe(true)
+    expect(p.predict(1100, true, false, me({ ammo: 1 }))).toBe(false)
+  })
+  it('a semi gun needs a fresh press, an auto gun fires while held', () => {
+    const p = new FirePredictor()
+    ready(p)
+    expect(p.predict(1000, true, true, me({ weapon: 'usp' }))).toBe(false) // weapon switch restarts the deploy gate
+    const q = new FirePredictor()
+    ready(q)
+    q.predict(1000, false, false, me({ weapon: 'usp' }))
+    expect(q.predict(1000 + DEPLOY_MS + 10, true, false, me({ weapon: 'usp' }))).toBe(false)
+    expect(q.predict(1000 + DEPLOY_MS + 10, true, true, me({ weapon: 'usp' }))).toBe(true)
+  })
+  it('an unconfirmed prediction expires instead of swallowing a later real shot', () => {
+    const p = new FirePredictor()
+    ready(p)
+    expect(p.predict(1000, true, true, me())).toBe(true)
+    expect(p.confirm(3000)).toBe(true)
+  })
+  it('only my own shot events drive my feedback; other shooters never touch the predictor', () => {
+    const p = new FirePredictor()
+    ready(p)
+    p.predict(1000, true, true, me())
+    expect(ownShotFeedback(7, 3, p, 1100)).toBe(false) // someone else
+    expect(ownShotFeedback(3, 3, p, 1100)).toBe(false) // mine, already predicted
+    expect(ownShotFeedback(3, 3, p, 1200)).toBe(true) // mine, not predicted
+    expect(ownShotFeedback(7, 3, p, 1300)).toBe(false)
   })
 })
