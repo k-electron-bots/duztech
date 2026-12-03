@@ -57,6 +57,8 @@ export interface PlayerSnap {
   reserve: number
   reloading: boolean
   scoped: number
+  /** Silencer fitted on the held gun (GunState.silenced). Read-only copy for the first-person viewmodel. */
+  silenced: boolean
   /** Sim view punch in degrees, positive pitch = kicked up (GunState.punchPitch/punchYaw). */
   punchPitch: number
   punchYaw: number
