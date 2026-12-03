@@ -84,6 +84,7 @@ describe('game seam', () => {
     a.armor = 0
     a.health = 100000
     const usp = b.guns[2] as ReturnType<typeof newGun>
+    for (let i = 0; i < 80; i++) g.step() // past the 0.75 s deploy delay (issue #39)
     const hits: number[] = []
     const shots: boolean[] = []
     const run = (n: number, input: Partial<PlayerInput>) => {

@@ -73,6 +73,27 @@ export interface FireInput {
 
 /** Zoom toggle cooldown, ticks (0.3 s). VERIFIED (AWP harness). */
 const ZOOM_COOLDOWN_TICKS = 30
+/** Shared deploy delay: the reference deploy routine sets the next-attack countdown to 0.75 s. [R] source-read (issue #39, row 1.25). */
+export const DEFAULT_DEPLOY_TICKS = 75
+/** Glock deploy resets accuracy to this value. [R] source-read (issue #39). */
+export const GLOCK_DEPLOY_ACCURACY = 0.9
+
+/**
+ * Deploy the gun (weapon switch, spawn, round restart all take this one path). No fire for the deploy delay (AWP 1.45 s),
+ * no zoom for the scope lock (AWP 1.0 s). Glock deploy also clears burst mode, the burst counters and resets accuracy.
+ * Uses max() so a longer lock already running (silencer toggle) is never shortened. [R]: source-read, not rig-measurable.
+ */
+export function deployGun(g: GunState, tick: number): void {
+  const w = weapon(g.weaponId)
+  g.nextFireTick = Math.max(g.nextFireTick, tick + (w.deployTicks ?? DEFAULT_DEPLOY_TICKS))
+  if (w.scopeLockTicks) g.nextSecondaryTick = Math.max(g.nextSecondaryTick, tick + w.scopeLockTicks)
+  if (w.burst) {
+    g.burstMode = false
+    g.burstLeft = 0
+    g.burstNextTick = 0
+    g.acc = GLOCK_DEPLOY_ACCURACY
+  }
+}
 
 /** Silencer attach/detach (secondary attack): flips the mode and blocks firing for the toggle time. */
 export function toggleSilencer(g: GunState, tick: number): boolean {

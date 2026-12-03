@@ -13,6 +13,7 @@ import {
   currentDamage,
   currentRangeMod,
   landingPunch,
+  deployGun,
   newGun,
   secondaryAttack,
   startReload,
@@ -191,6 +192,7 @@ export class Game {
     side.reserve = DEFAULT_SPARE_MAGS * side.ammo
     p.guns = { 3: newGun('knife'), 2: side }
     p.slot = 2
+    deployGun(side, this.tick)
     p.input = { ...emptyInput(), cmd: { ...emptyInput().cmd, yaw } }
   }
 
@@ -218,10 +220,12 @@ export class Game {
           g.ammo = old.ammo
           g.reserve = carriedReserve(old)
           g.silenced = old.silenced
-          g.burstMode = old.burstMode // a kept Glock stays in its mode; a pending burst does not carry
+          g.burstMode = old.burstMode // an HOLSTERED Glock keeps its mode until its next deploy clears it; a pending burst never carries
           p.guns[slot] = g
         }
         p.slot = k.slot
+        const held = p.guns[p.slot]
+        if (held) deployGun(held, this.tick) // the round restart redeploys the held weapon (clears a Glock's burst mode)
       }
       ev.push({ t: 'spawn', id: p.id })
     }
@@ -324,7 +328,7 @@ export class Game {
           g.punchYaw = carried.yaw
           g.punchRoll = carried.roll
           g.burstLeft = 0
-          g.nextFireTick = Math.max(g.nextFireTick, this.tick + Math.round(0.75 * TICK_RATE * 0.5))
+          deployGun(g, this.tick)
         }
       }
       if (frozen) {
@@ -506,7 +510,9 @@ export class Game {
       if (p.move.pos[2] > pk.pos[2] + 48 || p.move.pos[2] < pk.pos[2] - 24) return
       const w = weapon(pk.weapon)
       if (p.guns[1]?.weaponId === w.id) return
-      p.guns[1] = newGun(w.id)
+      const picked = newGun(w.id)
+      deployGun(picked, this.tick)
+      p.guns[1] = picked
       p.slot = 1
       this.pickupTaken[i] = true // back at the next round start, not before [R]
       ev.push({ t: 'pickup', id: p.id, weapon: w.id })

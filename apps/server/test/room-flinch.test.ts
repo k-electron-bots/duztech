@@ -18,7 +18,7 @@ describe('snapshot carries the victim flinch only (issue #18)', () => {
     const a = g.players.get(aId)
     const b = g.players.get(bId)
     if (!a || !b) throw new Error('no players')
-    g.step()
+    for (let i = 0; i < 80; i++) g.step() // past the 0.75 s deploy delay
     a.move.pos = [-1500, -500, -64]
     b.move.pos = [-1450, -500, -64]
     a.armor = 0
