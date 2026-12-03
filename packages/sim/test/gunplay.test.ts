@@ -39,9 +39,9 @@ describe('damage seam', () => {
     expect(computeDamage(ak, 'stomach', 0, none).health).toBeCloseTo(45, 5)
     expect(computeDamage(ak, 'legs', 0, none).health).toBeCloseTo(27, 5)
   })
-  it('range falloff: 0.98^(1000/500) of base at 1000 units', () => {
+  it('range falloff: floor(0.98^(1000/500) of base) at 1000 units (reference floors before hit-group mult)', () => {
     expect(computeDamage(weapon('ak47'), 'chest', 1000, none).health).toBeCloseTo(
-      36 * 0.98 * 0.98,
+      Math.floor(36 * 0.98 * 0.98),
       4,
     )
   })

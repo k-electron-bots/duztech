@@ -4,7 +4,7 @@ import { type Box, type RayWorld, rayBox } from './world'
 import type { WeaponDef } from './weapons'
 
 export type HitGroup = 'head' | 'chest' | 'stomach' | 'legs'
-export const HIT_MULT: Record<HitGroup, number> = { head: 4, chest: 1, stomach: 1.25, legs: 0.75 } // head VERIFIED (harness: glock 91.99 vs 22.99 chest at 128u = 4.0x); stomach/legs UNVERIFIED
+export const HIT_MULT: Record<HitGroup, number> = { head: 4, chest: 1, stomach: 1.25, legs: 0.75 } // all VERIFIED (harness hitgroup runs: head 4x, stomach 1.25x, legs 0.75x, arms 1x)
 
 export interface Body {
   id: number
@@ -70,14 +70,15 @@ export function traceShot(
   return best
 }
 
-/** Range falloff, hit group, then armor (reference implementation TakeDamage shape) [R]. Mutates armor; returns health damage. */
+/** Range falloff with floor quantization, hit group, then armor (reference TakeDamage shape; floor placement VERIFIED by harness D-rows). Mutates armor; returns health damage. */
 export function computeDamage(
   w: WeaponDef,
   group: HitGroup,
   dist: number,
   victim: Pick<Body, 'armor' | 'helmet'>,
 ): { health: number; armorLoss: number } {
-  let dmg = w.damage * w.rangeMod ** (dist / 500) * HIT_MULT[group]
+  // VERIFIED (harness D-rows): the reference floors AFTER range scaling, BEFORE the hit-group multiplier
+  let dmg = Math.floor(w.damage * w.rangeMod ** (dist / 500)) * HIT_MULT[group]
   let armorLoss = 0
   const armored = victim.armor > 0 && (group !== 'head' || victim.helmet)
   if (armored) {
