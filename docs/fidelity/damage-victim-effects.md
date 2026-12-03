@@ -10,13 +10,20 @@ Requirements (sim: apply to the VICTIM on a bullet hit, replacing - not adding
 to - the current punch vector; the existing global decay
 (10 + len*0.5)/s per frame then recovers it):
 
-- Head hit, no helmet: pitch punch = -(post-multiplier damage) x 0.5,
+- Head hit, no helmet (builder rig answer: x4 -> punch.x = dmg x -0.5 clamp -12, roll random clamp 9): pitch punch = -(post-multiplier damage) x 0.5,
   clamped at -12 (reached at 24+ post-mult damage); roll = (post-multiplier
   damage) x uniform(-1, 1), clamped +/-9. [R constants, mechanism VERIFIED]
 - Head hit WITH helmet: no flinch (and no bleed) - armor suppresses it. [R]
-- Chest or stomach hit: pitch punch = -(post-multiplier damage) x 0.1,
-  clamped at -4; no roll. VERIFIED (chest, below).
-- Arm or leg hit: no flinch. [R]
+- Chest or stomach hit, victim WITHOUT kevlar: pitch punch = -(post-multiplier damage) x 0.1,
+  clamped at -4; no roll. VERIFIED (chest, below). With kevlar EQUIPPED (armor > 0 before the shot) the flinch is
+  0, whatever the remaining value: the shot that zeroes the pool does not flinch, the next one does. Builder rig
+  answer, 2026-12-03 (#32 review).
+- Damage input: the PRE-ARMOR post-hitgroup FLOAT damage (RESOLVED, builder rig answer): armor changes only
+  whether the flinch happens, not its size. `computeDamage().flinchDamage` carries it.
+- Leg hit: no flinch, punch stays 0. VERIFIED (rig, issue #32). Arm hit: no flinch. [R]
+- The flinch uses the FLOAT post-multiplier damage, not the int-truncated health taken: stomach 38.75 gives
+  -3.875 (rig -3.874), while 38 hp is taken. VERIFIED (issue #32). Rule in `flinchPitch`
+  (`packages/sim/src/damage.ts`: chest/stomach apply when unarmored, legs return 0, head returns null and is left to #18); not yet wired into the Game loop.
 - Fall/drown and other non-bullet damage: no flinch path observed in the
   bullet switch; time-based damage does not punch. [R]
 
