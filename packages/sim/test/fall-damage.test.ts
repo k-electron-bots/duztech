@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest'
 import { FALL_DAMAGE_SCALE, FALL_SAFE_VELOCITY } from '../src/constants'
 import { fallDamage } from '../src/damage'
+import { Game, type GameEvent, type Player } from '../src/game'
 import { loadArena } from '../src/maps/arena'
 import { newPlayerMove, stepPlayer } from '../src/movement'
 
@@ -67,5 +68,51 @@ describe('landing fall velocity (integrated per tick) vs rig profile', () => {
       if (m.landed > 0) landings++
     }
     expect(landings).toBe(1)
+  })
+})
+
+describe('fall damage in the game loop', () => {
+  const FLOOR_Z = -64
+  function drop(height: number, setup?: (p: Player) => void) {
+    const g = new Game(loadArena(), 3)
+    g.awaitingStart = false
+    const a = g.addPlayer(1, 't1', 'T')
+    g.addPlayer(2, 'c1', 'CT')
+    g.startRound()
+    while (g.phase === 'freeze') g.step()
+    a.move = newPlayerMove([-2300, -416, FLOOR_Z + height])
+    setup?.(a)
+    const ev: GameEvent[] = []
+    for (let i = 0; i < 300; i++) ev.push(...g.step())
+    return { g, a, ev }
+  }
+  it('a 200u drop costs 12.49 hp, no attacker, armor untouched', () => {
+    const { a, ev } = drop(200)
+    const falls = ev.filter((e) => e.t === 'fall')
+    expect(falls).toHaveLength(1)
+    expect(100 - a.health).toBeCloseTo(12.49, 1)
+    expect(a.armor).toBe(100)
+    expect(ev.some((e) => e.t === 'hit')).toBe(false)
+    expect(a.alive).toBe(true)
+  })
+  it('a 100u drop and the 159u threshold edge cost nothing and emit no event', () => {
+    for (const h of [100, 159]) {
+      const { a, ev } = drop(h)
+      expect(a.health).toBe(100)
+      expect(ev.some((e) => e.t === 'fall')).toBe(false)
+    }
+  })
+  it('a 449u drop costs 70.83 hp; a 700u drop kills a 100 hp player as a self kill with no kill credit', () => {
+    expect(100 - drop(449).a.health).toBeCloseTo(70.83, 1)
+    const { a, ev } = drop(700)
+    expect(a.alive).toBe(false)
+    expect(a.health).toBe(0)
+    expect(a.deaths).toBe(1)
+    expect(a.kills).toBe(0)
+    expect(ev.find((e) => e.t === 'kill')).toMatchObject({ killer: 1, victim: 1, weapon: 'fall' })
+  })
+  it('damage applies once per landing, not while standing', () => {
+    const { ev } = drop(200)
+    expect(ev.filter((e) => e.t === 'fall')).toHaveLength(1)
   })
 })

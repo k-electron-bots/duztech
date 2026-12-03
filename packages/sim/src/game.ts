@@ -6,7 +6,7 @@ import {
   TICK_RATE,
   FREEZE_SECONDS,
 } from './constants'
-import { type Body, computeDamage, traceShot } from './damage'
+import { type Body, computeDamage, fallDamage, traceShot } from './damage'
 import { AMMO, type PenSpec } from './penetration'
 import {
   type GunState,
@@ -69,6 +69,7 @@ export type GameEvent =
   | { t: 'shot'; id: number; from: Vec3; dirs: Vec3[]; ends: Vec3[]; silenced: boolean }
   | { t: 'hit'; id: number; target: number; group: string; dmg: number; killed: boolean }
   | { t: 'kill'; killer: number; victim: number; weapon: string; headshot: boolean }
+  | { t: 'fall'; id: number; dmg: number; velocity: number; killed: boolean }
   | { t: 'spawn'; id: number }
   | { t: 'pickup'; id: number; weapon: string }
   | { t: 'roundEnd'; winner: RoundWinner }
@@ -316,6 +317,7 @@ export class Game {
           inp.cmd,
           g?.scoped ? Math.min(this.weaponSpeed(p), this.zoomSpeed(p)) : this.weaponSpeed(p),
         )
+      if (p.move.landed > 0) this.land(p, ev)
       if (g) {
         tickGun(g, this.tick)
         if (inp.reload && !p.prevReload) startReload(g, this.tick)
@@ -396,6 +398,25 @@ export class Game {
       }
     }
     ev.push({ t: 'shot', id: p.id, from, dirs: rays, ends, silenced: g.silenced })
+  }
+
+  /**
+   * Landing at p.move.landed u/s: fall damage (issue #21, VERIFIED). Self-inflicted: no attacker, no kill credit,
+   * and armor does not absorb it (DMG_FALL bypasses armor, [R] source). Landing only counts for a living player.
+   */
+  private land(p: Player, ev: GameEvent[]): void {
+    const velocity = p.move.landed
+    const dmg = fallDamage(velocity)
+    if (dmg <= 0 || !p.alive) return
+    p.health -= dmg
+    const killed = p.health <= 0
+    ev.push({ t: 'fall', id: p.id, dmg, velocity, killed })
+    if (killed) {
+      p.health = 0
+      p.alive = false
+      p.deaths++
+      ev.push({ t: 'kill', killer: p.id, victim: p.id, weapon: 'fall', headshot: false })
+    }
   }
 
   private melee(p: Player, ev: GameEvent[]): void {
