@@ -17,7 +17,15 @@ import { InputSampler } from './input'
 import { applyMouseLook, PITCH_CLAMP, scopedFov, zoomSensitivityMultiplier } from './look'
 import { connectLocal, connectWs, type Transport } from './net'
 import { updateViewCamera, type ViewPunch } from './punch'
-import { ejectDelayMs, hitMarkerFor, type Shell, shellAlpha, stepShell } from './shell'
+import {
+  type MarkerState,
+  ejectDelayMs,
+  markerAfter,
+  shellFloorZ,
+  type Shell,
+  shellAlpha,
+  stepShell,
+} from './shell'
 import { chaseTarget, spectateMode } from './spectate'
 import { FirePredictor, ownShotFeedback } from './shot-fx'
 import { scoreRowsHtml } from './scoreboard'
@@ -121,7 +129,7 @@ function tracer(from: number[], to: number[]) {
 }
 
 const shells: { m: THREE.Mesh; s: Shell; floor: number }[] = []
-const shellGeo = new THREE.BoxGeometry(1.5, 1.5, 5)
+const shellGeo = new THREE.BoxGeometry(5, 1.5, 1.5)
 function ejectShell(weaponId: string) {
   const delay = ejectDelayMs(weaponId)
   if (delay === null) return
@@ -146,7 +154,7 @@ function ejectShell(weaponId: string) {
     )
     m.position.copy(p)
     scene.add(m)
-    // floor = the shooter feet (camera is 53 above them, flat arena), so casings land on the ground
+    // floor = the shooter's feet (sim pos) plus half the casing height, standing or ducked
     shells.push({
       m,
       s: { pos: [p.x, p.y, p.z], vel: [v.x, v.y, v.z], ageMs: 0 },
@@ -155,15 +163,19 @@ function ejectShell(weaponId: string) {
   }, delay)
 }
 let hitMarkerTimer: ReturnType<typeof setTimeout> | undefined
+let marker: MarkerState | null = null
 function showHitMarker(group: string, killed: boolean) {
-  const hm = hitMarkerFor(group, killed)
+  const now = performance.now()
+  const next = markerAfter(marker, group, killed, now)
+  if (next === marker) return // a stronger marker is still running: a body hit does not cut it short
+  marker = next
   const el = $('hitm')
-  el.style.color = hm.color
+  el.style.color = next.color
   el.style.opacity = '1'
   clearTimeout(hitMarkerTimer)
   hitMarkerTimer = setTimeout(() => {
     el.style.opacity = '0'
-  }, hm.ms)
+  }, next.until - now)
 }
 
 // first-person weapon model: drawn in its own pass after the world (see viewmodel.ts)
@@ -435,15 +447,15 @@ function simTicks(dt: number) {
   while (acc >= TICK && guard++ < 12) {
     acc -= TICK
     const inp = input.sample()
-    // Own-shot flash and kick start now, on the local click (the server event confirms it later, never doubles it).
-    if (firePredictor.predict(performance.now(), inp.fire, inp.firePresses > 0, me)) {
-      viewModel.fire(me.weapon, me.silenced, performance.now())
-      ejectShell(me.weapon)
-    }
     const serverTick = lastSnap
       ? lastSnap.tick + ((performance.now() - lastSnapAt) / 1000) * 100
       : 0
     const frozen = lastSnap ? serverTick < lastSnap.freezeUntil : false
+    // Own-shot flash and kick start now, on the local click (the server event confirms it later, never doubles it).
+    if (firePredictor.predict(performance.now(), inp.fire, inp.firePresses > 0, me, frozen)) {
+      viewModel.fire(me.weapon, me.silenced, performance.now())
+      ejectShell(me.weapon)
+    }
     const cmd = buildCmd(inp, {
       seq: ++seq,
       yaw,

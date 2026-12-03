@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest'
 import { MIN_GAP_PX, crosshairGapPx, crosshairVisible } from '../src/crosshair'
 import {
-  DEPLOY_MS,
+  deployMs,
   FirePredictor,
   MUZZLE_FLASH_MS,
   flashFor,
@@ -181,7 +181,15 @@ describe('own-shot feedback is predicted on local fire, deduped against the serv
 })
 
 describe('predictor gates (#55 review)', () => {
-  const me = (o: Partial<{ alive: boolean; weapon: string; ammo: number; reloading: boolean; silenced: boolean }> = {}) => ({
+  const me = (
+    o: Partial<{
+      alive: boolean
+      weapon: string
+      ammo: number
+      reloading: boolean
+      silenced: boolean
+    }> = {},
+  ) => ({
     alive: true,
     weapon: 'm4a1',
     ammo: 30,

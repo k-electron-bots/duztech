@@ -1,5 +1,14 @@
 import { describe, expect, it } from 'vitest'
-import { ejectDelayMs, hitMarkerFor, SHELL_LIFE_MS, shellAlpha, stepShell } from '../src/shell'
+import {
+  SHELL_HALF_HEIGHT,
+  SHELL_LIFE_MS,
+  ejectDelayMs,
+  hitMarkerFor,
+  markerAfter,
+  shellAlpha,
+  shellFloorZ,
+  stepShell,
+} from '../src/shell'
 
 // Issue #53 slice 2: shell ejection and attacker hit confirmation. Presentation only. Casing model, physics numbers and marker look are [U].
 describe('shell ejection timing ([R] server schedule)', () => {

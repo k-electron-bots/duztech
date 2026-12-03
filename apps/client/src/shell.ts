@@ -6,6 +6,12 @@ export function ejectDelayMs(weaponId: string): number | null {
   return weaponId === 'awp' ? 550 : 0
 }
 
+/** Half the casing's vertical extent (the mesh is 1.5 tall). Sim pos is the feet centre, so floor = feet z + this. */
+export const SHELL_HALF_HEIGHT = 0.75
+export function shellFloorZ(feetZ: number): number {
+  return feetZ + SHELL_HALF_HEIGHT
+}
+
 export type V3 = [number, number, number]
 export interface Shell {
   pos: V3
@@ -48,4 +54,23 @@ export function hitMarkerFor(group: string, killed: boolean): HitMarker {
   if (killed) return { color: '#f33', ms: 400 }
   if (group === 'head') return { color: '#f33', ms: 250 }
   return { color: '#fff', ms: 120 }
+}
+
+export interface MarkerState {
+  color: string
+  until: number
+  rank: number
+}
+
+/** Next marker state. A weaker hit (body) never cuts short a running stronger one (headshot, kill). */
+export function markerAfter(
+  cur: MarkerState | null,
+  group: string,
+  killed: boolean,
+  nowMs: number,
+): MarkerState {
+  const hm = hitMarkerFor(group, killed)
+  const rank = killed ? 2 : group === 'head' ? 1 : 0
+  if (cur && cur.until > nowMs && cur.rank > rank) return cur
+  return { color: hm.color, until: nowMs + hm.ms, rank }
 }

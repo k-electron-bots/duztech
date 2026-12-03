@@ -38,8 +38,12 @@ export function kickOffset(sinceShotMs: number, durationMs: number): { back: num
   return { back: KICK_BACK * e, up: KICK_UP * e }
 }
 
-/** [R] deploy gate 0.75 s after a weapon change (row 1.25): no shot can leave before it. */
-export const DEPLOY_MS = 750
+const DEFAULT_DEPLOY_TICKS = 75 // [R] row 1.25, same default as the sim
+
+/** [R] deploy gate after a weapon change: per-weapon ticks (AWP 145), default 75. No shot can leave before it. */
+export function deployMs(weaponId: string): number {
+  return (weapon(weaponId).deployTicks ?? DEFAULT_DEPLOY_TICKS) * 10
+}
 const PREDICT_EXPIRY_MS = 1500
 
 export interface FireState {
@@ -47,6 +51,7 @@ export interface FireState {
   weapon: string
   ammo: number
   reloading: boolean
+  silenced?: boolean
 }
 
 /**
@@ -61,8 +66,15 @@ export class FirePredictor {
   private lastMs = Number.NEGATIVE_INFINITY
   private weaponId = ''
   private readyAt = 0
+  private silenced = false
 
-  predict(nowMs: number, fire: boolean, pressed: boolean, me: FireState | undefined): boolean {
+  predict(
+    nowMs: number,
+    fire: boolean,
+    pressed: boolean,
+    me: FireState | undefined,
+    frozen = false,
+  ): boolean {
     this.expire(nowMs)
     if (!me || !me.alive) {
       this.weaponId = ''
@@ -70,9 +82,17 @@ export class FirePredictor {
     }
     if (me.weapon !== this.weaponId) {
       this.weaponId = me.weapon
-      this.readyAt = nowMs + DEPLOY_MS
+      this.readyAt = nowMs + deployMs(me.weapon)
+      this.silenced = !!me.silenced
+    } else if (!!me.silenced !== this.silenced) {
+      // Silencer attach/detach is the secondary attack and blocks firing for its toggle time [R].
+      this.silenced = !!me.silenced
+      const toggle = weapon(me.weapon).silencer?.toggleSeconds ?? 0
+      this.readyAt = Math.max(this.readyAt, nowMs + toggle * 1000)
     }
-    if (!fire || me.reloading || nowMs < this.readyAt || me.weapon === 'knife') return false
+    // Freeze [R]: weapon switching and aim work, firing does not (no phantom flash, kick or brass).
+    if (frozen || !fire || me.reloading || nowMs < this.readyAt || me.weapon === 'knife')
+      return false
     if (me.ammo - this.pending.length <= 0) return false
     const w = weapon(me.weapon)
     if (!w.auto && !pressed) return false
