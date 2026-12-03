@@ -62,10 +62,10 @@ export interface GunView {
   ammo: number
 }
 
-/** Sounds for a change in MY held-gun state between two snapshots: reload start, reload finished (clip in), deploy on a weapon change. */
+/** Sounds for a change in MY held-gun state between two snapshots: reload start, reload finished (clip in), deploy on a weapon change. No previous state = a spawn or join: deploy. */
 export function stateSounds(prev: GunView | undefined, cur: GunView): SoundId[] {
-  if (!prev) return []
-  if (prev.weapon !== cur.weapon) return cur.weapon === 'knife' ? [] : ['deploy']
+  if (!prev) return ['deploy']
+  if (prev.weapon !== cur.weapon) return ['deploy'] // the knife slot draws with a sound too
   const out: SoundId[] = []
   if (!prev.reloading && cur.reloading) out.push('reload_start')
   if (prev.reloading && !cur.reloading && cur.ammo > prev.ammo) out.push('reload_clip')
@@ -98,6 +98,8 @@ export interface AudioCtxLike {
   currentTime: number
   sampleRate: number
   destination: unknown
+  state?: string
+  resume?: () => Promise<void>
   createOscillator(): NodeLike
   createGain(): NodeLike
   createBufferSource(): NodeLike
@@ -141,13 +143,25 @@ export class Sfx {
   }
 }
 
-/** Real browser context, created lazily so autoplay rules are met (first call comes from a user gesture or later). */
+/**
+ * Real browser context, created lazily so autoplay rules are met. Construction can throw (context limits):
+ * that failure is not cached, so the next call retries. While the context is suspended every call resumes
+ * it again, so the first user gesture after a blocked start unlocks the sound; callers invoke this per play.
+ */
 let shared: AudioCtxLike | null | undefined
 export function browserCtx(): AudioCtxLike | null {
-  if (shared !== undefined) return shared
-  const AC = (globalThis as { AudioContext?: new () => AudioCtxLike & { resume?: () => void } })
-    .AudioContext
-  shared = AC ? new AC() : null
-  ;(shared as { resume?: () => void } | null)?.resume?.()
+  if (shared === undefined) {
+    const AC = (globalThis as { AudioContext?: new () => AudioCtxLike }).AudioContext
+    if (!AC) {
+      shared = null // no WebAudio at all: never worth retrying
+      return null
+    }
+    try {
+      shared = new AC()
+    } catch {
+      return null
+    }
+  }
+  if (shared && shared.state === 'suspended') shared.resume?.()?.catch(() => {})
   return shared
 }
