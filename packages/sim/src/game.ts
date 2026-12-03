@@ -1,6 +1,15 @@
 import { DT, MAX_HEALTH, TICK_RATE } from './constants'
 import { type Body, computeDamage, traceShot } from './damage'
-import { type GunState, newGun, secondaryAttack, startReload, tickGun, tryFire } from './gun'
+import {
+  type GunState,
+  currentDamage,
+  currentRangeMod,
+  newGun,
+  secondaryAttack,
+  startReload,
+  tickGun,
+  tryFire,
+} from './gun'
 import type { GameMap } from './maps/arena'
 import { type PlayerMove, type UserCmd, eyeHeight, newPlayerMove, stepPlayer } from './movement'
 import { Rng } from './rng'
@@ -50,7 +59,7 @@ export interface Player {
 }
 
 export type GameEvent =
-  | { t: 'shot'; id: number; from: Vec3; dirs: Vec3[]; ends: Vec3[] }
+  | { t: 'shot'; id: number; from: Vec3; dirs: Vec3[]; ends: Vec3[]; silenced: boolean }
   | { t: 'hit'; id: number; target: number; group: string; dmg: number; killed: boolean }
   | { t: 'kill'; killer: number; victim: number; weapon: string; headshot: boolean }
   | { t: 'spawn'; id: number }
@@ -313,11 +322,18 @@ export class Game {
           victim.move.pos[1] - p.move.pos[1],
           victim.move.pos[2] - p.move.pos[2],
         )
-        const r = computeDamage(w, hit.group, od, victim, g.silenced)
+        const r = computeDamage(
+          w,
+          hit.group,
+          od,
+          victim,
+          currentDamage(w, g),
+          currentRangeMod(w, g),
+        )
         this.damage(p, victim, r.health, r.armorLoss, hit.group, w.id, ev)
       }
     }
-    ev.push({ t: 'shot', id: p.id, from, dirs: rays, ends })
+    ev.push({ t: 'shot', id: p.id, from, dirs: rays, ends, silenced: g.silenced })
   }
 
   private melee(p: Player, ev: GameEvent[]): void {

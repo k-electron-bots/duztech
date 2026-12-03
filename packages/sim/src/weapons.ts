@@ -44,6 +44,21 @@ export interface WeaponDef {
     kMove: number
     kAir: number
   }
+  /**
+   * Attachable silencer (USP). Toggling is the secondary attack: it blocks firing for
+   * toggleSeconds, swaps damage and the spread factors, and removes the muzzle flash.
+   */
+  silencer?: {
+    damage: number
+    rangeMod?: number // silenced range modifier when it differs from rangeMod (M4A1)
+    toggleSeconds: number
+    kStand?: number // accModel weapons (USP): silenced spread factors
+    kDuck?: number
+    kMove?: number
+    kAir?: number
+  }
+  /** Flat vertical view punch (reference KickBack(up,0,0,0,0,0,0)): +recoil pitch per shot, no lateral, no cap. */
+  flatKick?: boolean
   recoil: number // view punch pitch degrees per shot [R]
   recoilMax: number
   scope?: number[] // fov list for scoped weapons
@@ -64,10 +79,6 @@ export interface WeaponDef {
   }
   /** KickBack parameter sets per stance (reference contract, see KickBack in gun.ts). */
   kick?: { stand: KickBack; duck: KickBack; move: KickBack; air: KickBack }
-  /** Flat vertical punch per shot, no lateral, no cap (AWP). */
-  punchFlat?: number
-  /** Silencer variant, toggled by SecondaryAttack. */
-  silencer?: { damage: number; rangeMod: number; toggleSeconds: number }
   /** State-based spread (AWP): no accuracy growth. */
   stateSpread?: {
     air: number
@@ -205,21 +216,48 @@ export const WEAPONS: WeaponDef[] = [
     team: 'CT',
     slot: 2,
     price: 500,
-    damage: 34,
+    damage: 34, // VERIFIED (harness, spec 003 slice 2c: 34 unsilenced)
     mag: 12,
     reserve: 100,
-    rpm: 400,
-    speed: 250,
+    rpm: 400, // VERIFIED: 15-frame semi cycle (0.15 s) both modes
+    speed: 250, // [R] source-extracted; not measurable on fake clients
     armorRatio: 0.5,
-    rangeMod: 0.79,
-    reload: 2.7,
+    rangeMod: 0.79, // VERIFIED, both modes
+    reload: 2.7, // [R] harness confirmation pending
     auto: false,
     spreadStand: 0.008,
     spreadMove: 0.06,
     spreadAir: 0.1,
     accCap: 2.5,
-    recoil: 1.2,
-    recoilMax: 5,
+    // VERIFIED (harness, Dec 3 2026, m_flAccuracy readout): acc starts 0.92, shot 1 fires
+    // at 0.92, then decays ~0.036/shot at 16-17 frame cadence to the 0.60 floor; fire with
+    // the current acc, then update. Cones are factor * (1 - acc), all measured draws inside.
+    // Duck factors 0.08 / 0.125 are verified per the issue #4 harness comment.
+    accModel: {
+      init: 0.92,
+      min: 0.6,
+      max: 0.92,
+      decayConst: 0.3,
+      decayRate: 0.275,
+      kStand: 0.1,
+      kDuck: 0.08,
+      kMove: 0.225,
+      kAir: 1.2,
+    },
+    // VERIFIED silenced: damage 30, toggle 3.0 s (stock binary), stand 0.15, duck 0.125.
+    // Silenced move 0.25 and air 1.3 are source-read, not harness-measured.
+    silencer: {
+      damage: 30,
+      toggleSeconds: 3.0,
+      kStand: 0.15,
+      kDuck: 0.125,
+      kMove: 0.25,
+      kAir: 1.3,
+    },
+    // VERIFIED: KickBack(2.0,0,0,0,0,0,0) flat punch; shot 1 -2.00 growing to -4.32 by shot 12 at 16f cadence.
+    flatKick: true,
+    recoil: 2.0,
+    recoilMax: 0,
   }),
   W({
     id: 'p228',
@@ -661,7 +699,7 @@ export const WEAPONS: WeaponDef[] = [
       stand: 0.001,
       unscopedAdd: 0.08,
     },
-    punchFlat: 2.0, // VERIFIED: KickBack(2.0,0,0,0,0,0,0), flat 2.0 up, no cap
+    flatKick: true, // VERIFIED: KickBack(2.0,0,0,0,0,0,0), flat 2.0 up (recoil), no lateral, no cap
     scope: [40, 10], // VERIFIED: FOV 90 -> 40 -> 10 -> 90
     fire: { range: 8192, penetration: 3, bullet: '338mag' }, // penetration verified in slice 2f
   }),

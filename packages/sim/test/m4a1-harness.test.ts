@@ -88,8 +88,8 @@ describe('M4A1 damage (floor after range scaling, before hit group)', () => {
     expect(computeDamage(M4, 'legs', 512, none).health).toBeCloseTo(23.25, 5)
   })
   it('silenced does MORE damage: 33 at point blank vs 32', () => {
-    expect(computeDamage(M4, 'chest', 0, none, false).health).toBe(32)
-    expect(computeDamage(M4, 'chest', 0, none, true).health).toBe(33)
+    expect(computeDamage(M4, 'chest', 0, none).health).toBe(32)
+    expect(computeDamage(M4, 'chest', 0, none, 33, 0.95).health).toBe(33)
   })
 })
 

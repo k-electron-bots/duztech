@@ -106,3 +106,15 @@ AWP:
 - VERIFIED: punch is a flat 2.0 up per shot, no lateral, no cap.
 - FireBullets3 range 8192, penetration 3, .338 Magnum: carried as data; verified in slice 2f.
 - VERIFIED: the global punch decay, len -= (10 + len*0.5)/s per frame (spec 003, PM_DropPunchAngle, verified to 4 decimals against per-frame CSVs). The sim used 5 for the coefficient; it now uses 0.5. No weapon with punch had been recorded before this slice.
+## USP (slice 2c, issue #4; stock reference server, harness runs of Dec 3 2026)
+
+Replays: packages/sim/test/usp-harness.test.ts. Expected values are quoted from the harness record on issue #4 and spec 003, never from the sim's own formulas.
+
+- VERIFIED: damage 34 unsilenced / 30 silenced, rangeMod 0.79 both modes, 15-frame semi cycle both modes, silencer toggle 3.0 s (the 3.13 s alternate source branch is ruled out). Held trigger does not re-fire.
+- VERIFIED (m_flAccuracy readout): accuracy starts 0.92, shot 1 leaves it at 0.92 (first-shot skip), then ~0.036 per shot at the 16-17 frame cadence (0.884, 0.848, 0.813, 0.777, 0.741), floor 0.60, cap 0.92. Fire with the current accuracy, then update. The sim uses 17-tick spacing to reproduce the harness clock, as the glock tests do.
+- VERIFIED (consistency level): cone = factor x (1 - acc), every measured draw inside it. Unsilenced stand 0.10, duck 0.08, move 0.225 (any velocity above 0), air 1.2; silenced stand 0.15, duck 0.125. Draws cluster near-constant per phase, so these are envelope checks, not fits.
+- [R] source-read, not harness-measured: silenced move 0.25 and silenced air 1.3.
+- VERIFIED: view punch KickBack(2.0,0,0,0,0,0,0): flat +2.0 pitch per shot, no lateral, no cap; -2.00 on shot 1, -4.32 by shot 12 at 16-frame cadence under the global decay.
+- DEVIATION fixed: the sim's punch decay used (10 + len*5) per second; the reference rule is len -= (10 + len*0.5) * frametime. Replaying the recorded USP punch accumulation requires the reference rule. Applies to all weapons with punch; their own values remain UNVERIFIED.
+- [R] reload 2.7 s and maxspeed 250 (source-extracted): harness confirmation still pending, so they ship tagged [R].
+- Silencer mode flips when the toggle starts (secondary attack, same input as scope) and blocks fire for 3.0 s; the flip timing inside the 3.0 s is [R].

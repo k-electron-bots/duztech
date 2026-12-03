@@ -17,8 +17,8 @@ export interface GunState {
   punchYaw: number
   yawDir: 1 | -1
   scoped: number // 0 = unscoped, else index+1 into scope list
-  silenced: boolean // M4A1 silencer attached
-  nextSecondaryTick: number // SecondaryAttack (zoom / silencer) is blocked until this tick
+  silenced: boolean // silencer fitted (weapons with a silencer)
+  nextSecondaryTick: number // zoom toggle is blocked until this tick
   resumeScope: number // AWP auto-rezoom: scope index to restore when the primary cooldown expires, 0 = none
 }
 
@@ -60,6 +60,25 @@ export interface FireInput {
 /** Zoom toggle cooldown, ticks (0.3 s). VERIFIED (AWP harness). */
 const ZOOM_COOLDOWN_TICKS = 30
 
+/** Silencer attach/detach (secondary attack): flips the mode and blocks firing for the toggle time. */
+export function toggleSilencer(g: GunState, tick: number): boolean {
+  const w = weapon(g.weaponId)
+  if (!w.silencer || g.reloadDoneTick || tick < g.nextFireTick) return false
+  g.silenced = !g.silenced
+  g.nextFireTick = tick + Math.round(w.silencer.toggleSeconds * TICK_RATE)
+  return true
+}
+
+/** Damage in the gun's current mode. */
+export function currentDamage(w: WeaponDef, g: Pick<GunState, 'silenced'>): number {
+  return g.silenced && w.silencer ? w.silencer.damage : w.damage
+}
+
+/** Range modifier in the gun's current mode. */
+export function currentRangeMod(w: WeaponDef, g: Pick<GunState, 'silenced'>): number {
+  return g.silenced && w.silencer?.rangeMod !== undefined ? w.silencer.rangeMod : w.rangeMod
+}
+
 const DECAY_DELAY_TICKS = Math.round(0.4 * TICK_RATE)
 const DECAY_SECONDS_PER_SHOT = 0.0225
 
@@ -81,10 +100,7 @@ export function secondaryAttack(g: GunState, tick: number): void {
   const w = weapon(g.weaponId)
   if (g.reloadDoneTick || tick < g.nextSecondaryTick) return
   if (w.silencer) {
-    g.silenced = !g.silenced
-    const until = tick + Math.round(w.silencer.toggleSeconds * TICK_RATE)
-    g.nextFireTick = Math.max(g.nextFireTick, until)
-    g.nextSecondaryTick = until
+    toggleSilencer(g, tick)
   } else if (w.scope) {
     g.scoped = g.scoped >= w.scope.length ? 0 : g.scoped + 1
     g.nextSecondaryTick = tick + ZOOM_COOLDOWN_TICKS
@@ -110,7 +126,7 @@ export function tickGun(g: GunState, tick: number): void {
   }
   const len = Math.hypot(g.punchPitch, g.punchYaw)
   if (len > 0) {
-    const dec = (10 + len * 0.5) * DT // VERIFIED (PM_DropPunchAngle, spec 003)
+    const dec = (10 + len * 0.5) * DT // reference PM_DropPunchAngle: len -= (10 + len*0.5) * frametime (VERIFIED, USP replay)
     const k = Math.max(0, len - dec) / len
     g.punchPitch *= k
     g.punchYaw *= k
@@ -158,7 +174,14 @@ export function currentSpread(
   // The reference treats any velocity > 0 as moving for this weapon class.
   if (w.accModel) {
     const m = w.accModel
-    const k = !i.onGround ? m.kAir : i.speed2d > 0 ? m.kMove : i.ducked ? m.kDuck : m.kStand
+    const s = g.silenced ? w.silencer : undefined
+    const k = !i.onGround
+      ? (s?.kAir ?? m.kAir)
+      : i.speed2d > 0
+        ? (s?.kMove ?? m.kMove)
+        : i.ducked
+          ? (s?.kDuck ?? m.kDuck)
+          : (s?.kStand ?? m.kStand)
     return k * (1 - g.acc)
   }
   let s = base * accuracyFactor(w, g.shots)
@@ -225,13 +248,13 @@ export function tryFire(g: GunState, i: FireInput): Vec3[] | null {
     }
     g.lastFire = t
   }
-  if (w.kick) {
+  if (w.flatKick) {
+    g.punchPitch += w.recoil // flat KickBack(up,0,0,0,0,0,0): no lateral, no cap
+  } else if (w.kick) {
     // Reference KickBack branch order: move (velocity > 0) -> air -> duck -> stand.
     const k: KickBack =
       i.speed2d > 0 ? w.kick.move : !i.onGround ? w.kick.air : i.ducked ? w.kick.duck : w.kick.stand
     kickBack(g, k, Math.round(g.shots), i.rng)
-  } else if (w.punchFlat !== undefined) {
-    g.punchPitch += w.punchFlat
   } else {
     const kick = w.recoil * (i.ducked ? 0.9 : 1) * (1 + Math.min(g.shots, 10) * 0.1)
     g.punchPitch = Math.min(g.punchPitch + kick, w.recoilMax)
