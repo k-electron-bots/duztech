@@ -5,6 +5,7 @@ import {
   AMMO,
   MATERIALS,
   type PenSpec,
+  materialOfTexture,
   penetrationChain,
   penetrationJump,
 } from '../src/penetration'
@@ -216,5 +217,73 @@ describe('reference material table (issue #5 comment 7376938972; table-driven, u
   it('metal power decay shrinks the jump below concrete (5 vs 8 for 5.56mm)', () => {
     // M4A1 jump: concrete int(35x0.25)=8, metal int(35x0.15)=5.
     expect([penetrationJump(35, 'concrete'), penetrationJump(35, 'metal')]).toEqual([8, 5])
+  })
+})
+
+describe('the sandbag wall is dirt-class (issue #68, rig-measured 20261203)', () => {
+  // Rig: out_snbag2 emplacement on the west plateau, 16u wall (y 416..432 at x=-2572, z 224..304),
+  // both players on the z=224 floor, shot along -y at chest height, 80u total (28u air + 16u wall
+  // + 36u air). M4A1, 6 shots: 5x D 13.9999 arm + 1x D 55.9999 head = 14/56 applied. Chain
+  // int(32x0.97^(28/500))=31, int(31x0.5)=15, int(15x0.97^(17/500))=14. The entry jump cleared the
+  // full 16u in one hop: dirt does not decay penetration power (reference default branch).
+  it('out_snbag2 classifies as dirt (tile-variant prefixes strip the usual way)', () => {
+    expect(materialOfTexture('out_snbag2')).toBe('dirt')
+    expect(materialOfTexture('-0out_snbag2')).toBe('dirt')
+  })
+  it('dirt: dmgMod 0.5 and no power decay, so the entry jump is the full ammo power', () => {
+    expect(MATERIALS.dirt).toEqual({ dmgMod: 0.5, powerDecay: 1.0 })
+    expect(penetrationJump(AMMO['556mm']?.power as number, 'dirt')).toBe(35)
+    expect(penetrationJump(AMMO['338mag']?.power as number, 'dirt')).toBe(45)
+  })
+  it('the real wall classifies dirt through the world surface seam', () => {
+    const hit = arena.world.surface?.([-2572, 460, 277], [0, -1, 0], 100)
+    expect(hit?.material).toBe('dirt')
+  })
+  it('through the real sandbag wall: one wall, no interior re-hit, chain 31 > 15 > 14, applied 14', () => {
+    const h = traceShot(
+      arena.world,
+      [-2572, 432 + 28, 224 + 53],
+      [0, -1, 0],
+      [body(-2572, 416 - 36 - 14, 224)], // chest near face 36u past the exit (box half width 14)
+      1,
+      8192,
+      spec('m4a1'),
+    )
+    expect(h).toMatchObject({ kind: 'player', group: 'chest' })
+    const path = h.path as NonNullable<typeof h.path>
+    expect(path.walls.length).toBe(1)
+    expect(penetrationChain(32, 0.97, path)).toEqual([31, 15, 14])
+    expect(computeDamage(weapon('m4a1'), 'chest', 0, none, 32, 0.97, path).health).toBe(14)
+  })
+  it('a concrete wall of the same 16u thickness stops the M4A1 at the interior re-hit (box world)', () => {
+    // The contrast that rules concrete out on the rig: jump 8 < 16, so the second trace starts
+    // inside the wall and the pen-2 count is spent. The reference's exit branch (its 11 chain) is
+    // not part of the port's model; the port stops the shot instead. Box world: the real BSP's
+    // trace reports no surface when the post-jump point starts inside a solid, so the re-hit path
+    // is only observable on box worlds (see the thick-wall tests above).
+    const w = new World([[100, -50, 0, 116, 50, 200]])
+    expect(traceShot(w, [0, 0, 64], [1, 0, 0], [body(300, 0, 0)], 1, 8192, spec('m4a1')).kind).toBe(
+      'world',
+    )
+  })
+  it('a 16u dirt slab of the same geometry passes in one hop (box world)', () => {
+    const w = new World([[100, -50, 0, 116, 50, 200]])
+    w.surface = (o, d, m) => {
+      const dist = w.raycast(o, d, m)
+      return dist === Number.POSITIVE_INFINITY ? null : { dist, material: 'dirt', inset: 0 }
+    }
+    const h = traceShot(w, [0, 0, 64], [1, 0, 0], [body(300, 0, 0)], 1, 8192, spec('m4a1'))
+    expect(h.kind).toBe('player')
+    expect((h.path as NonNullable<typeof h.path>).walls.length).toBe(1)
+  })
+  it('pen counts unchanged: pen-1 guns never pass the sandbag wall; the AWP (pen 3) passes', () => {
+    const t = [body(-2572, 416 - 36 - 14, 224)]
+    for (const id of ['usp', 'glock18'])
+      expect(traceShot(arena.world, [-2572, 460, 277], [0, -1, 0], t, 1, 8192, spec(id)).kind).toBe(
+        'world',
+      )
+    expect(
+      traceShot(arena.world, [-2572, 460, 277], [0, -1, 0], t, 1, 8192, spec('awp')).kind,
+    ).toBe('player')
   })
 })
