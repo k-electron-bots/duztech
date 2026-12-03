@@ -10,6 +10,15 @@
 /** How long a direction stays on screen [U: recorded interpretation, do not call it verified]. */
 export const PAIN_FADE_MS = 1500
 
+/** Most directions kept on screen; newer hits push the oldest out. */
+export const PAIN_POOL = 8
+
+/** Hits closer than this to an active entry refresh it instead of stacking another arc. */
+const MERGE_DEG = 5
+
+/** Shared empty result: the per-frame render must not allocate while nothing is showing. */
+const NONE: PainEntry[] = []
+
 export interface PainEntry {
   /** CSS-clockwise degrees: 0 ahead, +90 right, -90 left, 180 behind. */
   angleDeg: number
@@ -36,10 +45,15 @@ export class PainCompass {
 
   /** Record a hit: attacker at (fromX, fromY), victim at (myX, myY), at time nowMs. */
   addHit(nowMs: number, fromX: number, fromY: number, myX: number, myY: number): void {
-    this.hits.push({
-      bearing: (Math.atan2(fromY - myY, fromX - myX) * 180) / Math.PI,
-      at: nowMs,
-    })
+    const bearing = (Math.atan2(fromY - myY, fromX - myX) * 180) / Math.PI
+    const near = this.hits.find((h) => Math.abs(normDeg(h.bearing - bearing)) < MERGE_DEG)
+    if (near) {
+      near.bearing = bearing
+      near.at = nowMs
+      return
+    }
+    this.hits.push({ bearing, at: nowMs })
+    if (this.hits.length > PAIN_POOL) this.hits = this.hits.slice(-PAIN_POOL)
   }
 
   /** Clear on death/respawn so stale arrows never greet a new life. */
@@ -50,6 +64,7 @@ export class PainCompass {
   /** Entries visible this frame, oldest first. Drops expired entries. */
   active(nowMs: number, viewYaw: number): PainEntry[] {
     this.hits = this.hits.filter((h) => nowMs - h.at < PAIN_FADE_MS)
+    if (this.hits.length === 0) return NONE
     return this.hits.map((h) => ({
       angleDeg: normDeg(-(h.bearing - viewYaw)),
       opacity: 1 - (nowMs - h.at) / PAIN_FADE_MS,
@@ -62,8 +77,9 @@ export class PainCompass {
  * separate 'fall' event with no origin, so it can never show one (row 1.41); self damage shows none.
  */
 export function showsPainDirection(
-  e: { t: string; id?: number; target?: number },
+  e: { t: string; id?: number; target?: number; from?: [number, number, number] },
   myId: number,
 ): boolean {
-  return e.t === 'hit' && e.target === myId && e.id !== myId
+  // No origin, no direction: old servers (and non-victim seats) send the hit without `from`.
+  return e.t === 'hit' && e.target === myId && e.id !== myId && e.from !== undefined
 }

@@ -77,13 +77,13 @@ describe('pain compass angles', () => {
 
 describe('showsPainDirection (event filter)', () => {
   it('a hit on me from another player shows', () => {
-    expect(showsPainDirection({ t: 'hit', id: 2, target: 1 }, 1)).toBe(true)
+    expect(showsPainDirection({ t: 'hit', id: 2, target: 1, from: [0, 0, 0] }, 1)).toBe(true)
   })
   it('a hit on someone else does not', () => {
-    expect(showsPainDirection({ t: 'hit', id: 2, target: 3 }, 1)).toBe(false)
+    expect(showsPainDirection({ t: 'hit', id: 2, target: 3, from: [0, 0, 0] }, 1)).toBe(false)
   })
   it('self damage does not', () => {
-    expect(showsPainDirection({ t: 'hit', id: 1, target: 1 }, 1)).toBe(false)
+    expect(showsPainDirection({ t: 'hit', id: 1, target: 1, from: [0, 0, 0] }, 1)).toBe(false)
   })
   it('fall damage has no hit event at all, so it never shows', () => {
     expect(showsPainDirection({ t: 'fall', id: 1 }, 1)).toBe(false)
@@ -93,16 +93,24 @@ describe('showsPainDirection (event filter)', () => {
 describe('pain compass pool and edges (review)', () => {
   it('keeps only the newest PAIN_POOL hits', () => {
     const m = new PainCompass()
-    for (let i = 0; i < PAIN_POOL + 4; i++) m.addHit(1000 + i * 10, 150 + i * 100, 200, 100, 200)
-    expect(m.active(2000, 0)).toHaveLength(PAIN_POOL)
-    // the oldest hits are the ones dropped: the survivors all bear +x of the victim except the last four origins
+    // distinct bearings 30 deg apart so nothing merges
+    for (let i = 0; i < PAIN_POOL + 4; i++)
+      m.addHit(
+        1000 + i * 10,
+        100 + Math.cos(((i * 30) * Math.PI) / 180) * 50,
+        200 + Math.sin(((i * 30) * Math.PI) / 180) * 50,
+        100,
+        200,
+      )
     const angles = m.active(2000, 0).map((e) => e.angleDeg)
-    expect(angles[0]).toBeCloseTo(0, 5) // hit 4 onward, all due +x
+    expect(angles).toHaveLength(PAIN_POOL)
+    // the oldest hits are the ones dropped: the first survivor is hit 4 at bearing 120
+    expect(angles[0]).toBeCloseTo(-120, 5)
   })
   it('merges a new hit within a few degrees into the existing entry instead of stacking', () => {
     const m = new PainCompass()
     m.addHit(1000, 150, 200, 100, 200) // bearing 0
-    m.addHit(1100, 150, 210, 100, 200) // ~3.8 deg away
+    m.addHit(1100, 150, 203, 100, 200) // ~3.4 deg away
     expect(m.active(1100, 0)).toHaveLength(1)
     expect(m.active(1100, 0)[0].opacity).toBeCloseTo(1, 5) // refreshed
     m.addHit(1200, 100, 100, 100, 200) // 90 deg away: a second entry
@@ -114,7 +122,13 @@ describe('pain compass pool and edges (review)', () => {
   })
   it('wraps angles past +-180 and reads dead behind as 180', () => {
     const m = new PainCompass()
-    m.addHit(1000, 100 + Math.cos((200 * Math.PI) / 180) * 50, 200 + Math.sin((200 * Math.PI) / 180) * 50, 100, 200)
+    m.addHit(
+      1000,
+      100 + Math.cos((200 * Math.PI) / 180) * 50,
+      200 + Math.sin((200 * Math.PI) / 180) * 50,
+      100,
+      200,
+    )
     // bearing 200, yaw 0: relative -160 wrapped
     expect(m.active(1000, 0)[0].angleDeg).toBeCloseTo(160, 5)
   })
