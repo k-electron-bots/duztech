@@ -2,7 +2,7 @@
 // The sim (packages/sim/src/gun.ts) owns the values and the recorded evidence; this file
 // only maps them to the camera and recovers them between snapshots.
 
-import { DT } from '@duztech/sim'
+import { DT, forwardOf } from '@duztech/sim'
 import { PITCH_CLAMP } from './look'
 
 export interface ViewPunch {
@@ -69,4 +69,30 @@ export function cameraRollRadians(p: ViewPunch): number {
 /** Apply the landing roll to a camera after it has been aimed (lookAt resets roll, so this must come last). */
 export function applyCameraRoll(camera: { rotateZ(rad: number): unknown }, p: ViewPunch): void {
   camera.rotateZ(cameraRollRadians(p))
+}
+
+export interface PunchCamera {
+  position: { x: number; y: number; z: number }
+  lookAt(x: number, y: number, z: number): unknown
+  rotateZ(rad: number): unknown
+}
+
+/**
+ * The whole per-frame punch step for a living player, called by main.ts: decay the snapshot punch, aim the
+ * camera at (yaw, pitch) plus the pitch/yaw kick, then roll about the view axis LAST (lookAt resets roll).
+ * Returns the decayed punch for the debug state.
+ */
+export function updateViewCamera(
+  camera: PunchCamera,
+  me: { punchPitch: number; punchYaw: number; punchRoll: number },
+  yaw: number,
+  pitch: number,
+  seconds: number,
+): ViewPunch {
+  const vp = decayViewPunch(punchFromSnap(me), seconds)
+  const view = applyViewPunch(yaw, pitch, vp)
+  const f = forwardOf(view.yaw, view.pitch)
+  camera.lookAt(camera.position.x + f[0], camera.position.y + f[1], camera.position.z + f[2])
+  applyCameraRoll(camera, vp)
+  return vp
 }

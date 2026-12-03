@@ -6,6 +6,7 @@ import {
   cameraRollRadians,
   decayViewPunch,
   punchFromSnap,
+  updateViewCamera,
 } from '../src/punch'
 
 // Reference values are the recorded harness numbers (m4stand and USP replays in
@@ -140,3 +141,35 @@ describe('landing roll wiring (#23)', () => {
 })
 
 const DECAY = (len: number) => len - (10 + len * 0.5) * 0.01
+
+describe('per-frame camera update (the call main.ts makes)', () => {
+  const mk = () => {
+    const log: string[] = []
+    const camera = {
+      position: { x: 0, y: 0, z: 0 },
+      lookAt: (x: number, y: number, z: number) =>
+        log.push(`lookAt ${x.toFixed(4)} ${y.toFixed(4)} ${z.toFixed(4)}`),
+      rotateZ: (r: number) => log.push(`rotateZ ${r}`),
+    }
+    return { camera, log }
+  }
+  it('rolls by the snapshot roll after lookAt (roll must come last), decayed by elapsed time', () => {
+    const { camera, log } = mk()
+    const vp = updateViewCamera(camera, { punchPitch: 0, punchYaw: 0, punchRoll: 10 }, 0, 0, 0)
+    expect(log).toHaveLength(2)
+    expect(log[0]).toMatch(/^lookAt/)
+    expect(log[1]).toBe(`rotateZ ${-(10 * Math.PI) / 180}`)
+    expect(vp.roll).toBe(10)
+    const { camera: c2, log: l2 } = mk()
+    updateViewCamera(c2, { punchPitch: 0, punchYaw: 0, punchRoll: 10 }, 0, 0, 5)
+    expect(l2[1]).toMatch(/^rotateZ -?0$/) // fully decayed (0 may print as -0)
+  })
+  it('no roll in the snapshot means rotateZ by zero; pitch kick still moves the look target', () => {
+    const { camera, log } = mk()
+    updateViewCamera(camera, { punchPitch: 5, punchYaw: 0, punchRoll: 0 }, 0, 0, 0)
+    expect(log[1]).toMatch(/^rotateZ -?0$/)
+    const { camera: c0, log: l0 } = mk()
+    updateViewCamera(c0, { punchPitch: 0, punchYaw: 0, punchRoll: 0 }, 0, 0, 0)
+    expect(log[0]).not.toBe(l0[0])
+  })
+})
