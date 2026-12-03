@@ -1,6 +1,15 @@
 import { EYE_DUCK, EYE_STAND, HULL_DUCK, HULL_HALF, HULL_STAND } from './constants'
 import type { Vec3 } from './vec'
 import { type Box, type RayWorld, rayBox } from './world'
+import {
+  DEFAULT_MATERIAL,
+  MATERIALS,
+  type PenSpec,
+  type PenWall,
+  type ShotPath,
+  penetrationChain,
+  penetrationJump,
+} from './penetration'
 import type { WeaponDef } from './weapons'
 
 export type HitGroup = 'head' | 'chest' | 'stomach' | 'legs'
@@ -44,6 +53,8 @@ export interface ShotHit {
   dist: number
   target?: number
   group?: HitGroup
+  /** Present only when the shot passed through at least one wall before hitting the player. */
+  path?: ShotPath
 }
 
 export function traceShot(
@@ -53,21 +64,55 @@ export function traceShot(
   bodies: Body[],
   skipId: number,
   maxDist = 8192,
+  pen?: PenSpec,
 ): ShotHit {
-  const worldDist = world.raycast(origin, dir, maxDist)
-  let best: ShotHit =
-    worldDist === Number.POSITIVE_INFINITY
-      ? { kind: 'none', dist: maxDist }
-      : { kind: 'world', dist: worldDist }
-  for (const b of bodies) {
-    if (!b.alive || b.id === skipId) continue
-    for (const hb of hitboxes(b)) {
-      const t = rayBox(origin, dir, hb.box)
-      if (t !== null && t < best.dist)
-        best = { kind: 'player', dist: t, target: b.id, group: hb.group }
+  let src: Vec3 = origin
+  let travelled = 0 // total distance along the ray from origin
+  let count = pen?.count ?? 1
+  let budget = pen?.distance ?? 0
+  const walls: PenWall[] = []
+  for (;;) {
+    const remaining = maxDist - travelled
+    const surf = world.surface
+      ? world.surface(src, dir, remaining)
+      : (() => {
+          const d = world.raycast(src, dir, remaining)
+          return d === Number.POSITIVE_INFINITY
+            ? null
+            : { dist: d, material: DEFAULT_MATERIAL, inset: 0 }
+        })()
+    const worldDist = surf ? surf.dist : Number.POSITIVE_INFINITY
+    let best: ShotHit | null = null
+    let bestT = worldDist
+    for (const b of bodies) {
+      if (!b.alive || b.id === skipId) continue
+      for (const hb of hitboxes(b)) {
+        const t = rayBox(src, dir, hb.box)
+        if (t !== null && t < bestT) {
+          bestT = t
+          best = { kind: 'player', dist: travelled + t, target: b.id, group: hb.group }
+        }
+      }
     }
+    if (best) {
+      if (walls.length) best.path = { walls, finalDist: bestT }
+      return best
+    }
+    if (!surf) return { kind: 'none', dist: maxDist }
+    const hitAt = travelled + surf.dist
+    // Pen count is the number of traces a bullet may start: a wall passes only while another trace remains.
+    if (!pen || count <= 1) return { kind: 'world', dist: hitAt }
+    const mat = MATERIALS[surf.material]
+    const jump = penetrationJump(pen.power, surf.material)
+    budget -= surf.dist + jump
+    if (budget <= 0) return { kind: 'world', dist: hitAt }
+    count--
+    walls.push({ dist: surf.dist, dmgMod: mat.dmgMod })
+    const adv = surf.dist + surf.inset + jump
+    travelled += adv
+    if (travelled >= maxDist) return { kind: 'none', dist: maxDist }
+    src = [src[0] + dir[0] * adv, src[1] + dir[1] * adv, src[2] + dir[2] * adv]
   }
-  return best
 }
 
 /** Range falloff with floor quantization, hit group, then armor (reference TakeDamage shape; floor placement VERIFIED by harness D-rows). Mutates armor; returns health damage. */
@@ -78,9 +123,15 @@ export function computeDamage(
   victim: Pick<Body, 'armor' | 'helmet'>,
   baseDamage: number = w.damage,
   rangeMod: number = w.rangeMod,
+  path?: ShotPath,
 ): { health: number; armorLoss: number } {
   // VERIFIED (harness D-rows): the reference floors AFTER range scaling, BEFORE the hit-group multiplier
-  let dmg = Math.floor(baseDamage * rangeMod ** (dist / 500)) * HIT_MULT[group]
+  // Through walls: per-segment int truncation (VERIFIED, issue #5 comment 7376842580): travel loss and dmgMod floor at each step, hit group last.
+  const stages = path?.walls.length ? penetrationChain(baseDamage, rangeMod, path) : null
+  let dmg =
+    (stages
+      ? (stages[stages.length - 1] as number)
+      : Math.floor(baseDamage * rangeMod ** (dist / 500))) * HIT_MULT[group]
   let armorLoss = 0
   const armored = victim.armor > 0 && (group !== 'head' || victim.helmet)
   if (armored) {

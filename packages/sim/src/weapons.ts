@@ -92,7 +92,7 @@ export interface WeaponDef {
     stand: number
     unscopedAdd: number
   }
-  /** FireBullets3 inputs. Penetration count and bullet type are data for the wall-penetration slice (2f). */
+  /** FireBullets3 inputs. Penetration count (VERIFIED in slice 2f) and bullet type, resolved to power/distance in penetration.ts. */
   fire?: { range: number; penetration: number; bullet: string }
   verified: boolean
 }
@@ -182,6 +182,7 @@ export const WEAPONS: WeaponDef[] = [
     slot: 2,
     price: 400,
     damage: 25, // VERIFIED (harness: 23/18/13 at 128/512/1024u, chest+arm)
+    fire: { range: 8192, penetration: 1, bullet: '9mm' }, // penetration 1 VERIFIED (slice 2f harness: 0 damage events through the 8u arena wall, 4 taps)
     mag: 20,
     reserve: 120,
     rpm: 400, // VERIFIED: semi cycle 0.15s (reference: 0.2 - 0.05 semi adjustment; measured 16 frames includes 2-frame press-edge quantization)
@@ -219,6 +220,7 @@ export const WEAPONS: WeaponDef[] = [
     slot: 2,
     price: 500,
     damage: 34, // VERIFIED (harness, spec 003 slice 2c: 34 unsilenced)
+    fire: { range: 8192, penetration: 1, bullet: '45acp' }, // penetration 1 VERIFIED (slice 2f harness: 0 damage events through the 8u arena wall, 4 taps)
     mag: 12,
     reserve: 100,
     rpm: 400, // VERIFIED: 15-frame semi cycle (0.15 s) both modes
@@ -604,7 +606,7 @@ export const WEAPONS: WeaponDef[] = [
     },
     // VERIFIED: silenced 33 damage / 0.95 rangeMod, 2.0 s SecondaryAttack toggle that blocks firing.
     silencer: { damage: 33, rangeMod: 0.95, toggleSeconds: 2.0 },
-    fire: { range: 8192, penetration: 2, bullet: '556mm' }, // penetration verified in slice 2f
+    fire: { range: 8192, penetration: 2, bullet: '556mm' }, // penetration VERIFIED (slice 2f harness, through-wall positive)
     verified: false, // maxspeed 230 is still [R]
   }),
   W({
@@ -705,7 +707,7 @@ export const WEAPONS: WeaponDef[] = [
     },
     flatKick: true, // VERIFIED: KickBack(2.0,0,0,0,0,0,0), flat 2.0 up (recoil), no lateral, no cap
     scope: [40, 10], // VERIFIED: FOV 90 -> 40 -> 10 -> 90
-    fire: { range: 8192, penetration: 3, bullet: '338mag' }, // penetration verified in slice 2f
+    fire: { range: 8192, penetration: 3, bullet: '338mag' }, // penetration VERIFIED (slice 2f harness, through-wall positive)
   }),
   W({
     id: 'g3sg1',

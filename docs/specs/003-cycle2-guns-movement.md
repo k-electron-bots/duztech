@@ -308,6 +308,9 @@ side of the map.
 - traceShot gains world penetration: a shot continues through penetrable faces
   with accumulated damage loss until its penetration budget is spent; the
   ledger records each material's verdict as VERIFIED or DEVIATION.
+- Status: implemented (issue #5). Ported in packages/sim/src/penetration.ts and traceShot; replayed in
+  packages/sim/test/wallpen-harness.test.ts. Verdicts and the [R] table are in the fidelity ledger,
+  "Slice 2f".
 
 ### Slice 2g: movement (independent of 2b-2f; can start any time)
 

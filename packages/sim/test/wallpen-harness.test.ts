@@ -1,0 +1,220 @@
+import { describe, expect, it } from 'vitest'
+import { type Body, computeDamage, traceShot } from '../src/damage'
+import { loadArena, surfaceTexture } from '../src/maps/arena'
+import {
+  AMMO,
+  MATERIALS,
+  type PenSpec,
+  penetrationChain,
+  penetrationJump,
+} from '../src/penetration'
+import { weapon } from '../src/weapons'
+import { type RayWorld, World } from '../src/world'
+
+/**
+ * Wall penetration parity with the stock reference server (slice 2f, issue #5; harness runs 20261203:
+ * 2f-wood-pos, 2f-wood-usp-neg, 2f-wood-glock-neg, 2f-statue-neg, 2f-trench-neg). Expected values are
+ * quoted from issue #5 comment 7376842580 and the table from comment 7376938972, never recomputed
+ * from the sim. Observed at the damage seams (traceShot, computeDamage) on the real arena BSP.
+ *
+ * Recorded: M4A1 through the 8u game_fj2dk ledge wall (x -2464..-2456, y 48..416, z 224..320),
+ * shooter and target on the z=224 ledge at y=200, 15.9u in, 8u wall, 16u out: 3 of 4 taps landed
+ * D 13.99 hg 2 = 14 applied. Chain 32 > 31 > 15 > 14 with dmgMod 0.5.
+ */
+const none = { armor: 0, helmet: false }
+const arena = loadArena()
+const spec = (id: string): PenSpec => {
+  const f = weapon(id).fire as { penetration: number; bullet: string }
+  return { count: f.penetration, ...(AMMO[f.bullet] as { power: number; distance: number }) }
+}
+const body = (x: number, y: number, z: number): Body => ({
+  id: 2,
+  pos: [x, y, z],
+  ducked: false,
+  health: 100,
+  armor: 0,
+  helmet: false,
+  alive: true,
+})
+// Eye height 53 above the z=224 ledge: chest box spans 44..58 above the feet.
+const EYE_Z = 224 + 53
+const shooterX = -2464 - 15.9 // 15.9u west of the wall entry face
+const targetX = -2456 + 16 + 14 // chest box near face 16u past the exit face (box half width 14)
+const shot = (id: string) =>
+  traceShot(
+    arena.world,
+    [shooterX, 200, EYE_Z],
+    [1, 0, 0],
+    [body(targetX, 200, 224)],
+    1,
+    8192,
+    spec(id),
+  )
+
+describe('through the 8u ledge wall (M4A1, recorded positive)', () => {
+  const m4 = weapon('m4a1')
+  it('the shot reaches the chest and reports one wall of dmgMod 0.5 with the recorded 15.9u / 16u segments', () => {
+    const h = shot('m4a1')
+    expect(h).toMatchObject({ kind: 'player', target: 2, group: 'chest' })
+    expect(h.path?.walls).toHaveLength(1)
+    expect(h.path?.walls[0]?.dmgMod).toBe(0.5)
+    expect(h.path?.walls[0]?.dist).toBeCloseTo(15.9, 1)
+    expect(h.path?.finalDist).toBeCloseTo(16, 1)
+  })
+  it('chain is 31, 15, 14 from 32 (recorded: int(32x0.97^(15.9/500))=31, int(31x0.5)=15, int(15x0.97^(16/500))=14)', () => {
+    const h = shot('m4a1')
+    expect(penetrationChain(32, 0.97, h.path as NonNullable<typeof h.path>)).toEqual([31, 15, 14])
+  })
+  it('applied damage is 14 on the chest (recorded D 13.99 hg 2 = 14 applied)', () => {
+    const h = shot('m4a1')
+    const r = computeDamage(m4, 'chest', 53.9, none, m4.damage, m4.rangeMod, h.path)
+    expect(r.health).toBe(14)
+  })
+  it('one dmgMod product at the end would NOT match: 32 x 0.5 = 16, not 14', () => {
+    const h = shot('m4a1')
+    expect(computeDamage(m4, 'chest', 0, none, 32, 0.97, h.path).health).not.toBe(16)
+  })
+  it('the AWP (pen 3) also passes the wall; both arena walls read dmgMod 0.5', () => {
+    expect(shot('awp').kind).toBe('player')
+  })
+})
+
+describe('pen-1 negatives (USP and glock, same wall and spots: 0 damage events in 4 taps each)', () => {
+  for (const id of ['usp', 'glock18']) {
+    it(`${id} stops at the wall`, () => {
+      const h = shot(id)
+      expect(h.kind).toBe('world')
+      expect(h.target).toBeUndefined()
+      expect(h.path).toBeUndefined()
+    })
+  }
+  it('pen counts are the recorded data: AWP 3, M4A1 2, USP 1, glock 1', () => {
+    expect([3, 2, 1, 1]).toEqual(
+      ['awp', 'm4a1', 'usp', 'glock18'].map((id) => weapon(id).fire?.penetration),
+    )
+  })
+})
+
+describe('thick walls (budget by jump)', () => {
+  it('statue A hollow positive: ~8u front shell, 128u in, 156u out: chain 31 > 15 > 14, applied 14', () => {
+    // Recorded 2f-statue (y=-496, z=-11): 4/4 D 13.99 hg 2 = 14; chain int(32x0.97^(128/500))=31, int(31x0.5)=15, int(15x0.97^(156/500))=14.
+    // Entry jump ~8u: 5.56mm power x concrete decay 0.25 = int(8.75) = 8 (entry -2272.03, retrace start -2264.0).
+    expect(penetrationJump(AMMO['556mm']?.power as number, 'concrete')).toBe(8)
+    const h = traceShot(
+      arena.world,
+      [-2272 - 128, -496, -11],
+      [1, 0, 0],
+      [body(-2264 + 156 + 14, -496, -64)],
+      1,
+      8192,
+      spec('m4a1'),
+    )
+    expect(h).toMatchObject({ kind: 'player', group: 'chest' })
+    const path = h.path as NonNullable<typeof h.path>
+    expect(penetrationChain(32, 0.97, path)).toEqual([31, 15, 14])
+    expect(computeDamage(weapon('m4a1'), 'chest', 0, none, 32, 0.97, path).health).toBe(14)
+  })
+  it('a wall thicker than the entry jump uses another trace and stops an M4A1 (pen 2)', () => {
+    const w = new World([[100, -50, 0, 164, 50, 200]]) // 64u concrete block
+    const h = traceShot(w, [0, 0, 64], [1, 0, 0], [body(300, 0, 0)], 1, 8192, spec('m4a1'))
+    expect(h.kind).toBe('world')
+  })
+  it('an AWP (pen 3, jump 11) spends two re-traces and still stops inside a 64u block', () => {
+    const w = new World([[100, -50, 0, 164, 50, 200]])
+    expect(traceShot(w, [0, 0, 64], [1, 0, 0], [body(300, 0, 0)], 1, 8192, spec('awp')).kind).toBe(
+      'world',
+    )
+  })
+  it('a 7.9u slab (box worlds have no trace inset, so 8u would sit exactly on the jump) is passed by an M4A1 but not by a pen-1 gun', () => {
+    const w = new World([[100, -50, 0, 107.9, 50, 200]])
+    const t = [body(140, 0, 0)]
+    expect(traceShot(w, [0, 0, 64], [1, 0, 0], t, 1, 8192, spec('m4a1')).kind).toBe('player')
+    expect(traceShot(w, [0, 0, 64], [1, 0, 0], t, 1, 8192, spec('usp')).kind).toBe('world')
+  })
+  it('two stacked 8u slabs: AWP (pen 3) passes both, M4A1 (pen 2) stops at the second', () => {
+    const w = new World([
+      [100, -50, 0, 107.9, 50, 200],
+      [150, -50, 0, 157.9, 50, 200],
+    ])
+    const t = [body(200, 0, 0)]
+    expect(traceShot(w, [0, 0, 64], [1, 0, 0], t, 1, 8192, spec('awp')).kind).toBe('player')
+    expect(traceShot(w, [0, 0, 64], [1, 0, 0], t, 1, 8192, spec('m4a1')).kind).toBe('world')
+  })
+})
+
+describe('penetration distance budget ([R] rule: travel to the wall plus the jump is charged)', () => {
+  const w = new World([[100, -50, 0, 107.9, 50, 200]])
+  const t = [body(140, 0, 0)]
+  const m4 = spec('m4a1')
+  it('a budget above travel + jump (100 + 8 = 108) passes; a budget spent exactly stops the shot', () => {
+    expect(traceShot(w, [0, 0, 64], [1, 0, 0], t, 1, 8192, { ...m4, distance: 109 }).kind).toBe(
+      'player',
+    )
+    expect(traceShot(w, [0, 0, 64], [1, 0, 0], t, 1, 8192, { ...m4, distance: 108 }).kind).toBe(
+      'world',
+    )
+  })
+  it('the 5.56mm 4000u budget means a wall hit after ~3992u of travel is not penetrated', () => {
+    const far = new World([[4000, -50, 0, 4007.9, 50, 200]])
+    expect(traceShot(far, [0, 0, 64], [1, 0, 0], [body(4040, 0, 0)], 1, 8192, m4).kind).toBe(
+      'world',
+    )
+  })
+})
+
+describe('ledger: both measured arena walls are 0.5, concrete-type', () => {
+  it('the ledge wall texture is found by the face lookup and classifies as concrete', () => {
+    // The wall's west face at x=-2464, mid-wall.
+    expect(surfaceTexture([-2464, 200, 277], [-1, 0, 0])).toMatch(/game_fj2dk/)
+    expect(MATERIALS.concrete.dmgMod).toBe(0.5)
+  })
+})
+
+describe('reference material table (issue #5 comment 7376938972; table-driven, unmeasured on this map)', () => {
+  it('dmgMod: concrete 0.5, wood 0.6, metal 0.2, grate 0.4, vent 0.45, computer 0.45, tile 0.3', () => {
+    expect(Object.fromEntries(Object.entries(MATERIALS).map(([k, v]) => [k, v.dmgMod]))).toEqual({
+      concrete: 0.5,
+      wood: 0.6,
+      metal: 0.2,
+      grate: 0.4,
+      vent: 0.45,
+      computer: 0.45,
+      tile: 0.3,
+    })
+  })
+  it('power decay: concrete 0.25, metal 0.15, grate/vent 0.5, tile 0.65, computer 0.4', () => {
+    expect([
+      MATERIALS.concrete.powerDecay,
+      MATERIALS.metal.powerDecay,
+      MATERIALS.grate.powerDecay,
+      MATERIALS.vent.powerDecay,
+      MATERIALS.tile.powerDecay,
+      MATERIALS.computer.powerDecay,
+    ]).toEqual([0.25, 0.15, 0.5, 0.5, 0.65, 0.4])
+  })
+  const slab = (material: 'metal' | 'wood'): RayWorld => {
+    const w = new World([[100, -50, 0, 104.9, 50, 200]])
+    return {
+      raycast: (o, d, m) => w.raycast(o, d, m),
+      surface: (o, d, m) => {
+        const dist = w.raycast(o, d, m)
+        return dist === Number.POSITIVE_INFINITY ? null : { dist, material, inset: 0 }
+      },
+    }
+  }
+  it('a non-0.5 material changes the chain: metal 31 > 6 > 5, wood 31 > 18 > 17 (hand arithmetic, 4.9u slab)', () => {
+    for (const [m, want] of [
+      ['metal', 5],
+      ['wood', 17],
+    ] as const) {
+      const h = traceShot(slab(m), [0, 0, 64], [1, 0, 0], [body(200, 0, 0)], 1, 8192, spec('m4a1'))
+      expect(h.kind).toBe('player')
+      const r = computeDamage(weapon('m4a1'), 'chest', 0, none, 32, 0.97, h.path)
+      expect(r.health).toBe(want)
+    }
+  })
+  it('metal power decay shrinks the jump below concrete (5 vs 8 for 5.56mm)', () => {
+    // M4A1 jump: concrete int(35x0.25)=8, metal int(35x0.15)=5.
+    expect([penetrationJump(35, 'concrete'), penetrationJump(35, 'metal')]).toEqual([8, 5])
+  })
+})

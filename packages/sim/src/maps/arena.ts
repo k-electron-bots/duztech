@@ -3,8 +3,10 @@ import entitiesJson from './arena-entities-full.json'
 import { ARMOURY_ITEMS } from '../weapons'
 import type { Vec3 } from '../vec'
 import { Bsp, type Hull, bspRaycast } from '../bsp'
+import { type Material, materialOfTexture } from '../penetration'
+import renderJson from './arena-render.json'
 import bspJson from './arena-bsp.json'
-import type { Box, RayWorld } from '../world'
+import type { Box, RayWorld, SurfaceHit } from '../world'
 
 /** Materials by index into `materials`; boxes carry [x0,y0,z0,x1,y1,z1,topMat,sideMat]. */
 export interface MapBox {
@@ -48,6 +50,85 @@ function drop(bsp: Bsp, p: Vec3): Vec3 {
   return [p[0], p[1], tr.endPos[2] - h.offsetZ]
 }
 
+interface Poly {
+  tex: string
+  n: Vec3
+  d: number
+  lo: Vec3
+  hi: Vec3
+}
+
+let polyIndex: Poly[] | null = null
+function polys(): Poly[] {
+  if (polyIndex) return polyIndex
+  const raw = (renderJson as unknown as { polys: { t: string; v: number[][] }[] }).polys
+  polyIndex = []
+  for (const p of raw) {
+    const [a, b, c] = p.v as [number[], number[], number[]]
+    const u = [
+      (b[0] as number) - (a[0] as number),
+      (b[1] as number) - (a[1] as number),
+      (b[2] as number) - (a[2] as number),
+    ]
+    const v = [
+      (c[0] as number) - (a[0] as number),
+      (c[1] as number) - (a[1] as number),
+      (c[2] as number) - (a[2] as number),
+    ]
+    const n = [
+      (u[1] as number) * (v[2] as number) - (u[2] as number) * (v[1] as number),
+      (u[2] as number) * (v[0] as number) - (u[0] as number) * (v[2] as number),
+      (u[0] as number) * (v[1] as number) - (u[1] as number) * (v[0] as number),
+    ]
+    const len = Math.hypot(n[0] as number, n[1] as number, n[2] as number)
+    if (len < 1e-9) continue
+    const nn: Vec3 = [(n[0] as number) / len, (n[1] as number) / len, (n[2] as number) / len]
+    const lo: Vec3 = [Infinity, Infinity, Infinity]
+    const hi: Vec3 = [-Infinity, -Infinity, -Infinity]
+    for (const q of p.v)
+      for (let i = 0; i < 3; i++) {
+        lo[i] = Math.min(lo[i] as number, q[i] as number)
+        hi[i] = Math.max(hi[i] as number, q[i] as number)
+      }
+    polyIndex.push({
+      tex: p.t,
+      n: nn,
+      d: nn[0] * (a[0] as number) + nn[1] * (a[1] as number) + nn[2] * (a[2] as number),
+      lo,
+      hi,
+    })
+  }
+  return polyIndex
+}
+
+/** Texture of the render face a trace hit: same plane (within 1u), facing the ray, point inside the face's bounds. */
+export function surfaceTexture(point: Vec3, normal: Vec3): string | null {
+  for (const p of polys()) {
+    if (Math.abs(p.n[0] * normal[0] + p.n[1] * normal[1] + p.n[2] * normal[2]) < 0.99) continue
+    if (Math.abs(p.n[0] * point[0] + p.n[1] * point[1] + p.n[2] * point[2] - p.d) > 1) continue
+    let inside = true
+    for (let i = 0; i < 3; i++)
+      if (
+        (point[i] as number) < (p.lo[i] as number) - 1 ||
+        (point[i] as number) > (p.hi[i] as number) + 1
+      )
+        inside = false
+    if (inside) return p.tex
+  }
+  return null
+}
+
+const BSP_INSET = 0.03125
+
+function bspSurface(bsp: Bsp, o: Vec3, d: Vec3, maxDist: number): SurfaceHit | null {
+  const end: Vec3 = [o[0] + d[0] * maxDist, o[1] + d[1] * maxDist, o[2] + d[2] * maxDist]
+  const tr = bsp.trace(bsp.hulls[0] as Hull, o, end)
+  if (tr.fraction >= 1) return null
+  const tex = surfaceTexture(tr.endPos, tr.normal)
+  const material: Material = tex ? materialOfTexture(tex) : 'concrete'
+  return { dist: tr.fraction * maxDist, material, inset: BSP_INSET }
+}
+
 export function loadArena(): GameMap {
   const raw = boxesJson as { materials: string[]; boxes: number[][] }
   const boxes: MapBox[] = raw.boxes.map((b) => ({
@@ -56,7 +137,10 @@ export function loadArena(): GameMap {
     side: b[7] as number,
   }))
   const bsp = new Bsp(bspJson as never)
-  const world: RayWorld = { raycast: (o, d, m) => bspRaycast(bsp, o, d, m) }
+  const world: RayWorld = {
+    raycast: (o, d, m) => bspRaycast(bsp, o, d, m),
+    surface: (o, d, m) => bspSurface(bsp, o, d, m),
+  }
   const ents = entitiesJson as RawEntity[]
   const T: Vec3[] = []
   const CT: Vec3[] = []

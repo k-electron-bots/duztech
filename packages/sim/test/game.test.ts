@@ -117,6 +117,31 @@ describe('game seam', () => {
     expect(hits[hits.length - 1]).toBe(116)
   })
 
+  it('wall penetration through the game: an M4A1 lands exactly the recorded 14 through the 8u ledge wall, a USP and glock do nothing', () => {
+    // Recorded 2f positive (issue #5 comment 7376842580): 14 applied through this wall, chest. Open air at this range would be 32.
+    // Unwiring the pen spec or the path in game.ts gives no hit or a different value, so this fails.
+    const run = (weaponId: string) => {
+      const { g, a, b } = mk()
+      a.move.pos = [-2464 - 15.9, 200, 224]
+      b.move.pos = [-2456 + 16 + 14, 200, 224]
+      a.armor = 0
+      b.armor = 0
+      a.guns[2] = newGun(weaponId)
+      const hits: number[] = []
+      for (let i = 0; i < 60; i++) {
+        const aim = aimAt(g, 1, 2)
+        a.input = { ...a.input, fire: i % 20 === 0, cmd: { ...a.input.cmd, ...aim } }
+        for (const e of g.step()) if (e.t === 'hit') hits.push(e.dmg)
+      }
+      return hits
+    }
+    const m4 = run('m4a1')
+    expect(m4.length).toBeGreaterThan(0)
+    for (const d of m4) expect(d).toBe(14)
+    expect(run('usp')).toEqual([])
+    expect(run('glock18')).toEqual([])
+  })
+
   it('does not hurt teammates', () => {
     const g = new Game(map, 9)
     g.awaitingStart = false
