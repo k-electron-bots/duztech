@@ -382,6 +382,7 @@ function simTicks(dt: number) {
       pitch,
       seed: Math.floor(Math.random() * 256),
       fire: inp.fire,
+      firePresses: inp.firePresses,
       reload: inp.reload,
       scope: inp.scope,
       slot: inp.slot,

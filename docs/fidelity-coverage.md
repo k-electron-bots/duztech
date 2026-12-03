@@ -361,3 +361,10 @@ accept-as-unknown + A/B capture, never silently.
 Interim (judge ruling, water): the trench is a loud known deviation; players
 falling in are not damaged and not trapped (non-solid fallback). The swim lane
 removes the deviation when scheduled.
+
+Input edges (issues #13, #37): the client latches mousedown between sim ticks (e2633b3), and each cmd carries
+`firePresses`, the number of press edges since the previous cmd. The sim treats `fire && (!prevFire || firePresses > 0)`
+as the trigger edge, so a release + re-press between two ticks is not lost. The room sums presses across a stall
+catch-up and never repeats them on a hold tick. Older clients omit the field (0). Scope and reload presses on
+consecutive ticks have the same shape and are not changed here. Not a rig-measured behavior (client plumbing);
+replica-ported, independent verification pending.

@@ -31,6 +31,7 @@ export type TeamId = 'T' | 'CT'
 export interface PlayerInput {
   cmd: UserCmd
   fire: boolean
+  firePresses?: number // press edges since the previous cmd; any > 0 is a fresh trigger edge even if fire was already true
   reload: boolean
   scope: boolean // toggled on edge
   slot: number // 0 = no change, 1 primary, 2 pistol, 3 knife
@@ -364,7 +365,7 @@ export class Game {
             yaw: inp.cmd.yaw,
             pitch: inp.cmd.pitch,
             trigger: inp.fire,
-            triggerEdge: inp.fire && !p.prevFire,
+            triggerEdge: inp.fire && (!p.prevFire || (inp.firePresses ?? 0) > 0),
             seed: inp.cmd.seed ?? 0,
             rng: this.rng,
           }

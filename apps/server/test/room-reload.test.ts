@@ -93,7 +93,7 @@ describe('room fire press edges (issue #37)', () => {
     const p = room.game.players.get(id)
     if (!p) throw new Error('no player')
     const cmds = Array.from({ length: 60 }, (_, i) =>
-      cmd(i + 1, { fire: true, firePresses: i === 5 || i === 7 ? 1 : 0 }),
+      cmd(i + 1, { fire: true, firePresses: i === 5 || i === 7 || i === 59 ? 1 : 0 }),
     )
     room.pushInput(id, cmds)
     room.tick() // first cmd, then the stall catch-up drops the middle ones and merges their presses

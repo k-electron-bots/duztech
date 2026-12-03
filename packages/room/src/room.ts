@@ -159,6 +159,7 @@ export class Room {
             next.reload = next.reload || d.reload
             next.scope = next.scope || d.scope
             next.slot = next.slot || d.slot
+            next.firePresses = Math.min(255, (next.firePresses ?? 0) + (d.firePresses ?? 0))
           }
         }
         s.last = c
@@ -175,6 +176,7 @@ export class Room {
             seed: c.seed,
           },
           fire: c.fire,
+          firePresses: fresh === undefined ? 0 : (c.firePresses ?? 0), // a hold tick repeats the button state, never the press
           reload: c.reload,
           scope: c.scope,
           slot: c.slot,
