@@ -129,3 +129,49 @@ describe('footsteps through the game (arena, concrete everywhere)', () => {
     for (const gap of gaps) expect(gap).toBeLessThanOrEqual(31)
   })
 })
+
+describe('step timer lifecycle (pm_shared PM_ReduceTimers / PM_UpdateStepSound order)', () => {
+  it('the timer counts down while frozen; the frozen gate only blocks the step', () => {
+    // Source order: PM_ReduceTimers counts flTimeStepSound down every frame, frozen or not;
+    // PM_UpdateStepSound's FL_FROZEN check only suppresses the sound. No parking while frozen.
+    const s = newStepState()
+    s.timer = 25
+    expect(run(s, 1, { frozen: true })).toEqual([])
+    expect(s.timer).toBe(15)
+    expect(run(s, 3, { frozen: true })).toEqual([])
+    expect(s.timer).toBe(0)
+    // A frozen tick with a drained timer does not park at 400, even when slow.
+    run(s, 5, { frozen: true, speed: 130 })
+    expect(s.timer).toBe(0)
+  })
+  it('a slow tick with a live timer does not re-park: the remainder keeps draining', () => {
+    const s = newStepState()
+    run(s, 1) // step at tick 0, timer 300
+    run(s, 10, { speed: 130 }) // 100 ms drained; the park does not re-pin it to 400
+    expect(s.timer).toBe(200)
+    // The park fires only once the timer has fully drained (the reference's timer-gate order).
+    run(s, 20, { speed: 130 })
+    expect(s.timer).toBe(400)
+  })
+  it('the game counts step timers down during freeze', () => {
+    const g = new Game(loadArena(), 5)
+    g.awaitingStart = false
+    const a = g.addPlayer(1, 'a', 'T')
+    g.addPlayer(2, 'b', 'CT')
+    g.step()
+    a.step.timer = 50
+    g.freezeUntilTick = g.tick + 1000
+    g.step()
+    expect(a.step.timer).toBe(40)
+  })
+  it('round start resets the step timer', () => {
+    const g = new Game(loadArena(), 5)
+    g.awaitingStart = false
+    const a = g.addPlayer(1, 'a', 'T')
+    g.addPlayer(2, 'b', 'CT')
+    g.step()
+    a.step.timer = 300
+    g.startRound()
+    expect(a.step.timer).toBe(0)
+  })
+})
