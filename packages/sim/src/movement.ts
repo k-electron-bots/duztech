@@ -116,14 +116,23 @@ const JUMP_SLOW_MS = 1315.789428
 export const DUCK_TIME_MS = 420
 
 /**
- * Feet-relative eye height. On the ground the view sinks over the duck transition; in the air the
- * ducked flag is immediate. The interpolation curve is UNVERIFIED (linear; see ADR 0004).
+ * View-height transition on the ground: 40 frames at 10 ms, smoothstep (3x^2 - 2x^3), from the press
+ * frame. Harness-recorded (2g-duckview, 2026-12-03). The timer sits at 410 ms after the press frame.
+ */
+const DUCK_VIEW_START_MS = 410
+const DUCK_VIEW_MS = 400
+
+/**
+ * Feet-relative eye height. Standing 53 (view offset 17 above the hull centre 36) and ducked 30
+ * (offset 12 above centre 18), both recorded. On the ground the view sinks along a smoothstep over
+ * the duck transition; in the air the ducked flag is immediate. Unduck restores instantly.
  */
 export function eyeHeight(m: Pick<PlayerMove, 'ducked' | 'ducking' | 'duckTime'>): number {
   if (m.ducked) return EYE_DUCK
   if (m.ducking && m.duckTime > 0) {
-    const t = 1 - m.duckTime / DUCK_TIME_MS
-    return EYE_STAND - (EYE_STAND - EYE_DUCK) * t
+    const x = Math.max(0, Math.min(1, (DUCK_VIEW_START_MS - m.duckTime) / DUCK_VIEW_MS))
+    const s = x * x * (3 - 2 * x)
+    return EYE_STAND - (EYE_STAND - EYE_DUCK) * s
   }
   return EYE_STAND
 }
@@ -344,7 +353,7 @@ export function stepPlayer(bsp: Bsp, m: PlayerMove, cmd: UserCmd, maxSpeed: numb
   }
 
   // Wish speed is capped at the weapon speed first, then walk (x0.52) and duck (x0.333) scale it.
-  // UNVERIFIED order and constants: checked by the reference harness (ADR 0004).
+  // Order and constants VERIFIED for a forward walk command and a diagonal run command (ADR 0004, 2g).
   let fmove = cmd.forward * CL_SPEED
   let smove = cmd.side * CL_SPEED
   const spd = Math.hypot(fmove, smove)

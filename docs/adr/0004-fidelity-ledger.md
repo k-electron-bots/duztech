@@ -45,7 +45,7 @@ Re-ran with normal-client framing (10 ms frames, standard button flags). The ref
 
 The sim now ports all of this (ducking/duckTime/duckRise on PlayerMove). All three harness runs match: 800-frame mixed run (0.004 max pos error, 0 vel error), 313-frame air-duck/jump run (0.007, 0), 310-frame ground-duck run (0.001, 0).
 
-Still UNVERIFIED: the view-height curve during the 0.4 s transition (the harness traces the origin, not the view offset; the sim interpolates linearly between standing and ducked eye height), walking off a ledge mid-transition, and duck hitbox timing during the transition.
+Still UNVERIFIED: walking off a ledge mid-transition, and duck hitbox timing during the transition.
 
 ## Slice 2g movement, batch 1: walk-key, diagonal, jump/air (recorded 2026-12-03)
 
@@ -54,6 +54,7 @@ Recorded on the stock reference server at 100 fps with the USP in hand (maxspeed
 - VERIFIED: walk-key. A 130 command (0.52 of 250) accelerates 6.49, 10.00, 13.49, then +3.5 per frame (6.5 accel minus 3.0 friction below the stop speed) and caps at 129.99. The sim's order (cap the command at the weapon speed, then scale by 0.52) reproduces the single-axis recording to 0.02. The WALK_MULT 0.52 constant is VERIFIED for a forward command. The recording covers a forward walk only; the diagonal walk command magnitude the reference client sends stays [R] (the sim yields 130 total on a diagonal walk).
 - VERIFIED: diagonal command. forwardmove 250 + sidemove 250 is clamped to the maxspeed 250 by magnitude (first frame 12.5 split 8.83 / 8.83), then follows the same accel/friction curve. Frames after 69 were a wall-slide and are not replayed; a clean open-floor run is pending.
 - VERIFIED: jump launch 268.32 (260.32 after same-frame gravity), gravity 800, air accel capped at wishspeed 30 (first jump frame 24.99, then 30.00 flat), landing, and the post-landing slowdown recovery curve (ground ratio 1 - t * 0.00019) reproduce the 140-frame jump recording.
+- VERIFIED (duck view height, 2g-duckview): the view offset is recorded per frame. Press at frame 60 on the ground: the eye sinks over 40 frames along a smoothstep (3x^2 - 2x^3 of elapsed/400 ms), the origin snaps down 18 on frame 101 with the view offset jumping +11.99 so the eye stays continuous, and unduck restores the standing view in one frame. Eye height above the feet: 53 standing (offset 17 over the hull centre at 36), 30 ducked (offset 12 over the centre at 18). The sim's linear ramp is replaced by the smoothstep, and EYE_STAND/EYE_DUCK change from the recalled 64/28 to the measured 53/30 (this moves the bullet origin and the client camera). Replay: eyeHeight in movement-harness.test.ts, 0.03 tolerance.
 
 ## Match flow: freeze time and team picking (Dec 2)
 

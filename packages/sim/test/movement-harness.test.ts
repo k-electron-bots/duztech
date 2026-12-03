@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest'
 import { loadArena } from '../src/maps/arena'
-import { type UserCmd, newPlayerMove, stepPlayer } from '../src/movement'
+import { type UserCmd, eyeHeight, newPlayerMove, stepPlayer } from '../src/movement'
 
 // Replays of recorded movement traces from the stock reference server (differential harness,
 // 100 fps, USP in hand so maxspeed 250, normal-client framing, run 2026-12-03). Each row is one
@@ -303,5 +303,82 @@ describe('2g movement replays (recorded reference traces)', () => {
       0.03,
       0.05,
     )
+  })
+})
+
+// MEASURED 2g-duckview (2026-12-03): duck held from frame 60 to 179, released at 180, standing still.
+// [frame, oz, view_ofs_z] ; eye height above the feet = oz + view_ofs_z - floor (-63.99).
+const DUCKVIEW: [number, number, number][] = [
+  [58, -27.99, 16.99],
+  [59, -27.99, 16.99],
+  [60, -27.99, 16.99],
+  [61, -27.99, 16.95],
+  [62, -27.99, 16.83],
+  [63, -27.99, 16.63],
+  [64, -27.99, 16.35],
+  [65, -27.99, 16.01],
+  [66, -27.99, 15.6],
+  [67, -27.99, 15.13],
+  [68, -27.99, 14.6],
+  [69, -27.99, 14.03],
+  [70, -27.99, 13.4],
+  [71, -27.99, 12.73],
+  [72, -27.99, 12.03],
+  [73, -27.99, 11.29],
+  [74, -27.99, 10.51],
+  [75, -27.99, 9.72],
+  [76, -27.99, 8.9],
+  [77, -27.99, 8.06],
+  [78, -27.99, 7.21],
+  [79, -27.99, 6.36],
+  [80, -27.99, 5.49],
+  [81, -27.99, 4.63],
+  [82, -27.99, 3.78],
+  [83, -27.99, 2.93],
+  [84, -27.99, 2.09],
+  [85, -27.99, 1.27],
+  [86, -27.99, 0.48],
+  [87, -27.99, -0.29],
+  [88, -27.99, -1.03],
+  [89, -27.99, -1.73],
+  [90, -27.99, -2.4],
+  [91, -27.99, -3.03],
+  [92, -27.99, -3.6],
+  [93, -27.99, -4.13],
+  [94, -27.99, -4.6],
+  [95, -27.99, -5.01],
+  [96, -27.99, -5.35],
+  [97, -27.99, -5.63],
+  [98, -27.99, -5.83],
+  [99, -27.99, -5.95],
+  [100, -27.99, -6],
+  [101, -45.99, 11.99],
+  [102, -45.99, 11.99],
+  [103, -45.99, 11.99],
+  [104, -45.99, 11.99],
+  [105, -45.99, 11.99],
+  [106, -45.99, 11.99],
+  [178, -45.99, 11.99],
+  [179, -45.99, 11.99],
+  [180, -27.99, 16.99],
+  [181, -27.99, 16.99],
+  [182, -27.99, 16.99],
+  [183, -27.99, 16.99],
+]
+
+describe('2g duck view-height curve (recorded)', () => {
+  it('eyeHeight follows the recorded smoothstep through the ground-duck transition and the unduck restore', () => {
+    const m = newPlayerMove([...START])
+    const byFrame = new Map(DUCKVIEW.map((r) => [r[0], r]))
+    let worst = 0
+    for (let f = 0; f <= 183; f++) {
+      const duck = f >= 60 && f < 180
+      stepPlayer(bsp, m, { ...idle, duck }, 250)
+      const r = byFrame.get(f)
+      if (!r) continue
+      const recorded = r[1] + r[2] + 63.99
+      worst = Math.max(worst, Math.abs(eyeHeight(m) - recorded))
+    }
+    expect(worst).toBeLessThanOrEqual(0.03)
   })
 })
