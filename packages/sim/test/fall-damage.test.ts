@@ -115,4 +115,61 @@ describe('fall damage in the game loop', () => {
     const { ev } = drop(200)
     expect(ev.filter((e) => e.t === 'fall')).toHaveLength(1)
   })
+
+  it('a hold tick after the landing tick does not apply the damage twice (review regression)', () => {
+    const g = new Game(loadArena(), 3)
+    g.awaitingStart = false
+    const a = g.addPlayer(1, 't1', 'T')
+    g.addPlayer(2, 'c1', 'CT')
+    g.startRound()
+    while (g.phase === 'freeze') g.step()
+    a.move = newPlayerMove([-2300, -416, FLOOR_Z + 449])
+    const ev: GameEvent[] = []
+    for (let i = 0; i < 300 && !ev.some((e) => e.t === 'fall'); i++) ev.push(...g.step())
+    expect(ev.filter((e) => e.t === 'fall')).toHaveLength(1)
+    const hp = a.health
+    a.input.hold = true
+    for (let i = 0; i < 20; i++) ev.push(...g.step())
+    expect(ev.filter((e) => e.t === 'fall')).toHaveLength(1)
+    expect(a.health).toBe(hp)
+  })
+
+  it('a lethal fall in a 1v1 eliminates the faller and ends the round for the other team', () => {
+    const g = new Game(loadArena(), 3)
+    g.awaitingStart = false
+    const a = g.addPlayer(1, 't1', 'T')
+    const b = g.addPlayer(2, 'c1', 'CT')
+    g.startRound()
+    while (g.phase === 'freeze') g.step()
+    a.move = newPlayerMove([-2300, -416, FLOOR_Z + 700])
+    const ev: GameEvent[] = []
+    for (let i = 0; i < 300 && g.phase === 'live'; i++) ev.push(...g.step())
+    expect(a.alive).toBe(false)
+    expect(b.alive).toBe(true)
+    expect(g.phase).toBe('dwell')
+    expect(ev.find((e) => e.t === 'roundEnd')).toMatchObject({ winner: 'CT' })
+    expect(g.score.CT).toBe(1)
+    expect(b.kills).toBe(0)
+  })
+
+  it('a new round resets fall state: no carried fall velocity or landing flag', () => {
+    const { g, a } = drop(449)
+    a.move.fallVelocity = 900
+    a.move.landed = 900
+    g.startRound()
+    for (const p of g.players.values()) {
+      expect(p.move.fallVelocity).toBe(0)
+      expect(p.move.landed).toBe(0)
+    }
+  })
+
+  it('a ducking landing is damaged once; ducking in the air lifts the feet 18u, so the drop is 18u longer', () => {
+    const duck = drop(449, (p) => {
+      p.input.cmd = { ...p.input.cmd, duck: true }
+    })
+    expect(duck.ev.filter((e) => e.t === 'fall')).toHaveLength(1)
+    const dmg = 100 - duck.a.health
+    expect(Math.abs(dmg - fallDamage(dropVelocity(449 + 18)))).toBeLessThan(0.5)
+    expect(dmg).toBeGreaterThan(70.83)
+  })
 })

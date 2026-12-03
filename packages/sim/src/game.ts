@@ -317,7 +317,8 @@ export class Game {
           inp.cmd,
           g?.scoped ? Math.min(this.weaponSpeed(p), this.zoomSpeed(p)) : this.weaponSpeed(p),
         )
-      if (p.move.landed > 0) this.land(p, ev)
+      // A hold tick runs no movement step: a landing flagged by the previous step must not apply twice.
+      if (!inp.hold && p.move.landed > 0) this.land(p, p.move.landed, ev)
       if (g) {
         tickGun(g, this.tick)
         if (inp.reload && !p.prevReload) startReload(g, this.tick)
@@ -404,8 +405,7 @@ export class Game {
    * Landing at p.move.landed u/s: fall damage (issue #21, VERIFIED). Self-inflicted: no attacker, no kill credit,
    * and armor does not absorb it (DMG_FALL bypasses armor, [R] source). Landing only counts for a living player.
    */
-  private land(p: Player, ev: GameEvent[]): void {
-    const velocity = p.move.landed
+  private land(p: Player, velocity: number, ev: GameEvent[]): void {
     const dmg = fallDamage(velocity)
     if (dmg <= 0 || !p.alive) return
     p.health -= dmg
