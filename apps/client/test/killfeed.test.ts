@@ -35,6 +35,18 @@ describe('kill-feed confirmation (#53 slice 7)', () => {
     expect(killConfirmActive(e, 1000)).toBe(false)
   })
 
+  it('your own teamkill never confirms (a teamkill is not a kill to celebrate)', () => {
+    const e = killFeedEntry(
+      { killer: 1, victim: 3, weapon: 'm4a1', headshot: false }, // both T
+      1,
+      nameOf,
+      teamOf,
+      1000,
+    )
+    expect(e.confirmUntil).toBeUndefined()
+    expect(killConfirmActive(e, 1000)).toBe(false)
+  })
+
   it('your own suicide (fall/drown/world) never confirms', () => {
     const e = killFeedEntry(
       { killer: 1, victim: 1, weapon: 'drown', headshot: false },
