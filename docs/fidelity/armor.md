@@ -25,10 +25,11 @@ Head + helmet M4A1 (rig raw 123.99): health 86 (int of 86.793), armor 18.6. Sim 
 
 ## Open
 
+- Unarmored legs/stomach (and no-armor) health: whether int truncation applies there is NOT rig-checked. The sim truncates only on the armored path. OPEN, do not guess; builder rig-check requested.
 - USP 15-vs-16 boundary: 0.5 x 31.99 = 15.995 would truncate to 15, rig shows 16 (3/3). The sim floors raw to 32 so it yields 16 and matches, but the cause is unresolved (raw a hair above 31.99, or a rounding subtlety). 1 hp boundary discrepancy, not silently dropped.
 - Exhaustion branch: the issue text says health takes `raw - armor_pool`; the reference form kept here is `raw - 2 x pool` (armor absorbs at 2:1). Not measured on the rig. UNVERIFIED, flagged for the fidelity judge.
 - Other weapons keep recalled ratios ([R], unverified). Replica-vs-rig only; independent verification pending.
 
 ## Evidence
 
-`packages/sim/test/armor-ratios.test.ts` and `gunplay.test.ts` (AK 36 dmg armored now 27 hp, truncated).
+`apps/server/test/armor-snap.test.ts` (snapshot floors stored float armor: 98.575 -> 98), `packages/sim/test/armor-ratios.test.ts` and `gunplay.test.ts` (AK 36 dmg armored now 27 hp, truncated).
