@@ -19,7 +19,11 @@ Adopted and in use:
 - domain-modeling, prototype, research, grill-me/grilling, handoff, wayfinder -
   available for slice work as it comes.
 
-Not adopted (not relevant now): setup/migration utilities, ask-matt, wizard,
+Ran 2026-12-02 at the owner's request: setup-matt-pocock-skills (wrote
+docs/agents/issue-tracker.md and docs/agents/domain.md, single-context layout,
+triage-labels skipped - triage skill not installed; AGENTS.md pointers added).
+
+Not adopted (not relevant now): migration utilities, ask-matt, wizard,
 teach, to-questionnaire, wait-what, writing-for-agents, triage, misc/*.
 
 Per-slice compliance: docs/qa/<slice>/skills-compliance.md lists every stage

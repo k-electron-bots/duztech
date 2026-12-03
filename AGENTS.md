@@ -2,6 +2,11 @@
 
 ## Issue tracker
 GitHub issues of k-electron-bots/duztech. Specs in docs/specs, ADRs in docs/adr.
+Conventions and gh invocations: `docs/agents/issue-tracker.md`.
+
+## Domain docs
+Single-context layout: `GLOSSARY.md` at the root (created lazily by
+/domain-modeling) plus `docs/adr/`. Consumer rules: `docs/agents/domain.md`.
 
 ## Process
 Spec first (docs/specs). Read the applicable skill under skills/ before its stage
