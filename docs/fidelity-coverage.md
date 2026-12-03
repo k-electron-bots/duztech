@@ -279,15 +279,16 @@ config may override these; each is UNVERIFIED until confirmed on the rig.
 
 Rows in audit scope across all three lists (excluding DNP / OOS / n-a): 124
 - VERIFIED (tier-A differential rig measurement): 24 (19%)
-- [R] source-read, tier B, not verified: 19
+- [R] source-read, tier B, not verified: 20
 - GAP (checked, deviation found, ticketed or ruled): 13
-- UNCHECKED: 66
+- UNCHECKED: 64
 
-Characterized (VERIFIED + [R] + GAP + CHECKED): 58/124 = 47%.
+Characterized (VERIFIED + [R] + GAP + CHECKED): 60/124 = 48%.
 Every UNCHECKED row is a gap by default and flows into the queue below in
 priority order. Rows marked with two tags (e.g. a cvar whose engine default is
 [R] but whose reference-server value is UNVERIFIED) count once, at the
-stronger status.
+stronger status. Round-dependent rows are spec-only until Karim's round-flow
+call; the replica's interim 3s respawn DM stays until then.
 
 ## Unchecked-row prioritization (judge Q3)
 
