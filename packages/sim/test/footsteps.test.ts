@@ -285,3 +285,48 @@ describe('probe discipline and wiring (row 1.51 review)', () => {
     expect(lived).toEqual({ killed: false, stepped: true })
   })
 })
+
+describe('footstep wiring: water and surface whitelist on the arena (row 1.51 review)', () => {
+  const mk = () => {
+    const g = new Game(loadArena(), 5)
+    g.awaitingStart = false
+    const a = g.addPlayer(1, 'a', 'T')
+    g.addPlayer(2, 'b', 'CT')
+    g.step()
+    return { g, a }
+  }
+
+  it('walking the trench floor (feetWater >= 1, knee submerged) plays wade steps: 0.65, water', () => {
+    const { g, a } = mk()
+    a.move.pos = [-1790, -988, -256] // trench floor; surface z -64, so knee and feet are wet
+    a.step.timer = 0
+    const steps: { volume: number; surface: string }[] = []
+    for (let i = 0; i < 50 && steps.length === 0; i++) {
+      a.input = { ...a.input, cmd: { ...a.input.cmd, forward: 1, yaw: 0 } }
+      for (const e of g.step())
+        if (e.t === 'step' && e.id === 1) steps.push({ volume: e.volume, surface: e.surface })
+    }
+    expect(steps).toEqual([{ volume: 0.65, surface: 'water' }])
+    expect(a.move.waterLevel).toBeGreaterThanOrEqual(1)
+  })
+
+  it('the surface whitelist passes metal/grate/tile/vent through and defaults the rest to concrete', () => {
+    const { g, a } = mk()
+    a.move.pos = [-2350, -416, -64]
+    const world = g.map.world
+    const orig = world.surface
+    const got: string[] = []
+    try {
+      for (const material of ['metal', 'wood', 'grate', 'tile', 'vent', 'computer'] as const) {
+        world.surface = () => ({ dist: 1, material, inset: 0.03125 })
+        a.step.timer = 0
+        a.move.vel = [250, 0, 0]
+        const st = g.step().find((e) => e.t === 'step' && e.id === 1)
+        got.push(st?.t === 'step' ? st.surface : 'none')
+      }
+    } finally {
+      world.surface = orig
+    }
+    expect(got).toEqual(['metal', 'concrete', 'grate', 'tile', 'vent', 'concrete'])
+  })
+})
