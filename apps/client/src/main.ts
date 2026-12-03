@@ -33,6 +33,7 @@ import { chaseTarget, spectateMode } from './spectate'
 import { ThirdPersonFx, type TpShell } from './third-person-fx'
 import { newBobState, viewBob } from './viewbob'
 import { ViewModel } from './viewmodel'
+import { ViewMotionTracker } from './viewmotion'
 import { buildMap } from './world3d'
 
 declare const __BUILD_SHA__: string
@@ -488,8 +489,12 @@ function playFire(weaponId: string, silenced: boolean, vol: number) {
 }
 // Own-shot flash/kick/brass/sound wiring (predicted locally, deduped against server events) lives in a
 // tested module; main.ts only supplies the effects.
+const viewMotion = new ViewMotionTracker()
 const fireFeedback = new FireFeedback({
-  viewFire: (weapon, silenced, nowMs) => viewModel.fire(weapon, silenced, nowMs),
+  viewFire: (weapon, silenced, nowMs) => {
+    viewModel.fire(weapon, silenced, nowMs)
+    viewMotion.startShot(weapon, nowMs) // AWP bolt-cycle motion
+  },
   eject: (weapon, feetZ) => ejectShell(weapon, feetZ),
   play: (id, vol) => sfx.play(id, vol),
 })
@@ -601,6 +606,7 @@ function frame() {
   prevT = now
   if (!playing || !lastSnap) {
     viewModel.update(undefined)
+    viewMotion.onSnapshot(undefined, now) // not playing / no snap: reset so the next alive snapshot draws
     draw()
     return
   }
@@ -758,7 +764,8 @@ function frame() {
   if (me?.alive) deadAt = 0
   // Held weapon and silencer state straight from the snapshot; hidden when dead or scoped.
   viewModel.update(me?.alive && predInit ? me : undefined)
-  viewModel.animate(performance.now(), me?.alive && predInit ? bob : 0)
+  viewMotion.onSnapshot(me?.alive && predInit ? me : undefined, now)
+  viewModel.animate(performance.now(), me?.alive && predInit ? bob : 0, viewMotion.offset(now))
   fireFeedback.onGunState(me?.alive ? me : undefined)
   draw()
   hud(me)

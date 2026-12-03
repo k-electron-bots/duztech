@@ -1,0 +1,116 @@
+// Timed viewmodel motion (issue #53 slice 5): draw on deploy, reload dip, AWP bolt cycle.
+// Presentation only, never feeds the sim.
+//
+// Durations come from the sim weapon def: deployTicks (0.75 s default VERIFIED/[R] row 1.25, AWP
+// 1.45 s), reload seconds (M4A1 3.05 VERIFIED; 2.7 is the USP), cycleTicks (AWP 146 VERIFIED). The motion
+// SHAPES are [U]: the reference viewmodel animations live in the closed client, so these are
+// recorded procedural interpretations (dip down for a reload, rise-in for a draw, a smaller roll
+// pulse for the bolt).
+
+import { weapon } from '@duztech/sim'
+import { deployMs } from './shot-fx'
+
+export type MotionKind = 'draw' | 'reload' | 'bolt'
+
+export interface Motion {
+  kind: MotionKind
+  startMs: number
+  durationMs: number
+}
+
+export interface MotionOffset {
+  /** Downward translation in viewmodel units. */
+  dip: number
+  /** Roll about the barrel axis in radians. */
+  roll: number
+}
+
+const smooth = (x: number) => x * x * (3 - 2 * x)
+
+// [U] amplitudes, chosen to read clearly on the blocky viewmodel without leaving the frame.
+const DRAW_DIP = -14
+const RELOAD_DIP = -9
+const RELOAD_ROLL = 0.5
+const BOLT_ROLL = 0.3
+
+/** Offset for a motion `sinceMs` into its run; zero outside [0, durationMs). */
+export function motionOffset(kind: MotionKind, sinceMs: number, durationMs: number): MotionOffset {
+  if (sinceMs < 0 || sinceMs >= durationMs) return { dip: 0, roll: 0 }
+  const x = sinceMs / durationMs
+  // + 0 normalizes -0 so exact-zero endpoints compare equal.
+  switch (kind) {
+    case 'draw':
+      return { dip: DRAW_DIP * (1 - smooth(x)) + 0, roll: 0 }
+    case 'reload':
+      return {
+        dip: RELOAD_DIP * Math.sin(Math.PI * x) + 0,
+        roll: RELOAD_ROLL * Math.sin(Math.PI * x) + 0,
+      }
+    case 'bolt':
+      return { dip: 0, roll: BOLT_ROLL * Math.sin(Math.PI * x) + 0 }
+  }
+}
+
+interface SnapLike {
+  weapon: string
+  reloading: boolean
+}
+
+/**
+ * Tracks the current timed motion from the snapshot: a weapon appearing/changing starts its draw,
+ * a reload flag rising starts the reload (and its clearing ends it), and own shots bolt the AWP.
+ * Latest event wins.
+ */
+export class ViewMotionTracker {
+  private motion: Motion | null = null
+  private weapon = ''
+  private reloading = false
+
+  onSnapshot(me: SnapLike | undefined, nowMs: number): void {
+    if (!me) {
+      // Dead, spectating, or the round reset: drop all state so the next alive snapshot draws
+      // fresh, even when it carries the same weapon.
+      this.weapon = ''
+      this.reloading = false
+      this.motion = null
+      return
+    }
+    if (me.weapon !== this.weapon) {
+      this.weapon = me.weapon
+      this.reloading = me.reloading
+      this.motion =
+        this.weapon === 'knife'
+          ? null
+          : { kind: 'draw', startMs: nowMs, durationMs: deployMs(this.weapon) }
+      return
+    }
+    if (me.reloading && !this.reloading) {
+      const secs = weapon(this.weapon).reload
+      this.motion = secs > 0 ? { kind: 'reload', startMs: nowMs, durationMs: secs * 1000 } : null
+    } else if (!me.reloading && this.reloading && this.motion?.kind === 'reload') {
+      this.motion = null
+    }
+    this.reloading = me.reloading
+  }
+
+  /** Own shot left the barrel: only the AWP works its bolt (through the whole 146-tick cycle). */
+  startShot(weaponId: string, nowMs: number): void {
+    if (weaponId !== 'awp') return
+    this.motion = {
+      kind: 'bolt',
+      startMs: nowMs,
+      durationMs: (weapon('awp').cycleTicks ?? 146) * 10,
+    }
+  }
+
+  current(nowMs?: number): Motion | null {
+    if (!this.motion) return null
+    if (nowMs !== undefined && nowMs >= this.motion.startMs + this.motion.durationMs) return null
+    return this.motion
+  }
+
+  offset(nowMs: number): MotionOffset {
+    const m = this.current()
+    return m ? motionOffset(m.kind, nowMs - m.startMs, m.durationMs) : { dip: 0, roll: 0 }
+  }
+}
