@@ -36,9 +36,11 @@ UNVERIFIED until a tier-A measurement lands.
 Rows with NO practical oracle (candidates for an explicit accept-as-unknown
 call, never silent fixes):
 
-- Renderer-side visuals (1.57 FOV/aspect, 1.64 view distance/fog): the renderer
-  is not in the public sources and the server-side rig cannot produce client
-  pixels. Weak oracle: reference client screenshots with manual comparison.
+- Renderer-side FOV/aspect (1.57): the renderer is not in the public sources
+  and the server-side rig cannot produce client pixels. Recorded chosen value:
+  default_fov 90, horizontal-plus aspect [R]; accept-as-unknown with reason.
+  (View distance and fog DO have an oracle: the map's worldspawn MaxRange 4096
+  and absence of fog entities - row 1.64 is CHECKED, not no-oracle.)
 - Sound attenuation / occlusion curves (1.96-1.97): measurable only on a
   client; A/B demo capture is the practical oracle (weak).
 - Netcode rows (1.71-1.73, 1.93, 1.95): the oracle exists (reference netplay)
@@ -134,13 +136,13 @@ server-authoritative TS sim, not a transliteration.
 | # | System | Status | Notes |
 | --- | --- | --- | --- |
 | 1.44 | Spawn positions and team assignment (18 west / 20 east) | VERIFIED | from map data |
-| 1.45 | Freeze time | GAP | reference default 6s (server sources); replica has none (queue #3) |
-| 1.46 | Round timer | GAP | reference default 5 min (server sources); replica has no rounds (queue #3) |
-| 1.47 | Round flow: elimination vs respawn | GAP | reference is round-based team elimination (no bomb/hostage entities in map, so elimination is the only win path; no mid-round respawn). Replica is 3-second deathmatch respawn. STRUCTURAL - judge decision routed (queue #3) |
+| 1.45 | Freeze time | GAP | reference default 6s (server sources); SPEC-ONLY pending Karim's round-flow call; replica interim: none |
+| 1.46 | Round timer | GAP | reference default 5 min (server sources); SPEC-ONLY pending Karim |
+| 1.47 | Round flow: elimination vs respawn | GAP | reference is round-based team elimination (no bomb/hostage entities in map, so elimination is the only win path; no mid-round respawn). Replica is 3-second deathmatch respawn. STRUCTURAL - escalated to Karim (judge recommends rounds+elimination+buy); interim 3s respawn DM stays |
 | 1.48 | Ground pickups: 20 M4A1 + 12 AWP placed items, per-round respawn | GAP | arena entity data (see list 2); replica pickup/respawn behavior unaudited; gap queue #8 |
-| 1.49 | Win conditions / scoring | GAP | reference: round win by elimination + round score; replica: deathmatch kills | |
+| 1.49 | Win conditions / scoring | GAP | SPEC-ONLY pending Karim's round-flow call | |
 | 1.50 | Kill feed / scoring HUD | UNCHECKED | |
-| 1.85 | Money rewards / kill bonuses / loss streak / buy flow | DNP | no-buy directive |
+| 1.85 | Money rewards / kill bonuses / loss streak / buy flow | DNP | parked; judge recommends buy phase if Karim picks rounds - reopen with that decision |
 | 1.86 | Team switch / auto-balance | UNCHECKED | |
 | 1.87 | Bomb / hostage modes | OOS | no bomb or hostage entities exist in the map |
 | 1.88 | TK penalty / friendly fire | UNCHECKED | assumed off |
@@ -162,14 +164,14 @@ server-authoritative TS sim, not a transliteration.
 
 | # | System | Status | Notes |
 | --- | --- | --- | --- |
-| 1.57 | Base FOV and aspect-ratio handling | UNCHECKED | sourcing pass next; INTERPRETATION until sourced |
+| 1.57 | Base FOV and aspect-ratio handling | [R] | recorded chosen value: default_fov 90 (public engine default), aspect = horizontal-plus; reason: public default, no renderer source; status: no strong oracle - accept-as-unknown recorded |
 | 1.58 | Viewmodel size / position | UNCHECKED | INTERPRETATION until sourced |
 | 1.59 | View bob (idle/walk sway) | UNCHECKED | |
 | 1.60 | Muzzle flash | UNCHECKED | |
 | 1.61 | Tracers | UNCHECKED | reference default may render none |
 | 1.62 | Scope overlay | VERIFIED | |
 | 1.63 | Zoom sensitivity ratio | UNCHECKED | gap queue #9 |
-| 1.64 | View distance / fog / sky handling | UNCHECKED | |
+| 1.64 | View distance / fog / sky handling | CHECKED | oracle EXISTS: map data - worldspawn MaxRange 4096 (view-distance cap), no fog entity, sky texture surfaces; recorded chosen value: clip at 4096, no fog |
 | 1.65 | Sun lighting (single light_environment) | UNCHECKED | visual parity pass |
 
 ### HUD / UI
@@ -190,9 +192,9 @@ server-authoritative TS sim, not a transliteration.
 
 | # | System | Status | Notes |
 | --- | --- | --- | --- |
-| 1.71 | Tick rate | UNCHECKED | architecture-dependent; INTERPRETATION expected |
-| 1.72 | Client prediction / interpolation | UNCHECKED | architecture-dependent; INTERPRETATION expected |
-| 1.73 | Lag compensation / hit registration window | UNCHECKED | needs a decision on what parity means here |
+| 1.71 | Tick rate | UNCHECKED | judge ruling: match player-visible semantics (same tick/command-rate model where cheap); 100 Hz figure UNVERIFIED - confirm against reference server logs or pick nearest recorded |
+| 1.72 | Client prediction / interpolation | UNCHECKED | judge ruling: interp delay near cl_interp default (0.1s figure UNVERIFIED); UDP transport/packet format NOT ported |
+| 1.73 | Lag compensation / hit registration window | UNCHECKED | judge ruling: server-side hitbox rewind lag compensation IS the parity target |
 | 1.93 | cl_interp / command rate | UNCHECKED | architecture-dependent; folds into 1.71-1.73 decision |
 | 1.94 | Hitbox dims + standing/ducked hulls | [R] | source-read; not binary-verified |
 | 1.95 | Packet-loss / rate behavior | UNCHECKED | architecture-dependent |
@@ -286,6 +288,33 @@ Every UNCHECKED row is a gap by default and flows into the queue below in
 priority order. Rows marked with two tags (e.g. a cvar whose engine default is
 [R] but whose reference-server value is UNVERIFIED) count once, at the
 stronger status.
+
+## Unchecked-row prioritization (judge Q3)
+
+Order: player-feel impact x frequency. Movement and gunplay first, then
+damage/armor/hitgroups, then round flow (blocked on Karim), then audio/HUD.
+
+Tier-A-able via the stock-server harness (fake-client rig, per-frame CSV; no
+disassembly needed) - about 26 of the unchecked rows:
+
+- Movement (10): edge friction, fall damage, duck-jump, crouch transition +
+  hull, slope sliding, landing effects, walk-silent, bhop speed cap, swim
+  trio when the lane is scheduled.
+- Weapons (8): burst mode, deploy/switch times, reserve ammo, dry fire,
+  scope delay, reload-cancel, dropped weapons, pickup behavior (spec-level
+  while round flow is pending).
+- Damage/armor (5): armor reduction, helmet, whether the reference server
+  grants armor at all, flinch head (after pitch-sign fix), armor-vs-drown.
+- Round flow (3, spec-only until Karim rules): freeze time, round timer,
+  respawn/elimination timing.
+
+Not tier-A-able on the server rig (~38 rows): client-side feedback and visuals
+(crosshair feedback, damage indicator, blood/decals, shell ejection, death
+cam, flash/shake, HUD rows, radar, muzzle flash, tracers, view bob, lighting),
+audio rows (footsteps, weapons, impacts, attenuation, occlusion - weak oracle:
+A/B demo capture), netcode semantics (decision applied; implementation rows,
+not measurements). These close by [R] public defaults + recorded
+accept-as-unknown + A/B capture, never silently.
 
 ## Gap queue (priority order)
 
