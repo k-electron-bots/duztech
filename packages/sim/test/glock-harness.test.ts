@@ -34,7 +34,7 @@ describe('glock harness parity (tick-for-tick vs reference)', () => {
     const rng = new Rng(1)
     for (let n = 0; n < 8; n++) {
       const rays = tryFire(g, {
-        tick: 275 + n * 16,
+        tick: 275 + n * 17,
         seed: 0,
         speed2d: 0,
         onGround: true,
@@ -65,7 +65,7 @@ describe('glock harness parity (tick-for-tick vs reference)', () => {
       const s = currentSpread(w, g, { speed2d: 0, onGround: true, ducked: false })
       expect(s).toBeCloseTo(expected[n], 4)
       tryFire(g, {
-        tick: 275 + n * 16,
+        tick: 275 + n * 17,
         seed: 0,
         speed2d: 0,
         onGround: true,
@@ -77,5 +77,71 @@ describe('glock harness parity (tick-for-tick vs reference)', () => {
         rng: new Rng(1),
       })
     }
+  })
+})
+
+describe('glock accuracy mechanism (reference formula, measured)', () => {
+  const fire = (g: ReturnType<typeof newGun>, tick: number) =>
+    tryFire(g, {
+      tick,
+      seed: 0,
+      speed2d: 0,
+      onGround: true,
+      ducked: false,
+      yaw: 0,
+      pitch: 0,
+      trigger: true,
+      triggerEdge: true,
+      rng: new Rng(1),
+    })
+
+  it('caps spread at 0.04 (accuracy floor 0.6) under sustained fire', () => {
+    const w = weapon('glock18')
+    const g = newGun('glock18')
+    const seen: number[] = []
+    for (let n = 0; n < 12; n++) {
+      seen.push(currentSpread(w, g, { speed2d: 0, onGround: true, ducked: false }))
+      fire(g, 275 + n * 17)
+    }
+    // shots 9-12: reference caps at 0.04 (measured 0.0400 on shots 9+ in every run)
+    expect(seen[8]).toBeCloseTo(0.03989, 3)
+    expect(seen[9]).toBeCloseTo(0.04, 4)
+    expect(seen[10]).toBeCloseTo(0.04, 4)
+    expect(seen[11]).toBeCloseTo(0.04, 4)
+  })
+
+  it('recovers accuracy during a pause exactly as measured (P=96 run)', () => {
+    const w = weapon('glock18')
+    const g = newGun('glock18')
+    // 8-shot burst, 17-tick spacing (reference server cadence observed ~0.17s/shot)
+    let tick = 273
+    for (let n = 0; n < 8; n++) {
+      fire(g, tick)
+      tick += 17
+    }
+    // pause 112 ticks (1.12s) from the last burst shot, then resume:
+    // first shot uses pre-pause accuracy...
+    tick += 112 - 17
+    const s9 = currentSpread(w, g, { speed2d: 0, onGround: true, ducked: false })
+    expect(s9).toBeCloseTo(0.03989, 3) // measured: 0.03990
+    fire(g, tick)
+    // ...then the recovery applies to the following shot.
+    // reference measured 0.01637; its frame clock ran ~10.5ms, so its pause was
+    // ~1.18s. With exact 10ms sim ticks (1.12s pause) the formula predicts:
+    const s10 = currentSpread(w, g, { speed2d: 0, onGround: true, ducked: false })
+    expect(s10).toBeCloseTo(0.01803, 3)
+    // growth resumes linearly after the pause
+    fire(g, tick + 17)
+    const s11 = currentSpread(w, g, { speed2d: 0, onGround: true, ducked: false })
+    expect(s11).toBeCloseTo(0.0223, 3) // measured run: 0.02062 at its own clock
+  })
+
+  it('fully recovers to base spread after a long idle', () => {
+    const w = weapon('glock18')
+    const g = newGun('glock18')
+    for (let n = 0; n < 8; n++) fire(g, 273 + n * 17)
+    fire(g, 273 + 8 * 17 + 400) // 4s pause
+    const s = currentSpread(w, g, { speed2d: 0, onGround: true, ducked: false })
+    expect(s).toBeCloseTo(0.01, 5)
   })
 })

@@ -29,8 +29,21 @@ export interface WeaponDef {
   spreadMove: number
   spreadAir: number
   accCap: number // cap on shot-count accuracy factor (legacy curve, UNVERIFIED)
-  freeShots?: number // shots at base spread before growth starts (VERIFIED for glock: 2)
-  spreadGrow?: number // absolute spread added per shot after freeShots (VERIFIED for glock: 0.00427)
+  // Reference accuracy mechanism (VERIFIED for glock via reverse-engineered server
+  // sources + differential harness): spread = k * (1 - acc); after each shot,
+  // acc -= (decayConst - dtSinceLastShot) * decayRate, clamped to [min, max].
+  // Firing under decayConst seconds apart degrades accuracy; pausing longer restores it.
+  accModel?: {
+    init: number
+    min: number
+    max: number
+    decayConst: number // seconds
+    decayRate: number
+    kStand: number
+    kDuck: number
+    kMove: number
+    kAir: number
+  }
   recoil: number // view punch pitch degrees per shot [R]
   recoilMax: number
   scope?: number[] // fov list for scoped weapons
@@ -101,7 +114,7 @@ export const WEAPONS: WeaponDef[] = [
     damage: 25, // VERIFIED (harness: 23/18/13 at 128/512/1024u, chest+arm)
     mag: 20,
     reserve: 120,
-    rpm: 375, // VERIFIED (harness: exactly 16 frames between shots at 100 Hz)
+    rpm: 400, // VERIFIED: semi cycle 0.15s (reference: 0.2 - 0.05 semi adjustment; measured 16 frames includes 2-frame press-edge quantization)
     speed: 250,
     armorRatio: 0.5, // UNVERIFIED
     rangeMod: 0.725, // VERIFIED (harness, three distances, origin-to-origin)
@@ -111,8 +124,20 @@ export const WEAPONS: WeaponDef[] = [
     spreadMove: 0.06, // UNVERIFIED
     spreadAir: 0.1, // UNVERIFIED
     accCap: 2.5, // UNVERIFIED
-    freeShots: 2, // VERIFIED: shots 1-2 fire at base spread (harness)
-    spreadGrow: 0.00427, // VERIFIED: linear growth from shot 3 (harness: 0.0143/0.0186/0.0229/0.0271/0.0313/0.0356 for shots 3-8)
+    // VERIFIED (reverse-engineered server sources, confirmed by differential harness):
+    // standing spread sequence 0.01/0.01/0.0143/0.0185/0.0228/0.0271/0.0313/0.0356,
+    // cap 0.04, pause-recovery curve reproduced across 4 pause lengths.
+    accModel: {
+      init: 0.9,
+      min: 0.6,
+      max: 0.9,
+      decayConst: 0.325,
+      decayRate: 0.275,
+      kStand: 0.1,
+      kDuck: 0.075,
+      kMove: 0.165,
+      kAir: 1.0,
+    },
     recoil: 0, // VERIFIED: reference view punch stays 0.00000 under sustained fire
     recoilMax: 0,
   }),

@@ -11,6 +11,8 @@ export interface GunState {
   reloadDoneTick: number // 0 = not reloading
   shots: number // consecutive-shot counter (fractional while decaying)
   lastShotTick: number
+  acc: number // reference accuracy value (weapons with accModel); 0 otherwise
+  lastFire: number // sim seconds of the previous shot; 0 = never fired (accModel)
   punchPitch: number // degrees, positive = view kicked up
   punchYaw: number
   yawDir: 1 | -1
@@ -27,6 +29,8 @@ export function newGun(id: string): GunState {
     reloadDoneTick: 0,
     shots: 0,
     lastShotTick: -1000,
+    acc: w.accModel?.init ?? 0,
+    lastFire: 0,
     punchPitch: 0,
     punchYaw: 0,
     yawDir: 1,
@@ -104,11 +108,12 @@ export function currentSpread(
   else if (i.speed2d > MOVING_THRESHOLD) base = w.spreadMove
   else if (i.ducked && w.cls === 'sniper') base = 0
   else if (i.ducked && w.id === 'deagle') base *= 0.85
-  // VERIFIED for glock (harness): first freeShots at base, then linear growth.
-  // Other weapons keep the legacy curve until measured (UNVERIFIED).
-  if (w.spreadGrow !== undefined) {
-    const grown = Math.max(0, g.shots - (w.freeShots ?? 0) + 1)
-    return base + (grown > 0 ? w.spreadGrow * grown : 0)
+  // VERIFIED for glock (reverse-engineered + harness): spread = k * (1 - acc).
+  // The reference treats any velocity > 0 as moving for this weapon class.
+  if (w.accModel) {
+    const m = w.accModel
+    const k = !i.onGround ? m.kAir : i.speed2d > 0 ? m.kMove : i.ducked ? m.kDuck : m.kStand
+    return k * (1 - g.acc)
   }
   let s = base * accuracyFactor(w, g.shots)
   if (w.cls === 'sniper' && w.scope && g.scoped === 0) s += 0.08
@@ -150,6 +155,17 @@ export function tryFire(g: GunState, i: FireInput): Vec3[] | null {
   g.nextFireTick = i.tick + Math.max(1, Math.round((60 / w.rpm) * TICK_RATE))
   g.lastShotTick = i.tick
   g.shots += 1
+  // VERIFIED (reverse-engineered + harness): accuracy update runs AFTER the shot's
+  // spread was computed, so the first two shots fire at the initial accuracy.
+  if (w.accModel) {
+    const m = w.accModel
+    const t = i.tick * DT
+    if (g.lastFire > 0) {
+      g.acc -= (m.decayConst - (t - g.lastFire)) * m.decayRate
+      g.acc = Math.min(m.max, Math.max(m.min, g.acc))
+    }
+    g.lastFire = t
+  }
   const kick = w.recoil * (i.ducked ? 0.9 : 1) * (1 + Math.min(g.shots, 10) * 0.1)
   g.punchPitch = Math.min(g.punchPitch + kick, w.recoilMax)
   if (i.rng.next() < 1 / 9) g.yawDir = g.yawDir === 1 ? -1 : 1

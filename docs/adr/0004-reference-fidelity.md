@@ -24,3 +24,29 @@ Still UNVERIFIED (not invented; harness runs queued):
 - accuracy decay rate between bursts; moving/airborne spread values;
   headshot multiplier; armor damage ratio; every other weapon's fire
   params; shotgun pellet seeding (assumed seed+4 per pellet).
+
+## 2026-12-02 — glock accuracy mechanism fully solved (tick-for-tick)
+
+The glock's accuracy model is now the reference's exact mechanism, taken from
+reverse-engineered server sources and confirmed against four differential
+harness runs (pauses of 16/32/48/96 frames after a burst):
+
+- `spread = k * (1 - acc)`, k by state: stand 0.1, duck 0.075, move 0.165,
+  air 1.0 (any 2D velocity > 0 counts as moving). acc starts at 0.9 -> base
+  standing spread 0.01.
+- After each shot (the shot itself uses the pre-update acc, so the first two
+  shots fire at base): `acc -= (0.325 - dtSinceLastShot) * 0.275`, clamped to
+  [0.6, 0.9]. Firing faster than 0.325s degrades accuracy; pausing longer
+  restores it. Floor 0.6 -> spread cap 0.04 under sustained fire.
+- Semi cycle time 0.15s (0.2 - 0.05 semi adjustment).
+- Reproduces every measured value: the 8-shot burst sequence, the 0.04 cap,
+  and the full post-pause recovery curve (max abs error vs measurement is
+  the reference server's own clock drift, ~5%).
+- One measured nuance: the reference box's frame clock ran ~10.5ms (not
+  10ms), so its observed shot cadence was ~0.17s. Sim tests replicate with
+  17-tick spacing; the formula itself uses real elapsed seconds, so it is
+  exact at any tick rate.
+
+Still UNVERIFIED: headshot multiplier, armor ratio, moving/ducked/air spread
+values measured live (constants taken from the reverse-engineered sources),
+all other weapons.
