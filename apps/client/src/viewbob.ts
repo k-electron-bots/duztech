@@ -35,3 +35,24 @@ export function viewBob(s: BobState, dtS: number, speed2d: number, onGround: boo
   s.bob = Math.max(-7, Math.min(4, bob))
   return s.bob
 }
+
+export interface ViewmodelBob {
+  /** Camera-space origin offset: [right, up, back] (three.js: +x right, +y up, +z toward the viewer). */
+  offset: [number, number, number]
+  /** Angle deltas in radians: [pitch (x), yaw (y), roll (z)]. */
+  angles: [number, number, number]
+}
+
+/**
+ * SDK view.cpp V_CalcRefdef viewmodel block (lines 651-660): origin += bob x 0.4 x forward on all
+ * three axes, origin.z += bob, then YAW -= bob x 0.5, ROLL -= bob x 1, PITCH -= bob x 0.3 (degrees).
+ * The viewmodel pass is camera-space, so the view forward is -z; the axis and rotation mapping is
+ * an interpretation (the reference viewmodel is world-space).
+ */
+export function viewmodelBob(bob: number): ViewmodelBob {
+  const deg = (d: number) => (d * Math.PI) / 180
+  return {
+    offset: [0, bob, -bob * 0.4],
+    angles: [deg(-bob * 0.3), deg(-bob * 0.5), deg(-bob * 1.0)],
+  }
+}

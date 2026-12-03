@@ -97,10 +97,13 @@ describe('viewmodel bob (SDK V_CalcRefdef viewmodel block)', () => {
   })
   it('scales linearly with a negative bob', () => {
     const vb = viewmodelBob(-7)
-    expect(vb.offset).toEqual([0, -7, 2.8])
+    expect(vb.offset[0]).toBe(0)
+    expect(vb.offset[1]).toBe(-7)
+    expect(vb.offset[2]).toBeCloseTo(2.8, 12)
     expect(vb.angles[2]).toBeCloseTo((7 * Math.PI) / 180, 9)
   })
   it('zero bob is the identity', () => {
-    expect(viewmodelBob(0)).toEqual({ offset: [0, 0, 0], angles: [0, 0, 0] })
+    const vb = viewmodelBob(0)
+    for (const v of [...vb.offset, ...vb.angles]) expect(Math.abs(v)).toBe(0)
   })
 })
