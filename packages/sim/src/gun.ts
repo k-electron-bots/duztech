@@ -14,6 +14,8 @@ export interface GunState {
   ammo: number
   reserve: number
   nextFireTick: number
+  /** Player-level next-attack gate set by deploy: while tick < this, fire, reload, zoom and burst/silencer toggles are all refused. */
+  deployUntilTick: number
   reloadDoneTick: number // 0 = not reloading
   shots: number // consecutive-shot counter (fractional while decaying)
   lastShotTick: number
@@ -39,6 +41,7 @@ export function newGun(id: string): GunState {
     ammo: w.mag,
     reserve: w.reserve,
     nextFireTick: 0,
+    deployUntilTick: 0,
     reloadDoneTick: 0,
     shots: 0,
     lastShotTick: -1000,
@@ -81,11 +84,17 @@ export const GLOCK_DEPLOY_ACCURACY = 0.9
 /**
  * Deploy the gun (weapon switch, spawn, round restart all take this one path). No fire for the deploy delay (AWP 1.45 s),
  * no zoom for the scope lock (AWP 1.0 s). Glock deploy also clears burst mode, the burst counters and resets accuracy.
+ * The player-level gate (deployUntilTick) also refuses reload start, zoom, burst and silencer toggles. For the AWP the
+ * 1.45 s player gate outlasts the 1.0 s scope timer, so zoom unlocks at 1.45 s (the scope timer stays as the source value).
  * Uses max() so a longer lock already running (silencer toggle) is never shortened. [R]: source-read, not rig-measurable.
  */
 export function deployGun(g: GunState, tick: number): void {
   const w = weapon(g.weaponId)
-  g.nextFireTick = Math.max(g.nextFireTick, tick + (w.deployTicks ?? DEFAULT_DEPLOY_TICKS))
+  const until = tick + (w.deployTicks ?? DEFAULT_DEPLOY_TICKS)
+  g.deployUntilTick = Math.max(g.deployUntilTick, until)
+  g.nextFireTick = Math.max(g.nextFireTick, until)
+  g.scoped = 0 // deploy resets FOV/zoom to 90 on every path (switch, spawn, round restart, pickup)
+  g.resumeScope = 0
   if (w.scopeLockTicks) g.nextSecondaryTick = Math.max(g.nextSecondaryTick, tick + w.scopeLockTicks)
   if (w.burst) {
     g.burstMode = false
@@ -119,6 +128,7 @@ const DECAY_SECONDS_PER_SHOT = 0.0225
 
 export function startReload(g: GunState, tick: number): boolean {
   const w = weapon(g.weaponId)
+  if (tick < g.deployUntilTick) return false // the deploy gate blocks reload start too
   if (g.reloadDoneTick || w.mag === 0 || g.ammo >= w.mag || g.reserve <= 0) return false
   g.reloadDoneTick = tick + Math.round(w.reload * TICK_RATE)
   g.scoped = 0 // VERIFIED (AWP): reload while zoomed lands on fov 90
@@ -133,7 +143,7 @@ export function startReload(g: GunState, tick: number): boolean {
  */
 export function secondaryAttack(g: GunState, tick: number): void {
   const w = weapon(g.weaponId)
-  if (g.reloadDoneTick || tick < g.nextSecondaryTick) return
+  if (g.reloadDoneTick || tick < g.nextSecondaryTick || tick < g.deployUntilTick) return
   if (w.silencer) {
     toggleSilencer(g, tick)
   } else if (w.burst) {

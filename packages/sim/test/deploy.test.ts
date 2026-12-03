@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { Game, type Player, type PlayerInput } from '../src/game'
+import { Game, type GameEvent, type Player, type PlayerInput } from '../src/game'
 import {
   DEFAULT_DEPLOY_TICKS,
   type FireInput,
@@ -50,12 +50,15 @@ describe('deployGun (pure)', () => {
     expect(tryFire(g, fire(1145))).not.toBeNull()
   })
 
-  it('AWP: no zoom for 100 ticks, zoom allowed at +100', () => {
+  it('AWP: the scope timer is 100 ticks but the player-level gate holds zoom until +145', () => {
     const g = newGun('awp')
     deployGun(g, 1000)
-    secondaryAttack(g, 1099)
-    expect(g.scoped).toBe(0)
+    expect(g.nextSecondaryTick).toBe(1100)
     secondaryAttack(g, 1100)
+    expect(g.scoped).toBe(0)
+    secondaryAttack(g, 1144)
+    expect(g.scoped).toBe(0)
+    secondaryAttack(g, 1145)
     expect(g.scoped).toBe(1)
   })
 
@@ -160,5 +163,109 @@ describe('deploy wired into the game', () => {
     press(a, { slot: 2 })
     g.step()
     expect(glock.burstMode).toBe(false)
+  })
+
+  // The deploy gate is player-level in the reference: it blocks every weapon action, not only firing.
+  const tap = (g: Game, a: Player, over: Partial<PlayerInput>): GameEvent[] => {
+    press(a, over)
+    const ev = g.step()
+    press(a, { fire: false, reload: false, scope: false, slot: 0 })
+    g.step()
+    return ev
+  }
+  const switchTo = (g: Game, a: Player, slot: number) => {
+    press(a, { slot })
+    g.step()
+    press(a, { slot: 0 })
+  }
+
+  it('during deploy: fire refused, reload not started, Glock burst not toggled; right after: all allowed', () => {
+    const { g, a } = setup()
+    const glock = a.guns[2]
+    if (!glock) throw new Error('no glock')
+    switchTo(g, a, 3)
+    for (let i = 0; i < 100; i++) g.step() // knife deploy over
+    glock.ammo -= 1 // reload would be legal
+    switchTo(g, a, 2)
+    const t0 = g.tick
+    expect(a.slot).toBe(2)
+    const shots = tap(g, a, { fire: true }).filter((e) => e.t === 'shot')
+    expect(shots).toHaveLength(0)
+    tap(g, a, { reload: true })
+    expect(glock.reloadDoneTick).toBe(0)
+    tap(g, a, { scope: true })
+    expect(glock.burstMode).toBe(false)
+    while (g.tick < t0 + 75) g.step()
+    tap(g, a, { scope: true })
+    expect(glock.burstMode).toBe(true)
+    tap(g, a, { reload: true })
+    expect(glock.reloadDoneTick).toBeGreaterThan(0)
+  })
+
+  it('during deploy: fire is refused until exactly +75 through Game.step, then a shot is emitted', () => {
+    const { g, a } = setup()
+    switchTo(g, a, 3)
+    for (let i = 0; i < 100; i++) g.step()
+    switchTo(g, a, 2)
+    const t0 = g.tick
+    let firstShot = -1
+    for (let i = 0; i < 100 && firstShot < 0; i++) {
+      press(a, { fire: i % 2 === 0 })
+      for (const e of g.step()) if (e.t === 'shot' && firstShot < 0) firstShot = g.tick - t0
+    }
+    expect(firstShot).toBeGreaterThanOrEqual(75)
+    expect(firstShot).toBeLessThanOrEqual(77)
+  })
+
+  it('AWP: zoom refused through the whole 145 tick deploy gate (player-level), allowed after', () => {
+    const { g, a } = setup()
+    a.guns[1] = newGun('awp')
+    switchTo(g, a, 1)
+    const awp = a.guns[1]
+    if (!awp) throw new Error('no awp')
+    const t0 = g.tick
+    tap(g, a, { scope: true })
+    expect(awp.scoped).toBe(0)
+    while (g.tick < t0 + 120) g.step() // past the 100 tick scope timer, inside the 145 player gate
+    tap(g, a, { scope: true })
+    expect(awp.scoped).toBe(0)
+    while (g.tick < t0 + 146) g.step()
+    tap(g, a, { scope: true })
+    expect(awp.scoped).toBe(1)
+  })
+
+  it('M4A1: silencer toggle refused during deploy, allowed after', () => {
+    const { g, a } = setup()
+    a.guns[1] = newGun('m4a1')
+    switchTo(g, a, 1)
+    const m4 = a.guns[1]
+    if (!m4) throw new Error('no m4')
+    const t0 = g.tick
+    tap(g, a, { scope: true })
+    expect(m4.silenced).toBe(false)
+    while (g.tick < t0 + 76) g.step()
+    tap(g, a, { scope: true })
+    expect(m4.silenced).toBe(true)
+  })
+
+  it('deploy resets FOV/zoom to 90 on every path', () => {
+    const g = newGun('awp')
+    g.scoped = 2
+    g.resumeScope = 1
+    deployGun(g, 10)
+    expect([g.scoped, g.resumeScope]).toEqual([0, 0])
+    const { g: game, a } = setup()
+    const held = newGun('awp')
+    held.scoped = 2
+    a.guns[1] = held
+    a.slot = 1
+    game.startRound()
+    expect(a.guns[1]?.scoped).toBe(0)
+    a.guns[1] = held
+    held.scoped = 1
+    const gunsBefore = a.guns[1]
+    game.spawn(a)
+    expect(gunsBefore?.scoped).toBe(1) // old object untouched; the respawn builds fresh guns
+    expect(a.guns[2]?.scoped).toBe(0)
   })
 })
