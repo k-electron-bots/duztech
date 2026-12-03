@@ -8,9 +8,9 @@ const chest = (id: string, armor: number) =>
   computeDamage(weapon(id), 'chest', 128, { armor, helmet: true })
 
 describe('per-weapon armor penetration ratios (issue #26)', () => {
-  it('pins the ratios: USP 0.5, M4A1 0.677, AWP 0.974', () => {
+  it('pins the ratios: USP 0.5, M4A1 0.6775, AWP 0.974', () => {
     expect([weapon('usp').armorRatio, weapon('m4a1').armorRatio, weapon('awp').armorRatio]).toEqual(
-      [0.5, 0.677, 0.974],
+      [0.5, 0.6775, 0.974],
     )
   })
 
@@ -54,5 +54,16 @@ describe('per-weapon armor penetration ratios (issue #26)', () => {
     const r = chest('m4a1', 2) // absorbs only 2 armor points worth
     expect(r.armorLoss).toBe(2)
     expect(r.health).toBeCloseTo(31 - 2 * 2, 9)
+  })
+
+  it('armor reads as the truncated float, as on the rig (M4A1 100 -> 95, AWP 100 -> 98)', () => {
+    // Reference armor is a float that reads truncated. 0.6775 keeps M4A1 at 95.001 (reads 95); 0.677 would read 94.
+    expect(Math.floor(100 - chest('m4a1', 100).armorLoss)).toBe(95)
+    expect(Math.floor(100 - chest('awp', 100).armorLoss)).toBe(98) // 98.52 reads 98, the rig's '2.0 consumed'
+    expect(Math.floor(100 - chest('usp', 100).armorLoss)).toBe(92)
+    // three M4A1 shots: 100 -> 85 reads, not 84
+    let a = 100
+    for (let i = 0; i < 3; i++) a -= chest('m4a1', a).armorLoss
+    expect(Math.floor(a)).toBe(85)
   })
 })

@@ -14,7 +14,7 @@ armor points -= (raw - health) x 0.5      (floored at 0 armor; when armor runs o
 | weapon | ratio | rig raw | rig health | rig armor consumed | sim (raw floored) |
 |---|---|---|---|---|---|
 | USP | 0.500 | 31.99 | 16.0 | 8.0 | 32 -> 16.0 / 8.0 |
-| M4A1 | 0.677 | 30.99 | 21.0 | 5.0 | 31 -> 20.99 / 5.0 |
+| M4A1 | 0.6775 | 30.99 | 21.0 | 5.0 | 31 -> 20.99 / 5.0 |
 | AWP | 0.974 | 113.99 | 111 (kill) | 2.0 | 114 -> 111.04 / 1.48 |
 
 - The binary does not use the sources' global armor ratio 0.5. The per-weapon armor penetration is
@@ -24,11 +24,16 @@ armor points -= (raw - health) x 0.5      (floored at 0 armor; when armor runs o
   recalled ratios ([R], unverified).
 - Helmet and head behavior is measured separately (row 1.36), unchanged here.
 
-## Open note
+## Armor reads truncated
 
-AWP armor consumed read 2.0 on the rig while (raw - health) x 0.5 gives 1.48 at 0.974. The health
-number (111, one-shot kill) matches. The armor figure may be quantized or follow another rule; the
-test pins the model's 1.48, not the rig's 2.0. Row 1.35 stays partial for AWP armor points.
+The rig reads armor as a truncated float: AWP 98.52 reads 98, which is the '2.0 consumed' (not a
+different rule). Under truncation M4A1 at 0.677 leaves 94.99 and reads 94 where the rig reads 95, so the
+ratio is likely about 0.6773-0.678; 0.6775 is used (health 21.0025 reads 21, armor 95.001 reads 95).
+The snapshot and HUD now floor armor instead of rounding.
+
+## Former open note (resolved by the above)
+
+AWP 1.48 consumed reads as 2.0 after truncation (98.52 -> 98). Matches; builder re-checking AWP at armor 50 and consecutive shots on the rig.
 
 ## Evidence
 
