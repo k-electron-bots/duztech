@@ -71,4 +71,32 @@ describe('server-measured rewind cap (#52)', () => {
     room.tick()
     expect(room.game.players.get(id)?.maxRewindTicks).toBe(23)
   })
+
+  it('RTT is smoothed: 100 ms then 300 ms gives 200 ms -> cap 20 + 10 + 3 = 33', () => {
+    const { room, id, rtt } = setup()
+    rtt(100)
+    rtt(300)
+    expect(room.rewindCap(id)).toBe(33)
+  })
+
+  it('seats are pinged on the 50-tick cadence, and never while the game is awaiting start', () => {
+    const waiting = setup()
+    const wg = waiting.room.game
+    expect(wg.awaitingStart).toBe(true)
+    wg.tick = 49 // (49 + seat 1) % 50 === 0 would match if the guard were missing
+    const pings = () => waiting.sent.filter((m) => m.t === 'sping').length
+    for (let i = 0; i < 5; i++) waiting.room.tick()
+    expect(pings()).toBe(0)
+
+    const live = setup()
+    live.room.setTeam(live.id, 'T')
+    live.room.setBots(1)
+    live.room.tick()
+    expect(live.room.game.awaitingStart).toBe(false)
+    const before = live.sent.filter((m) => m.t === 'sping').length
+    for (let i = 0; i < 100; i++) live.room.tick()
+    const n = live.sent.filter((m) => m.t === 'sping').length - before
+    expect(n).toBeGreaterThanOrEqual(1)
+    expect(n).toBeLessThanOrEqual(3)
+  })
 })

@@ -102,4 +102,46 @@ describe('lag compensation window (#49)', () => {
     ).bodies(g.tick - 1)
     expect(bodies.find((b) => b.id === 1)?.alive).toBe(false)
   })
+
+  it('range falloff is measured to the REWOUND body, not to where the victim stands now', () => {
+    // The target stood 100 u from the shooter 30 ticks ago and has since moved ~2000 u away.
+    const dmg = (still: boolean): number => {
+      const g = new Game(loadArena(), 5)
+      g.awaitingStart = false
+      const t = g.addPlayer(1, 'target', 'T')
+      const s = g.addPlayer(2, 'shooter', 'CT')
+      for (let i = 0; i < 80; i++) g.step()
+      t.health = 100000
+      s.move.pos = [-600, Y0, -64]
+      const S = g.tick + 80
+      const place = (tick: number) => {
+        t.move.pos = [still || tick < S - 5 ? -700 : -2700, Y0, -64]
+        t.move.vel = [0, 0, 0]
+      }
+      while (g.tick + 1 < S) {
+        place(g.tick + 1)
+        g.step()
+      }
+      place(S)
+      const e = g.eyePos(s)
+      const tx = -700
+      s.input = {
+        ...s.input,
+        fire: true,
+        firePresses: 1,
+        cmd: {
+          ...s.input.cmd,
+          yaw: (Math.atan2(Y0 - e[1], tx - e[0]) * 180) / Math.PI,
+          pitch: (-Math.atan2(-64 + 50 - e[2], Math.abs(tx - e[0])) * 180) / Math.PI,
+        },
+        viewTick: S - 20,
+      }
+      const before = t.health
+      g.step()
+      return before - t.health
+    }
+    const control = dmg(true) // never moved: damage at 100 u
+    expect(control).toBeGreaterThan(0)
+    expect(dmg(false)).toBe(control)
+  })
 })

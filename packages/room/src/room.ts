@@ -261,7 +261,8 @@ export class Room {
     for (const seat of this.seats.values()) {
       const pl = g.players.get(seat.id)
       if (pl) pl.maxRewindTicks = this.rewindCap(seat.id)
-      if ((g.tick + seat.id) % PING_EVERY_TICKS === 0) this.pingSeat(seat.id)
+      // Not while the game waits to start: the tick counter may not move, which would ping every call.
+      if (!g.awaitingStart && (g.tick + seat.id) % PING_EVERY_TICKS === 0) this.pingSeat(seat.id)
     }
     const events = g.step()
     for (const e of events) this.pending.push(toNet(e))
