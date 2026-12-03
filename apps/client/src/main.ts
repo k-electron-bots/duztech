@@ -26,6 +26,7 @@ import {
   shellAlpha,
   stepShell,
 } from './shell'
+import { Sfx, browserCtx, distanceGain, fireSoundId, hitSoundId, stateSounds } from './sfx'
 import { chaseTarget, spectateMode } from './spectate'
 import { FirePredictor, ownShotFeedback } from './shot-fx'
 import { scoreRowsHtml } from './scoreboard'
@@ -250,6 +251,17 @@ function handleEvent(e: NetEvent, m: Extract<ServerMsg, { t: 'snap' }>) {
       if (mine) {
         viewModel.fire(mine.weapon, e.silenced ?? false, performance.now())
         ejectShell(mine.weapon)
+        playFire(mine.weapon, e.silenced ?? false, 1)
+      }
+    } else if (e.id !== myId) {
+      const shooter = m.players.find((p) => p.id === e.id)
+      if (shooter) {
+        const c = camera.position
+        playFire(
+          shooter.weapon,
+          e.silenced ?? false,
+          distanceGain(Math.hypot(e.from[0] - c.x, e.from[1] - c.y, e.from[2] - c.z)),
+        )
       }
     }
   } else if (e.t === 'kill') {
@@ -261,6 +273,9 @@ function handleEvent(e: NetEvent, m: Extract<ServerMsg, { t: 'snap' }>) {
     })
   } else if (e.t === 'hit' && e.id === myId && e.target !== myId) {
     showHitMarker(e.group, e.killed)
+    sfx.play(hitSoundId(e.group), 1)
+  } else if (e.t === 'dry' && e.id === myId) {
+    sfx.play('dry', 1)
   } else if (e.t === 'hit' && e.target === myId) {
     $('flash').style.opacity = '0.35'
     setTimeout(() => ($('flash').style.opacity = '0'), 120)
@@ -436,6 +451,12 @@ addEventListener('mousemove', (e) => {
 }
 
 const firePredictor = new FirePredictor()
+const sfx = new Sfx(browserCtx)
+function playFire(weaponId: string, silenced: boolean, vol: number) {
+  const id = fireSoundId(weaponId, silenced)
+  if (id) sfx.play(id, vol)
+}
+let prevGun: { weapon: string; reloading: boolean; ammo: number } | undefined
 let acc = 0
 let prevT = performance.now()
 function simTicks(dt: number) {
@@ -455,6 +476,7 @@ function simTicks(dt: number) {
     if (firePredictor.predict(performance.now(), inp.fire, inp.firePresses > 0, me, frozen)) {
       viewModel.fire(me.weapon, me.silenced, performance.now())
       ejectShell(me.weapon)
+      playFire(me.weapon, me.silenced, 1)
     }
     const cmd = buildCmd(inp, {
       seq: ++seq,
@@ -654,6 +676,10 @@ function frame() {
   // Held weapon and silencer state straight from the snapshot; hidden when dead or scoped.
   viewModel.update(me?.alive && predInit ? me : undefined)
   viewModel.animate(performance.now())
+  if (me?.alive) {
+    for (const id of stateSounds(prevGun, me)) sfx.play(id, 1)
+    prevGun = { weapon: me.weapon, reloading: me.reloading, ammo: me.ammo }
+  } else prevGun = undefined
   draw()
   hud(me)
 }

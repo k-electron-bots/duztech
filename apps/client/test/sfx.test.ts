@@ -1,0 +1,115 @@
+import { describe, expect, it } from 'vitest'
+import {
+  SOUND_IDS,
+  SOUND_SPECS,
+  Sfx,
+  distanceGain,
+  fireSoundId,
+  hitSoundId,
+  stateSounds,
+} from '../src/sfx'
+
+// Issue #53 slice 3: sounds. The reference sample set is [U] (closed client). These are synthesized PLACEHOLDERS,
+// not the reference samples; each has a spec so a real sample can replace it later.
+describe('sound table (placeholders, [U])', () => {
+  it('every id has a spec with a positive duration and a gain in (0, 1]', () => {
+    for (const id of SOUND_IDS) {
+      const s = SOUND_SPECS[id]
+      expect(s.durMs).toBeGreaterThan(0)
+      expect(s.gain).toBeGreaterThan(0)
+      expect(s.gain).toBeLessThanOrEqual(1)
+    }
+  })
+  it('fire sounds are per weapon, silenced differs, knife has none', () => {
+    expect(fireSoundId('m4a1', false)).toBe('fire_m4a1')
+    expect(fireSoundId('m4a1', true)).toBe('fire_silenced')
+    expect(fireSoundId('usp', true)).toBe('fire_silenced')
+    expect(fireSoundId('usp', false)).toBe('fire_usp')
+    expect(fireSoundId('glock18', false)).toBe('fire_glock18')
+    expect(fireSoundId('awp', false)).toBe('fire_awp')
+    expect(fireSoundId('knife', false)).toBeNull()
+  })
+  it('a headshot hit sound is distinct from a body hit', () => {
+    expect(hitSoundId('head')).toBe('hit_head')
+    expect(hitSoundId('chest')).toBe('hit')
+    expect(hitSoundId('legs')).toBe('hit')
+  })
+})
+
+describe('distance attenuation', () => {
+  it('is 1 at the listener, falls with distance, and never reaches 0 or goes above 1', () => {
+    expect(distanceGain(0)).toBe(1)
+    expect(distanceGain(400)).toBeLessThan(distanceGain(100))
+    expect(distanceGain(100000)).toBeGreaterThanOrEqual(0.05)
+    expect(distanceGain(-5)).toBe(1)
+    expect(distanceGain(Number.NaN)).toBe(0.05)
+  })
+})
+
+describe('Sfx player', () => {
+  it('does nothing without an audio context (server, tests, blocked autoplay)', () => {
+    const s = new Sfx(() => null)
+    expect(() => s.play('dry', 1)).not.toThrow()
+  })
+  it('plays through the context with the gain scaled by distance gain, and ignores a zero-gain request', () => {
+    const calls: string[] = []
+    const gains: number[] = []
+    const node = () => ({
+      connect: () => node(),
+      start: () => calls.push('start'),
+      stop: () => {},
+      frequency: { setValueAtTime: () => {}, exponentialRampToValueAtTime: () => {} },
+      gain: {
+        setValueAtTime: (v: number) => gains.push(v),
+        exponentialRampToValueAtTime: () => {},
+      },
+      type: '',
+      buffer: null,
+    })
+    const ctx = {
+      currentTime: 0,
+      sampleRate: 8000,
+      destination: {},
+      createOscillator: node,
+      createGain: node,
+      createBufferSource: node,
+      createBuffer: () => ({ getChannelData: () => new Float32Array(100) }),
+    }
+    const s = new Sfx(() => ctx as never)
+    s.play('fire_m4a1', 1)
+    expect(calls.length).toBeGreaterThan(0)
+    const n = calls.length
+    s.play('fire_m4a1', 0)
+    expect(calls.length).toBe(n)
+    expect(gains[0]).toBeCloseTo(SOUND_SPECS.fire_m4a1.gain, 9)
+    s.play('fire_m4a1', 0.5)
+    expect(gains[gains.length - 1]).toBeCloseTo(SOUND_SPECS.fire_m4a1.gain * 0.5, 9)
+    s.play('fire_m4a1', 7) // distance gain above 1 is clamped
+    expect(gains[gains.length - 1]).toBeCloseTo(SOUND_SPECS.fire_m4a1.gain, 9)
+  })
+})
+
+describe('state change sounds (own gun)', () => {
+  const g = (o: Partial<{ weapon: string; reloading: boolean; ammo: number }> = {}) => ({
+    weapon: 'm4a1',
+    reloading: false,
+    ammo: 10,
+    ...o,
+  })
+  it('nothing on the first snapshot or when nothing changed', () => {
+    expect(stateSounds(undefined, g())).toEqual([])
+    expect(stateSounds(g(), g())).toEqual([])
+  })
+  it('reload start on the rising edge only', () => {
+    expect(stateSounds(g(), g({ reloading: true }))).toEqual(['reload_start'])
+    expect(stateSounds(g({ reloading: true }), g({ reloading: true }))).toEqual([])
+  })
+  it('clip-in when a reload finishes with more ammo, not when it is cancelled', () => {
+    expect(stateSounds(g({ reloading: true }), g({ ammo: 30 }))).toEqual(['reload_clip'])
+    expect(stateSounds(g({ reloading: true }), g())).toEqual([])
+  })
+  it('deploy on a weapon change, but not when switching to the knife slot silently', () => {
+    expect(stateSounds(g(), g({ weapon: 'usp' }))).toEqual(['deploy'])
+    expect(stateSounds(g(), g({ weapon: 'knife' }))).toEqual([])
+  })
+})
