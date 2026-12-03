@@ -37,13 +37,20 @@ decay the weapon kick uses.
 Requirement (only reachable if water volumes are ever ported - the arena's
 water trench is currently a non-solid visual, an accepted DEVIATION):
 
-- A fully submerged player (head under) has 12 s of air (AIRTIME). [R]
+- A fully submerged player (head under) has 12 s of air (AIRTIME). UNVERIFIED
+  (source-read; judge flagged for binary confirmation when water is ported).
 - After the air is spent: 1 damage tick per second; the tick amount starts
   at 3 and grows +1 per tick, capped at 5. Armor does not absorb drown
-  (or fall) damage. [R]
+  (or fall) damage. UNVERIFIED (same).
 - On surfacing, air refills and the total drowned health is returned
-  slowly over time (drown-recover). [R]
+  slowly over time (drown-recover). UNVERIFIED (same).
 
-Status: [R] source-pinned, no rig run (no water volume exists on the rig
-map). Deliberately not ported: swim physics and drowning, until water is in
-product scope (decision routed to the judge via main).
+Arena water survey (BSP data, 2026-12-03): the trench water surface is flat
+at z=-64 spanning x -1920..-1664, y -1008..48; trench floor z=-320, so max
+depth 256u (3.5x the 72u standing height - full submersion possible). The
+plateau ring (z=224) bridges over it, but the ground-level corridor (z=-64)
+is interrupted by the water: crossing at ground level drops the player in.
+Submerged cover exists (statue crown at z=-32, blocks at -144/-256); grass
+banks at the trench ends (y 64..192 and y -1088..-1024) rise -320 -> -64.
+Judge ruling (via main, 2026-12-03): full submersion is possible on a normal
+route, so water gets option (b): minimal swim + drowning, when scheduled.
