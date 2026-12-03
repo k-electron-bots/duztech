@@ -33,8 +33,16 @@ Each UNVERIFIED row gets closed by sourcing the reference implementation value o
 - RESULT: the full 800-frame run (stairs, air-strafe, duck-walk, four bunny hops) now matches: max position error 0.004 units, velocity error 0. Not exercised by this run: walk-key speed scaling, duck transition on the ground at speed, slopes, water.
 - Tick rate: 100 Hz now, matching the reference server.
 
-## Open: ground duck and unduck (second scripted run, 313 frames)
+## Resolved: ground duck and unduck (third scripted run, 310 frames, normal-client framing)
 
-- With the duck button held on the ground, the reference scales the wish speed by 0.333 at once (speed decays from 196 to 83.25 under friction), but the recorded hull centre does not move and the player is not flagged as ducking.
-- On release the reference origin jumps up 18 units and the player is airborne for the next frames (vz -8, -16, ...). The sim ducks instantly (hull switches at once) and has no such pop.
-- NOT matched yet. The reference run used a scripted test client, so the next step is to check whether a normal client behaves the same before changing the sim. Until then ground duck timing stays UNVERIFIED.
+Re-ran with normal-client framing (10 ms frames, standard button flags). The reference's ground duck is a state machine, not an instant switch:
+
+- Press on the ground: duck collision hull and 0.333 command scaling apply at once (speed decays 250 -> 83.25 = 250 x 0.333 under friction), but the ducked flag and origin snap wait out a timer measured at 0.42 s (10 ms frames).
+- The feet stay on the floor through the whole transition; the origin snaps down 18 when the timer expires.
+- Release after the snap: unduck is instant, feet stay put. Release before the snap: the player pops 18 into the air and falls back over ~0.2 s (gravity 800), because the unduck lifts the origin 18 while the matching -18 snap never happened.
+- Jump out of an unfinished ground duck: the 18-unit hull shrink and the ducked flag land on the frame AFTER the jump (the duck update runs before the jump within a frame).
+- The reference re-categorizes after unduck, so the popped player gets air physics (no ground friction/acceleration) on the pop frame itself.
+
+The sim now ports all of this (ducking/duckTime/duckRise on PlayerMove). All three harness runs match: 800-frame mixed run (0.004 max pos error, 0 vel error), 313-frame air-duck/jump run (0.007, 0), 310-frame ground-duck run (0.001, 0).
+
+Still UNVERIFIED: the view-height curve during the 0.4 s transition (the harness traces the origin, not the view offset; the sim interpolates linearly between standing and ducked eye height), walking off a ledge mid-transition, and duck hitbox timing during the transition.

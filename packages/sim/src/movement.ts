@@ -5,6 +5,8 @@ import {
   BHOP_CAP_MULT,
   DT,
   DUCK_MULT,
+  EYE_DUCK,
+  EYE_STAND,
   FRICTION,
   GRAVITY,
   JUMP_SPEED,
@@ -25,7 +27,10 @@ export interface PlayerMove {
   yaw: number
   pitch: number
   onGround: boolean
-  ducked: boolean
+  ducked: boolean // FL_DUCKING: eye height and hitbox state; lags the duck key by ~0.4 s on the ground
+  ducking: boolean // bInDuck: duck collision hull and duck speed scaling, from key press to unduck
+  duckTime: number // ms left in the ground duck transition (engine flDuckTime)
+  duckRise: boolean // jumping mid ground-duck: the +18 hull shrink lands on the next frame (PM_Duck runs before PM_Jump)
   jumpHeld: boolean // jump button state of the previous frame (oldbuttons & IN_JUMP)
   jumpSlow: number // post-jump slowdown timer in ms: set on jump, counts down, scales ground speed
 }
@@ -47,6 +52,9 @@ export const newPlayerMove = (pos: Vec3, yaw = 0): PlayerMove => ({
   pitch: 0,
   onGround: false,
   ducked: false,
+  ducking: false,
+  duckTime: 0,
+  duckRise: false,
   jumpHeld: false,
   jumpSlow: 0,
 })
@@ -103,6 +111,21 @@ export function categorize(c: Ctx): void {
 
 /** Measured against the reference engine: 1315.789428 ms timer, ground speed scaled by 1 - t * 0.00019. */
 const JUMP_SLOW_MS = 1315.789428
+/** Engine TIME_TO_DUCK. Harness-measured: snap lands 0.42 s after the press at 10 ms frames. */
+export const DUCK_TIME_MS = 420
+
+/**
+ * Feet-relative eye height. On the ground the view sinks over the duck transition; in the air the
+ * ducked flag is immediate. The interpolation curve is UNVERIFIED (linear; see ADR 0004).
+ */
+export function eyeHeight(m: Pick<PlayerMove, 'ducked' | 'ducking' | 'duckTime'>): number {
+  if (m.ducked) return EYE_DUCK
+  if (m.ducking && m.duckTime > 0) {
+    const t = 1 - m.duckTime / DUCK_TIME_MS
+    return EYE_STAND - (EYE_STAND - EYE_DUCK) * t
+  }
+  return EYE_STAND
+}
 
 function friction(c: Ctx): void {
   const m = c.m
@@ -270,27 +293,52 @@ export function stepPlayer(bsp: Bsp, m: PlayerMove, cmd: UserCmd, maxSpeed: numb
   m.yaw = cmd.yaw
   m.pitch = cmd.pitch
   m.jumpSlow = Math.max(0, m.jumpSlow - dt * 1000)
-  const c: Ctx = { bsp, m, dt, hull: hullFor(bsp, m.ducked) }
+  // The duck collision hull applies from key press to unduck (bInDuck), not from the ducked flag.
+  const c: Ctx = { bsp, m, dt, hull: hullFor(bsp, m.ducking) }
   categorize(c)
 
-  // Duck: the hull switches immediately on the ground or in the air; unduck needs headroom.
-  if (cmd.duck && !m.ducked) {
+  // Duck state machine, from the reference PM_Duck/PM_UnDuck (harness-verified, ADR 0004):
+  // press starts a 400 ms timer and switches to the duck hull at once; in the air the feet also
+  // rise 18 and the ducked flag sets immediately. On the ground the ducked flag sets only when
+  // the timer expires; the feet stay put throughout. Release unducks with headroom: on the
+  // ground the origin lifts 18, which pops the player 18 into the air if the timer had not yet
+  // expired (the matching -18 snap never happened); in the air the feet drop 18.
+  if (m.duckRise) {
+    m.pos[2] += 18
     m.ducked = true
-    // in the air the feet rise so the hull centre stays put (measured against the reference engine)
-    if (!m.onGround) m.pos[2] += 18
+    m.duckRise = false
+  }
+  if (cmd.duck && !m.ducking && m.duckTime <= 0) {
+    m.ducking = true
+    m.duckTime = DUCK_TIME_MS
+    if (!m.onGround) {
+      m.pos[2] += 18
+      m.ducked = true
+    }
     c.hull = hullFor(bsp, true)
-  } else if (!cmd.duck && m.ducked) {
+  }
+  if (m.ducking && m.duckTime > 0) {
+    m.duckTime = Math.max(0, m.duckTime - dt * 1000)
+    if (m.duckTime === 0 && m.onGround && !m.ducked) m.ducked = true
+  }
+  if (!cmd.duck && m.ducking) {
     const stand = hullFor(bsp, false)
+    const lift = m.onGround ? (m.ducked ? 0 : 18) : -18
     const o = stand.offsetZ
     const tr = bsp.trace(
       stand,
-      [m.pos[0], m.pos[1], m.pos[2] + o],
-      [m.pos[0], m.pos[1], m.pos[2] + o],
+      [m.pos[0], m.pos[1], m.pos[2] + lift + o],
+      [m.pos[0], m.pos[1], m.pos[2] + lift + o],
     )
     if (!tr.startSolid) {
+      m.ducking = false
       m.ducked = false
-      if (!m.onGround) m.pos[2] -= 18
+      m.duckTime = 0
+      m.pos[2] += lift
       c.hull = stand
+      // The reference re-categorizes after unduck: a pop off the floor gets air physics
+      // in the same frame (no ground friction/acceleration on the way up).
+      if (lift !== 0) categorize(c)
     }
   }
 
@@ -304,7 +352,8 @@ export function stepPlayer(bsp: Bsp, m: PlayerMove, cmd: UserCmd, maxSpeed: numb
     fmove *= r0
     smove *= r0
   }
-  const mult = (cmd.walk ? WALK_MULT : 1) * (m.ducked ? DUCK_MULT : 1)
+  // Duck scales the command from key press (buttons & IN_DUCK || bInDuck), not from the flag.
+  const mult = (cmd.walk ? WALK_MULT : 1) * (cmd.duck || m.ducking ? DUCK_MULT : 1)
   fmove *= mult
   smove *= mult
   const f = forwardOf(cmd.yaw, 0)
@@ -323,6 +372,12 @@ export function stepPlayer(bsp: Bsp, m: PlayerMove, cmd: UserCmd, maxSpeed: numb
   m.vel[2] -= GRAVITY * 0.5 * dt
   if (cmd.jump) {
     if (m.onGround && !m.jumpHeld) {
+      // Jumping out of an unfinished ground duck: the hull shrink and ducked flag land on the
+      // NEXT frame (the reference runs its duck update before the jump within a frame; trace6).
+      if (m.ducking && !m.ducked) {
+        m.duckRise = true
+        m.duckTime = 0
+      }
       const speed = Math.hypot(m.vel[0], m.vel[1])
       const cap = BHOP_CAP_MULT * maxSpeed
       if (speed > cap) {

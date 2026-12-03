@@ -2,6 +2,7 @@ import type { Cmd, NetEvent, PlayerSnap, ServerMsg } from '@duztech/protocol'
 import {
   type PlayerMove,
   type UserCmd,
+  eyeHeight,
   forwardOf,
   loadArena,
   newPlayerMove,
@@ -225,6 +226,8 @@ function reconcile(m: Extract<ServerMsg, { t: 'snap' }>) {
     pred = newPlayerMove([...me.pos] as [number, number, number], me.yaw)
     pred.vel = [...me.vel] as [number, number, number]
     pred.ducked = me.ducked
+    pred.ducking = me.ducked
+    pred.duckTime = 0
     yaw = me.yaw
     predInit = true
     pending.length = 0
@@ -238,6 +241,9 @@ function reconcile(m: Extract<ServerMsg, { t: 'snap' }>) {
     pitch: me.pitch,
     onGround: false,
     ducked: me.ducked,
+    ducking: pred.ducking,
+    duckTime: pred.duckTime,
+    duckRise: pred.duckRise,
     jumpHeld: pending[0]?.jump ?? false,
     jumpSlow: pred.jumpSlow,
   }
@@ -438,7 +444,7 @@ function frame() {
 
   // camera
   if (me?.alive && predInit) {
-    const eye = pred.ducked ? 28 : 64
+    const eye = eyeHeight(pred)
     camera.position.set(pred.pos[0], pred.pos[1], pred.pos[2] + eye)
     const f = forwardOf(yaw, pitch)
     camera.lookAt(camera.position.x + f[0], camera.position.y + f[1], camera.position.z + f[2])

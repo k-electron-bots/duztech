@@ -119,3 +119,67 @@ describe('movement seam', () => {
     expect(Math.hypot(m.vel[0], m.vel[1])).toBeCloseTo(83.25, 1)
   })
 })
+
+describe('ground duck state machine (reference harness traces 6 and 7, ADR 0004)', () => {
+  const duckCmd: UserCmd = { ...idle, duck: true }
+
+  it('standing duck: ducked flag lands 0.42 s after the press, feet never move', () => {
+    const w = world()
+    const m = newPlayerMove([...START])
+    for (let i = 0; i < 10; i++) stepPlayer(w, m, idle, 250)
+    stepPlayer(w, m, duckCmd, 250)
+    expect(m.ducking).toBe(true)
+    expect(m.ducked).toBe(false)
+    for (let i = 0; i < 40; i++) stepPlayer(w, m, duckCmd, 250)
+    expect(m.ducked).toBe(false) // 0.41 s in: still not flagged
+    stepPlayer(w, m, duckCmd, 250)
+    expect(m.ducked).toBe(true) // snap at 0.42 s
+    expect(m.pos[2]).toBeCloseTo(FLOOR, 3)
+    // release after the snap: no pop, stays on the floor
+    for (let i = 0; i < 5; i++) stepPlayer(w, m, idle, 250)
+    expect(m.ducked).toBe(false)
+    expect(m.ducking).toBe(false)
+    expect(m.pos[2]).toBeCloseTo(FLOOR, 3)
+    expect(m.onGround).toBe(true)
+  })
+
+  it('releasing duck before the snap pops the player 18 into the air', () => {
+    const w = world()
+    const m = newPlayerMove([...START])
+    for (let i = 0; i < 10; i++) stepPlayer(w, m, idle, 250)
+    for (let i = 0; i < 30; i++) stepPlayer(w, m, duckCmd, 250) // 0.3 s < 0.42 s
+    expect(m.ducked).toBe(false)
+    stepPlayer(w, m, idle, 250)
+    expect(m.ducking).toBe(false)
+    expect(m.pos[2]).toBeCloseTo(FLOOR + 18, 1)
+    expect(m.onGround).toBe(false)
+    for (let i = 0; i < 30; i++) stepPlayer(w, m, idle, 250)
+    expect(m.pos[2]).toBeCloseTo(FLOOR, 1) // falls back
+    expect(m.onGround).toBe(true)
+  })
+
+  it('duck while running decays speed toward maxSpeed x 0.333', () => {
+    const w = world()
+    const m = newPlayerMove([...START])
+    for (let i = 0; i < 90; i++) stepPlayer(w, m, run, 250)
+    expect(Math.hypot(m.vel[0], m.vel[1])).toBeCloseTo(250, 1)
+    const duckRun: UserCmd = { ...run, duck: true }
+    for (let i = 0; i < 40; i++) stepPlayer(w, m, duckRun, 250)
+    expect(Math.hypot(m.vel[0], m.vel[1])).toBeCloseTo(250 * 0.333, 1)
+  })
+
+  it('jumping mid ground-duck applies the 18 rise on the next frame', () => {
+    const w = world()
+    const m = newPlayerMove([...START])
+    for (let i = 0; i < 10; i++) stepPlayer(w, m, idle, 250)
+    for (let i = 0; i < 5; i++) stepPlayer(w, m, duckCmd, 250)
+    const jumpDuck: UserCmd = { ...duckCmd, jump: true }
+    stepPlayer(w, m, jumpDuck, 250)
+    expect(m.onGround).toBe(false)
+    expect(m.ducked).toBe(false) // flag and rise land next frame
+    expect(m.pos[2]).toBeLessThan(FLOOR + 18)
+    stepPlayer(w, m, jumpDuck, 250)
+    expect(m.ducked).toBe(true)
+    expect(m.pos[2]).toBeGreaterThan(FLOOR + 18)
+  })
+})

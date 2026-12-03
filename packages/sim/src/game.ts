@@ -1,8 +1,8 @@
-import { DT, EYE_DUCK, EYE_STAND, MAX_HEALTH, TICK_RATE } from './constants'
+import { DT, MAX_HEALTH, TICK_RATE } from './constants'
 import { type Body, computeDamage, traceShot } from './damage'
 import { type GunState, cycleScope, newGun, startReload, tickGun, tryFire } from './gun'
 import type { GameMap } from './maps/arena'
-import { type PlayerMove, type UserCmd, newPlayerMove, stepPlayer } from './movement'
+import { type PlayerMove, type UserCmd, eyeHeight, newPlayerMove, stepPlayer } from './movement'
 import { Rng } from './rng'
 import type { Vec3 } from './vec'
 import { weapon } from './weapons'
@@ -127,7 +127,7 @@ export class Game {
   }
 
   eyePos(p: Player): Vec3 {
-    return [p.move.pos[0], p.move.pos[1], p.move.pos[2] + (p.move.ducked ? EYE_DUCK : EYE_STAND)]
+    return [p.move.pos[0], p.move.pos[1], p.move.pos[2] + eyeHeight(p.move)]
   }
 
   gun(p: Player): GunState | undefined {
