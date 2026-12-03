@@ -9,7 +9,13 @@ import {
 } from './constants'
 import { CONTENTS_WATER, type Hull } from './bsp'
 import { type Body, computeDamage, fallDamage, traceShot, victimFlinch } from './damage'
-import { type StepState, type StepSurface, newStepState, stepTick } from './footsteps'
+import {
+  type StepState,
+  type StepSurface,
+  newStepState,
+  stepCountdown,
+  stepTick,
+} from './footsteps'
 import { AMMO, type PenSpec } from './penetration'
 import {
   type GunState,
@@ -262,6 +268,7 @@ export class Game {
     const yaw = p.team === 'T' ? 180 : 0 // Red (T) east faces west, Blue (CT) west faces east
     p.move = newPlayerMove(best, yaw)
     p.move.yaw = yaw
+    p.step = newStepState() // a fresh pmove: the step timer does not carry across spawns/rounds
     p.health = MAX_HEALTH
     p.armor = 100
     p.helmet = true
@@ -389,6 +396,8 @@ export class Game {
       }
       if (frozen) {
         // Freeze [R]: aim and weapon switching work; movement, firing and reloading do not.
+        // The step timer still counts down (PM_ReduceTimers runs frozen or not).
+        stepCountdown(p.step, 1000 / TICK_RATE)
         p.move.yaw = inp.cmd.yaw
         p.move.pitch = inp.cmd.pitch
         continue

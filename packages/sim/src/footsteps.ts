@@ -53,16 +53,23 @@ const SURFACE_VOLUME: Record<string, number> = {
   vent: 0.7,
 }
 
+/** PM_ReduceTimers: the step timer counts down with frame time, frozen or not. */
+export function stepCountdown(s: StepState, dtMs: number): void {
+  if (s.timer > 0) s.timer = Math.max(0, s.timer - dtMs)
+}
+
 export function stepTick(s: StepState, i: FootstepInput): Step | null {
+  // Source order: PM_ReduceTimers counts the timer down unconditionally; PM_UpdateStepSound then
+  // gates on the timer, on FL_FROZEN, and only then applies the speed rule. A frozen or slow tick
+  // therefore still drains the timer; the slow park fires only once it has fully drained.
+  stepCountdown(s, i.dtMs)
+  if (s.timer > 0) return null
   if (i.frozen) return null
-  // Walking is 130 u/s, so walking is silent; the timer parks at 400 every slow tick, so a player
-  // who speeds back up waits out the parked remainder before the next step (reference order).
+  // Walking is 130 u/s, so walking is silent: a slow tick with a drained timer parks it at 400.
   if (i.speed <= 150) {
     s.timer = 400
     return null
   }
-  if (s.timer > 0) s.timer -= i.dtMs
-  if (s.timer > 0) return null
   if (!i.onGround && !i.onLadder) return null
   let volume: number
   let interval: number

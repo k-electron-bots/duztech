@@ -31,10 +31,12 @@ const run = (s: StepState, n: number, o: Partial<FootstepInput> = {}) => {
 }
 
 describe('footstep rules (row 1.51)', () => {
-  it('walking at 130 u/s is silent and parks the timer at 400', () => {
+  it('walking at 130 u/s is silent; a slow tick with a drained timer parks it at 400', () => {
     const s = newStepState()
     expect(run(s, 100, { speed: 130 })).toEqual([])
-    expect(s.timer).toBe(400)
+    const t = newStepState()
+    run(t, 1, { speed: 130 })
+    expect(t.timer).toBe(400)
   })
   it('running at 250 u/s steps every 300 ms at 0.5 on concrete', () => {
     const steps = run(newStepState(), 100)
@@ -88,12 +90,13 @@ describe('footstep rules (row 1.51)', () => {
     expect(run(newStepState(), 1, { surface: 'grate' })[0].volume).toBe(0.5)
     expect(run(newStepState(), 1, { surface: 'tile' })[0].volume).toBe(0.5)
   })
-  it('a slow tick after fast steps parks the timer at 400: the next run step is 400 ms later', () => {
+  it('slow ticks drain a live timer before re-parking at 400 (PM_ReduceTimers order)', () => {
     const s = newStepState()
     run(s, 1) // step at tick 0, timer 300
-    run(s, 100, { speed: 130 }) // parks at 400
+    run(s, 100, { speed: 130 }) // 300 drains over 30 ticks, then re-parks at 400 per drained tick
     const steps = run(s, 50)
-    expect(steps.map((x) => x.tick)).toEqual([39]) // 40 countdown ticks to drain the parked 400
+    // 100 slow ticks: 30 drain + (40 drain + park) + 30 drain = 100 ms left on the last park.
+    expect(steps.map((x) => x.tick)).toEqual([9, 39])
   })
 })
 
