@@ -155,6 +155,8 @@ describe('shell ejection (through ejectShell itself)', () => {
     vi.runAllTimers()
     expect(out).toHaveLength(1)
     expect(r.scene.children).toContain(out[0]?.m)
-    expect(out[0]?.s.vel[2]).toBeGreaterThan(0) // tossed upward
+    // camera frame: up is +Y, right is +X (the sim's z-up world is mapped by the camera rig)
+    expect(out[0]?.s.vel[1]).toBeGreaterThan(0) // tossed upward
+    expect(out[0]?.s.vel[0]).toBeGreaterThan(0) // and to the right
   })
 })

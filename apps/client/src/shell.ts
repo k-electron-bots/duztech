@@ -119,7 +119,10 @@ export function ejectShell(
       .multiplyScalar(90 + r() * 40)
       .addScaledVector(up, 70 + r() * 30)
       .addScaledVector(dir, r() * 30)
-    const m = new THREE.Mesh(geo, new THREE.MeshBasicMaterial({ color: 0xd9a441, transparent: true }))
+    const m = new THREE.Mesh(
+      geo,
+      new THREE.MeshBasicMaterial({ color: 0xd9a441, transparent: true }),
+    )
     m.position.copy(p)
     scene.add(m)
     onShell({

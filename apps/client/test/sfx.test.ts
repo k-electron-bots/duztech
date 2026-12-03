@@ -145,10 +145,8 @@ describe('browser audio context (autoplay policy)', () => {
         return Promise.resolve()
       },
     }
-    vi.stubGlobal('AudioContext', class {
-      constructor() {
-        return ctx
-      }
+    vi.stubGlobal('AudioContext', function () {
+      return ctx // a constructor returning an object yields that object: the stub context
     })
     const { browserCtx } = await import('../src/sfx')
     browserCtx()
