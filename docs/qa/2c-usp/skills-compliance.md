@@ -13,4 +13,4 @@ Pipeline per skills/ADOPTED.md "Standing pipeline".
 | pr | pending | PR body from the pr skill |
 | retro | pending | after merge |
 
-Open items: reload 2.7 s and maxspeed 250 still need harness confirmation (tagged [R]); recorded damage rows at distances and the "Blue spawn west" side assertion depend on the ticket #3 team flip (slice 2b) and are not in this slice's tests.
+Open items: reload 2.7 s is now VERIFIED (270 frames); maxspeed 250 stays [R] (not measurable on fake clients); recorded damage rows at distances and the "Blue spawn west" side assertion depend on the ticket #3 team flip (slice 2b) and are not in this slice's tests.

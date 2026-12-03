@@ -223,7 +223,7 @@ export const WEAPONS: WeaponDef[] = [
     speed: 250, // [R] source-extracted; not measurable on fake clients
     armorRatio: 0.5,
     rangeMod: 0.79, // VERIFIED, both modes
-    reload: 2.7, // [R] harness confirmation pending
+    reload: 2.7, // VERIFIED (harness, Dec 3 2026: 270 frames exact, issue #4)
     auto: false,
     spreadStand: 0.008,
     spreadMove: 0.06,
@@ -245,7 +245,7 @@ export const WEAPONS: WeaponDef[] = [
       kAir: 1.2,
     },
     // VERIFIED silenced: damage 30, toggle 3.0 s (stock binary), stand 0.15, duck 0.125.
-    // Silenced move 0.25 and air 1.3 are source-read, not harness-measured.
+    // Silenced move 0.25 and air 1.3 are source-read, not harness-measured [R].
     silencer: {
       damage: 30,
       toggleSeconds: 3.0,
