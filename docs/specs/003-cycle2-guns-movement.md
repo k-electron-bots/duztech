@@ -206,8 +206,14 @@ M4A1 (silencer branch included):
   air: 0.035+0.4*acc; silenced stand 0.025*acc (LESS accurate standing), same
   move/air. Moving threshold for the M4A1's branch is 140 u/s.
 - KickBack per stance: stand (0.65,0.35,0.25,0.015,3.5,2.25,7) VERIFIED shots
-  1-6 incl. the 3.5 cap at shot 6; duck (0.6,0.3,0.2,0.0125,3.25,2.0,7); move
-  (1.0,0.45,0.28,0.045,3.75,3.0,7); air (1.2,0.5,0.23,0.15,5.5,3.5,6). The
+  1-6 incl. the 3.5 cap at shot 6; duck (0.6,0.3,0.2,0.0125,3.25,2.0,7) [R];
+  move (1.0,0.45,0.28,0.045,3.75,3.0,7) [R]; air (1.2,0.5,0.23,0.15,5.5,3.5,6)
+  [R]. The [R] tags are deliberate: fake clients cannot be put in the ducked
+  state on the reference rig (verified 2026-12-03: IN_DUCK reaches the engine
+  but PM duck physics never engages, and forced flags reset before the fire
+  path), so only the standing set is harness-verified; the generic KickBack
+  function is verified, the per-stance parameter sets are source-only.
+  Playtester covers crouch-spray feel at acceptance. The
   three non-standing tables are harness-confirmed in-slice.
 - FireBullets3: range 8192, penetration 2, BULLET_PLAYER_556MM.
 - Damage spot checks: 31 at 512u VERIFIED (floor(32*0.97^1.024)=31).
@@ -258,8 +264,8 @@ it ships unmarked):
   acc -= (0.3 - dtSinceLastShot) * 0.275, clamped to [0.6, 0.92]. Rapid fire
   (dt < 0.3) degrades; slow fire recovers toward 0.92.
 - Spread = factor * (1 - acc): unsilenced stand 0.10 (0.008 rad at acc 0.92),
-  duck 0.08, move (any 2D velocity) 0.225, air 1.2; silenced stand 0.15,
-  duck 0.125, move 0.25, air 1.3. Silenced is LESS accurate standing.
+  duck 0.08 [R - same deliberate fake-client duck limitation as M4A1], move (any 2D velocity) 0.225, air 1.2; silenced stand 0.15,
+  duck 0.125 [R], move 0.25, air 1.3. Silenced is LESS accurate standing.
 - Kick: KickBack(2.0,0,0,0,0,0,0) - the generic flat punch, same family as the
   glock's solved model.
 - Harness runs: 15-frame interval, damage/rangeMod at distances, silenced
