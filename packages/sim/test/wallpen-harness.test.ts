@@ -256,6 +256,23 @@ describe('the sandbag wall is dirt-class (issue #68, rig-measured 20261203)', ()
     expect(penetrationChain(32, 0.97, path)).toEqual([31, 15, 14])
     expect(computeDamage(weapon('m4a1'), 'chest', 0, none, 32, 0.97, path).health).toBe(14)
   })
+  it('the AWP through the same wall: chain 114 > 57 > 56, applied 56', () => {
+    // Same rig geometry, AWP: 28u air in, the 45u entry jump clears the 16u wall and lands ~7u
+    // short of the chest. int(115x0.99^(28/500))=114, int(114x0.5)=57, int(57x0.99^(7/500))=56.
+    const h = traceShot(
+      arena.world,
+      [-2572, 460, 277],
+      [0, -1, 0],
+      [body(-2572, 416 - 36 - 14, 224)],
+      1,
+      8192,
+      spec('awp'),
+    )
+    expect(h).toMatchObject({ kind: 'player', group: 'chest' })
+    const path = h.path as NonNullable<typeof h.path>
+    expect(penetrationChain(115, 0.99, path)).toEqual([114, 57, 56])
+    expect(computeDamage(weapon('awp'), 'chest', 0, none, 115, 0.99, path).health).toBe(56)
+  })
   it('a concrete wall of the same 16u thickness stops the M4A1 at the interior re-hit (box world)', () => {
     // The contrast that rules concrete out on the rig: jump 8 < 16, so the second trace starts
     // inside the wall and the pen-2 count is spent. The reference's exit branch (its 11 chain) is
