@@ -375,6 +375,13 @@ const STEP_HEAR_RANGE = 1250
 
 function toNet(e: GameEvent): NetEvent {
   if (e.t === 'shot')
-    return { t: 'shot', id: e.id, from: e.from, ends: e.ends, silenced: e.silenced }
+    return {
+      t: 'shot',
+      id: e.id,
+      from: e.from,
+      ends: e.ends,
+      worldHits: e.worldHits,
+      silenced: e.silenced,
+    }
   return e
 }
