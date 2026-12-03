@@ -157,3 +157,5 @@ Choices to revisit:
 - Team auto-balance and mp_friendlyfire cvars not touched.
 - Chase cam distance/height and death cam length: INTERPRETATION.
 - Mutation check: `python3 scripts/mutation-check.py`. Screenshots: docs/qa/round-flow.
+- ODDITY, recorded and pinned by a test: if a team fully disconnects the round stays live (nobody to decide against); a player who then joins that team spawns dead (mid-round join) and the other team wins the round at once, then everyone restarts. The reference restarts the game when a team empties; not ported.
+- A button held through the freeze counts as a fresh press on the first live tick (previous-input state is not updated while frozen). INTERPRETATION.

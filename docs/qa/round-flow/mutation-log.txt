@@ -1,0 +1,26 @@
+KILLED   dwell 3s -> 5s (sources say 5)
+KILLED   dwell 3.0s -> 2.9s
+KILLED   freeze 6s -> 5s
+KILLED   default spare mags 2 -> 6
+KILLED   reserve carry-over: zeroed (rig number)
+KILLED   clip carry-over: refill to magazine
+KILLED   survivors lose their weapons (default loadout for all)
+KILLED   dead players keep weapons
+KILLED   spawn reset: survivors not teleported
+KILLED   mid-round respawn allowed
+KILLED   win needs BOTH teams dead
+KILLED   draw scores the other team
+KILLED   time expiry ends the round
+KILLED   freeze does not block movement/fire
+KILLED   pickups not reset per round
+KILLED   silencer state lost at restart
+KILLED   reload accepted during freeze
+KILLED   scope accepted during freeze
+KILLED   weapon switch blocked during freeze
+KILLED   late joiner spawns mid-round
+KILLED   chase cam follows dead teammates
+KILLED   chase cam follows enemies
+KILLED   chase cam follows itself
+KILLED   chase pick does not wrap
+KILLED   death cam length 0
+KILLED   no history clear / teleport unaffected but timers carry (scope kept)

@@ -35,7 +35,7 @@ const info = () =>
   pg.evaluate(() => {
     const r = window.__room.game
     const me = r.players.get(window.__duz.state().myId)
-    return { phase: r.phase, tick: r.tick, freezeUntil: r.freezeUntilTick, winner: r.roundWinner, score: r.score, alive: me?.alive, pos: me && [...me.move.pos].map(Math.round), top: document.getElementById('top').textContent, banner: document.getElementById('freeze').textContent, dead: document.getElementById('dead').style.display }
+    return { phase: r.phase, tick: r.tick, freezeUntil: r.freezeUntilTick, winner: r.roundWinner, score: r.score, alive: me?.alive, pos: me && [...me.move.pos].map(Math.round), top: document.getElementById('top').textContent, banner: document.getElementById('freeze').textContent, dead: document.getElementById('dead').style.display, deadText: document.getElementById('dead').textContent, hp: document.getElementById('hp').textContent, ammo: document.getElementById('ammo').textContent, cross: document.getElementById('cross').style.display }
   })
 // 1. frozen round start
 await pg.waitForFunction(() => window.__room?.game.phase === 'freeze' && window.__room.game.players.get(window.__duz.state().myId)?.alive, null, { timeout: 30000 })
