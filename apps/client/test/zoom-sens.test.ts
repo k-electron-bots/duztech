@@ -45,4 +45,19 @@ describe('zoom sensitivity (#48)', () => {
       6,
     )
   })
+
+  it('pitch scales the same way at FOV 90, 40 and 10 (derived from the weapon scope list)', () => {
+    const base = MOUSE_SENS_BASE * MOUSE_SENS_MULT
+    const scope = [40, 10]
+    for (const [level, mult] of [
+      [0, 1],
+      [1, 0.5333333],
+      [2, 0.1333333],
+    ] as const) {
+      const z = zoomSensitivityMultiplier(scopedFov(scope, level))
+      expect(z).toBeCloseTo(mult, 6)
+      expect(applyMouseLook(0, 0, 0, 100, z).pitch).toBeCloseTo(100 * base * mult, 4)
+      expect(applyMouseLook(0, 10, 0, -50, z).pitch).toBeCloseTo(10 - 50 * base * mult, 4)
+    }
+  })
 })
