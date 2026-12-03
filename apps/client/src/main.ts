@@ -4,6 +4,7 @@ import {
   type UserCmd,
   eyeHeight,
   forwardOf,
+  ROUND_TIME_SECONDS,
   loadArena,
   newPlayerMove,
   stepPlayer,
@@ -14,6 +15,7 @@ import { InputSampler } from './input'
 import { PITCH_CLAMP, applyMouseLook } from './look'
 import { type ViewPunch, applyViewPunch, decayViewPunch } from './punch'
 import { type Transport, connectLocal, connectWs } from './net'
+import { chaseTarget, spectateMode } from './spectate'
 import { ViewModel } from './viewmodel'
 import { buildMap } from './world3d'
 
@@ -144,6 +146,10 @@ const input = new InputSampler()
 let playing = false
 const feed: { text: string; die: number }[] = []
 let _myHealthPrev = 100
+// Dead-player view state: when I died, where, and which living teammate the chase cam follows.
+let deadAt = 0
+let deathPos: [number, number, number] = [0, 0, 0]
+let chasePick = 0
 
 function onMsg(m: ServerMsg) {
   if (m.t === 'welcome') {
@@ -184,6 +190,13 @@ function handleEvent(e: NetEvent, m: Extract<ServerMsg, { t: 'snap' }>) {
     setTimeout(() => ($('flash').style.opacity = '0'), 120)
   } else if (e.t === 'spawn' && e.id === myId) predInit = false
 }
+
+/** Round-end banner copy from the reference message set [R]. */
+const ROUND_BANNER = {
+  T: 'Terrorists Win!',
+  CT: 'Counter-Terrorists Win!',
+  draw: 'Round Draw!',
+} as const
 
 const maxSpeedFor = (id: string) => weapon(id).speed
 
@@ -306,7 +319,10 @@ addEventListener('keyup', (e) => {
 addEventListener('mousedown', (e) => {
   if (!playing || (e.target as HTMLElement).closest?.('#teams,button,select,input')) return
   if (document.pointerLockElement !== renderer.domElement) renderer.domElement.requestPointerLock()
-  if (e.button === 0) input.setFire(true)
+  if (e.button === 0) {
+    input.setFire(true)
+    chasePick++ // dead: fire cycles the chase target
+  }
   if (e.button === 2) input.setScope()
 })
 addEventListener('mouseup', (e) => {
@@ -432,9 +448,13 @@ function frame() {
     const estTick = lastSnap.tick + ((now - lastSnapAt) / 1000) * 100
     const left = (lastSnap.freezeUntil - estTick) / 100
     const fz = $('freeze')
-    if (left > 0 && playing) {
+    const banner = lastSnap.roundWinner && ROUND_BANNER[lastSnap.roundWinner]
+    if (playing && banner) {
       fz.style.display = 'block'
-      fz.textContent = `Match starts in ${Math.ceil(left)}`
+      fz.textContent = banner
+    } else if (left > 0 && playing) {
+      fz.style.display = 'block'
+      fz.textContent = `Round starts in ${Math.ceil(left)}`
     } else fz.style.display = 'none'
   }
   prevT = now
@@ -501,10 +521,29 @@ function frame() {
     camera.updateProjectionMatrix()
   } else if (me) {
     viewPunch = { pitch: 0, yaw: 0 }
-    // dead: orbit view of death location
-    camera.position.set(pred.pos[0] - 40, pred.pos[1], pred.pos[2] + 120)
-    camera.lookAt(pred.pos[0], pred.pos[1], pred.pos[2] + 30)
+    camera.fov = 90
+    camera.updateProjectionMatrix()
+    if (!deadAt) {
+      deadAt = now
+      deathPos = [...pred.pos] as [number, number, number]
+    }
+    const target =
+      spectateMode((now - deadAt) / 1000) === 'chase'
+        ? chaseTarget(lastSnap.players, me, chasePick)
+        : undefined
+    const ip = target ? interpolated(target.id, renderT) : null
+    if (target && ip) {
+      // Chase cam: behind and above the followed teammate, looking at them. INTERPRETATION: distance and height.
+      const f = forwardOf(ip.yaw, 0)
+      camera.position.set(ip.pos[0] - f[0] * 110, ip.pos[1] - f[1] * 110, ip.pos[2] + 70)
+      camera.lookAt(ip.pos[0], ip.pos[1], ip.pos[2] + 40)
+    } else {
+      // Death cam (and fallback when nobody is left alive to follow): hover over the death spot.
+      camera.position.set(deathPos[0] - 40, deathPos[1], deathPos[2] + 120)
+      camera.lookAt(deathPos[0], deathPos[1], deathPos[2] + 30)
+    }
   }
+  if (me?.alive) deadAt = 0
   // Held weapon and silencer state straight from the snapshot; hidden when dead or scoped.
   viewModel.update(me?.alive && predInit ? me : undefined)
   draw()
@@ -519,9 +558,17 @@ function hud(me: PlayerSnap | undefined) {
   $('scope').style.display = me.scoped ? 'block' : 'none'
   $('cross').style.display = me.scoped ? 'none' : 'block'
   $('dead').style.display = me.alive ? 'none' : 'block'
-  $('dead').textContent = 'You are dead. Respawning...'
+  $('dead').textContent = 'You are dead. Spectating until the next round.'
+  const left =
+    Math.max(
+      0,
+      lastSnap.freezeUntil +
+        ROUND_TIME_SECONDS * 100 -
+        (lastSnap.tick + ((performance.now() - lastSnapAt) / 1000) * 100),
+    ) / 100
+  const clock = `${Math.floor(left / 60)}:${String(Math.floor(left % 60)).padStart(2, '0')}`
   $('top').innerHTML =
-    `Room <b>${code}</b> &middot; <span style="color:#f86">RED</span> ${lastSnap.score.T} : ${lastSnap.score.CT} <span style="color:#6af">BLUE</span> &middot; frag limit 30${lastSnap.over ? ' &middot; MATCH OVER' : ''}${host && code !== 'LOCAL' ? ' &middot; host' : ''}`
+    `Room <b>${code}</b> &middot; <span style="color:#f86">RED</span> ${lastSnap.score.T} : ${lastSnap.score.CT} <span style="color:#6af">BLUE</span> &middot; ${clock}${host && code !== 'LOCAL' ? ' &middot; host' : ''}`
   const t = performance.now()
   while (feed.length && (feed[0] as (typeof feed)[number]).die < t) feed.shift()
   $('feed').innerHTML = feed.map((f) => `<div>${f.text}</div>`).join('')
@@ -562,9 +609,7 @@ $<HTMLSelectElement>('botsel').onchange = (e) =>
 /** Pregame overlay: team picking while waiting for both teams, switching during freeze. */
 function updateTeamsOverlay(now: number) {
   const meNow = lastSnap?.players.find((p) => p.id === myId)
-  const estTick = lastSnap ? lastSnap.tick + ((now - lastSnapAt) / 1000) * 100 : 0
-  const frozen = lastSnap ? estTick < lastSnap.freezeUntil : false
-  const show = playing && !!lastSnap && (lastSnap.waiting || frozen || !meNow)
+  const show = playing && !!lastSnap && (lastSnap.waiting || !meNow)
   $('teams').style.display = show ? 'flex' : 'none'
   if (!show || !lastSnap) return
   const snap = lastSnap
@@ -577,9 +622,7 @@ function updateTeamsOverlay(now: number) {
   $('listCT').innerHTML = names('CT')
   $('tstatus').textContent = snap.waiting
     ? 'Waiting for both teams to have at least one player...'
-    : frozen
-      ? 'Match starting - you can still switch teams'
-      : ''
+    : ''
 }
 const nameVal = () =>
   (
