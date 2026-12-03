@@ -1,4 +1,4 @@
-import { type Bsp, CONTENTS_SOLID, type Hull } from './bsp'
+import { type Bsp, CONTENTS_SOLID, CONTENTS_WATER, type Hull } from './bsp'
 import {
   ACCELERATE,
   AIR_ACCELERATE,
@@ -40,6 +40,8 @@ export interface PlayerMove {
   fallVelocity: number
   /** Fall velocity of the landing that happened in the last step, 0 when the last step was not a landing. */
   landed: number
+  /** 0 dry, 1 feet, 2 waist, 3 eyes in water (PM_CheckWater). Water movement runs at 2 and above. */
+  waterLevel: number
 }
 
 export interface UserCmd {
@@ -67,9 +69,18 @@ export const newPlayerMove = (pos: Vec3, yaw = 0): PlayerMove => ({
   jumpSlow: 0,
   fallVelocity: 0,
   landed: 0,
+  waterLevel: 0,
 })
 
 const MAX_VELOCITY = 2000
+/** Water physics [R] pm_shared.cpp PM_WaterMove, fitted to rig traces (issue #43). */
+const WATER_SINK = 60 // wish z when no input; x0.8 wishspeed scale gives the measured -47.99 rest sink
+const WATER_WISH_SCALE = 0.8
+const WATER_FRICTION = 4 // sv_friction x entity friction, whole 3D speed
+const WATER_JUMP_VZ = 100 // swim up impulse on a jump press
+const WATER_POINT_FEET = 1
+const WATER_POINT_WAIST = 36 // standing origin
+const WATER_POINT_EYES = 53 // origin + view offset 17
 const CL_SPEED = 400 // client forward/side speed (cl_forwardspeed / cl_sidespeed)
 const WALK_THRESHOLD_NORMAL_Z = 0.7
 
@@ -102,6 +113,22 @@ function checkVelocity(m: PlayerMove): void {
     const v = m.vel[i] as number
     m.vel[i] = Math.max(-MAX_VELOCITY, Math.min(MAX_VELOCITY, v))
   }
+}
+
+/** PM_CheckWater: contents at feet+1, the hull centre and the eyes decide the level (hull 0 point contents). */
+export function checkWater(c: Ctx): void {
+  const m = c.m
+  const centre = m.ducking ? 18 : WATER_POINT_WAIST
+  const eyes = m.ducking ? centre + 12 : WATER_POINT_EYES
+  const h0 = c.bsp.hulls[0] as Hull
+  const wet = (dz: number) =>
+    c.bsp.pointContents(h0, [m.pos[0], m.pos[1], m.pos[2] + dz]) === CONTENTS_WATER
+  m.waterLevel = 0
+  if (!wet(WATER_POINT_FEET)) return
+  m.waterLevel = 1
+  if (!wet(centre)) return
+  m.waterLevel = 2
+  if (wet(eyes)) m.waterLevel = 3
 }
 
 export function categorize(c: Ctx): void {
@@ -312,6 +339,44 @@ function walkMove(c: Ctx, wd: Vec3, wishspeed: number): void {
   } else m.vel[2] = downVel[2] as number
 }
 
+/** PM_WaterMove: 3D wish along the view (pitch matters), sink 60 with no input, x0.8 speed, 4% friction, accelerate. */
+function waterMove(c: Ctx, cmd: UserCmd, fmove: number, smove: number, maxSpeed: number): void {
+  const m = c.m
+  const f = forwardOf(cmd.yaw, cmd.pitch)
+  const r = rightOf(cmd.yaw)
+  const w: Vec3 = [
+    f[0] * fmove + r[0] * smove,
+    f[1] * fmove + r[1] * smove,
+    f[2] * fmove + r[2] * smove,
+  ]
+  if (fmove === 0 && smove === 0) w[2] -= WATER_SINK
+  let wishspeed = Math.hypot(w[0], w[1], w[2])
+  if (wishspeed > maxSpeed) {
+    const k = maxSpeed / wishspeed
+    w[0] *= k
+    w[1] *= k
+    w[2] *= k
+    wishspeed = maxSpeed
+  }
+  wishspeed *= WATER_WISH_SCALE
+  const speed = Math.hypot(m.vel[0], m.vel[1], m.vel[2])
+  let ns = 0
+  if (speed >= 0.1) {
+    ns = Math.max(0, speed - c.dt * speed * WATER_FRICTION)
+    const k = ns / speed
+    m.vel[0] *= k
+    m.vel[1] *= k
+    m.vel[2] *= k
+  }
+  const add = wishspeed - ns
+  if (add > 0) {
+    const len = Math.hypot(w[0], w[1], w[2]) || 1
+    const a = Math.min(ACCELERATE * c.dt * wishspeed, add)
+    for (let i = 0; i < 3; i++) m.vel[i] += (a * (w[i] as number)) / len
+  }
+  flyMove(c)
+}
+
 function airMove(c: Ctx, wd: Vec3, wishspeed: number): void {
   airAccelerate(c.m, wd, wishspeed, AIR_ACCELERATE, c.dt)
   flyMove(c)
@@ -401,6 +466,23 @@ export function stepPlayer(bsp: Bsp, m: PlayerMove, cmd: UserCmd, maxSpeed: numb
   if (wishspeed > maxSpeed) wishspeed = maxSpeed
   const wd: Vec3 = [wx, wy, 0]
 
+  checkWater(c)
+  if (m.waterLevel >= 2) {
+    // Swimming: no gravity. A jump press is a one-time swim-up impulse (rig: one impulse while the key stays held).
+    if (cmd.jump && !m.jumpHeld) {
+      m.onGround = false
+      m.vel[2] = WATER_JUMP_VZ
+    }
+    waterMove(c, cmd, fmove, smove, maxSpeed)
+    m.onGround = false
+    checkVelocity(m)
+    categorize(c)
+    checkWater(c)
+    m.jumpHeld = cmd.jump
+    m.landed = 0
+    m.fallVelocity = 0
+    return
+  }
   // start-of-frame half gravity
   m.vel[2] -= GRAVITY * 0.5 * dt
   if (cmd.jump) {
@@ -438,8 +520,10 @@ export function stepPlayer(bsp: Bsp, m: PlayerMove, cmd: UserCmd, maxSpeed: numb
   if (m.onGround) walkMove(c, wd, wishspeed)
   else airMove(c, wd, wishspeed)
   categorize(c)
+  checkWater(c)
   checkVelocity(m)
-  m.vel[2] -= GRAVITY * 0.5 * dt
+  // Entering water mid-frame (level 2+ after the move): the end-of-frame half gravity is not applied (rig frame 286).
+  if (m.waterLevel < 2) m.vel[2] -= GRAVITY * 0.5 * dt
   if (m.onGround) m.vel[2] = 0
   m.jumpHeld = cmd.jump
   // Landing: the step that turns an airborne player grounded. The fall velocity is the downward

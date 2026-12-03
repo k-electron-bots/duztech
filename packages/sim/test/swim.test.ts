@@ -121,3 +121,24 @@ describe('swim constants (rig)', () => {
     expect(vz[70]).toBeCloseTo(-47.55, 0)
   })
 })
+
+describe('water level thresholds at rest (rig: trench surface z -64, origin = feet + 36, view +17)', () => {
+  const map = loadArena()
+  const levelAt = (originZ: number) => {
+    const m = newPlayerMove([-1800, -988, FEET(originZ)], 0)
+    stepPlayer(map.bsp, m, cmd(), 250)
+    return m.waterLevel
+  }
+  it('feet in water (level 1) once the feet point is below the surface: origin -28.5 dry, -29.5 wet', () => {
+    expect(levelAt(-28.5)).toBe(0)
+    expect(levelAt(-29.5)).toBe(1)
+  })
+  it('waist (level 2) at origin <= -64: -63.5 is still 1, -64.5 is 2', () => {
+    expect(levelAt(-63.5)).toBe(1)
+    expect(levelAt(-64.5)).toBe(2)
+  })
+  it('eyes (level 3) when origin + 17 is below the surface: -80.5 is 2, -81.5 is 3', () => {
+    expect(levelAt(-80.5)).toBe(2)
+    expect(levelAt(-81.5)).toBe(3)
+  })
+})
