@@ -89,7 +89,7 @@ describe('lag compensation window (#49)', () => {
     expect(shotAt(40, 'A', 39)).toBe(false) // clamped to 39 -> B, not A
   })
 
-  it('a target that dies inside the window is not rewound into a hit (dead bodies are not in history)', () => {
+  it('a target that dies inside the window is dead in the rewound bodies (no hit on a corpse)', () => {
     const g = new Game(loadArena(), 5)
     g.awaitingStart = false
     const t = g.addPlayer(1, 'target', 'T')
@@ -97,7 +97,9 @@ describe('lag compensation window (#49)', () => {
     for (let i = 0; i < 100; i++) g.step()
     t.alive = false
     g.step()
-    const bodies = (g as unknown as { bodies(tick: number): { id: number }[] }).bodies(g.tick - 1)
-    expect(bodies.find((b) => b.id === 1)).toBeUndefined()
+    const bodies = (
+      g as unknown as { bodies(tick: number): { id: number; alive: boolean }[] }
+    ).bodies(g.tick - 1)
+    expect(bodies.find((b) => b.id === 1)?.alive).toBe(false)
   })
 })

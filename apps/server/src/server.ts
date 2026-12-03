@@ -79,6 +79,8 @@ export function startServer(port: number) {
       const msg = parseClientMsg(data.toString())
       if (!msg) return conn.send({ t: 'error', message: 'bad message' })
       switch (msg.t) {
+        case 'spong':
+          return s.room && s.id !== undefined ? s.room.pong(s.id, msg.n) : undefined
         case 'ping':
           return conn.send({ t: 'pong', c: msg.c })
         case 'create': {
