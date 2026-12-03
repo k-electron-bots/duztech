@@ -126,18 +126,60 @@ Cross-weapon:
 - Desktop-only product call (owner, 2026-12-03): phone viewport out of
   scope; #14 closed not-planned.
 
+## 9. Visibility and scale (owner directive 2026-12-03)
+
+Every visibility and scale value must come from the reference itself: FOV and
+aspect handling, view distance/fog/clipping, viewmodel size and position per
+weapon, player model and hitbox dimensions, prop and map geometry scale.
+Nothing eyeballed. Values not yet sourced are tagged INTERPRETATION so they
+can be found and replaced.
+
+- FOV/aspect: UNEXAMINED (client renders with its own default; INTERPRETATION).
+- View distance/fog/clipping: UNEXAMINED (the arena is small; no far plane
+  issue observed; INTERPRETATION).
+- Viewmodel size/position: DEVIATION by design (no viewmodels; blocky
+  graphics exception).
+- Player model + hitbox dimensions: hitbox geometry [R] (source-extracted);
+  player render is a block (graphics exception); collision hull VERIFIED via
+  the movement replays.
+- Map/prop geometry scale: VERIFIED (BSP decompile cross-checked three ways;
+  corridor tracelines agree with the reference server to the unit).
+
+## 10. Damage victim effects
+
+Spec: docs/fidelity/damage-victim-effects.md.
+- Flinch: VERIFIED mechanism (chest, rig) + [R] constants per hitgroup; sim
+  does nothing on being shot - MISMATCH, ticketed.
+- Drowning: [R] spec recorded; deliberately not ported (no water volumes).
+
+## Audit working agreements (owner directive chain, 2026-12-03)
+
+- Output format: per-system requirements/constraints specs under
+  docs/fidelity/, written for our TypeScript sim and architecture - not C++
+  transliterations. This map stays the index.
+- Faithful without bloat: implement only player-experiencable behavior;
+  binary behavior with no player-visible effect is noted deliberately-not-
+  ported, never cargo-culted.
+- Open decisions (fidelity tradeoffs, not-ported calls, scope choices) go to
+  the standing judge agent via main: decision, context, options,
+  recommendation, facts pre-looked-up. Engineering execution stays ours.
+
 ## Gap queue (tickets filed in this order)
 
-1. Per-weapon armor ratios [R] - harness-measurable with an armored target.
-2. Freeze time [R] - one harness run with a round start.
-3. Reserve ammo maxima [R] - source pass + one rig readout.
-4. Fall damage UNEXAMINED - one drop-run set at several heights.
-5. Player-vs-player collision rules UNEXAMINED - two-bot push test.
-6. Deploy/switch times UNEXAMINED - rig readout per perfected weapon.
-7. Pickup respawn timing [R] - one timed pickup run.
-8. Zoom sensitivity ratio [R] - client-side, cheap rig probe.
-9. USP silenced move/air spread [R] - low value (source-read already).
-10. Weapon maxspeeds (USP 250 / M4A1 230) [R] - not measurable on the rig;
+1. Flinch MISMATCH - sim applies no view punch to damage victims; spec in
+   docs/fidelity/damage-victim-effects.md section 1 (ticket filed).
+2. Per-weapon armor ratios [R] - harness-measurable with an armored target.
+3. Freeze time [R] - one harness run with a round start.
+4. Reserve ammo maxima [R] - source pass + one rig readout.
+5. Fall damage UNEXAMINED - one drop-run set at several heights.
+6. Player-vs-player collision rules UNEXAMINED - two-bot push test.
+7. Deploy/switch times UNEXAMINED - rig readout per perfected weapon.
+8. Pickup respawn timing [R] - one timed pickup run.
+9. Zoom sensitivity ratio [R] - client-side, cheap rig probe.
+10. USP silenced move/air spread [R] - low value (source-read already).
+11. Weapon maxspeeds (USP 250 / M4A1 230) [R] - not measurable on the rig;
     recorded mechanism; accept [R] unless a normal-client rig appears.
-11. Player-body bullet penetration DEVIATION - owner call whether to port.
-12. Spectating UNEXAMINED - owner call whether in product scope.
+12. Player-body bullet penetration DEVIATION - owner call whether to port.
+13. Spectating UNEXAMINED
+14. Visibility/scale sourcing (section 9) - FOV/aspect first, then view
+   distance/clipping; replace INTERPRETATION rows with sourced values. - owner call whether in product scope.
