@@ -13,25 +13,26 @@ import {
 import * as THREE from 'three'
 import { buildCmd } from './cmd'
 import { crosshairGapPx, crosshairVisible } from './crosshair'
+import { PainCompass, showsPainDirection } from './damage-direction'
+import { FireFeedback } from './fire-feedback'
 import { InputSampler } from './input'
 import { applyMouseLook, PITCH_CLAMP, scopedFov, zoomSensitivityMultiplier } from './look'
 import { connectLocal, connectWs, type Transport } from './net'
 import { updateViewCamera, type ViewPunch } from './punch'
+import { scoreRowsHtml } from './scoreboard'
+import { browserCtx, distanceGain, fireSoundId, hitSoundId, Sfx, stepSoundId } from './sfx'
 import {
-  type MarkerState,
   ejectShell as ejectShellFx,
+  type MarkerState,
   markerAfter,
   type Shell,
   shellAlpha,
   stepShell,
 } from './shell'
-import { PainCompass, showsPainDirection } from './damage-direction'
-import { Sfx, browserCtx, distanceGain, fireSoundId, hitSoundId, stepSoundId } from './sfx'
 import { chaseTarget, spectateMode } from './spectate'
-import { FireFeedback } from './fire-feedback'
-import { scoreRowsHtml } from './scoreboard'
-import { ViewModel } from './viewmodel'
+import { ThirdPersonFx, type TpShell } from './third-person-fx'
 import { newBobState, viewBob } from './viewbob'
+import { ViewModel } from './viewmodel'
 import { buildMap } from './world3d'
 
 declare const __BUILD_SHA__: string
@@ -263,6 +264,14 @@ function handleEvent(e: NetEvent, m: Extract<ServerMsg, { t: 'snap' }>) {
           e.silenced ?? false,
           distanceGain(Math.hypot(e.from[0] - c.x, e.from[1] - c.y, e.from[2] - c.z)),
         )
+        // Slice 4: the shooter's muzzle flash and brass, from the same event.
+        tpFx.onShot(
+          performance.now(),
+          shooter.weapon,
+          e.silenced ?? false,
+          shooter.pos,
+          shooter.yaw,
+        )
       }
     }
   } else if (e.t === 'kill') {
@@ -484,6 +493,10 @@ const fireFeedback = new FireFeedback({
   eject: (weapon, feetZ) => ejectShell(weapon, feetZ),
   play: (id, vol) => sfx.play(id, vol),
 })
+// Third-person flash/brass (slice 4): logic in the tested module, meshes synced here each frame.
+const tpFx = new ThirdPersonFx()
+const tpShellMeshes = new Map<TpShell, THREE.Mesh>()
+const tpFlashPool: THREE.Sprite[] = []
 let acc = 0
 let prevT = performance.now()
 function simTicks(dt: number) {
@@ -650,6 +663,47 @@ function frame() {
     }
     sh.m.position.set(sh.s.pos[0], sh.s.pos[1], sh.s.pos[2])
     ;(sh.m.material as THREE.MeshBasicMaterial).opacity = a
+  }
+  tpFx.onTick(now, dt * 1000)
+  for (const [sh, mesh] of tpShellMeshes)
+    if (!tpFx.shells.includes(sh)) {
+      scene.remove(mesh)
+      ;(mesh.material as THREE.Material).dispose()
+      tpShellMeshes.delete(sh)
+    }
+  for (const sh of tpFx.shells) {
+    let mesh = tpShellMeshes.get(sh)
+    if (!mesh) {
+      mesh = new THREE.Mesh(
+        shellRig.geo,
+        new THREE.MeshBasicMaterial({ color: 0xd9a441, transparent: true }),
+      )
+      scene.add(mesh)
+      tpShellMeshes.set(sh, mesh)
+    }
+    mesh.position.set(sh.shell.pos[0], sh.shell.pos[1], sh.shell.pos[2])
+    ;(mesh.material as THREE.MeshBasicMaterial).opacity = shellAlpha(sh.shell.ageMs)
+  }
+  const tpFlashes = tpFx.activeFlashes()
+  for (let i = 0; i < Math.max(tpFlashes.length, tpFlashPool.length); i++) {
+    let s = tpFlashPool[i]
+    if (!s) {
+      s = new THREE.Sprite(
+        new THREE.SpriteMaterial({
+          color: 0xffd080,
+          blending: THREE.AdditiveBlending,
+          depthWrite: false,
+        }),
+      )
+      scene.add(s)
+      tpFlashPool.push(s)
+    }
+    const f = tpFlashes[i]
+    s.visible = !!f
+    if (f) {
+      s.position.set(f.pos[0], f.pos[1], f.pos[2])
+      s.scale.set(f.size, f.size, 1)
+    }
   }
   for (let i = tracers.length - 1; i >= 0; i--) {
     const t = tracers[i] as (typeof tracers)[number]
