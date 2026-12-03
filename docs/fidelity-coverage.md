@@ -93,7 +93,7 @@ server-authoritative TS sim, not a transliteration.
 | 1.74 | Duck-jump | VERIFIED | rig (walkduck): ducked jump = same ~268 u/s takeoff, ~45u rise from ducked origin, hull unducks mid-air (lands standing) |
 | 1.75 | Crouch transition + hull change (standing 72u / ducked 36u) | [R] | hull dims source-read; duck view-drop and origin shift (-28 -> -46) observed on rig (walkduck capture); collision behavior unchecked |
 | 1.76 | Slope sliding | UNCHECKED | grass end-banks are sloped |
-| 1.77 | Landing effects (view punch / speed penalty / landing sound) | VERIFIED | rig (fall464): landing punch.z = impact-vel x 0.013 (10.712 at 824 u/s), spring-style decay; no speed penalty observed; sound = client row |
+| 1.77 | Landing effects (view punch / speed penalty / landing sound) | VERIFIED | rig (fall464): landing punch.z = impact-vel x 0.013 (10.712 at 824 u/s), spring-style decay; no speed penalty observed; sound = client row. REPLICA PORTED (#23, branch landing-punch-23): view punch as ROLL (judge: source+rig say roll, first port used pitch), value matches the rig capture, shared verified decay, lean direction unverified (docs/fidelity/landing-punch.md); independent verification pending |
 | 1.78 | Walk-key slow + silent movement | VERIFIED | mechanism = client input scaling 0.52 (cl_movespeedkey [R]): rig plateau 129.99 u/s at 0.52x250 input; IN_RUN button alone produces no movement (rig). Footstep audibility = sound row |
 | 1.79 | Jump speed cap / bhop emergence | UNCHECKED | replaces old row 1.14 |
 

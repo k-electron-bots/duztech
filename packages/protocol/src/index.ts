@@ -62,6 +62,8 @@ export interface PlayerSnap {
   /** Sim view punch in degrees, positive pitch = kicked up (GunState.punchPitch/punchYaw). */
   punchPitch: number
   punchYaw: number
+  /** Landing view punch as camera roll, degrees (GunState.punchRoll). */
+  punchRoll: number
   kills: number
   deaths: number
 }

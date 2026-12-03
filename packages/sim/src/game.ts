@@ -12,6 +12,7 @@ import {
   type GunState,
   currentDamage,
   currentRangeMod,
+  landingPunch,
   newGun,
   secondaryAttack,
   startReload,
@@ -294,12 +295,15 @@ export class Game {
       const inp = p.input
       const frozen = this.tick < this.freezeUntilTick
       if (inp.slot >= 1 && inp.slot <= 3 && p.guns[inp.slot as 1 | 2 | 3] && p.slot !== inp.slot) {
+        const carriedRoll = this.gun(p)?.punchRoll ?? 0
+        if (carriedRoll) (this.gun(p) as GunState).punchRoll = 0
         p.slot = inp.slot as 1 | 2 | 3
         const g = this.gun(p)
         if (g) {
           g.scoped = 0
           g.resumeScope = 0
           g.reloadDoneTick = 0
+          g.punchRoll = carriedRoll // the landing roll is the player's view, it survives a weapon switch
           g.nextFireTick = Math.max(g.nextFireTick, this.tick + Math.round(0.75 * TICK_RATE * 0.5))
         }
       }
@@ -321,6 +325,8 @@ export class Game {
       if (!inp.hold && p.move.landed > 0) this.land(p, p.move.landed, ev)
       if (g) {
         tickGun(g, this.tick)
+        // After the decay step, so the landing tick reads the full punch (rig: exactly fv x 0.013).
+        if (!inp.hold && p.move.landed > 0) landingPunch(g, p.move.landed)
         if (inp.reload && !p.prevReload) startReload(g, this.tick)
         if (inp.scope && !p.prevScope) secondaryAttack(g, this.tick)
         const speed2d = Math.hypot(p.move.vel[0], p.move.vel[1])

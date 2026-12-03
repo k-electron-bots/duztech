@@ -8,6 +8,7 @@ import { PITCH_CLAMP } from './look'
 export interface ViewPunch {
   pitch: number // degrees, positive = view kicked up (sim GunState.punchPitch)
   yaw: number // degrees (sim GunState.punchYaw)
+  roll?: number // degrees, camera roll from a landing (sim GunState.punchRoll); absent = 0
 }
 
 /**
@@ -17,17 +18,19 @@ export interface ViewPunch {
  */
 export function decayViewPunch(p: ViewPunch, seconds: number): ViewPunch {
   let { pitch, yaw } = p
+  let roll = p.roll
   let left = Math.max(0, seconds)
   while (left > 1e-9) {
     const step = Math.min(DT, left)
     left -= step
-    const len = Math.hypot(pitch, yaw)
+    const len = Math.hypot(pitch, yaw, roll ?? 0)
     if (len === 0) break
     const k = Math.max(0, len - (10 + len * 0.5) * step) / len
     pitch *= k
     yaw *= k
+    if (roll !== undefined) roll *= k
   }
-  return { pitch, yaw }
+  return roll === undefined ? { pitch, yaw } : { pitch, yaw, roll }
 }
 
 /**

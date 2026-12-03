@@ -214,6 +214,7 @@ export class Room {
         silenced: gun?.silenced ?? false,
         punchPitch: gun?.punchPitch ?? 0,
         punchYaw: gun?.punchYaw ?? 0,
+        punchRoll: gun?.punchRoll ?? 0,
         kills: p.kills,
         deaths: p.deaths,
       })
