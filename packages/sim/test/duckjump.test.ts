@@ -26,14 +26,14 @@ const cmd = (frame: number): UserCmd => ({
 })
 
 // [frame, origin z, vz, note]
-const ROWS: [number, number, number][] = [
-  [800, -43.35, 260.32], // takeoff, ducked
-  [809, -23.16, 188.32], // last ducked tick
-  [810, -21.32, 180.32], // unducked mid-air
-  [826, -2.71, 52.32], // near peak
-  [840, -3.22, -59.67], // falling
-  [857, -24.92, -195.67],
-  [858, -27.96, 0.0], // landed standing
+const ROWS: [number, number, number, string][] = [
+  [800, -43.35, 260.32, 'takeoff, ducked'],
+  [809, -23.16, 188.32, 'last ducked tick'],
+  [810, -21.32, 180.32, 'unducked mid-air'],
+  [826, -2.71, 52.32, 'near peak'],
+  [840, -3.22, -59.67, 'falling'],
+  [857, -24.92, -195.67, ''],
+  [858, -27.96, 0.0, 'landed standing'],
 ]
 
 describe('duck-jump replay (rig capture, row 1.74)', () => {
@@ -53,6 +53,8 @@ describe('duck-jump replay (rig capture, row 1.74)', () => {
       // Ducking holds through frame 809 and is cleared from frame 810 (mid-air unduck).
       if (f >= 800 && f <= 809) expect(m.ducking, `ducking frame ${f}`).toBe(true)
       if (f >= 810) expect(m.ducking, `ducking frame ${f}`).toBe(false)
+      // Airborne through the arc: still off the ground near the peak and while falling.
+      if (f === 826 || f === 840) expect(m.onGround, `airborne frame ${f}`).toBe(false)
       const r = byFrame.get(f)
       if (!r) continue
       const origin = m.pos[2] + (f <= 809 ? 18 : 36)
