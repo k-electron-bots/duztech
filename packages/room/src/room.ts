@@ -74,11 +74,41 @@ export class Room {
     if (this.seats.size === 0) this.idleSince = Date.now()
   }
 
+  /**
+   * Why a team pick would be refused, or null. mp_limitteams = 2 (multiplay_gamerules.cpp:2165-2188, [R]):
+   * a new player is refused if dest + 1 > other + 2; a switching player if dest + 1 > other + 2 - 1
+   * (the mover leaves their old team). Same team is always allowed. Counts include bots.
+   * Forced autobalance between rounds is deliberately NOT ported (private friends' room, judge ruling
+   * relayed by the lead): a difference, not an omission.
+   */
+  teamRefusal(id: number, team: TeamId): 'unbalanced' | 'full' | null {
+    const p = this.game.players.get(id)
+    if (p && p.team === team) return null
+    const other: TeamId = team === 'T' ? 'CT' : 'T'
+    const c = this.game.teamCounts()
+    const limit = p ? 1 : 2
+    if (c[team] + 1 > c[other] + limit) return 'unbalanced'
+    if (c[team] >= 6 && this.bots(team).length === 0) return 'full'
+    return null
+  }
+
+  /** Plain refusal text for the client. A switcher is told they cannot switch; a new player cannot join. */
+  teamRefusalMessage(id: number, team: TeamId): string | null {
+    const why = this.teamRefusal(id, team)
+    if (why === 'unbalanced')
+      return this.game.players.has(id)
+        ? "You can't switch teams: they would be uneven (max difference 2)."
+        : "You can't join that team: teams would be uneven (max difference 2)."
+    if (why === 'full') return 'That team is full (6 players)'
+    return null
+  }
+
   setTeam(id: number, team: TeamId): boolean {
     const s = this.seats.get(id)
     if (!s) return false
     const p = this.game.players.get(id)
     if (p && p.team === team) return true
+    if (this.teamRefusal(id, team) === 'unbalanced') return false
     // Humans take priority over bots: drop a bot on the team if it would overfill.
     if (this.game.teamCounts()[team] >= 6) this.removeOneBot(team)
     if (this.game.teamCounts()[team] >= 6) return false
