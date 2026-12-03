@@ -65,6 +65,7 @@ describe('team join / switch limit', () => {
     const room = new Room('LIM5', 1)
     const t = humans(room, 'T', 2)
     expect(room.setTeam(t[0] as number, 'T')).toBe(true)
+    expect(room.teamRefusal(t[0] as number, 'T')).toBe(null)
   })
 
   it('explains the refusal: unbalanced vs full', () => {
