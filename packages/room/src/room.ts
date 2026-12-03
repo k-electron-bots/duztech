@@ -93,7 +93,7 @@ export class Room {
   pushInput(id: number, cmds: Cmd[]): void {
     const s = this.seats.get(id)
     if (!s) return
-    for (const c of cmds) if (c.seq > s.lastSeq && s.queue.length < 30) s.queue.push(c)
+    for (const c of cmds) if (c.seq > s.lastSeq && s.queue.length < 60) s.queue.push(c)
   }
 
   setBots(perTeam: number): void {
@@ -136,7 +136,16 @@ export class Room {
       if (!p) continue
       const c = s.queue.shift() ?? s.last
       if (c) {
-        if (s.queue.length > 12) s.queue.splice(0, s.queue.length - 6) // catch up after a stall
+        if (s.queue.length > 40) {
+          // catch up after a long stall without losing one-shot button presses
+          const dropped = s.queue.splice(0, s.queue.length - 20)
+          const next = s.queue[0] as Cmd
+          for (const d of dropped) {
+            next.reload = next.reload || d.reload
+            next.scope = next.scope || d.scope
+            next.slot = next.slot || d.slot
+          }
+        }
         s.last = c
         s.lastSeq = Math.max(s.lastSeq, c.seq)
         p.input = {
