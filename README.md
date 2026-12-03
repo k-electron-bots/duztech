@@ -1,11 +1,11 @@
 # duztech
 
-A blocky reference game replica that runs in the browser. Aim-mode first:
-fixed loadouts, reference engine-style movement, reference game spread and recoil, a 26-weapon
-roster, room-code multiplayer up to 6v6.
+A browser first-person arena shooter. Aim mode: fixed loadouts, tactical-shooter
+movement, spread and recoil, a 24-firearm roster plus knife, room-code multiplayer up to 6v6.
 
-Map: **arena-style** original geometry. The real arena was made by
-Marcus Kultti. This repo does not copy its geometry.
+Map: rebuilt as blocks from the measured geometry of the community map by
+Marcus Kultti (https://gamebanana.com/mods/94361), licensed CC BY-NC-ND 4.0.
+Attribution is shown in the game. duztech is an unofficial fan project.
 
 ## Run it
 
