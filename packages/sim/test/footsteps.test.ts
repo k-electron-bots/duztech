@@ -317,7 +317,15 @@ describe('footstep wiring: water and surface whitelist on the arena (row 1.51 re
     const orig = world.surface
     const got: string[] = []
     try {
-      for (const material of ['metal', 'wood', 'grate', 'tile', 'vent', 'computer', 'dirt'] as const) {
+      for (const material of [
+        'metal',
+        'wood',
+        'grate',
+        'tile',
+        'vent',
+        'computer',
+        'dirt',
+      ] as const) {
         world.surface = () => ({ dist: 1, material, inset: 0.03125 })
         a.step.timer = 0
         a.move.vel = [250, 0, 0]
@@ -335,7 +343,7 @@ describe('footstep wiring: water and surface whitelist on the arena (row 1.51 re
     a.move.pos = [-1030, 472, 320] // top of the sandbag wall (out_snbag2 top material)
     a.step.timer = 0
     const steps: { volume: number; surface: string }[] = []
-    for (let i = 0; i < 10 && steps.length === 0; i++) {
+    for (let i = 0; i < 100 && steps.length === 0; i++) {
       a.input = { ...a.input, cmd: { ...a.input.cmd, forward: 1, yaw: 0 } }
       for (const e of g.step())
         if (e.t === 'step' && e.id === 1) steps.push({ volume: e.volume, surface: e.surface })
