@@ -125,12 +125,14 @@ const BODY: Record<ViewKind, Part[]> = {
 const SILENCER: Partial<Record<ViewKind, Part[]>> = {
   usp: [
     // sits on the muzzle, in front of the slide
-    { name: 'silencer', size: [2.4, 2.4, 11], pos: [0, 0.1, -18.5], color: 0x0e0e10 },
-    { name: 'silencer-ring', size: [2.8, 2.8, 1], pos: [0, 0.1, -13.4], color: 0x55555c },
+    { name: 'silencer', size: [2.4, 2.4, 11], pos: [0, 0.1, -18.5], color: 0x6a6a76 },
+    { name: 'silencer-ring', size: [2.8, 2.8, 1], pos: [0, 0.1, -13.4], color: 0xd0d0da },
+    { name: 'silencer-ring', size: [2.8, 2.8, 1], pos: [0, 0.1, -23.4], color: 0xd0d0da },
   ],
   m4a1: [
-    { name: 'silencer', size: [2.8, 2.8, 14], pos: [0, -0.3, -35], color: 0x0e0e10 },
-    { name: 'silencer-ring', size: [3.2, 3.2, 1], pos: [0, -0.3, -28.3], color: 0x55555c },
+    { name: 'silencer', size: [2.8, 2.8, 14], pos: [0, -0.3, -35], color: 0x6a6a76 },
+    { name: 'silencer-ring', size: [3.2, 3.2, 1], pos: [0, -0.3, -28.3], color: 0xd0d0da },
+    { name: 'silencer-ring', size: [3.2, 3.2, 1], pos: [0, -0.3, -41.8], color: 0xd0d0da },
   ],
 }
 

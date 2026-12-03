@@ -31,7 +31,7 @@ function mesh(p: Part): THREE.Mesh {
  */
 export class ViewModel {
   readonly scene = new THREE.Scene()
-  readonly camera = new THREE.PerspectiveCamera(70, 1, 0.5, 200)
+  readonly camera = new THREE.PerspectiveCamera(50, 1, 0.5, 200)
   private readonly root = new THREE.Group()
   private variants = new Map<string, THREE.Group>()
   private shown: THREE.Group | null = null
@@ -39,7 +39,9 @@ export class ViewModel {
 
   constructor() {
     // Gun space has the muzzle at -z, which is camera forward. Offset to the lower right.
-    this.root.position.set(7, -6.5, -9)
+    this.root.position.set(9, -6.5, -26)
+    this.root.scale.setScalar(1)
+    this.root.rotation.set(0.04, 0.32, 0.02)
     this.scene.add(this.root)
     this.scene.add(new THREE.AmbientLight(0xffffff, 1.4))
     const sun = new THREE.DirectionalLight(0xffffff, 1.2)
