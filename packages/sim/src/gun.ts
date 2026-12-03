@@ -1,7 +1,7 @@
 import {
   DT,
   LANDING_PUNCH_SCALE,
-  LANDING_PUNCH_VELOCITY,
+  LANDING_PUNCH_MIN_VELOCITY,
   MOVING_THRESHOLD,
   TICK_RATE,
 } from './constants'
@@ -154,7 +154,7 @@ export function tickGun(g: GunState, tick: number): void {
 }
 
 /**
- * Landing view punch: a landing faster than 250 u/s rolls the view by fallVelocity x 0.013 degrees (judge ruling
+ * Landing view punch: a landing at fall velocity >= 296 u/s (rig-bracketed (288, 296], issue #33; not the source's 250) rolls the view by fallVelocity x 0.013 degrees (judge ruling
  * on issue #23: the original game DLL assigns punchangle[2], the roll component, and the rig capture read
  * punch.z; an earlier version of this port wrongly used pitch). Assigned, not added. Pitch and yaw punch (recoil)
  * are untouched and roll never enters the fire direction. It recovers through the shared decay (tickGun), where
@@ -162,7 +162,7 @@ export function tickGun(g: GunState, tick: number): void {
  * direction (sign) is not observable in the rig data: positive roll here, drawn as a lean by the client [R].
  */
 export function landingPunch(g: Pick<GunState, 'punchRoll'>, fallVelocity: number): boolean {
-  if (fallVelocity <= LANDING_PUNCH_VELOCITY) return false
+  if (fallVelocity < LANDING_PUNCH_MIN_VELOCITY) return false
   g.punchRoll = fallVelocity * LANDING_PUNCH_SCALE
   return true
 }

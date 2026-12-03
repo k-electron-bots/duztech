@@ -38,4 +38,4 @@ the sim's own output compared to rig measurements, not a second independent meas
 
 ## Not covered here
 
-Landing view punch (250 u/s threshold): issue #23. Landing sound, speed penalty: client rows (1.77).
+Landing view punch (fv >= 296 gate): issues #23, #33. Landing sound, speed penalty: client rows (1.77).

@@ -37,6 +37,6 @@ export const FALL_SAFE_VELOCITY = 500
 export const FALL_DAMAGE_SCALE = (100 / 600) * 1.25
 /** Fatal speed from the issue (u/s). Damage already exceeds 100 hp before it: the formula caps nothing. */
 export const FALL_FATAL_VELOCITY = 1100
-/** Landing view punch (issue #23). VERIFIED on the reference server (rig fall464: punch = impact velocity x 0.013 at 824 u/s). Threshold 250 u/s is [R] (published sources, consistent with the captures). */
-export const LANDING_PUNCH_VELOCITY = 250
+/** Landing view punch (issue #23). VERIFIED on the reference server (rig fall464: punch = impact velocity x 0.013 at 824 u/s). The gate is rig-bracketed to (288, 296] (issue #33; fall velocity quantizes to 8 u/s steps), so the punch fires when fv >= 296; the published-source 250 does NOT reproduce on the binary. */
+export const LANDING_PUNCH_MIN_VELOCITY = 296
 export const LANDING_PUNCH_SCALE = 0.013
