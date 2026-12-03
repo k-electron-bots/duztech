@@ -17,6 +17,7 @@ export interface GunState {
   punchYaw: number
   yawDir: 1 | -1
   scoped: number // 0 = unscoped, else index+1 into scope list
+  silenced: boolean // silencer fitted (weapons with a silencer)
 }
 
 export function newGun(id: string): GunState {
@@ -35,6 +36,7 @@ export function newGun(id: string): GunState {
     punchYaw: 0,
     yawDir: 1,
     scoped: 0,
+    silenced: false,
   }
 }
 
@@ -49,6 +51,20 @@ export interface FireInput {
   trigger: boolean // held
   triggerEdge: boolean // pressed this tick
   rng: Rng
+}
+
+/** Silencer attach/detach (secondary attack): flips the mode and blocks firing for the toggle time. */
+export function toggleSilencer(g: GunState, tick: number): boolean {
+  const w = weapon(g.weaponId)
+  if (!w.silencer || g.reloadDoneTick || tick < g.nextFireTick) return false
+  g.silenced = !g.silenced
+  g.nextFireTick = tick + Math.round(w.silencer.toggleSeconds * TICK_RATE)
+  return true
+}
+
+/** Damage in the gun's current mode. */
+export function currentDamage(w: WeaponDef, g: Pick<GunState, 'silenced'>): number {
+  return g.silenced && w.silencer ? w.silencer.damage : w.damage
 }
 
 const DECAY_DELAY_TICKS = Math.round(0.4 * TICK_RATE)
@@ -82,7 +98,7 @@ export function tickGun(g: GunState, tick: number): void {
   }
   const len = Math.hypot(g.punchPitch, g.punchYaw)
   if (len > 0) {
-    const dec = (10 + len * 5) * DT
+    const dec = (10 + len * 0.5) * DT // reference PM_DropPunchAngle: len -= (10 + len*0.5) * frametime (VERIFIED, USP replay)
     const k = Math.max(0, len - dec) / len
     g.punchPitch *= k
     g.punchYaw *= k
@@ -112,7 +128,8 @@ export function currentSpread(
   // The reference treats any velocity > 0 as moving for this weapon class.
   if (w.accModel) {
     const m = w.accModel
-    const k = !i.onGround ? m.kAir : i.speed2d > 0 ? m.kMove : i.ducked ? m.kDuck : m.kStand
+    const m2 = g.silenced && w.silencer ? w.silencer : m
+    const k = !i.onGround ? m2.kAir : i.speed2d > 0 ? m2.kMove : i.ducked ? m2.kDuck : m2.kStand
     return k * (1 - g.acc)
   }
   let s = base * accuracyFactor(w, g.shots)
@@ -165,6 +182,10 @@ export function tryFire(g: GunState, i: FireInput): Vec3[] | null {
       g.acc = Math.min(m.max, Math.max(m.min, g.acc))
     }
     g.lastFire = t
+  }
+  if (w.flatKick) {
+    g.punchPitch += w.recoil
+    return rays
   }
   const kick = w.recoil * (i.ducked ? 0.9 : 1) * (1 + Math.min(g.shots, 10) * 0.1)
   g.punchPitch = Math.min(g.punchPitch + kick, w.recoilMax)

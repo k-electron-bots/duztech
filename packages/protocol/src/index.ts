@@ -62,7 +62,13 @@ export interface PlayerSnap {
 }
 
 export type NetEvent =
-  | { t: 'shot'; id: number; from: [number, number, number]; ends: [number, number, number][] }
+  | {
+      t: 'shot'
+      id: number
+      from: [number, number, number]
+      ends: [number, number, number][]
+      silenced?: boolean
+    }
   | { t: 'hit'; id: number; target: number; group: string; dmg: number; killed: boolean }
   | { t: 'kill'; killer: number; victim: number; weapon: string; headshot: boolean }
   | { t: 'spawn'; id: number }

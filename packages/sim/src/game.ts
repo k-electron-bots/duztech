@@ -1,6 +1,15 @@
 import { DT, MAX_HEALTH, TICK_RATE } from './constants'
 import { type Body, computeDamage, traceShot } from './damage'
-import { type GunState, cycleScope, newGun, startReload, tickGun, tryFire } from './gun'
+import {
+  type GunState,
+  currentDamage,
+  cycleScope,
+  newGun,
+  startReload,
+  tickGun,
+  toggleSilencer,
+  tryFire,
+} from './gun'
 import type { GameMap } from './maps/arena'
 import { type PlayerMove, type UserCmd, eyeHeight, newPlayerMove, stepPlayer } from './movement'
 import { Rng } from './rng'
@@ -50,7 +59,7 @@ export interface Player {
 }
 
 export type GameEvent =
-  | { t: 'shot'; id: number; from: Vec3; dirs: Vec3[]; ends: Vec3[] }
+  | { t: 'shot'; id: number; from: Vec3; dirs: Vec3[]; ends: Vec3[]; silenced: boolean }
   | { t: 'hit'; id: number; target: number; group: string; dmg: number; killed: boolean }
   | { t: 'kill'; killer: number; victim: number; weapon: string; headshot: boolean }
   | { t: 'spawn'; id: number }
@@ -240,7 +249,10 @@ export class Game {
       if (g) {
         tickGun(g, this.tick)
         if (inp.reload && !p.prevReload) startReload(g, this.tick)
-        if (inp.scope && !p.prevScope) cycleScope(g)
+        if (inp.scope && !p.prevScope) {
+          if (weapon(g.weaponId).silencer) toggleSilencer(g, this.tick)
+          else cycleScope(g)
+        }
         const speed2d = Math.hypot(p.move.vel[0], p.move.vel[1])
         const w = weapon(g.weaponId)
         if (w.cls === 'knife') {
@@ -307,11 +319,11 @@ export class Game {
           victim.move.pos[1] - p.move.pos[1],
           victim.move.pos[2] - p.move.pos[2],
         )
-        const r = computeDamage(w, hit.group, od, victim)
+        const r = computeDamage(w, hit.group, od, victim, currentDamage(w, g))
         this.damage(p, victim, r.health, r.armorLoss, hit.group, w.id, ev)
       }
     }
-    ev.push({ t: 'shot', id: p.id, from, dirs: rays, ends })
+    ev.push({ t: 'shot', id: p.id, from, dirs: rays, ends, silenced: g.silenced })
   }
 
   private melee(p: Player, ev: GameEvent[]): void {

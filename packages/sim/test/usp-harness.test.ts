@@ -1,0 +1,155 @@
+import { describe, expect, it } from 'vitest'
+import { computeDamage } from '../src/damage'
+import {
+  type FireInput,
+  currentDamage,
+  currentSpread,
+  newGun,
+  tickGun,
+  toggleSilencer,
+  tryFire,
+} from '../src/gun'
+import { Rng } from '../src/rng'
+import { weapon } from '../src/weapons'
+
+/**
+ * USP expected values are quoted from the stock-reference harness record posted on
+ * issue #4 and docs/specs/003 slice 2c (runs of Dec 3 2026, m_flAccuracy read at the
+ * weapon pdata). They are never recomputed from the sim's own formulas.
+ */
+const MEASURED_ACC = [0.92, 0.884, 0.848, 0.813, 0.777, 0.741] // shots 1-6, ~16-17 frame cadence
+// The harness clock ran slightly slow versus 10 ms sim ticks (glock tests handle it the same
+// way): 17-tick spacing reproduces the recorded ~0.036/shot decay, so cadence is 17 ticks.
+const CADENCE = 17
+const STAND = { speed2d: 0, onGround: true, ducked: false }
+
+const fire = (g: ReturnType<typeof newGun>, tick: number, o: Partial<FireInput> = {}) =>
+  tryFire(g, {
+    tick,
+    seed: 0,
+    ...STAND,
+    yaw: 0,
+    pitch: 0,
+    trigger: true,
+    triggerEdge: true,
+    rng: new Rng(1),
+    ...o,
+  })
+
+describe('USP accuracy (m_flAccuracy readout)', () => {
+  it('starts at 0.92, shot 1 leaves it at 0.92 (first-shot skip), then decays ~0.036 per shot', () => {
+    const w = weapon('usp')
+    const g = newGun('usp')
+    expect(g.acc).toBe(0.92)
+    const seen: number[] = []
+    for (let n = 0; n < 6; n++) {
+      expect(fire(g, 300 + n * CADENCE)).not.toBeNull()
+      seen.push(g.acc) // the readout is the post-shot state: fire with current acc, then update
+    }
+    for (const [n, a] of seen.entries()) expect(a).toBeCloseTo(MEASURED_ACC[n] as number, 2)
+    expect(w.accModel?.init).toBe(0.92)
+  })
+
+  it('floors at 0.60 under sustained fire and recovers toward the 0.92 cap on a pause', () => {
+    const g = newGun('usp')
+    for (let n = 0; n < 11; n++) fire(g, 300 + n * CADENCE)
+    expect(g.acc).toBeCloseTo(0.6, 4)
+    fire(g, 300 + 11 * CADENCE + 400) // 4 s pause: clamps at the 0.92 cap on the next update
+    expect(g.acc).toBeCloseTo(0.92, 4)
+  })
+})
+
+describe('USP spread cones (measured envelopes: factor x (1 - acc), draws inside)', () => {
+  const w = weapon('usp')
+  const at = (silenced: boolean, i: Pick<FireInput, 'speed2d' | 'onGround' | 'ducked'>) => {
+    const g = newGun('usp')
+    g.silenced = silenced
+    return currentSpread(w, g, i) // acc 0.92 -> (1 - acc) = 0.08
+  }
+  it('unsilenced: stand 0.10, duck 0.08, move 0.225, air 1.2', () => {
+    expect(at(false, STAND)).toBeCloseTo(0.1 * 0.08, 5)
+    expect(at(false, { ...STAND, ducked: true })).toBeCloseTo(0.08 * 0.08, 5)
+    expect(at(false, { ...STAND, speed2d: 1 })).toBeCloseTo(0.225 * 0.08, 5)
+    expect(at(false, { ...STAND, onGround: false })).toBeCloseTo(1.2 * 0.08, 5)
+  })
+  it('silenced: stand 0.15 (less accurate), duck 0.125, move 0.25, air 1.3', () => {
+    expect(at(true, STAND)).toBeCloseTo(0.15 * 0.08, 5)
+    expect(at(true, { ...STAND, ducked: true })).toBeCloseTo(0.125 * 0.08, 5)
+    expect(at(true, { ...STAND, speed2d: 1 })).toBeCloseTo(0.25 * 0.08, 5)
+    expect(at(true, { ...STAND, onGround: false })).toBeCloseTo(1.3 * 0.08, 5)
+  })
+  it('walking at any velocity above 0 counts as moving (cone widens)', () => {
+    expect(at(false, { ...STAND, speed2d: 60 })).toBeGreaterThan(at(false, STAND))
+  })
+})
+
+describe('USP gun core', () => {
+  const none = { armor: 0, helmet: false }
+  it('damage 34 unsilenced / 30 silenced, rangeMod 0.79 both modes with the floor step', () => {
+    const w = weapon('usp')
+    const g = newGun('usp')
+    expect(currentDamage(w, g)).toBe(34)
+    expect(computeDamage(w, 'chest', 0, none, currentDamage(w, g)).health).toBe(34)
+    // 34 * 0.79 = 26.86 -> floor 26; 30 * 0.79 = 23.7 -> floor 23 at 500u
+    expect(computeDamage(w, 'chest', 500, none, 34).health).toBe(26)
+    g.silenced = true
+    expect(currentDamage(w, g)).toBe(30)
+    expect(computeDamage(w, 'chest', 500, none, currentDamage(w, g)).health).toBe(23)
+    expect(w.rangeMod).toBe(0.79)
+  })
+
+  it('clip 12, reserve 100, 15-tick semi cycle, a held trigger never re-fires', () => {
+    const w = weapon('usp')
+    const g = newGun('usp')
+    expect([g.ammo, g.reserve, w.mag, w.reserve]).toEqual([12, 100, 12, 100])
+    expect(fire(g, 300)).not.toBeNull()
+    expect(fire(g, 314)).toBeNull() // edge, but inside the 15-frame cycle
+    expect(fire(g, 315, { triggerEdge: false })).toBeNull() // held: no edge, no refire
+    expect(fire(g, 315)).not.toBeNull() // new press at 15 ticks
+    expect(g.ammo).toBe(10)
+  })
+
+  it('silencer toggle is 3.0 s and blocks fire; the mode flips and a plain gun cannot toggle', () => {
+    const g = newGun('usp')
+    expect(toggleSilencer(g, 1000)).toBe(true)
+    expect(g.silenced).toBe(true)
+    expect(fire(g, 1299)).toBeNull()
+    expect(fire(g, 1300)).not.toBeNull()
+    const glock = newGun('glock18')
+    expect(toggleSilencer(glock, 1000)).toBe(false)
+    expect(glock.silenced).toBe(false)
+  })
+
+  it('view punch: flat -2.00 on shot 1, growing to ~-4.32 by shot 12 at 16-frame cadence', () => {
+    const g = newGun('usp')
+    const punch: number[] = []
+    let tick = 300
+    for (let n = 0; n < 12; n++) {
+      expect(fire(g, tick)).not.toBeNull()
+      punch.push(g.punchPitch)
+      for (let t = 0; t < 16; t++) tickGun(g, ++tick)
+    }
+    expect(punch[0]).toBeCloseTo(2.0, 2)
+    expect(punch[11]).toBeCloseTo(4.32, 1)
+    expect(g.punchYaw).toBe(0)
+  })
+
+  it('reload takes 2.7 s [R, harness confirmation pending]', () => {
+    expect(weapon('usp').reload).toBe(2.7)
+  })
+})
+
+describe('USP fire ordering', () => {
+  it('shot 1 and shot 2 fire at 0.92 (fire with current acc, then update), shot 3 at ~0.884', () => {
+    const w = weapon('usp')
+    const g = newGun('usp')
+    const used: number[] = []
+    for (let n = 0; n < 3; n++) {
+      used.push(currentSpread(w, g, STAND))
+      fire(g, 300 + n * CADENCE)
+    }
+    expect(used[0]).toBeCloseTo(0.1 * 0.08, 4)
+    expect(used[1]).toBeCloseTo(0.1 * 0.08, 4)
+    expect(used[2]).toBeCloseTo(0.1 * (1 - 0.884), 3)
+  })
+})
