@@ -48,3 +48,25 @@ export function applyViewPunch(
     pitch: Math.max(-PITCH_CLAMP, Math.min(PITCH_CLAMP, pitch - p.pitch)),
   }
 }
+
+/** The punch the snapshot carries for the local player, as the renderer's decay input (pitch, yaw and roll all wired). */
+export function punchFromSnap(me: {
+  punchPitch: number
+  punchYaw: number
+  punchRoll: number
+}): ViewPunch {
+  return { pitch: me.punchPitch, yaw: me.punchYaw, roll: me.punchRoll }
+}
+
+/**
+ * Radians to rotate the camera about its view axis (three.js `rotateZ`) for a landing roll. Magnitude is VERIFIED
+ * (fallVelocity x 0.013 degrees). The SIGN (which way it leans) is [R]: unverified, the rig gives no direction.
+ */
+export function cameraRollRadians(p: ViewPunch): number {
+  return -((p.roll ?? 0) * Math.PI) / 180
+}
+
+/** Apply the landing roll to a camera after it has been aimed (lookAt resets roll, so this must come last). */
+export function applyCameraRoll(camera: { rotateZ(rad: number): unknown }, p: ViewPunch): void {
+  camera.rotateZ(cameraRollRadians(p))
+}

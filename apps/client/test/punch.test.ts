@@ -1,6 +1,12 @@
 import { Rng, newGun, tickGun, tryFire } from '@duztech/sim'
 import { describe, expect, it } from 'vitest'
-import { applyViewPunch, decayViewPunch } from '../src/punch'
+import {
+  applyCameraRoll,
+  applyViewPunch,
+  cameraRollRadians,
+  decayViewPunch,
+  punchFromSnap,
+} from '../src/punch'
 
 // Reference values are the recorded harness numbers (m4stand and USP replays in
 // packages/sim/test, docs/specs/003). They are quoted, not recomputed from client math.
@@ -107,3 +113,30 @@ describe('landing roll', () => {
     expect(applyViewPunch(10, 5, { pitch: 0, yaw: 0, roll: 9 })).toEqual({ yaw: 10, pitch: 5 })
   })
 })
+
+describe('landing roll wiring (#23)', () => {
+  it('the snapshot punch feeds all three components into the decay input', () => {
+    expect(punchFromSnap({ punchPitch: 1, punchYaw: -2, punchRoll: 3 })).toEqual({
+      pitch: 1,
+      yaw: -2,
+      roll: 3,
+    })
+  })
+  it('the renderer decay input keeps the roll through decay', () => {
+    const d = decayViewPunch(punchFromSnap({ punchPitch: 0, punchYaw: 0, punchRoll: 10.712 }), 0.01)
+    expect(d.roll).toBeCloseTo(DECAY(10.712), 9)
+  })
+  it('camera roll: rotateZ is called once, with the roll converted to radians (sign [R], unverified)', () => {
+    const calls: number[] = []
+    applyCameraRoll({ rotateZ: (r) => calls.push(r) }, { pitch: 0, yaw: 0, roll: 10 })
+    expect(calls).toHaveLength(1)
+    expect(calls[0]).toBeCloseTo(-(10 * Math.PI) / 180, 12)
+    expect(Math.abs(calls[0] as number)).toBeCloseTo((10 * Math.PI) / 180, 12) // magnitude is the verified part
+  })
+  it('zero or absent roll rotates by 0 and never moves aim', () => {
+    expect(cameraRollRadians({ pitch: 1, yaw: 2 })).toBe(-0)
+    expect(cameraRollRadians({ pitch: 0, yaw: 0, roll: 0 })).toBe(-0)
+  })
+})
+
+const DECAY = (len: number) => len - (10 + len * 0.5) * 0.01
