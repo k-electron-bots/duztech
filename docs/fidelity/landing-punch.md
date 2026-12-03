@@ -16,6 +16,9 @@ not touch pitch punch.
   296 u/s (issue #33). VERIFIED on the rig: no punch at fv 208, 252, 260, 276, 280, 288; punch at 296, 304,
   360, 400, 432, 488, 504, 824, 1056. Fall velocity quantizes to 8 u/s steps (800 u/s2 x 10 ms frames), so
   the gate brackets to (288, 296]. The published-source constant 250 does NOT reproduce on the binary.
+- Sim sweep on flat arena floor: a standing jump lands at fv 259.67 and now does NOT roll (it did under the old
+  250 gate); a duck-jump lands at 307.67 and rolls 4.0 degrees. Pinned in `landing-punch.test.ts`. Player-visible
+  consequence of the corrected gate: ordinary standing jumps no longer shake the camera.
 - No cap observed up to 13.728 (fv 1056). Punch gate and fall-damage gate are independent (fv 296-500 punches, no damage).
 - Roll punch = fallVelocity x 0.013 degrees. VERIFIED magnitude: rig fall464 (464u drop) measured
   punch.z = impact velocity x 0.013 exactly (10.712 at 824 u/s).

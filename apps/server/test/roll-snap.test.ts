@@ -40,7 +40,7 @@ describe('landing roll snapshot seam (#23)', () => {
     expect(mine.every((p) => p.punchPitch === 0 && p.punchYaw === 0)).toBe(true)
   })
 
-  it('a landing under 250 u/s leaves the snapshot roll at 0', () => {
+  it('a landing under 296 u/s leaves the snapshot roll at 0', () => {
     const { room, msgs, me, id } = liveRoom()
     msgs.length = 0
     me.move = newPlayerMove([-2300, -416, -64 + 30])

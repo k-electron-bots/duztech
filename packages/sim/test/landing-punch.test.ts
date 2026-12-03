@@ -4,7 +4,7 @@ import { fallDamage } from '../src/damage'
 import { Game, emptyInput } from '../src/game'
 import { type FireInput, landingPunch, newGun, tickGun, tryFire } from '../src/gun'
 import { loadArena } from '../src/maps/arena'
-import { newPlayerMove } from '../src/movement'
+import { newPlayerMove, stepPlayer } from '../src/movement'
 import { Rng } from '../src/rng'
 
 const FLOOR = -64
@@ -120,6 +120,28 @@ describe('landing view punch (roll, judge ruling on #23)', () => {
     }
     expect(silent).toBeGreaterThan(5)
     expect(punched).toBeGreaterThan(5)
+  })
+
+  it('ordinary jumps on flat floor (issue #33 review): standing jump lands at 259.67 and is silent, duck-jump lands at 307.67 and rolls', () => {
+    const bsp = loadArena().bsp
+    const idle = { forward: 0, side: 0, jump: false, duck: false, walk: false, yaw: 180, pitch: 0 }
+    const jumpLanding = (duck: boolean) => {
+      const m = newPlayerMove([-2300, -416, FLOOR])
+      for (let i = 0; i < 40; i++) stepPlayer(bsp, m, idle, 250)
+      for (let i = 0; i < 400; i++) {
+        stepPlayer(bsp, m, { ...idle, jump: i < 3, duck }, 250)
+        if (m.landed > 0) return m.landed
+      }
+      throw new Error('no landing')
+    }
+    const stand = jumpLanding(false)
+    expect(stand).toBeCloseTo(259.67, 1)
+    expect(landingPunch(newGun('usp'), stand)).toBe(false)
+    const duck = jumpLanding(true)
+    expect(duck).toBeCloseTo(307.67, 1)
+    const g = newGun('usp')
+    expect(landingPunch(g, duck)).toBe(true)
+    expect(g.punchRoll).toBeCloseTo(307.67 * 0.013, 2)
   })
 
   it('the old 250 gate is gone: a ~268 u/s real landing no longer punches', () => {
