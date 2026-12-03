@@ -2,7 +2,7 @@ import boxesJson from './arena-boxes.json'
 import entitiesJson from './arena-entities-full.json'
 import { ARMOURY_ITEMS } from '../weapons'
 import type { Vec3 } from '../vec'
-import { Bsp, type Hull, bspRaycast } from '../bsp'
+import { Bsp, CONTENTS_SOLID, type Hull, bspRaycast } from '../bsp'
 import { type Material, materialOfTexture } from '../penetration'
 import renderJson from './arena-render.json'
 import bspJson from './arena-bsp.json'
@@ -140,6 +140,7 @@ export function loadArena(): GameMap {
   const world: RayWorld = {
     raycast: (o, d, m) => bspRaycast(bsp, o, d, m),
     surface: (o, d, m) => bspSurface(bsp, o, d, m),
+    inside: (p) => bsp.pointContents(bsp.hulls[0] as Hull, p) === CONTENTS_SOLID,
   }
   const ents = entitiesJson as RawEntity[]
   const T: Vec3[] = []

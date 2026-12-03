@@ -81,24 +81,38 @@ export function traceShot(
   const walls: PenWall[] = []
   for (;;) {
     const remaining = maxDist - travelled
+    // Rig-VERIFIED (#71, corrected 20261203): a segment starting inside solid ignores the
+    // containing solid - no second hit, no second dmgMod, no pen cost - and keeps tracing to its
+    // endpoint, so entities beyond take the chained damage. March out of the solid explicitly and
+    // trace from there; distances keep measuring from the segment start (skip offsets them back).
+    // Bodies inside the containing solid are skipped (the retrace starts past its exit face), and
+    // a sub-2u air gap inside the march reads as continuous solid (march granularity).
+    let traceFrom = src
+    let skip = 0
+    if (world.inside?.(src)) {
+      const out = marchOutOfSolid(world.inside.bind(world), src, dir, remaining)
+      if (out === null) return { kind: 'none', dist: maxDist } // the ray never leaves the solid
+      skip = out
+      traceFrom = [src[0] + dir[0] * skip, src[1] + dir[1] * skip, src[2] + dir[2] * skip]
+    }
     const surf = world.surface
-      ? world.surface(src, dir, remaining)
+      ? world.surface(traceFrom, dir, remaining - skip)
       : (() => {
-          const d = world.raycast(src, dir, remaining)
+          const d = world.raycast(traceFrom, dir, remaining - skip)
           return d === Number.POSITIVE_INFINITY
             ? null
             : { dist: d, material: DEFAULT_MATERIAL, inset: 0 }
         })()
-    const worldDist = surf ? surf.dist : Number.POSITIVE_INFINITY
+    const worldDist = surf ? skip + surf.dist : Number.POSITIVE_INFINITY
     let best: ShotHit | null = null
     let bestT = worldDist
     for (const b of bodies) {
       if (!b.alive || b.id === skipId) continue
       for (const hb of hitboxes(b)) {
-        const t = rayBox(src, dir, hb.box)
-        if (t !== null && t < bestT) {
-          bestT = t
-          best = { kind: 'player', dist: travelled + t, target: b.id, group: hb.group }
+        const t = rayBox(traceFrom, dir, hb.box)
+        if (t !== null && t + skip < bestT) {
+          bestT = t + skip
+          best = { kind: 'player', dist: travelled + t + skip, target: b.id, group: hb.group }
         }
       }
     }
@@ -107,20 +121,53 @@ export function traceShot(
       return best
     }
     if (!surf) return { kind: 'none', dist: maxDist }
-    const hitAt = travelled + surf.dist
+    const hitAt = travelled + skip + surf.dist
     // Pen count is the number of traces a bullet may start: a wall passes only while another trace remains.
     if (!pen || count <= 1) return { kind: 'world', dist: hitAt }
     const mat = MATERIALS[surf.material]
     const jump = penetrationJump(pen.power, surf.material)
+    // The march-out skip costs NO pen budget (literal #71 rule: the containing solid is ignored,
+    // as if the segment started at the exit face). [U] unmeasured in the rig runs.
     budget -= surf.dist + jump
     if (budget <= 0) return { kind: 'world', dist: hitAt }
     count--
-    walls.push({ dist: surf.dist, dmgMod: mat.dmgMod })
-    const adv = surf.dist + surf.inset + jump
+    walls.push({ dist: skip + surf.dist, dmgMod: mat.dmgMod })
+    const adv = skip + surf.dist + surf.inset + jump
     travelled += adv
     if (travelled >= maxDist) return { kind: 'none', dist: maxDist }
     src = [src[0] + dir[0] * adv, src[1] + dir[1] * adv, src[2] + dir[2] * adv]
   }
+}
+
+/**
+ * Distance from `src` along `dir` to the first point outside solid: 2u march to bracket the exit,
+ * then bisection to 1/16u. Null when the ray stays in solid for the whole `maxDist`.
+ */
+function marchOutOfSolid(
+  inside: (p: Vec3) => boolean,
+  src: Vec3,
+  dir: Vec3,
+  maxDist: number,
+): number | null {
+  const at = (d: number): Vec3 => [src[0] + dir[0] * d, src[1] + dir[1] * d, src[2] + dir[2] * d]
+  let lo = 0
+  let hi = -1
+  for (let d = 2; d <= maxDist; d += 2) {
+    if (!inside(at(d))) {
+      hi = d
+      break
+    }
+    lo = d
+  }
+  if (hi < 0) return null
+  for (let i = 0; i < 5; i++) {
+    const mid = (lo + hi) / 2
+    if (inside(at(mid))) lo = mid
+    else hi = mid
+  }
+  // Nudge past the face: on the exact boundary the box slab test reports a t=0 hit.
+  const out = hi + 0.03125
+  return out > maxDist ? null : out
 }
 
 /** Range falloff with floor quantization, hit group, then armor (reference TakeDamage shape; floor placement VERIFIED by harness D-rows). Mutates armor; returns health damage. */
