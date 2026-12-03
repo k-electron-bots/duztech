@@ -1,8 +1,10 @@
-import { describe, expect, it } from 'vitest'
+import * as THREE from 'three'
+import { afterEach, describe, expect, it, vi } from 'vitest'
 import {
   SHELL_HALF_HEIGHT,
   SHELL_LIFE_MS,
   ejectDelayMs,
+  ejectShell,
   hitMarkerFor,
   markerAfter,
   shellAlpha,
@@ -106,5 +108,53 @@ describe('hit marker priority', () => {
     expect(markerAfter(body, 'head', false, 1050).color).toBe('#f33')
     const kill = markerAfter(null, 'chest', true, 1000)
     expect(markerAfter(kill, 'chest', false, 1500).until).toBe(1620)
+  })
+})
+
+// Regression (#55 review): the casing floor must come from the shooter's sim feet z through ejectShell itself,
+// not from a camera-derived magic offset (camera height changes with duck and pitch, so the old p.z-36-2
+// drifted: feet+9 standing, feet-14 ducked).
+describe('shell ejection (through ejectShell itself)', () => {
+  afterEach(() => vi.useRealTimers())
+  const rig = (camZ: number) => {
+    const scene = new THREE.Scene()
+    const camera = new THREE.PerspectiveCamera()
+    camera.position.set(10, -20, camZ) // arbitrary camera spot a camera-derived floor would misread
+    return { scene, camera, geo: new THREE.BoxGeometry(5, 1.5, 1.5) }
+  }
+  it('the floor is the shooter sim feet z + half the casing height, whatever the camera height', () => {
+    vi.useFakeTimers()
+    const out: { floor: number }[] = []
+    ejectShell(rig(1000), 'm4a1', -256, (v) => out.push(v))
+    ejectShell(rig(-400), 'm4a1', -256, (v) => out.push(v))
+    vi.runAllTimers()
+    expect(out).toHaveLength(2)
+    expect(out[0]?.floor).toBe(shellFloorZ(-256))
+    expect(out[1]?.floor).toBe(shellFloorZ(-256))
+    expect(out[0]?.floor).toBe(-256 + SHELL_HALF_HEIGHT)
+  })
+  it('AWP brass waits out the 0.55 s bolt cycle; the knife ejects nothing', () => {
+    vi.useFakeTimers()
+    const out: { floor: number }[] = []
+    const r = rig(0)
+    ejectShell(r, 'awp', 100, (v) => out.push(v))
+    vi.advanceTimersByTime(549)
+    expect(out).toHaveLength(0)
+    vi.advanceTimersByTime(1)
+    expect(out).toHaveLength(1)
+    expect(out[0]?.floor).toBe(shellFloorZ(100))
+    ejectShell(r, 'knife', 100, (v) => out.push(v))
+    vi.runAllTimers()
+    expect(out).toHaveLength(1)
+  })
+  it('the casing mesh joins the scene with the ejection position and velocity', () => {
+    vi.useFakeTimers()
+    const r = rig(0)
+    const out: { m: THREE.Mesh; s: { pos: number[]; vel: number[] }; floor: number }[] = []
+    ejectShell(r, 'usp', 0, (v) => out.push(v as never))
+    vi.runAllTimers()
+    expect(out).toHaveLength(1)
+    expect(r.scene.children).toContain(out[0]?.m)
+    expect(out[0]?.s.vel[2]).toBeGreaterThan(0) // tossed upward
   })
 })

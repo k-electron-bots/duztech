@@ -1,4 +1,4 @@
-import { describe, expect, it } from 'vitest'
+import { afterEach, describe, expect, it, vi } from 'vitest'
 import {
   SOUND_IDS,
   SOUND_SPECS,
@@ -96,8 +96,8 @@ describe('state change sounds (own gun)', () => {
     ammo: 10,
     ...o,
   })
-  it('nothing on the first snapshot or when nothing changed', () => {
-    expect(stateSounds(undefined, g())).toEqual([])
+  it('deploy on the first snapshot (spawn or join); nothing when nothing changed', () => {
+    expect(stateSounds(undefined, g())).toEqual(['deploy'])
     expect(stateSounds(g(), g())).toEqual([])
   })
   it('reload start on the rising edge only', () => {
@@ -108,8 +108,54 @@ describe('state change sounds (own gun)', () => {
     expect(stateSounds(g({ reloading: true }), g({ ammo: 30 }))).toEqual(['reload_clip'])
     expect(stateSounds(g({ reloading: true }), g())).toEqual([])
   })
-  it('deploy on a weapon change, but not when switching to the knife slot silently', () => {
+  it('deploy on every weapon change, the knife slot included', () => {
     expect(stateSounds(g(), g({ weapon: 'usp' }))).toEqual(['deploy'])
-    expect(stateSounds(g(), g({ weapon: 'knife' }))).toEqual([])
+    expect(stateSounds(g(), g({ weapon: 'knife' }))).toEqual(['deploy'])
+  })
+})
+
+describe('browser audio context (autoplay policy)', () => {
+  afterEach(() => {
+    vi.unstubAllGlobals()
+    vi.resetModules()
+  })
+  it('survives a throwing AudioContext constructor and retries construction on the next call', async () => {
+    let constructs = 0
+    vi.stubGlobal(
+      'AudioContext',
+      class {
+        constructor() {
+          constructs++
+          if (constructs === 1) throw new Error('AudioContext limit reached')
+        }
+      },
+    )
+    const { browserCtx } = await import('../src/sfx')
+    expect(browserCtx()).toBeNull() // constructor threw: caught, null, no crash
+    expect(constructs).toBe(1)
+    expect(browserCtx()).not.toBeNull() // the failure is not cached: this call retries construction
+    expect(constructs).toBe(2)
+  })
+  it('retries resume() on every call while suspended (a later user gesture unlocks it), then stops', async () => {
+    let resumes = 0
+    const ctx = {
+      state: 'suspended',
+      resume() {
+        resumes++
+        return Promise.resolve()
+      },
+    }
+    vi.stubGlobal('AudioContext', class {
+      constructor() {
+        return ctx
+      }
+    })
+    const { browserCtx } = await import('../src/sfx')
+    browserCtx()
+    browserCtx()
+    expect(resumes).toBe(2)
+    ctx.state = 'running'
+    browserCtx()
+    expect(resumes).toBe(2) // running: no more resume attempts
   })
 })
