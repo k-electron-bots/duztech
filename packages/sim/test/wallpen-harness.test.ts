@@ -181,6 +181,7 @@ describe('reference material table (issue #5 comment 7376938972; table-driven, u
       vent: 0.45,
       computer: 0.45,
       tile: 0.3,
+      dirt: 0.5, // rig-measured (issue #68): dirt hits the reference default branch
     })
   })
   it('power decay: concrete 0.25, metal 0.15, grate/vent 0.5, tile 0.65, computer 0.4', () => {
@@ -267,10 +268,13 @@ describe('the sandbag wall is dirt-class (issue #68, rig-measured 20261203)', ()
     )
   })
   it('a 16u dirt slab of the same geometry passes in one hop (box world)', () => {
-    const w = new World([[100, -50, 0, 116, 50, 200]])
-    w.surface = (o, d, m) => {
-      const dist = w.raycast(o, d, m)
-      return dist === Number.POSITIVE_INFINITY ? null : { dist, material: 'dirt', inset: 0 }
+    const boxes = new World([[100, -50, 0, 116, 50, 200]])
+    const w: RayWorld = {
+      raycast: (o, d, m) => boxes.raycast(o, d, m),
+      surface: (o, d, m) => {
+        const dist = boxes.raycast(o, d, m)
+        return dist === Number.POSITIVE_INFINITY ? null : { dist, material: 'dirt', inset: 0 }
+      },
     }
     const h = traceShot(w, [0, 0, 64], [1, 0, 0], [body(300, 0, 0)], 1, 8192, spec('m4a1'))
     expect(h.kind).toBe('player')
