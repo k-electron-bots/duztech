@@ -249,7 +249,7 @@ Brush content and texture census (all 20 textures):
 | `AzDirt` (-0/-1/-2/-3) | 4 | dirt ground: footstep material | UNCHECKED |
 | `AzWll` (-0/-1) | 2 | wall material: pen + footstep/impact | pen accept-as-unknown [R] (judge, Dec 3): rests on the materials.txt default (concrete) plus two verified concrete textures; no playable shot line exists through AzWll (16u boundary walls, void behind); re-open if a boundary wall ever becomes shootable; sounds UNCHECKED |
 | `out_rk5` (-0/-1/-2/-3) | 4 | rock: footstep/impact material | UNCHECKED |
-| `out_snbag2` | 1 | sandbags: dirt-class pen (dmgMod 0.5, no power decay) + sounds | pen VERIFIED (#68, rig chain 32>31>15>14 through a 16u bag; USP pen-1 negative VERIFIED: 3 shots, 0 damage events; glock negative queued); sounds UNCHECKED |
+| `out_snbag2` | 1 | sandbags: dirt-class pen (dmgMod 0.5, no power decay) + sounds | pen VERIFIED (#68, rig chain 32>31>15>14 through a 16u bag; USP+glock pen-1 negatives VERIFIED: 3 shots each, 0 damage events); sounds UNCHECKED |
 | `AzTrim` | 1 | trim material | UNCHECKED |
 
 The `-N` prefixes are random-tile variant selectors, not separate materials.
