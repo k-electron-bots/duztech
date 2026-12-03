@@ -154,7 +154,7 @@ server-authoritative TS sim, not a transliteration.
 | 1.85 | Money rewards / kill bonuses / loss streak / buy flow | DNP | KARIM RULED: no buy phase / no economy purchases. Everything else about rounds matches the reference |
 | 1.86 | Team switch / auto-balance | [R] | JUDGE RULED Dec 3 (option B): port the join/switch limit (mp_limitteams default 2; mover counts as leaving; multiplay_gamerules.cpp:2165-2188). Forced autobalance (default 1: after a round with teams differing by 2+, next round moves half the difference, cap 4; :1543-1600, 1735-1766) deliberately NOT ported: private friends' room. Move-pick code unread. Source-read only, no rig oracle. |
 | 1.87 | Bomb / hostage modes | OOS | no bomb or hostage entities exist in the map |
-| 1.88 | TK penalty / friendly fire | UNCHECKED | assumed off |
+| 1.88 | TK penalty / friendly fire | [R] source-read, port matches | mp_friendlyfire defaults to 0: teammates take no damage (FPlayerCanTakeDamage, multiplay_gamerules.cpp:3705-3720, game.cpp:24). Shots still stop at a teammate (no pass-through), self-damage allowed. Port: ray stops at the teammate, damage skipped (game.ts:411, knife game.ts:468). TK penalty/economy: n/a (no economy). |
 | 1.98 | Weapon carry-over for round survivors | VERIFIED (held weapon + clip) / INTERPRETATION (rest of inventory) | KARIM RULED: alive at round end keep weapons (reference behavior); dead players get default loadout PORTED #19: survivors keep weapons with current clip; reload/scope/recoil timers reset. |
 | 1.99 | Ammo reset vs carry-over between rounds | [R] (OPEN: source vs rig conflict, source followed) | JUDGE RULED Dec 3: keep reserve per source; row stays [R] source-read, NOT verified; rig zeroing is a hypothesis, not a finding; row stays OPEN, not accepted-clean. Evidence: duzfall2 real-restart rig - survivor kept weapon+clip, reserve zeroed; CONTROL in the other direction: dead player should receive 2 spare mags per source AND owner corroboration, rig shows bp=0 - the same fake-client zeroing in both directions supports the artifact hypothesis, but no clean-path confirmation exists (CS bot route closed). Source chain: m_bNotKilled set in Spawn (player.cpp:6087), survivors skip RemoveAllItems (10679). Clip carry-over itself VERIFIED (M4A1 clip 24 kept, not fresh 30). PORTED #19 keeps survivor reserve (carriedReserve, game.ts) |
 | 1.100 | Default loadout for dead players next round | [R] + owner-corroborated | KARIM RULED + corroborated Dec 3: dead players start melee + team sidearm + 2 mags (matches source-derived loadout). PORTED #19 (PR #20, merged, live). Still ideally real-client confirmed via the Ham-think rig path |
@@ -185,7 +185,7 @@ server-authoritative TS sim, not a transliteration.
 | 1.60 | Muzzle flash | UNCHECKED | |
 | 1.61 | Tracers | UNCHECKED | reference default may render none |
 | 1.62 | Scope overlay | VERIFIED | |
-| 1.63 | Zoom sensitivity ratio | UNCHECKED | gap queue #9 |
+| 1.63 | Zoom sensitivity ratio | [R] source-read (client SDK), port MISMATCH, ticketed | Client formula (alliedmodders/hlsdk cl_dll/hud.cpp, the public client SDK the reference client is built on): while zoomed, sensitivity = base x (zoomed FOV / default FOV 90) x zoom_sensitivity_ratio (default 1.2); at default FOV the saved sensitivity is used. AWP zoom levels: FOV 40 -> x0.5333, FOV 10 -> x0.1333. Port today: flat x0.4 for any scope (apps/client/src/main.ts:338). Client-only, no rig oracle. |
 | 1.64 | View distance / fog / sky handling | CHECKED | oracle EXISTS: map data - worldspawn MaxRange 4096 (view-distance cap), no fog entity, sky texture surfaces; recorded chosen value: clip at 4096, no fog |
 | 1.65 | Sun lighting (single light_environment) | UNCHECKED | visual parity pass |
 
@@ -279,7 +279,7 @@ config may override these; each is UNVERIFIED until confirmed on the rig.
 | edgefriction | 2 | [R] | edge slide |
 | sv_footsteps | 1 | [R] | footstep sounds on |
 | default_fov | 90 | UNCHECKED | base FOV (row 1.57) |
-| zoom_sensitivity_ratio | 1.2 | UNCHECKED | scoped aim feel (queue #9) |
+| zoom_sensitivity_ratio | 1.2 | [R] | public client SDK default (hud.cpp); see row 1.63 |
 | m_yaw / m_pitch | 0.022 | [R] | mouse-to-angle |
 | cl_bobcycle / cl_bob / cl_bobup | 0.8 / 0.002 / 0.5 | UNCHECKED | view bob (row 1.59) |
 | mp_freezetime | (server config) | UNCHECKED | rig-measurable (queue #3) |
