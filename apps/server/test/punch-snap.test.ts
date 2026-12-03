@@ -70,7 +70,7 @@ describe('punch snapshot seam (#7, real websockets)', () => {
         !m.waiting &&
         m.tick >= m.freezeUntil &&
         m.players.some((p) => p.id === w.id && p.alive),
-      8000,
+      12000,
     )
     let seq = 1
     const iv = setInterval(
@@ -91,5 +91,5 @@ describe('punch snapshot seam (#7, real websockets)', () => {
       .map((m) => m.players.find((p) => p.id === w.id))
     expect(mine.some((p) => p?.weapon === 'usp' && p.punchPitch >= 1)).toBe(true)
     a.ws.close()
-  })
+  }, 20000)
 })

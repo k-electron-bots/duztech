@@ -1,5 +1,4 @@
 import {
-  FREEZE_SECONDS,
   TICK_RATE,
   type Game as G,
   Game,
@@ -44,7 +43,6 @@ export class Room {
   private pending: NetEvent[] = []
   hostId = 0
   botsPerTeam = 0
-  intermissionUntil = 0
   idleSince = 0
 
   constructor(
@@ -88,8 +86,7 @@ export class Room {
       this.game.addPlayer(id, s.name, team)
     } else {
       p.team = team
-      p.alive = false
-      p.respawnTick = this.game.tick
+      p.alive = false // re-enters at the next freeze (no mid-round respawn)
     }
     if (!this.game.awaitingStart) this.fillBots()
     return true
@@ -144,7 +141,7 @@ export class Room {
         const c = g.teamCounts()
         if (c.T >= 1 && c.CT >= 1) {
           g.awaitingStart = false
-          g.freezeUntilTick = g.tick + Math.round(FREEZE_SECONDS * TICK_RATE)
+          this.pending.push(...g.startRound().map(toNet))
         }
       }
     }
@@ -189,24 +186,7 @@ export class Room {
     for (const p of g.players.values()) if (p.bot) botThink(g, p, this.botRng, 0.4)
     const events = g.step()
     for (const e of events) this.pending.push(toNet(e))
-    if (g.over && !this.intermissionUntil) this.intermissionUntil = Date.now() + 10000
-    if (g.over && Date.now() >= this.intermissionUntil) this.restart()
     if (g.tick % SNAP_EVERY === 0) this.broadcast()
-  }
-
-  private restart(): void {
-    const g = this.game
-    g.over = false
-    g.freezeUntilTick = g.tick + Math.round(FREEZE_SECONDS * TICK_RATE)
-    g.score.T = 0
-    g.score.CT = 0
-    this.intermissionUntil = 0
-    for (const p of g.players.values()) {
-      p.kills = 0
-      p.deaths = 0
-      p.alive = false
-      p.respawnTick = g.tick + 100
-    }
   }
 
   private snapPlayers(): PlayerSnap[] {
@@ -255,7 +235,7 @@ export class Room {
         pickups,
         score: { ...this.game.score },
         events,
-        over: this.game.over,
+        roundWinner: this.game.roundWinner,
         freezeUntil: this.game.freezeUntilTick,
         waiting: this.game.awaitingStart,
       })

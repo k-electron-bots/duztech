@@ -138,3 +138,24 @@ GAME_COMMENCE (first join) --> FREEZE --> LIVE --> (elimination) --> ROUND_END_D
 3. Dead-player default loadout: rig says none (artifact), source says
    sidearm + melee.
 4. Freeze-time firing block and HUD timer behavior.
+
+## Implementation status (PR for #19)
+
+Ported: state machine (freeze -> live -> dwell -> freeze), elimination as the
+only win path with draw on mutual wipe, 3.0s dwell, all-player teleport,
+survivor carry-over, default loadout for the dead, per-round pickup return,
+freeze movement/fire/reload block (aim and weapon switch allowed), no mid-round
+respawn, client death cam (3s, INTERPRETATION) then chase cam on a living
+teammate (fire cycles), round-end banner, HUD clock.
+
+Choices to revisit:
+
+- Reserve ammo carry-over: UNVERIFIED, one function (`carriedReserve`, packages/sim/src/game.ts). Currently carries.
+- Rest of a survivor's inventory (beyond the held weapon): INTERPRETATION, all weapons kept.
+- Armor/helmet: every restart gives 100/helmet (existing spawn behavior), armor lane pending.
+- Dead-player loadout and the freeze block are source-derived [R], not rig-verified.
+- Team auto-balance and mp_friendlyfire cvars not touched.
+- Chase cam distance/height and death cam length: INTERPRETATION.
+- Mutation check: `python3 scripts/mutation-check.py`. Screenshots: docs/qa/round-flow.
+- ODDITY, recorded and pinned by a test: if a team fully disconnects the round stays live (nobody to decide against); a player who then joins that team spawns dead (mid-round join) and the other team wins the round at once, then everyone restarts. The reference restarts the game when a team empties; not ported.
+- A button held through the freeze counts as a fresh press on the first live tick (previous-input state is not updated while frozen). INTERPRETATION.

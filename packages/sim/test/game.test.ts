@@ -9,7 +9,7 @@ const mk = () => {
   g.awaitingStart = false
   const a = g.addPlayer(1, 'a', 'T')
   const b = g.addPlayer(2, 'b', 'CT')
-  g.step() // spawns both (respawnTick = 0 tick)
+  g.step() // both spawn: the first round is still in freeze
   return { g, a, b }
 }
 const aimAt = (g: Game, from: number, to: number): Pick<PlayerInput['cmd'], 'yaw' | 'pitch'> => {
@@ -56,7 +56,7 @@ describe('game seam', () => {
     expect(b.guns[2]?.acc).toBe(0.92)
   })
 
-  it('kills an enemy with sustained point-blank deagle fire and awards the frag, then respawns them', () => {
+  it('kills an enemy with sustained point-blank deagle fire and awards the frag and the round, and they return at the next round start', () => {
     const { g, a, b } = mk()
     a.move.pos = [-1500, -500, -64]
     b.move.pos = [-1450, -500, -64]
@@ -157,7 +157,7 @@ describe('game seam', () => {
     expect(b.health).toBe(100)
   })
 
-  it('walking onto an armoury pickup equips it, and it respawns after 20 s', () => {
+  it('walking onto an armoury pickup equips it, and it stays gone until the next round (no timed respawn)', () => {
     const { g, a } = mk()
     const pk = map.pickups.find((p) => p.weapon === 'm4a1') as (typeof map.pickups)[number]
     a.move.pos = [...pk.pos]
@@ -166,28 +166,8 @@ describe('game seam', () => {
     expect(a.slot).toBe(1)
     expect(g.pickupAvailable(map.pickups.indexOf(pk))).toBe(false)
     for (let i = 0; i < 20 * 100 + 2; i++) g.step()
+    expect(g.pickupAvailable(map.pickups.indexOf(pk))).toBe(false)
+    g.startRound()
     expect(g.pickupAvailable(map.pickups.indexOf(pk))).toBe(true)
-  })
-
-  it('ends the match at the frag limit', () => {
-    const g = new Game(map, 3, {
-      fragLimit: 1,
-      respawnSeconds: 1,
-      timeLimitSeconds: 600,
-      pickupRespawnSeconds: 20,
-    })
-    g.awaitingStart = false
-    const a = g.addPlayer(1, 'a', 'T')
-    const b = g.addPlayer(2, 'b', 'CT')
-    g.step()
-    a.move.pos = [-1500, -500, -64]
-    b.move.pos = [-1470, -500, -64]
-    a.guns[2] = newGun('deagle')
-    let over = ''
-    for (let i = 0; i < 600 && !over; i++) {
-      a.input = { ...a.input, fire: i % 2 === 0, cmd: { ...a.input.cmd, ...aimAt(g, 1, 2) } }
-      for (const e of g.step()) if (e.t === 'matchOver') over = e.winner
-    }
-    expect(over).toBe('T')
   })
 })

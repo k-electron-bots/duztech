@@ -1,7 +1,13 @@
 /** Source units. Z is up (reference engine convention). [R] = recalled, tune by feel. */
 export const TICK_RATE = 100
-/** Pre-match freeze seconds. UNVERIFIED against the reference default mp_freezetime (ADR 0004). */
-export const FREEZE_SECONDS = 3
+/** Freeze period at every round start (mp_freezetime default). [R] published server sources; the movement/fire block itself could not be exercised on the rig (docs/fidelity/round-flow.md). */
+export const FREEZE_SECONDS = 6
+/** Round-end dwell: last kill to restart. VERIFIED on the reference binary, 4 reproductions (sources say 5; the binary wins). */
+export const ROUND_END_DWELL_SECONDS = 3
+/** mp_roundtime default. [R]. HUD display only: expiry ends nothing on this map (VERIFIED, no bomb/hostage/VIP/escape entities). */
+export const ROUND_TIME_SECONDS = 300
+/** Default-loadout reserve, in spare magazines. [R] source-derived (rig could not confirm: its bots spawned outside the round flow). */
+export const DEFAULT_SPARE_MAGS = 2
 export const DT = 1 / TICK_RATE
 export const GRAVITY = 800
 export const FRICTION = 4

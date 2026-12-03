@@ -109,7 +109,7 @@ describe('server seam (real websockets)', () => {
         !m.waiting &&
         m.tick >= m.freezeUntil &&
         m.players.some((p) => p.id === w.id && p.alive),
-      8000,
+      12000,
     )) as Extract<ServerMsg, { t: 'snap' }>
     const p0 = first.players.find((p) => p.id === w.id)?.pos
     if (!p0) throw new Error('p0 missing')
@@ -138,7 +138,7 @@ describe('server seam (real websockets)', () => {
     expect(Math.hypot(p1[0] - p0[0], p1[1] - p0[1])).toBeGreaterThan(80)
     expect(last.ack).toBeGreaterThan(30)
     a.ws.close()
-  })
+  }, 20000)
 
   it('host can fill 6v6 with bots and a joiner takes a bot slot instead of being refused', async () => {
     const a = await client()

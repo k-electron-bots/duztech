@@ -1,4 +1,11 @@
-import { DT, MAX_HEALTH, TICK_RATE } from './constants'
+import {
+  DEFAULT_SPARE_MAGS,
+  DT,
+  MAX_HEALTH,
+  ROUND_END_DWELL_SECONDS,
+  TICK_RATE,
+  FREEZE_SECONDS,
+} from './constants'
 import { type Body, computeDamage, traceShot } from './damage'
 import { AMMO, type PenSpec } from './penetration'
 import {
@@ -50,7 +57,6 @@ export interface Player {
   armor: number
   helmet: boolean
   alive: boolean
-  respawnTick: number
   kills: number
   deaths: number
   input: PlayerInput
@@ -65,20 +71,18 @@ export type GameEvent =
   | { t: 'kill'; killer: number; victim: number; weapon: string; headshot: boolean }
   | { t: 'spawn'; id: number }
   | { t: 'pickup'; id: number; weapon: string }
-  | { t: 'matchOver'; winner: TeamId | 'draw' }
+  | { t: 'roundEnd'; winner: RoundWinner }
 
-export interface MatchRules {
-  fragLimit: number
-  respawnSeconds: number
-  timeLimitSeconds: number
-  pickupRespawnSeconds: number
-}
-export const DEFAULT_RULES: MatchRules = {
-  fragLimit: 30,
-  respawnSeconds: 3,
-  timeLimitSeconds: 600,
-  pickupRespawnSeconds: 20,
-}
+export type RoundWinner = TeamId | 'draw'
+/** freeze (movement and fire blocked) -> live -> dwell (round decided, play continues) -> freeze. */
+export type RoundPhase = 'freeze' | 'live' | 'dwell'
+
+/**
+ * Reserve ammo a survivor brings into the next round. UNVERIFIED: the rig measured 250 -> 0 but its
+ * setup is suspect (artificial reserve, bots outside the round flow); the source path (survivors skip
+ * the default-items reset) says it carries. Least surprising: keep it. This is the single place to change.
+ */
+export const carriedReserve = (kept: GunState): number => kept.reserve
 
 const HISTORY = 16 // ticks of position history for lag compensation (~266 ms)
 
@@ -86,12 +90,15 @@ export class Game {
   tick = 0
   readonly players = new Map<number, Player>()
   readonly score: Record<TeamId, number> = { T: 0, CT: 0 }
-  over = false
-  /** Tick until which alive players are frozen (pre-match). Look still updates. */
+  phase: RoundPhase = 'freeze'
+  /** Set while phase is 'dwell'; null otherwise. */
+  roundWinner: RoundWinner | null = null
+  dwellUntilTick = 0
+  /** Tick until which alive players are frozen (round start). Look and weapon switching still work. */
   freezeUntilTick = 0
   /** Waiting for both teams to have at least one player before the match starts. */
   awaitingStart = true
-  private pickupReadyAt: number[]
+  private pickupTaken: boolean[]
   private history: Map<number, Vec3>[] = []
   private rng: Rng
   private spawnCursor: Record<TeamId, number> = { T: 0, CT: 0 }
@@ -99,10 +106,9 @@ export class Game {
   constructor(
     readonly map: GameMap,
     seed = 1,
-    readonly rules: MatchRules = DEFAULT_RULES,
   ) {
     this.rng = new Rng(seed)
-    this.pickupReadyAt = map.pickups.map(() => 0)
+    this.pickupTaken = map.pickups.map(() => false)
   }
 
   addPlayer(id: number, name: string, team: TeamId, bot = false): Player {
@@ -118,7 +124,6 @@ export class Game {
       armor: 0,
       helmet: false,
       alive: false,
-      respawnTick: this.tick,
       kills: 0,
       deaths: 0,
       input: emptyInput(),
@@ -174,9 +179,65 @@ export class Game {
     p.armor = 100
     p.helmet = true
     p.alive = true
-    p.guns = { 3: newGun('knife'), 2: newGun(p.team === 'T' ? 'glock18' : 'usp') }
+    // Default loadout (melee + team sidearm, spare mags per DEFAULT_SPARE_MAGS). [R] source-derived.
+    const side = newGun(p.team === 'T' ? 'glock18' : 'usp')
+    side.reserve = DEFAULT_SPARE_MAGS * side.ammo
+    p.guns = { 3: newGun('knife'), 2: side }
     p.slot = 2
     p.input = { ...emptyInput(), cmd: { ...emptyInput().cmd, yaw } }
+  }
+
+  /**
+   * New round: every player teleports to a team spawn (VERIFIED, survivors too) and goes into freeze.
+   * Survivors keep their weapons with the current clip (VERIFIED for the held M4A1 clip); the rest of
+   * their inventory is INTERPRETATION (source: survivors skip the default-items reset). Dead players
+   * and new joiners get the default loadout. Reserve carry-over: see carriedReserve (UNVERIFIED).
+   */
+  startRound(): GameEvent[] {
+    const kept = new Map<number, Pick<Player, 'guns' | 'slot'>>()
+    for (const p of this.players.values())
+      if (p.alive) kept.set(p.id, { guns: p.guns, slot: p.slot })
+    for (const p of this.players.values()) p.alive = false
+    const ev: GameEvent[] = []
+    for (const p of this.players.values()) {
+      this.spawn(p)
+      const k = kept.get(p.id)
+      if (k) {
+        p.guns = {}
+        for (const slot of [1, 2, 3] as const) {
+          const old = k.guns[slot]
+          if (!old) continue
+          const g = newGun(old.weaponId) // fresh timers: reload, scope and recoil do not carry
+          g.ammo = old.ammo
+          g.reserve = carriedReserve(old)
+          g.silenced = old.silenced
+          p.guns[slot] = g
+        }
+        p.slot = k.slot
+      }
+      ev.push({ t: 'spawn', id: p.id })
+    }
+    this.phase = 'freeze'
+    this.roundWinner = null
+    this.freezeUntilTick = this.tick + Math.round(FREEZE_SECONDS * TICK_RATE)
+    this.pickupTaken.fill(false) // [R] ground pickups return each round
+    this.history = []
+    return ev
+  }
+
+  /** Elimination is the only win path (VERIFIED: time expiry is inert on this map). Mutual wipe = draw. [R] */
+  private checkElimination(ev: GameEvent[]): void {
+    const total = this.teamCounts()
+    if (!total.T || !total.CT) return
+    const alive = { T: 0, CT: 0 }
+    for (const p of this.players.values()) if (p.alive) alive[p.team]++
+    if (alive.T && alive.CT) return
+    const winner: RoundWinner = !alive.T && !alive.CT ? 'draw' : alive.T ? 'T' : 'CT'
+    if (winner !== 'draw') this.score[winner]++
+    this.phase = 'dwell'
+    this.roundWinner = winner
+    this.dwellUntilTick = this.tick + Math.round(ROUND_END_DWELL_SECONDS * TICK_RATE)
+    ev.push({ t: 'roundEnd', winner })
   }
 
   private weaponSpeed(p: Player): number {
@@ -210,9 +271,8 @@ export class Game {
   /** Advance one tick. Returns events produced. */
   step(): GameEvent[] {
     const ev: GameEvent[] = []
-    if (this.over || this.awaitingStart) return ev
+    if (this.awaitingStart) return ev
     this.tick++
-    const rules = this.rules
 
     // Record history first so rewinds see the start-of-tick state.
     const snap = new Map<number, Vec3>()
@@ -222,19 +282,16 @@ export class Game {
 
     for (const p of this.players.values()) {
       if (!p.alive) {
-        if (this.tick >= p.respawnTick) {
+        // No mid-round respawn. Only a player who joins or switches team during freeze enters now;
+        // everyone else waits for the next round (spectating on the client).
+        if (this.phase === 'freeze') {
           this.spawn(p)
           ev.push({ t: 'spawn', id: p.id })
         }
         continue
       }
       const inp = p.input
-      if (this.tick < this.freezeUntilTick) {
-        // Frozen before the match starts: aim updates, nothing else does.
-        p.move.yaw = inp.cmd.yaw
-        p.move.pitch = inp.cmd.pitch
-        continue
-      }
+      const frozen = this.tick < this.freezeUntilTick
       if (inp.slot >= 1 && inp.slot <= 3 && p.guns[inp.slot as 1 | 2 | 3] && p.slot !== inp.slot) {
         p.slot = inp.slot as 1 | 2 | 3
         const g = this.gun(p)
@@ -244,6 +301,12 @@ export class Game {
           g.reloadDoneTick = 0
           g.nextFireTick = Math.max(g.nextFireTick, this.tick + Math.round(0.75 * TICK_RATE * 0.5))
         }
+      }
+      if (frozen) {
+        // Freeze [R]: aim and weapon switching work; movement, firing and reloading do not.
+        p.move.yaw = inp.cmd.yaw
+        p.move.pitch = inp.cmd.pitch
+        continue
       }
       const g = this.gun(p)
       if (!inp.hold)
@@ -280,24 +343,18 @@ export class Game {
           if (rays) this.resolveShot(p, rays, ev)
         }
       }
+      // Not updated while frozen (the freeze branch `continue`s above): a button held through the
+      // freeze reads as a fresh press on the first live tick. Matches a held key at unfreeze. INTERPRETATION.
       p.prevFire = inp.fire
       p.prevScope = inp.scope
       p.prevReload = inp.reload
       this.touchPickups(p, ev)
     }
 
-    if (
-      !this.over &&
-      (this.score.T >= rules.fragLimit ||
-        this.score.CT >= rules.fragLimit ||
-        this.tick >= rules.timeLimitSeconds * TICK_RATE)
-    ) {
-      this.over = true
-      ev.push({
-        t: 'matchOver',
-        winner: this.score.T === this.score.CT ? 'draw' : this.score.T > this.score.CT ? 'T' : 'CT',
-      })
-    }
+    if (this.phase === 'freeze' && this.tick >= this.freezeUntilTick) this.phase = 'live'
+    if (this.phase === 'live') this.checkElimination(ev)
+    else if (this.phase === 'dwell' && this.tick >= this.dwellUntilTick)
+      ev.push(...this.startRound())
     return ev
   }
 
@@ -370,9 +427,7 @@ export class Game {
       victim.health = 0
       victim.alive = false
       victim.deaths++
-      victim.respawnTick = this.tick + Math.round(this.rules.respawnSeconds * TICK_RATE)
       att.kills++
-      this.score[att.team]++
       ev.push({
         t: 'kill',
         killer: att.id,
@@ -385,7 +440,7 @@ export class Game {
 
   private touchPickups(p: Player, ev: GameEvent[]): void {
     this.map.pickups.forEach((pk, i) => {
-      if (this.tick < (this.pickupReadyAt[i] as number)) return
+      if (this.pickupTaken[i]) return
       if (Math.abs(p.move.pos[0] - pk.pos[0]) > 28 || Math.abs(p.move.pos[1] - pk.pos[1]) > 28)
         return
       if (p.move.pos[2] > pk.pos[2] + 48 || p.move.pos[2] < pk.pos[2] - 24) return
@@ -393,13 +448,13 @@ export class Game {
       if (p.guns[1]?.weaponId === w.id) return
       p.guns[1] = newGun(w.id)
       p.slot = 1
-      this.pickupReadyAt[i] = this.tick + this.rules.pickupRespawnSeconds * TICK_RATE
+      this.pickupTaken[i] = true // back at the next round start, not before [R]
       ev.push({ t: 'pickup', id: p.id, weapon: w.id })
     })
   }
 
   pickupAvailable(i: number): boolean {
-    return this.tick >= (this.pickupReadyAt[i] as number)
+    return !this.pickupTaken[i]
   }
   get dt(): number {
     return DT
