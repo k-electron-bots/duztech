@@ -51,6 +51,11 @@ export interface WeaponBox {
 }
 
 /** Dropped weapon boxes expire after 300 s. */
+/** Drowning air window: 12.0 s from submersion to the first damage tick (rig-VERIFIED, #77). */
+export const DROWN_AIR_TICKS = 1200
+/** Drowning damage cadence: one tick every 1 s (rig ~0.97 s; the source 1 s cadence). */
+export const DROWN_TICK_EVERY = 100
+
 export const WEAPON_BOX_LIFETIME_TICKS = 300 * TICK_RATE
 /** The box inherits this fraction of the victim's velocity. */
 export const WEAPON_BOX_VELOCITY_SCALE = 0.75
@@ -94,6 +99,10 @@ export interface Player {
   armor: number
   helmet: boolean
   alive: boolean
+  /** Drowning (row 1.12): the tick the eyes went under (waterlevel 3), null when surfaced. */
+  drownSince: number | null
+  /** Drowning damage ticks taken this submersion (ramp 3, 4, then 5 steady). */
+  drownTicks: number
   /** Frags [R]: +1 enemy kill, -1 team kill / suicide / world or fall death. Can be negative. */
   kills: number
   deaths: number
@@ -128,6 +137,7 @@ export type GameEvent =
     }
   | { t: 'kill'; killer: number; victim: number; weapon: string; headshot: boolean }
   | { t: 'fall'; id: number; dmg: number; velocity: number; killed: boolean }
+  | { t: 'drown'; id: number; dmg: number; killed: boolean }
   | { t: 'step'; id: number; volume: number; surface: StepSurface }
   | { t: 'spawn'; id: number }
   | { t: 'pickup'; id: number; weapon: string }
@@ -202,6 +212,8 @@ export class Game {
       armor: 0,
       helmet: false,
       alive: false,
+      drownSince: null,
+      drownTicks: 0,
       kills: 0,
       deaths: 0,
       teamKills: 0,
@@ -278,6 +290,8 @@ export class Game {
     p.move = newPlayerMove(best, yaw)
     p.move.yaw = yaw
     p.step = newStepState() // a fresh pmove: the step timer does not carry across spawns/rounds
+    p.drownSince = null
+    p.drownTicks = 0
     p.health = MAX_HEALTH
     p.armor = 100
     p.helmet = true
@@ -421,6 +435,7 @@ export class Game {
         )
       // A hold tick runs no movement step: a landing flagged by the previous step must not apply twice.
       if (!inp.hold && p.move.landed > 0) this.land(p, p.move.landed, ev)
+      if (p.alive) this.drown(p, ev)
       // A player killed by this tick's landing plays no step.
       if (!inp.hold && p.alive) {
         // Footsteps (row 1.51): knee point at 0.2 x the active hull's height above the feet,
@@ -571,6 +586,38 @@ export class Game {
       p.kills-- // fall death is a suicide: frags -1 [R]
       this.dropWeapon(p)
       ev.push({ t: 'kill', killer: p.id, victim: p.id, weapon: 'fall', headshot: false })
+    }
+  }
+
+  /**
+   * Drowning (issue #77, row 1.12, rig-VERIFIED 20261203, drown1/2/3 + surfacing csv): 12.0 s of
+   * air from submersion (waterlevel 3 = eyes under), then one damage tick every 1 s, ramp 3/4/5
+   * steady. Overkill allowed (health is NOT clamped at 0: the rig's last tick reads -2). No
+   * flinch/punch. Armor is bypassed (DMG_DROWN skips the kevlar branch, [R] source), so this never
+   * goes through damage(). Surfacing stops the ticks instantly and, source-consistently, refills
+   * the whole window and resets the ramp at once (rig measured a full fresh window after 18 s
+   * out; the refill rate between instant and 18 s is unmeasured - noted in row 1.12).
+   */
+  private drown(p: Player, ev: GameEvent[]): void {
+    if (p.move.waterLevel < 3) {
+      p.drownSince = null
+      p.drownTicks = 0
+      return
+    }
+    p.drownSince ??= this.tick
+    const under = this.tick - p.drownSince
+    if (under < DROWN_AIR_TICKS || (under - DROWN_AIR_TICKS) % DROWN_TICK_EVERY !== 0) return
+    const dmg = Math.min(3 + p.drownTicks, 5)
+    p.drownTicks++
+    p.health -= dmg
+    const killed = p.health <= 0
+    ev.push({ t: 'drown', id: p.id, dmg, killed })
+    if (killed) {
+      p.alive = false
+      p.deaths++
+      p.kills-- // world death is a suicide: frags -1 [R]
+      this.dropWeapon(p)
+      ev.push({ t: 'kill', killer: p.id, victim: p.id, weapon: 'drown', headshot: false })
     }
   }
 
