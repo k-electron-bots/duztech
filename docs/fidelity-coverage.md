@@ -284,8 +284,8 @@ config may override these; each is UNVERIFIED until confirmed on the rig.
 | cl_bobcycle / cl_bob / cl_bobup | 0.8 / 0.002 / 0.5 | UNCHECKED | view bob (row 1.59) |
 | mp_freezetime | (server config) | UNCHECKED | rig-measurable (queue #3) |
 | mp_roundtime | (server config) | UNCHECKED | rig-measurable |
-| mp_friendlyfire | (server config) | UNCHECKED | assumed off |
-| mp_footsteps | (server config) | UNCHECKED | assumed on |
+| mp_friendlyfire | 0 | [R] | default 0 in game.cpp:24 (CVAR_REGISTER game.cpp:281); the game rules also reset it to 0 (multiplay_gamerules.cpp:359). Port: off by default. Team-kill scoring still ported in #57 for if it is switched on. |
+| mp_footsteps | 1 (on) | [R] partial | source only fetches the engine cvar pointer (game.cpp:270); the default value lives in the engine, not the sources. Recorded as on (footsteps audible) since the reference plays them by default. Accept-as-unknown on exact default; no gameplay effect beyond sound. |
 | sensitivity | user setting | n/a | per-player, no parity target |
 
 ---
