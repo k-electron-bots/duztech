@@ -115,7 +115,10 @@ function checkVelocity(m: PlayerMove): void {
   }
 }
 
-/** PM_CheckWater: contents at feet+1, the hull centre and the eyes decide the level (hull 0 point contents). */
+/**
+ * PM_CheckWater: contents at feet+1, the hull centre and the eyes decide the level (hull 0 point contents).
+ * Water contents only: the arena map has no slime or lava volumes, so a water-only check is sufficient here.
+ */
 export function checkWater(c: Ctx): void {
   const m = c.m
   const centre = m.ducking ? 18 : WATER_POINT_WAIST

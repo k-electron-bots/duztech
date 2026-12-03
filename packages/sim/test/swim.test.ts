@@ -120,6 +120,32 @@ describe('swim constants (rig)', () => {
     expect(peak - startZ).toBeCloseTo(15.3, 0)
     expect(vz[70]).toBeCloseTo(-47.55, 0)
   })
+  it('tap-jump held: one impulse only, decaying vz pinned for 20 ticks; a released re-press fires again', () => {
+    const m = newPlayerMove([-1800, -988, FEET(-150)], 0)
+    for (let t = 1; t <= 3; t++) stepPlayer(map.bsp, m, cmd(), 250)
+    m.vel = [0, 0, 0]
+    const held: number[] = []
+    for (let t = 0; t < 20; t++) {
+      stepPlayer(map.bsp, m, cmd({ jump: true }), 250)
+      held.push(m.vel[2])
+    }
+    const PIN = [
+      96.0, 92.16, 88.47, 84.93, 81.54, 78.28, 75.14, 72.14, 69.25, 66.48, 63.82, 61.27, 58.82,
+      56.47, 54.21, 52.04, 49.96, 47.92, 44.01, 39.85,
+    ]
+    for (let t = 0; t < 20; t++) expect(held[t]).toBeCloseTo(PIN[t] as number, 1)
+    // hold-off: still held at +17/+18, and the vz keeps decaying (no re-boost while the key is down)
+    expect(held[17] as number).toBeLessThan(held[16] as number)
+    expect(held[18] as number).toBeLessThan(held[17] as number)
+    // release, then press again: a fresh impulse
+    const m2 = newPlayerMove([-1800, -988, FEET(-150)], 0)
+    for (let t = 1; t <= 3; t++) stepPlayer(map.bsp, m2, cmd(), 250)
+    m2.vel = [0, 0, 0]
+    for (let t = 0; t < 10; t++) stepPlayer(map.bsp, m2, cmd({ jump: true }), 250)
+    for (let t = 0; t < 2; t++) stepPlayer(map.bsp, m2, cmd(), 250)
+    stepPlayer(map.bsp, m2, cmd({ jump: true }), 250)
+    expect(m2.vel[2]).toBeCloseTo(96.0, 1)
+  })
 })
 
 describe('water level thresholds at rest (rig: trench surface z -64, origin = feet + 36, view +17)', () => {
