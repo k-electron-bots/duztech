@@ -69,3 +69,39 @@ Luxel-weighted average brightness (0-255) by face orientation:
   file; numbers above are from the actual shipped data, not source reads.
 - The elevation number (0-30 degrees) is the only soft value; everything else is
   a direct measurement or an entity keyvalue.
+
+## C. Geometry note: stairs / ledges / steps (for procedural readability pass)
+
+Up-facing surface levels extracted from the reference BSP render faces
+(2026-12-03). Karim wants our own procedural textures/gradients to make these
+readable under the lighting model.
+
+**Staircases** (16u risers, ~16u treads, full arena width x[-2560,-1024]):
+- North flight: z=48 at y[-128,-112] rising to z=208 at y[32,48] (11 steps,
+  +y upward) - main route from the mid floor to the west ledge top (z=208).
+- South flight: z=-48 at y[-960,...] rising through z=-32,-16,0,16 to z=32 at
+  y[-144,-128] (6 steps, +y upward) - connects the low south floor (z=-64)
+  toward the mid level.
+
+**Ledges / decks**:
+- West armoury ledge: top z=208 (block x[-2560,-2464] y[-224,48], sides
+  z[-64,208]).
+- East armoury ledge: top z=224 around x[-1056,-912] (AWP/M4 rows), with a roof
+  slab bottom at z=320 above it and a torso-height header beam y~537..549
+  z~255..320; north wall at y~632.
+- Main upper plateau: z=224, 104 faces spanning x[-2688,-880] y[-1024,944].
+- Sandbag emplacements: walls z=224..304 at y[416,432] (16u thick), with a
+  z=264 mid-step on top faces (x[-2432,-1125] y[430,632] and x[-1144,-941]
+  y[424,648]).
+- Statue blocks: solid 96x96x96 concrete, e.g. AzStatA
+  [-2272,-544,-64]..[-2176,-448,32] (top z=32).
+- Upper trim ring: z=400 faces (x[-2688,-880] y[48,968]) and ledge-roof z=320.
+
+**Water trench**: surface z=-64 over x[-1920,-1664] y[-1024,64]; floor z=-256
+(192u deep); banks at both ends are the swim-out routes; the trench interrupts
+the ground corridor with plateau-ring bridges above.
+
+Riser heights are exactly 16u everywhere - a gradient band per riser or a
+step-edge stripe at each 16u break will read cleanly from the sun direction
+(west, +x travel): north- and south-facing step faces get no direct sun, so the
+readability cue must come from the texture gradient, not the lighting.
