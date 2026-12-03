@@ -39,6 +39,7 @@ export function connectLocal(name: string): Transport {
     else if (m.t === 'team') room.setTeam(id, m.team)
     else if (m.t === 'bots') room.setBots(m.perTeam)
     else if (m.t === 'ping') t.onmsg({ t: 'pong', c: m.c })
+    else if (m.t === 'spong') room.pong(id, m.n)
   }
   const STEP = 1000 / 100
   let last = performance.now()

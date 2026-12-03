@@ -137,7 +137,7 @@ server-authoritative TS sim, not a transliteration.
 | 1.39 | Flinch, arms/legs (none) | [R] | legs: none, rig VERIFIED (#32); arms source-read [R]. REPLICA PORTED (#18); independent verification pending |
 | 1.40 | Camera punch on firing (attacker) | VERIFIED | PR #12 |
 | 1.41 | Damage-direction HUD indicator | UNCHECKED | |
-| 1.42 | Hit / kill confirmation sounds | UNCHECKED | |
+| 1.42 | Hit / kill confirmation sounds | TICKETED (#53), [U] parts recorded | Ticket #53. Sample set [U]. |
 | 1.43 | Blood / impact decals | UNCHECKED | visual fidelity |
 
 ### Match and round flow
@@ -167,7 +167,7 @@ server-authoritative TS sim, not a transliteration.
 | # | System | Status | Notes |
 | --- | --- | --- | --- |
 | 1.51 | Footstep sounds per surface material | UNCHECKED | 8 distinct surface textures in arena (list 2) |
-| 1.52 | Weapon fire sounds (incl. silenced variants) | UNCHECKED | |
+| 1.52 | Weapon fire sounds (incl. silenced variants) | TICKETED (#53), [U] parts recorded | Ticket #53. Samples [U]. |
 | 1.53 | Reload / draw / toggle sounds | UNCHECKED | |
 | 1.54 | Jump / land / fall-pain sounds | UNCHECKED | |
 | 1.55 | Bullet impact sounds per material | UNCHECKED | |
@@ -183,7 +183,7 @@ server-authoritative TS sim, not a transliteration.
 | 1.58 | Viewmodel size / position | UNCHECKED | INTERPRETATION until sourced |
 | 1.59 | View bob (idle/walk sway) | UNCHECKED | |
 | 1.60 | Muzzle flash | REPLICA PORTED (#53 slice 1), [R] intensities / [U] look | Server intensities [R]: M4A1 512, USP 128, Glock 256, AWP 256; silenced none. Additive sprite at the viewmodel muzzle for 40 ms ([U] duration) on real shots only, never on dry fire. Shooter view only in slice 1: other players' third-person flash is not done yet. |
-| 1.61 | Tracers | UNCHECKED | reference default may render none |
+| 1.61 | Tracers | TICKETED (#53), [U] parts recorded | Ticket #53. Frequency [U]; interim tracer kept. |
 | 1.62 | Scope overlay | VERIFIED | |
 | 1.63 | Zoom sensitivity ratio | [R] source-read (client SDK), REPLICA PORTED (#48: look.ts zoomSensitivityMultiplier, fov from the held weapon's scope list; unit-tested, not played; independent verification pending) | Client formula (alliedmodders/hlsdk cl_dll/hud.cpp, the public client SDK the reference client is built on): while zoomed, sensitivity = base x (zoomed FOV / default FOV 90) x zoom_sensitivity_ratio (default 1.2); at default FOV the saved sensitivity is used. AWP zoom levels: FOV 40 -> x0.5333, FOV 10 -> x0.1333. Port today: flat x0.4 for any scope (apps/client/src/main.ts:338). Client-only, no rig oracle. |
 | 1.64 | View distance / fog / sky handling | CHECKED | oracle EXISTS: map data - worldspawn MaxRange 4096 (view-distance cap), no fog entity, sky texture surfaces; recorded chosen value: clip at 4096, no fog |
@@ -200,7 +200,7 @@ server-authoritative TS sim, not a transliteration.
 | 1.70 | Chat / radio / sprays | DNP | parked by directive |
 | 1.89 | Death animation / death cam | UNCHECKED | |
 | 1.90 | Screen flash / shake on damage | UNCHECKED | |
-| 1.91 | Shell ejection | UNCHECKED | |
+| 1.91 | Shell ejection | TICKETED (#53), [U] parts recorded | Ticket #53. Eject timing [R]; model [U]. |
 | 1.92 | Radar | UNCHECKED | browser-UI product call pending |
 
 ### Netcode-visible behavior
@@ -209,7 +209,7 @@ server-authoritative TS sim, not a transliteration.
 | --- | --- | --- | --- |
 | 1.71 | Tick rate | VERIFIED (rig) / [R] (stock default) | Every rig movement capture steps exactly 10 ms per server frame (gravity -8.00 u/s per frame = 800 u/s^2 x 0.01; cooldowns and decay curves all fit dt 0.01), and the reference server's own cvar list gives sys_ticrate default 100 (slashplay.gg CS 1.6 command list). Port: TICK_RATE = 100 (constants.ts). Match. |
 | 1.72 | Client prediction / interpolation | [R], accept-as-unknown candidate | Public defaults: ex_interp 0.1 s, cl_updaterate 20 (older docs) vs 40 (current Steam build per ValveSoftware/halflife#395, which also says current default interp should be 2/updaterate = 0.05): the current client defaults cannot be confirmed without the reference client. Port: INTERP_MS = 100 (main.ts:27), matching the older default. Client prediction details not ported (judge: UDP transport / packet format not ported). Needs a judge pick: keep 0.1 s, or 0.05 s. |
-| 1.73 | Lag compensation / hit registration window | [R], port MISMATCH (window too short), ticketed | Reference: sv_unlag 1, sv_maxunlag 0.5 s, sv_unlagsamples 1, sv_unlagpush 0 (CS 1.6 command list). Port: server rewinds hitboxes to the shooter's viewTick but only keeps HISTORY = 16 ticks (160 ms; the code comment says 266 ms, stale) in game.ts:92, so a shooter with ping + interp above 160 ms is silently treated as 160 ms. Needs at least 0.5 s of history. Where interp is added relative to the 0.5 s cap lives in the engine, not in the published game sources: unread. |
+| 1.73 | Lag compensation / hit registration window | [R], REPLICA PORTED (#49: 60-tick window = 0.5 s + 100 ms interp, with the per-player rewind cap = server-measured RTT + interp + 3 ticks slack (server ping/pong, 16 ticks until the first pong) because viewTick is client-claimed; the order of the interp add vs the cap is engine code, unread; unit-tested, not played; independent verification pending) | Reference: sv_unlag 1, sv_maxunlag 0.5 s, sv_unlagsamples 1, sv_unlagpush 0 (CS 1.6 command list). Before #49: server rewound hitboxes to the shooter's viewTick but only keeps HISTORY = 16 ticks (160 ms; the code comment says 266 ms, stale) in game.ts:92, so a shooter with ping + interp above 160 ms is silently treated as 160 ms. Needs at least 0.5 s of history. Where interp is added relative to the 0.5 s cap lives in the engine, not in the published game sources: unread. Known limit (inherent to echo-based RTT measurement): a client can delay its pong by up to ~470 ms and so reach the 60-tick ceiling on demand. This costs it no real latency (the delay is only in the reply), so the cap bounds the rewind at the 0.5 s + interp window but does not stop a client from asking for the maximum. Inflating the measured RTT does not slow its own play. |
 | 1.93 | cl_interp / command rate | [R], accept-as-unknown candidate | Client defaults cl_cmdrate 30, cl_updaterate 20 or 40, ex_interp 0.1 (see 1.72). Port sends one command per tick over a reliable socket and snapshots every tick: no player-visible difference except bandwidth. Folds into the 1.72 pick. |
 | 1.94 | Hitbox dims + standing/ducked hulls | [R] | source-read; not binary-verified |
 | 1.95 | Packet-loss / rate behavior | OOS (transport) | Browser WebSocket is reliable and ordered; there is no packet loss behavior to match. judge-confirmable. |

@@ -73,6 +73,8 @@ export const emptyInput = (): PlayerInput => ({
 
 export interface Player {
   id: number
+  /** Furthest the shooter's claimed viewTick may be rewound, from the room's measured RTT. Unset = the full window. */
+  maxRewindTicks?: number
   name: string
   team: TeamId
   bot: boolean
@@ -112,7 +114,17 @@ export type RoundPhase = 'freeze' | 'live' | 'dwell'
  */
 export const carriedReserve = (kept: GunState): number => kept.reserve
 
-const HISTORY = 16 // ticks of position history for lag compensation (~266 ms)
+/** Reference sv_maxunlag 0.5 s at 100 Hz. [R], row 1.73 (reference server command list). */
+export const MAX_UNLAG_TICKS = 50
+/** Client interpolation (100 ms) that the shooter's viewTick already reflects. */
+export const INTERP_TICKS = 10
+/**
+ * Ticks of hitbox history kept and the furthest a shooter's viewTick may be rewound: 0.5 s + interp.
+ * How the reference orders the interp add and the 0.5 s cap is engine code, not in the published
+ * sources, so the sum is [R] (row 1.73).
+ */
+export const LAG_COMP_WINDOW_TICKS = MAX_UNLAG_TICKS + INTERP_TICKS
+const HISTORY = LAG_COMP_WINDOW_TICKS // 600 ms at 100 Hz
 
 export class Game {
   tick = 0
@@ -405,10 +417,9 @@ export class Game {
     const g = this.gun(p) as GunState
     const w = weapon(g.weaponId)
     const from = this.eyePos(p)
-    const viewTick = Math.max(
-      this.tick - HISTORY,
-      Math.min(this.tick, p.input.viewTick || this.tick),
-    )
+    // The claimed viewTick is client-supplied: the room caps it from a server-measured RTT (maxRewindTicks).
+    const cap = Math.min(HISTORY, p.maxRewindTicks ?? HISTORY)
+    const viewTick = Math.max(this.tick - cap, Math.min(this.tick, p.input.viewTick || this.tick))
     const bodies = this.bodies(viewTick)
     const ends: Vec3[] = []
     const ammo = w.fire ? AMMO[w.fire.bullet] : undefined
@@ -421,11 +432,9 @@ export class Game {
         const victim = this.players.get(hit.target)
         if (!victim?.alive || victim.team === p.team) continue
         // VERIFIED (harness, glock): range falloff uses origin-to-origin distance, not muzzle-to-hit
-        const od = Math.hypot(
-          victim.move.pos[0] - p.move.pos[0],
-          victim.move.pos[1] - p.move.pos[1],
-          victim.move.pos[2] - p.move.pos[2],
-        )
+        // The victim is measured where the hit was resolved (the rewound body), not where it stands now.
+        const vp = bodies.find((b) => b.id === victim.id)?.pos ?? victim.move.pos
+        const od = Math.hypot(vp[0] - p.move.pos[0], vp[1] - p.move.pos[1], vp[2] - p.move.pos[2])
         const r = computeDamage(
           w,
           hit.group,

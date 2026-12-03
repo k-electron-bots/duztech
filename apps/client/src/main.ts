@@ -160,6 +160,8 @@ function onMsg(m: ServerMsg) {
     code = m.code
     host = m.host
     start()
+  } else if (m.t === 'sping') {
+    net?.send({ t: 'spong', n: m.n })
   } else if (m.t === 'error') {
     $('msg').textContent = m.message
     if (playing && m.message === 'Disconnected') {

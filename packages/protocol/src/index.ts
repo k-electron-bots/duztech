@@ -38,6 +38,8 @@ export const ClientMsg = z.discriminatedUnion('t', [
   z.object({ t: z.literal('bots'), perTeam: z.number().int().min(0).max(6) }),
   z.object({ t: z.literal('team'), team: z.enum(['T', 'CT']) }),
   z.object({ t: z.literal('ping'), c: num }),
+  /** Reply to a server 'sping': lets the server measure RTT itself (#52). */
+  z.object({ t: z.literal('spong'), n: z.number().int().nonnegative() }),
 ])
 export type ClientMsg = z.infer<typeof ClientMsg>
 
@@ -114,6 +116,8 @@ export type ServerMsg =
     }
   | { t: 'error'; message: string }
   | { t: 'pong'; c: number }
+  /** Server-initiated latency probe; the client echoes n as 'spong'. */
+  | { t: 'sping'; n: number }
   | { t: 'room'; code: string; humans: number; bots: number }
 
 export function parseClientMsg(raw: string): ClientMsg | null {
