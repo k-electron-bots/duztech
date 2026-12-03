@@ -142,6 +142,26 @@ describe('thick walls (budget by jump)', () => {
   })
 })
 
+describe('penetration distance budget ([R] rule: travel to the wall plus the jump is charged)', () => {
+  const w = new World([[100, -50, 0, 107.9, 50, 200]])
+  const t = [body(140, 0, 0)]
+  const m4 = spec('m4a1')
+  it('a budget above travel + jump (100 + 8 = 108) passes; a budget spent exactly stops the shot', () => {
+    expect(traceShot(w, [0, 0, 64], [1, 0, 0], t, 1, 8192, { ...m4, distance: 109 }).kind).toBe(
+      'player',
+    )
+    expect(traceShot(w, [0, 0, 64], [1, 0, 0], t, 1, 8192, { ...m4, distance: 108 }).kind).toBe(
+      'world',
+    )
+  })
+  it('the 5.56mm 4000u budget means a wall hit after ~3992u of travel is not penetrated', () => {
+    const far = new World([[4000, -50, 0, 4007.9, 50, 200]])
+    expect(traceShot(far, [0, 0, 64], [1, 0, 0], [body(4040, 0, 0)], 1, 8192, m4).kind).toBe(
+      'world',
+    )
+  })
+})
+
 describe('ledger: both measured arena walls are 0.5, concrete-type', () => {
   it('the ledge wall texture is found by the face lookup and classifies as concrete', () => {
     // The wall's west face at x=-2464, mid-wall.

@@ -117,9 +117,9 @@ describe('game seam', () => {
     expect(hits[hits.length - 1]).toBe(116)
   })
 
-  it('wall penetration through the game: an M4A1 hurts through the 8u ledge wall (well under open-air), a USP does not', () => {
-    // Recorded 2f positive (issue #5 comment 7376842580): 14 applied through this wall for chest. Head x4 and spread vary
-    // the exact figure at this seam, so assert the through-wall band: some damage, far below the open-air 32/128.
+  it('wall penetration through the game: an M4A1 lands exactly the recorded 14 through the 8u ledge wall, a USP and glock do nothing', () => {
+    // Recorded 2f positive (issue #5 comment 7376842580): 14 applied through this wall, chest. Open air at this range would be 32.
+    // Unwiring the pen spec or the path in game.ts gives no hit or a different value, so this fails.
     const run = (weaponId: string) => {
       const { g, a, b } = mk()
       a.move.pos = [-2464 - 15.9, 200, 224]
@@ -137,7 +137,7 @@ describe('game seam', () => {
     }
     const m4 = run('m4a1')
     expect(m4.length).toBeGreaterThan(0)
-    for (const d of m4) expect(d).toBeLessThanOrEqual(60)
+    for (const d of m4) expect(d).toBe(14)
     expect(run('usp')).toEqual([])
     expect(run('glock18')).toEqual([])
   })
