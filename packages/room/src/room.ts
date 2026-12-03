@@ -4,6 +4,8 @@ import {
   Game,
   type GameEvent,
   botThink,
+  currentSpread,
+  weapon,
   loadArena,
   Rng,
   type Player,
@@ -245,6 +247,14 @@ export class Room {
         reserve: gun?.reserve ?? 0,
         reloading: !!gun?.reloadDoneTick,
         scoped: gun?.scoped ?? 0,
+        spread:
+          gun && weapon(gun.weaponId).mag > 0
+            ? currentSpread(weapon(gun.weaponId), gun, {
+                speed2d: Math.hypot(p.move.vel[0], p.move.vel[1]),
+                onGround: p.move.onGround,
+                ducked: p.move.ducked,
+              })
+            : 0,
         silenced: gun?.silenced ?? false,
         punchPitch: gun?.punchPitch ?? 0,
         punchYaw: gun?.punchYaw ?? 0,

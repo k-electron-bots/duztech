@@ -67,6 +67,8 @@ export interface PlayerSnap {
   reserve: number
   reloading: boolean
   scoped: number
+  /** Current shot-cone half-width (sim currentSpread: air / moving / ducked / standing x shot accuracy). 0 for the knife. Drives the crosshair gap (#53). */
+  spread: number
   /** Silencer fitted on the held gun (GunState.silenced). Read-only copy for the first-person viewmodel. */
   silenced: boolean
   /** Sim view punch in degrees, positive pitch = kicked up (GunState.punchPitch/punchYaw). */

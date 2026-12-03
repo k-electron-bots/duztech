@@ -18,6 +18,7 @@ import { type ViewPunch, updateViewCamera } from './punch'
 import { type Transport, connectLocal, connectWs } from './net'
 import { chaseTarget, spectateMode } from './spectate'
 import { ViewModel } from './viewmodel'
+import { crosshairGapPx } from './crosshair'
 import { buildMap } from './world3d'
 
 declare const __BUILD_SHA__: string
@@ -179,8 +180,13 @@ function onMsg(m: ServerMsg) {
 
 const _nameOf = (id: number) => lastSnap?.players.find((p) => p.id === id)?.name ?? '?'
 function handleEvent(e: NetEvent, m: Extract<ServerMsg, { t: 'snap' }>) {
-  if (e.t === 'shot') for (const end of e.ends) tracer(e.from, end)
-  else if (e.t === 'kill') {
+  if (e.t === 'shot') {
+    for (const end of e.ends) tracer(e.from, end)
+    if (e.id === myId) {
+      const mine = m.players.find((p) => p.id === myId)
+      if (mine) viewModel.fire(mine.weapon, e.silenced ?? false, performance.now())
+    }
+  } else if (e.t === 'kill') {
     const k = m.players.find((p) => p.id === e.killer)
     const v = m.players.find((p) => p.id === e.victim)
     feed.push({
@@ -560,6 +566,7 @@ function frame() {
   if (me?.alive) deadAt = 0
   // Held weapon and silencer state straight from the snapshot; hidden when dead or scoped.
   viewModel.update(me?.alive && predInit ? me : undefined)
+  viewModel.animate(performance.now())
   draw()
   hud(me)
 }
@@ -573,6 +580,23 @@ function hud(me: PlayerSnap | undefined) {
     : ''
   $('scope').style.display = me.scoped ? 'block' : 'none'
   $('cross').style.display = me.scoped || !me.alive ? 'none' : 'block'
+  if (me.alive && !me.scoped) {
+    const gap = crosshairGapPx(me.spread, innerHeight, camera.fov)
+    const L = 10 // arm length
+    const w = 2
+    const arms = $('cross').children as HTMLCollectionOf<HTMLElement>
+    const set = (el: HTMLElement | undefined, l: number, t: number, ww: number, hh: number) => {
+      if (!el) return
+      el.style.left = `${l}px`
+      el.style.top = `${t}px`
+      el.style.width = `${ww}px`
+      el.style.height = `${hh}px`
+    }
+    set(arms[0], -gap - L, -w / 2, L, w)
+    set(arms[1], gap, -w / 2, L, w)
+    set(arms[2], -w / 2, -gap - L, w, L)
+    set(arms[3], -w / 2, gap, w, L)
+  }
   $('dead').style.display = me.alive ? 'none' : 'block'
   $('dead').textContent = 'You are dead. Spectating until the next round.'
   const left =

@@ -67,8 +67,17 @@ describe('viewmodel kick (#53, procedural, [U])', () => {
     expect(early.up).toBeGreaterThan(0)
   })
   it('completes before the next shot is allowed: duration = min(cycle, 300 ms)', () => {
-    expect(kickDurationMs('m4a1')).toBeCloseTo(87.5, 1) // 0.0875 s cycle
+    expect(kickDurationMs('m4a1')).toBe(90) // 9-tick cycle
     expect(kickDurationMs('awp')).toBe(300) // 1.45 s cycle capped
     expect(kickDurationMs('usp')).toBeLessThanOrEqual(150)
+  })
+
+  it('peak is at 15% of the duration, and the last millisecond before the end is still inside', () => {
+    const peak = kickOffset(15, 100)
+    expect(peak.back).toBeCloseTo(3, 6)
+    expect(kickOffset(14, 100).back).toBeLessThan(peak.back)
+    expect(kickOffset(16, 100).back).toBeLessThan(peak.back)
+    expect(kickOffset(99.9, 100).back).toBeGreaterThan(0)
+    expect(kickOffset(100, 100).back).toBe(0)
   })
 })
