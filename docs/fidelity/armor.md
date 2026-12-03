@@ -13,6 +13,16 @@ armor_consumed = (raw - ratio x raw) x 0.5          float, never truncated, from
 if armor_consumed > armor pool: armor_consumed = pool; health = trunc(raw - 2 x pool)   (reference exhaustion form)
 ```
 
+Unarmored (and head without helmet) damage follows the same truncation (issue #32, rig-measured, M4A1 raw chest 31.0):
+
+```
+health_taken = trunc(raw x hitgroup_mult)    stomach 38.75 -> 38, legs 23.25 -> 23, chest 31 -> 31, head 124 -> 124
+flinch pitch = -min(0.1 x float(raw x mult), 4)   chest/stomach only; float damage (stomach -3.875), legs none
+```
+
+`computeDamage` returns `flinchDamage` (the untruncated product) for the flinch path; `flinchPitch` in
+`packages/sim/src/damage.ts` holds the rule. Not wired into the Game loop: victim flinch is ticket #18.
+
 Stored armor is a float. Snapshot and HUD floor it for display only.
 
 | weapon | ratio | rig raw | rig health | rig armor consumed (float) | sim (raw floored) |
@@ -25,11 +35,10 @@ Head + helmet M4A1 (rig raw 123.99): health 86 (int of 86.793), armor 18.6. Sim 
 
 ## Open
 
-- Unarmored legs/stomach (and no-armor) health: whether int truncation applies there is NOT rig-checked. The sim truncates only on the armored path. OPEN, do not guess; builder rig-check requested.
 - USP 15-vs-16 boundary: 0.5 x 31.99 = 15.995 would truncate to 15, rig shows 16 (3/3). The sim floors raw to 32 so it yields 16 and matches, but the cause is unresolved (raw a hair above 31.99, or a rounding subtlety). 1 hp boundary discrepancy, not silently dropped.
 - Exhaustion branch: the issue text says health takes `raw - armor_pool`; the reference form kept here is `raw - 2 x pool` (armor absorbs at 2:1). Not measured on the rig. UNVERIFIED, flagged for the fidelity judge.
 - Other weapons keep recalled ratios ([R], unverified). Replica-vs-rig only; independent verification pending.
 
 ## Evidence
 
-`apps/server/test/armor-snap.test.ts` (snapshot floors stored float armor: 98.575 -> 98), `packages/sim/test/armor-ratios.test.ts` and `gunplay.test.ts` (AK 36 dmg armored now 27 hp, truncated).
+`apps/server/test/armor-snap.test.ts` (snapshot floors stored float armor: 98.575 -> 98), `packages/sim/test/unarmored-truncation.test.ts` (#32), `packages/sim/test/armor-ratios.test.ts` and `gunplay.test.ts` (AK 36 dmg armored now 27 hp, truncated).
