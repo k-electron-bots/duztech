@@ -7,12 +7,7 @@ import { Rng } from '../src/rng'
 describe('bots seam', () => {
   it('6v6 bots fight for 60 simulated seconds: kills happen, nobody goes NaN or out of the map', () => {
     const map = loadArena()
-    const g = new Game(map, 11, {
-      fragLimit: 999,
-      respawnSeconds: 2,
-      timeLimitSeconds: 9999,
-      pickupRespawnSeconds: 20,
-    })
+    const g = new Game(map, 11)
     g.awaitingStart = false
     const rng = new Rng(3)
     for (let i = 0; i < 6; i++) {

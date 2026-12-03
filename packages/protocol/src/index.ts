@@ -78,7 +78,7 @@ export type NetEvent =
   | { t: 'kill'; killer: number; victim: number; weapon: string; headshot: boolean }
   | { t: 'spawn'; id: number }
   | { t: 'pickup'; id: number; weapon: string }
-  | { t: 'matchOver'; winner: 'T' | 'CT' | 'draw' }
+  | { t: 'roundEnd'; winner: 'T' | 'CT' | 'draw' }
 
 export type ServerMsg =
   | { t: 'welcome'; id: number; code: string; host: boolean; tickRate: number }
@@ -90,7 +90,8 @@ export type ServerMsg =
       pickups: boolean[]
       score: { T: number; CT: number }
       events: NetEvent[]
-      over: boolean
+      /** Set from the round decision until the restart (the dwell); null while a round is on. */
+      roundWinner: 'T' | 'CT' | 'draw' | null
       freezeUntil: number
       waiting: boolean
     }
