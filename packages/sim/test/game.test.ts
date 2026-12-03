@@ -40,6 +40,16 @@ describe('game seam', () => {
     ])
   })
 
+  it('pins the spawn pistols by team: Blue (CT) gets a USP, Red (T) a glock', () => {
+    const { a, b } = mk()
+    expect(a.team).toBe('T')
+    expect(a.guns[2]?.weaponId).toBe('glock18')
+    expect(b.team).toBe('CT')
+    expect(b.guns[2]?.weaponId).toBe('usp')
+    expect(b.guns[2]?.silenced).toBe(false)
+    expect(b.guns[2]?.acc).toBe(0.92)
+  })
+
   it('kills an enemy with sustained point-blank deagle fire and awards the frag, then respawns them', () => {
     const { g, a, b } = mk()
     a.move.pos = [-1500, -500, -64]
