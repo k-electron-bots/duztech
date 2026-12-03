@@ -34,12 +34,12 @@ describe('view bob (row 1.59)', () => {
     void s
   })
   it('one full cycle lasts exactly cl_bobcycle seconds', () => {
+    const dt = 0.016 // 50 steps = one 0.8 s cycle exactly
     const a = newBobState()
     const b = newBobState()
-    for (let i = 0; i < 37; i++) viewBob(a, 0.017, 250, true) // arbitrary phase
-    for (let i = 0; i < 37; i++) viewBob(b, 0.017, 250, true)
-    for (let i = 0; i < Math.round(CL_BOBCYCLE / 0.017); i++) viewBob(b, 0.017, 250, true)
-    expect(viewBob(b, 0.017, 250, true)).toBeCloseTo(viewBob(a, 0.017, 250, true), 9)
+    for (let i = 0; i < 37; i++) viewBob(a, dt, 250, true) // arbitrary phase
+    for (let i = 0; i < 37 + 50; i++) viewBob(b, dt, 250, true) // same phase one cycle later
+    expect(viewBob(b, dt, 250, true)).toBeCloseTo(viewBob(a, dt, 250, true), 9)
   })
   it('airborne holds the last ground value and resumes the phase on landing', () => {
     const s = newBobState()
@@ -55,7 +55,8 @@ describe('view bob (row 1.59)', () => {
     expect(peak).toBe(4)
     const down = newBobState()
     let dip = 0
-    for (let i = 0; i < Math.round(CL_BOBCYCLE * 0.75 * 1000); i++) dip = viewBob(down, 0.001, 5000, true)
+    for (let i = 0; i < Math.round(CL_BOBCYCLE * 0.75 * 1000); i++)
+      dip = viewBob(down, 0.001, 5000, true)
     expect(dip).toBe(-7)
   })
 })

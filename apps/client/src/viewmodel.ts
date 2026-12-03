@@ -114,10 +114,14 @@ export class ViewModel {
     }
   }
 
-  /** Per-frame: apply the kick offset and hide the flash when its time is up. */
-  animate(nowMs: number): void {
+  /** Per-frame: apply the kick offset and the view bob (row 1.59), hide the flash when its time is up. */
+  animate(nowMs: number, bob = 0): void {
     const k = kickOffset(nowMs - this.kickStart, this.kickMs)
-    this.root.position.set(PLACEMENT.pos[0], PLACEMENT.pos[1] + k.up, PLACEMENT.pos[2] + k.back)
+    this.root.position.set(
+      PLACEMENT.pos[0],
+      PLACEMENT.pos[1] + k.up + bob,
+      PLACEMENT.pos[2] + k.back,
+    )
     this.flash.visible = this.visible && nowMs < this.flashUntil
   }
 
