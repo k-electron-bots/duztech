@@ -80,3 +80,28 @@ describe('room input handling', () => {
     expect(p.move.pos[1]).toBeCloseTo(m.pos[1], 3)
   })
 })
+
+describe('room fire press edges (issue #37)', () => {
+  it('press counts survive a stall catch-up and are not repeated on a hold tick', () => {
+    const room = new Room('TESTZ', 3)
+    const id = room.join('a', { send: () => {} } as never) as number
+    room.setTeam(id, 'T')
+    room.setBots(1)
+    room.tick()
+    room.game.freezeUntilTick = 0
+    room.tick()
+    const p = room.game.players.get(id)
+    if (!p) throw new Error('no player')
+    const cmds = Array.from({ length: 60 }, (_, i) =>
+      cmd(i + 1, { fire: true, firePresses: i === 5 || i === 7 ? 1 : 0 }),
+    )
+    room.pushInput(id, cmds)
+    room.tick() // first cmd, then the stall catch-up drops the middle ones and merges their presses
+    expect(p.input.firePresses ?? 0).toBe(0)
+    room.tick()
+    expect(p.input.firePresses).toBe(2)
+    for (let t = 0; t < 80; t++) room.tick() // queue drains, then hold ticks repeat the last cmd
+    expect(p.input.hold).toBe(true)
+    expect(p.input.firePresses ?? 0).toBe(0)
+  })
+})
