@@ -202,6 +202,12 @@ M4A1 (silencer branch included):
   exactly 1.0/0.3). The reverse-engineered source shows post-increment; the
   stock binary behaves pre-increment - trust measurements. Generalized form:
   acc(n) = min(cap, floor((n-1)^3 / DIVISOR) + base) per weapon.
+- Corroboration (Dec 3, direct m_flAccuracy dumps at the weapon entity):
+  0.2 at construction, 0.3000 flat through shot 6, 1.0000 from shot 7's
+  post-shot read - the acc update lands AFTER the shot fires, so shot n fires
+  with the (n-1)-based value above and the jump shows in shot 8's envelope.
+  Move/air branches measured CONSISTENT same session (draws 0.6-0.75 of the
+  0.035+0.07*acc / 0.035+0.4*acc bounds incl. the int-division plateau).
 - Spread tables: unsilenced stand 0.02*acc, move >140 u/s: 0.035+0.07*acc,
   air: 0.035+0.4*acc; silenced stand 0.025*acc (LESS accurate standing), same
   move/air. Moving threshold for the M4A1's branch is 140 u/s.
@@ -266,8 +272,18 @@ it ships unmarked):
 - Spread = factor * (1 - acc): unsilenced stand 0.10 (0.008 rad at acc 0.92),
   duck 0.08 [R - same deliberate fake-client duck limitation as M4A1], move (any 2D velocity) 0.225, air 1.2; silenced stand 0.15,
   duck 0.125 [R], move 0.25, air 1.3. Silenced is LESS accurate standing.
+- Harness verification (Dec 3, direct m_flAccuracy dumps + spread envelopes):
+  acc starts 0.92, shot 1 fires AT 0.92 (first-shot decay skip), then decays
+  ~0.036/shot at the 15-16 frame cadence to a measured floor of 0.6000 - the
+  [0.6, 0.92] clamp is confirmed at both ends. Move (0.225), air (1.2) and
+  silenced-stand (0.15) branches measured CONSISTENT: all envelope draws land
+  inside the cone at 0.4-0.7 of the (1-acc)-scaled bound. Consistency-level
+  only: draws cluster near-constant per phase, so envelope-max fitting is not
+  possible on the rig.
 - Kick: KickBack(2.0,0,0,0,0,0,0) - the generic flat punch, same family as the
-  glock's solved model.
+  glock's solved model. Measured accumulation under the global decay rule at
+  160 ms cadence: -2.00 after shot 1 growing to -4.32 by shot 12 (decaying
+  increments, equilibrium near |punch| ~5).
 - Harness runs: 15-frame interval, damage/rangeMod at distances, silenced
   damage 30, toggle duration, reload 2.7 s, accuracy decay/recovery curve (two
   shots at varying dt, spread envelope via hit/miss at 512u+), duck spread.
