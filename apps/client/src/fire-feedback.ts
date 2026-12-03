@@ -46,8 +46,13 @@ export class FireFeedback {
     this.weapon = me.weapon
     if (fired) {
       this.fireFx(me, nowMs)
-      for (const d of this.predictor.takeFollowUps())
-        this.timers.push(setTimeout(() => this.fireFx(me, performance.now()), d))
+      for (const d of this.predictor.takeFollowUps()) {
+        const t = setTimeout(() => {
+          this.timers = this.timers.filter((x) => x !== t) // a fired timer leaves the tracking list
+          this.fireFx(me, performance.now())
+        }, d)
+        this.timers.push(t)
+      }
     }
   }
 

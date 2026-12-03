@@ -145,13 +145,3 @@ export function cycleMs(weaponId: string): number {
   const w = weapon(weaponId)
   return (w.cycleTicks ?? Math.max(1, Math.round((60 / w.rpm) * 100))) * 10
 }
-
-/** A server 'shot' event: does it need to start feedback now? Only my own, and only if not predicted. */
-export function ownShotFeedback(
-  shooterId: number,
-  myId: number,
-  p: FirePredictor,
-  nowMs: number,
-): boolean {
-  return shooterId === myId && p.confirm(nowMs)
-}

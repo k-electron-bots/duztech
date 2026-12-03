@@ -7,7 +7,6 @@ import {
   flashFor,
   kickDurationMs,
   kickOffset,
-  ownShotFeedback,
 } from '../src/shot-fx'
 
 // Issue #53 slice 1: crosshair gap follows the sim's real shot cone; muzzle flash and viewmodel kick per shot.
@@ -174,15 +173,6 @@ describe('own-shot feedback is predicted on local fire, deduped against the serv
     ready(p)
     expect(p.predict(1000, true, true, me())).toBe(true)
     expect(p.confirm(3000)).toBe(true)
-  })
-  it('only my own shot events drive my feedback; other shooters never touch the predictor', () => {
-    const p = new FirePredictor()
-    ready(p)
-    p.predict(1000, true, true, me())
-    expect(ownShotFeedback(7, 3, p, 1100)).toBe(false) // someone else
-    expect(ownShotFeedback(3, 3, p, 1100)).toBe(false) // mine, already predicted
-    expect(ownShotFeedback(3, 3, p, 1200)).toBe(true) // mine, not predicted
-    expect(ownShotFeedback(7, 3, p, 1300)).toBe(false)
   })
 })
 
