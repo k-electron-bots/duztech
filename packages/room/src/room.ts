@@ -1,4 +1,6 @@
 import {
+  INTERP_TICKS,
+  LAG_COMP_WINDOW_TICKS,
   TICK_RATE,
   type Game as G,
   Game,
@@ -12,6 +14,12 @@ import {
 import type { Cmd, NetEvent, PlayerSnap, ServerMsg } from '@duztech/protocol'
 import { ROOM_ALPHABET, ROOM_CODE_LEN } from '@duztech/protocol'
 
+/** Rewind allowance before the first RTT measurement (the old fixed window). */
+const UNMEASURED_REWIND_TICKS = 16
+/** Jitter allowance on top of RTT + interp. */
+const REWIND_SLACK_TICKS = 3
+const PING_EVERY_TICKS = 50
+
 export interface Conn {
   send(msg: ServerMsg): void
 }
@@ -23,6 +31,9 @@ interface Seat {
   queue: Cmd[]
   lastSeq: number
   last?: Cmd
+  pingNonce?: number
+  pingSentAt?: number
+  rttMs?: number
 }
 
 const MAP = loadArena()
@@ -48,6 +59,7 @@ export class Room {
   constructor(
     readonly code: string,
     seed: number,
+    private readonly now: () => number = Date.now,
   ) {
     this.game = new Game(MAP, seed)
     this.botRng = new Rng(seed ^ 0x9e3779b9)
@@ -120,6 +132,34 @@ export class Room {
     }
     if (!this.game.awaitingStart) this.fillBots()
     return true
+  }
+
+  private nextNonce = 1
+  /** Send a latency probe. The reply (pong) is timed on the server clock, so the client cannot report its own ping. */
+  pingSeat(id: number): void {
+    const s = this.seats.get(id)
+    if (!s) return
+    s.pingNonce = this.nextNonce++
+    s.pingSentAt = this.now()
+    s.conn.send({ t: 'sping', n: s.pingNonce })
+  }
+  /** Reply to pingSeat: only the outstanding nonce counts, once. RTT is smoothed over replies. */
+  pong(id: number, n: number): void {
+    const s = this.seats.get(id)
+    if (!s || s.pingNonce === undefined || s.pingNonce !== n || s.pingSentAt === undefined) return
+    const rtt = Math.max(0, this.now() - s.pingSentAt)
+    s.rttMs = s.rttMs === undefined ? rtt : s.rttMs * 0.5 + rtt * 0.5
+    s.pingNonce = undefined
+    s.pingSentAt = undefined
+  }
+  /** Rewind allowance in ticks: measured RTT + 100 ms interp + slack, never above the window; 16 until measured. */
+  rewindCap(id: number): number {
+    const s = this.seats.get(id)
+    if (!s || s.rttMs === undefined) return UNMEASURED_REWIND_TICKS
+    return Math.min(
+      LAG_COMP_WINDOW_TICKS,
+      Math.ceil(s.rttMs / 10) + INTERP_TICKS + REWIND_SLACK_TICKS,
+    )
   }
 
   pushInput(id: number, cmds: Cmd[]): void {
@@ -218,6 +258,12 @@ export class Room {
       }
     }
     for (const p of g.players.values()) if (p.bot) botThink(g, p, this.botRng, 0.4)
+    for (const seat of this.seats.values()) {
+      const pl = g.players.get(seat.id)
+      if (pl) pl.maxRewindTicks = this.rewindCap(seat.id)
+      // Not while the game waits to start: the tick counter may not move, which would ping every call.
+      if (!g.awaitingStart && (g.tick + seat.id) % PING_EVERY_TICKS === 0) this.pingSeat(seat.id)
+    }
     const events = g.step()
     for (const e of events) this.pending.push(toNet(e))
     if (g.tick % SNAP_EVERY === 0) this.broadcast()
