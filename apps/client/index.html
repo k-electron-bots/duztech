@@ -29,6 +29,8 @@ canvas{display:block}
 #scope{position:absolute;inset:0;display:none;background:radial-gradient(circle at center,transparent 28%,#000 29%)}
 #dead{position:absolute;left:50%;top:40%;transform:translateX(-50%);font-size:28px;color:#f55;display:none;text-shadow:0 0 4px #000}
 #flash{position:absolute;inset:0;background:#f00;opacity:0;transition:opacity .25s}
+#dmgdir{position:absolute;left:50%;top:50%;width:0;height:0;pointer-events:none}
+#dmgdir i{position:absolute;left:-20px;top:-96px;width:40px;height:12px;background:#f00;border-radius:6px;transform-origin:20px 96px;display:none}
 </style></head><body>
 <div id="lobby">
   <h1>DUZTECH</h1>
@@ -40,7 +42,7 @@ canvas{display:block}
   <div style="font-size:12px;opacity:.7;text-align:center">WASD move &middot; mouse aim &middot; click fire &middot; R reload &middot; 1/2/3 weapon &middot; right-click scope &middot; Shift walk &middot; Ctrl duck &middot; Tab scoreboard</div>
 </div>
 <div id="hud">
-  <div id="scope"></div><div id="flash"></div>
+  <div id="scope"></div><div id="flash"></div><div id="dmgdir"></div>
   <div id="cross"><i style="left:-12px;top:-1px;width:8px;height:2px"></i><i style="left:4px;top:-1px;width:8px;height:2px"></i><i style="left:-1px;top:-12px;width:2px;height:8px"></i><i style="left:-1px;top:4px;width:2px;height:8px"></i></div>
   <div id="hitm"><i style="left:-14px;top:-14px;transform:rotate(45deg)"></i><i style="left:8px;top:-14px;transform:rotate(-45deg)"></i><i style="left:-14px;top:8px;transform:rotate(-45deg)"></i><i style="left:8px;top:8px;transform:rotate(45deg)"></i></div>
   <div id="top"></div><div id="feed"></div><div id="hp"></div><div id="ammo"></div><div id="dead"></div><div id="freeze"></div>

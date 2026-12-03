@@ -25,6 +25,7 @@ import {
   shellAlpha,
   stepShell,
 } from './shell'
+import { PainCompass, showsPainDirection } from './damage-direction'
 import { Sfx, browserCtx, distanceGain, fireSoundId, hitSoundId } from './sfx'
 import { chaseTarget, spectateMode } from './spectate'
 import { FireFeedback } from './fire-feedback'
@@ -135,6 +136,34 @@ const shellRig = { scene, camera, geo: shellGeo }
 function ejectShell(weaponId: string, feetZ: number) {
   ejectShellFx(shellRig, weaponId, feetZ, (v) => shells.push(v))
 }
+const painCompass = new PainCompass()
+const painPool: HTMLElement[] = []
+
+/** Row 1.41: render the pain compass into a small DOM pool, rotated with the live view yaw. */
+function renderPainCompass(now: number): void {
+  if (painPool.length === 0) {
+    const el = $('dmgdir')
+    for (let i = 0; i < 8; i++) {
+      const seg = document.createElement('i')
+      el.appendChild(seg)
+      painPool.push(seg)
+    }
+  }
+  const meAlive = lastSnap?.players.find((p) => p.id === myId)?.alive ?? false
+  const entries = meAlive ? painCompass.active(now, yaw) : (painCompass.clear(), [])
+  for (let i = 0; i < painPool.length; i++) {
+    const seg = painPool[i] as HTMLElement
+    const en = entries[i]
+    if (!en) {
+      seg.style.display = 'none'
+      continue
+    }
+    seg.style.display = 'block'
+    seg.style.transform = `rotate(${en.angleDeg}deg)`
+    seg.style.opacity = String(en.opacity)
+  }
+}
+
 let hitMarkerTimer: ReturnType<typeof setTimeout> | undefined
 let marker: MarkerState | null = null
 function showHitMarker(group: string, killed: boolean) {
@@ -248,6 +277,9 @@ function handleEvent(e: NetEvent, m: Extract<ServerMsg, { t: 'snap' }>) {
   } else if (e.t === 'hit' && e.target === myId) {
     $('flash').style.opacity = '0.35'
     setTimeout(() => ($('flash').style.opacity = '0'), 120)
+    // Row 1.41: pain compass from the attacker origin; never for self damage (falls emit no hit).
+    if (showsPainDirection(e, myId) && e.from)
+      painCompass.addHit(performance.now(), e.from[0], e.from[1], pred.pos[0], pred.pos[1])
   } else if (e.t === 'spawn' && e.id === myId) predInit = false
 }
 
@@ -522,6 +554,7 @@ function frame() {
     el.textContent = `build ${__BUILD_SHA__} | fps ${diag.fps.toFixed(0)} worst ${diag.worstFrameMs.toFixed(0)}ms | pending ${pending.length} | err ${diag.lastErr.toFixed(1)} max ${diag.maxErr.toFixed(1)} | smooth ${diag.corrections} snap ${diag.snaps}\n${recent}`
   }
   updateTeamsOverlay(now)
+  renderPainCompass(now)
   if (lastSnap) {
     const estTick = lastSnap.tick + ((now - lastSnapAt) / 1000) * 100
     const left = (lastSnap.freezeUntil - estTick) / 100

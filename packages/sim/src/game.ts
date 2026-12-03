@@ -98,7 +98,16 @@ export interface Player {
 
 export type GameEvent =
   | { t: 'shot'; id: number; from: Vec3; dirs: Vec3[]; ends: Vec3[]; silenced: boolean }
-  | { t: 'hit'; id: number; target: number; group: string; dmg: number; killed: boolean }
+  | {
+      t: 'hit'
+      id: number
+      target: number
+      group: string
+      dmg: number
+      killed: boolean
+      /** Attacker origin (feet), the direction origin for the victim's pain compass (row 1.41). */
+      from: [number, number, number]
+    }
   | { t: 'kill'; killer: number; victim: number; weapon: string; headshot: boolean }
   | { t: 'fall'; id: number; dmg: number; velocity: number; killed: boolean }
   | { t: 'spawn'; id: number }
@@ -508,7 +517,16 @@ export class Game {
     victim.armor = Math.max(0, victim.armor - armorLoss)
     victim.health -= health
     const killed = victim.health <= 0
-    ev.push({ t: 'hit', id: att.id, target: victim.id, group, dmg: Math.round(health), killed })
+    // Row 1.41: the victim's pain compass points from the inflictor origin (feet, not the muzzle).
+    ev.push({
+      t: 'hit',
+      id: att.id,
+      target: victim.id,
+      group,
+      dmg: Math.round(health),
+      killed,
+      from: [...att.move.pos],
+    })
     if (killed) {
       victim.health = 0
       victim.alive = false

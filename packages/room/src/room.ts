@@ -319,6 +319,22 @@ export class Room {
     this.pending = []
     const pickups = MAP.pickups.map((_, i) => this.game.pickupAvailable(i))
     for (const s of this.seats.values()) {
+      // Row 1.41: the pain-compass origin is victim-addressed (reference damage message); every
+      // other seat gets the same hit without `from`.
+      const seatEvents = events.some((e) => e.t === 'hit' && e.target !== s.id)
+        ? events.map((e) =>
+            e.t === 'hit' && e.target !== s.id
+              ? {
+                  t: 'hit' as const,
+                  id: e.id,
+                  target: e.target,
+                  group: e.group,
+                  dmg: e.dmg,
+                  killed: e.killed,
+                }
+              : e,
+          )
+        : events
       s.conn.send({
         t: 'snap',
         tick: this.game.tick,
@@ -332,7 +348,7 @@ export class Room {
           resting: b.resting,
         })),
         score: { ...this.game.score },
-        events,
+        events: seatEvents,
         roundWinner: this.game.roundWinner,
         freezeUntil: this.game.freezeUntilTick,
         waiting: this.game.awaitingStart,
