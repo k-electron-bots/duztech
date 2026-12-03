@@ -1,5 +1,6 @@
 import * as THREE from 'three'
 import { MUZZLE_FLASH_MS, flashFor, kickDurationMs, kickOffset } from './shot-fx'
+import { viewmodelBob } from './viewbob'
 import {
   type Part,
   type ViewKind,
@@ -114,10 +115,20 @@ export class ViewModel {
     }
   }
 
-  /** Per-frame: apply the kick offset and hide the flash when its time is up. */
-  animate(nowMs: number): void {
+  /** Per-frame: apply the kick offset and the view bob (row 1.59), hide the flash when its time is up. */
+  animate(nowMs: number, bob = 0): void {
     const k = kickOffset(nowMs - this.kickStart, this.kickMs)
-    this.root.position.set(PLACEMENT.pos[0], PLACEMENT.pos[1] + k.up, PLACEMENT.pos[2] + k.back)
+    const vb = viewmodelBob(bob)
+    this.root.position.set(
+      PLACEMENT.pos[0] + vb.offset[0],
+      PLACEMENT.pos[1] + k.up + vb.offset[1],
+      PLACEMENT.pos[2] + k.back + vb.offset[2],
+    )
+    this.root.rotation.set(
+      PLACEMENT.rot[0] + vb.angles[0],
+      PLACEMENT.rot[1] + vb.angles[1],
+      PLACEMENT.rot[2] + vb.angles[2],
+    )
     this.flash.visible = this.visible && nowMs < this.flashUntil
   }
 

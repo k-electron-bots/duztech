@@ -31,6 +31,7 @@ import { chaseTarget, spectateMode } from './spectate'
 import { FireFeedback } from './fire-feedback'
 import { scoreRowsHtml } from './scoreboard'
 import { ViewModel } from './viewmodel'
+import { newBobState, viewBob } from './viewbob'
 import { buildMap } from './world3d'
 
 declare const __BUILD_SHA__: string
@@ -201,6 +202,8 @@ let lastSnap: Extract<ServerMsg, { t: 'snap' }> | null = null
 let lastSnapAt = 0
 // View punch as rendered this frame (sim punch from the last snapshot, recovered since it arrived).
 let viewPunch: ViewPunch = { pitch: 0, yaw: 0 }
+const bobState = newBobState()
+let bob = 0
 let pred: PlayerMove = newPlayerMove([0, 0, 0])
 let predInit = false
 let seq = 0
@@ -652,7 +655,9 @@ function frame() {
   }
   if (me?.alive && predInit) {
     const eye = eyeHeight(pred)
-    camera.position.set(pred.pos[0], pred.pos[1], pred.pos[2] + eye)
+    // Row 1.59: view bob, render-only; aim and the sim never see it.
+    bob = viewBob(bobState, dt, Math.hypot(pred.vel[0], pred.vel[1]), pred.onGround)
+    camera.position.set(pred.pos[0], pred.pos[1], pred.pos[2] + eye + bob)
     // The camera kicks by the sim's punch and recovers as it decays. Input angles (yaw/pitch,
     // sent in commands) are untouched: the server already applies the punch to the fire direction.
     viewPunch = updateViewCamera(camera, me, yaw, pitch, (now - lastSnapAt) / 1000)
@@ -685,7 +690,7 @@ function frame() {
   if (me?.alive) deadAt = 0
   // Held weapon and silencer state straight from the snapshot; hidden when dead or scoped.
   viewModel.update(me?.alive && predInit ? me : undefined)
-  viewModel.animate(performance.now())
+  viewModel.animate(performance.now(), me?.alive && predInit ? bob : 0)
   fireFeedback.onGunState(me?.alive ? me : undefined)
   draw()
   hud(me)
