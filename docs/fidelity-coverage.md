@@ -83,7 +83,7 @@ server-authoritative TS sim, not a transliteration.
 | 1.5 | Stairs / step-up (stepsize 18) | VERIFIED | stairs confirmation |
 | 1.6 | Gravity | VERIFIED | fall arcs in air captures |
 | 1.7 | Edge friction | UNCHECKED | |
-| 1.8 | Fall damage | VERIFIED (formula + one point) | real-path unlocked: fake client + per-frame ExecuteHamB(Player_PreThink/PostThink) around RunPlayerMove runs the binary's own landing path (duzfall rig). 450u drop -> dmg 70.83 (DMG_FALL), matches (flFallVelocity-500)x(100/600)x1.25 with fv~840 vs predicted 848 (frame quantization). Safe threshold 500 u/s, punch threshold 250 [R]. Profile at more heights QUEUED |
+| 1.8 | Fall damage | VERIFIED (5-point profile) | real-path rig (duzfall: Ham PreThink/PostThink around RunPlayerMove runs the binary's own landing code). Formula dmg = (flFallVelocity - 500) x (100/600) x 1.25 CONFIRMED: 100u drop -> 0 dmg (fv 400 < 500 safe threshold), 159u -> 0 (fv ~504 at/below threshold edge), 200u -> 12.49 (implied fv 559.9), 319u -> 44.16 (fv 712.0), 449u -> 70.83 (fv 840.0), 700u -> 115.83 (fv 1056.0, lethal at 100hp). Implied fv vs free-fall prediction consistently 0.5-1% low (10ms frame quantization). Punch threshold 250 u/s [R]. Lethal height ~600u at 100hp |
 | 1.9 | Waterlevel detection (feet/waist/eyes) | [R] | movement source: 3-point content probe; spec `docs/fidelity/damage-victim-effects.md` |
 | 1.10 | Swim movement (view-pitch vertical control, jump-up, sink -60, wishspeed x0.8, water friction/accel) | GAP | judge ruling: minimal swim lane, scheduled later; movement source read, numbers UNVERIFIED |
 | 1.11 | Water-jump-out (climb at banks) | GAP | part of the swim lane; banks exist at both trench ends |
