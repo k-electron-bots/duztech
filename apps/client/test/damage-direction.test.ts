@@ -97,8 +97,8 @@ describe('pain compass pool and edges (review)', () => {
     for (let i = 0; i < PAIN_POOL + 4; i++)
       m.addHit(
         1000 + i * 10,
-        100 + Math.cos(((i * 30) * Math.PI) / 180) * 50,
-        200 + Math.sin(((i * 30) * Math.PI) / 180) * 50,
+        100 + Math.cos((i * 30 * Math.PI) / 180) * 50,
+        200 + Math.sin((i * 30 * Math.PI) / 180) * 50,
         100,
         200,
       )
