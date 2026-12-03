@@ -1,6 +1,15 @@
 import { describe, expect, it } from 'vitest'
 import { Game } from '../src/game'
-import { type FireInput, autoReload, newGun, tickGun, tryFire } from '../src/gun'
+import {
+  type FireInput,
+  autoReload,
+  deployGun,
+  newGun,
+  startReload,
+  tickGun,
+  tryBurstFollowUp,
+  tryFire,
+} from '../src/gun'
 import { loadArena } from '../src/maps/arena'
 import { Rng } from '../src/rng'
 
@@ -111,5 +120,67 @@ describe('dry fire (#42)', () => {
     p.input = { ...p.input, fire: false }
     for (let i = 0; i < 30; i++) g.step()
     expect(gun.reloadDoneTick).toBeGreaterThan(0)
+  })
+
+  it('reserve 0: the empty pull still clicks and locks (source clicks on empty regardless of reserve), no reload ever starts', () => {
+    const g = newGun('m4a1')
+    g.ammo = 0
+    g.reserve = 0
+    expect(tryFire(g, fi(100))).toBeNull()
+    expect(g.dryClickTick).toBe(100)
+    expect(g.nextFireTick).toBe(120)
+    expect(autoReload(g, 200, false)).toBe(false)
+    expect(g.reloadDoneTick).toBe(0)
+  })
+
+  it('Glock burst that runs dry mid-burst: remaining rounds stop, no click, no reload until the trigger is released', () => {
+    const g = newGun('glock18')
+    g.burstMode = true
+    g.ammo = 2
+    tickGun(g, 100)
+    expect(tryFire(g, fi(100))).not.toBeNull() // round 1, burstLeft 2
+    expect(g.ammo).toBe(1)
+    const r2 = tryBurstFollowUp(g, fi(101))
+    expect(r2).not.toBeNull()
+    expect(g.ammo).toBe(0)
+    expect(tryBurstFollowUp(g, fi(102))).toBeNull() // round 3: empty, burst ends
+    expect(g.burstLeft).toBe(0)
+    expect(g.dryClickTick).toBe(-1) // the follow-up never clicks
+    expect(g.reloadDoneTick).toBe(0)
+    expect(autoReload(g, 103, true)).toBe(false) // trigger still held
+    expect(autoReload(g, 120, true)).toBe(false)
+    expect(autoReload(g, 120, false)).toBe(false) // burst gate (50 ticks) still running
+    expect(autoReload(g, 150, false)).toBe(true)
+  })
+
+  it('deploy lock and dry lock: auto-reload waits for the later of the two; the deploy gate also blocks a manual reload', () => {
+    const g = newGun('m4a1')
+    g.ammo = 0
+    deployGun(g, 100) // deploy gate until 100 + deployTicks
+    const until = g.deployUntilTick
+    expect(startReload(g, 100)).toBe(false) // manual reload blocked by the deploy gate
+    expect(autoReload(g, until - 1, false)).toBe(false)
+    expect(autoReload(g, until, false)).toBe(true)
+    const h = newGun('m4a1')
+    h.ammo = 0
+    tryFire(h, fi(500)) // dry lock until 520
+    expect(autoReload(h, 519, false)).toBe(false)
+    expect(autoReload(h, 520, false)).toBe(true)
+  })
+
+  it('manual reload during the dry-fire lock is allowed (the lock is the weapon attack gate, not the reload gate) [interpretation, ticket wording says "once the lock has expired"]', () => {
+    const g = newGun('m4a1')
+    g.ammo = 0
+    tryFire(g, fi(100))
+    expect(startReload(g, 105)).toBe(true)
+  })
+
+  it('held semi trigger after the last round: no auto-reload while held, reload once released [interpretation, unverified]', () => {
+    const g = newGun('usp')
+    g.ammo = 1
+    expect(tryFire(g, fi(100))).not.toBeNull()
+    expect(g.ammo).toBe(0)
+    expect(autoReload(g, 400, true)).toBe(false)
+    expect(autoReload(g, 401, false)).toBe(true)
   })
 })
