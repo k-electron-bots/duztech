@@ -57,21 +57,31 @@ const cmd = (seq: number, o: object = {}) => ({
 })
 
 describe('server seam (real websockets)', () => {
-  it('host creates a room, a friend joins by code, both get snapshots with teams balanced', async () => {
+  it('host and friend pick teams; the match waits until both teams have a player', async () => {
     const a = await client()
     a.send({ t: 'create', name: 'Host' })
     const w = (await a.next((m) => m.t === 'welcome')) as Extract<ServerMsg, { t: 'welcome' }>
     expect(w.code).toMatch(/^[BCDFGHJKLMNPQRSTVWXZ]{5}$/)
     expect(w.host).toBe(true)
+    a.send({ t: 'bots', perTeam: 0 })
     const b = await client()
     b.send({ t: 'join', code: w.code, name: 'Friend' })
     const wb = (await b.next((m) => m.t === 'welcome')) as Extract<ServerMsg, { t: 'welcome' }>
     expect(wb.host).toBe(false)
-    const snap = (await b.next((m) => m.t === 'snap' && m.players.length === 2)) as Extract<
-      ServerMsg,
-      { t: 'snap' }
-    >
-    expect(snap.players.map((p) => p.team).sort()).toEqual(['CT', 'T'])
+    // Host picks T: match must NOT start with CT empty (bots are off).
+    a.send({ t: 'team', team: 'T' })
+    const waiting = (await a.next(
+      (m) => m.t === 'snap' && m.players.some((p) => p.id === w.id),
+      3000,
+    )) as Extract<ServerMsg, { t: 'snap' }>
+    expect(waiting.waiting).toBe(true)
+    // Friend picks CT: the gate opens on the chosen sides, no auto-balance.
+    b.send({ t: 'team', team: 'CT' })
+    const started = (await b.next(
+      (m) => m.t === 'snap' && !m.waiting && m.players.length === 2,
+    )) as Extract<ServerMsg, { t: 'snap' }>
+    expect(started.players.map((p) => p.team).sort()).toEqual(['CT', 'T'])
+    expect(started.freezeUntil).toBeGreaterThan(started.tick)
     a.ws.close()
     b.ws.close()
   })
@@ -91,8 +101,15 @@ describe('server seam (real websockets)', () => {
     const a = await client()
     a.send({ t: 'create', name: 'Mover' })
     const w = (await a.next((m) => m.t === 'welcome')) as Extract<ServerMsg, { t: 'welcome' }>
+    a.send({ t: 'bots', perTeam: 1 })
+    a.send({ t: 'team', team: 'T' })
     const first = (await a.next(
-      (m) => m.t === 'snap' && m.players.some((p) => p.id === w.id && p.alive),
+      (m) =>
+        m.t === 'snap' &&
+        !m.waiting &&
+        m.tick >= m.freezeUntil &&
+        m.players.some((p) => p.id === w.id && p.alive),
+      8000,
     )) as Extract<ServerMsg, { t: 'snap' }>
     const p0 = first.players.find((p) => p.id === w.id)?.pos
     if (!p0) throw new Error('p0 missing')
@@ -128,6 +145,7 @@ describe('server seam (real websockets)', () => {
     a.send({ t: 'create', name: 'Host' })
     const w = (await a.next((m) => m.t === 'welcome')) as Extract<ServerMsg, { t: 'welcome' }>
     a.send({ t: 'bots', perTeam: 6 })
+    a.send({ t: 'team', team: 'T' })
     const full = (await a.next((m) => m.t === 'snap' && m.players.length === 12)) as Extract<
       ServerMsg,
       { t: 'snap' }
@@ -136,11 +154,13 @@ describe('server seam (real websockets)', () => {
     const b = await client()
     b.send({ t: 'join', code: w.code, name: 'Late' })
     await b.next((m) => m.t === 'welcome')
+    b.send({ t: 'team', team: 'T' })
     const after = (await b.next(
       (m) => m.t === 'snap' && m.players.some((p) => p.name === 'Late'),
     )) as Extract<ServerMsg, { t: 'snap' }>
     expect(after.players.length).toBe(12)
     expect(after.players.filter((p) => !p.bot)).toHaveLength(2)
+    expect(after.players.find((p) => p.name === 'Late')?.team).toBe('T')
     a.ws.close()
     b.ws.close()
   })

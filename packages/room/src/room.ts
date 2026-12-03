@@ -1,4 +1,6 @@
 import {
+  FREEZE_SECONDS,
+  TICK_RATE,
   type Game as G,
   Game,
   type GameEvent,
@@ -17,6 +19,7 @@ export interface Conn {
 
 interface Seat {
   id: number
+  name: string
   conn: Conn
   queue: Cmd[]
   lastSeq: number
@@ -58,17 +61,11 @@ export class Room {
 
   join(name: string, conn: Conn): number | null {
     if (this.seats.size >= 12) return null
-    const counts = this.game.teamCounts()
-    // Humans take priority over bots: drop a bot on the team if it would overfill.
-    const team: TeamId = counts.T <= counts.CT ? 'T' : 'CT'
-    if (counts[team] >= 6) this.removeOneBot(team)
-    if (this.game.teamCounts()[team] >= 6) return null
     const id = this.nextId++
-    this.game.addPlayer(id, name, team)
-    this.seats.set(id, { id, conn, queue: [], lastSeq: 0 })
+    // No auto-balance: the player sits unteamed until they pick T or CT (setTeam).
+    this.seats.set(id, { id, name, conn, queue: [], lastSeq: 0 })
     if (!this.hostId) this.hostId = id
     this.idleSince = 0
-    this.fillBots()
     return id
   }
 
@@ -79,15 +76,23 @@ export class Room {
     if (this.seats.size === 0) this.idleSince = Date.now()
   }
 
-  setTeam(id: number, team: TeamId): void {
+  setTeam(id: number, team: TeamId): boolean {
+    const s = this.seats.get(id)
+    if (!s) return false
     const p = this.game.players.get(id)
-    if (!p || p.team === team) return
+    if (p && p.team === team) return true
+    // Humans take priority over bots: drop a bot on the team if it would overfill.
     if (this.game.teamCounts()[team] >= 6) this.removeOneBot(team)
-    if (this.game.teamCounts()[team] >= 6) return
-    p.team = team
-    p.alive = false
-    p.respawnTick = this.game.tick
-    this.fillBots()
+    if (this.game.teamCounts()[team] >= 6) return false
+    if (!p) {
+      this.game.addPlayer(id, s.name, team)
+    } else {
+      p.team = team
+      p.alive = false
+      p.respawnTick = this.game.tick
+    }
+    if (!this.game.awaitingStart) this.fillBots()
+    return true
   }
 
   pushInput(id: number, cmds: Cmd[]): void {
@@ -98,7 +103,7 @@ export class Room {
 
   setBots(perTeam: number): void {
     this.botsPerTeam = perTeam
-    this.fillBots()
+    if (!this.game.awaitingStart) this.fillBots()
   }
 
   private bots(team: TeamId): Player[] {
@@ -131,6 +136,18 @@ export class Room {
   /** One 100 Hz tick. */
   tick(): void {
     const g = this.game
+    if (g.awaitingStart) {
+      // Bots fill in only once at least one human has picked a team, so a match never
+      // starts bots-only. The gate: both teams need at least one player (bots count).
+      if ([...g.players.values()].some((p) => !p.bot)) {
+        this.fillBots()
+        const c = g.teamCounts()
+        if (c.T >= 1 && c.CT >= 1) {
+          g.awaitingStart = false
+          g.freezeUntilTick = g.tick + Math.round(FREEZE_SECONDS * TICK_RATE)
+        }
+      }
+    }
     for (const s of this.seats.values()) {
       const p = g.players.get(s.id)
       if (!p) continue
@@ -179,6 +196,7 @@ export class Room {
   private restart(): void {
     const g = this.game
     g.over = false
+    g.freezeUntilTick = g.tick + Math.round(FREEZE_SECONDS * TICK_RATE)
     g.score.T = 0
     g.score.CT = 0
     this.intermissionUntil = 0
@@ -234,6 +252,8 @@ export class Room {
         score: { ...this.game.score },
         events,
         over: this.game.over,
+        freezeUntil: this.game.freezeUntilTick,
+        waiting: this.game.awaitingStart,
       })
     }
   }

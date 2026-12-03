@@ -13,6 +13,9 @@ canvas{display:block}
 #diag{display:none;position:fixed;top:44px;left:6px;font:11px monospace;white-space:pre;color:#9f9;background:#0008;padding:4px 6px;z-index:9}
 #credit{position:fixed;bottom:6px;left:0;right:0;text-align:center;font-size:11px;opacity:.6}
 #hud{position:fixed;inset:0;pointer-events:none;display:none}
+#teams{position:fixed;inset:0;display:none;flex-direction:column;align-items:center;justify-content:center;gap:12px;background:rgba(10,10,8,.75);z-index:4}
+#teams button{margin-top:6px}
+#freeze{position:absolute;top:34%;left:0;right:0;text-align:center;font-size:34px;color:#ffd75e;text-shadow:0 2px 6px #000;display:none}
 #hp,#ammo{position:absolute;bottom:18px;font-size:34px;color:#ffd24a;text-shadow:0 0 4px #000}
 #hp{left:24px}#ammo{right:24px}
 #cross{position:absolute;left:50%;top:50%;width:0;height:0}
@@ -37,8 +40,17 @@ canvas{display:block}
 <div id="hud">
   <div id="scope"></div><div id="flash"></div>
   <div id="cross"><i style="left:-12px;top:-1px;width:8px;height:2px"></i><i style="left:4px;top:-1px;width:8px;height:2px"></i><i style="left:-1px;top:-12px;width:2px;height:8px"></i><i style="left:-1px;top:4px;width:2px;height:8px"></i></div>
-  <div id="top"></div><div id="feed"></div><div id="hp"></div><div id="ammo"></div><div id="dead"></div>
+  <div id="top"></div><div id="feed"></div><div id="hp"></div><div id="ammo"></div><div id="dead"></div><div id="freeze"></div>
   <div id="score"></div>
+</div>
+<div id="teams">
+  <div style="font-size:20px">Room <span id="tcode"></span></div>
+  <div style="display:flex;gap:24px;text-align:left">
+    <div><div style="color:#c9503a;font-weight:bold">T</div><div id="listT"></div><button type="button" id="joinT">Join T</button></div>
+    <div><div style="color:#3a6fc9;font-weight:bold">CT</div><div id="listCT"></div><button type="button" id="joinCT">Join CT</button></div>
+  </div>
+  <div id="hostrow" style="display:none">Bots per team: <select id="botsel"><option>0</option><option>1</option><option>2</option><option>3</option><option>4</option><option>5</option><option selected>6</option></select></div>
+  <div id="tstatus" style="font-size:13px;opacity:.8"></div>
 </div>
 <div id="diag"></div>
 <div id="credit">arena by Marcus Kultti (gamebanana.com/mods/94361), CC BY-NC-ND 4.0, rebuilt as blocks. duztech is an unofficial fan project, not affiliated with the original publisher.</div>

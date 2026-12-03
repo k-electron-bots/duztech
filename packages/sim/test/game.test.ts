@@ -6,6 +6,7 @@ import { newGun } from '../src/gun'
 const map = loadArena()
 const mk = () => {
   const g = new Game(map, 5)
+  g.awaitingStart = false
   const a = g.addPlayer(1, 'a', 'T')
   const b = g.addPlayer(2, 'b', 'CT')
   g.step() // spawns both (respawnTick = 0 tick)
@@ -62,6 +63,7 @@ describe('game seam', () => {
 
   it('does not hurt teammates', () => {
     const g = new Game(map, 9)
+    g.awaitingStart = false
     const a = g.addPlayer(1, 'a', 'T')
     const b = g.addPlayer(2, 'b', 'T')
     g.step()
@@ -93,6 +95,7 @@ describe('game seam', () => {
       timeLimitSeconds: 600,
       pickupRespawnSeconds: 20,
     })
+    g.awaitingStart = false
     const a = g.addPlayer(1, 'a', 'T')
     const b = g.addPlayer(2, 'b', 'CT')
     g.step()

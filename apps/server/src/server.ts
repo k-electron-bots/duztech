@@ -118,8 +118,12 @@ export function startServer(port: number) {
           return s.room && s.id !== undefined ? s.room.pushInput(s.id, msg.cmds) : undefined
         case 'bots':
           return s.room && s.id === s.room.hostId ? s.room.setBots(msg.perTeam) : undefined
-        case 'team':
-          return s.room && s.id !== undefined ? s.room.setTeam(s.id, msg.team) : undefined
+        case 'team': {
+          if (!s.room || s.id === undefined) return undefined
+          const ok = s.room.setTeam(s.id, msg.team)
+          if (!ok) ws.send(JSON.stringify({ t: 'error', message: 'That team is full (6 players)' }))
+          return undefined
+        }
       }
     })
     ws.on('close', () => {

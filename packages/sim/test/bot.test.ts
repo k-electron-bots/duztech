@@ -13,6 +13,7 @@ describe('bots seam', () => {
       timeLimitSeconds: 9999,
       pickupRespawnSeconds: 20,
     })
+    g.awaitingStart = false
     const rng = new Rng(3)
     for (let i = 0; i < 6; i++) {
       g.addPlayer(i + 1, `t${i}`, 'T', true)

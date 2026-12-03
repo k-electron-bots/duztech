@@ -77,6 +77,10 @@ export class Game {
   readonly players = new Map<number, Player>()
   readonly score: Record<TeamId, number> = { T: 0, CT: 0 }
   over = false
+  /** Tick until which alive players are frozen (pre-match). Look still updates. */
+  freezeUntilTick = 0
+  /** Waiting for both teams to have at least one player before the match starts. */
+  awaitingStart = true
   private pickupReadyAt: number[]
   private history: Map<number, Vec3>[] = []
   private rng: Rng
@@ -191,7 +195,7 @@ export class Game {
   /** Advance one tick. Returns events produced. */
   step(): GameEvent[] {
     const ev: GameEvent[] = []
-    if (this.over) return ev
+    if (this.over || this.awaitingStart) return ev
     this.tick++
     const rules = this.rules
 
@@ -210,6 +214,12 @@ export class Game {
         continue
       }
       const inp = p.input
+      if (this.tick < this.freezeUntilTick) {
+        // Frozen before the match starts: aim updates, nothing else does.
+        p.move.yaw = inp.cmd.yaw
+        p.move.pitch = inp.cmd.pitch
+        continue
+      }
       if (inp.slot >= 1 && inp.slot <= 3 && p.guns[inp.slot as 1 | 2 | 3] && p.slot !== inp.slot) {
         p.slot = inp.slot as 1 | 2 | 3
         const g = this.gun(p)

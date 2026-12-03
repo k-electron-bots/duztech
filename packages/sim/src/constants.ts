@@ -1,5 +1,7 @@
 /** Source units. Z is up (reference engine convention). [R] = recalled, tune by feel. */
 export const TICK_RATE = 100
+/** Pre-match freeze seconds. UNVERIFIED against the reference default mp_freezetime (ADR 0004). */
+export const FREEZE_SECONDS = 3
 export const DT = 1 / TICK_RATE
 export const GRAVITY = 800
 export const FRICTION = 4

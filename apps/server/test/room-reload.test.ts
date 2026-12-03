@@ -24,6 +24,10 @@ describe('room input handling', () => {
   it('a reload press completes after the reload time, even after a long input stall', () => {
     const room = new Room('TESTX', 1)
     const id = room.join('a', { send: () => {} } as never) as number
+    room.setTeam(id, 'T')
+    room.setBots(1)
+    room.tick() // gate opens, freeze begins
+    room.game.freezeUntilTick = 0
     const p = room.game.players.get(id)
     room.tick()
     const gun = p?.guns[p.slot]
@@ -40,6 +44,10 @@ describe('room input handling', () => {
   it('server position equals a replay of exactly the commands it received, whatever the arrival gaps', () => {
     const room = new Room('TESTY', 2)
     const id = room.join('a', { send: () => {} } as never) as number
+    room.setTeam(id, 'T')
+    room.setBots(1)
+    room.tick() // gate opens, freeze begins
+    room.game.freezeUntilTick = 0
     room.tick()
     const p = room.game.players.get(id)
     if (!p) throw new Error('no player')

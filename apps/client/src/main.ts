@@ -37,38 +37,56 @@ addEventListener('resize', () => {
 })
 
 const teamColor = { T: 0xc9503a, CT: 0x3a6fc9 }
+const legColor = { T: 0x8a3325, CT: 0x274a8a }
 interface Avatar {
   g: THREE.Group
   body: THREE.Mesh
   head: THREE.Mesh
   gun: THREE.Mesh
+  legs: THREE.Mesh[]
 }
+
+function makeLegs(color: number): THREE.Mesh[] {
+  const mat = new THREE.MeshLambertMaterial({ color })
+  const l = new THREE.Mesh(new THREE.BoxGeometry(13, 14, 32), mat)
+  l.position.set(0, -8.5, 16)
+  const r = new THREE.Mesh(new THREE.BoxGeometry(13, 14, 32), mat)
+  r.position.set(0, 8.5, 16)
+  return [l, r]
+}
+
+// The local player's own legs, visible when looking down.
+const ownLegs = new THREE.Group()
+for (const l of makeLegs(0x8a3325)) ownLegs.add(l)
+scene.add(ownLegs)
 const avatars = new Map<number, Avatar>()
 function avatar(p: PlayerSnap): Avatar {
   let a = avatars.get(p.id)
   if (!a) {
     const g = new THREE.Group()
+    const legs = makeLegs(legColor[p.team])
     const body = new THREE.Mesh(
-      new THREE.BoxGeometry(32, 32, 44),
+      new THREE.BoxGeometry(32, 32, 30),
       new THREE.MeshLambertMaterial({ color: teamColor[p.team] }),
     )
-    body.position.z = 22
+    body.position.z = 47
     const head = new THREE.Mesh(
       new THREE.BoxGeometry(16, 16, 16),
       new THREE.MeshLambertMaterial({ color: 0xe0b890 }),
     )
-    head.position.z = 52
+    head.position.z = 70
     const gun = new THREE.Mesh(
       new THREE.BoxGeometry(30, 4, 5),
       new THREE.MeshLambertMaterial({ color: 0x222222 }),
     )
-    gun.position.set(20, -8, 36)
-    g.add(body, head, gun)
+    gun.position.set(20, -8, 44)
+    g.add(...legs, body, head, gun)
     scene.add(g)
-    a = { g, body, head, gun }
+    a = { g, body, head, gun, legs }
     avatars.set(p.id, a)
   }
   ;(a.body.material as THREE.MeshLambertMaterial).color.setHex(teamColor[p.team])
+  for (const l of a.legs) (l.material as THREE.MeshLambertMaterial).color.setHex(legColor[p.team])
   return a
 }
 const pickupMeshes = MAP.pickups.map((p) => {
@@ -281,7 +299,7 @@ addEventListener('keyup', (e) => {
   if (e.code === 'Tab') $('score').style.display = 'none'
 })
 addEventListener('mousedown', (e) => {
-  if (!playing) return
+  if (!playing || (e.target as HTMLElement).closest?.('#teams,button,select,input')) return
   if (document.pointerLockElement !== renderer.domElement) renderer.domElement.requestPointerLock()
   if (e.button === 0) input.setFire(true)
   if (e.button === 2) input.setScope()
@@ -328,6 +346,7 @@ function simTicks(dt: number) {
     const serverTick = lastSnap
       ? lastSnap.tick + ((performance.now() - lastSnapAt) / 1000) * 100
       : 0
+    const frozen = lastSnap ? serverTick < lastSnap.freezeUntil : false
     const cmd: Cmd = {
       seq: ++seq,
       forward: inp.forward,
@@ -343,7 +362,9 @@ function simTicks(dt: number) {
       slot: inp.slot,
       viewTick: Math.max(0, Math.floor(serverTick - (INTERP_MS / 1000) * 100)),
     }
-    stepPlayer(MAP.bsp, pred, toUser(cmd), maxSpeedFor(me.weapon))
+    if (!frozen) stepPlayer(MAP.bsp, pred, toUser(cmd), maxSpeedFor(me.weapon))
+    pred.yaw = cmd.yaw
+    pred.pitch = cmd.pitch
     pending.push(cmd)
     if (pending.length > 120) pending.shift()
     outbox.push(cmd)
@@ -400,6 +421,16 @@ function frame() {
       .join(', ')
     el.textContent = `build ${__BUILD_SHA__} | fps ${diag.fps.toFixed(0)} worst ${diag.worstFrameMs.toFixed(0)}ms | pending ${pending.length} | err ${diag.lastErr.toFixed(1)} max ${diag.maxErr.toFixed(1)} | smooth ${diag.corrections} snap ${diag.snaps}\n${recent}`
   }
+  updateTeamsOverlay(now)
+  if (lastSnap) {
+    const estTick = lastSnap.tick + ((now - lastSnapAt) / 1000) * 100
+    const left = (lastSnap.freezeUntil - estTick) / 100
+    const fz = $('freeze')
+    if (left > 0 && playing) {
+      fz.style.display = 'block'
+      fz.textContent = `Match starts in ${Math.ceil(left)}`
+    } else fz.style.display = 'none'
+  }
   prevT = now
   if (!playing || !lastSnap) {
     renderer.render(scene, camera)
@@ -440,6 +471,13 @@ function frame() {
   }
 
   // camera
+  ownLegs.visible = !!(me?.alive && predInit)
+  if (ownLegs.visible && me) {
+    ownLegs.position.set(pred.pos[0] as number, pred.pos[1] as number, pred.pos[2] as number)
+    ownLegs.rotation.z = (yaw * Math.PI) / 180
+    for (const l of ownLegs.children)
+      ((l as THREE.Mesh).material as THREE.MeshLambertMaterial).color.setHex(legColor[me.team])
+  }
   if (me?.alive && predInit) {
     const eye = eyeHeight(pred)
     camera.position.set(pred.pos[0], pred.pos[1], pred.pos[2] + eye)
@@ -498,7 +536,36 @@ function start() {
   $('lobby').style.display = 'none'
   $('hud').style.display = 'block'
   const q = new URLSearchParams(location.search)
-  net?.send({ t: 'bots', perTeam: q.has('bots') ? Number(q.get('bots')) : 6 })
+  if (host) net?.send({ t: 'bots', perTeam: q.has('bots') ? Number(q.get('bots')) : 6 })
+  $('tcode').textContent = code
+  $('hostrow').style.display = host ? 'block' : 'none'
+}
+
+$('joinT').onclick = () => net?.send({ t: 'team', team: 'T' })
+$('joinCT').onclick = () => net?.send({ t: 'team', team: 'CT' })
+$<HTMLSelectElement>('botsel').onchange = (e) =>
+  net?.send({ t: 'bots', perTeam: Number((e.target as HTMLSelectElement).value) })
+
+/** Pregame overlay: team picking while waiting for both teams, switching during freeze. */
+function updateTeamsOverlay(now: number) {
+  const meNow = lastSnap?.players.find((p) => p.id === myId)
+  const estTick = lastSnap ? lastSnap.tick + ((now - lastSnapAt) / 1000) * 100 : 0
+  const frozen = lastSnap ? estTick < lastSnap.freezeUntil : false
+  const show = playing && !!lastSnap && (lastSnap.waiting || frozen || !meNow)
+  $('teams').style.display = show ? 'flex' : 'none'
+  if (!show || !lastSnap) return
+  const names = (t: string) =>
+    lastSnap.players
+      .filter((p) => p.team === t)
+      .map((p) => p.name)
+      .join('<br>')
+  $('listT').innerHTML = names('T')
+  $('listCT').innerHTML = names('CT')
+  $('tstatus').textContent = lastSnap.waiting
+    ? 'Waiting for both teams to have at least one player...'
+    : frozen
+      ? 'Match starting - you can still switch teams'
+      : ''
 }
 const nameVal = () =>
   (

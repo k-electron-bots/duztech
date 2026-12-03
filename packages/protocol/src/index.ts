@@ -79,6 +79,8 @@ export type ServerMsg =
       score: { T: number; CT: number }
       events: NetEvent[]
       over: boolean
+      freezeUntil: number
+      waiting: boolean
     }
   | { t: 'error'; message: string }
   | { t: 'pong'; c: number }
