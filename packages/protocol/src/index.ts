@@ -91,6 +91,7 @@ export type NetEvent =
   | { t: 'fall'; id: number; dmg: number; velocity: number; killed: boolean }
   | { t: 'spawn'; id: number }
   | { t: 'pickup'; id: number; weapon: string }
+  | { t: 'dry'; id: number }
   | { t: 'roundEnd'; winner: 'T' | 'CT' | 'draw' }
 
 export type ServerMsg =

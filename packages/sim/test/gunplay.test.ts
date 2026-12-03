@@ -1,6 +1,14 @@
 import { describe, expect, it } from 'vitest'
 import { computeDamage, hitboxes, traceShot } from '../src/damage'
-import { type FireInput, currentSpread, newGun, startReload, tickGun, tryFire } from '../src/gun'
+import {
+  type FireInput,
+  autoReload,
+  currentSpread,
+  newGun,
+  startReload,
+  tickGun,
+  tryFire,
+} from '../src/gun'
 import { Rng } from '../src/rng'
 import { WEAPONS, weapon } from '../src/weapons'
 import { World } from '../src/world'
@@ -158,12 +166,15 @@ describe('gun seam', () => {
     const b = tryFire(newGun('ak47'), base({ rng: new Rng(7), speed2d: 200 }))
     expect(a).toEqual(b)
   })
-  it('shotguns fire all pellets; reload refills from reserve; dry fire starts a reload', () => {
+  it('shotguns fire all pellets; reload refills from reserve; dry fire clicks and locks, auto-reload after release (#42)', () => {
     expect(tryFire(newGun('m3'), base())).toHaveLength(9)
     const g = newGun('ak47')
     g.ammo = 0
     expect(tryFire(g, base({ tick: 10 }))).toBeNull()
-    expect(g.reloadDoneTick).toBe(10 + Math.round(2.45 * 100))
+    expect(g.reloadDoneTick).toBe(0)
+    expect(g.nextFireTick).toBe(30)
+    expect(autoReload(g, 30, false)).toBe(true)
+    expect(g.reloadDoneTick).toBe(30 + Math.round(2.45 * 100))
     tickGun(g, g.reloadDoneTick)
     expect([g.ammo, g.reserve]).toEqual([30, 60])
     const h = newGun('ak47')

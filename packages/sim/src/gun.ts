@@ -17,6 +17,8 @@ export interface GunState {
   /** Player-level next-attack gate set by deploy: while tick < this, fire, reload, zoom and burst/silencer toggles are all refused. */
   deployUntilTick: number
   reloadDoneTick: number // 0 = not reloading
+  /** Tick of the last dry-fire click (-1 = never). The game turns a click on the current tick into an event. */
+  dryClickTick: number
   shots: number // consecutive-shot counter (fractional while decaying)
   lastShotTick: number
   acc: number // reference accuracy value (weapons with accModel); 0 otherwise
@@ -43,6 +45,7 @@ export function newGun(id: string): GunState {
     nextFireTick: 0,
     deployUntilTick: 0,
     reloadDoneTick: 0,
+    dryClickTick: -1,
     shots: 0,
     lastShotTick: -1000,
     acc: w.accModel?.init ?? 0,
@@ -125,6 +128,18 @@ export function currentRangeMod(w: WeaponDef, g: Pick<GunState, 'silenced'>): nu
 
 const DECAY_DELAY_TICKS = Math.round(0.4 * TICK_RATE)
 const DECAY_SECONDS_PER_SHOT = 0.0225
+
+const DRY_FIRE_LOCK_TICKS = Math.round(0.2 * TICK_RATE)
+
+/**
+ * Auto-reload on an empty magazine (rig-verified timing: starts after the trigger is released, plus any
+ * remaining dry-fire lock). Never starts while the trigger is held. Returns true if a reload began.
+ */
+export function autoReload(g: GunState, tick: number, triggerHeld: boolean): boolean {
+  const w = weapon(g.weaponId)
+  if (triggerHeld || w.mag === 0 || g.ammo > 0 || tick < g.nextFireTick) return false
+  return startReload(g, tick)
+}
 
 export function startReload(g: GunState, tick: number): boolean {
   const w = weapon(g.weaponId)
@@ -278,7 +293,10 @@ export function tryFire(g: GunState, i: FireInput): Vec3[] | null {
   if (!w.auto && !i.triggerEdge) return null
   if (i.tick < g.nextFireTick) return null
   if (w.mag > 0 && g.ammo <= 0) {
-    startReload(g, i.tick)
+    // Dry fire [R] (row 1.27, source-read): click, no shot, no reload, next-attack lock 0.2 s. The reload
+    // starts later via autoReload, only on a tick with no trigger pull and the lock expired.
+    g.dryClickTick = i.tick
+    g.nextFireTick = i.tick + DRY_FIRE_LOCK_TICKS
     return null
   }
   const rays = fireRound(g, w, i)
