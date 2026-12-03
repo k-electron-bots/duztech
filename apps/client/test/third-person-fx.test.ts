@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest'
 import { MUZZLE_FLASH_MS } from '../src/shot-fx'
-import { ThirdPersonFx, muzzleWorld } from '../src/third-person-fx'
+import { muzzleWorld, ThirdPersonFx } from '../src/third-person-fx'
 
 // Issue #53 slice 4: muzzle flash and brass for OTHER players' shots, driven by the server 'shot'
 // event plus the shooter's snapshot weapon/pos/yaw. [R] flash intensities and brass schedule come
@@ -24,7 +24,9 @@ describe('third-person muzzle flash', () => {
   it('an M4A1 shot flashes with the [R] BRIGHT intensity size and lives only MUZZLE_FLASH_MS', () => {
     const fx = new ThirdPersonFx(() => 0.5)
     fx.onShot(1000, 'm4a1', false, feet, 0)
-    expect(fx.activeFlashes()).toEqual([{ pos: [135, 192, 108], size: 12, until: 1000 + MUZZLE_FLASH_MS }])
+    expect(fx.activeFlashes()).toEqual([
+      { pos: [135, 192, 108], size: 12, until: 1000 + MUZZLE_FLASH_MS },
+    ])
     fx.onTick(1000 + MUZZLE_FLASH_MS - 1, 16)
     expect(fx.activeFlashes().length).toBe(1)
     fx.onTick(1000 + MUZZLE_FLASH_MS + 1, 16)
@@ -74,7 +76,7 @@ describe('third-person brass', () => {
     fx.onTick(100, 100)
     const z1 = (fx.shells[0] as (typeof fx.shells)[number]).shell.pos[2]
     expect(z1).toBeLessThan(z0 + 7) // gravity dragged the toss below a free rise
-    fx.onTick(1600, 500)
+    fx.onTick(1700, 1600) // casings age by frame dt: 100 + 1600 ms > 1.5 s life
     expect(fx.shells.length).toBe(0)
   })
 })
