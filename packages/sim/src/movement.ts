@@ -42,6 +42,10 @@ export interface PlayerMove {
   landed: number
   /** 0 dry, 1 feet, 2 waist, 3 eyes in water (PM_CheckWater). Water movement runs at 2 and above. */
   waterLevel: number
+  /** Water-jump-out at a bank: ms left while it runs (0 = not running). [R] pm_shared.cpp:2832-2895. */
+  waterJump: number
+  /** Forced horizontal velocity while the water jump runs: -50 x the wall normal. */
+  waterJumpDir: Vec3
 }
 
 export interface UserCmd {
@@ -70,6 +74,8 @@ export const newPlayerMove = (pos: Vec3, yaw = 0): PlayerMove => ({
   fallVelocity: 0,
   landed: 0,
   waterLevel: 0,
+  waterJump: 0,
+  waterJumpDir: [0, 0, 0],
 })
 
 const MAX_VELOCITY = 2000
@@ -81,6 +87,19 @@ const WATER_JUMP_VZ = 100 // swim up impulse on a jump press
 const WATER_POINT_FEET = 1
 const WATER_POINT_WAIST = 36 // standing origin
 const WATER_POINT_EYES = 53 // origin + view offset 17
+
+// Water-jump-out at a bank [R] pm_shared.cpp:2832-2895, rig comment on #43 (row 1.11): trigger needs
+// waterlevel 2, a point-hull trace 24u ahead at origin z + 8 along flat forward hitting a near-vertical
+// plane (|normal z| < 0.1), vz >= -180, and no backward motion. On trigger vz = 225 and xy is forced to
+// -50 x the wall normal every tick; no gravity or friction while it runs; it ends when the waterlevel
+// reaches 0 (one-tick lag) or after 2000 ms.
+const WATERJUMP_TRACE_DIST = 24
+const WATERJUMP_TRACE_Z = 8
+const WATERJUMP_VZ = 225
+const WATERJUMP_SPEED = 50
+const WATERJUMP_MAX_MS = 2000
+const WATERJUMP_MIN_VZ = -180
+const WATERJUMP_MAX_NORMAL_Z = 0.1
 const CL_SPEED = 400 // client forward/side speed (cl_forwardspeed / cl_sidespeed)
 const WALK_THRESHOLD_NORMAL_Z = 0.7
 
@@ -342,6 +361,47 @@ function walkMove(c: Ctx, wd: Vec3, wishspeed: number): void {
   } else m.vel[2] = downVel[2] as number
 }
 
+/** 4%/tick water friction over the whole 3D speed. */
+function waterFriction(c: Ctx): void {
+  const m = c.m
+  const speed = Math.hypot(m.vel[0], m.vel[1], m.vel[2])
+  if (speed >= 0.1) {
+    const ns = Math.max(0, speed - c.dt * speed * WATER_FRICTION)
+    const k = ns / speed
+    m.vel[0] *= k
+    m.vel[1] *= k
+    m.vel[2] *= k
+  }
+}
+
+/**
+ * PM_CheckWaterJump: automatic climb-out at a bank while swimming at waterlevel 2 into a near-vertical
+ * wall. Returns true on the trigger tick (vz freshly set to 225; that tick still runs water friction and
+ * no accel, which is why the rig reads 215.99 on the trigger tick and the carried xy is frictioned, not
+ * yet forced).
+ */
+function tryWaterJump(c: Ctx, cmd: UserCmd): boolean {
+  const m = c.m
+  if (m.waterJump > 0 || m.waterLevel !== 2 || (m.vel[2] as number) < WATERJUMP_MIN_VZ) return false
+  const fwd = forwardOf(cmd.yaw, 0) // flat forward: the trace runs at origin z + 8, level with the water
+  if ((m.vel[0] as number) * fwd[0] + (m.vel[1] as number) * fwd[1] < 0) return false // moving backwards
+  const h0 = c.bsp.hulls[0] as Hull
+  const o = h0.offsetZ
+  const sx = m.pos[0] as number
+  const sy = m.pos[1] as number
+  const sz = (m.pos[2] as number) + WATERJUMP_TRACE_Z
+  const tr = c.bsp.trace(
+    h0,
+    [sx, sy, sz + o],
+    [sx + fwd[0] * WATERJUMP_TRACE_DIST, sy + fwd[1] * WATERJUMP_TRACE_DIST, sz + o],
+  )
+  if (tr.fraction >= 1 || Math.abs(tr.normal[2]) >= WATERJUMP_MAX_NORMAL_Z) return false
+  m.waterJump = WATERJUMP_MAX_MS
+  m.waterJumpDir = [tr.normal[0] * -WATERJUMP_SPEED, tr.normal[1] * -WATERJUMP_SPEED, 0]
+  m.vel[2] = WATERJUMP_VZ
+  return true
+}
+
 /** PM_WaterMove: 3D wish along the view (pitch matters), sink 60 with no input, x0.8 speed, 4% friction, accelerate. */
 function waterMove(c: Ctx, cmd: UserCmd, fmove: number, smove: number, maxSpeed: number): void {
   const m = c.m
@@ -362,16 +422,8 @@ function waterMove(c: Ctx, cmd: UserCmd, fmove: number, smove: number, maxSpeed:
     wishspeed = maxSpeed
   }
   wishspeed *= WATER_WISH_SCALE
-  const speed = Math.hypot(m.vel[0], m.vel[1], m.vel[2])
-  let ns = 0
-  if (speed >= 0.1) {
-    ns = Math.max(0, speed - c.dt * speed * WATER_FRICTION)
-    const k = ns / speed
-    m.vel[0] *= k
-    m.vel[1] *= k
-    m.vel[2] *= k
-  }
-  const add = wishspeed - ns
+  waterFriction(c)
+  const add = wishspeed - Math.hypot(m.vel[0], m.vel[1], m.vel[2])
   if (add > 0) {
     const len = Math.hypot(w[0], w[1], w[2]) || 1
     const a = Math.min(ACCELERATE * c.dt * wishspeed, add)
@@ -470,13 +522,39 @@ export function stepPlayer(bsp: Bsp, m: PlayerMove, cmd: UserCmd, maxSpeed: numb
   const wd: Vec3 = [wx, wy, 0]
 
   checkWater(c)
-  if (m.waterLevel >= 2) {
+  if (m.waterLevel >= 2 || m.waterJump > 0) {
+    const triggered = tryWaterJump(c, cmd)
+    if (m.waterJump > 0 && !triggered) {
+      // Water-jump-out in progress: no gravity, no friction, xy forced to the stored movedir. It ends the
+      // tick AFTER the waterlevel first reads 0 (one-tick lag, rig ticks 77-79), or when the 2000 ms run out.
+      const stale = m.waterLevel
+      m.vel[0] = m.waterJumpDir[0] as number
+      m.vel[1] = m.waterJumpDir[1] as number
+      flyMove(c)
+      m.onGround = false
+      checkVelocity(m)
+      categorize(c)
+      checkWater(c)
+      m.waterJump -= dt * 1000
+      if (stale === 0 || m.waterJump <= 0) m.waterJump = 0
+      m.jumpHeld = cmd.jump
+      m.landed = 0
+      m.fallVelocity = 0
+      return
+    }
     // Swimming: no gravity. A jump press is a one-time swim-up impulse (rig: one impulse while the key stays held).
-    if (cmd.jump && !m.jumpHeld) {
+    // Not on the trigger tick: the waterjump already set vz 225 this tick and the impulse would clobber it to 100.
+    if (!triggered && cmd.jump && !m.jumpHeld) {
       m.onGround = false
       m.vel[2] = WATER_JUMP_VZ
     }
-    waterMove(c, cmd, fmove, smove, maxSpeed)
+    if (triggered) {
+      // Trigger tick: friction over the fresh 225 and the carried xy, no accel, then move (rig tick 56).
+      waterFriction(c)
+      flyMove(c)
+    } else {
+      waterMove(c, cmd, fmove, smove, maxSpeed)
+    }
     m.onGround = false
     checkVelocity(m)
     categorize(c)
