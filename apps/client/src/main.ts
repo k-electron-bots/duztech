@@ -20,6 +20,7 @@ import { updateViewCamera, type ViewPunch } from './punch'
 import { ejectDelayMs, hitMarkerFor, type Shell, shellAlpha, stepShell } from './shell'
 import { chaseTarget, spectateMode } from './spectate'
 import { FirePredictor, ownShotFeedback } from './shot-fx'
+import { scoreRowsHtml } from './scoreboard'
 import { ViewModel } from './viewmodel'
 import { buildMap } from './world3d'
 
@@ -692,14 +693,7 @@ function hud(me: PlayerSnap | undefined) {
   $('feed').innerHTML = feed.map((f) => `<div>${f.text}</div>`).join('')
   if ($('score').style.display === 'block') {
     const rows = (team: 'T' | 'CT') =>
-      lastSnap?.players
-        .filter((p) => p.team === team)
-        .sort((a, b) => b.kills - a.kills)
-        .map(
-          (p) =>
-            `<tr style="${p.id === myId ? 'color:#ff6' : ''}"><td>${p.name}${p.bot ? ' (bot)' : ''}</td><td>${p.kills}</td><td>${p.deaths}</td></tr>`,
-        )
-        .join('')
+      scoreRowsHtml(lastSnap?.players.filter((p) => p.team === team) ?? [], myId)
     $('score').innerHTML =
       `<table width="100%"><tr><th align=left style="color:#f86">RED</th><th>K</th><th>D</th></tr>${rows('T')}<tr><th align=left style="color:#6af">BLUE</th><th>K</th><th>D</th></tr>${rows('CT')}</table>`
   }

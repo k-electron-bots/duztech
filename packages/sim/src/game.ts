@@ -85,8 +85,11 @@ export interface Player {
   armor: number
   helmet: boolean
   alive: boolean
+  /** Frags [R]: +1 enemy kill, -1 team kill / suicide / world or fall death. Can be negative. */
   kills: number
   deaths: number
+  /** Team kills committed [R] (multiplay_gamerules.cpp:3928-4036). */
+  teamKills: number
   input: PlayerInput
   prevFire: boolean
   prevScope: boolean
@@ -172,6 +175,7 @@ export class Game {
       alive: false,
       kills: 0,
       deaths: 0,
+      teamKills: 0,
       input: emptyInput(),
       prevFire: false,
       prevScope: false,
@@ -474,6 +478,7 @@ export class Game {
       p.health = 0
       p.alive = false
       p.deaths++
+      p.kills-- // fall death is a suicide: frags -1 [R]
       this.dropWeapon(p)
       ev.push({ t: 'kill', killer: p.id, victim: p.id, weapon: 'fall', headshot: false })
     }
@@ -508,7 +513,11 @@ export class Game {
       victim.health = 0
       victim.alive = false
       victim.deaths++
-      att.kills++
+      if (att.id === victim.id) att.kills--
+      else if (att.team === victim.team) {
+        att.kills-- // team kill: frags -1 [R]
+        att.teamKills++
+      } else att.kills++
       this.dropWeapon(victim)
       ev.push({
         t: 'kill',
