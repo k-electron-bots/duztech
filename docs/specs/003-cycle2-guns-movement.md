@@ -211,16 +211,17 @@ M4A1 (silencer branch included):
 - Spread tables: unsilenced stand 0.02*acc, move >140 u/s: 0.035+0.07*acc,
   air: 0.035+0.4*acc; silenced stand 0.025*acc (LESS accurate standing), same
   move/air. Moving threshold for the M4A1's branch is 140 u/s.
-- KickBack per stance: stand (0.65,0.35,0.25,0.015,3.5,2.25,7) VERIFIED shots
-  1-6 incl. the 3.5 cap at shot 6; duck (0.6,0.3,0.2,0.0125,3.25,2.0,7) [R];
-  move (1.0,0.45,0.28,0.045,3.75,3.0,7) [R]; air (1.2,0.5,0.23,0.15,5.5,3.5,6)
-  [R]. The [R] tags are deliberate: fake clients cannot be put in the ducked
-  state on the reference rig (verified 2026-12-03: IN_DUCK reaches the engine
-  but PM duck physics never engages, and forced flags reset before the fire
-  path), so only the standing set is harness-verified; the generic KickBack
-  function is verified, the per-stance parameter sets are source-only.
-  Playtester covers crouch-spray feel at acceptance. The
-  three non-standing tables are harness-confirmed in-slice.
+- KickBack per stance, ALL FOUR VERIFIED 2026-12-03 (recorded runs, 6/6 shots
+  within 0.00001, clamps exact): stand (0.65,0.35,0.25,0.015,3.5,2.25,7) -
+  m4stand-20261203.csv, cap 3.5 at shot 6; duck (0.6,0.3,0.2,0.0125,3.25,2.0,7)
+  - m4duck-20261203.csv, clamps 3.24999/2.0; move (1.0,0.45,0.28,0.045,3.75,3.0,7)
+  - m4move-20261203.csv; air (1.2,0.5,0.23,0.15,5.5,3.5,6) -
+  m4air-20261203.csv, clamps 5.5/3.5, landing clamps down to the standing set.
+  Branch correction (harness, same runs): the KICK move-branch triggers on any
+  2D motion (>0), not >140 like the spread branch; kick branch order is
+  move(>0) -> air(!ONGROUND) -> duck -> stand, so running-jump shots use the
+  move set. Kick values add post-decay: kick_n = base + (n-1) x modifier, with
+  direction flips per the direction-change draw.
 - FireBullets3: range 8192, penetration 2, BULLET_PLAYER_556MM.
 - Damage spot checks: 31 at 512u VERIFIED (floor(32*0.97^1.024)=31).
 
