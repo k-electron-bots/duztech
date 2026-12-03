@@ -4,7 +4,7 @@ import { type Box, type RayWorld, rayBox } from './world'
 import type { WeaponDef } from './weapons'
 
 export type HitGroup = 'head' | 'chest' | 'stomach' | 'legs'
-export const HIT_MULT: Record<HitGroup, number> = { head: 4, chest: 1, stomach: 1.25, legs: 0.75 }
+export const HIT_MULT: Record<HitGroup, number> = { head: 4, chest: 1, stomach: 1.25, legs: 0.75 } // head VERIFIED (harness: glock 91.99 vs 22.99 chest at 128u = 4.0x); stomach/legs UNVERIFIED
 
 export interface Body {
   id: number

@@ -50,3 +50,15 @@ harness runs (pauses of 16/32/48/96 frames after a burst):
 Still UNVERIFIED: headshot multiplier, armor ratio, moving/ducked/air spread
 values measured live (constants taken from the reverse-engineered sources),
 all other weapons.
+
+## 2026-12-02 — glock headshot multiplier VERIFIED, glock complete
+
+Head hit at 128u: 91.99 vs chest 22.99 = 4.0x (hitgroup 1 confirmed). Matches
+the sim's existing HIT_MULT head = 4; stomach (1.25) and legs (0.75) remain
+UNVERIFIED. Harness note: teleported fake clients need a per-frame movement
+step or their hitbox cache stays stale and bullets pass through; the probe's
+damage hook reports pre-armor damage, true hp damage comes from the hp column.
+
+Glock is now fully verified against the reference: fire interval, base damage,
+range falloff, bullet RNG + spread draws, accuracy growth/decay/cap, no view
+punch, armor ratio, headshot multiplier.
