@@ -92,7 +92,16 @@ export type NetEvent =
       ends: [number, number, number][]
       silenced?: boolean
     }
-  | { t: 'hit'; id: number; target: number; group: string; dmg: number; killed: boolean }
+  | {
+      t: 'hit'
+      id: number
+      target: number
+      group: string
+      dmg: number
+      killed: boolean
+      /** Attacker origin (feet), the direction origin for the victim's pain compass (row 1.41). */
+      from: [number, number, number]
+    }
   | { t: 'kill'; killer: number; victim: number; weapon: string; headshot: boolean }
   | { t: 'fall'; id: number; dmg: number; velocity: number; killed: boolean }
   | { t: 'spawn'; id: number }

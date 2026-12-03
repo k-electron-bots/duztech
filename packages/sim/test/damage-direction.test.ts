@@ -31,12 +31,16 @@ const aimAt = (g: Game, from: number, to: number): Pick<PlayerInput['cmd'], 'yaw
 describe('damage direction origin (row 1.41)', () => {
   it('a hit event carries the attacker origin (feet), not the muzzle', () => {
     const { g, a, b } = mk()
+    a.move.pos = [-2350, -416, -64]
+    b.move.pos = [-2300, -416, -64] // 50u apart, open floor
     a.health = 100000
     for (let i = 0; i < 80; i++) g.step() // past the deploy delay
     const hits: GameEvent[] = []
-    const aim = aimAt(g, 2, 1)
-    b.input = { ...b.input, fire: true, cmd: { ...b.input.cmd, ...aim } }
-    for (const e of g.step()) if (e.t === 'hit') hits.push(e)
+    for (let i = 0; i < 20 && hits.length === 0; i++) {
+      const aim = aimAt(g, 2, 1)
+      b.input = { ...b.input, fire: i % 5 === 0, cmd: { ...b.input.cmd, ...aim } }
+      for (const e of g.step()) if (e.t === 'hit') hits.push(e)
+    }
     expect(hits.length).toBeGreaterThan(0)
     const from = (hits[0] as { from?: [number, number, number] }).from
     expect(from).toEqual([...b.move.pos])

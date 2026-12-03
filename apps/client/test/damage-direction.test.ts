@@ -9,22 +9,46 @@ describe('pain compass angles', () => {
   it('attacker dead ahead reads 0 under a rotated view', () => {
     const yaw = 37
     const m = c()
-    m.addHit(1000, 100 + Math.cos((yaw * Math.PI) / 180) * 50, 200 + Math.sin((yaw * Math.PI) / 180) * 50, 100, 200)
+    m.addHit(
+      1000,
+      100 + Math.cos((yaw * Math.PI) / 180) * 50,
+      200 + Math.sin((yaw * Math.PI) / 180) * 50,
+      100,
+      200,
+    )
     expect(m.active(1000, yaw)[0].angleDeg).toBeCloseTo(0, 5)
   })
   it('attacker dead behind reads 180 under a rotated view', () => {
     const yaw = 37
     const m = c()
-    m.addHit(1000, 100 - Math.cos((yaw * Math.PI) / 180) * 50, 200 - Math.sin((yaw * Math.PI) / 180) * 50, 100, 200)
+    m.addHit(
+      1000,
+      100 - Math.cos((yaw * Math.PI) / 180) * 50,
+      200 - Math.sin((yaw * Math.PI) / 180) * 50,
+      100,
+      200,
+    )
     expect(Math.abs(m.active(1000, yaw)[0].angleDeg)).toBeCloseTo(180, 5)
   })
   it('attacker on the screen left reads -90, screen right +90', () => {
     const yaw = 37
     const left = c()
-    left.addHit(1000, 100 + Math.cos(((yaw + 90) * Math.PI) / 180) * 50, 200 + Math.sin(((yaw + 90) * Math.PI) / 180) * 50, 100, 200)
+    left.addHit(
+      1000,
+      100 + Math.cos(((yaw + 90) * Math.PI) / 180) * 50,
+      200 + Math.sin(((yaw + 90) * Math.PI) / 180) * 50,
+      100,
+      200,
+    )
     expect(left.active(1000, yaw)[0].angleDeg).toBeCloseTo(-90, 5)
     const right = c()
-    right.addHit(1000, 100 + Math.cos(((yaw - 90) * Math.PI) / 180) * 50, 200 + Math.sin(((yaw - 90) * Math.PI) / 180) * 50, 100, 200)
+    right.addHit(
+      1000,
+      100 + Math.cos(((yaw - 90) * Math.PI) / 180) * 50,
+      200 + Math.sin(((yaw - 90) * Math.PI) / 180) * 50,
+      100,
+      200,
+    )
     expect(right.active(1000, yaw)[0].angleDeg).toBeCloseTo(90, 5)
   })
   it('the same world hit rotates with the view yaw', () => {
