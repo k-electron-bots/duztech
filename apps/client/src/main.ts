@@ -1,21 +1,23 @@
 import type { Cmd, NetEvent, PlayerSnap, ServerMsg } from '@duztech/protocol'
 import {
-  type PlayerMove,
-  type UserCmd,
   eyeHeight,
   forwardOf,
-  ROUND_TIME_SECONDS,
   loadArena,
   newPlayerMove,
+  type PlayerMove,
+  ROUND_TIME_SECONDS,
   stepPlayer,
+  type UserCmd,
   weapon,
 } from '@duztech/sim'
 import * as THREE from 'three'
 import { buildCmd } from './cmd'
+import { crosshairGapPx } from './crosshair'
 import { InputSampler } from './input'
-import { PITCH_CLAMP, applyMouseLook, scopedFov, zoomSensitivityMultiplier } from './look'
-import { type ViewPunch, updateViewCamera } from './punch'
-import { type Transport, connectLocal, connectWs } from './net'
+import { applyMouseLook, PITCH_CLAMP, scopedFov, zoomSensitivityMultiplier } from './look'
+import { connectLocal, connectWs, type Transport } from './net'
+import { updateViewCamera, type ViewPunch } from './punch'
+import { ejectDelayMs, hitMarkerFor, type Shell, shellAlpha, stepShell } from './shell'
 import { chaseTarget, spectateMode } from './spectate'
 import { FirePredictor, ownShotFeedback } from './shot-fx'
 import { ViewModel } from './viewmodel'
@@ -118,6 +120,52 @@ function tracer(from: number[], to: number[]) {
   tracers.push({ m, die: performance.now() + 70 })
 }
 
+const shells: { m: THREE.Mesh; s: Shell; floor: number }[] = []
+const shellGeo = new THREE.BoxGeometry(1.5, 1.5, 5)
+function ejectShell(weaponId: string) {
+  const delay = ejectDelayMs(weaponId)
+  if (delay === null) return
+  setTimeout(() => {
+    const dir = camera.getWorldDirection(new THREE.Vector3())
+    const right = new THREE.Vector3().crossVectors(dir, camera.up).normalize()
+    const up = camera.up
+    const r = () => Math.random() - 0.5
+    const p = camera.position
+      .clone()
+      .addScaledVector(right, 9)
+      .addScaledVector(up, -6)
+      .addScaledVector(dir, 14)
+    const v = right
+      .clone()
+      .multiplyScalar(90 + r() * 40)
+      .addScaledVector(up, 70 + r() * 30)
+      .addScaledVector(dir, r() * 30)
+    const m = new THREE.Mesh(
+      shellGeo,
+      new THREE.MeshBasicMaterial({ color: 0xd9a441, transparent: true }),
+    )
+    m.position.copy(p)
+    scene.add(m)
+    // floor = the shooter feet (camera is 53 above them, flat arena), so casings land on the ground
+    shells.push({
+      m,
+      s: { pos: [p.x, p.y, p.z], vel: [v.x, v.y, v.z], ageMs: 0 },
+      floor: p.z - 36 - 2,
+    })
+  }, delay)
+}
+let hitMarkerTimer: ReturnType<typeof setTimeout> | undefined
+function showHitMarker(group: string, killed: boolean) {
+  const hm = hitMarkerFor(group, killed)
+  const el = $('hitm')
+  el.style.color = hm.color
+  el.style.opacity = '1'
+  clearTimeout(hitMarkerTimer)
+  hitMarkerTimer = setTimeout(() => {
+    el.style.opacity = '0'
+  }, hm.ms)
+}
+
 // first-person weapon model: drawn in its own pass after the world (see viewmodel.ts)
 const viewModel = new ViewModel()
 viewModel.resize(innerWidth / innerHeight)
@@ -187,15 +235,20 @@ function handleEvent(e: NetEvent, m: Extract<ServerMsg, { t: 'snap' }>) {
     for (const end of e.ends) tracer(e.from, end)
     if (ownShotFeedback(e.id, myId, firePredictor, performance.now())) {
       const mine = m.players.find((p) => p.id === myId)
-      if (mine) viewModel.fire(mine.weapon, e.silenced ?? false, performance.now())
+      if (mine) {
+        viewModel.fire(mine.weapon, e.silenced ?? false, performance.now())
+        ejectShell(mine.weapon)
+      }
     }
   } else if (e.t === 'kill') {
     const k = m.players.find((p) => p.id === e.killer)
     const v = m.players.find((p) => p.id === e.victim)
     feed.push({
-      text: `<span style="color:${k?.team === 'T' ? '#f86' : '#6af'}">${k?.name ?? '?'}</span> [${e.weapon}${e.headshot ? ' HS' : ''}] <span style="color:${v?.team === 'T' ? '#f86' : '#6af'}">${v?.name ?? '?'}</span>`,
+      text: `${e.killer === myId ? '<b>' : ''}<span style="color:${k?.team === 'T' ? '#f86' : '#6af'}">${k?.name ?? '?'}</span> [${e.weapon}${e.headshot ? ' HS' : ''}] <span style="color:${v?.team === 'T' ? '#f86' : '#6af'}">${v?.name ?? '?'}</span>${e.killer === myId ? '</b>' : ''}`,
       die: performance.now() + 6000,
     })
+  } else if (e.t === 'hit' && e.id === myId && e.target !== myId) {
+    showHitMarker(e.group, e.killed)
   } else if (e.t === 'hit' && e.target === myId) {
     $('flash').style.opacity = '0.35'
     setTimeout(() => ($('flash').style.opacity = '0'), 120)
@@ -383,8 +436,10 @@ function simTicks(dt: number) {
     acc -= TICK
     const inp = input.sample()
     // Own-shot flash and kick start now, on the local click (the server event confirms it later, never doubles it).
-    if (firePredictor.predict(performance.now(), inp.fire, inp.firePresses > 0, me))
+    if (firePredictor.predict(performance.now(), inp.fire, inp.firePresses > 0, me)) {
       viewModel.fire(me.weapon, me.silenced, performance.now())
+      ejectShell(me.weapon)
+    }
     const serverTick = lastSnap
       ? lastSnap.tick + ((performance.now() - lastSnapAt) / 1000) * 100
       : 0
@@ -522,6 +577,19 @@ function frame() {
       ;(m.material as THREE.Material).dispose()
       boxMeshes.delete(id)
     }
+  for (let i = shells.length - 1; i >= 0; i--) {
+    const sh = shells[i] as (typeof shells)[number]
+    sh.s = stepShell(sh.s, dt, sh.floor)
+    const a = shellAlpha(sh.s.ageMs)
+    if (a <= 0) {
+      scene.remove(sh.m)
+      ;(sh.m.material as THREE.Material).dispose()
+      shells.splice(i, 1)
+      continue
+    }
+    sh.m.position.set(sh.s.pos[0], sh.s.pos[1], sh.s.pos[2])
+    ;(sh.m.material as THREE.MeshBasicMaterial).opacity = a
+  }
   for (let i = tracers.length - 1; i >= 0; i--) {
     const t = tracers[i] as (typeof tracers)[number]
     if (t.die < now) {

@@ -19,6 +19,8 @@ canvas{display:block}
 #hp,#ammo{position:absolute;bottom:18px;font-size:34px;color:#ffd24a;text-shadow:0 0 4px #000}
 #hp{left:24px}#ammo{right:24px}
 #cross{position:absolute;left:50%;top:50%;width:0;height:0}
+#hitm{position:absolute;left:50%;top:50%;width:0;height:0;opacity:0;color:#fff}
+#hitm i{position:absolute;display:block;width:8px;height:2px;background:currentColor;box-shadow:0 0 0 1px #000}
 #cross i{position:absolute;background:#3f3;display:block;box-shadow:0 0 0 1px #000}
 #feed{position:absolute;top:12px;right:12px;text-align:right;font-size:14px;text-shadow:0 0 3px #000}
 #top{position:absolute;top:8px;left:12px;font-size:14px;text-shadow:0 0 3px #000}
@@ -40,6 +42,7 @@ canvas{display:block}
 <div id="hud">
   <div id="scope"></div><div id="flash"></div>
   <div id="cross"><i style="left:-12px;top:-1px;width:8px;height:2px"></i><i style="left:4px;top:-1px;width:8px;height:2px"></i><i style="left:-1px;top:-12px;width:2px;height:8px"></i><i style="left:-1px;top:4px;width:2px;height:8px"></i></div>
+  <div id="hitm"><i style="left:-14px;top:-14px;transform:rotate(45deg)"></i><i style="left:8px;top:-14px;transform:rotate(-45deg)"></i><i style="left:-14px;top:8px;transform:rotate(-45deg)"></i><i style="left:8px;top:8px;transform:rotate(45deg)"></i></div>
   <div id="top"></div><div id="feed"></div><div id="hp"></div><div id="ammo"></div><div id="dead"></div><div id="freeze"></div>
   <div id="score"></div>
 </div>

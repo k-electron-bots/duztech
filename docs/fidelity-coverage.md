@@ -200,7 +200,7 @@ server-authoritative TS sim, not a transliteration.
 | 1.70 | Chat / radio / sprays | DNP | parked by directive |
 | 1.89 | Death animation / death cam | UNCHECKED | |
 | 1.90 | Screen flash / shake on damage | UNCHECKED | |
-| 1.91 | Shell ejection | TICKETED (#53), [U] parts recorded | Ticket #53. Eject timing [R]; model [U]. |
+| 1.91 | Shell ejection | REPLICA PORTED (#53 slice 2), [R] timing / [U] casing | [R] schedule: AWP ejects 0.55 s after the shot (end of the bolt cycle), other guns at the shot, knife none. Casing look, velocities, gravity 800, bounce 0.4, 1.5 s life with a 400 ms fade are [U]. Shooter's own shots only; other players' brass not done. Not played, not VERIFIED. |
 | 1.92 | Radar | UNCHECKED | browser-UI product call pending |
 
 ### Netcode-visible behavior
