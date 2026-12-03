@@ -1,0 +1,74 @@
+import { describe, expect, it } from 'vitest'
+import { Game, LAG_COMP_WINDOW_TICKS, MAX_UNLAG_TICKS, INTERP_TICKS } from '../src/game'
+import { loadArena } from '../src/maps/arena'
+
+// Issue #49, row 1.73 [R]: sv_maxunlag 0.5 s (50 ticks) + the 100 ms client interp (10 ticks) = 60-tick window.
+// How the reference orders the interp add and the 0.5 s cap is engine code, not in the published sources: [R].
+const Y0 = -500
+const spots = { Z: Y0 - 120, A: Y0 - 60, B: Y0, C: Y0 + 60 } as const
+
+/** Target walks Z -> A -> B -> C. The shooter fires at tick S with a viewTick N ticks old, aiming at `aimAt`. */
+function shotAt(N: number, aimAt: keyof typeof spots): boolean {
+  const g = new Game(loadArena(), 5)
+  g.awaitingStart = false
+  const t = g.addPlayer(1, 'target', 'T')
+  const s = g.addPlayer(2, 'shooter', 'CT')
+  for (let i = 0; i < 80; i++) g.step() // past the deploy delay
+  t.health = 100000
+  s.move.pos = [-1450, Y0, -64]
+  const S = g.tick + 80
+  const place = (tick: number) => {
+    const y = tick <= S - 65 ? spots.Z : tick <= S - 40 ? spots.A : tick < S ? spots.B : spots.C
+    t.move.pos = [-1500, y, -64]
+    t.move.vel = [0, 0, 0]
+  }
+  while (g.tick + 1 < S) {
+    place(g.tick + 1)
+    g.step()
+  }
+  place(S)
+  const e = g.eyePos(s)
+  const dx = -1500 - e[0]
+  const dy = spots[aimAt] - e[1]
+  const dz = -64 + 50 - e[2]
+  s.input = {
+    ...s.input,
+    fire: true,
+    firePresses: 1,
+    cmd: {
+      ...s.input.cmd,
+      yaw: (Math.atan2(dy, dx) * 180) / Math.PI,
+      pitch: (-Math.atan2(dz, Math.hypot(dx, dy)) * 180) / Math.PI,
+    },
+    viewTick: S - N,
+  }
+  let hit = false
+  for (const ev of g.step()) if (ev.t === 'hit' && ev.target === 1) hit = true
+  return hit
+}
+
+describe('lag compensation window (#49)', () => {
+  it('constants: 0.5 s + 100 ms interp', () => {
+    expect(MAX_UNLAG_TICKS).toBe(50)
+    expect(INTERP_TICKS).toBe(10)
+    expect(LAG_COMP_WINDOW_TICKS).toBe(60)
+  })
+
+  it('a viewTick 55 ticks old rewinds the target to where it was then', () => {
+    expect(shotAt(55, 'A')).toBe(true)
+    expect(shotAt(55, 'B')).toBe(false)
+  })
+
+  it('a viewTick 70 ticks old is clamped to the 60-tick window', () => {
+    expect(shotAt(70, 'A')).toBe(true) // clamped to 60 ticks back: the target was at A
+    expect(shotAt(70, 'Z')).toBe(false) // not rewound the full 70
+  })
+
+  it('history stays bounded', () => {
+    const g = new Game(loadArena(), 5)
+    g.awaitingStart = false
+    g.addPlayer(1, 'a', 'T')
+    for (let i = 0; i < 400; i++) g.step()
+    expect((g as unknown as { history: unknown[] }).history.length).toBe(LAG_COMP_WINDOW_TICKS + 1)
+  })
+})
