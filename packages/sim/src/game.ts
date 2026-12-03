@@ -330,31 +330,7 @@ export class Game {
       const inp = p.input
       const frozen = this.tick < this.freezeUntilTick
       if (inp.slot >= 1 && inp.slot <= 3 && p.guns[inp.slot as 1 | 2 | 3] && p.slot !== inp.slot) {
-        // punchangle is the player's view, not the gun's (1.6): it survives a weapon switch and keeps decaying.
-        const leaving = this.gun(p)
-        const carried = {
-          pitch: leaving?.punchPitch ?? 0,
-          yaw: leaving?.punchYaw ?? 0,
-          roll: leaving?.punchRoll ?? 0,
-        }
-        if (leaving) {
-          leaving.punchPitch = 0
-          leaving.punchYaw = 0
-          leaving.punchRoll = 0
-          leaving.burstLeft = 0 // a burst in progress is dropped with the weapon
-        }
-        p.slot = inp.slot as 1 | 2 | 3
-        const g = this.gun(p)
-        if (g) {
-          g.scoped = 0
-          g.resumeScope = 0
-          g.reloadDoneTick = 0
-          g.punchPitch = carried.pitch
-          g.punchYaw = carried.yaw
-          g.punchRoll = carried.roll
-          g.burstLeft = 0
-          deployGun(g, this.tick)
-        }
+        this.switchSlot(p, inp.slot as 1 | 2 | 3)
       }
       if (frozen) {
         // Freeze [R]: aim and weapon switching work; movement, firing and reloading do not.
@@ -609,6 +585,35 @@ export class Game {
    * A live player touching a RESTING box takes it, unless it already holds a weapon in that slot (then the box is
    * ignored: no swap, the box stays). Everyone spawns with a pistol, so dropped pistols are never pickable.
    */
+  /** Weapon switch: punch is the player's, a burst or scope in progress ends, the new gun deploys. Also used by pickups. */
+  private switchSlot(p: Player, slot: 1 | 2 | 3): void {
+    // punchangle is the player's view, not the gun's (1.6): it survives a weapon switch and keeps decaying.
+    const leaving = this.gun(p)
+    const carried = {
+      pitch: leaving?.punchPitch ?? 0,
+      yaw: leaving?.punchYaw ?? 0,
+      roll: leaving?.punchRoll ?? 0,
+    }
+    if (leaving) {
+      leaving.punchPitch = 0
+      leaving.punchYaw = 0
+      leaving.punchRoll = 0
+      leaving.burstLeft = 0 // a burst in progress is dropped with the weapon
+    }
+    p.slot = slot
+    const g = this.gun(p)
+    if (g) {
+      g.scoped = 0
+      g.resumeScope = 0
+      g.reloadDoneTick = 0
+      g.punchPitch = carried.pitch
+      g.punchYaw = carried.yaw
+      g.punchRoll = carried.roll
+      g.burstLeft = 0
+      deployGun(g, this.tick)
+    }
+  }
+
   private touchBoxes(p: Player, ev: GameEvent[]): void {
     if (!p.alive) return
     for (const b of this.boxes) {
@@ -624,7 +629,7 @@ export class Game {
       gun.silenced = b.silenced
       deployGun(gun, this.tick) // a picked-up weapon is deployed like any other
       p.guns[w.slot] = gun
-      if (w.slot === 1) p.slot = 1 // the existing switch-to-best rule: a primary beats the pistol
+      if (w.slot === 1) this.switchSlot(p, 1) // a primary beats the pistol, via the normal switch path
       this.boxes = this.boxes.filter((x) => x !== b)
       ev.push({ t: 'pickup', id: p.id, weapon: w.id })
       return

@@ -502,6 +502,8 @@ function frame() {
   for (const [id, m] of boxMeshes)
     if (!liveBoxes.has(id)) {
       scene.remove(m)
+      m.geometry.dispose()
+      ;(m.material as THREE.Material).dispose()
       boxMeshes.delete(id)
     }
   for (let i = tracers.length - 1; i >= 0; i--) {

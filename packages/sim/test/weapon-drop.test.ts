@@ -202,4 +202,87 @@ describe('box physics and pickup (issue #44)', () => {
     g.step()
     expect(g.boxes).toHaveLength(0)
   })
+
+  // --- review follow-ups (PR #46) ---
+  const restingBox = (g: Game, at: [number, number, number], over: object = {}) => {
+    const box = {
+      id: 900,
+      weapon: 'awp',
+      ammo: 5,
+      reserve: 20,
+      silenced: false,
+      pos: at,
+      vel: [0, 0, 0] as [number, number, number],
+      resting: true,
+      bornTick: g.tick,
+      ...over,
+    }
+    g.boxes.push(box as never)
+    return box
+  }
+  // One lone player standing on a real floor (the shared setup parks players over a drop).
+  const lone = () => {
+    const g = new Game(loadArena(), 3)
+    g.awaitingStart = false
+    const b = g.addPlayer(2, 'other', 'CT')
+    g.startRound()
+    while (g.phase === 'freeze') g.step()
+    for (let i = 0; i < 100; i++) g.step()
+    b.guns = { 3: newGun('knife'), 2: b.guns[2] }
+    return { g, b, at: [...b.move.pos] as [number, number, number] }
+  }
+
+  it('pickup radius is pinned: 28 xy in, 28.5 out; z +48 in/out at 47.9/48.1; z -24 in/out at -23.9/-24.1 [R] unverified', () => {
+    const cases: [number, number, number, boolean][] = [
+      [28, 0, 0, true],
+      [28.5, 0, 0, false],
+      [0, 28, 0, true],
+      [0, 28.5, 0, false],
+      [0, 0, 47.9, true],
+      [0, 0, 48.1, false],
+      [0, 0, -23.9, true],
+      [0, 0, -24.1, false],
+    ]
+    for (const [dx, dy, dz, expectIn] of cases) {
+      const { g, b, at } = lone()
+      // player z > box z + 48 is out, so dz is how far the player is above (+) or below (-) the box
+      restingBox(g, [at[0] + dx, at[1] + dy, at[2] - dz])
+      g.step()
+      expect([dx, dy, dz, b.guns[1]?.weaponId === 'awp']).toEqual([dx, dy, dz, expectIn])
+    }
+  })
+
+  it('a picked-up silenced weapon stays silenced', () => {
+    const { g, b, at } = lone()
+    restingBox(g, at, { weapon: 'm4a1', silenced: true })
+    g.step()
+    expect(b.guns[1]?.weaponId).toBe('m4a1')
+    expect(b.guns[1]?.silenced).toBe(true)
+  })
+
+  it('pickup goes through the normal switch path: punch carries to the new gun, a burst in progress ends', () => {
+    const { g, b, at } = lone()
+    const pistol = b.guns[2]
+    if (!pistol) throw new Error('no pistol')
+    b.slot = 2
+    pistol.punchPitch = 3
+    pistol.burstLeft = 2
+    restingBox(g, at)
+    g.step()
+    expect(b.slot).toBe(1)
+    expect(b.guns[1]?.punchPitch).toBeGreaterThan(0)
+    expect(pistol.punchPitch).toBe(0)
+    expect(pistol.burstLeft).toBe(0)
+  })
+
+  it('expiry is 300 s: still there at 29999 ticks, gone at 30000 (literal, not the constant)', () => {
+    const { g } = setup()
+    const box = restingBox(g, [-1900, 1900, -64])
+    box.bornTick = g.tick
+    for (let i = 0; i < 29999; i++) g.step()
+    expect(g.boxes).toHaveLength(1)
+    g.step()
+    expect(g.boxes).toHaveLength(0)
+    expect(WEAPON_BOX_LIFETIME_TICKS).toBe(30000)
+  })
 })
