@@ -96,11 +96,11 @@ server-authoritative TS sim, not a transliteration.
 | # | System | Status | Notes |
 | --- | --- | --- | --- |
 | 1.44 | Spawn positions and team assignment (18 west / 20 east) | VERIFIED | from map data |
-| 1.45 | Freeze time | UNCHECKED | gap queue #3; rig-measurable |
-| 1.46 | Round timer | UNCHECKED | rig-measurable |
-| 1.47 | Respawn behavior (arena is respawn-based) | UNCHECKED | rig-measurable |
+| 1.45 | Freeze time | GAP | reference default 6s (server sources); replica has none (queue #3) |
+| 1.46 | Round timer | GAP | reference default 5 min (server sources); replica has no rounds (queue #3) |
+| 1.47 | Round flow: elimination vs respawn | GAP | reference is round-based team elimination (no bomb/hostage entities in map, so elimination is the only win path; no mid-round respawn). Replica is 3-second deathmatch respawn. STRUCTURAL - judge decision routed (queue #3) |
 | 1.48 | Ground pickups: 20 M4A1 + 12 AWP placed items, per-round respawn | GAP | arena entity data (see list 2); replica pickup/respawn behavior unaudited; gap queue #8 |
-| 1.49 | Win conditions / scoring | UNCHECKED | |
+| 1.49 | Win conditions / scoring | GAP | reference: round win by elimination + round score; replica: deathmatch kills | |
 | 1.50 | Kill feed / scoring HUD | UNCHECKED | |
 
 ### Sounds
