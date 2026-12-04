@@ -262,8 +262,6 @@ export class Game {
   dwellUntilTick = 0
   /** Tick until which alive players are frozen (round start). Look and weapon switching still work. */
   freezeUntilTick = 0
-  /** Tick of the last round restart (m_fRoundStartTime, multiplay_gamerules.cpp:2820; freeze counts inside it). */
-  roundStartTick = 0
   /** Waiting for both teams to have at least one player before the match starts. */
   awaitingStart = true
   private pickupTaken: boolean[]
@@ -524,7 +522,6 @@ export class Game {
       ev.push({ t: 'spawn', id: p.id })
     }
     this.phase = 'freeze'
-    this.roundStartTick = this.tick
     this.roundWinner = null
     this.freezeUntilTick = this.tick + Math.round(FREEZE_SECONDS * TICK_RATE)
     this.pickupTaken.fill(false) // [R] ground pickups return each round
@@ -624,12 +621,12 @@ export class Game {
   /**
    * CHalfLifeMultiplay::FPlayerCanRespawn for a player entering the game (multiplay_gamerules.cpp:3862-3915, [R]).
    * Asked once per entry (joinTried). Refused after a spawn this round, or past mp_roundrespawn_time (20 s from
-   * the round restart, strict >) while both teams have players. The Choose-Appearance menu clause does not apply.
+   * the END OF FREEZE, strict >: OnRoundFreezeEnd re-stamps m_fRoundStartTime, multiplay_gamerules.cpp:2820) while both teams have players. The Choose-Appearance menu clause does not apply.
    */
   private canJoinSpawn(p: Player): boolean {
     if (p.joinTried || p.numSpawns > 0) return false
     const c = this.teamCounts()
-    if (c.T > 0 && c.CT > 0 && this.tick - this.roundStartTick > ROUND_RESPAWN_TICKS) return false
+    if (c.T > 0 && c.CT > 0 && this.tick - this.freezeUntilTick > ROUND_RESPAWN_TICKS) return false
     return true
   }
 

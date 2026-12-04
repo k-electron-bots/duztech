@@ -500,7 +500,7 @@ describe('round flow: freeze and no mid-round respawn', () => {
     g.step()
     expect(early.alive).toBe(true)
     live(g)
-    stepN(g, 20 * TICK_RATE) // past mp_roundrespawn_time (row 1.187): the window for joining alive is over
+    stepN(g, 20 * TICK_RATE + 1) // past mp_roundrespawn_time, 20 s from freeze end (row 1.187): strictly more than 20 s
     const late = g.addPlayer(10, 'late', 'CT')
     stepN(g, 500)
     expect(late.alive).toBe(false)
@@ -538,7 +538,7 @@ describe('round flow: disconnects and joins', () => {
     expect(t[0].alive).toBe(true)
   })
 
-  it('a team that fully disconnects leaves the round live; a joiner on it inside the window spawns alive and the round goes on (row 1.187)', () => {
+  it('a team that fully disconnects leaves the round live; a joiner on it inside the window spawns alive and the round goes on, into the next round (row 1.187)', () => {
     const { g, t, ct } = setup()
     live(g)
     g.removePlayer(ct[0].id)
@@ -547,9 +547,16 @@ describe('round flow: disconnects and joins', () => {
     expect(g.phase).toBe('live') // no opposing players: nothing to decide
     const joiner = g.addPlayer(11, 'new', 'CT')
     g.step()
-    expect(joiner.alive).toBe(true) // FPlayerCanRespawn: both teams have players, 9 s < 20 s
+    expect(joiner.alive).toBe(true) // FPlayerCanRespawn: both teams have players, 3 s after freeze end < 20 s
     expect(g.roundWinner).toBeNull()
+    expect(g.phase).toBe('live')
     expect(t[0].alive).toBe(true)
+    kill(joiner) // the round now plays out normally: T wins, then the next round starts with everyone alive
+    g.step()
+    expect(g.roundWinner).toBe('T')
+    stepN(g, DWELL)
+    expect(g.phase).toBe('freeze')
+    expect([t[0].alive, t[1].alive, joiner.alive]).toEqual([true, true, true])
   })
 })
 
