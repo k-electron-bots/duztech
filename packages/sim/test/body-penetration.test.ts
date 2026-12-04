@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { type Body, chainBaseDamages, traceShotMulti } from '../src/damage'
+import { type Body, chainBaseDamages, computeDamage, traceShotMulti } from '../src/damage'
 import { Game, type GameEvent } from '../src/game'
 import { deployGun, newGun } from '../src/gun'
 import { loadArena } from '../src/maps/arena'

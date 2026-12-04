@@ -269,7 +269,7 @@ export const WEAPONS: WeaponDef[] = [
     slot: 2,
     price: 500,
     damage: 34, // VERIFIED (harness, spec 003 slice 2c: 34 unsilenced)
-    fire: { range: 8192, penetration: 1, bullet: '45acp' }, // penetration 1 VERIFIED (slice 2f harness: 0 damage events through the 8u arena wall, 4 taps)
+    fire: { range: 4096, penetration: 1, bullet: '45acp' }, // penetration 1 VERIFIED (slice 2f harness: 0 damage events through the 8u arena wall, 4 taps); range 4096 per source wpn_usp.cpp (was 8192)
     mag: 12,
     reserve: 100,
     rpm: 400, // VERIFIED: 15-frame semi cycle (0.15 s) both modes
@@ -334,6 +334,7 @@ export const WEAPONS: WeaponDef[] = [
     accCap: 2.5,
     recoil: 1.2,
     recoilMax: 5,
+    fire: { range: 4096, penetration: 1, bullet: '357sig' }, // source wpn_p228.cpp
   }),
   W({
     id: 'deagle',
@@ -357,6 +358,7 @@ export const WEAPONS: WeaponDef[] = [
     accCap: 4.5,
     recoil: 4.0,
     recoilMax: 10,
+    fire: { range: 4096, penetration: 2, bullet: '50ae' }, // source wpn_deagle.cpp
   }),
   W({
     id: 'elites',
@@ -380,6 +382,7 @@ export const WEAPONS: WeaponDef[] = [
     accCap: 2.5,
     recoil: 1.2,
     recoilMax: 5,
+    fire: { range: 8192, penetration: 1, bullet: '9mm' }, // source wpn_elite.cpp
   }),
   W({
     id: 'fiveseven',
@@ -403,6 +406,7 @@ export const WEAPONS: WeaponDef[] = [
     accCap: 2.5,
     recoil: 1.1,
     recoilMax: 5,
+    fire: { range: 4096, penetration: 1, bullet: '57mm' }, // source wpn_fiveseven.cpp
   }),
   W({
     id: 'm3',
@@ -427,6 +431,7 @@ export const WEAPONS: WeaponDef[] = [
     accCap: 1,
     recoil: 6,
     recoilMax: 6,
+    fire: { range: 3000, penetration: 0, bullet: 'buckshot' }, // source wpn_m3.cpp (legacy FireBullets, pen 0; the spec carries the range cap)
   }),
   W({
     id: 'xm1014',
@@ -451,6 +456,7 @@ export const WEAPONS: WeaponDef[] = [
     accCap: 1,
     recoil: 4,
     recoilMax: 6,
+    fire: { range: 3048, penetration: 0, bullet: 'buckshot' }, // source wpn_xm1014.cpp (legacy FireBullets, pen 0)
   }),
   W({
     // Row 1.150 [R]: acc ladder floor(n^3/200)+0.6, cap 1.65, deploy 0.15, reload 0.0 -
@@ -479,6 +485,7 @@ export const WEAPONS: WeaponDef[] = [
     cubicAcc: { base: 0.6, divisor: 200, cap: 1.65, deploy: 0.15, reloadAcc: 0.0 },
     recoil: 0.9,
     recoilMax: 6,
+    fire: { range: 8192, penetration: 1, bullet: '45acp' }, // source wpn_mac10.cpp
   }),
   W({
     // Row 1.151 [R]: acc ladder floor(n^3/200)+0.55, cap 1.4, deploy 0.2. Source cones
@@ -504,6 +511,7 @@ export const WEAPONS: WeaponDef[] = [
     cubicAcc: { base: 0.55, divisor: 200, cap: 1.4, deploy: 0.2 },
     recoil: 0.8,
     recoilMax: 6,
+    fire: { range: 8192, penetration: 1, bullet: '9mm' }, // source wpn_tmp.cpp
   }),
   W({
     // Row 1.115 RIG-VERIFIED: acc ladder n^2/220.1+0.45 UNFLOORED (4-decimal rig match, n=1..10),
@@ -537,6 +545,7 @@ export const WEAPONS: WeaponDef[] = [
     },
     recoil: 0.8,
     recoilMax: 5,
+    fire: { range: 8192, penetration: 1, bullet: '9mm' }, // source wpn_mp5navy.cpp
   }),
   W({
     // Row 1.152 [R]: acc ladder floor(n^2/210)+0.5, cap 1.0, deploy/reload 0.0 (QUADRATIC).
@@ -562,6 +571,7 @@ export const WEAPONS: WeaponDef[] = [
     cubicAcc: { base: 0.5, divisor: 210, cap: 1.0, deploy: 0.0, reloadAcc: 0.0, power: 2 },
     recoil: 0.9,
     recoilMax: 5,
+    fire: { range: 8192, penetration: 1, bullet: '45acp' }, // source wpn_ump45.cpp
   }),
   W({
     // Row 1.153 [R]: acc ladder floor(n^2/175)+0.45, cap 1.0, deploy 0.2 (QUADRATIC). Source
@@ -587,6 +597,7 @@ export const WEAPONS: WeaponDef[] = [
     cubicAcc: { base: 0.45, divisor: 175, cap: 1.0, deploy: 0.2, power: 2 },
     recoil: 0.8,
     recoilMax: 6,
+    fire: { range: 8192, penetration: 1, bullet: '57mm' }, // source wpn_p90.cpp
   }),
   W({
     id: 'galil',
@@ -612,9 +623,11 @@ export const WEAPONS: WeaponDef[] = [
     // move AK-identical; the whole air cone (base + slope) is [R] source-read (IN_JUMP dead on fake
     // clients); crouch = stand (source else-branch). Row 1.109.
     cubicSpread: { stand: 0.0375, moveBase: 0.04, moveSlope: 0.07, airBase: 0.04, airSlope: 0.3 },
+    fire: { range: 8192, penetration: 2, bullet: '556mm' }, // source wpn_galil.cpp
   }),
   W({
     id: 'famas',
+    cycleTicks: 8, // source cycle time (wpn_famas.cpp FamasFire 0.0825 auto); the rpm-derived rounding quantizes wrong (#123)
     name: 'FAMAS',
     cls: 'rifle',
     team: 'CT',
@@ -645,6 +658,7 @@ export const WEAPONS: WeaponDef[] = [
       airBase: 0.04, // 0.030 + 0.01
       airSlope: 0.3,
     },
+    fire: { range: 8192, penetration: 2, bullet: '556mm' }, // source wpn_famas.cpp
   }),
   W({
     id: 'ak47',
@@ -671,6 +685,7 @@ export const WEAPONS: WeaponDef[] = [
     // on fake clients); crouch = stand (source
     // else-branch, rig-blocked). Row 1.108.
     cubicSpread: { stand: 0.0275, moveBase: 0.04, moveSlope: 0.07, airBase: 0.04, airSlope: 0.4 },
+    fire: { range: 8192, penetration: 2, bullet: '762mm' }, // source wpn_ak47.cpp
   }),
   W({
     id: 'm4a1',
@@ -721,6 +736,7 @@ export const WEAPONS: WeaponDef[] = [
   }),
   W({
     id: 'sg552',
+    cycleTicks: 8, // source cycle time (wpn_sg552.cpp 0.0825 unzoomed (zoomed 0.135 unmodeled)); the rpm-derived rounding quantizes wrong (#123)
     name: 'SG 552',
     cls: 'rifle',
     team: 'T',
@@ -745,6 +761,7 @@ export const WEAPONS: WeaponDef[] = [
     // stand (source else-branch). Zoom-state cones unmeasured (fov
     // gate rig-blocked); the source applies these same cones regardless of FOV [R]. Row 1.111.
     cubicSpread: { stand: 0.02, moveBase: 0.035, moveSlope: 0.075, airBase: 0.035, airSlope: 0.45 },
+    fire: { range: 8192, penetration: 2, bullet: '556mm' }, // source wpn_sg552.cpp
   }),
   W({
     id: 'aug',
@@ -771,6 +788,7 @@ export const WEAPONS: WeaponDef[] = [
     // optional cubicSpread fields stay absent and those states fall back to the legacy
     // placeholder normalization (cone * acc/0.35).
     cubicSpread: { stand: 0.02 },
+    fire: { range: 8192, penetration: 2, bullet: '556mm' }, // source wpn_aug.cpp
   }),
   W({
     id: 'scout',
@@ -795,6 +813,7 @@ export const WEAPONS: WeaponDef[] = [
     recoil: 2.0,
     recoilMax: 4,
     scope: [40, 15],
+    fire: { range: 8192, penetration: 3, bullet: '762mm' }, // source wpn_scout.cpp
   }),
   W({
     id: 'awp',
@@ -861,6 +880,7 @@ export const WEAPONS: WeaponDef[] = [
     recoil: 1.5,
     recoilMax: 6,
     scope: [40, 15],
+    fire: { range: 8192, penetration: 3, bullet: '762mm' }, // source wpn_g3sg1.cpp
   }),
   W({
     id: 'sg550',
@@ -885,9 +905,11 @@ export const WEAPONS: WeaponDef[] = [
     recoil: 1.3,
     recoilMax: 6,
     scope: [40, 15],
+    fire: { range: 8192, penetration: 2, bullet: '556mm' }, // source wpn_sg550.cpp
   }),
   W({
     id: 'm249',
+    cycleTicks: 10, // source cycle time (wpn_m249.cpp M249Fire 0.1); the rpm-derived rounding quantizes wrong (#123)
     name: 'M249',
     cls: 'lmg',
     team: 'both',
@@ -913,6 +935,7 @@ export const WEAPONS: WeaponDef[] = [
     // the whole air cone (base + slope) [R] source-read (IN_JUMP dead on fake clients); crouch =
     // stand (source else-branch).
     cubicSpread: { stand: 0.03, moveBase: 0.045, moveSlope: 0.095, airBase: 0.045, airSlope: 0.5 },
+    fire: { range: 8192, penetration: 2, bullet: '556mm' }, // source wpn_m249.cpp
   }),
 ]
 

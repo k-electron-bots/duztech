@@ -79,9 +79,9 @@ describe('through the 8u ledge wall (M4A1, recorded positive)', () => {
     const h = shot('ak47')
     expect(h).toMatchObject({ kind: 'player', target: 2, group: 'chest' })
     const ak = weapon('ak47')
-    expect(penetrationChain(ak.damage, ak.rangeMod, h.path as NonNullable<typeof h.path>)).toEqual(
-      [35, 17, 16],
-    )
+    expect(penetrationChain(ak.damage, ak.rangeMod, h.path as NonNullable<typeof h.path>)).toEqual([
+      35, 17, 16,
+    ])
     expect(computeDamage(ak, 'chest', 0, none, ak.damage, ak.rangeMod, h.path).health).toBe(16)
   })
   it('the AWP (pen 3) also passes the wall; both arena walls read dmgMod 0.5', () => {
