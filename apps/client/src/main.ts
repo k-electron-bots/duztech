@@ -40,6 +40,7 @@ import {
   stepShell,
 } from './shell'
 import { chaseTarget, spectateMode } from './spectate'
+import { solidOthers } from './solid-others'
 import { MUZZLE_LIGHT_COLOR, MUZZLE_LIGHT_DECAY, MuzzleLight } from './muzzle-light'
 import { muzzleWorld, ThirdPersonFx, type TpShell } from './third-person-fx'
 import { newBobState, viewBob } from './viewbob'
@@ -450,7 +451,8 @@ function reconcile(m: Extract<ServerMsg, { t: 'snap' }>) {
     // unslowed player and the server correction absorbs the difference. Follow-up: sync velMod.
     velMod: 1,
   }
-  for (const c of pending) stepPlayer(MAP.bsp, p, toUser(c), speed)
+  const others = solidOthers(lastSnap?.players, myId)
+  for (const c of pending) stepPlayer(MAP.bsp, p, toUser(c), speed, undefined, others)
   const err = Math.hypot(p.pos[0] - pred.pos[0], p.pos[1] - pred.pos[1], p.pos[2] - pred.pos[2])
   logCorrection(err, err > 64 ? 'snap' : err > 0.5 ? 'smooth' : 'ok')
   if (err > 64) pred = p
@@ -588,7 +590,15 @@ function simTicks(dt: number) {
       seed: Math.floor(Math.random() * 256),
       viewTick: Math.max(0, Math.floor(serverTick - (INTERP_MS / 1000) * 100)),
     })
-    if (!frozen) stepPlayer(MAP.bsp, pred, toUser(cmd), maxSpeedFor(me.weapon))
+    if (!frozen)
+      stepPlayer(
+        MAP.bsp,
+        pred,
+        toUser(cmd),
+        maxSpeedFor(me.weapon),
+        undefined,
+        solidOthers(lastSnap?.players, myId),
+      )
     pred.yaw = cmd.yaw
     pred.pitch = cmd.pitch
     pending.push(cmd)
