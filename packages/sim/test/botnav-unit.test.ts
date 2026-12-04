@@ -4,6 +4,7 @@ import {
   agentStep,
   airCorrection,
   follow,
+  hopSafe,
   newAgent,
   newFollow,
   replan,
@@ -234,6 +235,23 @@ describe('follower unit behavior (slice 1)', () => {
     const near = pair({}, [0, 0, 20])
     // 20u above: inside the height tolerance, arrived.
     expect(follow(near, newFollow([0, 1]), onGround([0, 0, 0])).done).toBe(true)
+  })
+
+  describe('hopSafe probe position', () => {
+    // Floor only within 30u of the origin along +x (yaw 0): the probe must look ahead, at min(60, fromD) along the yaw.
+    const floor = (x: number) => x < 30
+    const at = (fromD: number) => hopSafe(onGround([0, 0, 0]), 0, 0, fromD, floor)
+    it('looks 60u ahead when far from the node: no floor there, no hop', () => {
+      expect(at(100)).toBe(false)
+      expect(at(60)).toBe(false)
+    })
+    it('clamps the look-ahead to the distance left to the node', () => {
+      expect(at(20)).toBe(true)
+    })
+    it('looks along the yaw, not at the bot own position', () => {
+      expect(hopSafe(onGround([0, 0, 0]), 0, 90, 100, (_x, y) => y < 30)).toBe(false)
+      expect(hopSafe(onGround([0, 0, 0]), 0, 90, 100, (_x, y) => y > 30)).toBe(true)
+    })
   })
 
   describe('approach hop to a jump edge launch node', () => {
