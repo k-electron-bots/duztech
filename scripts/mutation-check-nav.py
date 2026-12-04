@@ -130,7 +130,8 @@ M = [
  ('air: correction without a knock', B, 'air && f.knocked ? airCorrection', 'air ? airCorrection'),
  ('air: never corrects', B, 'air && f.knocked ? airCorrection', 'false ? airCorrection'),
  ('air: never brakes', B, 'forward: overAlong > AIR_OVERSHOOT ? -1 : 1', 'forward: 1'),
- ('air: brake margin loose', B, 'export const AIR_OVERSHOOT = 10', 'export const AIR_OVERSHOOT = 400'),
+ ('air: brake margin loose', B, 'export const AIR_OVERSHOOT = 3', 'export const AIR_OVERSHOOT = 400'),
+ ('air: brake margin old 10', B, 'export const AIR_OVERSHOOT = 3', 'export const AIR_OVERSHOOT = 10'),
  ('air: strafe sign flipped', B, '(overLat > 0 ? 1 : -1)', '(overLat > 0 ? -1 : 1)'),
  ('air: no strafe', B, 'side: Math.abs(overLat) > AIR_OVERSHOOT', 'side: Math.abs(overLat) > 1e9'),
  # EQUIVALENT (proven): without the guard a negative discriminant makes T NaN, every comparison with NaN is false, so the result is still (1, 0).

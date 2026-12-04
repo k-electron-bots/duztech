@@ -76,8 +76,8 @@ export const LAUNCH_SPEED = 12
 /** A one-tick change in horizontal speed past this (u/s) is a hit knocking the bot, not the run (air accel adds at most about 33). [U] */
 export const KNOCK_DV = 60
 
-/** Margin past the target (u) the predicted landing may overshoot or drift before the follower corrects in the air. [U] */
-export const AIR_OVERSHOOT = 10
+/** Margin past the target (u) the predicted landing may overshoot or drift before the follower corrects in the air. Small: a second hit in flight needs the floor behind the node. [U] */
+export const AIR_OVERSHOOT = 3
 
 /**
  * Air control for a jump edge in flight. Returns the forward and side commands (relative to the edge heading): the run
