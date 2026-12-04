@@ -9,6 +9,7 @@ import {
 import { drownTickAt, Game, type GameEvent, type Player, carriedReserve } from '../src/game'
 import { newGun } from '../src/gun'
 import { loadArena } from '../src/maps/arena'
+import { newPlayerMove } from '../src/movement'
 import type { Vec3 } from '../src/vec'
 
 const map = loadArena()
@@ -173,6 +174,59 @@ describe('round flow: win condition', () => {
     expect(ev).toContainEqual({ t: 'roundEnd', winner: 'CT' })
     expect(g.score).toEqual({ T: 0, CT: 1 })
   })
+
+  // Each death site (bullet, drown, fall) must run the check itself: the first death of the tick
+  // decides even though another team's last player dies later in the same tick (a tick-end tally
+  // would read both teams empty).
+  const WET2: Vec3 = [-1800, -600, -250]
+  const firstDeathThenSuicide = (site: 'bullet' | 'drown' | 'fall') => {
+    const g = new Game(map, 7)
+    g.awaitingStart = false
+    const a = g.addPlayer(1, 'a', site === 'bullet' ? 'CT' : 'T')
+    const b = g.addPlayer(2, 'b', site === 'bullet' ? 'T' : 'CT')
+    const c = site === 'bullet' ? g.addPlayer(3, 'c', 'CT') : b
+    g.step()
+    for (let i = 0; i < 80; i++) g.step()
+    if (site !== 'fall') {
+      a.move.pos = [...WET2]
+      a.move.vel = [0, 0, 0]
+    }
+    if (site === 'bullet') {
+      b.move.pos = [-1760, -600, -250]
+      b.move.vel = [0, 0, 0]
+      b.armor = 0
+      b.helmet = false
+      b.health = 20
+      const eye = g.eyePos(a)
+      const dz = b.move.pos[2] + 50 - eye[2]
+      a.input = {
+        ...a.input,
+        fire: true,
+        firePresses: 1,
+        cmd: { ...a.input.cmd, yaw: 0, pitch: (-Math.atan2(dz, 40) * 180) / Math.PI },
+      }
+    } else if (site === 'drown') {
+      a.health = 3
+      a.drownSince = g.tick - drownTickAt(0) + 1
+    } else {
+      a.health = 1
+      a.move = newPlayerMove([-2300, -416, -64 + 3]) // 3u over the arena floor: lands on this step
+      a.move.fallVelocity = 900
+      a.move.vel = [0, 0, -900]
+    }
+    c.input = { ...c.input, suicide: true }
+    const ev = g.step()
+    return { g, ev, a, b, c }
+  }
+  for (const site of ['bullet', 'drown', 'fall'] as const) {
+    it(`${site} death is checked at once: it decides before a later same-tick death`, () => {
+      const { g, ev, a, b, c } = firstDeathThenSuicide(site)
+      expect(site === 'bullet' ? b.alive : a.alive).toBe(false)
+      expect(c.alive).toBe(false)
+      expect(ev.filter((e) => e.t === 'roundEnd')).toEqual([{ t: 'roundEnd', winner: 'CT' }])
+      expect(g.score).toEqual({ T: 0, CT: 1 })
+    })
+  }
 
   it('the first death decides: a later same-tick death of the winner does not re-score', () => {
     const { g } = sameTickSuicides(1, 2)
