@@ -39,11 +39,11 @@ describe('looking around', () => {
     expect(GLANCE_MIN).toBe(50)
   })
 
-  it('turns toward a fresh noise within 1000u, holds 0.25 s, then inhibits looking for 2 to 4 s', () => {
+  it('turns toward a fresh gunshot within 1000u at +36 z, holds 0.25 s, then inhibits looking for 2 to 4 s', () => {
     const a = newAround(0)
     const l = newLook()
-    lookAround(a, l, ctx({ heard: { pos: [500, 0, 0], tick: 1000, priority: 0 } }), new Rng(1))
-    expect(l.spot).toEqual([500, 0, 0])
+    lookAround(a, l, ctx({ heard: { pos: [500, 0, 0], tick: 1000, priority: 2 } }), new Rng(1))
+    expect(l.spot).toEqual([500, 0, 36])
     expect(l.until).toBe(1000 + LOOK_BUDGET)
     expect(l.hold).toBe(NOISE_HOLD)
     expect(a.inhibitUntil).toBeGreaterThanOrEqual(1000 + 2 * TICK_RATE)
@@ -61,8 +61,8 @@ describe('looking around', () => {
 
   it('ignores a stale noise, a far noise, and no noise', () => {
     for (const heard of [
-      { pos: [500, 0, 0] as Vec3, tick: 1000 - NOISE_FRESH - 1, priority: 0 },
-      { pos: [1001, 0, 0] as Vec3, tick: 1000, priority: 0 },
+      { pos: [500, 0, 0] as Vec3, tick: 1000 - NOISE_FRESH - 1, priority: 2 },
+      { pos: [1001, 0, 0] as Vec3, tick: 1000, priority: 2 },
     ]) {
       const a = newAround(0)
       a.nextGlance = 1e9
@@ -76,10 +76,66 @@ describe('looking around', () => {
     lookAround(
       edge,
       l,
-      ctx({ heard: { pos: [999, 0, 0], tick: 1000 - NOISE_FRESH, priority: 0 } }),
+      ctx({ heard: { pos: [999, 0, 0], tick: 1000 - NOISE_FRESH, priority: 2 } }),
       new Rng(1),
     )
     expect(l.spot).not.toBeNull() // exactly the freshness limit still counts
+  })
+
+  it('only gunfire turns the view: a footstep at the same spot does not, and draws no inhibit roll', () => {
+    const a = newAround(0)
+    a.nextGlance = 1e9
+    const l = newLook()
+    let draws = 0
+    const rng = new Rng(1)
+    lookAround(
+      a,
+      l,
+      ctx({ heard: { pos: [500, 0, 0], tick: 1000, priority: 0 } }),
+      {
+        next: () => {
+          draws++
+          return rng.next()
+        },
+        range(lo: number, hi: number) {
+          return lo + (hi - lo) * this.next()
+        },
+      } as Rng,
+    )
+    expect(l.spot).toBeNull()
+    expect(a.inhibitUntil).toBe(-1)
+    expect(draws).toBe(0)
+  })
+
+  it('the noise range is 3D from the feet: 1000u counts, beyond does not, even when flat-near', () => {
+    const within = newAround(0)
+    const lw = newLook()
+    lookAround(within, lw, ctx({ heard: { pos: [600, 0, 800], tick: 1000, priority: 2 } }), new Rng(1))
+    expect(lw.spot).not.toBeNull() // hypot(600, 0, 800) = 1000 exactly
+    const beyond = newAround(0)
+    beyond.nextGlance = 1e9
+    const lb = newLook()
+    lookAround(
+      beyond,
+      lb,
+      ctx({ heard: { pos: [600, 0, 800.1], tick: 1000, priority: 2 } }),
+      new Rng(1),
+    )
+    expect(lb.spot).toBeNull()
+  })
+
+  it('a noise behind a wall does not turn the view (CanSeeNoisePosition)', () => {
+    const a = newAround(0)
+    a.nextGlance = 1e9
+    const l = newLook()
+    lookAround(
+      a,
+      l,
+      ctx({ heard: { pos: [500, 0, 0], tick: 1000, priority: 2 }, clear: () => false }),
+      new Rng(1),
+    )
+    expect(l.spot).toBeNull()
+    expect(a.inhibitUntil).toBe(-1)
   })
 
   it('looks where it last saw an enemy, just after losing him, holding 2 to 3 s', () => {
