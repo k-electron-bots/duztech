@@ -53,6 +53,9 @@ export interface WeaponDef {
     stand: number
     flatMove?: true
     unscopedAdd: number
+    /** g3sg1: the fire function multiplies (1-acc) AFTER adding the unscoped 0.025, so the add is
+     * inside the acc factor there; sg550 adds it outside. */
+    unscopedInsideAcc?: true
     /** acc = min(cap, secondsSinceLastShot * slope + base), computed AT the shot (no idle decay).
      * g3sg1's first shot fires at firstShot; sg550 has no else-branch and fires at init. */
     acc?: { init: number; slope: number; base: number; cap: number; firstShot?: number }
@@ -351,7 +354,7 @@ export const WEAPONS: WeaponDef[] = [
     damage: 32,
     mag: 13,
     reserve: 52,
-    rpm: 300, // source cycle time (wpn_p228.cpp)
+    rpm: 400, // source: P228Fire cycle 0.2 s minus its 0.05 adjustment = 0.15 s (wpn_p228.cpp:103)
     speed: 250,
     armorRatio: 0.625, // RIG-CONFIRMED 2026-12-03 (flRatio 1.25)
     rangeMod: 0.8,
@@ -390,7 +393,8 @@ export const WEAPONS: WeaponDef[] = [
     damage: 54,
     mag: 7,
     reserve: 35,
-    rpm: 200, // source cycle time (wpn_deagle.cpp)
+    cycleTicks: 23, // first tick at/after 0.225 s (0.22 < 0.225 < 0.23); rpm 267 kept for display
+    rpm: 267, // source: 0.3 - 0.075 = 0.225 s (wpn_deagle.cpp:104); see cycleTicks
     speed: 250,
     armorRatio: 0.75, // RIG-CONFIRMED 2026-12-03 (flRatio 1.5)
     rangeMod: 0.81,
@@ -429,7 +433,7 @@ export const WEAPONS: WeaponDef[] = [
     damage: 36,
     mag: 30,
     reserve: 120,
-    rpm: 300, // source cycle time (wpn_elites.cpp)
+    rpm: 800, // source stock: ELITEFire cycle 0.2 - 0.125 = 0.075 s (wpn_elite.cpp:105; ReGameDLL_FIXES would subtract 0.078); 7.5 ticks rounds to 8
     speed: 250,
     armorRatio: 0.525, // [R] flRatio 1.05
     rangeMod: 0.75,
@@ -468,7 +472,7 @@ export const WEAPONS: WeaponDef[] = [
     damage: 32,
     mag: 20,
     reserve: 100,
-    rpm: 300, // source cycle time (wpn_fiveseven.cpp)
+    rpm: 400, // source: 0.2 - 0.05 = 0.15 s (wpn_fiveseven.cpp:103)
     speed: 250,
     armorRatio: 0.75, // RIG-CONFIRMED 2026-12-03 (flRatio 1.5)
     rangeMod: 0.885,
@@ -1040,6 +1044,7 @@ export const WEAPONS: WeaponDef[] = [
       duck: 0.035,
       stand: 0.055,
       unscopedAdd: 0.025,
+      unscopedInsideAcc: true,
       acc: { init: 0.2, slope: 0.3, base: 0.55, cap: 0.98, firstShot: 0.98 },
     },
     fire: { range: 8192, penetration: 3, bullet: '762mm' }, // source wpn_g3sg1.cpp

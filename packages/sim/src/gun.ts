@@ -295,8 +295,10 @@ export function currentSpread(
       k = t.stand
       flat = false
     }
-    const s = flat || !t.acc ? k : k * (1 - g.acc)
-    return g.scoped === 0 ? s + t.unscopedAdd : s
+    const unscoped = g.scoped === 0
+    const k2 = unscoped && t.unscopedInsideAcc ? k + t.unscopedAdd : k
+    const s = flat || !t.acc ? k2 : k2 * (1 - g.acc)
+    return unscoped && !t.unscopedInsideAcc ? s + t.unscopedAdd : s
   }
   if (w.stateSpread) {
     const t = w.stateSpread

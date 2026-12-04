@@ -64,16 +64,21 @@ describe('pistol accuracy models (1.157)', () => {
     expect(g.acc).toBeCloseTo(0.92 - (0.275 - 0.2) * 0.25, 10)
   })
   it('elite: k 1.3/0.175/0.08/0.1, init 0.88, decay (0.325 - dt)*0.275, floor 0.55', () => {
-    expect(spread('elite' in weapon ? 'elites' : 'elites')).toBeCloseTo(0.1 * 0.12, 10)
+    expect(spread('elites')).toBeCloseTo(0.1 * 0.12, 10)
+    expect(spread('elites', { speed2d: 100 })).toBeCloseTo(0.175 * 0.12, 10)
     expect(spread('elites', { ducked: true })).toBeCloseTo(0.08 * 0.12, 10)
     expect(spread('elites', { onGround: false })).toBeCloseTo(1.3 * 0.12, 10)
+    const g = newGun('elites')
+    tryFire(g, base({ tick: 100 }))
+    tryFire(g, base({ tick: 108 })) // 0.08 s: acc 0.88 - (0.325-0.08)*0.275
+    expect(g.acc).toBeCloseTo(0.88 - 0.245 * 0.275, 10)
   })
-  it('pistol cycle times: p228/fiveseven/elite 0.2 s, deagle 0.3 s', () => {
+  it('pistol cycle gates: p228/fiveseven 0.15 s, elite 8 ticks (0.075 s rounds to 8), deagle first tick at/after 0.225 s', () => {
     for (const [id, cyc] of [
-      ['p228', 20],
-      ['fiveseven', 20],
-      ['elites', 20],
-      ['deagle', 30],
+      ['p228', 15],
+      ['fiveseven', 15],
+      ['elites', 8],
+      ['deagle', 23],
     ] as const) {
       const g = newGun(id)
       expect(tryFire(g, base({ tick: 100 }))).not.toBeNull()
@@ -100,7 +105,8 @@ describe('auto-sniper cones (1.156)', () => {
       10,
     )
     g.scoped = 0
-    expect(currentSpread(weapon('g3sg1'), g, base())).toBeCloseTo(0.055 * 0.375 + 0.025, 10)
+    // g3sg1: the 0.025 unscoped add is INSIDE the (1-acc) factor (added before the multiply)
+    expect(currentSpread(weapon('g3sg1'), g, base())).toBeCloseTo((0.055 + 0.025) * 0.375, 10)
   })
   it('sg550: stand/duck/air are k*(1-acc), move flat 0.15, acc from shot spacing', () => {
     const g = newGun('sg550')
