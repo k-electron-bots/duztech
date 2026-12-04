@@ -309,7 +309,7 @@ export const WEAPONS: WeaponDef[] = [
     reserve: 52,
     rpm: 400,
     speed: 250,
-    armorRatio: 0.625, // [R] flRatio 1.25
+    armorRatio: 0.625, // RIG-CONFIRMED 2026-12-03 (flRatio 1.25)
     rangeMod: 0.8,
     reload: 2.7,
     auto: false,
@@ -449,7 +449,7 @@ export const WEAPONS: WeaponDef[] = [
     reserve: 100,
     rpm: 750,
     speed: 250,
-    armorRatio: 0.475, // [R] flRatio 0.95
+    armorRatio: 0.475, // RIG-CONFIRMED 2026-12-03 (flRatio 0.95)
     rangeMod: 0.82,
     reload: 3.2,
     spreadStand: 0.015,

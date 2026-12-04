@@ -3,19 +3,19 @@ import { weapon } from '../src/weapons'
 
 // ReGameDLL flRatio switch (base 0.5 x multiplier), relayed 2026-12-03 after builder
 // re-measurement. RIG-CONFIRMED on the reference binary: deagle 0.75, aug 0.7, p90 0.75
-// (P90_DAMAGE 21 confirmed with it), fiveseven 0.75, sg552 0.7; previously rig-verified: glock18 0.525, usp 0.5
+// (P90_DAMAGE 21 confirmed with it), fiveseven 0.75, sg552 0.7, p228 0.625, mac10 0.475; previously rig-verified: glock18 0.525, usp 0.5
 // (no switch case), m4a1 0.7, awp 0.975. All other values are [R] source-read until measured.
 const TABLE: Record<string, { ratio: number; how: 'rig' | 'source' }> = {
   knife: { ratio: 0.85, how: 'source' }, // 1.7
   glock18: { ratio: 0.525, how: 'rig' }, // 1.05
   usp: { ratio: 0.5, how: 'rig' }, // no case
-  p228: { ratio: 0.625, how: 'source' }, // 1.25
+  p228: { ratio: 0.625, how: 'rig' }, // 1.25
   deagle: { ratio: 0.75, how: 'rig' }, // 1.5
   elites: { ratio: 0.525, how: 'source' }, // 1.05
   fiveseven: { ratio: 0.75, how: 'rig' }, // 1.5
   m3: { ratio: 0.5, how: 'source' }, // no case
   xm1014: { ratio: 0.5, how: 'source' }, // no case
-  mac10: { ratio: 0.475, how: 'source' }, // 0.95
+  mac10: { ratio: 0.475, how: 'rig' }, // 0.95
   tmp: { ratio: 0.5, how: 'source' }, // no case
   mp5: { ratio: 0.5, how: 'source' }, // no case
   ump45: { ratio: 0.5, how: 'source' }, // no case
