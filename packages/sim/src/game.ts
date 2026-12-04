@@ -476,15 +476,19 @@ export class Game {
     return ev
   }
 
-  /** Elimination is the only win path (VERIFIED: time expiry is inert on this map). Mutual wipe = draw. [R] */
+  /** Elimination is the only win path (VERIFIED: time expiry is inert on this map). Row 1.167 [R]
+   * (multiplay_gamerules.cpp:1396-1440 TeamExterminationCheck): the CT-wiped branch needs no living
+   * T, so a mutual elimination is a TERRORIST win, not a draw; the source's draw branch fires only
+   * when a team has NO members at all (inert here: the early return below covers exactly that).
+   */
   private checkElimination(ev: GameEvent[]): void {
     const total = this.teamCounts()
     if (!total.T || !total.CT) return
     const alive = { T: 0, CT: 0 }
     for (const p of this.players.values()) if (p.alive) alive[p.team]++
     if (alive.T && alive.CT) return
-    const winner: RoundWinner = !alive.T && !alive.CT ? 'draw' : alive.T ? 'T' : 'CT'
-    if (winner !== 'draw') this.score[winner]++
+    const winner: RoundWinner = !alive.T && alive.CT ? 'CT' : 'T'
+    this.score[winner]++
     this.phase = 'dwell'
     this.roundWinner = winner
     this.dwellUntilTick = this.tick + Math.round(ROUND_END_DWELL_SECONDS * TICK_RATE)
