@@ -259,7 +259,7 @@ describe('glock burst mode in the game loop', () => {
   })
 })
 
-describe('glock burst accuracy factors (builder-reconciled rig+source k-table)', () => {
+describe('glock burst accuracy factors ([R] source-read k-table, wpn_glock18.cpp PrimaryAttack ~114-153)', () => {
   // Burst mode uses its own k-table: air 1.2 / move 0.185 / duck 0.095 / stand 0.3
   // (semi is air 1.0 / move 0.165 / duck 0.075 / stand 0.1). spread = k * (1 - acc).
   const g18 = () => {
@@ -271,6 +271,13 @@ describe('glock burst accuracy factors (builder-reconciled rig+source k-table)',
     speed2d,
     onGround,
     ducked,
+  })
+
+  it('semi k-table pins: stand 0.1, move 0.165, duck 0.075, air 1.0', () => {
+    const g = g18()
+    expect(currentSpread(weapon('glock18'), g, at(0, true, false))).toBeCloseTo(0.1 * 0.1, 6)
+    expect(currentSpread(weapon('glock18'), g, at(1, true, false))).toBeCloseTo(0.165 * 0.1, 6)
+    expect(currentSpread(weapon('glock18'), g, at(0, false, false))).toBeCloseTo(1.0 * 0.1, 6)
   })
 
   it('burst standing uses k 0.3, semi standing k 0.1', () => {

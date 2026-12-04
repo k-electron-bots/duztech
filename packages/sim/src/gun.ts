@@ -354,8 +354,9 @@ export function tryFire(g: GunState, i: FireInput): Vec3[] | null {
 }
 
 /**
- * Next round of a burst in progress, 10 ms after the previous one (VERIFIED on the reference binary: the
- * sources' 0.1 s idle-time schedule is not what the binary does). Independent of the trigger. Stops when
+ * Next round of a burst in progress, 10 ms after the previous one (VERIFIED on the reference binary;
+ * source-correct: the glock's ItemPostFrame, weapons.cpp:990-992, calls FireRemaining with no time
+ * comparison - the 0.1 s shootTime is ignored for the glock). Independent of the trigger. Stops when
  * the magazine is empty, a reload starts, or the weapon is no longer in burst mode.
  */
 export function tryBurstFollowUp(g: GunState, i: FireInput): Vec3[] | null {

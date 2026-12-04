@@ -11,13 +11,16 @@ Binary beats sources where the rig measured a difference (same doctrine as the 3
   UNVERIFIED: whether the reference also refuses a toggle during the rest of the 0.5 s burst gate
   (the port allows it once the 0.3 s secondary gate allows it).
 - Burst: with burst mode on, one primary press fires exactly 3 rounds, 10 ms apart (1 tick).
-  VERIFIED on the binary. The sources schedule follow-ups 0.1 s later through an idle-time
-  mechanism: the binary does not, so 10 ms spacing is ported.
+  VERIFIED on the binary. Source-consistent: the glock's ItemPostFrame (weapons.cpp:990-992)
+  calls FireRemaining with NO time comparison (only the Famas checks time), so the source also
+  fires the follow-ups on the next frame; the 0.1 s stored in shootTime is ignored for the
+  glock. 1-tick spacing is source-correct.
 - Each burst round is a full shot: ammo, spread, accuracy decay and shot counter advance for every
   round. The burst ends early when the magazine empties, a reload starts, or the weapon is switched.
-- Burst mode uses its own accuracy factor table (rig + source agree, relayed 2026-12-03):
-  air 1.2 / move 0.185 / duck 0.095 / stand 0.3, vs semi air 1.0 / move 0.165 / duck 0.075 /
-  stand 0.1. spread = k * (1 - acc) in both modes; 'moving' is any 2D velocity > 0.
+- Burst mode uses its own accuracy factor table [R] (source-read, wpn_glock18.cpp
+  PrimaryAttack ~114-153): air 1.2 / move 0.185 / duck 0.095 / stand 0.3, vs semi
+  air 1.0 / move 0.165 / duck 0.075 / stand 0.1. spread = k * (1 - acc) in both modes;
+  'moving' is any 2D velocity > 0. No burst-spread rig measurement exists yet.
 - Burst refire gate: 0.5 s from the press (`gateTicks: 50`), follow-up rounds do not reset it.
   Rig-bracketed (0.43, 0.52] s: presses at 0.21 s and 0.43 s were blocked, at 0.52 s and 0.92 s fired.
   The exact value inside the bracket is not measured; 0.5 s is the number the sources suggest.
