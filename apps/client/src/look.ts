@@ -1,9 +1,14 @@
+import { DEFAULT_SENSITIVITY } from './sensitivity'
+
 // Mouse-look math shared by the pointer-lock handler and the __duz test hook,
 // so scripted playthroughs and real mice follow identical rules.
 
-// Reference engine m_yaw/m_pitch 0.022 x sensitivity (UNVERIFIED default feel).
-export const MOUSE_SENS_BASE = 0.022
-export const MOUSE_SENS_MULT = 2.2
+// Stock look: degrees per mouse count = m_yaw (or m_pitch) x sensitivity. [R] row 1.176.
+// m_yaw/m_pitch default 0.022 (cs16-client cl_dll/input.cpp:984-985); sensitivity cvar default 3.
+// Raw input, no acceleration, no smoothing (engine m_rawinput on, no m_filter/accel in the client).
+export const M_YAW = 0.022
+export const M_PITCH = 0.022
+export { DEFAULT_SENSITIVITY }
 export const PITCH_CLAMP = 89
 
 /** Default (unzoomed) field of view. */
@@ -31,10 +36,11 @@ export function applyMouseLook(
   movementX: number,
   movementY: number,
   zoom = 1,
+  sensitivity: number = DEFAULT_SENSITIVITY,
 ): { yaw: number; pitch: number } {
-  const sens = MOUSE_SENS_BASE * MOUSE_SENS_MULT * zoom
+  const k = sensitivity * zoom
   return {
-    yaw: yaw - movementX * sens,
-    pitch: Math.max(-PITCH_CLAMP, Math.min(PITCH_CLAMP, pitch + movementY * sens)),
+    yaw: yaw - movementX * M_YAW * k,
+    pitch: Math.max(-PITCH_CLAMP, Math.min(PITCH_CLAMP, pitch + movementY * M_PITCH * k)),
   }
 }

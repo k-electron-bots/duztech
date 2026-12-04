@@ -1,8 +1,8 @@
 import { describe, expect, it } from 'vitest'
 import {
   DEFAULT_FOV,
-  MOUSE_SENS_BASE,
-  MOUSE_SENS_MULT,
+  DEFAULT_SENSITIVITY,
+  M_YAW,
   ZOOM_SENSITIVITY_RATIO,
   applyMouseLook,
   scopedFov,
@@ -31,7 +31,7 @@ describe('zoom sensitivity (#48)', () => {
   })
 
   it('mouse delta scales by the multiplier', () => {
-    const base = MOUSE_SENS_BASE * MOUSE_SENS_MULT
+    const base = M_YAW * DEFAULT_SENSITIVITY
     expect(applyMouseLook(0, 0, -100, 0, zoomSensitivityMultiplier(40)).yaw).toBeCloseTo(
       100 * base * 0.5333333,
       4,
@@ -47,7 +47,7 @@ describe('zoom sensitivity (#48)', () => {
   })
 
   it('pitch scales the same way at FOV 90, 40 and 10 (derived from the weapon scope list)', () => {
-    const base = MOUSE_SENS_BASE * MOUSE_SENS_MULT
+    const base = M_YAW * DEFAULT_SENSITIVITY
     const scope = [40, 10]
     for (const [level, mult] of [
       [0, 1],
