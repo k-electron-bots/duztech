@@ -258,7 +258,7 @@ describe('danger layer (ported from the reference nav-area danger code [R], sour
       const [x, y, z] = (g.nodes[pair.a] as NavNode).pos
       p.move.pos.splice(0, 3, x, y, z)
       const goal = (g.nodes[pair.b] as NavNode).pos
-      senseOf(p).heard = { pos: [goal[0], goal[1], goal[2]], tick: game.tick }
+      senseOf(p).heard = { pos: [goal[0], goal[1], goal[2]], tick: game.tick, priority: 0 }
       if (poisoned) {
         const dm = dangerFor(game, 'T')
         for (let i = 0; i < 10; i++) addDeath(dm, g, (g.nodes[pair.mid] as NavNode).pos, game.tick)

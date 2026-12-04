@@ -47,6 +47,7 @@ describe('audibility table (IsGameEventAudible)', () => {
     expect(r('glock18')).toBe(2000)
     expect(r('glock18', true)).toBe(2000)
     expect(r('knife')).toBe(1000)
+    expect(r('tmp')).toBe(1000)
     expect(r('awp')).toBe(99999)
     expect(audible({ t: 'shot', weaponId: 'awp', silenced: false })?.priority).toBe(2)
   })
@@ -98,6 +99,7 @@ describe('botHear uses the source ranges', () => {
   })
 })
 
+const heardAt = (t: Player) => senseOf(t).heard as { pos: Vec3; tick: number; priority: number }
 describe('placement error and short-term memory (OnAudibleEvent)', () => {
   it('the fix is off by up to 0.2 x distance on each axis', () => {
     const { g, t, ct } = duel()
@@ -114,7 +116,6 @@ describe('placement error and short-term memory (OnAudibleEvent)', () => {
     }
     expect(max).toBeGreaterThan(150)
   })
-  const heardAt = (t: Player) => senseOf(t).heard as { pos: Vec3; tick: number; priority: number }
   it('within 3 s a lower priority noise never replaces a higher one', () => {
     const { g, t, ct } = duel()
     run(ct)
@@ -143,14 +144,22 @@ describe('placement error and short-term memory (OnAudibleEvent)', () => {
     botHear(g, [step(2)], new Rng(3))
     expect(heardAt(t).pos).not.toEqual(first)
   })
-  it('a higher priority noise replaces a lower one even when farther', () => {
+  it('within 3 s a higher priority noise still has to be closer than the old fix to replace it', () => {
     const { g, t, ct } = duel()
     run(ct)
     ct.move.pos = at(t, 300)
     botHear(g, [step(2)], new Rng(1))
     const first = heardAt(t).pos
-    ct.move.pos = at(t, 900)
+    const oldD = Math.hypot(
+      first[0] - t.move.pos[0],
+      first[1] - t.move.pos[1],
+      first[2] - t.move.pos[2],
+    )
+    ct.move.pos = at(t, oldD + 50) // a shot, higher priority but farther than the old fix
     botHear(g, [shot(ct)], new Rng(2))
+    expect(heardAt(t).pos).toEqual(first)
+    ct.move.pos = at(t, 100) // closer
+    botHear(g, [shot(ct)], new Rng(3))
     expect(heardAt(t).pos).not.toEqual(first)
     expect(heardAt(t).priority).toBe(2)
   })
@@ -167,5 +176,14 @@ describe('placement error and short-term memory (OnAudibleEvent)', () => {
     g.tick += 1
     botHear(g, [step(2)], new Rng(3))
     expect(heardAt(t).pos).not.toEqual(first)
+  })
+  it('an equal priority noise at exactly the old distance does not replace it', () => {
+    const { g, t, ct } = duel()
+    run(ct)
+    senseOf(t).heard = { pos: at(t, 500), tick: g.tick, priority: 0 }
+    const first = heardAt(t).pos
+    ct.move.pos = [t.move.pos[0], t.move.pos[1] + 500, t.move.pos[2]]
+    botHear(g, [step(2)], new Rng(1))
+    expect(heardAt(t).pos).toEqual(first)
   })
 })

@@ -1,3 +1,5 @@
+import { audible } from './botaudible'
+import { TICK_RATE } from './constants'
 import { addDeath, dangerFor } from './botdanger'
 import type { Game, GameEvent, Player } from './game'
 import { navFor } from './nav'
@@ -8,21 +10,18 @@ import type { Vec3 } from './vec'
  * What a bot knows about enemies it cannot see: where it last saw one, and where it last heard one.
  * Nothing else feeds a bot's hunt, so a quiet or distant enemy is invisible to it (no wallhack).
  *
- * Hearing ranges are design choices for bot behavior, not measured reference-game numbers [U]:
- * a footstep carries volume x STEP_RANGE units, a shot SHOT_RANGE (SILENCED_RANGE when silenced).
- * Sound passes walls and is placed with an error that grows with distance.
+ * Ranges, priorities and the noise memory follow the source (botaudible.ts, cs_bot_event.cpp:326-430). Sound passes
+ * walls and is placed with an error of up to 0.2 x distance on each axis (400 x dist / 2000).
+ * [U] the replica emits a footstep when its step sound plays, the source every frame a running (over 150) player's
+ * animation updates; clearClue forgets the noise at once, the source keeps its timestamp for 3 s.
  */
-export const STEP_RANGE = 1200
-export const SHOT_RANGE = 2200
-export const SILENCED_RANGE = 500
-/** Placement error per unit of distance to the sound. */
-export const HEAR_ERROR = 0.12
 /** Ticks a clue stays worth chasing (60 Hz). */
 export const CLUE_TTL = 600
 
 export interface Clue {
   pos: Vec3
   tick: number
+  priority: number
 }
 export interface SenseMem {
   heard: Clue | null
@@ -49,22 +48,36 @@ export function botHear(game: Game, events: readonly GameEvent[], rng: Rng): voi
     if (e.t !== 'step' && e.t !== 'shot') continue
     const src = game.players.get(e.id)
     if (!src || !src.alive) continue
-    const at: Vec3 = e.t === 'shot' ? e.from : src.move.pos
-    const range = e.t === 'step' ? e.volume * STEP_RANGE : e.silenced ? SILENCED_RANGE : SHOT_RANGE
+    // Both events are placed at the source player's origin (OnAudibleEvent uses pPlayer->pev->origin).
+    const at: Vec3 = src.move.pos
+    // A footstep event needs the player running: horizontal speed over 150 (player.cpp:2915-2923).
+    if (e.t === 'step' && Math.hypot(src.move.vel[0], src.move.vel[1]) <= 150) continue
+    const a = audible(
+      e.t === 'step'
+        ? e
+        : { t: 'shot', weaponId: game.gun(src)?.weaponId ?? '', silenced: e.silenced },
+    )
+    if (!a) continue
     for (const p of game.players.values()) {
       if (!p.bot || !p.alive || p.team === src.team) continue
       const d = Math.hypot(p.move.pos[0] - at[0], p.move.pos[1] - at[1], p.move.pos[2] - at[2])
-      if (d > range) continue
-      const err = d * HEAR_ERROR
-      const est: Vec3 = [at[0] + rng.range(-err, err), at[1] + rng.range(-err, err), at[2]]
+      if (!(d < a.range)) continue
       const s = senseOf(p)
-      // The same noise source heard again: keep the first fix while the new one falls inside its error, so the bot's
-      // route does not jitter with every step it hears. A fix far from the old one (the enemy moved) replaces it.
-      const keep =
-        s.heard &&
-        game.tick - s.heard.tick <= CLUE_TTL &&
-        Math.hypot(est[0] - s.heard.pos[0], est[1] - s.heard.pos[1]) < Math.max(160, err * 2)
-      s.heard = { pos: keep && s.heard ? s.heard.pos : est, tick: game.tick }
+      // Short-term memory: within 3 s a lower priority noise is ignored, and an equal or higher one only replaces
+      // the old fix when it is closer to the listener than the old fix was (cs_bot_event.cpp:376-391).
+      const old = s.heard
+      if (old && game.tick - old.tick < 3 * TICK_RATE) {
+        if (a.priority < old.priority) continue
+        const oldD = Math.hypot(
+          p.move.pos[0] - old.pos[0],
+          p.move.pos[1] - old.pos[1],
+          p.move.pos[2] - old.pos[2],
+        )
+        if (d >= oldD) continue
+      }
+      const err = (400 * d) / 2000
+      const est: Vec3 = [at[0] + rng.range(-err, err), at[1] + rng.range(-err, err), at[2]]
+      s.heard = { pos: est, tick: game.tick, priority: a.priority }
     }
   }
 }
