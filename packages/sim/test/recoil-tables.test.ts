@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { type FireInput, newGun, tickGun, tryFire } from '../src/gun'
+import { type FireInput, kickBack, newGun, tickGun, tryFire } from '../src/gun'
 import { weapon } from '../src/weapons'
 import { Rng, sharedRandomFloat } from '../src/rng'
 
@@ -378,5 +378,36 @@ describe('row 1.147 auto-sniper kick (rig-verified 12-04: sg550 -0.750/-0.082, g
     g.nextFireTick = 0
     fire(g, 1000, { seed: 0 })
     expect(g.punchPitch).toBeCloseTo(pre * 0.75 + 0.75, 3)
+  })
+})
+
+describe('row 1.147 ADD guards (weapons.cpp:745-768; the ADD branch is the stock binary)', () => {
+  const k = { upBase: 1, lateralBase: 0.5, upMod: 0.1, latMod: 0.05, upMax: 2, lateralMax: 1.5, directionChange: 7 }
+  it('a punch already past the bound is left, not clamped back (vertical and lateral)', () => {
+    const g = newGun('m4a1')
+    g.punchPitch = 5 // past upMax 2
+    g.punchYaw = -3 // past lateralMax 1.5
+    kickBack(g, k, 1, new Rng(1))
+    expect(g.punchPitch).toBe(5)
+    expect(g.punchYaw).toBe(-3)
+  })
+  it('an axis at max 0 is boundaryless', () => {
+    const g = newGun('m4a1')
+    kickBack(g, { ...k, upMax: 0, lateralMax: 0 }, 1, new Rng(1))
+    expect(g.punchPitch).toBeCloseTo(1, 6) // upBase added, no cap
+    expect(Math.abs(g.punchYaw)).toBeCloseTo(0.5, 6)
+  })
+  it('direction_change 0 consumes no RNG and never flips', () => {
+    const g = newGun('m4a1')
+    let calls = 0
+    class NoFlip extends Rng {
+      override next() {
+        calls++
+        return 0 // 0 < 1/(0+1): an RNG-consuming flip would always trigger
+      }
+    }
+    kickBack(g, { ...k, directionChange: 0 }, 1, new NoFlip(1))
+    expect(g.yawDir).toBe(1)
+    expect(calls).toBe(0)
   })
 })
