@@ -140,3 +140,39 @@ describe('team join / switch limit', () => {
     expect(room2.teamRefusalMessage(n, 'CT')).toBe(null)
   })
 })
+
+// Row 1.101, client.cpp:2018-2053 (HandleMenu_ChooseTeam): TeamFull is checked FIRST, and a human
+// facing a full team makes room by kicking a bot (cv_bot_auto_vacate, default 1) BEFORE
+// TeamStacked is evaluated, so the stacked test sees the count without that bot.
+describe('team full vs stacked order (1.101)', () => {
+  const addTeam = (room: Room, team: TeamId, humansN: number, botsN: number) => {
+    for (let i = 0; i < humansN; i++)
+      room.game.addPlayer(100 + i + (team === 'T' ? 0 : 50), 'h', team)
+    for (let i = 0; i < botsN; i++)
+      room.game.addPlayer(2000 + i + (team === 'T' ? 0 : 50), 'b', team, true)
+  }
+  it('full team with a bot: the bot makes room, then the stacked test uses the smaller count', () => {
+    const room = new Room('ORD1', 1)
+    addTeam(room, 'T', 1, 5) // 6, one human
+    addTeam(room, 'CT', 0, 4)
+    const x = room.join('x', conn) as number
+    // source: full -> kick a bot -> T 5; stacked: 5 + 1 > 4 + 2 is false -> allowed
+    expect(room.teamRefusal(x, 'T')).toBe(null)
+    expect(room.setTeam(x, 'T')).toBe(true)
+    expect(room.game.teamCounts()).toEqual({ T: 6, CT: 4 })
+  })
+  it('full team with a bot but still stacked after the kick: refused as unbalanced', () => {
+    const room = new Room('ORD2', 1)
+    addTeam(room, 'T', 3, 3)
+    addTeam(room, 'CT', 0, 3)
+    const x = room.join('x', conn) as number
+    expect(room.teamRefusal(x, 'T')).toBe('unbalanced') // 5 + 1 > 3 + 2
+  })
+  it('full team of humans that is also stacked reports full first', () => {
+    const room = new Room('ORD3', 1)
+    addTeam(room, 'T', 6, 0)
+    addTeam(room, 'CT', 0, 3)
+    const x = room.join('x', conn) as number
+    expect(room.teamRefusal(x, 'T')).toBe('full')
+  })
+})
