@@ -51,4 +51,59 @@ describe('autobalance', () => {
     restart(r)
     expect(count(r, 'T')).toBe(3)
   })
+
+  // [R] the unbalanced counter is fed by the diff counted at restart, before BalanceTeams moves anyone
+  // (multiplay_gamerules.cpp RestartRound ~1735-1770), so a round that was balanced by moving still counts.
+  it('counts the round at restart before balancing: round 3 balances again after leavers', () => {
+    const r = mk()
+    r.setAutoBalance(true)
+    const ids = [1, 2, 3, 4, 5].map(() => join(r, 'T'))
+    r.setBots({ T: 0, CT: 1 })
+    r.tick()
+    expect(count(r, 'T', false)).toBe(5)
+    restart(r) // round 2: 5v1 counted at start; balances 5v1 -> 3v3
+    expect(count(r, 'T', false)).toBe(3)
+    expect(count(r, 'CT', false)).toBe(3)
+    r.leave(ids[0] as number)
+    r.leave(ids[1] as number)
+    expect(count(r, 'T', false)).toBe(1)
+    expect(count(r, 'CT', false)).toBe(3)
+    restart(r) // round 3 starts 1v3: the counter from round 2 is still set, so it balances to 2v2
+    expect(count(r, 'T', false)).toBe(2)
+    expect(count(r, 'CT', false)).toBe(2)
+  })
+
+  it('diff 2 moves exactly 1', () => {
+    const r = mk()
+    r.setAutoBalance(true)
+    for (let i = 0; i < 3; i++) join(r, 'T')
+    r.setBots({ T: 0, CT: 1 })
+    r.tick() // 3v1: diff 2, counted
+    restart(r)
+    expect(count(r, 'T', false)).toBe(2)
+    expect(count(r, 'CT', false)).toBe(2)
+  })
+
+  it('diff 1 never counts and never moves', () => {
+    const r = mk()
+    r.setAutoBalance(true)
+    for (let i = 0; i < 2; i++) join(r, 'T')
+    r.setBots({ T: 0, CT: 1 })
+    r.tick() // 2v1
+    for (let i = 0; i < 4; i++) restart(r)
+    expect(count(r, 'T', false)).toBe(2)
+    expect(count(r, 'CT', false)).toBe(1)
+  })
+
+  // Cap 4 (BalanceTeams) cannot bite here: max 6 per side means the largest diff is 6, giving 3 moves at most.
+  it('5v1 moves 2, newest first', () => {
+    const r = mk()
+    r.setAutoBalance(true)
+    const ids = [1, 2, 3, 4, 5].map(() => join(r, 'T'))
+    r.setBots({ T: 0, CT: 1 })
+    r.tick()
+    restart(r)
+    const team = (i: number) => r.game.players.get(ids[i] as number)?.team
+    expect([team(0), team(1), team(2), team(3), team(4)]).toEqual(['T', 'T', 'T', 'CT', 'CT'])
+  })
 })
