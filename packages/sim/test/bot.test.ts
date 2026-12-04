@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest'
 import { botThink, visibleEnemy } from '../src/bot'
+import { botHear } from '../src/botsense'
 import { Game, type Player } from '../src/game'
 import { loadArena } from '../src/maps/arena'
 import { Rng } from '../src/rng'
@@ -58,4 +59,26 @@ describe('bots seam', () => {
     botThink(g, a, new Rng(1), 0.6)
     expect(a.input.cmd.forward).not.toBe(-1)
   })
+
+  it('6v6 bots with hearing wired like the room stay in the world on 12 seeds', () => {
+    const bad: string[] = []
+    for (let seed = 1; seed <= 12; seed++) {
+      const g = new Game(loadArena(), seed)
+      g.awaitingStart = false
+      const rng = new Rng(seed)
+      const hearRng = new Rng(seed + 1000)
+      for (let i = 0; i < 6; i++) {
+        g.addPlayer(i + 1, `t${i}`, 'T', true)
+        g.addPlayer(i + 101, `ct${i}`, 'CT', true)
+      }
+      let minZ = 1e9
+      for (let t = 0; t < 40 * 60; t++) {
+        for (const p of g.players.values()) botThink(g, p, rng, 0.6)
+        botHear(g, g.step(), hearRng)
+        for (const p of g.players.values()) minZ = Math.min(minZ, p.move.pos[2])
+      }
+      if (minZ < -400) bad.push(`seed ${seed}: minZ ${Math.round(minZ)}`)
+    }
+    expect(bad).toEqual([])
+  }, 120000)
 })
