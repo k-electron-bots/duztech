@@ -38,7 +38,7 @@ import {
   shellAlpha,
   stepShell,
 } from './shell'
-import { chaseTarget, spectateMode } from './spectate'
+import { DYING_TIME_S, Observer } from './observer'
 import { predictStep } from './solid-others'
 import {
   MUZZLE_LIGHT_COLOR,
@@ -254,7 +254,10 @@ let _myHealthPrev = 100
 // Dead-player view state: when I died, where, and which living teammate the chase cam follows.
 let deadAt = 0
 let deathPos: [number, number, number] = [0, 0, 0]
-let chasePick = 0
+const observer = new Observer()
+let observerOn = false
+let obsAttack2 = false // right-button click latch (cleared while alive and during the death cam)
+let attack2Held = false
 
 function onMsg(m: ServerMsg) {
   if (m.t === 'welcome') {
@@ -499,15 +502,17 @@ addEventListener('mousedown', (e) => {
   if (document.pointerLockElement !== renderer.domElement) renderer.domElement.requestPointerLock()
   if (e.button === 0) {
     input.setFire(true)
-    chasePick++ // dead: fire cycles the chase target
   }
   if (e.button === 2) {
+    obsAttack2 = true // dead: previous target (the observer reads and clears it)
+    attack2Held = true
     input.setScope()
     scopeToggleInput(scopeTrack, performance.now())
   }
 })
 addEventListener('mouseup', (e) => {
   if (e.button === 0) input.setFire(false)
+  if (e.button === 2) attack2Held = false
 })
 addEventListener('contextmenu', (e) => e.preventDefault())
 addEventListener('mousemove', (e) => {
@@ -888,23 +893,71 @@ function frame() {
       deadAt = now
       deathPos = [...pred.pos] as [number, number, number]
     }
-    const target =
-      spectateMode((now - deadAt) / 1000) === 'chase'
-        ? chaseTarget(lastSnap.players, me, chasePick)
-        : undefined
-    const ip = target ? interpolated(target.id, renderT) : null
-    if (target && ip) {
-      // Chase cam: behind and above the followed teammate, looking at them. INTERPRETATION: distance and height.
+    const sinceDeath = (now - deadAt) / 1000
+    if (sinceDeath < DYING_TIME_S) obsAttack2 = false // scope clicks in the death cam are not observer input
+    if (sinceDeath >= DYING_TIME_S) {
+      // Observer mode (rows 1.89/1.15): exact port of the original state machine.
+      const si = input.sample()
+      if (!observerOn) {
+        observerOn = true
+        // Buttons already down at death (mid-spray, bunny hop) give no press edge.
+        observer.start(now / 1000, deathPos, {
+          jump: si.jump,
+          attack: si.fire,
+          attack2: attack2Held,
+        })
+      }
+      const a2 = attack2Held || obsAttack2
+      obsAttack2 = false
+      observer.think(
+        now / 1000,
+        dt,
+        {
+          jump: si.jump,
+          attack: si.fire,
+          attack2: a2,
+          forward: si.forward,
+          side: si.side,
+          yaw,
+          pitch: -pitch,
+        },
+        lastSnap.players.map((p) => ({
+          id: p.id,
+          alive: p.alive,
+          team: p.team,
+          pos: p.pos as [number, number, number],
+        })),
+        myId,
+      )
+    }
+    const target = observerOn && observer.mode !== 'roam' ? observer.target : null
+    const ip = target !== null ? interpolated(target, renderT) : null
+    if (observerOn && observer.mode === 'ineye' && ip) {
+      const eye = eyeHeight({ ducked: ip.s.ducked, ducking: false, duckTime: 0 })
+      camera.position.set(ip.pos[0], ip.pos[1], ip.pos[2] + eye)
+      const f = forwardOf(ip.yaw, ip.s.pitch)
+      camera.lookAt(camera.position.x + f[0], camera.position.y + f[1], camera.position.z + f[2])
+    } else if (observerOn && observer.mode === 'chase' && ip) {
+      // Chase cam: behind and above the followed player, looking at them. INTERPRETATION: distance and height.
       const f = forwardOf(ip.yaw, 0)
       camera.position.set(ip.pos[0] - f[0] * 110, ip.pos[1] - f[1] * 110, ip.pos[2] + 70)
       camera.lookAt(ip.pos[0], ip.pos[1], ip.pos[2] + 40)
+    } else if (observerOn) {
+      // Roaming: free fly from the observer origin, looking where the mouse points.
+      camera.position.set(observer.pos[0], observer.pos[1], observer.pos[2])
+      const f = forwardOf(yaw, pitch)
+      camera.lookAt(observer.pos[0] + f[0], observer.pos[1] + f[1], observer.pos[2] + f[2])
     } else {
-      // Death cam (and fallback when nobody is left alive to follow): hover over the death spot.
+      // Death cam: hover over the death spot for mp_dying_time.
       camera.position.set(deathPos[0] - 40, deathPos[1], deathPos[2] + 120)
       camera.lookAt(deathPos[0], deathPos[1], deathPos[2] + 30)
     }
   }
-  if (me?.alive) deadAt = 0
+  if (me?.alive) {
+    deadAt = 0
+    observerOn = false
+    obsAttack2 = false
+  }
   // Held weapon and silencer state straight from the snapshot; hidden when dead or scoped.
   viewModel.update(me?.alive && predInit ? me : undefined)
   viewMotion.onSnapshot(me?.alive && predInit ? me : undefined, now)
