@@ -174,7 +174,14 @@ describe('per-frame camera update (the call main.ts makes)', () => {
   })
   it('strafe roll (row 1.162) adds to the landing roll in one rotateZ, and leaves the returned punch alone', () => {
     const { camera, log } = mk()
-    const vp = updateViewCamera(camera, { punchPitch: 0, punchYaw: 0, punchRoll: 10 }, 0, 0, 0, [0, -250, 0])
+    const vp = updateViewCamera(
+      camera,
+      { punchPitch: 0, punchYaw: 0, punchRoll: 10 },
+      0,
+      0,
+      0,
+      [0, -250, 0],
+    )
     // landing 10 deg + strafe 2.6 deg, one rotation after lookAt
     expect(log).toHaveLength(2)
     expect(log[1]).toBe(`rotateZ ${-((10 + 2.6) * Math.PI) / 180}`)

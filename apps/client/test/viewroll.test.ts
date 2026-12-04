@@ -39,7 +39,10 @@ describe('strafeRollDegrees (row 1.162)', () => {
     expect(strafeRollDegrees(90, 0, [250, 0, 0])).toBeCloseTo(2.6, 10)
     // diagonal run at 45 deg off the view: side = 250 sin45 = 176.78 -> 176.78/200 x 2.6
     const side = 250 * Math.sin(Math.PI / 4)
-    expect(strafeRollDegrees(0, 0, [250 * Math.cos(Math.PI / 4), -side, 0])).toBeCloseTo((side / 200) * 2.6, 10)
+    expect(strafeRollDegrees(0, 0, [250 * Math.cos(Math.PI / 4), -side, 0])).toBeCloseTo(
+      (side / 200) * 2.6,
+      10,
+    )
   })
 
   it('vertical velocity and pitch do not change the side component', () => {
