@@ -247,13 +247,19 @@ describe('1.158 shotguns (source-derived)', () => {
   // Pellet damage (cbase.cpp:1117-1120 legacy FireBullets, :1236-1238 FireBuckshots): int((1 - traceFraction) x 20)
   // with traceFraction = hit distance / 3000 (M3) or 3048 (XM1014): linear falloff to 0 at the range cap, NOT a
   // rangeMod^(d/500) curve. The replica uses floor(20 x 0.7^(d/500)) (row 1.158 'rangeMod 0.7').
-  it.fails.each([
+  it.each([
     ['m3', 3000],
     ['xm1014', 3048],
   ])('%s pellet damage falls linearly: int((1 - d/range) x 20)', (id, range) => {
     const w = weapon(id)
     for (const d of [0, 300, 500, 1000, 1500, 2400, 2700, 2999]) {
-      const got = chainBaseDamages(w.damage, w.rangeMod, [{ od: d, dist: d }])[0]
+      const got = chainBaseDamages(
+        w.damage,
+        w.rangeMod,
+        [{ od: d, dist: d }],
+        w.fire?.range ?? 0,
+        true,
+      )[0]
       expect(got).toBe(Math.floor((1 - d / range) * 20))
     }
   })
