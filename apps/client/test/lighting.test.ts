@@ -235,20 +235,39 @@ describe('sun scene wiring and shadow fit (#85 review)', () => {
     expect(shadowQuality(store('high'))).toBe('high')
   })
 
-  it('buildMap meshes cast and receive shadows, and the scene holds the sun and its target', () => {
+  it('buildMap meshes receive shadows and the scene holds the sun and its target', () => {
     const scene = new THREE.Scene()
     buildMap(null as never, scene)
     const meshes = scene.children.filter((c) => c instanceof THREE.Mesh)
     expect(meshes.length).toBeGreaterThan(0)
     for (const m of meshes) {
-      expect(m.castShadow).toBe(true)
       expect(m.receiveShadow).toBe(true)
     }
+    expect(meshes.some((m) => m.castShadow)).toBe(true)
     const sun = scene.children.find(
       (c) => c instanceof THREE.DirectionalLight,
     ) as THREE.DirectionalLight
     expect(sun).toBeDefined()
     expect(scene.children).toContain(sun.target)
+  })
+
+  it('#85 r5 S1: water (!) sheets never cast - a casting water surface darkened the pool bed', () => {
+    const scene = new THREE.Scene()
+    buildMap(null as never, scene)
+    const meshes = scene.children.filter((c) => c instanceof THREE.Mesh) as THREE.Mesh[]
+    const water = meshes.filter(
+      (m) => (m.material as THREE.MeshLambertMaterial).transparent,
+    )
+    expect(water.length).toBeGreaterThan(0) // the pool sheet exists in the arena
+    for (const m of water) {
+      expect(m.castShadow).toBe(false)
+      expect(m.receiveShadow).toBe(true)
+    }
+    // non-water geometry still casts
+    const solid = meshes.filter(
+      (m) => !(m.material as THREE.MeshLambertMaterial).transparent,
+    )
+    expect(solid.every((m) => m.castShadow)).toBe(true)
   })
 })
 
@@ -259,5 +278,8 @@ describe('main.ts shadow wiring pins (#85 r4)', () => {
   it('main.ts configures the shadow map and gates per-frame updates through lighting.ts', () => {
     expect(mainSrc).toContain('configureShadowMap(renderer')
     expect(mainSrc).toContain('renderer.shadowMap.needsUpdate = shadowMapNeedsUpdate(')
+  })
+  it('main.ts marks avatar meshes as shadow casters (#85 r5 S3: dropping the call survived 29 mutants)', () => {
+    expect(mainSrc).toContain('markShadowCasters(g)')
   })
 })
