@@ -407,7 +407,7 @@ export class Game {
           o.health = 0
           o.alive = false
           o.deaths++
-          o.kills-- // world kill, no attacker: frags -1 on the victim (house convention; source check pending, see fix PR)
+          // world kill, no attacker: victim frags unchanged (PlayerKilled world branch) [R]
           this.dropWeapon(o)
           ev.push({ t: 'kill', killer: o.id, victim: o.id, weapon: 'telefrag', headshot: false })
         }

@@ -76,7 +76,7 @@ describe('drowning (#77, row 1.12)', () => {
     expect(b.health).toBe(0) // dead health clamps at 0, like fall and bullet deaths
     expect(sawHit).toBe(false) // drowning never goes through the gun-hit path
     expect(kills).toEqual([{ t: 'kill', killer: 2, victim: 2, weapon: 'drown', headshot: false }])
-    expect(b.kills).toBe(0) // world death: victim frags unchanged (stock PlayerKilled world branch) [R]
+    expect(b.kills).toBe(0) // world death: victim frags unchanged (PlayerKilled world branch) [R]
     expect(b.deaths).toBe(1)
   })
 

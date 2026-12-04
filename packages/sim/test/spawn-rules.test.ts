@@ -114,15 +114,15 @@ describe('1.135 spawn-point selection (source cycling)', () => {
     g.spawn(late)
     expect(late.alive).toBe(true)
     expect(late.move.pos).toEqual(map.spawns.T[0])
-    // World damage (200 DMG_GENERIC, no attacker; player.cpp:5618): house world-death convention
-    // is suicide frags -1, health clamps at 0, armor untouched (DMG_GENERIC skips kevlar).
+    // World damage (200 DMG_GENERIC, no attacker; player.cpp:5618): stock PlayerKilled world branch
+    // lowers the world entity's frags, so the victim keeps its frags (multiplay_gamerules.cpp:3939-4057); health clamps at 0, armor untouched (DMG_GENERIC skips kevlar).
     for (const id of [10, 50]) {
       const v = g.players.get(id)
       expect(v?.alive).toBe(false)
       expect(v?.health).toBe(0)
       expect(v?.armor).toBe(100)
       expect(v?.deaths).toBe(1)
-      expect(v?.kills).toBe(-1)
+      expect(v?.kills).toBe(0)
     }
     // T[3] sits at exactly 64.0u origin-to-origin, but the engine sphere test measures to the
     // BOX: 64 - 16 = 48 < 64, so that occupant is inside the sweep and dies too.
