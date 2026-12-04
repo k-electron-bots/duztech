@@ -61,6 +61,7 @@ const firstShot = (p: BotProfile): number => {
   const { g, a } = make()
   const rng = new Rng(2)
   for (let t = 1; t <= 600; t++) {
+    g.tick++
     botThink(g, a, rng, p)
     if (a.input.fire) return t
   }
@@ -87,6 +88,7 @@ describe('aim error follows skill (SetAimOffset)', () => {
     let sum = 0
     let n = 0
     for (let t = 1; t <= 300; t++) {
+      g.tick++
       botThink(g, a, rng, p)
       if (t > 60) {
         const dx = b.move.pos[0] - a.move.pos[0]

@@ -43,6 +43,7 @@ export function chaseGoal(
   tick: number,
   crouching: boolean,
   foeAlive: boolean,
+  aggression = AGGRESSION,
 ): Vec3 | null {
   if (!c.pos) return null
   if (
@@ -54,5 +55,5 @@ export function chaseGoal(
     c.pos = null
     return null
   }
-  return tick - c.seenAt > chaseTicks(crouching) ? c.pos : null
+  return tick - c.seenAt > chaseTicks(crouching, aggression) ? c.pos : null
 }
