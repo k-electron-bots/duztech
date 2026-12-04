@@ -2,6 +2,7 @@ import { describe, expect, it } from 'vitest'
 import {
   STUCK_SAMPLE_TICKS,
   STUCK_SAMPLES,
+  STUCK_SPEED,
   UNSTUCK_RANGE,
   newStuck,
   stuckStep,
@@ -26,6 +27,49 @@ function run(
 const WINDOW = STUCK_SAMPLE_TICKS * (STUCK_SAMPLES + 1)
 
 describe('stuck monitor and wiggle [R]', () => {
+  it('pins the [R] numbers and the [U] sample step', () => {
+    expect([STUCK_SPEED, UNSTUCK_RANGE, STUCK_SAMPLES, STUCK_SAMPLE_TICKS]).toEqual([20, 75, 5, 10])
+  })
+  it('the newest sample does not decide alone: a fast sample judged last among still ones is still stuck', () => {
+    const s = newStuck()
+    const rng = new Rng(8)
+    for (let t = 0; t <= 50; t++) stuckStep(s, t, [t === 50 ? 3 : 0, 0, 0], false, false, rng)
+    expect(s.stuck).toBe(true)
+  })
+  it('old samples drop out: fast then still becomes stuck within five still samples', () => {
+    const s = newStuck()
+    const rng = new Rng(9)
+    let x = 0
+    for (let t = 0; t < 60; t++) {
+      x += 0.25 // 25 u/s
+      stuckStep(s, t, [x, 0, 0], false, false, rng)
+    }
+    expect(s.stuck).toBe(false)
+    for (let t = 60; t < 130; t++) stuckStep(s, t, [x, 0, 0], false, false, rng)
+    expect(s.stuck).toBe(true)
+  })
+  it('free again counts height too: 76u straight up is out of range', () => {
+    const s = newStuck()
+    const rng = new Rng(10)
+    run(s, 0, 100, () => [0, 0, 0], rng)
+    expect(s.stuck).toBe(true)
+    run(s, 100, 20, () => [0, 0, UNSTUCK_RANGE + 1], rng)
+    expect(s.stuck).toBe(false)
+  })
+  it('the first jump comes within 0.5 s of getting stuck, for any draw', () => {
+    for (let seed = 1; seed <= 40; seed++) {
+      const s = newStuck()
+      const rng = new Rng(seed)
+      let began = -1
+      let first = -1
+      for (let t = 0; t < 200; t++) {
+        const w = stuckStep(s, t, [0, 0, 0], false, false, rng)
+        if (s.stuck && began < 0) began = t
+        if (w?.jump && first < 0) first = t
+      }
+      expect(first - began).toBeLessThanOrEqual(50)
+    }
+  })
   it('a bot standing still is stuck after the sample window and wiggles', () => {
     const s = newStuck()
     const rng = new Rng(1)
