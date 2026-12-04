@@ -173,13 +173,13 @@ describe('fall damage in the game loop', () => {
       expect(ev.some((e) => e.t === 'fall')).toBe(false)
     }
   })
-  it('a 449u drop costs 70 hp (float 70.83, row 1.160); a 700u drop kills a 100 hp player as a suicide (frags -1, deaths +1)', () => {
+  it('a 449u drop costs 70 hp (float 70.83, row 1.160); a 700u drop kills a 100 hp player as world damage (deaths +1, frags unchanged)', () => {
     expect(drop(449).a.health).toBe(30) // float 70.83 truncates to 70 hp taken (row 1.160)
     const { a, ev } = drop(700)
     expect(a.alive).toBe(false)
     expect(a.health).toBe(0)
     expect(a.deaths).toBe(1)
-    expect(a.kills).toBe(-1)
+    expect(a.kills).toBe(0)
     expect(ev.find((e) => e.t === 'kill')).toMatchObject({ killer: 1, victim: 1, weapon: 'fall' })
   })
   it('damage applies once per landing, not while standing', () => {
