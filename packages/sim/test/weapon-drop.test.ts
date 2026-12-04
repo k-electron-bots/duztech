@@ -388,8 +388,13 @@ describe('player-initiated drop (row 1.120) [R] source-read', () => {
     a.slot = 1
     a.input = dropCmd()
     g.step()
+    expect(g.boxes).toHaveLength(1)
+    // Step away so the resting box is not re-acquired through the touch path (the #44 box
+    // physics rest on first floor contact; the reference box keeps sliding - noted on the row).
+    a.move.pos = [a.move.pos[0] - 200, a.move.pos[1], a.move.pos[2]]
     g.step() // still held
     expect(g.boxes).toHaveLength(1)
+    expect(a.guns[1]).toBeUndefined()
   })
 
   it('picked back up: the box gives the clip only (reserve 0), via the normal touch path', () => {

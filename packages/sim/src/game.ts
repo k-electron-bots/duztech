@@ -8,6 +8,7 @@ import {
   GRAVITY,
 } from './constants'
 import { CONTENTS_WATER, type Hull } from './bsp'
+import { forwardOf } from './vec'
 import {
   type Body,
   LARGE_FLINCH_KNOCKBACK,
@@ -89,6 +90,7 @@ export interface PlayerInput {
   firePresses?: number // press edges since the previous cmd; any > 0 is a fresh trigger edge even if fire was already true
   reload: boolean
   scope: boolean // toggled on edge
+  drop?: boolean // drop the active weapon (edge-tracked)
   slot: number // 0 = no change, 1 primary, 2 pistol, 3 knife
   viewTick: number // tick the shooter was seeing (lag compensation)
   hold?: boolean // no fresh command this tick: the player does not move (keeps server and prediction in step)
@@ -132,6 +134,7 @@ export interface Player {
   prevFire: boolean
   prevScope: boolean
   prevReload: boolean
+  prevDrop: boolean
 }
 
 export type GameEvent =
@@ -161,6 +164,7 @@ export type GameEvent =
   | { t: 'step'; id: number; volume: number; surface: StepSurface }
   | { t: 'spawn'; id: number }
   | { t: 'pickup'; id: number; weapon: string }
+  | { t: 'drop'; id: number; weapon: string }
   | { t: 'dry'; id: number }
   | { t: 'roundEnd'; winner: RoundWinner }
 
@@ -242,6 +246,7 @@ export class Game {
       prevFire: false,
       prevScope: false,
       prevReload: false,
+      prevDrop: false,
     }
     this.players.set(id, p)
     return p
@@ -474,6 +479,11 @@ export class Game {
       if (inp.slot >= 1 && inp.slot <= 3 && p.guns[inp.slot as 1 | 2 | 3] && p.slot !== inp.slot) {
         this.switchSlot(p, inp.slot as 1 | 2 | 3)
       }
+      // Drop (row 1.120): like weapon switching it works during freeze - the reference's
+      // DropPlayerItem has no freeze gate. Edge-tracked here (not at the bottom of the loop) so a
+      // held key during freeze cannot re-fire every tick.
+      if (inp.drop && !p.prevDrop) this.dropActive(p, ev)
+      p.prevDrop = !!inp.drop
       if (frozen) {
         // Freeze [R]: aim and weapon switching work; movement, firing and reloading do not.
         // The step timer still counts down (PM_ReduceTimers runs frozen or not).
@@ -872,6 +882,41 @@ export class Game {
    * A live player touching a RESTING box takes it, unless it already holds a weapon in that slot (then the box is
    * ignored: no swap, the box stays). Everyone spawns with a pistol, so dropped pistols are never pickable.
    */
+  /**
+   * Player-initiated drop (row 1.120, [R] source-read, reference DropPlayerItem): the ACTIVE
+   * weapon becomes a box 10u ahead along the view with a 400 u/s throw. The knife (and grenades,
+   * absent from the arena) cannot be dropped (CanDrop false). At the mp_ammodrop 1 default the
+   * box packs the clip only: the reference keeps the reserve in the player's ammo pool, and since
+   * the replica's reserve lives on the gun, a dropped gun's reserve is discarded (documented
+   * divergence). The next best weapon deploys (primary, then pistol, then knife) via the normal
+   * switch path. No reload or cycle gate: dropping mid-reload cancels the reload with the gun.
+   * Boxes expire at the shared 300 s staytime (mp_item_staytime).
+   */
+  private dropActive(p: Player, ev: GameEvent[]): void {
+    if (p.slot === 3) return // the knife cannot be dropped (CanDrop false)
+    const g = this.gun(p)
+    if (!g) return
+    const weaponId = g.weaponId
+    const f = forwardOf(p.input.cmd.yaw, p.input.cmd.pitch)
+    this.boxes.push({
+      id: this.nextBoxId++,
+      weapon: weaponId,
+      ammo: g.ammo,
+      reserve: 0, // mp_ammodrop 1 default: clip only; the reserve is not packed
+      silenced: g.silenced,
+      pos: [p.move.pos[0] + f[0] * 10, p.move.pos[1] + f[1] * 10, p.move.pos[2] + f[2] * 10],
+      vel: [f[0] * 400, f[1] * 400, f[2] * 400],
+      resting: false,
+      bornTick: this.tick,
+    })
+    // GetNextBestWeapon, then remove the dropped gun (the switch carries the view punch across).
+    const from = p.slot
+    const next = from !== 1 && p.guns[1] ? 1 : from !== 2 && p.guns[2] ? 2 : 3
+    this.switchSlot(p, next)
+    delete p.guns[from]
+    ev.push({ t: 'drop', id: p.id, weapon: weaponId })
+  }
+
   /** Weapon switch: punch is the player's, a burst or scope in progress ends, the new gun deploys. Also used by pickups. */
   private switchSlot(p: Player, slot: 1 | 2 | 3): void {
     // punchangle is the player's view, not the gun's (1.6): it survives a weapon switch and keeps decaying.
