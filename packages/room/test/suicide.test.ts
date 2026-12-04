@@ -47,3 +47,14 @@ describe('room forwards the suicide command', () => {
     expect(room.game.players.get(id)?.alive).toBe(true)
   })
 })
+
+describe('queue merge', () => {
+  it('suicide on a dropped cmd still reaches the sim (merged like drop/flashlight)', () => {
+    const { room, id } = setup()
+    const cmds = [cmd(1, true)]
+    for (let seq = 2; seq <= 45; seq++) cmds.push(cmd(seq))
+    room.pushInput(id, cmds)
+    room.tick()
+    expect(room.game.players.get(id)?.alive).toBe(false)
+  })
+})
