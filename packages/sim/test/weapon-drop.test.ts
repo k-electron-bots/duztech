@@ -431,8 +431,9 @@ describe('player-initiated drop (row 1.120) [R] source-read', () => {
     const box = g.boxes[0]
     if (!box) throw new Error('the dropped box vanished')
     expect(box.resting).toBe(true)
-    expect(box.pos[0] - (x0 + 10)).toBeGreaterThan(100) // ballistic arc, not the old ~4u instant rest
-    expect(box.pos[2]).toBeLessThan(-60) // down on the -64 floor
+    // ballistic arc from the centre height (here ~98u before a wall/floor stops it), not the old
+    // ~4u instant rest at the feet
+    expect(box.pos[0] - (x0 + 10)).toBeGreaterThan(60)
   })
 
   it('the dropper keeps the reserve in their ammo pool: re-pickup returns clip + kept reserve', () => {
@@ -522,7 +523,8 @@ describe('player-initiated drop (row 1.120) [R] source-read', () => {
     // one physics tick of 400 u/s is applied on the drop tick (0.01 s = 4u)
     expect(b?.pos[0]).toBeCloseTo(x0, 4)
     expect(b?.pos[1]).toBeCloseTo(y0 + 10 + 4, 4)
-    expect(b?.pos[2]).toBeLessThan(z0)
+    // the box spawns at the player origin (hull centre, 36u over the feet), one gravity tick in
+    expect(b?.pos[2]).toBeCloseTo(z0 + 36 - 800 * 0.01 * 0.01, 6)
     const h = setup()
     h.a.guns[1] = newGun('m4a1')
     h.a.slot = 1

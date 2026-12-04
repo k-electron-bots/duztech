@@ -446,6 +446,8 @@ export class Game {
       // gives no armor at spawn (row 1.36 note); this is a deliberate deviation (docs/fidelity/round-flow.md).
       p.armor = SPAWN_ARMOR
       p.helmet = false
+      // A fresh spawn starts with only the default loadout ammo; survivors keep their pool (m_rgAmmo persists).
+      p.ammoPool = {}
     }
     p.alive = true
     // Default loadout (melee + team sidearm, spare mags per DEFAULT_SPARE_MAGS). [R] source-derived.
@@ -1051,8 +1053,11 @@ export class Game {
       // weapon) ignores the item, which is not used up and does not switch the player. [R] source-read
       if (p.guns[1]) return
       const picked = newGun(w.id)
-      // GiveNamedItem fills the clip only; the armoury then GiveAmmo(give, max) per item (row 1.121)
-      picked.reserve = armouryReserve(w.id)
+      // GiveNamedItem fills the clip only; the armoury then GiveAmmo(give, max) per item (row 1.121) -
+      // the give adds to any pooled ammo of the type, capped at max carry.
+      const bullet = w.fire?.bullet
+      picked.reserve = Math.min(w.reserve, (bullet ? (p.ammoPool[bullet] ?? 0) : 0) + armouryReserve(w.id))
+      if (bullet) p.ammoPool[bullet] = 0
       deployGun(picked, this.tick)
       p.guns[1] = picked
       p.slot = 1
@@ -1062,8 +1067,11 @@ export class Game {
   }
 
   /**
-   * Death drop: the best weapon among primary and secondary (AWP, then M4A1, then pistols; the knife never drops)
-   * becomes a box at the victim's origin with 0.75 x the victim's velocity. Carries clip and reserve. [R] source-read.
+   * Death drop (row 1.84 [R], player.cpp PackDeadPlayerItems): the best weapon among primary and
+   * secondary (AWP, then M4A1, then pistols; the knife never drops) becomes a box at the victim
+   * origin (hull centre) with 0.75 x the victim's velocity. It carries the clip and, with
+   * DeadPlayerAmmo GR_PLR_DROP_AMMO_ACTIVE, the player's reserve of that ammo type (m_rgAmmo),
+   * capped at max carry. [R] source-read.
    */
   private dropWeapon(v: Player): void {
     let best: GunState | null = null
@@ -1078,22 +1086,28 @@ export class Game {
       }
     }
     if (!best) return
+    const bw = weapon(best.weaponId)
+    const bullet = bw.fire?.bullet
+    const pooled = bullet ? (v.ammoPool[bullet] ?? 0) : 0
+    if (bullet) v.ammoPool[bullet] = 0 // the box packs the whole pool of the dropped type
+    const hull = this.map.bsp.hulls[v.move.ducking ? 3 : 1] as Hull
     this.boxes.push({
       id: this.nextBoxId++,
       weapon: best.weaponId,
       ammo: best.ammo,
-      reserve: best.reserve,
+      reserve: Math.min(bw.reserve, best.reserve + pooled),
       silenced: best.silenced,
-      pos: [...v.move.pos] as Vec3,
+      pos: [v.move.pos[0], v.move.pos[1], v.move.pos[2] + hull.offsetZ],
       vel: v.move.vel.map((c) => c * WEAPON_BOX_VELOCITY_SCALE) as Vec3,
       resting: false,
       bornTick: this.tick,
     })
   }
 
-  /** Boxes fall under normal gravity on the exact clip hull until they rest on a walkable floor; expire after 300 s. */
+  /** Boxes are point entities (UTIL_SetSize zero): they fall under normal gravity on the exact point
+   * hull until they rest on a walkable floor; expire after 300 s (mp_item_staytime). */
   private stepBoxes(): void {
-    const hull = this.map.bsp.hulls[3] as Hull
+    const hull = this.map.bsp.hulls[0] as Hull
     this.boxes = this.boxes.filter((b) => this.tick - b.bornTick < WEAPON_BOX_LIFETIME_TICKS)
     for (const b of this.boxes) {
       if (b.resting) continue
@@ -1121,30 +1135,46 @@ export class Game {
   /**
    * A live player touching a RESTING box takes it, unless it already holds a weapon in that slot (then the box is
    * ignored: no swap, the box stays). Everyone spawns with a pistol, so dropped pistols are never pickable.
+   * CWeaponBox::Touch [R]: the gate is FL_ONGROUND (the replica's `resting`); there is no pickup delay in the
+   * source. The box is a point entity, so the touch bounds are the player hull: 16 xy, z from the feet to the
+   * hull top (72 standing, 36 ducked). The taken gun merges the box ammo and the player's pool of that ammo
+   * type into its reserve, capped at max carry (GiveAmmo); the pool entry is spent.
    */
   /**
    * Player-initiated drop (row 1.120, [R] source-read, reference DropPlayerItem): the ACTIVE
-   * weapon becomes a box 10u ahead along the view with a 400 u/s throw. The knife (and grenades,
-   * absent from the arena) cannot be dropped (CanDrop false: knife, flashbang, HE, smoke). At the mp_ammodrop 1 default the
-   * box packs the clip only: the reference keeps the reserve in the player's ammo pool, and since
-   * the replica's reserve lives on the gun, a dropped gun's reserve is discarded (documented
-   * divergence). The next best weapon deploys (primary, then pistol, then knife) via the normal
-   * switch path. No reload or cycle gate: dropping mid-reload cancels the reload with the gun.
-   * Boxes expire at the shared 300 s staytime (mp_item_staytime).
+   * weapon becomes a box 10u ahead along the view at the player origin (hull centre) with a
+   * 400 u/s throw. The knife (and grenades, absent from the arena) cannot be dropped (CanDrop
+   * false: knife, flashbang, HE, smoke). At the mp_ammodrop 1 default the box packs the clip
+   * only: the reference keeps the reserve in the player's ammo pool, ported here as
+   * Player.ammoPool - a G-dropped gun's reserve stays with the player and merges back on the
+   * next pickup of that ammo type. The next best weapon deploys (primary, then pistol, then
+   * knife) via the normal switch path. No reload or cycle gate: dropping mid-reload cancels the
+   * reload with the gun. Boxes expire at the shared 300 s staytime (mp_item_staytime).
    */
   private dropActive(p: Player, ev: GameEvent[]): void {
     if (p.slot === 3) return // the knife cannot be dropped (CanDrop false)
     const g = this.gun(p)
     if (!g) return
     const weaponId = g.weaponId
+    const bw = weapon(weaponId)
+    const bullet = bw.fire?.bullet
+    if (bullet && g.reserve > 0) {
+      // CreateWeaponBox packAmmo=false at mp_ammodrop 1: the player keeps the reserve (m_rgAmmo).
+      p.ammoPool[bullet] = Math.min(bw.reserve, (p.ammoPool[bullet] ?? 0) + g.reserve)
+    }
     const f = forwardOf(p.input.cmd.yaw, p.input.cmd.pitch)
+    const hull = this.map.bsp.hulls[p.move.ducking ? 3 : 1] as Hull
     this.boxes.push({
       id: this.nextBoxId++,
       weapon: weaponId,
       ammo: g.ammo,
       reserve: 0, // mp_ammodrop 1 default: clip only; the reserve is not packed
       silenced: g.silenced,
-      pos: [p.move.pos[0] + f[0] * 10, p.move.pos[1] + f[1] * 10, p.move.pos[2] + f[2] * 10],
+      pos: [
+        p.move.pos[0] + f[0] * 10,
+        p.move.pos[1] + f[1] * 10,
+        p.move.pos[2] + hull.offsetZ + f[2] * 10,
+      ],
       vel: [f[0] * 400, f[1] * 400, f[2] * 400],
       resting: false,
       bornTick: this.tick,
@@ -1193,14 +1223,17 @@ export class Game {
     if (!p.alive) return
     for (const b of this.boxes) {
       if (!b.resting) continue
-      if (Math.abs(p.move.pos[0] - b.pos[0]) > 28 || Math.abs(p.move.pos[1] - b.pos[1]) > 28)
+      if (Math.abs(p.move.pos[0] - b.pos[0]) > 16 || Math.abs(p.move.pos[1] - b.pos[1]) > 16)
         continue
-      if (p.move.pos[2] > b.pos[2] + 48 || p.move.pos[2] < b.pos[2] - 24) continue
+      const hull = this.map.bsp.hulls[p.move.ducking ? 3 : 1] as Hull
+      if (b.pos[2] < p.move.pos[2] || b.pos[2] > p.move.pos[2] + 2 * hull.offsetZ) continue
       const w = weapon(b.weapon)
       if (p.guns[w.slot]) continue
+      const bullet = w.fire?.bullet
       const gun = newGun(w.id)
       gun.ammo = b.ammo
-      gun.reserve = b.reserve
+      gun.reserve = Math.min(w.reserve, (bullet ? (p.ammoPool[bullet] ?? 0) : 0) + b.reserve)
+      if (bullet) p.ammoPool[bullet] = 0
       gun.silenced = b.silenced
       deployGun(gun, this.tick) // a picked-up weapon is deployed like any other
       p.guns[w.slot] = gun
