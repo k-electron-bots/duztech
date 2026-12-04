@@ -6,9 +6,10 @@ import {
   ROUND_TIME_SECONDS,
   TICK_RATE,
 } from '../src/constants'
-import { Game, type GameEvent, type Player, carriedReserve } from '../src/game'
+import { drownTickAt, Game, type GameEvent, type Player, carriedReserve } from '../src/game'
 import { newGun } from '../src/gun'
 import { loadArena } from '../src/maps/arena'
+import type { Vec3 } from '../src/vec'
 
 const map = loadArena()
 const FREEZE = FREEZE_SECONDS * TICK_RATE
@@ -109,13 +110,45 @@ describe('round flow: win condition', () => {
     expect(g.score).toEqual({ T: 0, CT: 1 })
   })
 
-  it('mutual wipe is a draw and scores nobody', () => {
+  it('mutual wipe is a T win and scores T (row 1.167: the CT-wiped branch needs no living T)', () => {
     const { g, t, ct } = setup()
     live(g)
     kill(...t, ...ct)
     g.step()
-    expect(g.roundWinner).toBe('draw')
-    expect(g.score).toEqual({ T: 0, CT: 0 })
+    expect(g.roundWinner).toBe('T')
+    expect(g.score).toEqual({ T: 1, CT: 0 })
+  })
+
+  it('same-tick cross-team deaths are a T win (row 1.167): a drown tick and a bullet in one tick', () => {
+    const g = new Game(map, 7)
+    g.awaitingStart = false
+    const a = g.addPlayer(1, 'a', 'T')
+    const b = g.addPlayer(2, 'b', 'CT')
+    g.step()
+    for (let i = 0; i < 80; i++) g.step() // let the glock deploy (0.75 s) before the shot
+    const WET: Vec3 = [-1800, -600, -250] // the water channel from the drowning tests
+    a.move.pos = [...WET]
+    a.move.vel = [0, 0, 0]
+    a.health = 3 // this tick's 3-damage drown tick kills him
+    b.move.pos = [-1760, -600, -250]
+    b.move.vel = [0, 0, 0]
+    b.armor = 0
+    b.helmet = false
+    b.health = 20 // one glock chest hit (25) kills
+    const eye = g.eyePos(a)
+    const dz = b.move.pos[2] + 50 - eye[2]
+    a.input = {
+      ...a.input,
+      fire: true,
+      firePresses: 1,
+      cmd: { ...a.input.cmd, yaw: 0, pitch: (-Math.atan2(dz, 40) * 180) / Math.PI },
+    }
+    a.drownSince = g.tick - drownTickAt(0) + 1 // the drown tick lands on the step below
+    const ev = g.step()
+    expect(a.alive).toBe(false)
+    expect(b.alive).toBe(false)
+    expect(ev).toContainEqual({ t: 'roundEnd', winner: 'T' })
+    expect(g.score).toEqual({ T: 1, CT: 0 })
   })
 
   it('the round is decided once: later deaths in the dwell do not score again', () => {
