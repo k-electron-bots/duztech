@@ -9,12 +9,15 @@ import { weapon } from '../src/weapons'
  * zeroes, each shot replaces acc AFTER firing with min(cap, ladder(n) + base).
  *   MP5:   RIG-VERIFIED (row 1.115): n^2/220.1 + 0.45 UNFLOORED (4-decimal rig match),
  *          cap 0.75 (stored from shot 9), deploy/reload 0.0. Power 2, unlike the rifles.
- *   MAC10: [R] (row 1.150): floor(n^3/200) + 0.6, cap 1.65, deploy/reload 0.15.
+ *   MAC10: [R] (row 1.150): floor(n^3/200) + 0.6, cap 1.65, deploy 0.15, reload 0.0
+ *          (CMAC10::Reload sets m_flAccuracy = 0, wpn_mac10.cpp ~175).
  *   TMP:   [R] (row 1.151): floor(n^3/200) + 0.55, cap 1.4, deploy 0.2.
  *   UMP45: [R] (row 1.152): floor(n^2/210) + 0.5, cap 1.0, deploy 0.0 (QUADRATIC).
  *   P90:   [R] (row 1.153): floor(n^2/175) + 0.45, cap 1.0, deploy 0.2 (QUADRATIC).
- * Cones remain the legacy placeholders (rig-verify queued per the rows); source cone values
- * are noted in weapons.ts comments, not ported.
+ * Floor flags: the MAC10/TMP/UMP45/P90 ladders floor because the source divisor is a const int
+ * in the non-REGAMEDLL_FIXES branch (integer division); MP5's divisor is the double 220.1, so
+ * its ladder stays unfloored. Cones are NOT ported (legacy placeholders stay; rig-verify queued
+ * per the rows) and only MP5 is rig-verified.
  */
 const fire = (g: ReturnType<typeof newGun>, tick: number) =>
   tryFire(g, {
@@ -73,7 +76,7 @@ describe('MP5 accuracy ladder (row 1.115, RIG-VERIFIED constants)', () => {
 })
 
 describe('MAC10 accuracy ladder (row 1.150, [R])', () => {
-  it('deploy/reload 0.15; floor(n^3/200)+0.6; cap 1.65 stored from shot 8', () => {
+  it('deploy 0.15, reload 0.0; floor(n^3/200)+0.6; cap 1.65 stored from shot 8', () => {
     const g = mk('mac10')
     expect(g.acc).toBe(0.15)
     sprayN(g, 1, 5)
@@ -83,7 +86,7 @@ describe('MAC10 accuracy ladder (row 1.150, [R])', () => {
     sprayN(g, g.lastShotTick + 1, 1)
     expect(g.acc).toBe(1.65) // n=8: floor(512/200)=2 -> capped
     expect(startReload(g, g.lastShotTick + 20)).toBe(true)
-    expect(g.acc).toBe(0.15)
+    expect(g.acc).toBe(0) // source: CMAC10::Reload sets m_flAccuracy = 0 (wpn_mac10.cpp ~175)
   })
 })
 
@@ -106,6 +109,8 @@ describe('UMP45 accuracy ladder (row 1.152, [R], quadratic)', () => {
     expect(g.acc).toBe(0.5) // floor(196/210)=0
     sprayN(g, g.lastShotTick + 1, 1)
     expect(g.acc).toBe(1.0) // n=15: floor(225/210)=1 -> 1.5 capped
+    expect(startReload(g, g.lastShotTick + 20)).toBe(true)
+    expect(g.acc).toBe(0) // reload start re-arms 0.0 and zeroes the counter
   })
 })
 
@@ -138,6 +143,47 @@ describe('shared cubic-family behavior still holds for SMGs', () => {
       triggerEdge: false,
       rng: new Rng(1),
     })
-    expect(g.shots).toBeLessThanOrEqual(15)
+    expect(g.shots).toBe(15)
+  })
+})
+
+describe('cubicAcc constants pinned via exports', () => {
+  // The listed divisor mutants (MAC10 200->210, TMP 200->190, UMP45 210->200, P90 175->180) are
+  // behaviorally equivalent through the cap: the first ladder step where true and mutated floors
+  // diverge (n=10, 11, 20, 23) sits past the shot where each weapon reaches its cap, so no acc
+  // value can distinguish them. Pin the exported constants instead.
+  it('pins every SMG cubicAcc object', () => {
+    expect(weapon('mp5').cubicAcc).toEqual({
+      base: 0.45,
+      divisor: 220.1,
+      cap: 0.75,
+      deploy: 0.0,
+      reloadAcc: 0.0,
+      power: 2,
+      floor: false,
+    })
+    expect(weapon('mac10').cubicAcc).toEqual({
+      base: 0.6,
+      divisor: 200,
+      cap: 1.65,
+      deploy: 0.15,
+      reloadAcc: 0.0,
+    })
+    expect(weapon('tmp').cubicAcc).toEqual({ base: 0.55, divisor: 200, cap: 1.4, deploy: 0.2 })
+    expect(weapon('ump45').cubicAcc).toEqual({
+      base: 0.5,
+      divisor: 210,
+      cap: 1.0,
+      deploy: 0.0,
+      reloadAcc: 0.0,
+      power: 2,
+    })
+    expect(weapon('p90').cubicAcc).toEqual({
+      base: 0.45,
+      divisor: 175,
+      cap: 1.0,
+      deploy: 0.2,
+      power: 2,
+    })
   })
 })
