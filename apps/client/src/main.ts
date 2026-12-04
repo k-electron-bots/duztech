@@ -27,7 +27,13 @@ import { ImpactDecals, decalPosition, puffAlpha, type Decal, type Puff } from '.
 import { InputSampler } from './input'
 import { killConfirmActive, killFeedEntry, type FeedEntry } from './killfeed'
 import { FLASH_MS, flashDmgFor, flashOpacity } from './damage-flash'
-import { applyMouseLook, PITCH_CLAMP, scopedFov, zoomSensitivityMultiplier } from './look'
+import {
+  applyMouseLook,
+  DEFAULT_FOV,
+  PITCH_CLAMP,
+  scopedFov,
+  zoomSensitivityMultiplier,
+} from './look'
 import {
   MAX_SENSITIVITY,
   clampSensitivity,
@@ -61,6 +67,7 @@ import {
 import { muzzleWorld, ThirdPersonFx, type TpShell } from './third-person-fx'
 import { newBobState, viewBob } from './viewbob'
 import { ViewModel } from './viewmodel'
+import { cameraFovDeg, cameraZoomFovDeg, layoutViewport } from './viewport'
 import { ViewMotionTracker } from './viewmotion'
 import { buildMap } from './world3d'
 import {
@@ -83,18 +90,31 @@ const shadowQ = shadowQuality()
 configureShadowMap(renderer, shadowQ)
 let shadowFrame = 0
 renderer.setPixelRatio(Math.min(devicePixelRatio, 2))
-renderer.setSize(innerWidth, innerHeight)
 document.body.prepend(renderer.domElement)
 const scene = new THREE.Scene()
-const camera = new THREE.PerspectiveCamera(90, innerWidth / innerHeight, 2, 8000)
+const camera = new THREE.PerspectiveCamera(cameraFovDeg(DEFAULT_FOV), 4 / 3, 2, 8000)
 camera.up.set(0, 0, 1)
 buildMap(MAP, scene)
-addEventListener('resize', () => {
-  renderer.setSize(innerWidth, innerHeight)
-  camera.aspect = innerWidth / innerHeight
+// Spec 008: only 4:3, 16:10 and 16:9 are rendered; the rest of the window is black bars. The canvas
+// and every HUD layer live inside this rectangle (CSS vars read by index.html).
+let view = layoutViewport(innerWidth, innerHeight)
+function applyLayout() {
+  view = layoutViewport(innerWidth, innerHeight)
+  const rs = document.documentElement.style
+  rs.setProperty('--vx', `${view.x}px`)
+  rs.setProperty('--vy', `${view.y}px`)
+  rs.setProperty('--vw', `${view.width}px`)
+  rs.setProperty('--vh', `${view.height}px`)
+  renderer.setSize(view.width, view.height)
+  const cs = renderer.domElement.style
+  cs.position = 'fixed'
+  cs.left = `${view.x}px`
+  cs.top = `${view.y}px`
+  camera.aspect = view.ratio
   camera.updateProjectionMatrix()
-  viewModel.resize(innerWidth / innerHeight)
-})
+  viewModel.resize(view.ratio)
+}
+addEventListener('resize', applyLayout)
 
 const teamColor = { T: 0xc9503a, CT: 0x3a6fc9 }
 const legColor = { T: 0x8a3325, CT: 0x274a8a }
@@ -228,7 +248,7 @@ function showHitMarker(group: string, killed: boolean) {
 
 // first-person weapon model: drawn in its own pass after the world (see viewmodel.ts)
 const viewModel = new ViewModel()
-viewModel.resize(innerWidth / innerHeight)
+applyLayout()
 renderer.autoClear = false
 /** Render the world, then the held weapon on top with a cleared depth buffer. */
 function draw() {
@@ -966,11 +986,11 @@ function frame() {
     // The camera kicks by the sim's punch and recovers as it decays. Input angles (yaw/pitch,
     // sent in commands) are untouched: the server already applies the punch to the fire direction.
     viewPunch = updateViewCamera(camera, me, yaw, pitch, (now - lastSnapAt) / 1000, pred.vel)
-    camera.fov = scopedFov(weapon(me.weapon).scope, me.scoped)
+    camera.fov = cameraZoomFovDeg(weapon(me.weapon).scope, me.scoped)
     camera.updateProjectionMatrix()
   } else if (me) {
     viewPunch = { pitch: 0, yaw: 0, roll: 0 }
-    camera.fov = 90
+    camera.fov = cameraFovDeg(DEFAULT_FOV)
     camera.updateProjectionMatrix()
     if (!deadAt) {
       deadAt = now
@@ -1065,7 +1085,7 @@ function hud(me: PlayerSnap | undefined) {
   const showCross = crosshairVisible(me)
   $('cross').style.display = showCross ? 'block' : 'none'
   if (showCross) {
-    const gap = crosshairGapPx(me.spread, innerHeight, camera.fov)
+    const gap = crosshairGapPx(me.spread, view.height, camera.fov)
     setArm(crossArms[0], -gap - ARM_L, -ARM_W / 2, ARM_L, ARM_W)
     setArm(crossArms[1], gap, -ARM_W / 2, ARM_L, ARM_W)
     setArm(crossArms[2], -ARM_W / 2, -gap - ARM_L, ARM_W, ARM_L)
