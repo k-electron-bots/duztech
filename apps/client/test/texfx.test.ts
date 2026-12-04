@@ -3,6 +3,7 @@ import {
   STEP_UNITS,
   floorGridFactor,
   inStairRegion,
+  isRiserFace,
   proceduralFragmentChunk,
   proceduralVertexChunk,
   stepBandFactor,
@@ -74,5 +75,48 @@ describe('shader chunks', () => {
     expect(proceduralVertexChunk).toContain('vDuzWorld')
     expect(proceduralFragmentChunk).toContain('vDuzWorld')
     expect(proceduralFragmentChunk).toContain('16.0') // the 16u riser band in GLSL
+  })
+})
+
+// Screenshot QA on the first cut showed 16u banding moire on the tall wall beside the
+// north flight: the stair region is a box and the wall stands inside it. The band must
+// tag real riser faces (vertical, y-facing, <=17u tall, inside a flight box), not the box.
+describe('isRiserFace (per-triangle riser tag)', () => {
+  it('tags a vertical y-facing 16u-tall triangle inside the north flight', () => {
+    // riser at y=-100, spanning z 64..80, x -2000..-1984
+    expect(
+      isRiserFace([
+        [-2000, -100, 64],
+        [-1984, -100, 64],
+        [-2000, -100, 80],
+      ]),
+    ).toBe(true)
+  })
+
+  it('rejects tall walls, treads and out-of-region faces', () => {
+    // tall wall: same orientation, z extent 200
+    expect(
+      isRiserFace([
+        [-2000, -100, 48],
+        [-1984, -100, 48],
+        [-2000, -100, 248],
+      ]),
+    ).toBe(false)
+    // tread: horizontal
+    expect(
+      isRiserFace([
+        [-2000, -100, 64],
+        [-1984, -100, 64],
+        [-2000, -84, 64],
+      ]),
+    ).toBe(false)
+    // riser-shaped but outside both flights
+    expect(
+      isRiserFace([
+        [-2000, -500, 100],
+        [-1984, -500, 100],
+        [-2000, -500, 116],
+      ]),
+    ).toBe(false)
   })
 })
