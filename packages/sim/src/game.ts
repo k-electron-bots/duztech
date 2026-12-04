@@ -76,6 +76,7 @@ import {
   turnOnFlashlight,
   updateFlashlight,
 } from './flashlight'
+import { type RadarState, newRadarState, radarStep } from './radar'
 import { Rng } from './rng'
 import type { Vec3 } from './vec'
 import { type Box, rayBox } from './world'
@@ -98,6 +99,9 @@ export interface WeaponBox {
 /** Drowning air window: the first damage tick lands 1168 frames after submersion (11.68 s at the
  * rig's exact 10 ms frame, row 1.71; rig-VERIFIED, #77). The earlier ~12.0 s wall-clock reading
  * is superseded by the exact-frame capture. */
+/** [U] Armor given with every default loadout (no buy phase). */
+export const SPAWN_ARMOR = 100
+
 export const DROWN_FIRST_TICK = 1168
 /** Drowning damage cadence: frame gaps alternate 97, 98, 97, ... after the first tick
  * (rig-VERIFIED frame list, #77). The k-th tick (0-based) lands at
@@ -171,6 +175,8 @@ export interface Player {
   nextSuicideTick: number
   prevFlashlight: boolean
   flashlight: FlashlightState
+  /** Teammate radar broadcast state (row 1.92). */
+  radar: RadarState
 }
 
 export type GameEvent =
@@ -191,7 +197,7 @@ export type GameEvent =
       group: string
       dmg: number
       killed: boolean
-      /** Attacker origin (feet), the direction origin for the victim's pain compass (row 1.41). */
+      /** Attacker Center() (hull center: feet+36 standing, feet+25 ducked), the direction origin for the victim's pain compass (row 1.41). */
       from: [number, number, number]
     }
   | { t: 'kill'; killer: number; victim: number; weapon: string; headshot: boolean }
@@ -199,6 +205,8 @@ export type GameEvent =
   | { t: 'drown'; id: number; dmg: number; killed: boolean }
   | { t: 'step'; id: number; volume: number; surface: StepSurface }
   | { t: 'spawn'; id: number }
+  /** Teammate radar update (row 1.92); the room delivers it only to living seats on `team`. */
+  | { t: 'radar'; id: number; team: TeamId; pos: Vec3 }
   | { t: 'pickup'; id: number; weapon: string }
   | { t: 'drop'; id: number; weapon: string }
   | { t: 'dry'; id: number }
@@ -290,6 +298,7 @@ export class Game {
       nextSuicideTick: 0,
       prevFlashlight: false,
       flashlight: newFlashlight(),
+      radar: newRadarState(0),
     }
     this.players.set(id, p)
     return p
@@ -367,9 +376,14 @@ export class Game {
     return Math.hypot(dx, dy, dz)
   }
 
-  spawn(p: Player, ev: GameEvent[] = []): void {
+  /**
+   * `keepKit`: a round-start survivor keeps the armor and helmet it carries
+   * (CBasePlayer::Spawn resets armor only when !m_bNotKilled, player.cpp:5806). Everyone else gets the spawn kevlar.
+   */
+  spawn(p: Player, ev: GameEvent[] = [], keepKit = false): void {
     p.flashlight = newFlashlight() // CBasePlayer::Spawn: battery 99, light off
     p.suicided = false
+    p.radar = newRadarState(this.tick) // row 1.92: next = time, lastOrigin = 0
     const list = this.map.spawns[p.team]
     const n = list.length
     // Source SelectSpawnSpot (player.cpp): cycle FORWARD in entity order from the team's last
@@ -422,8 +436,12 @@ export class Game {
     p.drownSince = null
     p.drownTicks = 0
     p.health = MAX_HEALTH
-    p.armor = 100
-    p.helmet = true
+    if (!keepKit) {
+      // [U] No buy phase here, so every default loadout carries Kevlar (armor 100) and no helmet. The reference
+      // gives no armor at spawn (row 1.36 note); this is a deliberate deviation (docs/fidelity/round-flow.md).
+      p.armor = SPAWN_ARMOR
+      p.helmet = false
+    }
     p.alive = true
     // Default loadout (melee + team sidearm, spare mags per DEFAULT_SPARE_MAGS). [R] source-derived.
     const side = newGun(p.team === 'T' ? 'glock18' : 'usp')
@@ -437,7 +455,7 @@ export class Game {
   /**
    * New round: every player teleports to a team spawn (VERIFIED, survivors too) and goes into freeze.
    * Survivors keep their weapons with the current clip (VERIFIED for the held M4A1 clip); the rest of
-   * their inventory is INTERPRETATION (source: survivors skip the default-items reset). Dead players
+   * their inventory is INTERPRETATION (source: CBasePlayer::Spawn keeps armor when m_bNotKilled, player.cpp:5806). Dead players
    * and new joiners get the default loadout. Reserve carry-over: see carriedReserve (UNVERIFIED).
    */
   startRound(): GameEvent[] {
@@ -447,7 +465,7 @@ export class Game {
     for (const p of this.players.values()) p.alive = false
     const ev: GameEvent[] = []
     for (const p of this.players.values()) {
-      this.spawn(p, ev)
+      this.spawn(p, ev, kept.has(p.id))
       const k = kept.get(p.id)
       if (k) {
         p.guns = {}
@@ -690,6 +708,13 @@ export class Game {
       p.prevReload = inp.reload
       this.touchPickups(p, ev)
       this.touchBoxes(p, ev)
+    }
+
+    // Row 1.92: the radar block runs for every living player, frozen or not.
+    for (const p of this.players.values()) {
+      if (!p.alive) continue
+      const pos = radarStep(p.radar, this.tick, p.move.pos)
+      if (pos) ev.push({ t: 'radar', id: p.id, team: p.team, pos })
     }
 
     this.stepBoxes()
@@ -974,7 +999,8 @@ export class Game {
     victim.armor = Math.max(0, victim.armor - armorLoss)
     victim.health -= health
     const killed = victim.health <= 0
-    // Row 1.41: the victim's pain compass points from the inflictor origin (feet, not the muzzle).
+    // Row 1.41: the victim's pain compass points from the inflictor's Center() (player.cpp:7803-7806):
+    // (absmin+absmax)/2 of the entity box = feet+36 standing, feet+25 ducked (box -18..+32 on origin feet+18).
     ev.push({
       t: 'hit',
       id: att.id,
@@ -982,7 +1008,7 @@ export class Game {
       group,
       dmg: Math.round(health),
       killed,
-      from: [...att.move.pos],
+      from: [att.move.pos[0], att.move.pos[1], att.move.pos[2] + (att.move.ducked ? 25 : 36)],
     })
     if (killed) {
       victim.health = 0

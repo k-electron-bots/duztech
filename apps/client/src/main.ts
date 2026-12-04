@@ -12,6 +12,7 @@ import * as THREE from 'three'
 import { buildCmd } from './cmd'
 import { AimTracker } from './aim-name'
 import { crosshairGapPx, crosshairVisible } from './crosshair'
+import { RadarTracker, drawRadar, radarVisible } from './radar'
 import {
   newScopeTrack,
   scopedLevel,
@@ -263,6 +264,7 @@ let attack2Held = false
 
 function onMsg(m: ServerMsg) {
   if (m.t === 'welcome') {
+    radarTracker.reset() // row 1.92: player ids belong to the previous room
     myId = m.id
     code = m.code
     host = m.host
@@ -362,7 +364,8 @@ function handleEvent(e: NetEvent, m: Extract<ServerMsg, { t: 'snap' }>) {
     // Row 1.90 trigger [R]: the reference's Damage message covers every damage source; fall and
     // drown flash at the truncated integer damage (flashDmgFor, pinned in damage-flash.test.ts).
     showDamageFlash(flashDmgFor(e, myId) ?? 0)
-  } else if (e.t === 'spawn' && e.id === myId) predInit = false
+  } else if (e.t === 'radar') radarTracker.onEvent(e)
+  else if (e.t === 'spawn' && e.id === myId) predInit = false
 }
 
 /** Row 1.90: damage flash; strength scales with damage taken (curve is a recorded interpretation). */
@@ -972,6 +975,9 @@ function frame() {
 }
 
 const scopeTrack = newScopeTrack()
+const radarTracker = new RadarTracker()
+const radarCanvas = $('radar') as HTMLCanvasElement
+const radarCtx = radarCanvas.getContext('2d')
 const ARM_L = 10 // crosshair arm length px
 const ARM_W = 2
 const crossArms = Array.from($('cross').children) as HTMLElement[]
@@ -989,6 +995,17 @@ function hud(me: PlayerSnap | undefined) {
   $('ammo').textContent = me.alive
     ? `${me.weapon.toUpperCase()}  ${me.reloading ? 'reloading' : me.ammo} / ${me.reserve}`
     : ''
+  // Row 1.92: teammate radar, living players only; dead and spectating players see none.
+  radarCanvas.style.display = radarVisible(me) ? 'block' : 'none'
+  if (radarVisible(me) && radarCtx)
+    drawRadar(
+      radarCtx,
+      radarTracker.markers(
+        { id: myId, team: me.team, alive: me.alive, pos: pred.pos as [number, number, number] },
+        yaw,
+        lastSnap.players,
+      ),
+    )
   const sl = scopedLevel(me)
   $('scope').style.display = sl ? 'block' : 'none'
   // Scope in/out sound only for the player's own zoom toggle; forced unscopes and death stay silent.

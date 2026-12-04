@@ -29,7 +29,7 @@ const aimAt = (g: Game, from: number, to: number): Pick<PlayerInput['cmd'], 'yaw
 }
 
 describe('damage direction origin (row 1.41)', () => {
-  it('a hit event carries the attacker origin (feet), not the muzzle', () => {
+  it('a hit event carries the attacker Center() (hull center), not the muzzle', () => {
     const { g, a, b } = mk()
     a.move.pos = [-2350, -416, -64]
     b.move.pos = [-2300, -416, -64] // 50u apart, open floor
@@ -43,7 +43,7 @@ describe('damage direction origin (row 1.41)', () => {
     }
     expect(hits.length).toBeGreaterThan(0)
     const from = (hits[0] as { from?: [number, number, number] }).from
-    expect(from).toEqual([...b.move.pos])
+    expect(from).toEqual([b.move.pos[0], b.move.pos[1], b.move.pos[2] + 36])
   })
 
   it('fall damage events carry no direction origin', () => {

@@ -351,9 +351,14 @@ export class Room {
           )
         : events
       // Row 1.51: steps carry only to seats inside the normal attenuation range (sound locality).
-      const hearer = this.game.players.get(s.id)?.move.pos
+      const hearerP = this.game.players.get(s.id)
+      const hearer = hearerP?.move.pos
+      // Row 1.92 [R]: a radar message goes only to OTHER LIVING players on the SAME team.
+      const radarOk = (e: Extract<NetEvent, { t: 'radar' }>): boolean =>
+        !!hearerP && hearerP.alive && hearerP.team === e.team && e.id !== s.id
       const seatEvents = hearer
         ? stripped.filter((e) => {
+            if (e.t === 'radar') return radarOk(e)
             if (e.t !== 'step') return true
             const from = this.game.players.get(e.id)?.move.pos
             if (!from) return false
@@ -362,7 +367,7 @@ export class Room {
               STEP_HEAR_RANGE
             )
           })
-        : stripped
+        : stripped.filter((e) => e.t !== 'radar')
       s.conn.send({
         t: 'snap',
         tick: this.game.tick,
