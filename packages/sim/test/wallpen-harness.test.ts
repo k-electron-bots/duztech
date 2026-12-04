@@ -28,10 +28,11 @@ const spec = (id: string): PenSpec => {
   const f = weapon(id).fire as { penetration: number; bullet: string }
   return { count: f.penetration, ...(AMMO[f.bullet] as { power: number; distance: number }) }
 }
-const body = (x: number, y: number, z: number): Body => ({
+const body = (x: number, y: number, z: number, yaw = 0): Body => ({
   id: 2,
   pos: [x, y, z],
   ducked: false,
+  yaw,
   health: 100,
   armor: 0,
   helmet: false,
@@ -341,7 +342,7 @@ describe('the sandbag wall is dirt-class (issue #68, rig-measured 20261203)', ()
       arena.world,
       [-2572, 432 + 28, 224 + 53],
       [0, -1, 0],
-      [body(-2572, 416 - 36 - 14, 224)], // chest near face 36u past the exit (box half width 14)
+      [body(-2572, 416 - 36 - 14, 224, 90)], // faces +y into the shot: chest near face 36u past the exit (box half depth 14)
       1,
       8192,
       spec('m4a1'),
@@ -359,7 +360,7 @@ describe('the sandbag wall is dirt-class (issue #68, rig-measured 20261203)', ()
       arena.world,
       [-2572, 460, 277],
       [0, -1, 0],
-      [body(-2572, 416 - 36 - 14, 224)],
+      [body(-2572, 416 - 36 - 14, 224, 90)],
       1,
       8192,
       spec('awp'),

@@ -337,7 +337,7 @@ export class Room {
           drop: c.drop,
           suicide: fresh === undefined ? false : c.suicide, // a command, never repeated by a hold tick
           flashlight: c.flashlight,
-          slot: c.slot,
+          slot: fresh === undefined ? 0 : c.slot, // a command, never repeated by a hold tick
           lastinv: fresh === undefined ? false : c.lastinv, // a command, never repeated by a hold tick
           autoSwitch: c.autoSwitch,
           viewTick: c.viewTick,

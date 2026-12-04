@@ -62,6 +62,30 @@ describe('GetNextBestWeapon', () => {
   })
 })
 
+describe('drop picks the next best weapon (Game level)', () => {
+  it('dropping the AWP while holding pistol and knife lands on the pistol', () => {
+    const { g, a } = setup()
+    a.guns[1] = newGun('awp')
+    press(a, { slot: 1 })
+    g.step()
+    expect(a.slot).toBe(1)
+    press(a, { drop: true })
+    g.step()
+    expect(a.slot).toBe(2)
+    expect(a.guns[1]).toBeUndefined()
+  })
+  it('dropping the pistol while holding a primary lands on the primary', () => {
+    const { g, a } = setup()
+    a.guns[1] = newGun('m4a1')
+    press(a, { slot: 2 })
+    g.step()
+    press(a, { drop: true })
+    g.step()
+    expect(a.slot).toBe(1)
+    expect(a.guns[2]).toBeUndefined()
+  })
+})
+
 describe('lastinv (SelectLastItem)', () => {
   it('toggles between the last two weapons', () => {
     const { g, a } = setup()
@@ -113,7 +137,7 @@ describe('lastinv (SelectLastItem)', () => {
     expect(a.lastSlot).not.toBe(1)
   })
 
-  it('is a one-shot command: a held lastinv in two ticks only counts through the edge the caller sends', () => {
+  it('lastinv applies on the tick it is sent (the sim acts on every tick it sees; the room sends it once)', () => {
     const { g, a } = setup()
     a.guns[1] = newGun('m4a1')
     press(a, { slot: 1 })
@@ -156,14 +180,25 @@ describe('autoswitch on pickup (armoury and dropped boxes)', () => {
     expect(b.guns[1]?.weaponId).toBe('m4a1')
     expect(b.slot).toBe(2)
   })
-  it('armoury pickup follows the same rule', () => {
+  it('armoury pickup with autoswitch on deploys the primary and remembers the pistol', () => {
     const { g, b } = setup()
-    const pk = g.map.pickups.find((p) => p.weapon === 'm4a1') ?? g.map.pickups[0]
-    if (!pk) throw new Error('no pickups')
+    const pk = g.map.pickups.find((p) => p.weapon === 'm4a1' || p.weapon === 'awp')
+    if (!pk) throw new Error('arena has no m4a1/awp armoury pickup')
+    b.move.pos = [pk.pos[0], pk.pos[1], pk.pos[2]]
+    press(b, { autoSwitch: 1 })
+    g.step()
+    expect(b.guns[1]?.weaponId).toBe(pk.weapon)
+    expect(b.slot).toBe(1)
+    expect(b.lastSlot).toBe(2)
+  })
+  it('armoury pickup with autoswitch off keeps the held weapon', () => {
+    const { g, b } = setup()
+    const pk = g.map.pickups.find((p) => p.weapon === 'm4a1' || p.weapon === 'awp')
+    if (!pk) throw new Error('arena has no m4a1/awp armoury pickup')
     b.move.pos = [pk.pos[0], pk.pos[1], pk.pos[2]]
     press(b, { autoSwitch: 0 })
     g.step()
-    expect(b.guns[1]).toBeDefined()
+    expect(b.guns[1]?.weaponId).toBe(pk.weapon)
     expect(b.slot).toBe(2)
   })
 })

@@ -17,4 +17,10 @@ describe('weapon damage table vs source (rows 1.35 / 1.111)', () => {
     expect(weapon('sg552').damage).toBe(33)
     expect(weapon('sg552').rangeMod).toBe(0.955)
   })
+
+  // GLOCK18_RELOAD_TIME = 2.2f (ReGameDLL_CS regamedll/dlls/weapons.h:1063; used by
+  // wpn_glock18.cpp Reload via DefaultReload). Source-confirmed 12-04, upgrades the old UNVERIFIED tag.
+  it('Glock18 reload 2.2 s (row 1.16)', () => {
+    expect(weapon('glock18').reload).toBe(2.2)
+  })
 })

@@ -81,12 +81,12 @@ export function saveAutoSwitch(v: 0 | 1, s?: Store): void {
     store(s)?.setItem('duzAutoSwitch', String(v))
   } catch {}
 }
-/** hud_fastswitch. [U] default on here: the cs16-client default is 0 (menu + click), retail value unknown. */
+/** hud_fastswitch, stock default 0 (cs16-client ammo.cpp:281): a slot key highlights, a click confirms. */
 export function loadFastSwitch(s?: Store): boolean {
   try {
-    return store(s)?.getItem('duzFastSwitch') !== '0'
+    return store(s)?.getItem('duzFastSwitch') === '1'
   } catch {
-    return true
+    return false
   }
 }
 export function saveFastSwitch(v: boolean, s?: Store): void {

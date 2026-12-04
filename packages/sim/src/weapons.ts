@@ -267,7 +267,7 @@ export const WEAPONS: WeaponDef[] = [
     speed: 250,
     armorRatio: 0.525, // [R] flRatio 1.05 (source switch; the rig's 0.5 mark also fit the old int-truncated harness pin - source value wins)
     rangeMod: 0.75, // VERIFIED (harness: corrected fit, 0.725 was a mis-fit that agreed at 128/512/1024u only without the floor step)
-    reload: 2.2, // UNVERIFIED
+    reload: 2.2, // [R] source: GLOCK18_RELOAD_TIME 2.2f (weapons.h:1063), pinned in weapon-table-source.test.ts
     auto: false,
     spreadStand: 0.01, // UNVERIFIED
     spreadMove: 0.06, // UNVERIFIED
