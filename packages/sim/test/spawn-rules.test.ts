@@ -12,6 +12,11 @@ import { loadArena, spawnYawOf } from '../src/maps/arena'
  * circle TELEFRAGS (game.cpp:138 mp_kill_filled_spawn = "1", REGAMEDLL_ADD compiled in;
  * player.cpp:5602-5622): every living player within 64u of the first candidate takes world
  * damage (200 DMG_GENERIC, no attacker) and the spawner takes the spot.
+ * "Within 64.0u" is the engine's FIND_ENTITY_IN_SPHERE (Xash3D sv_game.c pfnFindEntityInSphere):
+ * distance from the spot to the player's BOX (absmin/absmax, 0 inside), strictly below 64. A
+ * standing player is +-16 x/y and 72 tall (36 ducked), so on flat ground a player blocks spots up
+ * to 79.99u origin-to-origin - the 64.0u-adjacent arena spots are always blocked, which is the
+ * round-1 teammate-wedge fix (players land >=128u apart on the 64u grid rows).
  */
 const map = loadArena()
 
@@ -63,7 +68,7 @@ describe('1.135 spawn-point selection (source cycling)', () => {
     expect(b.move.pos).toEqual(map.spawns.T[2])
   })
 
-  it('64u boundary: a living player 70u away does NOT block the spot', () => {
+  it('box reach: a living player 70u away (54u box distance) BLOCKS the spot', () => {
     const g = newGame()
     const blocker = g.addPlayer(1, 'x', 'CT')
     blocker.alive = true
@@ -71,9 +76,10 @@ describe('1.135 spawn-point selection (source cycling)', () => {
     blocker.move.pos = [near[0] + 70, near[1], near[2]] as typeof blocker.move.pos
     const a = g.addPlayer(2, 'a', 'T')
     const b = g.addPlayer(3, 'b', 'T')
-    g.spawn(a)
+    g.spawn(a) // takes T[0]
+    // T[1] blocked by the blocker (54); T[2] blocked too (box 48); T[3] blocked by a (48); T[4] free.
     g.spawn(b)
-    expect(b.move.pos).toEqual(map.spawns.T[1])
+    expect(b.move.pos).toEqual(map.spawns.T[4])
   })
 
   it('dead players do not block a spot (ReGameDLL_FIXES living-only check)', () => {
@@ -117,15 +123,21 @@ describe('1.135 spawn-point selection (source cycling)', () => {
       expect(v?.deaths).toBe(1)
       expect(v?.kills).toBe(-1)
     }
-    // Outside the radius (T[1] is 90.5u away): unharmed. T[3] sits at exactly 64.0u; the source
-    // sphere test's edge behavior at exactly 64 is unmeasured, so that occupant stays unpinned.
+    // T[3] sits at exactly 64.0u origin-to-origin, but the engine sphere test measures to the
+    // BOX: 64 - 16 = 48 < 64, so that occupant is inside the sweep and dies too.
+    for (const id of [13]) {
+      const v = g.players.get(id)
+      expect(v?.alive).toBe(false)
+      expect(v?.health).toBe(0)
+    }
+    // Outside the box radius (T[1] is 90.5u origin / 74.5u box away): unharmed.
     expect(g.players.get(11)?.alive).toBe(true)
   })
 
-  it('radius boundary vs a fixed blocker: 63u blocks the next spot, 65u leaves it free', () => {
+  it('box boundary vs a fixed blocker: 79u origin (63u box) blocks, 80u origin (64u box) leaves free (engine strict <)', () => {
     for (const [dist, ix] of [
-      [63, 2],
-      [65, 1],
+      [79, 4],
+      [80, 1],
     ] as const) {
       const g = newGame()
       const blocker = g.addPlayer(1, 'x', 'CT')
@@ -138,5 +150,67 @@ describe('1.135 spawn-point selection (source cycling)', () => {
       g.spawn(b)
       expect(b.move.pos).toEqual(map.spawns.T[ix])
     }
+  })
+
+  it('round-1 wedge fix: the 64.0u-adjacent spot is never taken while its neighbor is occupied', () => {
+    // The arena T grid has 64.0u rows; origin-distance blocking (< 64) let teammates spawn on
+    // adjacent spots, wedged shoulder to shoulder (live spectate pass 12-04). Box blocking skips
+    // them: T[2] -> T[3] is exactly 64.0, so the fourth spawner lands past the pair.
+    const g = newGame()
+    const ps = [1, 2, 3, 4].map((id) => g.addPlayer(id, `p${id}`, 'T'))
+    for (const p of ps) g.spawn(p)
+    expect(ps[0]?.move.pos).toEqual(map.spawns.T[0])
+    expect(ps[1]?.move.pos).toEqual(map.spawns.T[1]) // 90.5 from T[0]: box 74.5, free
+    expect(ps[2]?.move.pos).toEqual(map.spawns.T[2]) // 90.5 from T[1]: free
+    // T[3] is 64.0 from T[2] (box 48, blocked); T[4]/T[5]/T[6] are 71.6/64.0/64.0 from T[1] or
+    // T[2] (all blocked); T[7] is 90.5 diagonal from T[1] and 128 from T[2]: free.
+    expect(ps[3]?.move.pos).toEqual(map.spawns.T[7])
+    // And pairwise: no two spawned players are closer than 80u origin-to-origin on flat ground.
+    for (let i = 0; i < ps.length; i++)
+      for (let j = i + 1; j < ps.length; j++) {
+        const a = ps[i]?.move.pos as number[]
+        const b = ps[j]?.move.pos as number[]
+        expect(Math.hypot(a[0] - b[0], a[1] - b[1], a[2] - b[2])).toBeGreaterThan(79.99)
+      }
+  })
+
+  it('box z axis: a standing player 135u above the row blocks every spot (telefrag), 136u does not', () => {
+    const g = newGame()
+    const blocker = g.addPlayer(1, 'x', 'CT')
+    blocker.alive = true
+    blocker.armor = 100
+    const near = map.spawns.T[1] as number[]
+    blocker.move.pos = [near[0], near[1], near[2] + 135] as typeof blocker.move.pos // dz 63 to a 72 box
+    const a = g.addPlayer(2, 'a', 'T')
+    const b = g.addPlayer(3, 'b', 'T')
+    g.spawn(a) // T[0]: 90.5 origin but dz 63 + dx 74.5 -> box hypot(74.5, 63) = 97.6, free... a blocks nothing
+    g.spawn(b) // every spot is dz 63 under the blocker: full circle, telefrag, b takes T[1]
+    expect(blocker.alive).toBe(false)
+    expect(b.move.pos).toEqual(map.spawns.T[1])
+    const g2 = newGame()
+    const high = g2.addPlayer(1, 'x', 'CT')
+    high.alive = true
+    high.move.pos = [near[0], near[1], near[2] + 136] as typeof high.move.pos // dz 64: strict < leaves free
+    const a2 = g2.addPlayer(2, 'a', 'T')
+    const b2 = g2.addPlayer(3, 'b', 'T')
+    g2.spawn(a2)
+    g2.spawn(b2)
+    expect(high.alive).toBe(true)
+    expect(b2.move.pos).toEqual(map.spawns.T[1])
+  })
+
+  it('box z axis: a DUCKED player 100u above leaves the spot free (36 box) where standing (72) would block', () => {
+    const g = newGame()
+    const duck = g.addPlayer(1, 'x', 'CT')
+    duck.alive = true
+    duck.move.ducked = true
+    const near = map.spawns.T[1] as number[]
+    duck.move.pos = [near[0], near[1], near[2] + 100] as typeof duck.move.pos // dz 64 to a 36 box: free
+    const a = g.addPlayer(2, 'a', 'T')
+    const b = g.addPlayer(3, 'b', 'T')
+    g.spawn(a)
+    g.spawn(b)
+    expect(duck.alive).toBe(true)
+    expect(b.move.pos).toEqual(map.spawns.T[1])
   })
 })
