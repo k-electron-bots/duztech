@@ -58,6 +58,29 @@ function uRandom(): number {
   return sharedState & 0x0fffffff
 }
 
+/** Reference UTIL_SharedRandomLong(seed, low, high): U_Srand(seed + low + high), one draw, modulo
+ * the inclusive range. The recoil punch draws for shotguns (wpn_m3.cpp, wpn_xm1014.cpp) use this;
+ * at per-shot seed 0 it reproduces the rig's frozen picks (m3 -> 5, xm1014 -> 3) exactly. */
+export function sharedRandomLong(seed: number, low: number, high: number): number {
+  uSrand((seed + low + high) >>> 0)
+  return low + (uRandom() % (high - low + 1))
+}
+
+/** Reference UTIL_SharedRandomFloat(seed, low, high): U_Srand mixes in the FLOAT BITS of low and
+ * high (same construction as sharedSpreadDraw below), two discarded draws, then a 16-bit draw
+ * scaled over [low, high]. The auto-sniper punch draws (wpn_sg550.cpp, wpn_g3sg1.cpp) use this. */
+export function sharedRandomFloat(seed: number, low: number, high: number): number {
+  const buf = new DataView(new ArrayBuffer(4))
+  buf.setFloat32(0, low)
+  const loBits = buf.getInt32(0)
+  buf.setFloat32(0, high)
+  const hiBits = buf.getInt32(0)
+  uSrand((seed + loBits + hiBits) >>> 0)
+  uRandom()
+  uRandom()
+  return low + ((uRandom() & 65535) / 65536) * (high - low)
+}
+
 /** Reference UTIL_SharedRandomFloat(seed, -0.5, 0.5): the bullet-spread unit draw. */
 export function sharedSpreadDraw(seed: number): number {
   uSrand((seed + 0xfe000000) >>> 0) // + float bits of -0.5 and 0.5, as the reference does
