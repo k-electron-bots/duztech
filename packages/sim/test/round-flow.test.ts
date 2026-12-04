@@ -114,12 +114,13 @@ describe('round flow: win condition', () => {
   // multiplay_gamerules.cpp:4185 PlayerKilled); the first team emptied loses and the round is decided
   // once (guard :898). A mutual wipe is therefore decided by who died FIRST, never by a tick-end tally.
   // Cross-player order inside one tick is the engine's usercmd order (unknowable from source): the
-  // sim's documented tie rule is ascending player id, each death checked at once.
+  // sim's documented tie rule is player join order (ascending id), each death checked at once.
   const sameTickSuicides = (tId: number, ctId: number) => {
     const g = new Game(map, 7)
     g.awaitingStart = false
-    const t = g.addPlayer(tId, 't', 'T')
-    const ct = g.addPlayer(ctId, 'c', 'CT')
+    // Players step in join (insertion) order, which is ascending id here.
+    const add = (id: number) => g.addPlayer(id, `p${id}`, id === tId ? 'T' : 'CT')
+    const [t, ct] = tId < ctId ? [add(tId), add(ctId)] : [add(ctId), add(tId)].reverse()
     g.step()
     t.input = { ...t.input, suicide: true }
     ct.input = { ...ct.input, suicide: true }

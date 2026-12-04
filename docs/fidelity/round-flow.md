@@ -55,8 +55,8 @@ GAME_COMMENCE (first join) --> FREEZE --> LIVE --> (elimination) --> ROUND_END_D
 ### Elimination (the only win path)
 
 - All players of one team dead -> the other team wins the round
-  (ROUND_CTS_WIN / ROUND_TERRORISTS_WIN), team score +1; mutual elimination is
-  a draw (ROUND_END_DRAW) [R]. There are no bomb, hostage, VIP or escape win
+  (ROUND_CTS_WIN / ROUND_TERRORISTS_WIN), team score +1; the check runs per death
+  event, so the FIRST team emptied loses (no draw; row 1.167). ROUND_END_DRAW only when a team has no members (inert) [R]. There are no bomb, hostage, VIP or escape win
   paths (no such entities exist in the map - coverage map list 2).
 
 ### Round-end dwell
@@ -132,7 +132,7 @@ GAME_COMMENCE (first join) --> FREEZE --> LIVE --> (elimination) --> ROUND_END_D
 
 - Round states as explicit sim states with tick-based timers:
   freeze (6s) -> live (timer display only) -> dwell (3.0s) -> freeze.
-- Elimination check on every death event; draw on mutual elimination.
+- Elimination check on every death event, in processing order; first team emptied loses (row 1.167).
 - Restart procedure: teleport every player to a team spawn point (spawn
   selection = the reference's spawn-pick logic, see coverage row 1.44),
   reset health, apply carry-over rules above, respawn ground pickups, clear
@@ -152,7 +152,7 @@ GAME_COMMENCE (first join) --> FREEZE --> LIVE --> (elimination) --> ROUND_END_D
 ## Implementation status (PR for #19)
 
 Ported: state machine (freeze -> live -> dwell -> freeze), elimination as the
-only win path with draw on mutual wipe, 3.0s dwell, all-player teleport,
+only win path checked per death (first team emptied loses), 3.0s dwell, all-player teleport,
 survivor carry-over, default loadout for the dead, per-round pickup return,
 freeze movement/fire/reload block (aim and weapon switch allowed), no mid-round
 respawn, client death cam (3s, INTERPRETATION) then chase cam on a living
