@@ -17,17 +17,29 @@ export interface LookMem {
   spot: Vec3 | null
   /** Tick at which the look is dropped whether or not it was reached. */
   until: number
+  /** Ticks the view stays on the spot after arriving at it, counted from arrival. [R] */
+  hold: number
+  /** Tick the hold ends once arrived, else -1. */
+  heldUntil: number
   /** The look just ended and the view is turning back to where the walk faces (never snaps, [U]). */
   ret: boolean
 }
-export const newLook = (): LookMem => ({ spot: null, until: -1, ret: false })
+export const newLook = (): LookMem => ({
+  spot: null,
+  until: -1,
+  hold: 0,
+  heldUntil: -1,
+  ret: false,
+})
 
 /** Degrees within which the view counts as facing the spot. [R] */
 export const LOOK_TOLERANCE = 5
 
-export function setLook(l: LookMem, spot: Vec3, until: number): void {
+export function setLook(l: LookMem, spot: Vec3, until: number, hold = 0): void {
   l.spot = [spot[0], spot[1], spot[2]]
   l.until = until
+  l.hold = hold
+  l.heldUntil = -1
   l.ret = false
 }
 
@@ -53,7 +65,11 @@ export function lookYaw(
     } else {
       const want = (Math.atan2(l.spot[1] - eye[1], l.spot[0] - eye[0]) * 180) / Math.PI
       const err = wrapDeg(want - prevYaw)
-      if (Math.abs(err) >= LOOK_TOLERANCE) return prevYaw + Math.max(-turn, Math.min(turn, err))
+      const arrived = Math.abs(err) < LOOK_TOLERANCE
+      if (arrived && l.hold > 0 && l.heldUntil < 0) l.heldUntil = tick + l.hold
+      const holdOver = l.heldUntil >= 0 && tick >= l.heldUntil
+      if (!holdOver && (!arrived || l.heldUntil >= 0))
+        return prevYaw + Math.max(-turn, Math.min(turn, err))
       l.spot = null
       l.ret = home !== undefined
     }
@@ -93,7 +109,7 @@ export function inViewCone(yaw: number, eye: Vec3, pos: Vec3): boolean {
   const dx = pos[0] - eye[0]
   const dy = pos[1] - eye[1]
   const len = Math.hypot(dx, dy)
-  if (len < 1e-6) return true
+  if (len < 1e-6) return false // the reference normalizes a zero vector to zero, so dot = 0
   const r = (yaw * Math.PI) / 180
   return (dx * Math.cos(r) + dy * Math.sin(r)) / len > CONE_DOT
 }

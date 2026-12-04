@@ -48,23 +48,26 @@ describe('bots seam', () => {
           botThink(g, p, rng, 0.6)
           if (!p.alive || !p.input.fire) continue
           const eye = g.eyePos(p)
-          let bestD = 1e9
-          let yawTo = 0
+          // Sight is a view cone, so the bot may be firing at any enemy it has a clear line to: the closest aim counts.
+          let best = 360
+          let any = false
           for (const o of g.players.values()) {
             if (!o.alive || o.team === p.team) continue
             const dx = o.move.pos[0] - eye[0]
             const dy = o.move.pos[1] - eye[1]
             const dz = o.move.pos[2] + 48 - eye[2]
             const d = Math.hypot(dx, dy, dz)
-            const seen = g.map.world.raycast(eye, [dx / d, dy / d, dz / d], d) >= d - 1
-            if (seen && d < bestD) {
-              bestD = d
-              yawTo = (Math.atan2(dy, dx) * 180) / Math.PI
-            }
+            if (g.map.world.raycast(eye, [dx / d, dy / d, dz / d], d) < d - 1) continue
+            any = true
+            const yawTo = (Math.atan2(dy, dx) * 180) / Math.PI
+            best = Math.min(
+              best,
+              Math.abs(((((yawTo - p.input.cmd.yaw + 180) % 360) + 360) % 360) - 180),
+            )
           }
+          if (!any) continue
           fires++
-          const err = Math.abs(((((yawTo - p.input.cmd.yaw + 180) % 360) + 360) % 360) - 180)
-          if (err > 45) off++
+          if (best > 45) off++
         }
         botHear(g, g.step(), hr)
       }
@@ -120,6 +123,7 @@ describe('bots seam', () => {
     a.move.vel = [0, -200, 0]
     a.move.onGround = true
     b.move.pos = [-1544, -630, 224]
+    a.move.yaw = 90 // facing him
     botThink(g, a, new Rng(1), 0.6)
     expect(a.input.cmd.forward).toBe(-1)
     // The same bot moving along the lip (not toward the drop) is left alone.
@@ -143,6 +147,7 @@ describe('bots seam', () => {
       a.move.onGround = true
       a.move.waterLevel = water
       a.input.cmd = { ...a.input.cmd, yaw: dist < 0 ? 180 : 0 }
+      a.move.yaw = dist < 0 ? 180 : 0
       b.move.pos = [x + dist, -980, -48]
       return { g, a }
     }
@@ -186,6 +191,7 @@ describe('bots seam', () => {
       a.move.pos = [-1544, -1030, 224]
       a.move.onGround = true
       a.input.cmd = { ...a.input.cmd, yaw: 90 }
+      a.move.yaw = 90
       b.move.pos = [-1544, -180, 224]
       botThink(g, a, new Rng(seed), 0.6)
       if (a.input.cmd.duck) {
@@ -292,6 +298,7 @@ describe('bots seam', () => {
       a.move.pos = [-1544, -1030, 224]
       a.move.onGround = true
       a.input.cmd = { ...a.input.cmd, yaw: 90 }
+      a.move.yaw = 90
       b.move.pos = [-1544, -630, 224]
       const rng = new Rng(seed)
       for (let t = 0; t < 3; t++) botThink(g, a, rng, 0.6)
@@ -483,8 +490,12 @@ describe('bots seam', () => {
           m.roam.agent.f.jt < 0 &&
           me.move.onGround &&
           floorRingClear(m.roam.probe, me.move.pos)
-        )
+        ) {
+          m.around.nextGlance = 1e9 // no glance turns the view while these tests read exact cmd values
+          m.look.spot = null
+          m.look.ret = false
           return { g, me, rng, m }
+        }
       }
       throw new Error('no open spot')
     }

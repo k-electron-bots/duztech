@@ -22,6 +22,7 @@ describe('a bot that lost its enemy goes to where it last saw him', () => {
     a.move.pos = [-1540.68, 35, 224.03]
     a.guns[1] = a.guns[1] ?? ({} as never) // armed, so it does not go for a pickup
     a.move.onGround = true
+    a.move.yaw = 90 // facing him: sight is a view cone
     b.move.pos = [...seen]
     const rng = new Rng(seed)
     for (let t = 0; t < 3; t++) botThink(g, a, rng, 0.6)
@@ -58,6 +59,7 @@ describe('a bot that lost its enemy goes to where it last saw him', () => {
     const b = g.players.get(2) as Player
     a.move.pos = [-1540.68, 35, 224.03]
     a.move.onGround = true
+    a.move.yaw = 90 // facing him: sight is a view cone
     b.move.pos = [...seen]
     for (let t = 0; t < 3; t++) botThink(g, a, new Rng(1), 0.6)
     expect(botMemOf(a)?.chase.pos).not.toBeNull()
@@ -76,6 +78,7 @@ describe('a bot that lost its enemy goes to where it last saw him', () => {
     a.move.pos = [-1540.68, 35, 224.03]
     a.move.onGround = true
     a.move.yaw = 90
+    a.move.yaw = 90 // facing him: sight is a view cone
     b.move.pos = [...seen]
     for (let t = 0; t < 3; t++) botThink(g, a, new Rng(1), 0.6)
     expect(botMemOf(a)?.chase.pos).not.toBeNull()

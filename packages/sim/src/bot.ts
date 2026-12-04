@@ -483,7 +483,12 @@ export function botThink(game: Game, p: Player, rng: Rng, skill = 0.5): void {
   }
   // Stuck monitor and wiggle [R] (botstuck.ts). Done last so it overrides the route command, as the reference does, but
   // not mid-jump, not in the air, and only with floor all round (a wiggle step or jump must not carry a bot off a lip).
-  const wg = stuckStep(m.stuck, game.tick, p.move.pos, p.move.ducked, !p.move.onGround, rng)
+  // A bot that is not trying to move (a camper holding its spot) cannot be stuck: it would only wiggle off its post. [U]
+  const tryingToMove = cmd.forward !== 0 || cmd.side !== 0 || m.stuck.stuck
+  if (!tryingToMove) resetStuck(m.stuck, p.move.pos)
+  const wg = tryingToMove
+    ? stuckStep(m.stuck, game.tick, p.move.pos, p.move.ducked, !p.move.onGround, rng)
+    : null
   const wiggling = wg && m.jam.phase === 'none' && !midJump && p.move.onGround
   if (wg && wiggling && floorRingClear(m.roam.probe, p.move.pos))
     cmd = { ...cmd, forward: wg.forward, side: wg.side, jump: wg.jump }

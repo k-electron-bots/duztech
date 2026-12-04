@@ -5,8 +5,8 @@
  *  2. just after losing sight of an enemy (0.25 s) the view turns to where he was;
  *  3. it glances at "encounter spots" along its route, after a pause of (1 - skill)^4 x rand(10, 30) s.
  * The reference reads encounter spots from the nav file's hiding spot data, which the arena does not have, so a glance
- * here goes to a random node 300 to 1500u away with a clear line of sight [U]. Glances are at least 0.5 s apart [U], and
- * a look ends on reaching the spot (the reference holds some looks for 2 to 3 s) [U].
+ * here goes to a random node 300 to 1500u away with a clear line of sight [U].  Glances are at least 0.5 s apart [U], and
+ * the last-enemy look holds 2 to 3 s after arrival and a noise look 0.25 s [R]; a glance holds nothing [U].
  */
 import type { ChaseMem } from './botchase'
 import type { Clue } from './botsense'
@@ -17,6 +17,7 @@ import type { NavGraph } from './nav'
 import type { Rng } from './rng'
 import type { Vec3 } from './vec'
 
+/** Shortest gap between glances, and a new bot's wait before its first one: a short time to look where it is going. [U] */
 export const GLANCE_MIN = Math.round(0.5 * TICK_RATE)
 
 export interface AroundMem {
@@ -25,15 +26,17 @@ export interface AroundMem {
   /** Next glance not before this tick. */
   nextGlance: number
 }
-export const newAround = (): AroundMem => ({
+export const newAround = (tick = 0): AroundMem => ({
   inhibitUntil: -1,
-  nextGlance: -1,
+  nextGlance: tick + GLANCE_MIN,
 })
 
 export const NOISE_LOOK_RANGE = 1000
 /** A noise this fresh turns the view (ticks, 0.25 s). */
 export const NOISE_FRESH = Math.round(0.25 * TICK_RATE)
 export const LAST_ENEMY_FRESH = Math.round(0.25 * TICK_RATE)
+/** A noise look holds the view 0.25 s after arrival (recentThreatTime). [R] */
+export const NOISE_HOLD = Math.round(0.25 * TICK_RATE)
 export const LOOK_BUDGET = 3 * TICK_RATE
 export const GLANCE_MIN_DIST = 300
 export const GLANCE_MAX_DIST = 1500
@@ -66,13 +69,13 @@ export function lookAround(a: AroundMem, look: LookMem, ctx: AroundCtx, rng: Rng
     ctx.tick - heard.tick <= NOISE_FRESH &&
     Math.hypot(heard.pos[0] - eye[0], heard.pos[1] - eye[1]) < NOISE_LOOK_RANGE
   ) {
-    setLook(look, heard.pos, ctx.tick + LOOK_BUDGET)
+    setLook(look, heard.pos, ctx.tick + LOOK_BUDGET, NOISE_HOLD)
     a.inhibitUntil = ctx.tick + Math.round(rng.range(2, 4) * TICK_RATE)
     return
   }
   const c = ctx.chase
   if (!look.spot && c.pos && ctx.tick - c.seenAt <= LAST_ENEMY_FRESH) {
-    setLook(look, c.pos, ctx.tick + LOOK_BUDGET)
+    setLook(look, c.pos, ctx.tick + LOOK_BUDGET, Math.round(rng.range(2, 3) * TICK_RATE))
     return
   }
   if (look.spot || look.ret || ctx.tick < a.nextGlance) return

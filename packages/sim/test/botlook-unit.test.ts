@@ -1,5 +1,13 @@
 import { describe, expect, it } from 'vitest'
-import { LOOK_TOLERANCE, keepWalk, lookYaw, newLook, setLook, wrapDeg } from '../src/botlook'
+import {
+  LOOK_TOLERANCE,
+  inViewCone,
+  keepWalk,
+  lookYaw,
+  newLook,
+  setLook,
+  wrapDeg,
+} from '../src/botlook'
 
 describe('look-at pieces', () => {
   const eye: [number, number, number] = [0, 0, 0]
@@ -66,5 +74,51 @@ describe('look-at pieces', () => {
         expect(keepWalk(c, ny).yaw).toBe(ny)
       }
     }
+  })
+  it('holds the view on the spot after arriving, for the hold time, then lets go [R]', () => {
+    const l = newLook()
+    setLook(l, [100, 0, 0], 1000, 30)
+    // arrives at tick 10: facing it within tolerance
+    expect(lookYaw(l, eye, 0, 2, 10)).toBeCloseTo(0)
+    expect(l.spot).not.toBeNull()
+    expect(lookYaw(l, eye, 0, 2, 39)).toBeCloseTo(0) // still held
+    expect(lookYaw(l, eye, 0, 2, 40)).toBeNull() // hold over
+    expect(l.spot).toBeNull()
+  })
+  it('a hold ends on time even when the spot drifted out of tolerance', () => {
+    const l = newLook()
+    setLook(l, [100, 0, 0], 1000, 30)
+    lookYaw(l, eye, 0, 2, 10)
+    expect(lookYaw(l, eye, 40, 2, 40)).toBeNull()
+  })
+  it('no hold: drops on arrival', () => {
+    const l = newLook()
+    setLook(l, [100, 0, 0], 1000)
+    expect(lookYaw(l, eye, 0, 2, 10)).toBeNull()
+  })
+  it('after a look the view turns back to the walk at the turn rate, never snapping [U]', () => {
+    const l = newLook()
+    setLook(l, [0, 100, 0], 5)
+    expect(lookYaw(l, eye, 90, 2, 5, 0)).toBeCloseTo(88) // expired: head home from 90 toward 0
+    expect(l.ret).toBe(true)
+    expect(lookYaw(l, eye, 88, 2, 6, 0)).toBeCloseTo(86)
+    expect(lookYaw(l, eye, 2, 2, 7, 0)).toBeNull() // within tolerance of home
+    expect(l.ret).toBe(false)
+    expect(lookYaw(l, eye, 50, 2, 8, 0)).toBeNull() // no look, no return
+  })
+  it('view cone: 2D, dot > 0.5, so 60 degrees either side [R]', () => {
+    const at = (deg: number): [number, number, number] => [
+      Math.cos((deg * Math.PI) / 180) * 100,
+      Math.sin((deg * Math.PI) / 180) * 100,
+      500,
+    ]
+    expect(inViewCone(0, eye, at(0))).toBe(true)
+    expect(inViewCone(0, eye, at(59))).toBe(true)
+    expect(inViewCone(0, eye, at(-59))).toBe(true)
+    expect(inViewCone(0, eye, at(61))).toBe(false)
+    expect(inViewCone(0, eye, at(-61))).toBe(false)
+    expect(inViewCone(0, eye, at(180))).toBe(false)
+    expect(inViewCone(90, eye, at(100))).toBe(true) // relative to the view yaw
+    expect(inViewCone(0, eye, [0, 0, 99])).toBe(false) // straight above: no 2D direction, dot is 0
   })
 })

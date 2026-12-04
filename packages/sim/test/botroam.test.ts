@@ -87,27 +87,31 @@ describe('roam (slice 2)', () => {
 
   it('a lone bot driven by botThink roams the arena (no enemy, no fixed goal)', () => {
     const plan = roamPlan(g)
-    const game = new Game(map, 5)
-    game.awaitingStart = false
-    game.addPlayer(1, 't', 'T', true)
-    const p = game.players.get(1) as Player
-    const rng = new Rng(5)
-    const visited = new Set<number>()
-    for (let t = 0; t < 3 * 3600; t++) {
-      botThink(game, p, rng, 0.6)
-      game.step()
-      if (t % 6 === 0 && p.move.onGround)
-        for (const w of plan.waypoints) {
-          const n = g.nodes[w] as NavNode
-          if (
-            Math.hypot(n.pos[0] - p.move.pos[0], n.pos[1] - p.move.pos[1]) < 64 &&
-            Math.abs(n.pos[2] - p.move.pos[2]) < 24
-          )
-            visited.add(w)
-        }
+    let sum = 0
+    for (const seed of [5, 6, 7, 8]) {
+      const game = new Game(map, 5)
+      game.awaitingStart = false
+      game.addPlayer(1, 't', 'T', true)
+      const p = game.players.get(1) as Player
+      const rng = new Rng(seed)
+      const visited = new Set<number>()
+      for (let t = 0; t < 3 * 3600; t++) {
+        botThink(game, p, rng, 0.6)
+        game.step()
+        if (t % 6 === 0 && p.move.onGround)
+          for (const w of plan.waypoints) {
+            const n = g.nodes[w] as NavNode
+            if (
+              Math.hypot(n.pos[0] - p.move.pos[0], n.pos[1] - p.move.pos[1]) < 64 &&
+              Math.abs(n.pos[2] - p.move.pos[2]) < 24
+            )
+              visited.add(w)
+          }
+      }
+      sum += visited.size / plan.waypoints.length
     }
-    // Measured: a lone bot visits 37% of waypoints in 3 simulated minutes; with roaming disabled 15%.
-    expect(visited.size / plan.waypoints.length).toBeGreaterThan(0.2)
+    // Measured: a lone bot visits about 30% of waypoints in 3 simulated minutes (mean of 4 rng seeds; one seed varies 17 to 37%); with roaming disabled 15%.
+    expect(sum / 4).toBeGreaterThan(0.2)
   }, 60000)
 
   it('when the follower reports no route, roam drops the target, marks it and picks another next tick', () => {
