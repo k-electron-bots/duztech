@@ -52,7 +52,7 @@ Judge (via parent):
 - The edge-run "slope" divergence was a water trench (surface z -64). Check water level before calling anything a slope.
 - Jump in water: the press tick sets vz to 100 x 0.96; no re-boost while held; the sink resumes abruptly 18 ticks after the press (rig swim trace).
 - Footsteps: no sound at speed <= 150 u/s, so walking and crouch-walking are silent (#60).
-- Scoring: team kill and suicide/fall are -1 frag (#57).
+- Scoring: team kill and console kill are -1 frag (#57). World, fall and drown deaths leave the victim frags unchanged in stock source (fix pending, #183 pin).
 - The security layer flagged repo text that said "KARIM RULED" on a row he never ruled on; row 1.15 was corrected. Do not record a ruling in the repo unless it traces to his own message.
 
 ## Tickets filed by this orchestrator
