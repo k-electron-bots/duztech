@@ -5,9 +5,14 @@ import {
   AMBIENT_GROUND,
   AMBIENT_SKY,
   ARENA_BOUNDS,
+  configureShadowMap,
   makeAmbient,
   makeSun,
+  markShadowCasters,
+  SHADOW_BIAS,
   SHADOW_MAP_SIZE,
+  SHADOW_NORMAL_BIAS,
+  shadowMapNeedsUpdate,
   shadowQuality,
   SUN_COLOR,
   SUN_DIR,
@@ -21,17 +26,20 @@ import { buildMap } from '../src/world3d'
 // lights ever. Column A values are measured from the reference BSP; column B is our styling.
 
 describe('lighting model (#81, docs/lighting-spec.md)', () => {
-  it('the sun travels +x (from the west) at the ruled 45-degree elevation, unit length', () => {
+  it('the sun travels +x (from the west) at the ruled 65-degree elevation, unit length', () => {
     expect(SUN_DIR.length()).toBeCloseTo(1, 6)
-    expect(SUN_DIR.x).toBeGreaterThan(0.6) // +x (from the west), 45 degrees keeps x == -z
+    expect(SUN_DIR.x).toBeGreaterThan(0.3) // +x (from the west); at 65 degrees x = cos(65)
     expect(SUN_DIR.y).toBeCloseTo(0, 6)
     expect(SUN_DIR.z).toBeLessThan(0) // downward
     // Spec: entity pitch 0, lightmaps consistent with 0-30 degrees; our pick ~15 degrees.
-    // #85 re-review ruling: 45 degrees (z -0.85..-1.2 per x=1) so shadows read at a
-    // glance; the spec's unmeasured 0-30 degree entity tilt yields to visibility.
+    // #85 r2 ruling: 45 degrees. #85 r3 ruling (Karim's goal: stairs easier to read): ~65
+    // degrees. At 45 the boundary walls throw shadows over the stair treads and the flight
+    // flattens into one ambient-only block; at 65 a wall shadow is only ~0.47x its height,
+    // the treads get direct sun and the risers (y-facing, never sunlit) stay ambient-dark,
+    // which restores the tread/riser contrast the shadows-off shot has.
     const elevation = Math.asin(-SUN_DIR.z / SUN_DIR.length())
-    expect(elevation).toBeGreaterThan((40 * Math.PI) / 180)
-    expect(elevation).toBeLessThan((51 * Math.PI) / 180)
+    expect(elevation).toBeGreaterThan((60 * Math.PI) / 180)
+    expect(elevation).toBeLessThan((70 * Math.PI) / 180)
   })
 
   it('the sun color is the measured lit-wall tint (255, 255, 181)', () => {
@@ -40,11 +48,13 @@ describe('lighting model (#81, docs/lighting-spec.md)', () => {
     expect(SUN_COLOR.b).toBeCloseTo(181 / 255, 3)
   })
 
-  it('sun intensity sits in the ruled band for visible cast shadows at 45 degrees', () => {
-    // #85 re-review ruling: up to ~2.4 so lit floors read against the ambient-only
-    // shadow floor; the 1.8x wall ratio yields to shadow visibility.
-    expect(SUN_INTENSITY).toBeGreaterThanOrEqual(1.9)
-    expect(SUN_INTENSITY).toBeLessThanOrEqual(2.5)
+  it('sun intensity sits in the ruled band for readable stairs and floors at 65 degrees', () => {
+    // #85 r3 ruling: raise the sun to ~65 degrees, push ambient up, and reduce global
+    // wall shading. At 65 degrees floor incidence is sin(65) = 0.91, so a lower sun
+    // plus higher ambient keeps lit floors bright while the lit:unlit wall ratio falls
+    // back toward the measured 1.8x (less global wall shading).
+    expect(SUN_INTENSITY).toBeGreaterThanOrEqual(1.5)
+    expect(SUN_INTENSITY).toBeLessThanOrEqual(2.0)
   })
 
   it('makeSun returns a directional light (never point/spot) aimed along SUN_DIR from outside the arena', () => {
@@ -83,6 +93,64 @@ describe('lighting model (#81, docs/lighting-spec.md)', () => {
     }
     // Measured: down-facing surfaces 95 vs shadowed floors 7 - strong bounce from below.
     expect(AMBIENT_GROUND.r).toBeGreaterThan(AMBIENT_SKY.r)
+    // #85 r3 ruling: ambient up so shadowed floors stay readable (~0.3 sky term).
+    expect(AMBIENT_SKY.r).toBeGreaterThanOrEqual(0.25)
+    expect(AMBIENT_SKY.r).toBeLessThanOrEqual(0.45)
+  })
+
+  it('the hemisphere shines down the z axis (the scene is z-up, three defaults to y-up)', () => {
+    // A HemisphereLight's sky term comes from its position direction; without this the
+    // 'sky' would light the south wall and the 'ground bounce' the north wall.
+    const amb = makeAmbient()
+    expect(amb.position.x).toBe(0)
+    expect(amb.position.y).toBe(0)
+    expect(amb.position.z).toBeGreaterThan(0)
+  })
+})
+
+// #85 r3 SHOULD: pin the wiring the mutation run found unguarded - renderer.shadowMap.enabled,
+// avatar castShadow, the half-rate update gate, and the shadow bias values.
+describe('shadow wiring pins (#85 r3)', () => {
+  it('makeSun pins bias and normalBias to the tuned values', () => {
+    const sun = makeSun('low')
+    expect(sun.shadow.bias).toBe(SHADOW_BIAS)
+    expect(sun.shadow.normalBias).toBe(SHADOW_NORMAL_BIAS)
+    expect(SHADOW_BIAS).toBe(-0.0005) // depth-slope acne; changes reintroduce it
+    expect(SHADOW_NORMAL_BIAS).toBe(3) // ~2 texels at 2048; sun-facing faces must not self-shadow
+  })
+
+  it('configureShadowMap always enables the shadow map; low goes manual, high stays auto', () => {
+    const renderer = { shadowMap: {} } as unknown as THREE.WebGLRenderer
+    configureShadowMap(renderer, 'low')
+    expect(renderer.shadowMap.enabled).toBe(true)
+    expect(renderer.shadowMap.autoUpdate).toBe(false)
+    configureShadowMap(renderer, 'high')
+    expect(renderer.shadowMap.enabled).toBe(true)
+    expect(renderer.shadowMap.autoUpdate).toBe(true)
+    configureShadowMap(renderer, 'off')
+    expect(renderer.shadowMap.enabled).toBe(true) // the sun's castShadow=false carries 'off'
+  })
+
+  it('shadowMapNeedsUpdate alternates frames on low, always updates on high', () => {
+    expect(shadowMapNeedsUpdate(0, 'low')).toBe(true)
+    expect(shadowMapNeedsUpdate(1, 'low')).toBe(false)
+    expect(shadowMapNeedsUpdate(2, 'low')).toBe(true)
+    expect(shadowMapNeedsUpdate(3, 'low')).toBe(false)
+    // high: avatars move, every frame updates; off: value ignored by the caller.
+    expect(shadowMapNeedsUpdate(0, 'high')).toBe(true)
+    expect(shadowMapNeedsUpdate(1, 'high')).toBe(true)
+    expect(shadowMapNeedsUpdate(57, 'high')).toBe(true)
+  })
+
+  it('markShadowCasters flags every mesh in an avatar subtree', () => {
+    const g = new THREE.Group()
+    const m = new THREE.Mesh(new THREE.BoxGeometry(1, 1, 1), new THREE.MeshBasicMaterial())
+    const child = new THREE.Mesh(new THREE.BoxGeometry(1, 1, 1), new THREE.MeshBasicMaterial())
+    m.add(child)
+    g.add(m)
+    markShadowCasters(g)
+    expect(m.castShadow).toBe(true)
+    expect(child.castShadow).toBe(true)
   })
 })
 
