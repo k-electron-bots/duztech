@@ -72,12 +72,19 @@ Bots obey the same movement rules as players and know nothing a player could not
 - No enemy position is used: the cleared map holds only where teammates have been. Sight and sound rules are unchanged.
 - Measured (22 runs): ticks to find an out-of-sight enemy, silent hunter 1188 before, 732 after; noisy 794 unchanged. The gain is relative to our old behavior (a random draw among waypoints), not to the reference, which also draws at random.
 
+
 ## Slice 4g: look-at layer (view steered apart from the walk)
 
 - [R] The reference steers a bot's view with SetLookAt (cs_bot_vision.cpp) while its feet follow the route. The angle tolerance is 5 degrees (the default, and what Panic passes): it only moves a look from turning toward the spot to holding on it, and the view stays on the spot for the look's duration after arrival (cs_bot_update.cpp).
 - Ours: `botlook.ts`. Our route follower walks along the view yaw, so a look turns the yaw and re-expresses forward and side to keep the world walking direction (`keepWalk`). `lookAtSpot(bot, spot, tick, ticks)` sets one. Nothing sets a look yet: this slice is the mechanism; the view cone, look-around, panic and noise look-at build on it. With no look set, bot output is identical to before.
 - [U]: a look is dropped on arrival (the reference holds after arrival); the tick budget counts from when the look is set; the turn speed is the bot's aim turn rate; an enemy in view wins over a look; a death clears it.
 - Not ported yet, later rows: hold-after-arrival (needed by the last-enemy look of 2 to 3 s), a pitch test (ours is yaw only), the look priority rule, re-requesting the same spot, clearIfClose, view drift.
+## Slice 4f: chase the last known enemy position
+
+- [R] cs_bot_attack.cpp: a bot that cannot see its enemy and has not seen him for chaseTime = 2 + 2 x (1 - aggression) s (3 s at our aggression 0.5), plus 1 s while crouching, moves to the enemy's last known position. The source adds 3 s for a bot using a sniper rifle and sends a camping sniper back to its post; ours uses the normal 3 s for everyone [U].
+- Ours: `botchase.ts`. The spot is where this bot itself saw the enemy, never a live read of where he is, so there is no wallhack. The 33% ambush roll and the camp hold run first (the chase only applies where the bot would otherwise roam); a heard clue wins over the chase; a pickup wins over both.
+- Later row: the source also sends an attacking bot that has not seen its enemy for over 0.4 s to the last known spot when a teammate dies (cs_bot_event.cpp:140-155); not ported.
+- [U]: the chase ends on arrival (96u, 48u of height), when the foe dies, on death, at a round change (survivors forget the spot), and after 20 s from the sighting. The source ends it when the move finishes or the bot sees someone; the 20 s cap is ours so an unreachable spot cannot hold a bot forever.
 
 ## Reference rows for later slices
 All rows are [R]: relayed from a judge's read of the reference game's bot source, unverified. Port behavior and numbers only. There is no oracle for difficulty, so our own tuning decides. Not implemented yet unless the slice list says so.

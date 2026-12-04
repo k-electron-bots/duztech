@@ -15,6 +15,7 @@ import { JAM_RANGE, type JamMem, jamStep, newJam } from './botjam'
 import { type StuckMem, newStuck, resetStuck, stuckStep } from './botstuck'
 import { CLEAR_SAMPLE_TICKS, clearedFor, noteEntered } from './botcleared'
 import { type LookMem, keepWalk, lookYaw, newLook, setLook } from './botlook'
+import { chaseGoal, chaseRound, newChase, seeEnemy, type ChaseMem } from './botchase'
 import type { Vec3 } from './vec'
 
 interface BotMem {
@@ -37,6 +38,8 @@ interface BotMem {
   lastFoe: Player | null
   /** A spot the view is turning toward while the walk goes on (botlook.ts). */
   look: LookMem
+  /** Where this bot last saw an enemy, for the chase. */
+  chase: ChaseMem
   stuck: StuckMem
   jam: JamMem
   /** The node this bot last stamped as cleared for its team. */
@@ -103,6 +106,7 @@ export function botThink(game: Game, p: Player, rng: Rng, skill = 0.5): void {
       dead.jam = newJam()
       dead.lastClear.node = -1
       dead.look = newLook()
+      dead.chase = newChase()
       dead.hurtAt = -1000
     }
     return
@@ -126,6 +130,7 @@ export function botThink(game: Game, p: Player, rng: Rng, skill = 0.5): void {
       lastEngaged: -1000,
       lastFoe: null,
       look: newLook(),
+      chase: newChase(),
       stuck: newStuck(),
       jam: newJam(),
       lastClear: { node: -1 },
@@ -140,6 +145,7 @@ export function botThink(game: Game, p: Player, rng: Rng, skill = 0.5): void {
     noteEntered(navFor(game.map), clearedFor(game, p.team), m.lastClear, p.move.pos, game.tick)
   if (p.health < m.hp) m.hurtAt = game.tick
   m.hp = p.health
+  chaseRound(m.chase, game.freezeUntilTick)
   const eye = game.eyePos(p)
   let best: Player | null = null
   let bestD = Number.POSITIVE_INFINITY
@@ -232,6 +238,7 @@ export function botThink(game: Game, p: Player, rng: Rng, skill = 0.5): void {
     if (m.fightSince < 0 || game.tick - m.lastEngaged > FIGHT_GAP) m.fightSince = game.tick
     m.lastEngaged = game.tick
     m.lastFoe = best
+    if (best) seeEnemy(m.chase, best.move.pos, game.tick)
   }
   let retreating = false
   if (engaging && best) {
@@ -321,6 +328,17 @@ export function botThink(game: Game, p: Player, rng: Rng, skill = 0.5): void {
       )
         clearClue(p, clue)
       else node = nav.nearest(clue.pos, 160)
+    }
+    // Lost sight of an enemy for a few seconds: go to where he was last seen (cs_bot_attack.cpp) [R].
+    if (node < 0) {
+      const spot = chaseGoal(
+        m.chase,
+        p.move.pos,
+        game.tick,
+        p.move.ducked,
+        m.lastFoe?.alive !== false,
+      )
+      if (spot) node = nav.nearest(spot, 160)
     }
     // Seen but no route to them: fight straight (the plain movement below), do not wander off.
     if (midJump || !engaging || node >= 0)
