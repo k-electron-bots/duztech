@@ -1,0 +1,170 @@
+import { describe, expect, it } from 'vitest'
+import { botMemOf, botThink } from '../src/bot'
+import { acquiredFor, acquireUpdate, newAcquire } from '../src/botacquire'
+import { equipAllowed, reloadDecision, shouldRearm } from '../src/botreload'
+import { Game, type Player } from '../src/game'
+import { newGun } from '../src/gun'
+import { loadArena } from '../src/maps/arena'
+import { Rng } from '../src/rng'
+import type { Vec3 } from '../src/vec'
+
+// CCSBot::SetEnemy (cs_bot.cpp:370-377): the acquire stamp moves only when the enemy pointer changes; m_enemy is cleared
+// by the idle state (cs_bot_idle.cpp:40) and on awareness of the enemy's death (cs_bot_update.cpp:430-436).
+// CCSBot::DoEquip / EquipBestWeapon / EquipPistol (cs_bot_weapon.cpp:415-480): a 5 s throttle from the last equip.
+describe('acquire stamp (SetEnemy semantics)', () => {
+  it('a new enemy stamps the tick; the same enemy re-sighted keeps the first stamp', () => {
+    const a = newAcquire()
+    expect(acquiredFor(a, 100)).toBe(-1)
+    acquireUpdate(a, 100, 7, true, false)
+    expect(acquiredFor(a, 130)).toBe(30)
+    acquireUpdate(a, 131, 7, true, false)
+    expect(acquiredFor(a, 150)).toBe(50)
+  })
+  it('a brief sight loss while the chase is on keeps the stamp, and a re-sight does not restart it', () => {
+    const a = newAcquire()
+    acquireUpdate(a, 100, 7, true, false)
+    acquireUpdate(a, 110, null, true, true)
+    acquireUpdate(a, 300, null, true, true)
+    expect(acquiredFor(a, 300)).toBe(200)
+    acquireUpdate(a, 301, 7, true, true)
+    expect(acquiredFor(a, 320)).toBe(220)
+  })
+  it('a different enemy restamps', () => {
+    const a = newAcquire()
+    acquireUpdate(a, 100, 7, true, false)
+    acquireUpdate(a, 200, 8, true, false)
+    expect(acquiredFor(a, 250)).toBe(50)
+  })
+  it('the enemy dying, or the chase ending, clears it, so the next sighting stamps afresh', () => {
+    const dead = newAcquire()
+    acquireUpdate(dead, 100, 7, true, false)
+    acquireUpdate(dead, 110, null, false, true)
+    expect(acquiredFor(dead, 120)).toBe(-1)
+    acquireUpdate(dead, 400, 7, true, false)
+    expect(acquiredFor(dead, 450)).toBe(50)
+    const idle = newAcquire()
+    acquireUpdate(idle, 100, 7, true, false)
+    acquireUpdate(idle, 110, null, true, false)
+    expect(acquiredFor(idle, 120)).toBe(-1)
+  })
+})
+
+describe('equip throttle (minEquipInterval 5 s)', () => {
+  it('equipping is refused for 5 s (500 ticks) after the last equip, and always allowed before the first', () => {
+    expect(equipAllowed(499)).toBe(false)
+    expect(equipAllowed(500)).toBe(true)
+    expect(equipAllowed(0)).toBe(false)
+    expect(equipAllowed(1e9)).toBe(true)
+  })
+  const base = {
+    enemiesRemaining: 1,
+    reloading: false,
+    clip: 0,
+    clipMax: 30,
+    isPistol: false,
+    isAwp: false,
+    pistolHasAmmo: true,
+    skill: 0.6,
+    attacking: true,
+    sinceSawEnemy: 0,
+    equipOk: true,
+  }
+  it('a throttled pistol swap does nothing at all: it does not fall back to reloading', () => {
+    expect(reloadDecision(base)).toBe('pistol')
+    expect(reloadDecision({ ...base, equipOk: false })).toBe('none')
+  })
+  it('the throttle does not touch plain reloads', () => {
+    expect(reloadDecision({ ...base, equipOk: false, skill: 0.4 })).toBe('reload')
+  })
+  it('a throttled rearm stays on the pistol', () => {
+    expect(shouldRearm(true, false, true, 501, true)).toBe(true)
+    expect(shouldRearm(true, false, true, 501, false)).toBe(false)
+  })
+})
+
+const map = loadArena()
+function make(skill: number) {
+  const g = new Game(map, 5)
+  g.awaitingStart = false
+  g.addPlayer(1, 'a', 'T', true)
+  g.addPlayer(2, 'b', 'CT', false)
+  g.addPlayer(3, 'c', 'CT', false)
+  g.step()
+  const a = g.players.get(1) as Player
+  const b = g.players.get(2) as Player
+  const c = g.players.get(3) as Player
+  a.move.pos = [-1540.68, 35, 224.03]
+  a.move.onGround = true
+  a.move.yaw = 90
+  a.input.cmd = { ...a.input.cmd, yaw: 90 }
+  g.freezeUntilTick = 0
+  g.phase = 'live'
+  const prof = { skill, aggression: 0.5, reactionTime: 0.2, attackDelay: 0, legacy: false }
+  const rifle = newGun('m4a1')
+  rifle.reserve = 60
+  a.guns[1] = rifle
+  a.slot = 1
+  c.move.pos = [a.move.pos[0], a.move.pos[1] - 1500, a.move.pos[2] - 1000] as Vec3
+  return { g, a, b, c, prof, rifle, rng: new Rng(3) }
+}
+const behind = (b: Player, a: Player) => {
+  b.move.pos = [a.move.pos[0], a.move.pos[1] - 400, a.move.pos[2]] as Vec3
+}
+const ahead = (b: Player, a: Player) => {
+  b.move.pos = [a.move.pos[0], a.move.pos[1] + 300, a.move.pos[2]] as Vec3
+}
+
+describe('acquire stamp through botThink', () => {
+  it('a sight loss and re-sight of the same enemy keeps the stamp; the enemy dying clears it', () => {
+    const { g, a, b, prof, rng } = make(0.5)
+    g.tick = 1000
+    ahead(b, a)
+    botThink(g, a, rng, prof)
+    const m = botMemOf(a)
+    if (!m) throw new Error('no mem')
+    expect(m.acquire.at).toBe(1000)
+    behind(b, a)
+    g.tick = 1100
+    botThink(g, a, rng, prof)
+    expect(m.acquire.foe).toBe(b.id) // still its enemy while it chases
+    ahead(b, a)
+    g.tick = 1150
+    botThink(g, a, rng, prof)
+    expect(m.acquire.at).toBe(1000)
+    behind(b, a)
+    b.alive = false
+    g.tick = 1200
+    botThink(g, a, rng, prof)
+    expect(m.acquire.foe).toBe(-1)
+  })
+})
+
+describe('equip throttle through botThink', () => {
+  function pistolSwap(sinceEquip: number) {
+    const { g, a, b, prof, rifle, rng } = make(0.6)
+    behind(b, a)
+    g.tick = 1000
+    botThink(g, a, rng, prof)
+    const m = botMemOf(a)
+    if (!m) throw new Error('no mem')
+    m.equipAt = g.tick - sinceEquip
+    rifle.ammo = 0
+    ahead(b, a)
+    g.tick++
+    botThink(g, a, rng, prof)
+    return { a, m }
+  }
+  it('an empty-clip swap to the pistol 499 ticks after the last equip is refused, 500 is allowed', () => {
+    const early = pistolSwap(500) // one tick passes in the helper: 501 elapsed
+    expect(early.a.input.slot).toBe(2)
+    const late = pistolSwap(498) // 499 elapsed
+    expect(late.a.input.slot).not.toBe(2)
+    expect(late.a.input.reload).toBe(false)
+    const edge = pistolSwap(499) // 500 elapsed
+    expect(edge.a.input.slot).toBe(2)
+  })
+  it('a successful swap stamps the equip time', () => {
+    const r = pistolSwap(1000)
+    expect(r.m.equipAt).toBe(1001)
+  })
+})
