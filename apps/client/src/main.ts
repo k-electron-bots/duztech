@@ -27,6 +27,18 @@ import { ImpactDecals, decalPosition, puffAlpha, type Decal, type Puff } from '.
 import { InputSampler } from './input'
 import { killConfirmActive, killFeedEntry, type FeedEntry } from './killfeed'
 import { FLASH_MS, flashDmgFor, flashOpacity } from './damage-flash'
+import {
+  type SelectState,
+  closeSelect,
+  confirmSelect,
+  loadAutoSwitch,
+  loadFastSwitch,
+  saveAutoSwitch,
+  saveFastSwitch,
+  slotKey,
+  wheelNext,
+  wheelPrev,
+} from './weaponselect'
 import { applyMouseLook, PITCH_CLAMP, scopedFov, zoomSensitivityMultiplier } from './look'
 import {
   MAX_SENSITIVITY,
@@ -510,9 +522,14 @@ addEventListener('keydown', (e) => {
     diagOn = !diagOn
     $('diag').style.display = diagOn ? 'block' : 'none'
   }
-  if (k === 'Digit1') input.setSlot(1)
-  if (k === 'Digit2') input.setSlot(2)
-  if (k === 'Digit3') input.setSlot(3)
+  if (k === 'Digit1' || k === 'Digit2' || k === 'Digit3') {
+    // Rows 1.x weapon select: stock SelectSlot (hud_fastswitch on: direct; off: highlight, click confirms).
+    const r = slotKey(wsel, Number(k.slice(5)), heldSlots(), fastSwitch)
+    wsel = r.state
+    if (r.send) input.setSlot(r.send)
+  }
+  if (k === 'KeyQ') input.setLastInv() // bind q "lastinv" (stock CS default)
+  if (k === 'Escape') wsel = closeSelect(wsel)
   if (['Space', 'ControlLeft'].includes(k)) e.preventDefault()
   input.keyDown(k)
 })
@@ -520,12 +537,77 @@ addEventListener('keyup', (e) => {
   input.keyUp(e.code)
   if (e.code === 'Tab') $('score').style.display = 'none'
 })
+// ---------- weapon selection (wheel / slot keys / confirm), see weaponselect.ts ----------
+let wsel: SelectState = null
+let fastSwitch = loadFastSwitch()
+input.setAutoSwitch(loadAutoSwitch())
+const optAuto = $<HTMLInputElement>('optAuto')
+const optFast = $<HTMLInputElement>('optFast')
+optAuto.checked = loadAutoSwitch() === 1
+optFast.checked = fastSwitch
+optAuto.onchange = () => {
+  const v = optAuto.checked ? 1 : 0
+  saveAutoSwitch(v)
+  input.setAutoSwitch(v)
+}
+optFast.onchange = () => {
+  fastSwitch = optFast.checked
+  saveFastSwitch(fastSwitch)
+}
+function drawWsel(me: PlayerSnap) {
+  const el = $('wsel')
+  if (!me.alive) wsel = null
+  if (wsel === null) {
+    el.textContent = ''
+    return
+  }
+  const inv = me.inv ?? [null, me.weapon, 'knife']
+  el.innerHTML = ([1, 2, 3] as const)
+    .map((s) => {
+      const id = inv[s - 1]
+      if (!id) return ''
+      const t = `${s}  ${weapon(id).name.toUpperCase()}`
+      return wsel === s ? `<b>${t}</b>` : t
+    })
+    .filter(Boolean)
+    .join('\n')
+}
+function mySnap() {
+  return lastSnap?.players.find((p) => p.id === myId)
+}
+function heldSlots(): (1 | 2 | 3)[] {
+  const inv = mySnap()?.inv
+  if (!inv) return [2, 3]
+  return ([1, 2, 3] as const).filter((s) => inv[s - 1])
+}
+function activeSlot(): 1 | 2 | 3 {
+  const me = mySnap()
+  return me ? weapon(me.weapon).slot : 2
+}
+addEventListener(
+  'wheel',
+  (e) => {
+    if (!playing || document.pointerLockElement !== renderer.domElement) return
+    e.preventDefault()
+    if (!mySnap()?.alive) return
+    // mwheelup = invprev, mwheeldown = invnext (stock bindings)
+    wsel =
+      e.deltaY < 0
+        ? wheelPrev(wsel, activeSlot(), heldSlots())
+        : wheelNext(wsel, activeSlot(), heldSlots())
+  },
+  { passive: false },
+)
 addEventListener('mousedown', (e) => {
   if (!playing || (e.target as HTMLElement).closest?.('#teams,#sensPanel,button,select,input'))
     return
   if (document.pointerLockElement !== renderer.domElement) renderer.domElement.requestPointerLock()
   if (e.button === 0) {
-    input.setFire(true)
+    // Think(): the attack press confirms an open selection and is swallowed (it does not fire).
+    const c = confirmSelect(wsel)
+    wsel = c.state
+    if (c.send) input.setSlot(c.send)
+    if (!c.swallowed) input.setFire(true)
   }
   if (e.button === 2) {
     obsAttack2 = true // dead: previous target (the observer reads and clears it)
@@ -1037,6 +1119,7 @@ function hud(me: PlayerSnap | undefined) {
   $('ammo').textContent = me.alive
     ? `${me.weapon.toUpperCase()}  ${me.reloading ? 'reloading' : me.ammo} / ${me.reserve}`
     : ''
+  drawWsel(me)
   // Row 1.92: teammate radar, living players only; dead and spectating players see none.
   radarCanvas.style.display = radarVisible(me) ? 'block' : 'none'
   if (radarVisible(me) && radarCtx)

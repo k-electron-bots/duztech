@@ -78,6 +78,8 @@ export interface PlayerSnap {
   health: number
   armor: number
   weapon: string
+  /** Held weapon ids by slot: [primary, pistol, knife], null when empty (weapon selection HUD). */
+  inv?: (string | null)[]
   ammo: number
   reserve: number
   reloading: boolean

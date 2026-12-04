@@ -16,6 +16,8 @@ export interface SampledInput {
   suicide: boolean
   flashlight: boolean
   slot: number
+  lastinv: boolean
+  autoSwitch: number
 }
 
 export class InputSampler {
@@ -30,6 +32,8 @@ export class InputSampler {
   private suicideLatch = false
   private flashlightLatch = false
   private slotLatch = 0
+  private lastInvLatch = false
+  private autoSwitch = 1
 
   keyDown(code: string): void {
     this.held.add(code)
@@ -69,6 +73,15 @@ export class InputSampler {
     this.scopeLatch = true
   }
 
+  setLastInv(): void {
+    this.lastInvLatch = true
+  }
+
+  /** _cl_autowepswitch: rides on every sample (a userinfo value, not a command). */
+  setAutoSwitch(v: number): void {
+    this.autoSwitch = v
+  }
+
   setSlot(n: number): void {
     this.slotLatch = n
   }
@@ -90,6 +103,8 @@ export class InputSampler {
       suicide: this.suicideLatch,
       flashlight: this.flashlightLatch,
       slot: this.slotLatch,
+      lastinv: this.lastInvLatch,
+      autoSwitch: this.autoSwitch,
     }
     this.latched.clear()
     this.fireLatch = false
@@ -100,6 +115,7 @@ export class InputSampler {
     this.suicideLatch = false
     this.flashlightLatch = false
     this.slotLatch = 0
+    this.lastInvLatch = false
     return out
   }
 }

@@ -377,6 +377,11 @@ export class Room {
         health: Math.round(p.health),
         armor: Math.floor(p.armor + 1e-6),
         weapon: gun?.weaponId ?? 'knife',
+        inv: [
+          p.guns[1]?.weaponId ?? null,
+          p.guns[2]?.weaponId ?? null,
+          p.guns[3]?.weaponId ?? null,
+        ],
         ammo: gun?.ammo ?? 0,
         reserve: gun?.reserve ?? 0,
         reloading: gun ? isReloading(gun) : false,
