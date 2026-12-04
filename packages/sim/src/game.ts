@@ -42,6 +42,8 @@ import {
   newStepState,
   stepCountdown,
   stepTick,
+  landingVolume,
+  unduckDrain,
 } from './footsteps'
 import { AMMO, type PenSpec } from './penetration'
 import {
@@ -690,6 +692,7 @@ export class Game {
         continue
       }
       const g = this.gun(p)
+      const wasDucking = p.move.ducking
       if (!inp.hold)
         stepPlayer(
           this.map.bsp,
@@ -702,7 +705,23 @@ export class Game {
       // A hold tick runs no movement step: a landing flagged by the previous step must not apply twice.
       // The hit-slowdown modifier also skips its PreThink recovery on a hold tick (it lives in
       // stepPlayer); whether the reference recovers on held ticks is unverified.
-      if (!inp.hold && p.move.landed > 0) this.land(p, p.move.landed, ev)
+      if (!inp.hold && wasDucking && !p.move.ducking) unduckDrain(p.step)
+      if (!inp.hold && p.move.landed > 0) {
+        // PM_CheckFalling: the landing scrape plays during the move, even on a fatal landing (the
+        // damage that kills lands after) and even with a live walk-step timer; it resets the walk
+        // timer to 300, so the walk-step block below stays quiet this tick.
+        const scrape = landingVolume(p.move.landed, p.move.waterLevel >= 1)
+        if (p.alive && scrape !== null) {
+          ev.push({
+            t: 'step',
+            id: p.id,
+            volume: scrape,
+            surface: p.move.waterLevel >= 1 ? 'slosh' : this.surfaceUnder(p),
+          })
+          p.step.timer = 300
+        }
+        this.land(p, p.move.landed, ev)
+      }
       // A landing death still fires this tick: the source runs ItemPostFrame (fire) BEFORE the fall damage in
       // PostThink (player.cpp:5387 then :5394+); the replica applies landing damage earlier in the step.
       const diedByLanding = !p.alive
