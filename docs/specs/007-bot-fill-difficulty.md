@@ -26,5 +26,11 @@ Labels: [R] read from ReGameDLL_CS / the stock zBot BotProfile.db (regamedll/ext
 - The host's difficulty applies to every bot at once (a bot is redrawn when the level changes) [U]; the reference only reads the level when a bot is added.
 - Plain numeric skill still works: `botThink(game, p, rng, 0.4)` behaves as before (reaction (0.45 - 0.2 x skill) s, no attack delay, aggression 0.5).
 
+## Auto team balance (mp_autoteambalance)
+- A host checkbox, sent with the bots message (`autobalance`), off by default [U: the source default is on]. Only the host's message applies it. It does nothing in a room without bots, and the checkbox is disabled when both bot counts are 0.
+- [R] multiplay_gamerules.cpp RestartRound ~1735-1770 and BalanceTeams ~1543-1640. The teams are counted once at each round restart. If the previous round was already counted unbalanced, the bigger team gives diff / 2 players (at most 4), newest first (highest id, the source's highest userid). The unbalanced counter is then fed from the count taken before moving anyone: |CT - T| >= 2 adds one, anything else resets it. Moving players does not recount, as in the source.
+- Counts include bots. [U] only humans move; bots are refilled to the host's per-side numbers. The cap of 4 cannot bite with at most 6 per side.
+- Tests: packages/room/test/autobalance.test.ts, apps/server/test/server.test.ts (real socket). Coverage row 1.175.
+
 ## Not changed
 - Round flow, scoring, team limit, human join rules. Bot AI beyond the profile values above.
