@@ -12,6 +12,7 @@ C = root / 'packages/sim/src/botcamp.ts'
 D = root / 'packages/sim/src/botdanger.ts'
 J = root / 'packages/sim/src/botjam.ts'
 K = root / 'packages/sim/src/botstuck.ts'
+X = root / 'packages/sim/src/botcleared.ts'
 M = [
  ('graph load drops jump edges', N, 'jump: e[2] === 1,', 'jump: false,'),
  ('graph load drops risky cost', N, 'risky: e[6] === 1,', 'risky: false, cost: 1,'),
@@ -229,6 +230,20 @@ M = [
  ('jam: sidestep checks 60u only', T, 'if (floor(30) && floor(60))', 'if (floor(60))'),
  ('hold: enemy in view ignored', T, 'game.tick - m.hurtAt < HIT_HOLD || bestSeen', 'game.tick - m.hurtAt < HIT_HOLD'),
  ('hold: any enemy counts, seen or not', T, 'game.tick - m.hurtAt < HIT_HOLD || bestSeen', 'game.tick - m.hurtAt < HIT_HOLD || best !== null'),
+ ('team: ties always take the first', X, 'tied[Math.floor(rng.next() * tied.length)]', 'tied[0]'),
+ ('team: newest instead of oldest', X, 'const age = tick - (cleared[id] as number)', 'const age = (cleared[id] as number) - tick'),
+ ('team: own node allowed', X, 'id === from || ', ''),
+ ('team: reachability ignored', X, '!Number.isFinite(cost[id] as number)', 'false'),
+ ('team: a tie replaces the pick', X, 'if (age > oldest) {', 'if (age >= oldest) {'),
+ ('team: same node re-stamped', X, 'here === last.node', 'false'),
+ ('team: last node not remembered', X, '  last.node = here\n', ''),
+ ('team: nothing stamped', X, '  cleared[here] = tick\n', ''),
+ ('team: sample step 100', X, 'export const CLEAR_SAMPLE_TICKS = 10', 'export const CLEAR_SAMPLE_TICKS = 100'),
+ ('team: bot never notes entries', T, 'if (game.tick % CLEAR_SAMPLE_TICKS === 0)', 'if (false)'),
+ ('team: stamps the other team', T, 'clearedFor(game, p.team), m.lastClear', "clearedFor(game, p.team === 'T' ? 'CT' : 'T'), m.lastClear"),
+ ('team: roam ignores the map', T, '        clearedFor(game, p.team),\n      )', '      )'),
+ ('team: roam draws, not oldest', R, 'const t = cleared\n      ? oldestWaypoint', 'const t = false\n      ? oldestWaypoint'),
+ ('team: death keeps the last node', T, '      dead.lastClear.node = -1\n', ''),
 ]
 lo, hi = (int(sys.argv[1]), int(sys.argv[2])) if len(sys.argv) > 2 else (0, len(M))  # optional slice, to keep a run short
 fails = 0
@@ -240,7 +255,7 @@ for name, f, a, b in M[lo:hi]:
     try:
         gen = name.startswith('gen:')
         env = dict(os.environ, NAV_VERIFY='1') if gen else os.environ
-        tests = ['test/nav-gen.test.ts'] if gen else ['test/botdanger.test.ts'] if name.startswith('danger:') else ['test/botjam.test.ts', 'test/bot-body-jam.test.ts'] if name.startswith('jam:') else (['test/bot.test.ts', '-t', 'wiggle layer'] if f == T else ['test/botstuck.test.ts']) if name.startswith('stuck:') else ['test/botnav-unit.test.ts', 'test/bot.test.ts'] if name.startswith(('hop:', 'ring:', 'hold:')) else ['test/nav.test.ts', 'test/botnav-unit.test.ts', 'test/botroam.test.ts', 'test/botroam-contact.test.ts', 'test/botsense.test.ts', 'test/bot.test.ts', 'test/botattack.test.ts', 'test/botcamp.test.ts', 'test/botdanger.test.ts']
+        tests = ['test/nav-gen.test.ts'] if gen else ['test/botdanger.test.ts'] if name.startswith('danger:') else ['test/botcleared.test.ts'] if name.startswith('team:') else ['test/botjam.test.ts', 'test/bot-body-jam.test.ts'] if name.startswith('jam:') else (['test/bot.test.ts', '-t', 'wiggle layer'] if f == T else ['test/botstuck.test.ts']) if name.startswith('stuck:') else ['test/botnav-unit.test.ts', 'test/bot.test.ts'] if name.startswith(('hop:', 'ring:', 'hold:')) else ['test/nav.test.ts', 'test/botnav-unit.test.ts', 'test/botroam.test.ts', 'test/botroam-contact.test.ts', 'test/botsense.test.ts', 'test/bot.test.ts', 'test/botattack.test.ts', 'test/botcamp.test.ts', 'test/botdanger.test.ts']
         r = subprocess.run(['pnpm', '--filter', '@duztech/sim', 'exec', 'vitest', 'run', *tests], cwd=root, capture_output=True, text=True, env=env)
     finally:
         f.write_text(src)
