@@ -548,7 +548,8 @@ export function botThink(game: Game, p: Player, rng: Rng, who: number | BotProfi
         break
       }
     }
-    const routed = roamCmd !== null && !midJump && p.move.onGround
+    // An engaged bot pushing along the attack state's range band jams against a teammate the same way a routed one does.
+    const routed = (roamCmd !== null || engaging) && !midJump && p.move.onGround
     const speed = Math.hypot(p.move.vel[0], p.move.vel[1])
     const j = jamStep(m.jam, game.tick, routed && cmd.forward > 0, speed, near)
     if (routed && (j.side !== 0 || j.forward !== null)) {

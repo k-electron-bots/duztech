@@ -177,3 +177,29 @@ describe('the wait is enforced, strictly (time > timestamp)', () => {
     })
   }
 })
+
+describe('an engaged bot pushing into a teammate steps aside (body-block unstick covers the attack band)', () => {
+  it('a bot holding the range band at 900u with a teammate 30u ahead enters the sidestep in some seeds, within 100 ticks', () => {
+    let stepped = 0
+    for (let seed = 1; seed <= 12; seed++) {
+      const { g, a, hold } = duel('usp', 900)
+      g.addPlayer(7, 'm', 'T', false)
+      const mate = g.players.get(7) as Player
+      mate.alive = true
+      mate.health = 100
+      const rng = new Rng(seed)
+      for (let i = 0; i < 100; i++) {
+        hold()
+        mate.move.pos = [a.move.pos[0], a.move.pos[1] + 30, a.move.pos[2]]
+        mate.move.vel = [0, 0, 0]
+        botThink(g, a, rng, prof(0.5))
+        if (botMemOf(a)?.jam.phase === 'side') {
+          stepped++
+          break
+        }
+        g.step()
+      }
+    }
+    expect(stepped).toBeGreaterThan(2)
+  })
+})
