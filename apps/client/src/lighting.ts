@@ -13,11 +13,11 @@ export const SUN_DIR = new THREE.Vector3(1, 0, -0.25).normalize()
 /** [A] Average luxel RGB on directly lit west walls: (255, 255, 181). */
 export const SUN_COLOR = new THREE.Color(1, 1, 181 / 255)
 
-/** [B] Tuned so directly lit walls read ~1.8x the unlit ones, the measured ratio
- * (west walls 128 vs floors 72, east walls 69). With the hemisphere mid-term 0.55 on a
- * vertical wall and the sun's ~0.90 average channel at ~0.97 incidence, 0.5 lands the
- * analytic Lambert ratio at 1.80; pinned in lighting.test.ts. */
-export const SUN_INTENSITY = 0.5
+/** [B] Tuned so directly lit walls read ~1.8x the unlit ones, the measured ratio (west
+ * walls 128 vs floors 72, east walls 69). Calibrated against rendered luminance crops
+ * (docs/qa/81-lighting): a pure analytic Lambert estimate under-reads because the
+ * hemisphere term dominates at this scale; 1.9 renders the ~1.8x wall ratio. */
+export const SUN_INTENSITY = 1.9
 
 /** [A] Arena bounds in world units (spec column B shadow coverage box). */
 export const ARENA_BOUNDS = {

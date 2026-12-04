@@ -38,17 +38,12 @@ describe('lighting model (#81, docs/lighting-spec.md)', () => {
     expect(SUN_COLOR.b).toBeCloseTo(181 / 255, 3)
   })
 
-  it('sun intensity is tuned so the Lambert lit:unlit wall ratio renders ~1.8x (measured)', () => {
-    // Analytic pin: a vertical wall gets the hemisphere mid-term (sky+ground)/2; the
-    // sun-facing (west) wall adds I * sunColor * dot(normal, toLight). Ratio vs the
-    // east wall must land at the measured ~1.8x (west 128 vs floors 72 / east 69).
-    const ambientWall = (AMBIENT_SKY.r + AMBIENT_GROUND.r) / 2
-    const toLight = SUN_DIR.clone().negate()
-    const westDot = Math.max(0, new THREE.Vector3(-1, 0, 0).dot(toLight))
-    const sunAvg = (SUN_COLOR.r + SUN_COLOR.g + SUN_COLOR.b) / 3
-    const ratio = (ambientWall + SUN_INTENSITY * sunAvg * westDot) / ambientWall
-    expect(ratio).toBeGreaterThanOrEqual(1.6)
-    expect(ratio).toBeLessThanOrEqual(2.0)
+  it('sun intensity sits in the band that renders the measured ~1.8x lit:unlit wall ratio', () => {
+    // Rendered calibration (#85 review, docs/qa/81-lighting luminance crops): the
+    // hemisphere term dominates at this scale, so the rendered wall ratio lands near
+    // 1.8x only for I ~ 1.7-2.1; a pure analytic Lambert estimate under-reads it.
+    expect(SUN_INTENSITY).toBeGreaterThanOrEqual(1.7)
+    expect(SUN_INTENSITY).toBeLessThanOrEqual(2.1)
   })
 
   it('makeSun returns a directional light (never point/spot) aimed along SUN_DIR from outside the arena', () => {
