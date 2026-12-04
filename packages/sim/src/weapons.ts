@@ -44,6 +44,13 @@ export interface WeaponDef {
     kMove: number
     kAir: number
   }
+  /** Burst-mode accuracy factors (glock): replace the accModel k-values while burstMode is on. */
+  burstAccModel?: {
+    kStand: number
+    kDuck: number
+    kMove: number
+    kAir: number
+  }
   /**
    * Attachable silencer (USP). Toggling is the secondary attack: it blocks firing for
    * toggleSeconds, swaps damage and the spread factors, and removes the muzzle flash.
@@ -228,6 +235,13 @@ export const WEAPONS: WeaponDef[] = [
       kDuck: 0.075,
       kMove: 0.165,
       kAir: 1.0,
+    },
+    // Burst-mode k-table (rig + source agree): air 1.2 / move 0.185 / duck 0.095 / stand 0.3.
+    burstAccModel: {
+      kStand: 0.3,
+      kDuck: 0.095,
+      kMove: 0.185,
+      kAir: 1.2,
     },
     recoil: 0, // VERIFIED: reference view punch stays 0.00000 under sustained fire
     recoilMax: 0,

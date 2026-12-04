@@ -287,14 +287,15 @@ export function currentSpread(
   // The reference treats any velocity > 0 as moving for this weapon class.
   if (w.accModel) {
     const m = w.accModel
+    const b = g.burstMode ? w.burstAccModel : undefined
     const s = g.silenced ? w.silencer : undefined
     const k = !i.onGround
-      ? (s?.kAir ?? m.kAir)
+      ? (b?.kAir ?? s?.kAir ?? m.kAir)
       : i.speed2d > 0
-        ? (s?.kMove ?? m.kMove)
+        ? (b?.kMove ?? s?.kMove ?? m.kMove)
         : i.ducked
-          ? (s?.kDuck ?? m.kDuck)
-          : (s?.kStand ?? m.kStand)
+          ? (b?.kDuck ?? s?.kDuck ?? m.kDuck)
+          : (b?.kStand ?? s?.kStand ?? m.kStand)
     return k * (1 - g.acc)
   }
   // cubicAcc without cubicSpread (AK family, #91): the stored accuracy drives the legacy
