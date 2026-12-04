@@ -9,7 +9,7 @@ Bots obey the same movement rules as players and know nothing a player could not
 - Tests: every spawn reaches every other, pickups reachable both ways, strongly connected, and a real-movement walk of 24 spawn pairs at run speeds 210 and 250 that must all arrive.
 
 ## Slice 2: roaming
-- `botroam.ts`: roam waypoints are one safe (non-risky) node per 192u cell and floor level. A bot with no enemy in sight picks a waypoint by weighted draw: places it has not visited lately are preferred, and so are walks of moderate length (a mid-range bump in the draw weight). It follows the nav path to it, then picks another.
+- `botroam.ts`: roam waypoints are one safe (non-risky) node per 192u cell and floor level. A bot with no enemy in sight picks a waypoint by weighted draw: places it has not visited lately are preferred, and so are nearer ones (the weight falls with route cost; waypoints under 250 cost are skipped). It follows the nav path to it, then picks another.
 - A bot no longer tracks an enemy it cannot see. The old fixed fallback goal is gone. Unarmed bots still route to a free primary pickup over the nav graph.
 - Measured (not a reference-game fidelity claim): a lone bot tours 36.6, 43.6 and 47.1% of the waypoints in 5 simulated minutes (floor 33%); no spawn pair has line of sight, first sight comes around tick 81 (about 300u out) and the first kill in 6v6 lands at 4.4 to 7.0 s. Tests pin floors below the measured minimum.
 

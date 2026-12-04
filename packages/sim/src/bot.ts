@@ -129,7 +129,7 @@ export function botThink(game: Game, p: Player, rng: Rng, skill = 0.5): void {
   let forward = 1
   if (engaging && bestD < 500) forward = bestD < 250 ? -0.5 : 0
   const unstick = game.tick < m.unstickUntil
-  // Out of sight of every enemy: follow the nav graph to a pickup (when unarmed) or a roam waypoint.
+  // No enemy in sight: an unarmed bot with a free pickup in reach routes to it over the nav graph, otherwise it roams.
   let roamCmd: UserCmd | null = null
   if (!engaging) {
     let node = -1

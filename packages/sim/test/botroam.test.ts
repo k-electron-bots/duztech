@@ -109,4 +109,24 @@ describe('roam (slice 2)', () => {
     // Measured: a lone bot visits 37% of waypoints in 3 simulated minutes; with roaming disabled 15%.
     expect(visited.size / plan.waypoints.length).toBeGreaterThan(0.2)
   }, 60000)
+
+  it('when the follower reports no route, roam drops the target, marks it and picks another next tick', () => {
+    const spawn = map.spawns.T[0] as [number, number, number]
+    const m = newPlayerMove([...spawn], 0)
+    const mem = newRoam(map)
+    const rng = new Rng(5)
+    roamStep(map, m, mem, 0, rng)
+    const first = mem.target
+    expect(first).toBeGreaterThanOrEqual(0)
+    const agent = mem.agent as NonNullable<typeof mem.agent>
+    agent.ok = false
+    agent.retry = 0
+    roamStep(map, m, mem, 10, rng)
+    expect(mem.agent).toBeNull()
+    expect(mem.target).toBe(-1)
+    expect(mem.seen.get(first)).toBe(10)
+    roamStep(map, m, mem, 11, rng)
+    expect(mem.agent).not.toBeNull()
+    expect(mem.target).toBeGreaterThanOrEqual(0)
+  })
 })
