@@ -602,12 +602,18 @@ export const WEAPONS: WeaponDef[] = [
     spreadStand: 0.02,
     // VERIFIED (m4scatter2.csv, 30 shots + m_flAccuracy dumps, 2026-12-03): integer division, 0.3 flat shots 1-7, cap at shot 8.
     cubicAcc: { base: 0.3, divisor: 220, cap: 1 },
-    // stand/silenced-stand/move/air cones: stand VERIFIED, silenced stand VERIFIED, move and air CONSISTENT with measured draws (cones, not envelope maxima).
+    // stand/move cones VERIFIED (builder rig, 2026-12-03: 7 runs at 147/200/235 u/s,
+    // speed-independent above the 140 u/s threshold): first-shot (acc 0.3) cone tans
+    // stand 0.00295, move 0.0361, ratio 12.24x. Ported acc-proportional like the stand
+    // branch: move = (0.0361/0.3)*acc. Supersedes the m4scatter2 cone pins
+    // (0.035 + 0.07*acc), which were guessed cones validated only by containing measured
+    // impact deviations - a category error (impact offset vs direction-space tan).
+    // silStand and air not re-measured by this rig; left as-is.
     cubicSpread: {
-      stand: 0.02,
+      stand: 0.0098334,
       silStand: 0.025,
-      moveBase: 0.035,
-      moveSlope: 0.07,
+      moveBase: 0,
+      moveSlope: 0.1203336,
       airBase: 0.035,
       airSlope: 0.4,
     },

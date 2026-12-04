@@ -197,17 +197,22 @@ M4A1 (silencer branch included):
   for 2.0 s (harness confirm in-slice).
 - Accuracy (SOLVED, m4scatter2.csv, 30 shots): acc(shot n) = min(1.0,
   floor((n-1)^3 / 220) + 0.3) - pre-increment counter and INTEGER division.
-  Standing spread = 0.02*acc is 0.006 rad flat for shots 1-7, jumps to 0.02 at
-  shot 8 (measured 0.00442 const shots 2-7, 0.01476 const shots 8+, ratio
-  exactly 1.0/0.3). The reverse-engineered source shows post-increment; the
+  Cone tans (builder rig, 2026-12-03, supersedes the m4scatter2 cone guesses):
+  stand 0.00295*acc/0.3, move (>140 u/s, speed-independent at 147/200/235)
+  0.0361*acc/0.3 - 0.00295 flat shots 1-7, 0.0098 at shot 8. The 1.0/0.3
+  deviation ratio (0.00442 / 0.01476) still holds; those are impact offsets,
+  not cone tans, so the old "deviation sits inside the cone" check was a
+  category error. The reverse-engineered source shows post-increment; the
   stock binary behaves pre-increment - trust measurements. Generalized form:
   acc(n) = min(cap, floor((n-1)^3 / DIVISOR) + base) per weapon.
 - Corroboration (Dec 3, direct m_flAccuracy dumps at the weapon entity):
   0.2 at construction, 0.3000 flat through shot 6, 1.0000 from shot 7's
   post-shot read - the acc update lands AFTER the shot fires, so shot n fires
   with the (n-1)-based value above and the jump shows in shot 8's envelope.
-  Move/air branches measured CONSISTENT same session (draws 0.6-0.75 of the
-  0.035+0.07*acc / 0.035+0.4*acc bounds incl. the int-division plateau).
+  Move branch SOLVED by the 2026-12-03 builder rig (0.0361 first-shot cone,
+  flat above 140 u/s, 12.24x the 0.00295 stand cone); the earlier
+  0.035+0.07*acc bound is retracted. Air stays CONSISTENT (0.035+0.4*acc
+  bounds, draws 0.6-0.75), not re-measured by this rig.
 - Spread tables: unsilenced stand 0.02*acc, move >140 u/s: 0.035+0.07*acc,
   air: 0.035+0.4*acc; silenced stand 0.025*acc (LESS accurate standing), same
   move/air. Moving threshold for the M4A1's branch is 140 u/s.

@@ -122,31 +122,35 @@ describe('M4A1 fire-then-update ordering (spread the shot actually used)', () =>
 })
 
 describe('M4A1 accuracy (pre-increment counter, integer division)', () => {
-  it('standing cone is 0.006 flat for shots 1-7 and jumps to 0.02 at shot 8', () => {
+  it('standing cone is 0.00295 flat for shots 1-7 and scales to 0.0098 at shot 8', () => {
+    // Builder rig 2026-12-03: first-shot stand cone tan 0.00295 (supersedes 0.006);
+    // the acc cap scaling (1/0.3) is unchanged from m4scatter2.
     const { spreads } = spray(12)
-    for (let n = 0; n < 7; n++) expect(spreads[n]).toBeCloseTo(0.006, 6)
-    for (let n = 7; n < 12; n++) expect(spreads[n]).toBeCloseTo(0.02, 6)
+    for (let n = 0; n < 7; n++) expect(spreads[n]).toBeCloseTo(0.00295, 6)
+    for (let n = 7; n < 12; n++) expect(spreads[n]).toBeCloseTo(0.00295 / 0.3, 5)
   })
-  it('measured deviations sit inside the cones and keep the 1.0/0.3 ratio', () => {
+  it('measured deviations keep the 1.0/0.3 ratio (cone containment superseded)', () => {
+    // m4scatter2's 0.00442/0.01476 are impact offsets, not direction-space tans; the
+    // 2026-12-03 builder rig measured the cone edges directly (0.00295 stand), and the
+    // old containment assertions were a category error. What still holds: the acc ratio.
     const { spreads } = spray(10)
-    expect(0.00442).toBeLessThanOrEqual(spreads[1] as number)
-    expect(0.01476).toBeLessThanOrEqual(spreads[7] as number)
     expect(0.01476 / 0.00442).toBeCloseTo(1 / 0.3, 1)
     expect((spreads[7] as number) / (spreads[1] as number)).toBeCloseTo(1 / 0.3, 6)
   })
-  it('silenced standing is LESS accurate: 0.025*acc', () => {
+  it('silenced standing is LESS accurate: 0.025*acc (pending builder re-measure)', () => {
     const { spreads } = spray(9, {}, true)
     expect(spreads[0]).toBeCloseTo(0.0075, 6)
     expect(spreads[8]).toBeCloseTo(0.025, 6)
   })
-  it('move (>140 u/s) and air use base + slope*acc; 140 u/s or less counts as standing', () => {
+  it('move (>140 u/s) is acc-proportional like stand; air stays base + slope*acc', () => {
     const g = newGun('m4a1')
+    // Builder rig 2026-12-03: stand 0.00295 / move 0.0361 at first-shot acc (0.3).
     expect(currentSpread(M4, g, { speed2d: 140, onGround: true, ducked: false })).toBeCloseTo(
-      0.006,
+      0.00295,
       6,
     )
     expect(currentSpread(M4, g, { speed2d: 141, onGround: true, ducked: false })).toBeCloseTo(
-      0.035 + 0.07 * 0.3,
+      0.0361,
       6,
     )
     expect(currentSpread(M4, g, { speed2d: 0, onGround: false, ducked: false })).toBeCloseTo(
@@ -155,8 +159,8 @@ describe('M4A1 accuracy (pre-increment counter, integer division)', () => {
     )
     g.shots = 7 // acc reaches the 1.0 cap
     expect(currentSpread(M4, g, { speed2d: 200, onGround: true, ducked: false })).toBeCloseTo(
-      0.105,
-      6,
+      0.0361 / 0.3,
+      5,
     )
     expect(currentSpread(M4, g, { speed2d: 200, onGround: false, ducked: false })).toBeCloseTo(
       0.435,
