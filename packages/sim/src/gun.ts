@@ -364,6 +364,12 @@ export function tryFire(g: GunState, i: FireInput): Vec3[] | null {
  */
 export const BURST_FOLLOWUP_DAMAGE = 18
 export const BURST_FOLLOWUP_RANGEMOD = 0.9
+/**
+ * Test oracle for the row-1.17 follow-up damage model 18 x 0.9^(d/500). Production applies the
+ * same constants through the 1.119 chain in game.ts (base BURST_FOLLOWUP_DAMAGE, rangeMod
+ * BURST_FOLLOWUP_RANGEMOD); this helper exists so unit pins can check the model arithmetic
+ * directly at the rig-measured distances.
+ */
 export function burstFollowUpDamage(dist: number): number {
   return Math.floor(BURST_FOLLOWUP_DAMAGE * BURST_FOLLOWUP_RANGEMOD ** (dist / 500))
 }

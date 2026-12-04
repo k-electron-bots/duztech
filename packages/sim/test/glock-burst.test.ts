@@ -1,4 +1,5 @@
 import { describe, expect, it } from 'vitest'
+import { chainBaseDamages } from '../src/damage'
 import { Game, type GameEvent, type Player, type PlayerInput } from '../src/game'
 import {
   BURST_FOLLOWUP_DAMAGE,
@@ -450,5 +451,18 @@ describe('burst follow-up damage through the real game loop (#107 r1)', () => {
 
   it('victim at ~333u: round 1 falls off (20), rounds 2/3 = 16 (rig 16.0@333)', () => {
     expect(burstDamages(333)).toEqual([20, 16, 16])
+  })
+
+  it('two-body chain with base 18: [17, 11] at 145/200 (SIM-DERIVED pin, not rig)', () => {
+    // The glock itself never penetrates (pen 1), so this pins the follow-up constants THROUGH
+    // the 1.119 chain arithmetic: floor(18 x 0.9^(145/500)) = 17 to A, then
+    // floor(floor(17 x 0.75) x 0.9^(seg/500)) = 11 to B behind him (seg from A's exit).
+    // Not rig-measured - it documents how the amendment model composes with body penetration.
+    expect(
+      chainBaseDamages(BURST_FOLLOWUP_DAMAGE, BURST_FOLLOWUP_RANGEMOD, [
+        { od: 145, dist: 145, exit: 165 },
+        { od: 200, dist: 200, exit: 220 },
+      ]),
+    ).toEqual([17, 11])
   })
 })
