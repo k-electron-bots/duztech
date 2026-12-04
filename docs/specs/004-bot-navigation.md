@@ -63,6 +63,15 @@ Bots obey the same movement rules as players and know nothing a player could not
 - `botjam.ts`, our own [U] add-on. The reference has no body-block logic and players are solid here (#140). A bot on a route that keeps pushing forward under 30 u/s with a living player within 44u horizontally (72u in z) for 30 ticks steps to its own right for 60 ticks. A second block within 400 ticks backs off (back and right) for 40 ticks, then drops its route and plans a new one. The wiggle yields while this runs. The sidestep and the back-off also need floor 30u and 60u along the step, else they are dropped (in-world seed 125 at skill 0.6 stepped off the plateau lip). The thresholds are our choices.
 - Measured with the wiggle alone, seed 1 got worse than without it (84 of 512 two-second windows against 28 of 500), a head-on deadlock that random wiggle seldom breaks. With both: 12 seeds, 3 simulated minutes of 6v6 each, worst seed 8 of 521 windows (1.5%), 27 windows in all. Before, on main: seed 7 had 139 of 498 (28%). The tripwire in `test/bot-body-jam.test.ts` is 3% (twice the worst), over seeds 3, 13, 1, 11 and 7.
 
+## Slice 4e: team map sense and hunting
+
+- [R] Entering an area stamps it "cleared" for the whole team (cs_bot_update.cpp). Hunt (states/cs_bot_hunt.cpp) first picks the area of extent 150 or more in both x and y with the oldest cleared age, then a second loop with no guard overwrites that pick with a uniformly random area. So the reference hunts at random: the stalest-first intent is in its source, its behavior is not.
+- [U] Our pick is stalest-first on purpose, so a team spreads over places nobody has been to lately (map sense). It is a deliberate choice, not a port of the reference behavior; the intent is [R], the behavior is [U].
+- Ours: `botcleared.ts` keeps one cleared-tick array per team per game. A bot checks its node every 10 ticks (0.1 s, the source bot think interval [R]) and stamps it on entry. Roaming picks the reachable waypoint with the oldest stamp, never its own node (`oldestWaypoint`); never-visited counts as oldest. The pick feeds the same route follower as before, so route cost still carries the danger layer.
+- Deviations [U]: nodes stand for areas, waypoints (spread, safe footing) for areas of 150 or more; equally old picks are a random draw (the source takes the first, which would send a fresh team to one spot); the 30 s give-up is not ported, since it only forces a re-pick; the source's SAFEST cost is not used to choose the area (the choice is by age).
+- No enemy position is used: the cleared map holds only where teammates have been. Sight and sound rules are unchanged.
+- Measured (22 runs): ticks to find an out-of-sight enemy, silent hunter 1188 before, 732 after; noisy 794 unchanged. The gain is relative to our old behavior (a random draw among waypoints), not to the reference, which also draws at random.
+
 ## Reference rows for later slices
 All rows are [R]: relayed from a judge's read of the reference game's bot source, unverified. Port behavior and numbers only. There is no oracle for difficulty, so our own tuning decides. Not implemented yet unless the slice list says so.
 

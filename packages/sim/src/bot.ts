@@ -13,6 +13,7 @@ import { roamPlan } from './botroam'
 import { weapon } from './weapons'
 import { JAM_RANGE, type JamMem, jamStep, newJam } from './botjam'
 import { type StuckMem, newStuck, resetStuck, stuckStep } from './botstuck'
+import { CLEAR_SAMPLE_TICKS, clearedFor, noteEntered } from './botcleared'
 import type { Vec3 } from './vec'
 
 interface BotMem {
@@ -35,6 +36,8 @@ interface BotMem {
   lastFoe: Player | null
   stuck: StuckMem
   jam: JamMem
+  /** The node this bot last stamped as cleared for its team. */
+  lastClear: { node: number }
   /** Health last tick and the tick it last dropped: a hit holds jump edge launches for HIT_HOLD ticks. [U] */
   hp: number
   hurtAt: number
@@ -95,6 +98,7 @@ export function botThink(game: Game, p: Player, rng: Rng, skill = 0.5): void {
       dead.roam.target = -1
       resetStuck(dead.stuck, p.move.pos)
       dead.jam = newJam()
+      dead.lastClear.node = -1
       dead.hurtAt = -1000
     }
     return
@@ -119,12 +123,16 @@ export function botThink(game: Game, p: Player, rng: Rng, skill = 0.5): void {
       lastFoe: null,
       stuck: newStuck(),
       jam: newJam(),
+      lastClear: { node: -1 },
       hp: p.health,
       hurtAt: -1000,
       camp: { round: -1, state: 'none', node: -1, until: 0 },
     }
     mem.set(p, m)
   }
+  // Team map sense [R]: entering a node clears it for the team (botcleared.ts).
+  if (game.tick % CLEAR_SAMPLE_TICKS === 0)
+    noteEntered(navFor(game.map), clearedFor(game, p.team), m.lastClear, p.move.pos, game.tick)
   if (p.health < m.hp) m.hurtAt = game.tick
   m.hp = p.health
   const eye = game.eyePos(p)
@@ -319,6 +327,7 @@ export function botThink(game: Game, p: Player, rng: Rng, skill = 0.5): void {
         rng,
         node,
         dangerCost(dangerFor(game, p.team), nav, AGGRESSION, game.tick),
+        clearedFor(game, p.team),
       )
   }
   const slot = p.slot

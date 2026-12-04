@@ -1,3 +1,4 @@
+import { oldestWaypoint } from './botcleared'
 import { type FloorProbe, type NavAgent, agentStep, newAgent } from './botnav'
 import type { PlayerMove, UserCmd } from './movement'
 import { type EdgeExtra, type NavGraph, type NavNode, floorProbe, navFor } from './nav'
@@ -101,6 +102,7 @@ export function roamStep(
   rng: Rng,
   goalNode = -1,
   extra?: EdgeExtra,
+  cleared?: Int32Array,
 ): UserCmd | null {
   const g = navFor(map)
   const plan = roamPlan(g)
@@ -123,7 +125,9 @@ export function roamStep(
   if (!mem.agent || mem.agent.goal !== mem.target) {
     const from = g.nearest(m.pos, 96)
     if (from < 0) return null
-    const t = pickWaypoint(g, plan, from, mem, tick, rng, extra)
+    const t = cleared
+      ? oldestWaypoint(g, plan, from, cleared, tick, rng, extra)
+      : pickWaypoint(g, plan, from, mem, tick, rng, extra)
     if (t < 0) return null
     mem.target = t
     mem.agent = newAgent(g, m, t, extra)
