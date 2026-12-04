@@ -189,7 +189,7 @@ export const WEAPONS: WeaponDef[] = [
     reserve: 0,
     rpm: 120,
     speed: 250,
-    armorRatio: 0.85,
+    armorRatio: 0.85, // [R] flRatio switch value, unmeasured
     auto: false,
     reload: 0,
     recoil: 0,
@@ -214,7 +214,7 @@ export const WEAPONS: WeaponDef[] = [
     // Burst refire gate 0.5 s is rig-bracketed (0.43, 0.52]: blocked at 0.21 and 0.43 s, fired at 0.52 and 0.92 s.
     burst: { rounds: 3, spacingTicks: 1, gateTicks: 50, toggleTicks: 30 },
     speed: 250,
-    armorRatio: 0.5, // VERIFIED (harness: chest 17.99 -> 9 hp, armor 100->95, matches ratio 0.5)
+    armorRatio: 0.525, // [R] flRatio 1.05 (source switch; the rig's 0.5 mark also fit the old int-truncated harness pin - source value wins)
     rangeMod: 0.75, // VERIFIED (harness: corrected fit, 0.725 was a mis-fit that agreed at 128/512/1024u only without the floor step)
     reload: 2.2, // UNVERIFIED
     auto: false,
@@ -309,7 +309,7 @@ export const WEAPONS: WeaponDef[] = [
     reserve: 52,
     rpm: 400,
     speed: 250,
-    armorRatio: 0.525,
+    armorRatio: 0.625, // RIG-CONFIRMED 2026-12-03 (flRatio 1.25)
     rangeMod: 0.8,
     reload: 2.7,
     auto: false,
@@ -332,7 +332,7 @@ export const WEAPONS: WeaponDef[] = [
     reserve: 35,
     rpm: 267,
     speed: 250,
-    armorRatio: 0.93,
+    armorRatio: 0.75, // RIG-CONFIRMED 2026-12-03 (flRatio 1.5)
     rangeMod: 0.81,
     reload: 2.2,
     auto: false,
@@ -355,7 +355,7 @@ export const WEAPONS: WeaponDef[] = [
     reserve: 120,
     rpm: 750,
     speed: 250,
-    armorRatio: 0.525,
+    armorRatio: 0.525, // [R] flRatio 1.05
     rangeMod: 0.75,
     reload: 4.5,
     auto: false,
@@ -378,7 +378,7 @@ export const WEAPONS: WeaponDef[] = [
     reserve: 100,
     rpm: 400,
     speed: 250,
-    armorRatio: 0.91,
+    armorRatio: 0.75, // RIG-CONFIRMED 2026-12-03 (flRatio 1.5)
     rangeMod: 0.885,
     reload: 2.7,
     auto: false,
@@ -402,7 +402,7 @@ export const WEAPONS: WeaponDef[] = [
     reserve: 32,
     rpm: 68,
     speed: 220,
-    armorRatio: 0.5,
+    armorRatio: 0.5, // [R] no flRatio case (default 0.5)
     rangeMod: 0.7,
     reload: 0.55,
     auto: false,
@@ -426,7 +426,7 @@ export const WEAPONS: WeaponDef[] = [
     reserve: 32,
     rpm: 200,
     speed: 220,
-    armorRatio: 0.5,
+    armorRatio: 0.5, // [R] no flRatio case (default 0.5)
     rangeMod: 0.7,
     reload: 0.5,
     auto: false,
@@ -449,7 +449,7 @@ export const WEAPONS: WeaponDef[] = [
     reserve: 100,
     rpm: 750,
     speed: 250,
-    armorRatio: 0.575,
+    armorRatio: 0.475, // RIG-CONFIRMED 2026-12-03 (flRatio 0.95)
     rangeMod: 0.82,
     reload: 3.2,
     spreadStand: 0.015,
@@ -471,7 +471,7 @@ export const WEAPONS: WeaponDef[] = [
     reserve: 120,
     rpm: 857,
     speed: 250,
-    armorRatio: 0.5,
+    armorRatio: 0.5, // [R] no flRatio case (default 0.5)
     rangeMod: 0.85,
     reload: 2.1,
     spreadStand: 0.012,
@@ -493,7 +493,7 @@ export const WEAPONS: WeaponDef[] = [
     reserve: 120,
     rpm: 750,
     speed: 250,
-    armorRatio: 0.5,
+    armorRatio: 0.5, // [R] no flRatio case (default 0.5)
     rangeMod: 0.84,
     reload: 2.6,
     spreadStand: 0.01,
@@ -515,7 +515,7 @@ export const WEAPONS: WeaponDef[] = [
     reserve: 100,
     rpm: 571,
     speed: 250,
-    armorRatio: 0.625,
+    armorRatio: 0.5, // [R] no flRatio case
     rangeMod: 0.82,
     reload: 3.5,
     spreadStand: 0.011,
@@ -537,7 +537,7 @@ export const WEAPONS: WeaponDef[] = [
     reserve: 100,
     rpm: 857,
     speed: 245,
-    armorRatio: 0.5,
+    armorRatio: 0.75, // RIG-CONFIRMED 2026-12-03 (flRatio 1.5; P90_DAMAGE 21)
     rangeMod: 0.85,
     reload: 3.3,
     spreadStand: 0.012,
@@ -559,7 +559,7 @@ export const WEAPONS: WeaponDef[] = [
     reserve: 90,
     rpm: 666,
     speed: 215,
-    armorRatio: 0.775,
+    armorRatio: 0.775, // [R] flRatio switch value, unmeasured
     rangeMod: 0.98,
     reload: 2.5,
     accCap: 1.25,
@@ -580,7 +580,7 @@ export const WEAPONS: WeaponDef[] = [
     reserve: 90,
     rpm: 666,
     speed: 220,
-    armorRatio: 0.7,
+    armorRatio: 0.7, // [R] flRatio switch value, unmeasured
     rangeMod: 0.96,
     reload: 3.3,
     recoil: 0.95,
@@ -597,7 +597,7 @@ export const WEAPONS: WeaponDef[] = [
     reserve: 90,
     rpm: 600,
     speed: 221,
-    armorRatio: 0.775,
+    armorRatio: 0.775, // [R] flRatio switch value, unmeasured
     rangeMod: 0.98,
     reload: 2.45,
     accCap: 1.25,
@@ -665,7 +665,7 @@ export const WEAPONS: WeaponDef[] = [
     reserve: 90,
     rpm: 666,
     speed: 210,
-    armorRatio: 0.775,
+    armorRatio: 0.7, // RIG-CONFIRMED 2026-12-03 (flRatio 1.4)
     rangeMod: 0.98,
     reload: 3.0,
     scope: [55],
@@ -687,7 +687,7 @@ export const WEAPONS: WeaponDef[] = [
     reserve: 90,
     rpm: 666,
     speed: 221,
-    armorRatio: 0.9,
+    armorRatio: 0.7, // RIG-CONFIRMED 2026-12-03 (flRatio 1.4)
     rangeMod: 0.96,
     reload: 3.3,
     scope: [55],
@@ -713,7 +713,7 @@ export const WEAPONS: WeaponDef[] = [
     reserve: 90,
     rpm: 48,
     speed: 260,
-    armorRatio: 0.85,
+    armorRatio: 0.85, // [R] flRatio switch value, unmeasured
     rangeMod: 0.98,
     reload: 2.0,
     auto: false,
@@ -779,7 +779,7 @@ export const WEAPONS: WeaponDef[] = [
     reserve: 90,
     rpm: 240,
     speed: 210,
-    armorRatio: 0.825,
+    armorRatio: 0.825, // [R] flRatio switch value, unmeasured
     rangeMod: 0.98,
     reload: 3.5,
     auto: true,
@@ -803,7 +803,7 @@ export const WEAPONS: WeaponDef[] = [
     reserve: 90,
     rpm: 240,
     speed: 210,
-    armorRatio: 0.825,
+    armorRatio: 0.725, // [R] flRatio 1.45
     rangeMod: 0.98,
     reload: 3.35,
     auto: true,
@@ -827,7 +827,7 @@ export const WEAPONS: WeaponDef[] = [
     reserve: 200,
     rpm: 750,
     speed: 195,
-    armorRatio: 0.8,
+    armorRatio: 0.75, // RIG-CONFIRMED 2026-12-03 (flRatio 1.5)
     rangeMod: 0.97,
     reload: 5.7,
     accCap: 1.5,
