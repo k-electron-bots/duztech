@@ -62,6 +62,9 @@ M = [
  ('hunt: heard clues ignored', T, 'else node = nav.nearest(clue.pos, 160)', 'else node = -1'),
  ('hunt: seen enemy hands over to roaming', T, 'if (!engaging || node >= 0) roamCmd', 'if (true) roamCmd'),
  ('hunt: ledge brake off', T, 'if (!m.roam.probe(px, py, p.move.pos[2]))', 'if (false)'),
+ ('hunt: commanded-direction floor guard off', T, 'wl > 0.01 &&', 'false && wl > 0.01 &&'),
+ ('fire: ignores commanded yaw', T, 'Math.abs(wrap(aimYaw - cmd.yaw))', '0'),
+ ('sight: hidden enemy is targetable', T, 'return best && seen ? best : null', 'return best ? best : null'),
 ]
 lo, hi = (int(sys.argv[1]), int(sys.argv[2])) if len(sys.argv) > 2 else (0, len(M))  # optional slice, to keep a run short
 fails = 0
