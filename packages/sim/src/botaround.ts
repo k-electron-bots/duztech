@@ -1,7 +1,9 @@
 /**
  * Looking around, so that a view cone does not make a bot blind to everything but its heading. The reference
  * (cs_bot_vision.cpp UpdateLookAround) does three things a moving bot needs [R]:
- *  1. an enemy noise within 1000u turns the view toward it, then looking around is inhibited for 2 to 4 s;
+ *  1. a high-priority enemy noise (gunfire) within 1000u, 3D, with a clear line to it and heard within 0.5 s, turns the
+ *     view toward it, then looking around is inhibited for 2 to 4 s (while attacking it must also be 100u closer than the
+ *     current enemy);
  *  2. just after losing sight of an enemy (0.25 s) the view turns to where he was;
  *  3. it glances at "encounter spots" along its route, after a pause of (1 - skill)^4 x rand(10, 30) s.
  * The reference reads encounter spots from the nav file's hiding spot data, which the arena does not have, so a glance
@@ -32,7 +34,11 @@ export const newAround = (tick = 0): AroundMem => ({
 })
 
 export const NOISE_LOOK_RANGE = 1000
-/** A noise this fresh turns the view (ticks, 0.25 s). */
+/**
+ * A noise this fresh turns the view (ticks, 0.25 s). [U] The reference uses 0.5 s (cs_bot_listen.cpp), reacts only to
+ * PRIORITY_HIGH noise (gunfire, not footsteps), needs a clear line to the noise, and measures range in 3D. Ours takes any
+ * noise in the sense layer, 2D range, no line check: not ported.
+ */
 export const NOISE_FRESH = Math.round(0.25 * TICK_RATE)
 export const LAST_ENEMY_FRESH = Math.round(0.25 * TICK_RATE)
 /** A noise look holds the view 0.25 s after arrival (recentThreatTime). [R] */
