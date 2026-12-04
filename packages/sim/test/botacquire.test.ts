@@ -168,3 +168,26 @@ describe('equip throttle through botThink', () => {
     expect(r.m.equipAt).toBe(1001)
   })
 })
+
+describe('the surprise stun counts from the acquire stamp', () => {
+  it('a 10 tick sight loss does not restart the stun clock: first shot at acquire + delay', () => {
+    const { g, a, b, prof, rng } = make(0.6)
+    const p0 = { ...prof, reactionTime: 0 }
+    g.tick = 5000
+    ahead(b, a)
+    botThink(g, a, rng, p0)
+    const m = botMemOf(a)
+    if (!m) throw new Error('no mem')
+    m.panic.surprisedAt = g.tick
+    m.panic.delay = 100
+    let fired = -1
+    for (let i = 1; i <= 300 && fired < 0; i++) {
+      g.tick++
+      if (i < 10) b.move.pos = [a.move.pos[0], a.move.pos[1], a.move.pos[2] - 1000] as Vec3
+      else ahead(b, a)
+      botThink(g, a, rng, p0)
+      if (a.input.fire) fired = g.tick
+    }
+    expect(fired).toBe(5100)
+  })
+})

@@ -13,7 +13,7 @@ import { floorRingClear } from './botnav'
 import { navFor, waterProbe } from './nav'
 import { roamPlan } from './botroam'
 import { weapon } from './weapons'
-import { reloadDecision, shouldRearm } from './botreload'
+import { equipAllowed, reloadDecision, shouldRearm } from './botreload'
 import {
   clearSurprise,
   isSurprised,
@@ -26,6 +26,7 @@ import {
 import { JAM_RANGE, type JamMem, jamStep, newJam } from './botjam'
 import { type StuckMem, newStuck, resetStuck, stuckStep } from './botstuck'
 import { CLEAR_SAMPLE_TICKS, clearedFor, noteEntered } from './botcleared'
+import { acquireUpdate, acquiredFor, newAcquire, type AcquireMem } from './botacquire'
 import { chaseGoal, chaseRound, newChase, seeEnemy, type ChaseMem } from './botchase'
 import { type AroundMem, lookAround, newAround } from './botaround'
 import { type LookMem, inViewCone, keepWalk, lookYaw, newLook, setLook } from './botlook'
@@ -43,6 +44,10 @@ interface BotMem {
   /** Aim error of a profile bot (botaim.ts). */
   aim: AimMem
   seenSince: number // tick the current target came into view, -1 when none
+  /** The current enemy and when it was acquired (SetEnemy semantics, botacquire.ts). */
+  acquire: AcquireMem
+  /** Tick of the last equip (DoEquip's timer); -1e9 when none. */
+  equipAt: number
   roam: RoamMem
   attack: AttackMem
   wasEngaging: boolean
@@ -159,6 +164,8 @@ export function botThink(game: Game, p: Player, rng: Rng, who: number | BotProfi
     if (dead) {
       dead.wasEngaging = false
       dead.seenSince = -1
+      dead.acquire = newAcquire()
+      dead.equipAt = -1e9
       dead.attack = newAttack()
       dead.roam.agent = null
       dead.roam.target = -1
@@ -187,6 +194,8 @@ export function botThink(game: Game, p: Player, rng: Rng, who: number | BotProfi
       aim: newAim(),
       noiseUntil: 0,
       seenSince: -1,
+      acquire: newAcquire(),
+      equipAt: -1e9,
       roam: newRoam(game.map),
       attack: newAttack(),
       wasEngaging: false,
@@ -314,6 +323,13 @@ export function botThink(game: Game, p: Player, rng: Rng, who: number | BotProfi
   }
 
   const engaging = best !== null && bestSeen
+  acquireUpdate(
+    m.acquire,
+    game.tick,
+    engaging && best ? best.id : null,
+    m.lastFoe?.alive !== false,
+    m.chase.pos !== null,
+  )
   if (!engaging) m.seenSince = -1
   else if (m.seenSince < 0) m.seenSince = game.tick
   // reaction time before the first shot, then bursts of 0.3 s with 0.5 s pauses
@@ -643,8 +659,8 @@ export function botThink(game: Game, p: Player, rng: Rng, who: number | BotProfi
     }
   }
   // The stun: no first shot until rand(0.1, 0.2) s after the enemy was acquired (cs_bot_weapon.cpp:51).
-  const stunOk =
-    m.seenSince >= 0 && game.tick - m.seenSince >= surpriseDelayTicks(m.panic, game.tick)
+  const acquired = acquiredFor(m.acquire, game.tick)
+  const stunOk = acquired >= 0 && acquired >= surpriseDelayTicks(m.panic, game.tick)
   if (engaging && reacted && stunOk) clearSurprise(m.panic)
   // Reload and rearm [R] (CCSBot::ReloadCheck, cs_bot_update.cpp:545-552): botreload.ts.
   const cur0 = p.guns[p.slot]
@@ -666,17 +682,29 @@ export function botThink(game: Game, p: Player, rng: Rng, who: number | BotProfi
         skill,
         attacking,
         sinceSawEnemy: sinceSaw,
+        equipOk: equipAllowed(game.tick - m.equipAt),
       })
     : 'none'
-  if (act === 'pistol') m.pistolHold = true
+  if (act === 'pistol') {
+    m.pistolHold = true
+    m.equipAt = game.tick // DoEquip restarts the equip timer
+  }
   const prim0 = p.guns[1]
-  if (
+  if (m.pistolHold && (!prim0 || !side0)) m.pistolHold = false
+  else if (
     m.pistolHold &&
-    (!prim0 ||
-      !side0 ||
-      shouldRearm(p.slot === 2, reloading0, prim0.ammo > 0 || prim0.reserve > 0, sinceSaw))
-  )
+    prim0 &&
+    shouldRearm(
+      p.slot === 2,
+      reloading0,
+      prim0.ammo > 0 || prim0.reserve > 0,
+      sinceSaw,
+      equipAllowed(game.tick - m.equipAt),
+    )
+  ) {
     m.pistolHold = false
+    m.equipAt = game.tick // EquipBestWeapon equips the primary (DoEquip)
+  }
   // Do not move while reloading unless an enemy is in view (cs_bot_update.cpp:789).
   if (reloading0 && !engaging) {
     resetStuck(m.stuck, p.move.pos)
