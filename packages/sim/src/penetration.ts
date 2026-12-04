@@ -66,6 +66,9 @@ export interface PenWall {
   /** Distance travelled in this segment, from the segment start to the wall entry. */
   dist: number
   dmgMod: number
+  /** Cumulative distance from the shot origin to just past this wall's exit jump: the falloff
+   *  origin for everything the bullet hits afterwards (row 1.119 chains). */
+  exitDist: number
 }
 
 export interface ShotPath {
@@ -89,6 +92,15 @@ export function penetrationChain(base: number, rangeMod: number, path: ShotPath)
   out.push(dmg)
   return out
 }
+
+/**
+ * [R] Player-body pass cost: damage x 0.75 per player the bullet passes through (row 1.119).
+ * Shape VERIFIED by the 1.106 underwater double-hit: floor(seg1) 31 -> x0.75 -> floor(seg2
+ * falloff) 22. Each pass also consumes one penetration count, like a wall surface, and charges
+ * no distance budget (flesh has no power jump). [R] source-read, not rig-measured: count cost,
+ * no budget charge.
+ */
+export const PLAYER_PASS_MULT = 0.75
 
 export interface PenSpec {
   /** Surface transitions the bullet may start: a wall passes only while count > 1 (pen 1 stops at the first wall). */

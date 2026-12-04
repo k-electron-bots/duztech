@@ -1,0 +1,286 @@
+import { describe, expect, it } from 'vitest'
+import { type Body, chainBaseDamages, computeDamage, traceShotMulti } from '../src/damage'
+import { Game, type GameEvent, type PlayerInput } from '../src/game'
+import { deployGun, newGun } from '../src/gun'
+import { loadArena } from '../src/maps/arena'
+import { AMMO, type PenSpec, PLAYER_PASS_MULT } from '../src/penetration'
+import { weapon } from '../src/weapons'
+
+/**
+ * Row 1.119: player-body penetration - a bullet passes through one player into a second.
+ *
+ * VERIFIED sub-case (rig 2026-12-03, row 1.106 underwater double-hit): legs 23.25 then chest 22.00
+ * = per-segment int-truncated chain floor(seg1) 31 -> x0.75 player pass -> floor(seg2 falloff) 22.
+ * The x0.75 pass cost is "the known player-penetration rule" (coverage row 1.119). The chain rule
+ * (review r1, FireBullets3/player.cpp TraceAttack): iCurrentDamage is an int; after each hit it
+ * does *= 0.75 which TRUNCATES, and the next hit applies rangeMod^(seg/500) with seg the length of
+ * that segment only, measured from the previous hit's exit point. The pass consumes one
+ * penetration count like a wall (AWP pen 3 = two passes) and charges no distance budget [R].
+ * The source loop never breaks on a player hit: with FF off a teammate takes no damage but STILL
+ * costs the count and the x0.75, and the bullet continues (row 1.88). Wall segments keep their
+ * VERIFIED per-segment travel losses and reset the falloff origin to the wall exit. Open rig
+ * question: this rule gives deagle 800/1000u 38,25 where a source-comment reading says 26 -
+ * queued for the builder's two-body rig ladder.
+ */
+
+const arena = loadArena()
+const FLOOR = -64
+
+const spec = (id: string): PenSpec => {
+  const f = weapon(id).fire as { penetration: number; bullet: string }
+  return { count: f.penetration, ...(AMMO[f.bullet] as { power: number; distance: number }) }
+}
+
+// The proven clear-LOS diagonal from the glock-burst harness: (-2200,-300) toward (-2501.5,-748).
+const ORIGIN: [number, number, number] = [-2200, -300, FLOOR + 53]
+const DIR: [number, number, number] = [-0.558315, -0.829608, 0] // ~[-301.5, -448, 0] normalized
+const at = (d: number, id: number): Body => ({
+  id,
+  pos: [ORIGIN[0] + DIR[0] * d, ORIGIN[1] + DIR[1] * d, FLOOR],
+  ducked: false,
+  health: 100,
+  armor: 0,
+  helmet: false,
+  alive: true,
+})
+
+describe('traceShotMulti through players on the open diagonal', () => {
+  it('M4A1 (pen 2) hits two stacked enemies: chest then chest', () => {
+    const r = traceShotMulti(
+      arena.world,
+      ORIGIN,
+      DIR,
+      [at(180, 2), at(380, 3)],
+      1,
+      8192,
+      spec('m4a1'),
+    )
+    expect(r.hits.map((h) => [h.target, h.group])).toEqual([
+      [2, 'chest'],
+      [3, 'chest'],
+    ])
+    // pen 2 = one pass: the bullet stops in the second body, which is also the terminal.
+    expect(r.terminal).toMatchObject({ kind: 'player', target: 3 })
+  })
+
+  it('a passed hit carries its hitbox exit distance (the next segment falloff origin)', () => {
+    const r = traceShotMulti(
+      arena.world,
+      ORIGIN,
+      DIR,
+      [at(180, 2), at(380, 3)],
+      1,
+      8192,
+      spec('m4a1'),
+    )
+    const h1 = r.hits[0] as { dist: number; exit?: number }
+    // The exit is past the entry by the box depth along the ray (a torso diagonal, well under 40u).
+    expect(h1.exit).toBeDefined()
+    expect(h1.exit as number).toBeGreaterThan(h1.dist)
+    expect((h1.exit as number) - h1.dist).toBeLessThan(40)
+  })
+
+  it('AWP (pen 3) chains three enemies and stops: a fourth body behind them is never hit', () => {
+    const r = traceShotMulti(
+      arena.world,
+      ORIGIN,
+      DIR,
+      [at(180, 2), at(380, 3), at(560, 4), at(740, 5)],
+      1,
+      8192,
+      spec('awp'),
+    )
+    expect(r.hits.map((h) => h.target)).toEqual([2, 3, 4])
+  })
+
+  it('USP (pen 1) stops at the first player: no pass, second enemy untouched', () => {
+    const r = traceShotMulti(
+      arena.world,
+      ORIGIN,
+      DIR,
+      [at(180, 2), at(380, 3)],
+      1,
+      8192,
+      spec('usp'),
+    )
+    expect(r.hits.map((h) => h.target)).toEqual([2])
+    expect(r.terminal).toMatchObject({ kind: 'player', target: 2 })
+  })
+
+  it('the maxDist guard still applies after a pass: a second body past maxDist is never traced', () => {
+    const r = traceShotMulti(
+      arena.world,
+      ORIGIN,
+      DIR,
+      [at(180, 2), at(380, 3)],
+      1,
+      250,
+      spec('m4a1'),
+    )
+    expect(r.hits.map((h) => h.target)).toEqual([2])
+    expect(r.terminal).toMatchObject({ kind: 'none', dist: 250 })
+  })
+
+  it('the rig case: one player, stacked boxes - vertical ray chains head -> chest (M4A1 pen 2 = one pass)', () => {
+    const b = at(0, 2)
+    const r = traceShotMulti(
+      arena.world,
+      [b.pos[0], b.pos[1], b.pos[2] + 172],
+      [0, 0, -1],
+      [b],
+      1,
+      8192,
+      spec('m4a1'),
+    )
+    expect(r.hits.map((h) => h.group)).toEqual(['head', 'chest'])
+    expect(r.terminal).toMatchObject({ kind: 'player', target: 2, group: 'chest' })
+  })
+})
+
+describe('chainBaseDamages (the per-hit base chain)', () => {
+  const m4 = weapon('m4a1')
+  const awp = weapon('awp')
+  // Synthetic wall-free hits; the body exit trails the entry by ~20u along the ray.
+  const hit = (odV: number): { od: number; dist: number; exit: number } => ({
+    od: odV,
+    dist: odV,
+    exit: odV + 20,
+  })
+
+  it('M4A1 at 180u/380u: [31, 22] - the rig 31 -> 22 (floor(31x0.75)=23, then per-segment falloff)', () => {
+    expect(chainBaseDamages(m4.damage, m4.rangeMod, [hit(180), hit(380)])).toEqual([31, 22])
+    // Mutant guard: dropping the pass cost entirely gives 30.
+    expect(Math.floor(31 * 0.97 ** (180 / 500))).toBe(30)
+  })
+
+  it('AWP at 180/380/560: [114, 84, 62]', () => {
+    expect(chainBaseDamages(awp.damage, awp.rangeMod, [hit(180), hit(380), hit(560)])).toEqual([
+      114, 84, 62,
+    ])
+  })
+
+  it('AWP at 1500/1700/1900: [111, 82, 60] - the per-segment + truncation discriminator', () => {
+    expect(chainBaseDamages(awp.damage, awp.rangeMod, [hit(1500), hit(1700), hit(1900)])).toEqual([
+      111, 82, 60,
+    ])
+    // Cumulative-falloff mutant (falloff from the muzzle at hit 2) gives 80, not 82.
+    expect(Math.floor(Math.floor(111 * 0.75) * 0.99 ** (1700 / 500))).toBe(80)
+    // No-truncation mutant (float carry through the x0.75) gives 61 at hit 3, not 60.
+    expect(Math.floor(82 * PLAYER_PASS_MULT * 0.99 ** (180 / 500))).toBe(61)
+  })
+
+  it('wall chain then player pass: 32 > wall > 14, then floor(14x0.75) and per-segment falloff into the second', () => {
+    const walls = [{ dist: 15.9, dmgMod: 0.5, exitDist: 31.9 }]
+    const h1 = { od: 0, dist: 31.9 + 16, exit: 31.9 + 36, path: { walls, finalDist: 16 } }
+    const h2 = { od: 0, dist: 31.9 + 216, path: { walls, finalDist: 216 } }
+    expect(chainBaseDamages(32, 0.97, [h1, h2])).toEqual([14, 9])
+  })
+
+  it('the wall exit resets the falloff origin (mutant: falloff from the shot origin instead)', () => {
+    const walls = [{ dist: 15.9, dmgMod: 0.5, exitDist: 31.9 }]
+    const h1 = { od: 0, dist: 531.9, path: { walls, finalDist: 500 } }
+    // Per-segment from the wall exit: floor(49 x 0.9^(500/500)) = 44; from the shot origin: 43.
+    expect(chainBaseDamages(100, 0.9, [h1])).toEqual([44])
+    expect(Math.floor(49 * 0.9 ** (531.9 / 500))).toBe(43)
+  })
+
+  it('PLAYER_PASS_MULT is 0.75 (the known player-penetration rule; mutant: dropping it is caught above)', () => {
+    expect(PLAYER_PASS_MULT).toBe(0.75)
+  })
+})
+
+describe('Game loop: one bullet, two victims', () => {
+  const map = loadArena()
+  const mk = () => {
+    const g = new Game(map, 8)
+    g.awaitingStart = false
+    const a = g.addPlayer(1, 'a', 'T')
+    const b = g.addPlayer(2, 'b', 'CT')
+    const c = g.addPlayer(3, 'c', 'CT')
+    const d = g.addPlayer(4, 'd', 'CT')
+    g.step() // all spawn
+    return { g, a, b, c, d }
+  }
+  const setInput = (g: Game, id: number, yaw: number, pitch: number, fire: boolean) => {
+    const pl = g.players.get(id)
+    if (!pl) throw new Error('x')
+    pl.input = {
+      ...pl.input,
+      fire,
+      firePresses: fire ? 1 : 0,
+      cmd: { ...pl.input.cmd, yaw, pitch },
+    }
+  }
+  const place = (g: Game, id: number, d: number) => {
+    const pl = g.players.get(id)
+    if (!pl) throw new Error('x')
+    pl.move.pos = [-2200 + DIR[0] * d, -300 + DIR[1] * d, FLOOR]
+    pl.health = 100000
+    pl.armor = 0 // CTs spawn with kevlar; the chain numbers are unarmored chest x1.0
+    pl.helmet = false
+  }
+
+  it('M4A1: 31 to the 180u chest, 22 through him into the 380u chest, nothing reaches 560u (pen 2 spent)', () => {
+    const { g, a, b, c, d } = mk()
+    a.guns[1] = newGun('m4a1')
+    a.slot = 1
+    deployGun(a.guns[1], 0)
+    place(g, 1, 0)
+    place(g, 2, 180)
+    place(g, 3, 380)
+    place(g, 4, 560)
+    for (let i = 0; i < 80; i++) g.step()
+    place(g, 2, 180)
+    place(g, 3, 380)
+    place(g, 4, 560)
+    // Aim at the far chest; all three are collinear on the diagonal.
+    const e = g.eyePos(a)
+    const dx = (g.players.get(3)?.move.pos[0] as number) - e[0]
+    const dy = (g.players.get(3)?.move.pos[1] as number) - e[1]
+    const dz = (g.players.get(3)?.move.pos[2] as number) + 51 - e[2]
+    const yaw = (Math.atan2(dy, dx) * 180) / Math.PI
+    const pitch = (-Math.atan2(dz, Math.hypot(dx, dy)) * 180) / Math.PI
+    const hp4 = d.health
+    setInput(g, 1, yaw, pitch, true)
+    const ev: GameEvent[] = g.step()
+    const hits = ev.filter((x) => x.t === 'hit')
+    expect(hits.map((x) => [x.target, x.group, x.dmg])).toEqual([
+      [2, 'chest', 31],
+      [3, 'chest', 22],
+    ])
+    expect(d.health).toBe(hp4) // pen 2 = one pass only
+  })
+
+  it('a teammate in the line takes nothing but the bullet pays the pass and continues (FF off, row 1.88)', () => {
+    const g = new Game(map, 8)
+    g.awaitingStart = false
+    const a = g.addPlayer(1, 'a', 'T')
+    g.addPlayer(2, 'mate', 'T')
+    const c = g.addPlayer(3, 'c', 'CT')
+    g.step()
+    a.guns[1] = newGun('m4a1')
+    a.slot = 1
+    deployGun(a.guns[1], 0)
+    place(g, 1, 0)
+    place(g, 2, 180)
+    place(g, 3, 380)
+    for (let i = 0; i < 80; i++) g.step()
+    place(g, 2, 180)
+    place(g, 3, 380)
+    const e = g.eyePos(a)
+    const dx = c.move.pos[0] - e[0]
+    const dy = c.move.pos[1] - e[1]
+    const dz = c.move.pos[2] + 51 - e[2]
+    const yaw = (Math.atan2(dy, dx) * 180) / Math.PI
+    const pitch = (-Math.atan2(dz, Math.hypot(dx, dy)) * 180) / Math.PI
+    const hpMate = g.players.get(2)?.health as number
+    setInput(g, 1, yaw, pitch, true)
+    const ev: GameEvent[] = g.step()
+    // The mate takes no damage and produces no hit event; the enemy behind takes the chained
+    // floor(31 x 0.75) + per-segment falloff = 22, exactly as if the mate were an enemy body.
+    const hits = ev.filter((x) => x.t === 'hit')
+    expect(hits.map((x) => [x.target, x.group, x.dmg])).toEqual([[3, 'chest', 22]])
+    expect(g.players.get(2)?.health).toBe(hpMate)
+    expect(c.health).toBe(100000 - 22)
+  })
+})

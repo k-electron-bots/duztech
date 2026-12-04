@@ -139,6 +139,28 @@ export class World {
   }
 }
 
+/** Slab test, exit side: distance to the far face (>= 0), or null when the ray misses.
+ *  Used to continue a ray past a hit box (player-body penetration, row 1.119). */
+export function rayBoxExit(o: Vec3, d: Vec3, b: Box): number | null {
+  let tmin = 0
+  let tmax = Number.POSITIVE_INFINITY
+  for (let a = 0; a < 3; a++) {
+    const da = d[a] as number
+    const oa = o[a] as number
+    if (Math.abs(da) < 1e-9) {
+      if (oa < (b[a] as number) || oa > (b[3 + a] as number)) return null
+    } else {
+      let t1 = ((b[a] as number) - oa) / da
+      let t2 = ((b[3 + a] as number) - oa) / da
+      if (t1 > t2) [t1, t2] = [t2, t1]
+      tmin = Math.max(tmin, t1)
+      tmax = Math.min(tmax, t2)
+      if (tmin > tmax) return null
+    }
+  }
+  return tmax
+}
+
 /** Slab test. Returns entry distance (>=0) or null. */
 export function rayBox(o: Vec3, d: Vec3, b: Box): number | null {
   let tmin = 0
