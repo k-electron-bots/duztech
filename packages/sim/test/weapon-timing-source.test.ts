@@ -1,0 +1,50 @@
+import { describe, expect, it } from 'vitest'
+import { DEFAULT_DEPLOY_TICKS, newGun, startReload, toggleSilencer } from '../src/gun'
+import { weapon } from '../src/weapons'
+
+// Gameplay-feel timing audit (12-04): the timers that gate actions for the five in-game weapons, against the
+// ReGameDLL_CS source. Seconds in the comments are the source constants; ticks are at 100/s. [R] source-read.
+describe('action timers vs source (wpn_shared/wpn_<id>.cpp)', () => {
+  it('deploy: DefaultDeploy 0.75 s for knife, USP, Glock-18, M4A1; the AWP overrides to 1.45 s with a 1.0 s scope lock', () => {
+    expect(DEFAULT_DEPLOY_TICKS).toBe(75)
+    for (const id of ['knife', 'usp', 'glock18', 'm4a1'])
+      expect(weapon(id).deployTicks).toBeUndefined()
+    expect(weapon('awp').deployTicks).toBe(145) // wpn_awp.cpp:65 GetNextAttackDelay(1.45)
+    expect(weapon('awp').scopeLockTicks).toBe(100) // wpn_awp.cpp:67 +1.0
+  })
+  it('reload times: USP 2.7 (USP_RELOAD_TIME), Glock-18 2.2, M4A1 3.05, AWP 2.5', () => {
+    expect(weapon('usp').reload).toBe(2.7)
+    expect(weapon('glock18').reload).toBe(2.2)
+    expect(weapon('m4a1').reload).toBe(3.05)
+    expect(weapon('awp').reload).toBe(2.5)
+    const g = newGun('m4a1')
+    g.ammo = 10
+    g.reserve = 90
+    expect(startReload(g, 1000)).toBe(true)
+    expect(g.reloadDoneTick).toBe(1305)
+  })
+  it('silencer toggle: USP 3.0 s (USP_ADJUST_SIL_TIME), M4A1 2.0 s; both block firing for that long', () => {
+    expect(weapon('usp').silencer?.toggleSeconds).toBe(3)
+    expect(weapon('m4a1').silencer?.toggleSeconds).toBe(2)
+    for (const [id, ticks] of [
+      ['usp', 300],
+      ['m4a1', 200],
+    ] as const) {
+      const g = newGun(id)
+      expect(toggleSilencer(g, 1000)).toBe(true)
+      expect(g.nextFireTick).toBe(1000 + ticks)
+      expect(toggleSilencer(g, 1000 + ticks - 1)).toBe(false) // still locked
+      expect(toggleSilencer(g, 1000 + ticks)).toBe(true)
+    }
+  })
+  it('Glock burst toggle gate 0.3 s; burst refire gate rig-bracketed at 0.5 s', () => {
+    expect(weapon('glock18').burst?.toggleTicks).toBe(30) // wpn_glock18.cpp:111
+    expect(weapon('glock18').burst?.gateTicks).toBe(50)
+  })
+  it('fire cycles: USP and Glock-18 semi 0.15 s (0.225 - 0.075, 0.2 - 0.05), M4A1 0.0875 s, AWP 1.45 s', () => {
+    expect(weapon('usp').rpm).toBe(400)
+    expect(weapon('glock18').rpm).toBe(400)
+    expect(weapon('m4a1').cycleTicks).toBe(9)
+    expect(weapon('awp').cycleTicks).toBe(146)
+  })
+})

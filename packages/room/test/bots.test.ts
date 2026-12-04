@@ -207,3 +207,26 @@ describe('removing a bot drops its profile', () => {
     for (const id of gone) expect(r.botProfileOf(id)).toBeUndefined()
   })
 })
+
+describe('bot hearing wiring', () => {
+  it('Room.tick feeds the step events of game.step() to botHear: a CT bot hears a running T human', async () => {
+    const { senseOf } = await import('@duztech/sim')
+    const r = mk()
+    r.setBots({ T: 0, CT: 1 })
+    const h = join(r, 'h', 'T')
+    for (let i = 0; i < 5; i++) r.tick()
+    const g = r.game
+    const bot = [...g.players.values()].find((p) => p.bot && p.team === 'CT')
+    const human = g.players.get(h)
+    if (!bot || !human) throw new Error('setup')
+    expect(senseOf(bot).heard).toBeNull()
+    bot.alive = true
+    human.alive = true
+    human.move.vel = [250, 0, 0]
+    human.move.pos = [bot.move.pos[0] + 500, bot.move.pos[1], bot.move.pos[2]]
+    const real = g.step.bind(g)
+    g.step = () => [...real(), { t: 'step', id: h, volume: 0.65, surface: 'concrete' }] as never
+    r.tick()
+    expect(senseOf(bot).heard).not.toBeNull()
+  })
+})
