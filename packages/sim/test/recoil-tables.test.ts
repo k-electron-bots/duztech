@@ -62,6 +62,10 @@ const TABLES: [string, string, Partial<FireInput>, number, number, number, numbe
   ['aug', 'stand', {}, 0.625, 0.25, 0.375, 4],
   ['m249', 'stand', {}, 0.8, 0.3, 0.35, 4],
   ['m249', 'move', { speed2d: 240 }, 1.1, 0.3, 0.5, 3],
+  ['mp5', 'stand', {}, 0.25, 0.125, 0.175, 4],
+  ['mac10', 'stand', {}, 0.775, 0.2, 0.425, 4],
+  ['tmp', 'stand', {}, 0.725, 0.15, 0.375, 4],
+  ['p90', 'stand', {}, 0.3, 0.125, 0.225, 4],
 ]
 
 describe('row 1.147 rig-verified KickBack tables (per-shot kick deltas)', () => {
@@ -185,6 +189,10 @@ describe('row 1.147 clamp table: every ported tuple saturates at exactly upMax /
     ['m249', 'stand', {}, 0.8, 0.3, 0.35, 0.03, 3.75, 3, ''],
     ['m249', 'move', { speed2d: 240 }, 1.1, 0.3, 0.5, 0.06, 4, 3, ''],
     ['ump45', 'stand', {}, 0.275, 0.15, 0.2, 0.0225, 2.5, 1.5, '[R] '], // shot 1 rig-verified; mod/max [R]
+    ['mp5', 'stand', {}, 0.25, 0.125, 0.175, 0.02, 2.25, 1.25, ''],
+    ['mac10', 'stand', {}, 0.775, 0.2, 0.425, 0.03, 3, 2.75, ''],
+    ['tmp', 'stand', {}, 0.725, 0.15, 0.375, 0.025, 2.75, 2.25, ''],
+    ['p90', 'stand', {}, 0.3, 0.125, 0.225, 0.02, 3.25, 1.25, ''],
   ]
   for (const [id, branch, o, upBase, upMod, latBase, latMod, upMax, latMax, tag] of CLAMPS) {
     it(`${tag}${id} ${branch}: exact 2-shot accumulation, then clamps at upMax ${upMax} / latMax ${latMax} and never beyond`, () => {
@@ -225,8 +233,105 @@ describe('row 1.147 unverified branches stay on the legacy [R] heuristic', () =>
     expect(weapon('ump45').kickAirFirst).toBe(true)
     expect(weapon('ak47').kickAirFirst).toBeUndefined()
   })
-  it('[R] weapons with no verified table at all keep the legacy heuristic (mp5, scout)', () => {
-    expect(weapon('mp5').kick).toBeUndefined()
-    expect(weapon('scout').kick).toBeUndefined() // scout flat -2.0 is source-read only, NOT rig-verified
+  it('[R] scout keeps the legacy heuristic (flat -2.0 is source-read only, NOT rig-verified)', () => {
+    expect(weapon('scout').kick).toBeUndefined()
   })
+  it('[R] SMG move/air/duck branches are NOT ported (rig verified stand only, 12-04 PM)', () => {
+    for (const id of ['mp5', 'mac10', 'tmp', 'p90']) {
+      expect(weapon(id).kick?.move).toBeUndefined()
+      expect(weapon(id).kick?.air).toBeUndefined()
+      expect(weapon(id).kick?.duck).toBeUndefined()
+    }
+    expect(weapon('mac10').kickAirFirst).toBe(true) // air/move/duck/stand (row 1.147)
+  })
+
+/** Fire one shot at an explicit per-shot seed with the punch pre-cleared, returning the punch. */
+function seededKick(id: string, seed: number, o: Partial<FireInput> = {}) {
+  const g = newGun(id)
+  g.ammo = 10000
+  g.nextFireTick = 0
+  if (!fire(g, 1000, { ...o, seed })) throw new Error(`${id}: no shot`)
+  return g
+}
+
+describe('row 1.147 shotgun flat random-range kick (rig-verified 12-04: m3 frozen pick 5, xm1014 frozen pick 3)', () => {
+  // Source: punch.x -= SharedRandomLong(seed+1, lo, hi) directly (#else, boundaryless), no lateral.
+  // The frozen-rig stream reproduces exactly at per-shot seed 0 via the ported seed-table LCG.
+  it('m3 grounded: SharedRandomLong(seed+1, 4, 6) - frozen pick 5 at seed 0, range pinned across seeds', () => {
+    const want = [5, 6, 6, 6, 5, 5]
+    for (let s = 0; s < want.length; s++) {
+      const g = seededKick('m3', s)
+      expect(g.punchPitch).toBe(want[s])
+      expect(g.punchYaw).toBe(0)
+    }
+  })
+  it('xm1014 grounded: SharedRandomLong(seed+1, 3, 5) - frozen pick 3 at seed 0, range pinned across seeds', () => {
+    const want = [3, 4, 4, 5, 5, 5]
+    for (let s = 0; s < want.length; s++) {
+      const g = seededKick('xm1014', s)
+      expect(g.punchPitch).toBe(want[s])
+      expect(g.punchYaw).toBe(0)
+    }
+  })
+  it('[R] m3/xm1014 airborne draw the 8..11 / 7..10 ranges (source FL_ONGROUND branch; rig-blocked)', () => {
+    // NOTE: the row text says "branch on duck" - the source branches on FL_ONGROUND (a ducking
+    // grounded player draws the GROUNDED range). Flagged in the coverage row.
+    const m3want = [10, 8, 10, 10]
+    for (let s = 0; s < m3want.length; s++)
+      expect(seededKick('m3', s, { onGround: false }).punchPitch).toBe(m3want[s])
+    const xwant = [7, 8, 9, 7]
+    for (let s = 0; s < xwant.length; s++)
+      expect(seededKick('xm1014', s, { onGround: false }).punchPitch).toBe(xwant[s])
+  })
+  it('m3: the flat kick is boundaryless - 3 frozen shots accumulate to exactly 15', () => {
+    const g = newGun('m3')
+    g.ammo = 100
+    for (let s = 0; s < 3; s++) {
+      g.nextFireTick = 0
+      fire(g, 1000, { seed: 0 })
+    }
+    expect(g.punchPitch).toBe(15)
+  })
+})
+
+describe('row 1.147 auto-sniper kick (rig-verified 12-04: sg550 -0.750 / g3sg1 -1.563 up under the frozen seed)', () => {
+  // Source (#else): punch.x -= SharedRandomFloat(seed+4, upMin, upMax) + punch.x x 0.25; in the
+  // reference's negative-up coordinates the 0.25 term leaks 25% of the standing punch per shot
+  // (punch = punch x 0.75 + draw here). punch.y += SharedRandomFloat(seed+5, -0.75, 0.75),
+  // independent sign per shot, no direction-flip mechanism, no clamps.
+  it('g3sg1: up SharedRandomFloat(seed+4, 0.75, 1.75), lateral SharedRandomFloat(seed+5, -0.75, 0.75), frozen picks at seed 0', () => {
+    const ups = [1.5634, 1.418, 1.3939, 1.7238, 0.9403]
+    const lats = [0.252, 0.2158, 0.7107, -0.4646, 0.348]
+    for (let s = 0; s < ups.length; s++) {
+      const g = seededKick('g3sg1', s)
+      expect(g.punchPitch).toBeCloseTo(ups[s], 3)
+      expect(g.punchYaw).toBeCloseTo(lats[s], 3)
+    }
+  })
+  it('sg550: same mechanism, up range 0.75..1.25 (source wpn_sg550.cpp #else; row text says 0.75..1.75 - flagged)', () => {
+    const ups = [1.1567, 1.084, 1.0719, 1.2369, 0.8451]
+    for (let s = 0; s < ups.length; s++) {
+      const g = seededKick('sg550', s)
+      expect(g.punchPitch).toBeCloseTo(ups[s], 3)
+    }
+  })
+  it('the 0.25 compounding term: same-tick shots leak 25% (dead-but-faithful; at the 0.25s cycle decay clears the punch first, rig 12-04)', () => {
+    const g = newGun('g3sg1')
+    g.ammo = 100
+    for (let s = 0; s < 2; s++) {
+      g.nextFireTick = 0
+      fire(g, 1000, { seed: 0 })
+    }
+    expect(g.punchPitch).toBeCloseTo(1.5634 * 1.75, 3) // 0.75 x 1.5634 + 1.5634
+  })
+  it('no up_max clamp and no lateral direction memory: a pre-kicked view still adds the full draw', () => {
+    const g = newGun('sg550')
+    g.ammo = 100
+    g.punchPitch = 10 // far past any plausible max
+    const pre = g.punchPitch
+    g.nextFireTick = 0
+    fire(g, 1000, { seed: 0 })
+    expect(g.punchPitch).toBeCloseTo(pre * 0.75 + 1.1567, 3)
+  })
+})
 })
