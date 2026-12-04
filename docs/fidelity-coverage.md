@@ -1,6 +1,10 @@
 # Fidelity coverage map
 
-> **Tally (2026-12-04 ~8:20 AM, 184 rows (175 through 1.175, plus 1.176-1.182 from the sensitivity and weapon-switching PRs, plus 1.185 from #206, 1.183 from #208) `| 1.N |`, recounted by script on the status cell, one bucket per row):** VERIFIED 53 (incl. constants-verified and rig-verified rows) + part-verified 4 | REPLICA PORTED, independent verification pending (or reviewed source-derived pending) 56 | [R]/[E]/[U] source-read or enumerated, not yet rig-verified 29 | accepted-as-unknown 18 | superseded or N/A 5 | OOS 3 + DNP 8 | CHECKED (map data or review) 2 | OPEN, ticketed or deviation recorded 4 (1.17, 1.61, 1.65 needs a Karim call, 1.170 divergence recorded) | GAP 1 (1.103) | UNCHECKED 0 by status (1.34a and 1.122 are now accepted-as-unknown / part-verified; 1.27 is parked and counted under PORTED). The previous line said 165 rows; the 10 new rows are 1.166-1.175, and row 1.29 moved from OOS to PORTED (#176). The new rows 1.176-1.182 were added by hand to the buckets (PORTED +5, [R] +1 for 1.182, DNP +1 for 1.177). Update this line whenever a row changes status.
+<!-- tally:start -->
+> **Tally (generated, do not hand-edit; one bucket per row from the Status cell).** 185 rows `| 1.N |`: PRODUCT CALL (owner decision) 1 | OOS or DNP 11 | superseded or N/A 5 | GAP 1 | OPEN, ticketed or deviation/divergence recorded 4 | accepted-as-unknown 18 | part-verified 4 | REPLICA PORTED (independent verification pending or reviewed) 64 | [R]/[E]/[U] source-read, enumerated or unknown, not rig-verified 32 | VERIFIED (incl. constants-verified and rig-verified) 43 | CHECKED (map data or review) 2.
+> Regenerate: `UPDATE_TALLY=1 pnpm --filter @duztech/sim exec vitest run test/fidelity-tally.test.ts`.
+> Rule order (first match wins): PRODUCT CALL, OOS/DNP, superseded/N/A, GAP, OPEN/ticketed/deviation, part VERIFIED, accepted-as-unknown, PORTED, status starting with [R]/[E]/[U], VERIFIED, [R]/[E]/[U] anywhere, CHECKED.
+<!-- tally:end -->
 
 Exhaustive-by-construction audit of the replica against the reference arena and
 the reference server binary. Systems are enumerated from the reference outward
