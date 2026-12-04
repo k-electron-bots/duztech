@@ -113,6 +113,7 @@ export function deployGun(g: GunState, tick: number): void {
   const until = tick + (w.deployTicks ?? DEFAULT_DEPLOY_TICKS)
   g.deployUntilTick = Math.max(g.deployUntilTick, until)
   g.nextFireTick = Math.max(g.nextFireTick, until)
+  if (w.shell) g.shellIdleTick = 0 // DefaultDeploy: m_flTimeWeaponIdle = 1.5 (absolute, long past)
   g.scoped = 0 // deploy resets FOV/zoom to 90 on every path (switch, spawn, round restart, pickup)
   g.resumeScope = 0
   if (w.scopeLockTicks) g.nextSecondaryTick = Math.max(g.nextSecondaryTick, tick + w.scopeLockTicks)
@@ -209,6 +210,7 @@ export function shotgunIdle(g: GunState, tick: number): void {
   const w = weapon(g.weaponId)
   const sh = w.shell
   if (!sh || g.shellState === 0 || !(g.shellIdleTick < tick)) return
+  if (tick < g.deployUntilTick) return // the player-level next-attack gate also holds ItemPostFrame
   if (g.ammo !== w.mag && g.reserve > 0) {
     if (tick >= g.nextFireTick) shotgunReloadStep(g, w, tick)
   } else {

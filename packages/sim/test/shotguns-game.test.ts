@@ -116,4 +116,22 @@ describe('shotguns through Game (1.158)', () => {
     expect(g.shellState).toBe(1)
     expect(g.ammo).toBe(0)
   })
+
+  it('the idle pump waits for the deploy gate, and deploy clears a pending idle time', () => {
+    const g = newGun('m3')
+    g.shellState = 1 // full magazine: the next idle step pumps
+    g.shellIdleTick = 50
+    deployGun(g, 100)
+    expect(g.shellIdleTick).toBe(0) // DefaultDeploy wrote an absolute, already-past idle time
+    g.shellIdleTick = 50
+    for (let t = 101; t < 100 + 75; t++) shotgunIdle(g, t)
+    expect(g.shellState).toBe(1)
+    shotgunIdle(g, 100 + 75)
+    expect(g.shellState).toBe(0)
+    const h = newGun('m3')
+    h.shellState = 2
+    h.shellIdleTick = 5000
+    deployGun(h, 200)
+    expect(h.shellIdleTick).toBe(0)
+  })
 })
