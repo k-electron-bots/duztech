@@ -110,16 +110,38 @@ describe('round flow: win condition', () => {
     expect(g.score).toEqual({ T: 0, CT: 1 })
   })
 
-  it('mutual wipe is a T win and scores T (row 1.167: the CT-wiped branch needs no living T)', () => {
-    const { g, t, ct } = setup()
-    live(g)
-    kill(...t, ...ct)
+  // Row 1.167 [R]: the source runs CheckWinConditions inside EVERY death (player.cpp:3944 Killed,
+  // multiplay_gamerules.cpp:4185 PlayerKilled); the first team emptied loses and the round is decided
+  // once (guard :898). A mutual wipe is therefore decided by who died FIRST, never by a tick-end tally.
+  // Cross-player order inside one tick is the engine's usercmd order (unknowable from source): the
+  // sim's documented tie rule is ascending player id, each death checked at once.
+  const sameTickSuicides = (tId: number, ctId: number) => {
+    const g = new Game(map, 7)
+    g.awaitingStart = false
+    const t = g.addPlayer(tId, 't', 'T')
+    const ct = g.addPlayer(ctId, 'c', 'CT')
     g.step()
-    expect(g.roundWinner).toBe('T')
+    t.input = { ...t.input, suicide: true }
+    ct.input = { ...ct.input, suicide: true }
+    const ev = g.step()
+    return { g, ev, t, ct }
+  }
+
+  it('same-tick mutual wipe: the team emptied FIRST loses (T id first -> CT wins)', () => {
+    const { g, ev, t, ct } = sameTickSuicides(1, 2)
+    expect(t.alive || ct.alive).toBe(false)
+    expect(ev.filter((e) => e.t === 'roundEnd')).toEqual([{ t: 'roundEnd', winner: 'CT' }])
+    expect(g.roundWinner).toBe('CT')
+    expect(g.score).toEqual({ T: 0, CT: 1 })
+  })
+
+  it('same-tick mutual wipe: CT id first -> CT is emptied first -> T wins', () => {
+    const { g, ev } = sameTickSuicides(2, 1)
+    expect(ev.filter((e) => e.t === 'roundEnd')).toEqual([{ t: 'roundEnd', winner: 'T' }])
     expect(g.score).toEqual({ T: 1, CT: 0 })
   })
 
-  it('same-tick cross-team deaths are a T win (row 1.167): a drown tick and a bullet in one tick', () => {
+  it('a drowning shooter dies in PreThink before his PostThink fire: the CT target lives and CT wins', () => {
     const g = new Game(map, 7)
     g.awaitingStart = false
     const a = g.addPlayer(1, 'a', 'T')
@@ -134,7 +156,7 @@ describe('round flow: win condition', () => {
     b.move.vel = [0, 0, 0]
     b.armor = 0
     b.helmet = false
-    b.health = 20 // one glock chest hit (25) kills
+    b.health = 20 // one glock chest hit (25) would kill
     const eye = g.eyePos(a)
     const dz = b.move.pos[2] + 50 - eye[2]
     a.input = {
@@ -146,9 +168,15 @@ describe('round flow: win condition', () => {
     a.drownSince = g.tick - drownTickAt(0) + 1 // the drown tick lands on the step below
     const ev = g.step()
     expect(a.alive).toBe(false)
-    expect(b.alive).toBe(false)
-    expect(ev).toContainEqual({ t: 'roundEnd', winner: 'T' })
-    expect(g.score).toEqual({ T: 1, CT: 0 })
+    expect(b.alive).toBe(true)
+    expect(ev).toContainEqual({ t: 'roundEnd', winner: 'CT' })
+    expect(g.score).toEqual({ T: 0, CT: 1 })
+  })
+
+  it('the first death decides: a later same-tick death of the winner does not re-score', () => {
+    const { g } = sameTickSuicides(1, 2)
+    stepN(g, 30)
+    expect(g.score).toEqual({ T: 0, CT: 1 })
   })
 
   it('the round is decided once: later deaths in the dwell do not score again', () => {
