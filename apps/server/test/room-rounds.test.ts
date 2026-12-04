@@ -4,7 +4,7 @@ import { describe, expect, it } from 'vitest'
 const conn = { send: () => {} } as never
 
 describe('room: disconnect and reconnect around rounds', () => {
-  it('a reconnecting player gets a new id, sits unteamed, spawns at once in freeze, waits as dead in a live round', () => {
+  it('a reconnecting player gets a new id, sits unteamed, spawns at once in freeze, waits as dead in a live round past the respawn window', () => {
     const room = new Room('TESTZ', 1)
     const a = room.join('a', conn) as number
     room.setTeam(a, 'T')
@@ -29,6 +29,7 @@ describe('room: disconnect and reconnect around rounds', () => {
     g.freezeUntilTick = 0
     room.tick()
     expect(g.phase).toBe('live')
+    for (let i = 0; i < 2000; i++) room.tick() // past mp_roundrespawn_time, 20 s (row 1.187)
     room.setTeam(b2, 'CT')
     for (let i = 0; i < 400; i++) room.tick()
     expect(g.players.get(b2)?.alive).toBe(false) // no mid-round respawn for a late join
