@@ -14,6 +14,7 @@ J = root / 'packages/sim/src/botjam.ts'
 K = root / 'packages/sim/src/botstuck.ts'
 X = root / 'packages/sim/src/botcleared.ts'
 L = root / 'packages/sim/src/botlook.ts'
+H = root / 'packages/sim/src/botchase.ts'
 M = [
  ('graph load drops jump edges', N, 'jump: e[2] === 1,', 'jump: false,'),
  ('graph load drops risky cost', N, 'risky: e[6] === 1,', 'risky: false, cost: 1,'),
@@ -259,6 +260,22 @@ M = [
   ('look: view turned, walk not kept', T, '{ ...cmd, ...keepWalk(cmd, ly) }', '{ ...cmd, yaw: ly }'),
   ('look: applied while engaging', T, '  if (!engaging) {\n    const ly', '  if (true) {\n    const ly'),
   ('look: death keeps the look', T, 'dead.look = newLook()', ''),
+  ('chase: timer 2 s', H, '(2 + 2 * (1 - aggression) + (crouching ? 1 : 0))', '(1 + 2 * (1 - aggression) + (crouching ? 1 : 0))'),
+  ('chase: crouching ignored', H, '+ (crouching ? 1 : 0)', '+ 0'),
+  ('chase: aggression ignored', H, '2 * (1 - aggression)', '1'),
+  ('chase: chases at once', H, 'return tick - c.seenAt > chaseTicks(crouching) ? c.pos : null', 'return c.pos'),
+  ('chase: foe death ignored', H, '!foeAlive ||', ''),
+  ('chase: no give-up', H, 'tick - c.seenAt > CHASE_GIVE_UP ||', ''),
+  ('chase: arrival ignores height', H, 'Math.abs(c.pos[2] - me[2]) < CHASE_ARRIVE_Z', 'true'),
+  ('chase: arrival ignores distance', H, 'Math.hypot(c.pos[0] - me[0], c.pos[1] - me[1]) < CHASE_ARRIVE &&', ''),
+  ('chase: arrival never', H, 'c.pos = null\n    return null', 'return null'),
+  ('chase: spot aliased', H, 'c.pos = [pos[0], pos[1], pos[2]]', 'c.pos = pos as Vec3'),
+  ('chase: sighting time kept', H, '  c.seenAt = tick\n', ''),
+  ('chase: bot never chases', T, 'if (spot) node = nav.nearest(spot, 160)', ''),
+  ('chase: bot never records', T, 'if (best) seeEnemy(m.chase, best.move.pos, game.tick)', ''),
+  ('chase: round change ignored', T, 'chaseRound(m.chase, game.freezeUntilTick)\n', ''),
+  ('chase: round change keeps the spot', H, '  c.round = round\n  c.pos = null', '  c.round = round'),
+  ('chase: death keeps the spot', T, 'dead.chase = newChase()', ''),
 ]
 lo, hi = (int(sys.argv[1]), int(sys.argv[2])) if len(sys.argv) > 2 else (0, len(M))  # optional slice, to keep a run short
 fails = 0
@@ -270,7 +287,7 @@ for name, f, a, b in M[lo:hi]:
     try:
         gen = name.startswith('gen:')
         env = dict(os.environ, NAV_VERIFY='1') if gen else os.environ
-        tests = ['test/nav-gen.test.ts'] if gen else ['test/botdanger.test.ts'] if name.startswith('danger:') else ['test/botlook.test.ts', 'test/botlook-unit.test.ts'] if name.startswith('look:') else ['test/botcleared.test.ts'] if name.startswith('team:') else ['test/botjam.test.ts', 'test/bot-body-jam.test.ts'] if name.startswith('jam:') else (['test/bot.test.ts', '-t', 'wiggle layer'] if f == T else ['test/botstuck.test.ts']) if name.startswith('stuck:') else ['test/botnav-unit.test.ts', 'test/bot.test.ts'] if name.startswith(('hop:', 'ring:', 'hold:')) else ['test/nav.test.ts', 'test/botnav-unit.test.ts', 'test/botroam.test.ts', 'test/botroam-contact.test.ts', 'test/botsense.test.ts', 'test/bot.test.ts', 'test/botattack.test.ts', 'test/botcamp.test.ts', 'test/botdanger.test.ts']
+        tests = ['test/nav-gen.test.ts'] if gen else ['test/botdanger.test.ts'] if name.startswith('danger:') else ['test/botchase.test.ts', 'test/botchase-unit.test.ts'] if name.startswith('chase:') else ['test/botlook.test.ts', 'test/botlook-unit.test.ts'] if name.startswith('look:') else ['test/botcleared.test.ts'] if name.startswith('team:') else ['test/botjam.test.ts', 'test/bot-body-jam.test.ts'] if name.startswith('jam:') else (['test/bot.test.ts', '-t', 'wiggle layer'] if f == T else ['test/botstuck.test.ts']) if name.startswith('stuck:') else ['test/botnav-unit.test.ts', 'test/bot.test.ts'] if name.startswith(('hop:', 'ring:', 'hold:')) else ['test/nav.test.ts', 'test/botnav-unit.test.ts', 'test/botroam.test.ts', 'test/botroam-contact.test.ts', 'test/botsense.test.ts', 'test/bot.test.ts', 'test/botattack.test.ts', 'test/botcamp.test.ts', 'test/botdanger.test.ts']
         r = subprocess.run(['pnpm', '--filter', '@duztech/sim', 'exec', 'vitest', 'run', *tests], cwd=root, capture_output=True, text=True, env=env)
     finally:
         f.write_text(src)
