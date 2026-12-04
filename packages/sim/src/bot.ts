@@ -4,7 +4,7 @@ import type { Rng } from './rng'
 import { DT, TICK_RATE } from './constants'
 import { type RoamMem, newRoam, roamStep } from './botroam'
 import { clearClue, freshestClue, senseOf } from './botsense'
-import { navFor } from './nav'
+import { type NavNode, navFor } from './nav'
 import type { Vec3 } from './vec'
 
 interface BotMem {
@@ -141,30 +141,66 @@ export function botThink(game: Game, p: Player, rng: Rng, skill = 0.5): void {
     if (pickupGoal) node = nav.nearest(pickupGoal, 96)
     // Seen but far: close in along the nav graph (a straight line runs into walls and the water channel).
     if (node < 0 && engaging && best) node = nav.nearest(best.move.pos, 160)
-    // Hunt: go to where an enemy was last seen or heard (the freshest clue), then forget it.
+    // Hunt: go to where an enemy was last seen or heard (the freshest clue). The fix is
+    // approximate, so once at the closest walkable spot, search a few nearby spots before
+    // giving up and roaming on. Arrival is measured against the clue's node, not the raw
+    // estimate: standing near a node that is still far from the estimate is arrival, not a stall.
     const clue = node < 0 ? freshestClue(p, game.tick) : null
     if (clue) {
-      if (
-        Math.hypot(clue.pos[0] - p.move.pos[0], clue.pos[1] - p.move.pos[1]) < 96 &&
-        Math.abs(clue.pos[2] - p.move.pos[2]) < 48
-      )
-        clearClue(p, clue)
-      else node = nav.nearest(clue.pos, 160)
+      const clueNode = nav.nearest(clue.pos, 160)
+      const cn = clueNode >= 0 ? (nav.nodes[clueNode] as NavNode).pos : null
+      const at =
+        !cn ||
+        (Math.hypot(cn[0] - p.move.pos[0], cn[1] - p.move.pos[1]) < 96 &&
+          Math.abs(cn[2] - p.move.pos[2]) < 48)
+      if (!at && cn) node = clueNode
+      else if (senseOf(p).searchLeft <= 0) clearClue(p, clue)
+      else {
+        const spots = nav.nodes.filter(
+          (n) =>
+            Math.hypot(n.pos[0] - clue.pos[0], n.pos[1] - clue.pos[1]) < 400 &&
+            Math.abs(n.pos[2] - clue.pos[2]) < 100,
+        )
+        if (spots.length === 0) clearClue(p, clue)
+        else {
+          senseOf(p).searchLeft--
+          node = spots[Math.floor(rng.next() * spots.length)]?.id ?? -1
+        }
+      }
     }
     roamCmd = roamStep(game.map, p.move, m.roam, game.tick, rng, node)
   }
   const slot = p.slot
   m.fireToggle = !m.fireToggle
+  let cmd: UserCmd = roamCmd ?? {
+    forward: unstick ? 1 : forward,
+    side: engaging || unstick ? m.strafeDir : 0,
+    jump: unstick && game.tick % 20 === 0,
+    duck: false,
+    walk: engaging && bestD > 700 && skill > 0.4,
+    yaw,
+    pitch,
+  }
+  // Movement outside the nav follower (combat strafing, off-graph fallback) has no edge context:
+  // brake before momentum carries the bot off a floor, the same guard the follower uses.
+  if (!roamCmd && p.move.onGround) {
+    const sp = Math.hypot(p.move.vel[0], p.move.vel[1])
+    if (sp > 40) {
+      const L = Math.min(34, Math.max(10, sp * 0.16))
+      const px = p.move.pos[0] + (p.move.vel[0] / sp) * L
+      const py = p.move.pos[1] + (p.move.vel[1] / sp) * L
+      if (!m.roam.probe(px, py, p.move.pos[2]))
+        cmd = {
+          ...cmd,
+          yaw: (Math.atan2(p.move.vel[1], p.move.vel[0]) * 180) / Math.PI,
+          forward: -1,
+          side: 0,
+          jump: false,
+        }
+    }
+  }
   p.input = {
-    cmd: roamCmd ?? {
-      forward: unstick ? 1 : forward,
-      side: engaging || unstick ? m.strafeDir : 0,
-      jump: unstick && game.tick % 20 === 0,
-      duck: false,
-      walk: engaging && bestD > 700 && skill > 0.4,
-      yaw,
-      pitch,
-    },
+    cmd,
     fire:
       engaging &&
       reacted &&
