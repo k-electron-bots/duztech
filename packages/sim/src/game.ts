@@ -98,6 +98,9 @@ export interface WeaponBox {
 /** Drowning air window: the first damage tick lands 1168 frames after submersion (11.68 s at the
  * rig's exact 10 ms frame, row 1.71; rig-VERIFIED, #77). The earlier ~12.0 s wall-clock reading
  * is superseded by the exact-frame capture. */
+/** [U] Armor given with every default loadout (no buy phase). */
+export const SPAWN_ARMOR = 100
+
 export const DROWN_FIRST_TICK = 1168
 /** Drowning damage cadence: frame gaps alternate 97, 98, 97, ... after the first tick
  * (rig-VERIFIED frame list, #77). The k-th tick (0-based) lands at
@@ -367,7 +370,11 @@ export class Game {
     return Math.hypot(dx, dy, dz)
   }
 
-  spawn(p: Player, ev: GameEvent[] = []): void {
+  /**
+   * `keepKit`: a round-start survivor keeps the armor and helmet it carries (the source skips the default-items
+   * reset for survivors). Everyone else gets the spawn kevlar.
+   */
+  spawn(p: Player, ev: GameEvent[] = [], keepKit = false): void {
     p.flashlight = newFlashlight() // CBasePlayer::Spawn: battery 99, light off
     p.suicided = false
     const list = this.map.spawns[p.team]
@@ -422,8 +429,12 @@ export class Game {
     p.drownSince = null
     p.drownTicks = 0
     p.health = MAX_HEALTH
-    p.armor = 100
-    p.helmet = true
+    if (!keepKit) {
+      // [U] No buy phase here, so every default loadout carries Kevlar (armor 100) and no helmet. The reference
+      // gives no armor at spawn (row 1.36 note); this is a deliberate deviation (docs/fidelity/round-flow.md).
+      p.armor = SPAWN_ARMOR
+      p.helmet = false
+    }
     p.alive = true
     // Default loadout (melee + team sidearm, spare mags per DEFAULT_SPARE_MAGS). [R] source-derived.
     const side = newGun(p.team === 'T' ? 'glock18' : 'usp')
@@ -447,7 +458,7 @@ export class Game {
     for (const p of this.players.values()) p.alive = false
     const ev: GameEvent[] = []
     for (const p of this.players.values()) {
-      this.spawn(p, ev)
+      this.spawn(p, ev, kept.has(p.id))
       const k = kept.get(p.id)
       if (k) {
         p.guns = {}
