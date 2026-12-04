@@ -25,7 +25,7 @@ function setup() {
   const msgs: ServerMsg[] = []
   const id = room.join('a', { send: (m: ServerMsg) => msgs.push(m) } as never) as number
   room.setTeam(id, 'CT') // CT spawns with the USP
-  room.setBots(1)
+  room.setBots({ T: 1, CT: 0 })
   room.tick()
   room.game.freezeUntilTick = 0
   for (let t = 0; t < 90; t++) room.tick() // past the 0.75 s deploy delay (issue #39)

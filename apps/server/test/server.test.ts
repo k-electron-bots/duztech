@@ -63,7 +63,7 @@ describe('server seam (real websockets)', () => {
     const w = (await a.next((m) => m.t === 'welcome')) as Extract<ServerMsg, { t: 'welcome' }>
     expect(w.code).toMatch(/^[BCDFGHJKLMNPQRSTVWXZ]{5}$/)
     expect(w.host).toBe(true)
-    a.send({ t: 'bots', perTeam: 0 })
+    a.send({ t: 'bots', T: 0, CT: 0 })
     const b = await client()
     b.send({ t: 'join', code: w.code, name: 'Friend' })
     const wb = (await b.next((m) => m.t === 'welcome')) as Extract<ServerMsg, { t: 'welcome' }>
@@ -101,7 +101,7 @@ describe('server seam (real websockets)', () => {
     const a = await client()
     a.send({ t: 'create', name: 'Mover' })
     const w = (await a.next((m) => m.t === 'welcome')) as Extract<ServerMsg, { t: 'welcome' }>
-    a.send({ t: 'bots', perTeam: 1 })
+    a.send({ t: 'bots', T: 0, CT: 1 })
     a.send({ t: 'team', team: 'T' })
     const first = (await a.next(
       (m) =>
@@ -140,13 +140,13 @@ describe('server seam (real websockets)', () => {
     a.ws.close()
   }, 20000)
 
-  it('host can fill 6v6 with bots and a joiner takes a bot slot instead of being refused', async () => {
+  it('host can fill 5 bots a side and a joiner takes a bot slot instead of being refused', async () => {
     const a = await client()
     a.send({ t: 'create', name: 'Host' })
     const w = (await a.next((m) => m.t === 'welcome')) as Extract<ServerMsg, { t: 'welcome' }>
-    a.send({ t: 'bots', perTeam: 6 })
+    a.send({ t: 'bots', T: 5, CT: 5 })
     a.send({ t: 'team', team: 'T' })
-    const full = (await a.next((m) => m.t === 'snap' && m.players.length === 12)) as Extract<
+    const full = (await a.next((m) => m.t === 'snap' && m.players.length === 11)) as Extract<
       ServerMsg,
       { t: 'snap' }
     >
@@ -158,7 +158,8 @@ describe('server seam (real websockets)', () => {
     const after = (await b.next(
       (m) => m.t === 'snap' && m.players.some((p) => p.name === 'Late'),
     )) as Extract<ServerMsg, { t: 'snap' }>
-    expect(after.players.length).toBe(12)
+    expect(after.players.length).toBe(11) // the joiner on a full side kicked a bot [R bot_auto_vacate]
+    expect(after.players.filter((p) => p.team === 'T')).toHaveLength(6)
     expect(after.players.filter((p) => !p.bot)).toHaveLength(2)
     expect(after.players.find((p) => p.name === 'Late')?.team).toBe('T')
     a.ws.close()

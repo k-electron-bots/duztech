@@ -25,6 +25,16 @@ describe('per-side bot fill', () => {
     expect(h).toBeGreaterThan(0)
   })
 
+  it('the last human leaving empties the bots [R bot_join_after_player]', () => {
+    const r = mk()
+    r.setBots({ T: 2, CT: 2 })
+    const h = join(r, 'h', 'T')
+    r.tick()
+    expect(bots(r, 'CT')).toBe(2)
+    r.leave(h)
+    expect(bots(r, 'T') + bots(r, 'CT')).toBe(0)
+  })
+
   it('a plain number sets both sides', () => {
     const r = mk()
     r.setBots(4)

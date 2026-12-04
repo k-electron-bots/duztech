@@ -61,6 +61,11 @@ describe('pickProfile', () => {
     for (let i = 0; i < 300; i++) expect(pickProfile(3, rng).skill).toBeGreaterThanOrEqual(0.9)
     for (let i = 0; i < 300; i++) expect(pickProfile(0, rng).skill).toBeLessThanOrEqual(0.25)
   })
+  it('carries the template attack delay (expert 0 s, easy at least 1 s) [R]', () => {
+    const rng = new Rng(11)
+    for (let i = 0; i < 200; i++) expect(pickProfile(3, rng).attackDelay).toBe(0)
+    for (let i = 0; i < 200; i++) expect(pickProfile(0, rng).attackDelay).toBeGreaterThanOrEqual(1)
+  })
   it('mean skill rises with the level (about 0.10, 0.44, 0.68, 0.95)', () => {
     const rng = new Rng(4)
     const mean = (d: 0 | 1 | 2 | 3) => {
