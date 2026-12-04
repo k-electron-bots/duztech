@@ -11,6 +11,10 @@ export const RELOAD_AMMO_RATIO = 0.6
 /** A bot on its pistol goes back to its primary after this long without seeing an enemy. */
 export const SAFE_REARM_TICKS = 5 * TICK_RATE
 
+/** minEquipInterval: DoEquip restarts a 5 s timer, and EquipPistol / EquipBestWeapon refuse while it runs. [R] */
+export const MIN_EQUIP_TICKS = 5 * TICK_RATE
+export const equipAllowed = (sinceEquip: number): boolean => sinceEquip >= MIN_EQUIP_TICKS
+
 export interface ReloadView {
   /** Enemies still alive (GetEnemiesRemaining). 0 = no reload at all. */
   enemiesRemaining: number
@@ -26,6 +30,8 @@ export interface ReloadView {
   attacking: boolean
   /** Ticks since an enemy was last seen. */
   sinceSawEnemy: number
+  /** equipAllowed(): the pistol swap is refused while the equip timer runs. Default true. */
+  equipOk?: boolean
 }
 
 export type ReloadAction = 'none' | 'reload' | 'pistol'
@@ -34,7 +40,10 @@ export function reloadDecision(v: ReloadView): ReloadAction {
   if (v.enemiesRemaining === 0 || v.reloading || v.clipMax <= 0) return 'none'
   if (v.clip === 0) {
     // High-skill bots swap to the pistol instead of reloading in a fight.
-    if (v.skill > 0.5 && v.attacking && !v.isPistol && v.pistolHasAmmo) return 'pistol'
+    if (v.skill > 0.5 && v.attacking && !v.isPistol && v.pistolHasAmmo) {
+      // EquipPistol is throttled, and ReloadCheck returns right after it either way: no reload this tick.
+      return v.equipOk === false ? 'none' : 'pistol'
+    }
   } else if (v.sinceSawEnemy > SAFE_RELOAD_WAIT_TICKS && v.clip / v.clipMax <= RELOAD_AMMO_RATIO) {
     // ... and use up the clip in a fight rather than top it up.
     if (v.skill > 0.5 && v.attacking) return 'none'
@@ -52,6 +61,7 @@ export function shouldRearm(
   reloading: boolean,
   primaryHasAmmo: boolean,
   sinceSawEnemy: number,
+  equipOk = true,
 ): boolean {
-  return !reloading && onPistol && primaryHasAmmo && sinceSawEnemy > SAFE_REARM_TICKS
+  return equipOk && !reloading && onPistol && primaryHasAmmo && sinceSawEnemy > SAFE_REARM_TICKS
 }
