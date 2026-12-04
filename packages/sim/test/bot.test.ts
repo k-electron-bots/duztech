@@ -270,6 +270,39 @@ describe('bots seam', () => {
     throw new Error('no open jump edge with an enemy in sight found')
   })
 
+  it('an ambushing bot stands still and never runs the stuck-hop', () => {
+    let held = 0
+    for (let seed = 1; seed <= 30; seed++) {
+      const g = new Game(loadArena(), 5)
+      g.awaitingStart = false
+      g.addPlayer(1, 'a', 'T', true)
+      g.addPlayer(2, 'b', 'CT', false)
+      g.step()
+      const a = g.players.get(1) as Player
+      const b = g.players.get(2) as Player
+      a.move.pos = [-1544, -1030, 224]
+      a.move.onGround = true
+      a.input.cmd = { ...a.input.cmd, yaw: 90 }
+      b.move.pos = [-1544, -630, 224]
+      const rng = new Rng(seed)
+      for (let t = 0; t < 3; t++) botThink(g, a, rng, 0.6)
+      b.alive = false
+      let still = true
+      let hops = 0
+      for (let t = 0; t < 300; t++) {
+        botThink(g, a, rng, 0.6)
+        if (a.input.cmd.forward !== 0) still = false
+        if (a.input.cmd.jump) hops++
+        g.step()
+      }
+      if (still) {
+        held++
+        expect(hops).toBe(0)
+      }
+    }
+    expect(held).toBeGreaterThan(3)
+  })
+
   it('6v6 bots with hearing wired like the room stay in the world on 40 seeds at skill 0.6 and 1', () => {
     // Known residual (spec 004): a sweep of seeds 41 to 160 still had a few falls. This pins seeds 1 to 40 clean.
     const bad: string[] = []
