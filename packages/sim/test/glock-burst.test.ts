@@ -1,6 +1,9 @@
 import { describe, expect, it } from 'vitest'
+import { chainBaseDamages } from '../src/damage'
 import { Game, type GameEvent, type Player, type PlayerInput } from '../src/game'
 import {
+  BURST_FOLLOWUP_DAMAGE,
+  BURST_FOLLOWUP_RANGEMOD,
   type FireInput,
   burstFollowUpDamage,
   currentSpread,
@@ -311,9 +314,9 @@ describe('glock burst accuracy factors ([R] source-read k-table, wpn_glock18.cpp
 // NOT GLOCK18Fire. Rig-verified: flat spread 0.05 (the burst k-table on follow-ups is
 // refuted), NO m_flAccuracy / m_flLastFire touch, 10 ms cadence. GLOCK18Fire (round 1)
 // sets nextSecondaryAttack to the 0.5 s cycle, so a burst toggle within 0.5 s of a burst
-// round is eaten. Follow-up damage is rig-in-progress: 17.0 at 187u, 16.0 at 333u and
-// 392u (the source 0.9 falloff is refuted; 150/250u ladder queued) - ported flat as
-// 17 under 250u / 16 beyond, labeled rig-in-progress, not a parity claim.
+// round is eaten. Follow-up damage (builder amendment): 18 x 0.9^(d/500) - the deployed
+// binary keeps the source's 0.9 falloff with base 18, not 25; rig-verified 145-392u
+// (17.0@145, 17.0@187, 16.0@333, 16.0@392), [R] beyond.
 describe('burst follow-up rounds (FireRemaining path, #107)', () => {
   const burstGun = () => {
     const g = newGun('glock18')
@@ -372,10 +375,19 @@ describe('burst follow-up rounds (FireRemaining path, #107)', () => {
     expect(g.burstMode).toBe(false)
   })
 
-  it('follow-up damage is the rig-in-progress flat 17 under 250u / 16 beyond (no 0.9 falloff)', () => {
-    expect(burstFollowUpDamage(180)).toBe(17)
+  it('follow-up damage is 18 x 0.9^(d/500), rig-verified 145-392u (#107 amendment)', () => {
+    // The builder's locked model: the deployed binary keeps the source's 0.9 falloff with base
+    // 18, not 25. Rig-verified points: 17.0@145, 17.0@187, 16.0@333, 16.0@392; beyond 392u [R].
+    expect(burstFollowUpDamage(145)).toBe(17)
+    expect(burstFollowUpDamage(187)).toBe(17)
     expect(burstFollowUpDamage(333)).toBe(16)
     expect(burstFollowUpDamage(392)).toBe(16)
+    // Discriminators against the retracted flat 17/16 model: 18 at the muzzle, still 17 at 260u
+    // (flat said 16 past 250u).
+    expect(burstFollowUpDamage(0)).toBe(18)
+    expect(burstFollowUpDamage(260)).toBe(17)
+    expect(BURST_FOLLOWUP_DAMAGE).toBe(18)
+    expect(BURST_FOLLOWUP_RANGEMOD).toBe(0.9)
   })
 })
 
@@ -429,11 +441,28 @@ describe('burst follow-up damage through the real game loop (#107 r1)', () => {
     return dmg
   }
 
-  it('victim at ~180u: round 1 falls off 25 x 0.75^(d/500) (22), rounds 2/3 flat 17', () => {
-    expect(burstDamages(180)).toEqual([22, 17, 17])
+  it('victim at ~145u: round 1 falls off 25 x 0.75^(d/500) (22), rounds 2/3 = 17 (rig 17.0@145)', () => {
+    expect(burstDamages(145)).toEqual([22, 17, 17])
   })
 
-  it('victim at ~333u: round 1 falls off (20), rounds 2/3 flat 16 (rig-in-progress)', () => {
+  it('victim at ~260u: rounds 2/3 are still 17 - kills the retracted flat-16-past-250u model', () => {
+    expect(burstDamages(260)).toEqual([21, 17, 17])
+  })
+
+  it('victim at ~333u: round 1 falls off (20), rounds 2/3 = 16 (rig 16.0@333)', () => {
     expect(burstDamages(333)).toEqual([20, 16, 16])
+  })
+
+  it('two-body chain with base 18: [17, 11] at 145/200 (SIM-DERIVED pin, not rig)', () => {
+    // The glock itself never penetrates (pen 1), so this pins the follow-up constants THROUGH
+    // the 1.119 chain arithmetic: floor(18 x 0.9^(145/500)) = 17 to A, then
+    // floor(floor(17 x 0.75) x 0.9^(seg/500)) = 11 to B behind him (seg from A's exit).
+    // Not rig-measured - it documents how the amendment model composes with body penetration.
+    expect(
+      chainBaseDamages(BURST_FOLLOWUP_DAMAGE, BURST_FOLLOWUP_RANGEMOD, [
+        { od: 145, dist: 145, exit: 165 },
+        { od: 200, dist: 200, exit: 220 },
+      ]),
+    ).toEqual([17, 11])
   })
 })
