@@ -79,7 +79,7 @@ import {
 import { Rng } from './rng'
 import type { Vec3 } from './vec'
 import { type Box, rayBox } from './world'
-import { DEFAULT_ZOOM_SPEED, weapon } from './weapons'
+import { DEFAULT_ZOOM_SPEED, armouryReserve, weapon } from './weapons'
 
 /** A dropped weapon on the ground (issue #44, row 1.84). [R] source-read. */
 export interface WeaponBox {
@@ -1014,6 +1014,8 @@ export class Game {
       // weapon) ignores the item, which is not used up and does not switch the player. [R] source-read
       if (p.guns[1]) return
       const picked = newGun(w.id)
+      // GiveNamedItem fills the clip only; the armoury then GiveAmmo(give, max) per item (row 1.121)
+      picked.reserve = armouryReserve(w.id)
       deployGun(picked, this.tick)
       p.guns[1] = picked
       p.slot = 1

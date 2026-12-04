@@ -1172,3 +1172,30 @@ export const ARMOURY_ITEMS: Record<number, string> = {
   12: 'xm1014',
   13: 'm249',
 }
+
+/**
+ * Armoury reserve per item (weapons.cpp:2656-2670 armouryItemInfo, stock items only): GiveNamedItem fills the clip, then
+ * GiveAmmo(giveAmount, ammo, maxRounds) adds min(give, max carry). Weapons not in the stock armoury table keep the
+ * weapon's full reserve (famas/sg550/galil/ump45/pistol armoury items are REGAMEDLL_ADD only).
+ */
+const ARMOURY_GIVE: Record<string, number> = {
+  mp5: 60,
+  tmp: 60,
+  p90: 50,
+  mac10: 60,
+  ak47: 60,
+  sg552: 60,
+  m4a1: 60,
+  aug: 60,
+  scout: 30,
+  g3sg1: 30,
+  awp: 20,
+  m3: 24,
+  xm1014: 24,
+  m249: 60,
+}
+export function armouryReserve(id: string): number {
+  const max = weapon(id).reserve
+  const give = ARMOURY_GIVE[id]
+  return give === undefined ? max : Math.min(give, max)
+}
