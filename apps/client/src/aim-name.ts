@@ -89,7 +89,7 @@ function aimedOf(q: AimQuery, hit: AimPlayer): Aimed | null {
   const mate = hit.team === q.myTeam
   if (mode === 'off' || (mode === 'teamonly' && !mate)) return null
   const out: Aimed = { name: hit.name, mate }
-  if (mate) out.health = Math.trunc(((hit.health ?? 100) / 100) * 100)
+  if (mate) out.health = Math.trunc(Math.fround(Math.fround((hit.health ?? 100) / 100) * 100)) // float32 like int((health / max_health) * 100)
   return out
 }
 
@@ -103,6 +103,8 @@ export function playerAtCrosshair(q: AimQuery): Aimed | null {
   return hit ? aimedOf(q, hit.p) : null
 }
 
+// Known difference: the server runs UpdateStatusBar every 0.2 s, so the real hold ends 2.0 to 2.2 s
+// after the last sighting and a new target shows up to 0.2 s late; this runs per frame.
 export const AIM_HOLD_MS = 2000
 
 /**
