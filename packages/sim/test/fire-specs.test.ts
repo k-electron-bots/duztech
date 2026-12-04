@@ -68,11 +68,11 @@ describe('fire-cycle quantization (#123)', () => {
   // 0.135 zoomed, wpn_m249.cpp 0.1) at the 100-tick rate. The rpm-derived rounding gives
   // famas/sg552 9 ticks (too slow) and m249 8 ticks (20% fast). sg552's zoomed 0.135s cycle
   // is unmodeled - the zoom state is not wired to firing.
-  it('famas cycle is the source 0.0825s = 8 ticks, not the rpm-derived 9', () => {
-    expect(weapon('famas').cycleTicks).toBe(8)
+  it('famas cycle is the source 0.0825s = 8.25 frames, gate next<=time = 9 ticks', () => {
+    expect(weapon('famas').cycleTicks).toBe(9)
   })
-  it('sg552 cycle is 8 ticks unzoomed', () => {
-    expect(weapon('sg552').cycleTicks).toBe(8)
+  it('sg552 cycle is 9 ticks unzoomed (0.0825 s, gate next<=time)', () => {
+    expect(weapon('sg552').cycleTicks).toBe(9)
   })
   it('m249 cycle is the source 0.1s = 10 ticks, not the rpm-derived 8', () => {
     expect(weapon('m249').cycleTicks).toBe(10)

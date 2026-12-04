@@ -762,7 +762,7 @@ export const WEAPONS: WeaponDef[] = [
   }),
   W({
     id: 'famas',
-    cycleTicks: 8, // source cycle time (wpn_famas.cpp FamasFire 0.0825 auto); the rpm-derived rounding quantizes wrong (#123)
+    cycleTicks: 9, // source cycle time (wpn_famas.cpp FamasFire 0.0825 auto) = 8.25 frames; the next<=time gate lands the second shot on frame 9 (row 1.159)
     name: 'FAMAS',
     cls: 'rifle',
     team: 'CT',
@@ -883,7 +883,7 @@ export const WEAPONS: WeaponDef[] = [
   }),
   W({
     id: 'sg552',
-    cycleTicks: 8, // source cycle time (wpn_sg552.cpp 0.0825 unzoomed (zoomed 0.135 unmodeled)); the rpm-derived rounding quantizes wrong (#123)
+    cycleTicks: 9, // source cycle time (wpn_sg552.cpp 0.0825 unzoomed (zoomed 0.135 unmodeled)) = 8.25 frames, gate next<=time gives 9 (row 1.159)
     name: 'SG 552',
     cls: 'rifle',
     team: 'T',
