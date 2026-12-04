@@ -994,9 +994,10 @@ export const WEAPONS: WeaponDef[] = [
     recoil: 1.3,
     recoilMax: 6,
     scope: [40, 15],
-    // Row 1.147: SharedRandomFloat punch + 0.25 leak (12-04 PM rig: constant 0.750 up under the
-    // frozen seed). Up range 0.75..1.25 per source wpn_sg550.cpp #else - the row text says
-    // 0.75..1.75 (flagged; the rig's floor draw cannot discriminate).
+    // Row 1.147: SharedRandomFloat punch + 0.25 leak (12-04 PM rig: constant 0.750 up, lateral
+    // -0.082, reproduced exactly). Up range 0.75..1.25 per source wpn_sg550.cpp #else: the
+    // reference truncates the span to an integer (0), so the draw is exactly 0.75 (the row's
+    // 0.75..1.75 would give 1.563, which the rig rules out).
     autoSniperKick: { upMin: 0.75, upMax: 1.25, compound: 0.25, lat: 0.75 },
     fire: { range: 8192, penetration: 2, bullet: '556mm' }, // source wpn_sg550.cpp
   }),

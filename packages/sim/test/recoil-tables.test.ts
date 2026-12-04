@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest'
 import { type FireInput, newGun, tickGun, tryFire } from '../src/gun'
 import { weapon } from '../src/weapons'
-import { Rng } from '../src/rng'
+import { Rng, sharedRandomFloat } from '../src/rng'
 
 /**
  * Row 1.147 (rig 12-04, VERIFIED EXACT on the binary): per-weapon KickBack tables.
@@ -217,6 +217,37 @@ describe('row 1.147 clamp table: every ported tuple saturates at exactly upMax /
     expect(f.yaw[1]).toBeCloseTo(0.375 - 0.45, 6) // flipped: shot 2 adds 0.45 the other way
     const h = spraySameTick('ak47', 2, { rng: holding })
     expect(h.yaw[1]).toBeCloseTo(0.375 + 0.45, 6)
+  })
+})
+
+describe('row 1.147 SMG direction-change boundaries (flip iff rng < 1/(directionChange + 1))', () => {
+  const DC: [string, number][] = [
+    ['mp5', 10],
+    ['mac10', 9],
+    ['tmp', 9],
+    ['p90', 8],
+  ]
+  for (const [id, dc] of DC) {
+    it(`${id} stand: directionChange ${dc} flips just below 1/${dc + 1} and holds just above`, () => {
+      const edge = 1 / (dc + 1)
+      const flip = spraySameTick(id, 2, { rng: { next: () => edge - 0.001 } as unknown as Rng })
+      const hold = spraySameTick(id, 2, { rng: { next: () => edge + 0.001 } as unknown as Rng })
+      expect(flip.yaw[1]).toBeLessThan(flip.yaw[0] as number) // direction flipped after shot 1
+      expect(hold.yaw[1]).toBeGreaterThan(hold.yaw[0] as number)
+    })
+  }
+})
+
+describe('sharedRandomFloat is a 32-bit float result (reference return type)', () => {
+  // Contract pin only: for the ported ranges every draw (low + k/65536) is already exact in float32,
+  // so removing Math.fround is an equivalent mutant (checked), not a test gap.
+  it('every draw is exactly representable as float32', () => {
+    for (let s = 0; s < 50; s++) {
+      const v = sharedRandomFloat(s, -0.75, 0.75)
+      expect(v).toBe(Math.fround(v))
+      const u = sharedRandomFloat(s, 0.75, 1.75)
+      expect(u).toBe(Math.fround(u))
+    }
   })
 })
 
