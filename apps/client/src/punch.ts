@@ -2,8 +2,9 @@
 // The sim (packages/sim/src/gun.ts) owns the values and the recorded evidence; this file
 // only maps them to the camera and recovers them between snapshots.
 
-import { DT, forwardOf } from '@duztech/sim'
+import { DT, forwardOf, type Vec3 } from '@duztech/sim'
 import { PITCH_CLAMP } from './look'
+import { strafeRollDegrees } from './viewroll'
 
 export interface ViewPunch {
   pitch: number // degrees, positive = view kicked up (sim GunState.punchPitch)
@@ -88,11 +89,15 @@ export function updateViewCamera(
   yaw: number,
   pitch: number,
   seconds: number,
+  /** Predicted velocity for the strafe roll (row 1.162); omitted = no strafe roll. */
+  vel?: Vec3,
 ): ViewPunch {
   const vp = decayViewPunch(punchFromSnap(me), seconds)
   const view = applyViewPunch(yaw, pitch, vp)
   const f = forwardOf(view.yaw, view.pitch)
   camera.lookAt(camera.position.x + f[0], camera.position.y + f[1], camera.position.z + f[2])
-  applyCameraRoll(camera, vp)
+  // Row 1.162: strafe roll adds to the landing roll (the source reads the punched view angles).
+  const strafe = vel ? strafeRollDegrees(view.yaw, view.pitch, vel) : 0
+  applyCameraRoll(camera, { ...vp, roll: (vp.roll ?? 0) + strafe })
   return vp
 }
