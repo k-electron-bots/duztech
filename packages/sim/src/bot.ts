@@ -468,7 +468,7 @@ export function botThink(game: Game, p: Player, rng: Rng, who: number | BotProfi
   // A jump edge in flight is finished by the follower even when an enemy shows up: combat movement in the air
   // zeroes steering, and the run-up falls short of the far side (void falls, seeds 3 and 9 of the in-world test).
   const midJump = m.roam.agent !== null && m.roam.agent.f.jt >= 0
-  if (midJump || (!ambushHold && !retreating && (!engaging || (knifeOut && !atk?.duck)))) {
+  if (midJump || (!ambushHold && !retreating && (!engaging || knifeOut))) {
     let node = -1
     const nav = navFor(game.map)
     if (pickupGoal) node = nav.nearest(pickupGoal, 96)

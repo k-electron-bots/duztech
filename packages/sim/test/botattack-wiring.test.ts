@@ -175,6 +175,18 @@ describe('botThink wiring literals (spec 010 B1 review)', () => {
       }),
     ).toBe(12)
   })
+  it('a teammate behind a wall is not a friend, the same teammate with a clear line is', () => {
+    const at = (r: number) => () => {
+      const x = setup({ foes: 2, friend: true })
+      const f = x.g.players.get(4) as Player
+      const c = Math.cos(Math.PI / 3)
+      const sn = Math.sin(Math.PI / 3)
+      f.move.pos = [x.a.move.pos[0] + r * c, x.a.move.pos[1] + r * sn, x.a.move.pos[2]]
+      return x
+    }
+    expect(retreatSeeds(at(1600))).toBe(12)
+    expect(retreatSeeds(at(1200))).toBe(0)
+  })
   it('a live teammate in line of sight is a friend; a foe behind the bot is not', () => {
     expect(retreatSeeds(() => setup({ foes: 2, friend: true }))).toBe(0)
     // Two foes in view plus a third behind the bot (outside the view cone, clear line): enemies seen stay 2.
