@@ -260,9 +260,11 @@ export function currentSpread(
     // still fires after 1.5 s idle, 2026-12-03).
     const acc = g.acc
     const t = w.cubicSpread
-    if (!i.onGround) return t.airBase + t.airSlope * acc
-    if (i.speed2d > MOVING_THRESHOLD) return t.moveBase + t.moveSlope * acc
-    return (g.silenced ? t.silStand : t.stand) * acc
+    if (i.onGround && i.speed2d <= MOVING_THRESHOLD) return (g.silenced ? (t.silStand ?? t.stand) : t.stand) * acc
+    if (!i.onGround && t.airBase !== undefined) return t.airBase + t.airSlope! * acc
+    if (i.onGround && t.moveBase !== undefined) return t.moveBase + t.moveSlope! * acc
+    // #91 AUG: states with no rig-measured constants fall through to the legacy placeholder
+    // normalization below (cone * acc/0.35).
   }
   if (w.stateSpread) {
     const t = w.stateSpread

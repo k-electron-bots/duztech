@@ -214,15 +214,22 @@ M4A1 (silencer branch included):
   the weapon's value, post-shot replacement min(cap, floor(n^3 / DIVISOR) +
   base).
 - AK-47 / Galil / AUG / SG552 (issue #91, source-read constants relayed
-  2026-12-03, builder rig-verifies): stored acc; deploy 0.2 all four;
-  reload 0.2 (AUG reload 0); AK n^3/200+0.35 cap 1.25 (source-quoted);
-  Galil divisor 200 ASSUMED; AUG divisor 215 (quoted), base 0.35 / cap 1.25
-  ASSUMED; SG552 curve ASSUMED (n^3/200+0.35 cap 1.25). With base 0.35 and
+  2026-12-03): stored acc; deploy 0.2 all four;
+  reload 0.2 (AUG reload 0.0). RIG-VERIFIED 2026-12-03: AK n^3/200+0.35
+  cap 1.25 (deploy 0.2, reload 0.2, idle-stale all confirmed); Galil =
+  the AK model, divisor 200 confirmed; AUG floor(n^3/215)+0.3 cap 1.0
+  (cap flips at post-shot 6, deploy 0.2, reload resets to 0.0, stand cone
+  0.02*acc like the M4) - the rig CORRECTED the source-led ASSUMED base
+  0.35 / cap 1.25. SG552 curve still ASSUMED (n^3/200+0.35 cap 1.25),
+  ladder owed. With base 0.35 and
   cap 1.25 the stored acc only ever reads 0.35 (shots 1-5) or the cap
   (shot 6+), so the divisor is not behaviorally distinguishable between
-  /200 and /215 - the rig can verify the cap shot, the plateau, the
-  deploy/reload values and the idle-stale behavior, not the divisor.
-  Per-stance cones remain the legacy placeholders (UNVERIFIED).
+  /200 and /215 on those guns. M4 divisor 220 rig-confirmed 2026-12-03
+  (cap flips post-shot 7). Empty-clip reload resets rig-confirmed:
+  M4 0.2, AK 0.2, USP 0.92, AUG 0.0.
+  Per-stance cones remain the legacy placeholders (UNVERIFIED) except the
+  AUG stand cone (rig 0.02*acc); AUG move/air fall back to the legacy
+  placeholder normalization.
 - Corroboration (Dec 3, direct m_flAccuracy dumps at the weapon entity):
   0.2 at construction, 0.3000 flat through shot 6, 1.0000 from shot 7's
   post-shot read - the acc update lands AFTER the shot fires, so shot n fires
