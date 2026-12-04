@@ -48,20 +48,25 @@ Luxel-weighted average brightness (0-255) by face orientation:
   azimuth west (+x travel) and "floors are not directly lit".
 
 ## B. Our styling (to implement - recommendation)
-- One directional sun: direction of travel (+1, 0, -0.25) normalized
-  (from the west, slight downward tilt ~15 degrees to keep shadow lengths
-  readable rather than infinite), color warm pale yellow around
+- One directional sun (#85 r3 ruling): direction of travel (+1, 0, -2.14)
+  normalized - from the west at ~65 degrees elevation, steeper than the first
+  implementation (~15 degrees), so floors get direct sun and shadowed areas
+  stay local to their casters. Color warm pale yellow around
   RGB (1.0, 1.0, 0.71) matching the measured lit-wall tint, intensity tuned so
   directly lit surfaces read ~2x ambient-lit ones (measured ratio 128 vs ~72).
-- Ambient: neutral gray (NO tint), floor level ~3-8% for full shadow, with a
-  mild sky/ground hemisphere term so undersides read brighter than shadowed
-  floors (measured 95 vs 7 - the reference has strong bounce on down-facing
-  surfaces).
+- Ambient: neutral gray (NO tint), raised in r3 to ~0.32 so shadowed floors
+  stay readable (measured post-fix: shadowed grass 67.8 vs lit 158.1 luma),
+  with a mild sky/ground hemisphere term so undersides read brighter than
+  shadowed floors (measured 95 vs 7 - the reference has strong bounce on
+  down-facing surfaces). The hemisphere's up axis is +z (the scene is z-up).
 - Shadows: real-time shadow map (or equivalent) from the sun direction; must
   reproduce hard-edged building/statue/ledge shadows on floors. Reference
   shadow edges are hard (lightmap at 16u/luxel); a single 2048-4096 shadow map
   over the arena bounds x[-3088,-488] y[-1344,1152] z[-389,449] should match
-  that density.
+  that density. Shadow-map bias -0.002: the render data carries polys exactly
+  coplanar under walkable floors (buried -2AzDirt sheets at z=224 under the
+  plateau deck); without the larger constant bias they tie in the depth pass
+  and phantom-shadow whole floors (r3 bisect + bias sweep, qa/81-lighting-r3).
 - NO point lights or spot lights: the reference has none. Do not add any.
 
 ## Verification notes

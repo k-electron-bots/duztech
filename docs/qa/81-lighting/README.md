@@ -1,6 +1,14 @@
-# #81 lighting QA shots (fixed build, 45-degree sun)
+# #81 lighting QA shots (r2, 45-degree sun) - SUPERSEDED by 81-lighting-r3
 
-Build 97edee6 (+QA shots commit), 1280x720. Sun travels +x at 45 degrees, so
+Build 97edee6 (+QA shots commit), 1280x720. Honest caveats, added in r3:
+- The r2 sun (45 degrees) was replaced by the r3 ruling (~65 degrees).
+- `bot-shadow-ingame.png` reads uniformly dark: the floor there was
+  phantom-shadowed by coplanar buried polys winning the shadow-depth tie
+  (root-caused and fixed in r3 via SHADOW_BIAS -0.002). The bot's own shadow
+  is not separable from that artifact; do not cite this shot as evidence of a
+  working avatar shadow.
+- The r2 cameras framed out the worst of the phantom shadowing, which is why
+  the accepted r2 pack never surfaced it. Kept below for the record. Sun travels +x at 45 degrees, so
 cast shadows fall EAST (+x) of their objects - several earlier "no shadows"
 reads (mine and the reviewer's oblique) looked on the west side.
 
