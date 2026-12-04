@@ -4,7 +4,7 @@ import type { Rng } from './rng'
 import { DT, TICK_RATE } from './constants'
 import { type RoamMem, newRoam, roamStep } from './botroam'
 import { clearClue, freshHeard } from './botsense'
-import { type AttackMem, ambushing, attackStep, loseEnemy, newAttack } from './botattack'
+import { type AttackMem, FIGHT_GAP, ambushing, attackStep, loseEnemy, newAttack } from './botattack'
 import { navFor, waterProbe } from './nav'
 import type { Vec3 } from './vec'
 
@@ -21,6 +21,11 @@ interface BotMem {
   roam: RoamMem
   attack: AttackMem
   wasEngaging: boolean
+  /** Tick the current fight began (sight gaps up to FIGHT_GAP ticks do not end it), -1 when none, and its last engaged tick. */
+  fightSince: number
+  lastEngaged: number
+  /** The enemy last fought: a kill ends the fight without an ambush. */
+  lastFoe: Player | null
 }
 const mem = new WeakMap<Player, BotMem>()
 /** Test hook: the bot's private memory. */
@@ -57,6 +62,7 @@ const wrap = (a: number) => ((((a + 180) % 360) + 360) % 360) - 180
 /** Simple deterministic bot brain: sets p.input each tick. Skill 0..1 scales aim error and turn speed. */
 export function botThink(game: Game, p: Player, rng: Rng, skill = 0.5): void {
   if (!p.alive) {
+    // (fightSince and lastFoe need no reset: a respawn is longer than FIGHT_GAP and lastFoe is overwritten before it is read.)
     // Nothing about a fight or a route survives death: a bot that dies engaged must not roll an ambush on its first
     // respawn tick, or keep a retreat, an ambush or a half-run jump edge into the next life.
     const dead = mem.get(p)
@@ -84,6 +90,9 @@ export function botThink(game: Game, p: Player, rng: Rng, skill = 0.5): void {
       roam: newRoam(game.map),
       attack: newAttack(),
       wasEngaging: false,
+      fightSince: -1,
+      lastEngaged: -1000,
+      lastFoe: null,
     }
     mem.set(p, m)
   }
@@ -170,8 +179,14 @@ export function botThink(game: Game, p: Player, rng: Rng, skill = 0.5): void {
     (game.tick - m.seenSince) % Math.round(0.8 * TICK_RATE) < Math.round(0.3 * TICK_RATE)
   let forward = 1
   let atk: ReturnType<typeof attackStep> | null = null
-  if (m.wasEngaging && !engaging) loseEnemy(m.attack, rng, game.tick)
+  // A kill ends the fight (the reference stops attacking once it is aware of the death, before its ambush branch).
+  if (m.wasEngaging && !engaging && m.lastFoe?.alive !== false) loseEnemy(m.attack, rng, game.tick)
   m.wasEngaging = engaging
+  if (engaging) {
+    if (m.fightSince < 0 || game.tick - m.lastEngaged > FIGHT_GAP) m.fightSince = game.tick
+    m.lastEngaged = game.tick
+    m.lastFoe = best
+  }
   let retreating = false
   if (engaging && best) {
     const foe: Player = best
@@ -204,7 +219,7 @@ export function botThink(game: Game, p: Player, rng: Rng, skill = 0.5): void {
       p.guns[p.slot]?.weaponId === 'knife',
       facing,
       moving,
-      { seenFor: game.tick - m.seenSince, outnumbered: foes > friends },
+      { seenFor: game.tick - m.fightSince, outnumbered: foes > friends },
     )
     retreating = game.tick < m.attack.retreatUntil
     if (retreating) forward = -1

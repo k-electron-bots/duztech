@@ -286,7 +286,7 @@ describe('bots seam', () => {
       b.move.pos = [-1544, -630, 224]
       const rng = new Rng(seed)
       for (let t = 0; t < 3; t++) botThink(g, a, rng, 0.6)
-      b.alive = false
+      b.move.pos = [-2900, 900, 224] // out of sight, still alive
       let still = true
       let hops = 0
       for (let t = 0; t < 300; t++) {
@@ -301,6 +301,73 @@ describe('bots seam', () => {
       }
     }
     expect(held).toBeGreaterThan(3)
+  })
+
+  it('a kill ends the fight with no ambush: the bot goes back to roaming', () => {
+    let held = 0
+    for (let seed = 1; seed <= 30; seed++) {
+      const g = new Game(loadArena(), 5)
+      g.awaitingStart = false
+      g.addPlayer(1, 'a', 'T', true)
+      g.addPlayer(2, 'b', 'CT', false)
+      g.step()
+      const a = g.players.get(1) as Player
+      const b = g.players.get(2) as Player
+      a.move.pos = [-1544, -1030, 224]
+      a.move.onGround = true
+      b.move.pos = [-1544, -630, 224]
+      const rng = new Rng(seed)
+      for (let t = 0; t < 3; t++) botThink(g, a, rng, 0.6)
+      b.alive = false
+      for (let t = 0; t < 60; t++) {
+        botThink(g, a, rng, 0.6)
+        if (botMemOf(a)?.attack.ambushUntil) held++
+        g.step()
+      }
+    }
+    expect(held).toBe(0)
+  })
+
+  it('a short sight flicker does not end the fight; a gap past FIGHT_GAP does', () => {
+    const run = (hideTicks: number) => {
+      const g = new Game(loadArena(), 5)
+      g.awaitingStart = false
+      g.addPlayer(1, 'a', 'T', true)
+      g.addPlayer(2, 'b', 'CT', false)
+      g.step()
+      const a = g.players.get(1) as Player
+      const b = g.players.get(2) as Player
+      a.move.pos = [-1544, -1030, 224]
+      a.move.onGround = true
+      const seen: [number, number, number] = [-1544, -630, 224]
+      b.move.pos = [...seen]
+      const rng = new Rng(3)
+      for (let t = 0; t < 30; t++) {
+        botThink(g, a, rng, 0.6)
+        g.step()
+      }
+      const m = botMemOf(a)
+      if (!m) throw new Error('no mem')
+      const start = m.fightSince
+      const pin = m.attack.pinAfter
+      expect(start).toBeGreaterThanOrEqual(0)
+      b.move.pos = [-2900, 900, 224]
+      for (let t = 0; t < hideTicks; t++) {
+        botThink(g, a, rng, 0.6)
+        g.step()
+      }
+      b.move.pos = [...seen]
+      for (let t = 0; t < 5; t++) {
+        botThink(g, a, rng, 0.6)
+        g.step()
+      }
+      return { start, pin, m }
+    }
+    const short = run(5)
+    expect(short.m.fightSince).toBe(short.start)
+    expect(short.m.attack.pinAfter).toBe(short.pin)
+    const long = run(40)
+    expect(long.m.fightSince).toBeGreaterThan(long.start)
   })
 
   it('death clears the fight: no ambush roll on the first respawn tick, no retreat or ambush carried over', () => {

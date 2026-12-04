@@ -15,7 +15,7 @@ export const RANGE_BAND = 125
 const AGGRESSION = 0.5
 
 /** A fight is a run of ticks with the enemy in sight; a gap longer than this starts a new one. */
-const FIGHT_GAP = 20
+export const FIGHT_GAP = 20
 export const JUMP_MIN_SKILL = 0.5
 export const JUMP_CHANCE = 1 / 3
 export const BAND_SKILL = 0.66
