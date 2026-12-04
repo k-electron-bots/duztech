@@ -71,7 +71,7 @@ Replays: packages/sim/test/movement-harness.test.ts (0.03 tolerance, every frame
 ## Match flow: freeze time and team picking (Dec 2)
 
 - UNVERIFIED: freeze time is 3 s (FREEZE_SECONDS = 3 in packages/sim/src/constants.ts), recalled from the reference's default mp_freezetime, not measured against the reference server this session.
-- DEVIATION: team selection is manual (Red/Blue picker) with no auto-balance, bots optional (0-6 per team), and the match refuses to start until both teams have at least one player. The reference auto-assigns on join and auto-balances; this shape is the owner's explicit product decision (Dec 2), not a fidelity miss.
+- DEVIATION: team selection is manual (Red/Blue picker) with auto-balance only as an opt-in host setting (off by default, row 1.175), bots optional (0-6 per team), and the match refuses to start until both teams have at least one player. The reference auto-assigns on join and auto-balances; this shape is the owner's explicit product decision (Dec 2), not a fidelity miss.
 - Player-facing team labels are RED (east spawn side, info_player_deathmatch, spawns facing west, glock) and BLUE (west spawn side, info_player_start, spawns facing east, USP); internal code keys remain T/CT and are never rendered. VERIFIED layout per the reference arena (slice 2b flip, 2026-12-03): the map loader previously had the sides swapped.
 
 ## Gunplay harness run 1: glock (duzguns probe, Dec 2)

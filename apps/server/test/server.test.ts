@@ -166,6 +166,46 @@ describe('server seam (real websockets)', () => {
     b.ws.close()
   })
 
+  it('autobalance: host sends it with bots and the effect shows after a round; a non-host sender is ignored', async () => {
+    srv.rooms.clear() // earlier tests' idle rooms would hit the 3-room cap
+    const a = await client()
+    a.send({ t: 'create', name: 'Host' })
+    const w = (await a.next((m) => m.t === 'welcome')) as Extract<ServerMsg, { t: 'welcome' }>
+    a.send({ t: 'bots', T: 0, CT: 1, autobalance: true })
+    a.send({ t: 'team', team: 'T' })
+    await a.next((m) => m.t === 'snap' && m.players.some((p) => p.bot), 12000) // the CT bot is in before the others join
+    const others = []
+    for (const name of ['Two', 'Three']) {
+      const c = await client()
+      c.send({ t: 'join', code: w.code, name })
+      await c.next((m) => m.t === 'welcome')
+      c.send({ t: 'team', team: 'T' })
+      others.push(c)
+    }
+    const room = srv.rooms.get(w.code)
+    if (!room) throw new Error('room missing')
+    // 3 humans on T against 1 bot on CT: the match starts and that round is counted unbalanced
+    await a.next((m) => m.t === 'snap' && !m.waiting && m.players.length === 4, 12000)
+    expect(room.autoBalance).toBe(true)
+    // a non-host sender cannot switch it off or change the bots
+    others[0]?.send({ t: 'bots', T: 3, CT: 3, autobalance: false })
+    await new Promise((r) => setTimeout(r, 300))
+    expect(room.autoBalance).toBe(true)
+    expect(room.botCounts).toEqual({ T: 0, CT: 1 })
+    // the match began before the third human sat down: the next restart counts 3v1 as unbalanced, the one after moves
+    room.game.startRound()
+    room.game.startRound()
+    const snap = (await a.next(
+      (m) => m.t === 'snap' && m.players.some((p) => p.name === 'Three' && p.team === 'CT'),
+      5000,
+    )) as Extract<ServerMsg, { t: 'snap' }>
+    expect(snap.players.filter((p) => p.team === 'T')).toHaveLength(2)
+    expect(snap.players.filter((p) => p.team === 'CT')).toHaveLength(2)
+    expect(snap.players.find((p) => p.name === 'Host')?.team).toBe('T')
+    a.ws.close()
+    for (const c of others) c.ws.close()
+  }, 25000)
+
   it('caps rooms at 3', async () => {
     const cs = []
     for (let i = 0; i < 4; i++) {

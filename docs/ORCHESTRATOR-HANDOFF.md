@@ -33,7 +33,7 @@ Karim:
 - Armor at spawn, RULED 2026-12-04 (Karim, via parent): everyone gets kevlar (armor 100, NO helmet) with each default loadout since there is no buy phase; survivors keep what they carry. Recorded as row 1.171 [U] in fidelity-coverage.md (PR #189). The earlier free armor + helmet interim is superseded.
 - He has NOT ruled on spectating; spectate-when-dead is [R] (source), not his ruling.
 Judge (via parent):
-- Team balance: join/switch limit ported (#41), forced autobalance spec-only until Karim says yes.
+- Team balance: join/switch limit ported (#41), forced autobalance ported as an opt-in room setting (row 1.175, off by default).
 - Dropped weapon pickup: match (#44).
 - Interp 0.1 s, accept-as-unknown [R], one constant; lag-comp rewind must use the same value (#49). Tune to 0.05 only if the playtester reports lag.
 - Client-only rows 1.43, 1.53-1.56, 1.66, 1.68 approved as accept-as-unknown with placeholders. 1.65 "single light by eye" rejected. 1.51/1.96/1.97/1.58/1.59 need upgrades from source.

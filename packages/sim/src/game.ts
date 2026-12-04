@@ -458,7 +458,11 @@ export class Game {
    * their inventory is INTERPRETATION (source: CBasePlayer::Spawn keeps armor when m_bNotKilled, player.cpp:5806). Dead players
    * and new joiners get the default loadout. Reserve carry-over: see carriedReserve (UNVERIFIED).
    */
+  /** Called at the top of every round start, before players spawn (the room hangs autobalance here). */
+  beforeRound?: () => void
+
   startRound(): GameEvent[] {
+    this.beforeRound?.()
     const kept = new Map<number, Pick<Player, 'guns' | 'slot'>>()
     for (const p of this.players.values())
       if (p.alive) kept.set(p.id, { guns: p.guns, slot: p.slot })

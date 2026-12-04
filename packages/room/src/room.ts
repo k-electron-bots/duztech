@@ -74,6 +74,7 @@ export class Room {
     private readonly now: () => number = Date.now,
   ) {
     this.game = new Game(MAP, seed)
+    this.game.beforeRound = () => this.balanceTeams()
     this.botRng = new Rng(seed ^ 0x9e3779b9)
     this.profileRng = new Rng(seed ^ 0x51ed270b)
   }
@@ -104,8 +105,7 @@ export class Room {
    * Why a team pick would be refused, or null. mp_limitteams = 2 (multiplay_gamerules.cpp:2165-2188, [R]):
    * a new player is refused if dest + 1 > other + 2; a switching player if dest + 1 > other + 2 - 1
    * (the mover leaves their old team). Same team is always allowed. Counts include bots.
-   * Forced autobalance between rounds is deliberately NOT ported (private friends' room, judge ruling
-   * relayed by the lead): a difference, not an omission.
+   * Autobalance between rounds is an opt-in room setting (setAutoBalance, balanceTeams); off by default.
    */
   teamRefusal(id: number, team: TeamId): 'unbalanced' | 'full' | null {
     const p = this.game.players.get(id)
@@ -195,6 +195,49 @@ export class Room {
     const ct = typeof spec === 'number' ? spec : spec.CT
     this.botCounts = { T: clamp(t), CT: clamp(ct) }
     if (!this.game.awaitingStart) this.fillBots()
+  }
+
+  autoBalance = false
+  private unbalancedRounds = 0
+
+  /** mp_autoteambalance, chosen at room creation. Only acts in a room that has bots [U: the source default is on]. */
+  setAutoBalance(on: boolean): void {
+    this.autoBalance = on
+    this.unbalancedRounds = 0
+  }
+
+  /**
+   * Round restart (multiplay_gamerules.cpp RestartRound ~1735-1770, BalanceTeams 1543-1640) [R]: if a previous round
+   * ended unbalanced, the bigger team gives diff/2 players (at most 4), newest first (highest id, the source's
+   * highest userid); then |CT-T| >= 2, counted at restart before balancing, counts the round as unbalanced. Counts include bots. [U] only humans move
+   * (bots are refilled to the host's per-side numbers), and the setting does nothing without bots.
+   */
+  private balanceTeams(): void {
+    const hasBots = [...this.game.players.values()].some((p) => p.bot)
+    if (!this.autoBalance || !hasBots) {
+      this.unbalancedRounds = 0
+      return
+    }
+    const diffOf = () => {
+      const c = this.game.teamCounts()
+      return { big: (c.T > c.CT ? 'T' : 'CT') as TeamId, diff: Math.abs(c.T - c.CT) }
+    }
+    // [R] the source counts CT/T once at restart; balancing moves players without recounting, so the
+    // unbalanced check below uses these pre-balance counts.
+    const before = diffOf()
+    if (this.unbalancedRounds >= 1) {
+      const { big, diff } = before
+      const small: TeamId = big === 'T' ? 'CT' : 'T'
+      let n = Math.min(4, Math.trunc(diff / 2))
+      const movers = [...this.game.players.values()]
+        .filter((p) => !p.bot && p.team === big)
+        .sort((a, b) => b.id - a.id)
+      for (const p of movers) {
+        if (n-- <= 0) break
+        p.team = small
+      }
+    }
+    this.unbalancedRounds = before.diff >= 2 ? this.unbalancedRounds + 1 : 0
   }
 
   /** The level for every bot; bots already in the room are redrawn at once [U] (the reference reads it when a bot is added). */

@@ -122,6 +122,7 @@ export function startServer(port: number) {
           if (!s.room || s.id !== s.room.hostId) return undefined
           s.room.setBots({ T: msg.T, CT: msg.CT })
           if (msg.difficulty !== undefined) s.room.setBotDifficulty(msg.difficulty)
+          if (msg.autobalance !== undefined) s.room.setAutoBalance(msg.autobalance)
           return undefined
         case 'team': {
           if (!s.room || s.id === undefined) return undefined

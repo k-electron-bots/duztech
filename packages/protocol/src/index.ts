@@ -44,6 +44,8 @@ export const ClientMsg = z.discriminatedUnion('t', [
     T: z.number().int().min(0).max(5),
     CT: z.number().int().min(0).max(5),
     difficulty: z.number().int().min(0).max(3).optional(),
+    /** mp_autoteambalance; the room only applies it while it has bots. */
+    autobalance: z.boolean().optional(),
   }),
   z.object({ t: z.literal('team'), team: z.enum(['T', 'CT']) }),
   z.object({ t: z.literal('ping'), c: num }),
