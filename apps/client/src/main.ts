@@ -38,7 +38,8 @@ import {
   shellAlpha,
   stepShell,
 } from './shell'
-import { DYING_TIME_S, Observer } from './observer'
+import { updateDeadView } from './dead-view'
+import { Observer } from './observer'
 import { predictStep } from './solid-others'
 import {
   MUZZLE_LIGHT_COLOR,
@@ -540,6 +541,17 @@ addEventListener('mousemove', (e) => {
   press: (down: boolean) => input.setFire(down),
   // Debug (muzzle light, row 1.128): hold(true) keeps the light at peak in front of the camera;
   // dark(true) drops the sun and ambient to 5% so the light can be judged away from daylight.
+  // Debug (rows 1.89/1.15): observer state for the live spectate pass.
+  observer: () => ({
+    on: observerOn,
+    mode: observer.mode,
+    target: observer.target,
+    pos: [...observer.pos],
+    vel: [...observer.vel],
+    deathCam: !!deadAt && (performance.now() - deadAt) / 1000 < 3,
+    sinceDeath: deadAt ? (performance.now() - deadAt) / 1000 : 0,
+    camera: [camera.position.x, camera.position.y, camera.position.z],
+  }),
   muzzleHold: (on: boolean) => {
     muzzleHeld = on
   },
@@ -893,65 +905,44 @@ function frame() {
       deadAt = now
       deathPos = [...pred.pos] as [number, number, number]
     }
-    const sinceDeath = (now - deadAt) / 1000
-    if (sinceDeath < DYING_TIME_S) obsAttack2 = false // scope clicks in the death cam are not observer input
-    if (sinceDeath >= DYING_TIME_S) {
-      // Observer mode (rows 1.89/1.15): exact port of the original state machine.
-      const si = input.sample()
-      if (!observerOn) {
-        observerOn = true
-        // Buttons already down at death (mid-spray, bunny hop) give no press edge.
-        observer.start(now / 1000, deathPos, {
-          jump: si.jump,
-          attack: si.fire,
-          attack2: attack2Held,
-        })
-      }
-      const a2 = attack2Held || obsAttack2
-      obsAttack2 = false
-      observer.think(
-        now / 1000,
-        dt,
-        {
-          jump: si.jump,
-          attack: si.fire,
-          attack2: a2,
-          forward: si.forward,
-          side: si.side,
-          yaw,
-          pitch: -pitch,
-        },
-        lastSnap.players.map((p) => ({
-          id: p.id,
-          alive: p.alive,
-          team: p.team,
-          pos: p.pos as [number, number, number],
-        })),
-        myId,
-      )
-    }
-    const target = observerOn && observer.mode !== 'roam' ? observer.target : null
-    const ip = target !== null ? interpolated(target, renderT) : null
-    if (observerOn && observer.mode === 'ineye' && ip) {
-      const eye = eyeHeight({ ducked: ip.s.ducked, ducking: false, duckTime: 0 })
-      camera.position.set(ip.pos[0], ip.pos[1], ip.pos[2] + eye)
-      const f = forwardOf(ip.yaw, ip.s.pitch)
-      camera.lookAt(camera.position.x + f[0], camera.position.y + f[1], camera.position.z + f[2])
-    } else if (observerOn && observer.mode === 'chase' && ip) {
-      // Chase cam: behind and above the followed player, looking at them. INTERPRETATION: distance and height.
-      const f = forwardOf(ip.yaw, 0)
-      camera.position.set(ip.pos[0] - f[0] * 110, ip.pos[1] - f[1] * 110, ip.pos[2] + 70)
-      camera.lookAt(ip.pos[0], ip.pos[1], ip.pos[2] + 40)
-    } else if (observerOn) {
-      // Roaming: free fly from the observer origin, looking where the mouse points.
-      camera.position.set(observer.pos[0], observer.pos[1], observer.pos[2])
-      const f = forwardOf(yaw, pitch)
-      camera.lookAt(observer.pos[0] + f[0], observer.pos[1] + f[1], observer.pos[2] + f[2])
-    } else {
-      // Death cam: hover over the death spot for mp_dying_time.
-      camera.position.set(deathPos[0] - 40, deathPos[1], deathPos[2] + 120)
-      camera.lookAt(deathPos[0], deathPos[1], deathPos[2] + 30)
-    }
+    const si = input.sample()
+    const attack2 = attack2Held || obsAttack2
+    obsAttack2 = false
+    const dv = updateDeadView(observer, observerOn, {
+      nowMs: now,
+      dtSec: dt,
+      deadAtMs: deadAt,
+      deathPos,
+      input: {
+        jump: si.jump,
+        attack: si.fire,
+        attack2,
+        forward: si.forward,
+        side: si.side,
+        yaw,
+        pitch, // client convention (negative = up) matches the observer
+      },
+      players: lastSnap.players.map((p) => ({
+        id: p.id,
+        alive: p.alive,
+        team: p.team,
+        pos: p.pos as [number, number, number],
+      })),
+      myId,
+      targetPose: (id) => {
+        const ip = interpolated(id, renderT)
+        return ip
+          ? { pos: ip.pos as [number, number, number], yaw: ip.yaw, pitch: ip.s.pitch }
+          : null
+      },
+    })
+    observerOn = dv.on
+    camera.position.set(dv.view.pos[0], dv.view.pos[1], dv.view.pos[2])
+    camera.lookAt(
+      dv.view.pos[0] + dv.view.dir[0],
+      dv.view.pos[1] + dv.view.dir[1],
+      dv.view.pos[2] + dv.view.dir[2],
+    )
   }
   if (me?.alive) {
     deadAt = 0
