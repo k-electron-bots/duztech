@@ -53,10 +53,6 @@ export interface FollowOut {
 export type FloorProbe = (x: number, y: number, z: number) => boolean
 
 /**
- * The snag hop on the way to a launch node: only when really stuck (barely moving) and with floor 60u ahead, else the hop
- * carries a moving bot off a lip (found when a heavy-rifle bot walked off the z=224 plateau and fell out of the arena).
- */
-/**
  * Floor needed around a hop (u). Hits in flight push a hopping bot: two long-range hits drifted one 138u (in-world seed 1
  * of the danger-layer branch), so the ring is 180u, a step above that trace. [U]
  */
@@ -73,6 +69,11 @@ export function floorRingClear(floor: FloorProbe, pos: Vec3): boolean {
   return true
 }
 
+/**
+ * The snag hop on the way to a launch node, and the walked-edge unstick hop: only when really stuck (barely moving) and
+ * with floor all round (floorRingClear), else the hop carries a bot off a lip (found when a heavy-rifle bot walked off the
+ * z=224 plateau and fell out of the arena).
+ */
 export function hopSafe(m: PlayerMove, speed: number, probe?: FloorProbe): boolean {
   if (speed > 20) return false
   if (!probe) return true

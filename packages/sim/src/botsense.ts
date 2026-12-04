@@ -41,9 +41,9 @@ export function senseOf(p: Player): SenseMem {
 export function botHear(game: Game, events: readonly GameEvent[], rng: Rng): void {
   for (const e of events) {
     if (e.t === 'kill') {
-      // The victim's team marks the spot as dangerous for its routes.
+      // A bot's death marks the spot as dangerous for its team's routes (the reference does this for bots only).
       const v = game.players.get(e.victim)
-      if (v) addDeath(dangerFor(game, v.team), navFor(game.map), v.move.pos, game.tick)
+      if (v?.bot) addDeath(dangerFor(game, v.team), navFor(game.map), v.move.pos, game.tick)
       continue
     }
     if (e.t !== 'step' && e.t !== 'shot') continue
