@@ -1056,7 +1056,10 @@ export class Game {
       // GiveNamedItem fills the clip only; the armoury then GiveAmmo(give, max) per item (row 1.121) -
       // the give adds to any pooled ammo of the type, capped at max carry.
       const bullet = w.fire?.bullet
-      picked.reserve = Math.min(w.reserve, (bullet ? (p.ammoPool[bullet] ?? 0) : 0) + armouryReserve(w.id))
+      picked.reserve = Math.min(
+        w.reserve,
+        (bullet ? (p.ammoPool[bullet] ?? 0) : 0) + armouryReserve(w.id),
+      )
       if (bullet) p.ammoPool[bullet] = 0
       deployGun(picked, this.tick)
       p.guns[1] = picked
@@ -1104,8 +1107,9 @@ export class Game {
     })
   }
 
-  /** Boxes are point entities (UTIL_SetSize zero): they fall under normal gravity on the exact point
-   * hull until they rest on a walkable floor; expire after 300 s (mp_item_staytime). */
+  /** Boxes are point entities for the toss (UTIL_SetSize zero): they fall under normal gravity on
+   * the exact point hull until they rest on a walkable floor; expire after 300 s (mp_item_staytime).
+   * Touch uses the 32x32x16 absbox instead (SetObjectCollisionBox, weapons.cpp:2471). */
   private stepBoxes(): void {
     const hull = this.map.bsp.hulls[0] as Hull
     this.boxes = this.boxes.filter((b) => this.tick - b.bornTick < WEAPON_BOX_LIFETIME_TICKS)
@@ -1223,10 +1227,15 @@ export class Game {
     if (!p.alive) return
     for (const b of this.boxes) {
       if (!b.resting) continue
-      if (Math.abs(p.move.pos[0] - b.pos[0]) > 16 || Math.abs(p.move.pos[1] - b.pos[1]) > 16)
+      // CWeaponBox::SetObjectCollisionBox (weapons.cpp:2471): absbox = origin + (-16,-16,0)..
+      // (16,16,16); SV_TouchLinks BoundsIntersects it against the player absbox fattened by 1:
+      // |dx|,|dy| <= 33 and the box z span [bz, bz+16] overlapping the player hull [centre-37,
+      // centre+37]. Gate: the box is resting (FL_ONGROUND); there is no pickup delay in stock.
+      if (Math.abs(p.move.pos[0] - b.pos[0]) > 33 || Math.abs(p.move.pos[1] - b.pos[1]) > 33)
         continue
       const hull = this.map.bsp.hulls[p.move.ducking ? 3 : 1] as Hull
-      if (b.pos[2] < p.move.pos[2] || b.pos[2] > p.move.pos[2] + 2 * hull.offsetZ) continue
+      const centre = p.move.pos[2] + hull.offsetZ
+      if (b.pos[2] > centre + 37 || b.pos[2] + 16 < centre - 37) continue
       const w = weapon(b.weapon)
       if (p.guns[w.slot]) continue
       const bullet = w.fire?.bullet
