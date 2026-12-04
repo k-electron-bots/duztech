@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest'
 import { HIT_HOLD, botMemOf, botThink, jumpRingClear, visibleEnemy } from '../src/bot'
-import { JUMP_FLOOR_RING, newAgent } from '../src/botnav'
+import { JUMP_FLOOR_RING, floorRingClear, newAgent } from '../src/botnav'
 import { type NavNode, navFor } from '../src/nav'
 import { botHear } from '../src/botsense'
 import { Game, type Player } from '../src/game'
@@ -444,6 +444,85 @@ describe('bots seam', () => {
     me.health += 20 // healing is not a hit
     botThink(g, me, rng, 0.6)
     expect(m.roam.hold).toBe(false)
+  })
+
+  describe('stuck wiggle layer [R]', () => {
+    /** A lone roaming bot, run until it stands on open floor (ring clear) with a route and no jump in flight. */
+    function open() {
+      const g = new Game(loadArena(), 3)
+      g.awaitingStart = false
+      const me = g.addPlayer(1, 'a', 'T', true)
+      g.addPlayer(101, 'b', 'CT', true)
+      const rng = new Rng(1)
+      for (let t = 0; t < 4000; t++) {
+        botThink(g, me, rng, 0.6)
+        g.step()
+        const m = botMemOf(me)
+        if (
+          m?.roam.agent &&
+          m.roam.agent.f.jt < 0 &&
+          me.move.onGround &&
+          floorRingClear(m.roam.probe, me.move.pos)
+        )
+          return { g, me, rng, m }
+      }
+      throw new Error('no open spot')
+    }
+    const force = (m: NonNullable<ReturnType<typeof botMemOf>>, dir: number) => {
+      m.stuck.stuck = true
+      m.stuck.dir = dir
+      m.stuck.dirUntil = 1e9
+      m.stuck.jumpAt = 1e9
+      m.stuck.spot = [1e6, 1e6, 0] // far away would count as free, so keep the spot where the monitor does not check it this tick
+    }
+    it('a stuck bot on open floor takes the wiggle direction over its route command', () => {
+      for (const [dir, f, s] of [
+        [0, 0, -1],
+        [1, 0, 1],
+        [2, 1, 0],
+        [3, -1, 0],
+      ] as const) {
+        const { g, me, rng, m } = open()
+        force(m, dir)
+        g.tick = Math.ceil((g.tick + 1) / 10) * 10 + 1 // off the sample tick, so the monitor does not re-judge it
+        botThink(g, me, rng, 0.6)
+        expect([me.input.cmd.forward, me.input.cmd.side]).toEqual([f, s])
+      }
+    })
+    it('the wiggle does not apply in the air, mid-jump, or during a body-block step', () => {
+      const a = open()
+      force(a.m, 3)
+      a.g.tick = Math.ceil((a.g.tick + 1) / 10) * 10 + 1
+      a.me.move.onGround = false
+      botThink(a.g, a.me, a.rng, 0.6)
+      expect(a.me.input.cmd.forward).not.toBe(-1)
+      const b = open()
+      force(b.m, 3)
+      b.g.tick = Math.ceil((b.g.tick + 1) / 10) * 10 + 1
+      if (b.m.roam.agent) b.m.roam.agent.f.jt = 5
+      botThink(b.g, b.me, b.rng, 0.6)
+      expect(b.me.input.cmd.forward).not.toBe(-1)
+      const c = open()
+      force(c.m, 0) // wiggle would go left
+      c.g.tick = Math.ceil((c.g.tick + 1) / 10) * 10 + 1
+      c.m.jam.phase = 'side' // the body-block step goes right
+      c.m.jam.until = 1e9
+      botThink(c.g, c.me, c.rng, 0.6)
+      expect(c.me.input.cmd.side).toBe(1)
+    })
+    it('the wiggle waits where there is no floor all round, and death clears the monitor', () => {
+      const a = open()
+      force(a.m, 3)
+      a.g.tick = Math.ceil((a.g.tick + 1) / 10) * 10 + 1
+      a.me.move.pos = [-2656, 67, 224] // the plateau lip
+      botThink(a.g, a.me, a.rng, 0.6)
+      expect(a.me.input.cmd.forward).not.toBe(-1)
+      const b = open()
+      force(b.m, 3)
+      b.me.alive = false
+      botThink(b.g, b.me, b.rng, 0.6)
+      expect(b.m.stuck.stuck).toBe(false)
+    })
   })
 
   it('6v6 bots with hearing wired like the room stay in the world on 40 seeds at skill 0.6 and 1', () => {
