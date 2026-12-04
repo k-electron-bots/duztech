@@ -81,8 +81,8 @@ describe('botaimspot wiring (spec 010 B4c)', () => {
     expect(Math.abs(pitch - pitchTo(foe.move.pos[2] + 27))).toBeLessThan(0.5)
   })
   it('with the head hidden but the chest visible it aims 18 below the origin (pos + 18, :94-97)', () => {
-    // A wall 58 above the foe's feet blocks the +61 head ray but not the +48 sight line or the +36 chest.
-    const { pitch, pitchTo, foe } = pitchAfter('m4a1', 58)
+    // The wall blocks rays crossing above foe z + 54: the +61 head ray crosses at +57, the +48 sight line at +50.5 and the +36 chest at +44.5 (eye is 53 up in the replica).
+    const { pitch, pitchTo, foe } = pitchAfter('m4a1', 54)
     expect(Math.abs(pitch - pitchTo(foe.move.pos[2] + 18))).toBeLessThan(0.5)
   })
 })
