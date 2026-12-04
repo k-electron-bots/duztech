@@ -6,6 +6,7 @@ import {
   deployGun,
   newGun,
   secondaryAttack,
+  startReload,
   tickGun,
   tryFire,
 } from '../src/gun'
@@ -46,6 +47,31 @@ const fire = (g: ReturnType<typeof newGun>, tick: number, o: Partial<FireInput> 
     rng: new Rng(1),
     ...o,
   })
+
+/** Continue an existing gun: hold the trigger from `start`, 1 tick at a time, for n shots. */
+function sprayFrom(g: ReturnType<typeof newGun>, start: number, n: number, o: Partial<FireInput> = {}) {
+  const spreads: number[] = []
+  const punch: number[] = []
+  const yaw: number[] = []
+  let shots = 0
+  for (let t = start; shots < n; t++) {
+    tickGun(g, t)
+    const s = currentSpread(M4, g, { ...stand, ...o })
+    if (
+      fire(g, t, {
+        speed2d: o.speed2d ?? 0,
+        onGround: o.onGround ?? true,
+        ducked: o.ducked ?? false,
+      })
+    ) {
+      spreads.push(s)
+      punch.push(g.punchPitch)
+      yaw.push(g.punchYaw)
+      shots++
+    }
+  }
+  return { g, spreads, punch, yaw }
+}
 
 /** Hold the trigger from tick 1000, 1 tick at a time like the game loop, for n shots. Returns per-shot spread and post-shot punch. */
 function spray(n: number, o: Partial<FireInput> = {}, silenced = false) {
@@ -134,6 +160,21 @@ describe('M4A1 accuracy (pre-increment counter, integer division)', () => {
     for (let n = 1; n < 7; n++) expect(spreads[n]).toBeCloseTo(0.006, 6)
     for (let n = 7; n < 12; n++) expect(spreads[n]).toBeCloseTo(0.02, 6)
   })
+  it('a successful reload re-arms the 0.2 deploy accuracy and restarts the burst counter (source Reload)', () => {
+    const g = newGun('m4a1')
+    expect(fire(g, 1000)).not.toBeNull()
+    expect(fire(g, 1009)).not.toBeNull()
+    expect(currentSpread(M4, g, stand)).toBeCloseTo(0.006, 6)
+    expect(startReload(g, 1018)).toBe(true)
+    // the reset lands at reload START (source Reload(): counter 0, accuracy to the deploy value)
+    expect(currentSpread(M4, g, stand)).toBeCloseTo(0.02 * 0.2, 6)
+    for (let t = 1019; t < 1330; t++) tickGun(g, t)
+    // the counter restarted: a 7-shot burst after the reload never reaches the 1.0 cap
+    const { spreads } = sprayFrom(g, 1330, 7)
+    expect(spreads[0]).toBeCloseTo(0.02 * 0.2, 6)
+    for (let n = 1; n < 7; n++) expect(spreads[n]).toBeCloseTo(0.006, 6)
+  })
+
   it('re-deploying (round restart on a settled gun) arms the 0.2 deploy accuracy again', () => {
     const g = newGun('m4a1')
     expect(fire(g, 1000)).not.toBeNull()
