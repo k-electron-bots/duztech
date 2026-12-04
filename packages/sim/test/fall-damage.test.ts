@@ -71,6 +71,55 @@ describe('landing fall velocity (integrated per tick) vs rig profile', () => {
   })
 })
 
+describe('fall damage ladder (rig row 1.160, binary-verified)', () => {
+  // Rig (builder row 1.160): dmg = (fallvel - 500) x 0.208333 stays FLOAT on the event (the Ham hook
+  // reads it pre-truncation); HEALTH takes trunc(dmg); no cap; armor bypassed; always applied (stock
+  // has no mp_falldamage). A sub-1hp fall (fv 504 -> 0.83 float) still fires TakeDamage at 0 health.
+  // Drop heights are in-sim measurements that land at exactly the ladder velocities (fall velocity
+  // quantizes to 8 u/s: one gravity tick).
+  function dropAt(height: number) {
+    const g = new Game(loadArena(), 3)
+    g.awaitingStart = false
+    const a = g.addPlayer(1, 't1', 'T')
+    g.addPlayer(2, 'c1', 'CT')
+    g.startRound()
+    while (g.phase === 'freeze') g.step()
+    a.move = newPlayerMove([-2300, -416, FLOOR + height])
+    const ev: GameEvent[] = []
+    // Stop right after the landing: in a 1v1 a lethal fall ends the round and the respawn would
+    // reset health to 100 before the assertions read it.
+    for (let i = 0; i < 600 && !ev.some((e) => e.t === 'fall'); i++) ev.push(...g.step())
+    for (let i = 0; i < 3; i++) ev.push(...g.step())
+    return { a, ev }
+  }
+  const ladder: [number, number, number][] = [
+    // [drop height u, exact landing fv, health after from 100]
+    [162, 504, 100], // float 0.83 -> trunc 0, event still fires
+    [259, 640, 71], // float 29.17 -> 29
+    [461, 856, 26], // float 74.17 -> 74
+    [856, 1168, 0], // float 139.17 -> 139: lethal from full health (no cap)
+  ]
+  for (const [h, fv, hp] of ladder) {
+    it(`drop ${h}u lands at fv ${fv}: health ${hp}, float damage on the event, armor untouched`, () => {
+      const { a, ev } = dropAt(h)
+      const falls = ev.filter((e) => e.t === 'fall')
+      expect(falls).toHaveLength(1)
+      expect(falls[0]).toMatchObject({ velocity: fv })
+      expect((falls[0] as { dmg: number }).dmg).toBeCloseTo((fv - 500) * FALL_DAMAGE_SCALE, 4)
+      expect(a.health).toBe(hp)
+      expect(a.armor).toBe(100)
+      if (hp === 0) {
+        expect(a.alive).toBe(false)
+        expect(ev.find((e) => e.t === 'kill')).toMatchObject({
+          killer: 1,
+          victim: 1,
+          weapon: 'fall',
+        })
+      } else expect(a.alive).toBe(true)
+    })
+  }
+})
+
 describe('fall damage in the game loop', () => {
   const FLOOR_Z = -64
   function drop(height: number, setup?: (p: Player) => void) {
