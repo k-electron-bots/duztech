@@ -35,6 +35,9 @@ export interface GameMap {
   sunColor: [number, number, number]
 }
 
+/** Spawn facing = the entity's angles yaw component ("pitch yaw roll"); missing angles mean yaw 0 (row 1.123). */
+export const spawnYawOf = (angles?: string): number => Number(angles?.split(' ')[1] ?? 0)
+
 interface RawEntity {
   classname: string
   origin?: string
@@ -150,7 +153,7 @@ export function loadArena(): GameMap {
   const CT: Vec3[] = []
   const yawT: number[] = []
   const yawCT: number[] = []
-  const yawOf = (e: RawEntity): number => Number(e.angles?.split(' ')[1] ?? 0)
+
   const pickups: MapPickup[] = []
   let sun: [number, number, number] = [1, 1, 0.5]
   for (const e of ents) {
@@ -158,10 +161,10 @@ export function loadArena(): GameMap {
     // Reference layout: Blue (CT) west on info_player_start, Red (T) east on info_player_deathmatch.
     if (e.classname === 'info_player_start') {
       CT.push(drop(bsp, parse(e.origin)))
-      yawCT.push(yawOf(e))
+      yawCT.push(spawnYawOf(e.angles))
     } else if (e.classname === 'info_player_deathmatch') {
       T.push(drop(bsp, parse(e.origin)))
-      yawT.push(yawOf(e))
+      yawT.push(spawnYawOf(e.angles))
     } else if (e.classname === 'armoury_entity') {
       const weapon = ARMOURY_ITEMS[Number(e.item)]
       if (weapon) pickups.push({ pos: drop(bsp, parse(e.origin)), weapon })

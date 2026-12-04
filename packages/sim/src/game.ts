@@ -296,15 +296,18 @@ export class Game {
   /** Source spawn occupancy radius (MAX_PLAYER_USE_RADIUS, player.h:63). */
   private static SPAWN_BLOCK_RADIUS = 64
 
-  spawn(p: Player): void {
+  spawn(p: Player, ev: GameEvent[] = []): void {
     const list = this.map.spawns[p.team]
     const n = list.length
     // Source SelectSpawnSpot (player.cpp): cycle FORWARD in entity order from the team's last
     // spot, skipping any spot with a living player within 64u (IsSpawnPointValid, living-only).
-    // A full circle falls back to the first candidate: a shared spot, no telefrag (the kill
-    // cvar is a ReGameDLL addon, default off).
+    // A full circle TELEFRAGS (stock default: game.cpp:138 mp_kill_filled_spawn = "1",
+    // REGAMEDLL_ADD compiled in; player.cpp:5602-5622): every living player within 64u of the
+    // first candidate takes world damage (200 DMG_GENERIC, no attacker) and the spawner takes
+    // the spot.
     const start = (this.lastSpawn[p.team] + 1) % n
     let ix = start
+    let free = false
     for (let k = 0; k < n; k++) {
       const cand = (start + k) % n
       const s = list[cand] as Vec3
@@ -319,7 +322,23 @@ export class Game {
       }
       if (!blocked) {
         ix = cand
+        free = true
         break
+      }
+    }
+    if (!free) {
+      const s = list[start] as Vec3
+      for (const o of this.players.values()) {
+        if (!o.alive || o.id === p.id) continue
+        const d = Math.hypot(o.move.pos[0] - s[0], o.move.pos[1] - s[1], o.move.pos[2] - s[2])
+        if (d < Game.SPAWN_BLOCK_RADIUS) {
+          o.health = 0
+          o.alive = false
+          o.deaths++
+          o.kills-- // world kill, no attacker: suicide frags -1 (house convention, as fall/drown)
+          this.dropWeapon(o)
+          ev.push({ t: 'kill', killer: o.id, victim: o.id, weapon: 'telefrag', headshot: false })
+        }
       }
     }
     this.lastSpawn[p.team] = ix
@@ -356,7 +375,7 @@ export class Game {
     for (const p of this.players.values()) p.alive = false
     const ev: GameEvent[] = []
     for (const p of this.players.values()) {
-      this.spawn(p)
+      this.spawn(p, ev)
       const k = kept.get(p.id)
       if (k) {
         p.guns = {}
@@ -445,7 +464,7 @@ export class Game {
         // No mid-round respawn. Only a player who joins or switches team during freeze enters now;
         // everyone else waits for the next round (spectating on the client).
         if (this.phase === 'freeze') {
-          this.spawn(p)
+          this.spawn(p, ev)
           ev.push({ t: 'spawn', id: p.id })
         }
         continue

@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest'
 import { Game } from '../src/game'
-import { loadArena } from '../src/maps/arena'
+import { loadArena, spawnYawOf } from '../src/maps/arena'
 
 /**
  * Spawn rules, rows 1.123 + 1.135.
@@ -22,6 +22,12 @@ const newGame = (): Game => {
 }
 
 describe('1.123 spawn facing = the entity angles (all zero in the arena)', () => {
+  it('parses the yaw out of nonzero entity angles ("15 90 0" -> yaw 90), so the all-zero arena is not vacuous', () => {
+    expect(spawnYawOf('15 90 0')).toBe(90)
+    expect(spawnYawOf('0 270 0')).toBe(270)
+    expect(spawnYawOf(undefined)).toBe(0)
+  })
+
   it('every spawn faces the entity yaw 0, both teams', () => {
     const g = newGame()
     const t = g.addPlayer(1, 't', 'T')
@@ -88,11 +94,13 @@ describe('1.135 spawn-point selection (source cycling)', () => {
     map.spawns.T.forEach((s, i) => {
       const o = g.addPlayer(10 + i, `x${i}`, 'CT')
       o.alive = true
+      o.armor = 100 // placed by hand, so give the armor a telefrag must not consume
       o.move.pos = [...s] as typeof o.move.pos
     })
     // A second victim 40u off the first candidate: the frag is a radius sweep, not a spot check.
     const near = g.addPlayer(50, 'near', 'CT')
     near.alive = true
+    near.armor = 100
     const t0 = map.spawns.T[0] as number[]
     near.move.pos = [t0[0] + 40, t0[1], t0[2]] as typeof near.move.pos
     const late = g.addPlayer(99, 'late', 'T')
