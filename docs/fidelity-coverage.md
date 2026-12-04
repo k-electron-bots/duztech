@@ -81,6 +81,7 @@ recommendation). 18 UNCHECKED + 2 GAP + 21 mixed rows sorted:
 2. ~~**1.84** Dropped weapon on death + pickup rules~~ DONE (rig attempt 2026-12-03): death-drop unobservable on fake clients; stays [R]-only, harness limitation recorded on the row.
 3. **1.27** Dry-fire residue - reload-suppression rig-verified; click lock 0 [R] residue only.
 4. ~~**1.106** Bullets through the water surface~~ DONE 2026-12-03: VERIFIED transparent both directions (exact dry-law D-rows), port matches, no ticket.
+5. **Enumeration additions 1.117-1.140** (second pass 2026-12-03 PM): rig-measurable subset joins this queue behind the in-flight accuracy campaign - 1.117 recoil tables, 1.118 pen power, 1.121 armoury swap, 1.122 accuracy lifecycle (rest), 1.130 tagging, 1.131 duck under ceiling, 1.132 clipvelocity slide, 1.133/1.134 overlap + head-standing. Map-data oracles (1.123 spawn angles) need no rig.
 
 ### Tier 2 - rig-measurable, movement/world
 5. **1.7** Edge-friction 34u probe depth ([R] residue; multiplier VERIFIED).
@@ -267,6 +268,42 @@ recommendation). 18 UNCHECKED + 2 GAP + 21 mixed rows sorted:
 Replica additions not present in the reference arena flow (bots, room codes,
 browser client) are out of fidelity scope by construction.
 
+### Enumeration additions 2026-12-03 PM (second pass)
+
+Karim directive: dissect every aspect of the reference relevant to the no-buy
+arena match. The judge's candidate list was diffed against rows 1.1-1.107;
+only candidates NOT already covered became rows below (the mapping of covered
+candidates to existing rows is in the orchestrator report). Numbering note:
+1.108-1.116 are reserved for the implementer's PR #92 rows; this pass starts
+at 1.117.
+
+| # | Group | System | Status | Notes |
+| --- | --- | --- | --- | --- |
+| 1.117 | Weapons | Per-weapon recoil punch tables (attacker view punch per shot) | UNCHECKED (partially rig-observed) | Each weapon's Fire path sets pev->punchangle with per-weapon random ranges (wpn_m4a1.cpp, wpn_usp.cpp, wpn_glock18.cpp, wpn_awp.cpp); decay runs per frame in the player post-think. The rig logs per-frame punch columns, and the 1.107 campaign already showed burst bullets carry accumulated punch into the bullet path. Per-shot punch values and decay per weapon (incl. silenced M4A1 and glock burst mode) are not yet enumerated or diffed against the replica. Rig-measurable (tier A). |
+| 1.118 | Weapons | Per-weapon penetration power table | UNCHECKED (partial rig evidence) | Penetration power is per ammo type (weapontype.h). Rig evidence so far: M4A1 and AWP pass 96u concrete (1.33); glock and USP never pass any tested wall (List 2 out_snbag2 negatives). The full power values per arena weapon and the power-vs-distance jump rule are not yet transcribed from source or rig-enumerated. Ties to 1.33/1.34/1.34a. |
+| 1.119 | Weapons | Player-body penetration (bullet through one player into a second) | part VERIFIED, rest UNCHECKED | Verified sub-case (1.106): underwater double-hit, legs 23.25 then chest 22.00, per-segment int-truncated chain with the x0.75 damage pass. Open: multi-enemy chains, hitgroup-order dependence, through-teammate with friendly fire on (FF off stops at the teammate, 1.88). |
+| 1.120 | Weapons | Player-initiated weapon drop (drop command) | UNCHECKED | Source: the player drop path packs the held weapon into a weaponbox like the death drop (1.84, weapons.cpp). Replica: whether a drop key exists is unknown. Sub-cases: drop during reload, drop of the only weapon. |
+| 1.121 | Weapons | Armoury pickup with an occupied slot (swap semantics) | UNCHECKED | Rig observation (1.107 campaign): touching the M4A1 armoury item while holding the sidearm auto-gave AND switched to the M4A1 at spawn. Untested: touching an armoury primary while already holding a primary (swap with the old weapon dropped, or ignored, per the source touch path). Rig-measurable. |
+| 1.122 | Weapons | Accuracy lifecycle matrix per arena weapon (deploy / reload / idle / mode toggle) | part VERIFIED, rest UNCHECKED | Rig 2026-12-03: M4A1 idle 1.5s keeps stale accuracy (the first post-idle shot fires at the sprayed value 1.0, then the ladder restarts: the shots-fired counter decays, m_flAccuracy does not); USP reload and USP deploy both reset accuracy to 0.92 (first-shot cone 0.0083 exact). Open: M4A1 reload reset (rig-blocked: manual reload never engages on fake clients), glock deploy/reload/idle, AWP deploy/reload/idle, glock burst-toggle effect on accuracy. |
+| 1.123 | World | Spawn view yaw/pitch per spawn entity | UNCHECKED | Spawn entities carry angles; replica spawn facing not yet diffed against the map-data angles. Player-experienceable at every round start. Map-data oracle. |
+| 1.124 | World | Map ambient sounds + worldspawn key census | CHECKED (map data, 2026-12-03) | Entity-lump census: zero ambient_generic, env_sound, trigger_*, or env_* entities in the arena map; there is no map ambient audio to port. Worldspawn keys in full: wad list, mapversion 220, a map title string (message; no gameplay effect), MaxRange 4096 (row 1.64), classname. No skyname key (engine default sky), no sounds or waveheight overrides. |
+| 1.125 | Sounds | Bullet flyby / near-miss crack | [U] UNCHECKED | Near-miss snap sounds are closed-client behavior; no published source. Accept-as-unknown candidate; the practical oracle is A/B client capture. |
+| 1.126 | Visuals | Third-person player animation poses + held-weapon world model | [U] UNCHECKED | Run/duck/aim/death poses and the visible held weapon on other players are model/client art; replica avatars are interpretations. Related sound events for other players are covered in 1.51/1.52/1.60/1.91. |
+| 1.127 | Visuals | Corpse and death-animation visuals | [U] UNCHECKED | Death cam behavior is 1.89; the visible corpse and death pose itself are model art with no source oracle beyond A/B. |
+| 1.128 | Visuals | Muzzle-flash dynamic world light | [U] UNCHECKED | The reference client briefly lights nearby geometry on each shot (dynamic light); the sprite row 1.60 does not cover the world light. Closed client; A/B oracle only. |
+| 1.129 | HUD | Flashlight | UNCHECKED | The reference has a flashlight command gated by mp_flashlight (game.cpp); the arena is sun-lit and the effect is a view-attached light cone. Decide DNP vs port; record the cvar default either way. |
+| 1.130 | Damage | Damage speed penalty (tagging) | UNCHECKED (believed absent) | Belief: the reference applies no velocity penalty on bullet damage (tagging is a later-title mechanic). Verify in the TakeDamage paths (no velocity write); rig-verifiable: shoot a running fake client and watch per-frame speed. |
+| 1.131 | Movement | Duck/unduck under a ceiling (blocked unduck) | UNCHECKED | pm_shared unduck path: when the stand trace hits a ceiling the player stays ducked. Arena relevance: the east-ledge header beam at torso height (1.105) and the ledge roof make this playable. Rig-measurable. |
+| 1.132 | Movement | PM_ClipVelocity wall-slide behavior | UNCHECKED | Clip-velocity projection on contact (pm_shared): strafing into a wall slides along it preserving tangential speed. The arena is flat with vertical walls, so surf ramps do not exist, but wall-strafe slide speed is player-feelable. Rig-measurable (angle-into-wall runs). |
+| 1.133 | Movement | Stuck push-out / overlap resolution | UNCHECKED | What the reference does when a player ends a frame inside world geometry or another player (spawn overlap, water-exit into geometry): pmove stuck handling vs game-side push. The spawn case pairs with 1.135. |
+| 1.134 | Movement | Player-vs-player collision: standing on heads | UNCHECKED | Player-standing is ground in the movement source; whether jump boosts off a head work, and how landing on a player interacts with fall damage (1.8), are unmeasured. Rig-measurable with two fake clients. |
+| 1.135 | Round flow | Spawn-point selection and occupancy (telefrag absence) | UNCHECKED | Source: gamerules spawn-spot selection (g_pLastSpawn cycling, validity checks) in multiplay_gamerules.cpp; the reference has no telefrag. Occupied-point behavior and selection order are player-experienceable at every round start. |
+| 1.136 | Round flow | Map-end conditions and intermission | UNCHECKED | mp_timelimit / mp_maxrounds / mp_winlimit defaults (game.cpp) and the changelevel/intermission path. 1.49 covers endless rounds; this row closes the map-end branch explicitly (expected inert at defaults). |
+| 1.137 | Round flow | Spectate restriction cvars (mp_forcecamera, mp_fadetoblack) | UNCHECKED | Defaults in game.cpp; when set they restrict dead players to team chase view or black the screen. Ties to 1.15/1.89; record the reference defaults and port the dead-spectate behavior accordingly. |
+| 1.138 | HUD | Teammate name display under crosshair | [U] UNCHECKED | The client HUD shows a teammate's name when aimed at; enemy names are not shown in default modes. Client art; A/B or accept-as-unknown. |
+| 1.139 | Netcode | Client prediction error smoothing | INTERPRETATION, UNCHECKED | The reference client smooths position corrections over several frames; the replica client prediction architecture differs. Parity target is an interpretation call first, measurement second. Pairs with 1.72. |
+| 1.140 | Round flow | TK punish / auto-kick cvars (mp_tkpunish, mp_autokick) | UNCHECKED (inert while friendly fire off) | Defaults in game.cpp; the kick paths are dormant under mp_friendlyfire 0 (1.88) but should be documented for completeness and for any future FF-on ruling. |
+
 ---
 
 ## List 2 - arena map data inventory (entity classes and brush contents)
@@ -342,13 +379,14 @@ config may override these; each is UNVERIFIED until confirmed on the rig.
 
 ## Coverage summary (this pass)
 
-Rows in audit scope across all three lists (excluding DNP / OOS / n-a): 129
-- VERIFIED (tier-A differential rig measurement): 25 (19%)
+Rows in audit scope across all three lists (excluding DNP / OOS / n-a): 153
+(second enumeration pass 2026-12-03 PM added 1.117-1.140)
+- VERIFIED (tier-A differential rig measurement): 25 (16%)
 - [R] source-read, tier B, not verified: 20
 - GAP (checked, deviation found, ticketed or ruled): 16
-- UNCHECKED: 65
+- UNCHECKED: 88
 
-Characterized (VERIFIED + [R] + GAP + CHECKED): 64/129 = 50%.
+Characterized (VERIFIED + [R] + GAP + CHECKED): 65/153 = 42%.
 Every UNCHECKED row is a gap by default and flows into the queue below in
 priority order. Rows marked with two tags (e.g. a cvar whose engine default is
 [R] but whose reference-server value is UNVERIFIED) count once, at the
