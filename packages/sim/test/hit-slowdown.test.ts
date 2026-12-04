@@ -228,7 +228,12 @@ const setInput = (
 /** Give the attacker a fresh weapon, place both, wait out deploy, fire one aimed shot. */
 function shootOnce(
   weaponId: string,
-  opts: { ducked?: boolean; aimZ?: number; victimVel?: [number, number, number] } = {},
+  opts: {
+    ducked?: boolean
+    aimZ?: number
+    victimVel?: [number, number, number]
+    victimYaw?: number
+  } = {},
 ) {
   const { g, a, b } = mk()
   a.guns[1] = undefined
@@ -262,7 +267,8 @@ function shootOnce(
     const hp = b.health
     const aim = aimAt(g, 1, 2, opts.aimZ ?? 40)
     setInput(g, 1, aim, true)
-    setInput(g, 2, { yaw: 0, pitch: 0 }, false)
+    if (opts.victimYaw !== undefined) b.move.yaw = opts.victimYaw
+    setInput(g, 2, { yaw: opts.victimYaw ?? 0, pitch: 0 }, false)
     g.step()
     if (b.health < hp) return { g, a, b }
     // wait out the fire cycle before the next try (AWP: 1.25 s)
@@ -305,7 +311,7 @@ describe('hit slowdown through real bullets (row 1.130)', () => {
   })
 
   it('a leg hit takes the small branch even against the AWP', () => {
-    const { b } = shootOnce('awp', { aimZ: 6 })
+    const { b } = shootOnce('awp', { aimZ: 6, victimYaw: 90 }) // turned side-on: a leg box faces the shot (the legs leave a centre gap, row 1.94)
     expect(b.move.velMod).toBeCloseTo(SMALL_HIT_VEL_MOD + 0.01, 9)
     expect(speed3d(b.move.vel)).toBeLessThan(5)
   })
@@ -358,8 +364,9 @@ describe('rig geometry pin (run tag3)', () => {
     b.move.vel = [249.99, 0, 0]
     // Victim runs +x. The rig tracked the aim at origin+24 and landed a large-branch hit
     // (chest); our leg box reaches higher than GoldSrc's, so +24 reads legs here - aim +40
-    // to land the same chest branch.
-    const aim = aimAt(g, 1, 2, 40)
+    // to land the same chest branch. Aim +34, not +40: the arm boxes (row 1.94, z 38-58) sit behind the
+    // body on this diagonal and a second arm hit would double the impulse; +34 is stomach only.
+    const aim = aimAt(g, 1, 2, 34)
     setInput(g, 1, aim, true)
     setInput(g, 2, { yaw: 0, pitch: 0, forward: 1 }, false)
     const frames: [number, number][] = []

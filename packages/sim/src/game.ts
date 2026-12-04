@@ -546,6 +546,7 @@ export class Game {
         id: p.id,
         pos: rewound ?? p.move.pos,
         ducked: p.move.ducked,
+        yaw: p.move.yaw, // [U] current facing, not rewound with the position history
         health: p.health,
         armor: p.armor,
         helmet: p.helmet,

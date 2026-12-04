@@ -55,7 +55,7 @@ describe('victimFlinch (pure rule)', () => {
 })
 
 const map = loadArena()
-const setup = (zOffset: number, dist = 50) => {
+const setup = (zOffset: number, dist = 50, lateral = 0) => {
   const g = new Game(map, 5)
   g.awaitingStart = false
   const a = g.addPlayer(1, 'a', 'T') // victim, processed before the shooter so the tick's decay never touches the fresh flinch
@@ -70,7 +70,7 @@ const setup = (zOffset: number, dist = 50) => {
   if (!gun) throw new Error('victim has no gun')
   const e = g.eyePos(b)
   const dx = a.move.pos[0] - e[0]
-  const dy = a.move.pos[1] - e[1]
+  const dy = a.move.pos[1] + lateral - e[1]
   const dz = a.move.pos[2] + zOffset - e[2]
   const aim: Pick<PlayerInput['cmd'], 'yaw' | 'pitch'> = {
     yaw: (Math.atan2(dy, dx) * 180) / Math.PI,
@@ -147,7 +147,7 @@ describe('victim flinch wired into the game (issue #18)', () => {
   })
 
   it('legs: no flinch, and existing punch is left alone', () => {
-    const { gun, shoot } = setup(14)
+    const { gun, shoot } = setup(14, 50, 8) // lateral 8: a leg box (the legs leave a gap at the centreline)
     gun.punchPitch = 2
     const hits = shoot()
     expect(hits[0]?.group).toBe('legs')

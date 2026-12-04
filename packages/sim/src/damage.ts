@@ -1,6 +1,4 @@
 import {
-  EYE_DUCK,
-  EYE_STAND,
   FALL_DAMAGE_SCALE,
   FALL_SAFE_VELOCITY,
   HULL_DUCK,
@@ -21,40 +19,83 @@ import {
 } from './penetration'
 import type { WeaponDef } from './weapons'
 
-export type HitGroup = 'head' | 'chest' | 'stomach' | 'legs'
-export const HIT_MULT: Record<HitGroup, number> = { head: 4, chest: 1, stomach: 1.25, legs: 0.75 } // all VERIFIED (harness hitgroup runs: head 4x, stomach 1.25x, legs 0.75x, arms 1x)
+export type HitGroup = 'head' | 'chest' | 'stomach' | 'arms' | 'legs'
+export const HIT_MULT: Record<HitGroup, number> = {
+  head: 4,
+  chest: 1,
+  stomach: 1.25,
+  arms: 1,
+  legs: 0.75,
+} // all VERIFIED (harness hitgroup runs: head 4x, stomach 1.25x, legs 0.75x, arms 1x)
 
 export interface Body {
   id: number
   pos: Vec3 // feet center
   ducked: boolean
+  /** Facing, degrees (same convention as the move yaw). The hitboxes are body-oriented; absent = 0 (model faces +x). */
+  yaw?: number
   health: number
   armor: number
   helmet: boolean
   alive: boolean
 }
 
-/** Four stacked hit boxes per player, in height fractions of the hull. */
+/**
+ * Per-hitgroup hit geometry (row 1.94/1.32), body-oriented. Real 1.6 shoots the player model's own
+ * hitbox set (per-bone boxes); those numbers live in the model file, which is a Valve asset and is not
+ * bundled, and no published text carries them, so every dimension below is [U]: the standing hull
+ * envelope split along anatomical lines, not a port. Rig-observed facts kept: the legs are two boxes
+ * with a gap at the body centreline (docs/specs/003: a harness leg shot needed ~5.5u of lateral offset),
+ * arms are their own hitgroup (x1, no flinch: player.cpp LEFTARM/RIGHTARM), and the box set turns with
+ * the facing (model faces +x at yaw 0, left = +y). Left and right groups collapse to one HitGroup
+ * because the source treats them identically. Heights are in hull fractions (ducked scales z only).
+ */
+const HITBOX_SET: readonly {
+  group: HitGroup
+  x: number
+  y0: number
+  y1: number
+  z0: number
+  z1: number
+}[] = [
+  { group: 'legs', x: 8, y0: 4, y1: 12, z0: 0, z1: 28 }, // left leg
+  { group: 'legs', x: 8, y0: -12, y1: -4, z0: 0, z1: 28 }, // right leg
+  { group: 'stomach', x: HULL_HALF - 3, y0: -9, y1: 9, z0: 28, z1: 44 },
+  { group: 'chest', x: HULL_HALF - 2, y0: -9, y1: 9, z0: 44, z1: 58 },
+  { group: 'arms', x: 5, y0: 9, y1: 15, z0: 38, z1: 58 }, // left arm
+  { group: 'arms', x: 5, y0: -15, y1: -9, z0: 38, z1: 58 }, // right arm
+  { group: 'head', x: 7, y0: -7, y1: 7, z0: 58, z1: 72 },
+]
+
+/** The boxes in the body's own frame: origin at the feet centre, x forward, y left. */
+export function hitboxesLocal(ducked: boolean): { group: HitGroup; box: Box }[] {
+  const s = (ducked ? HULL_DUCK : HULL_STAND) / HULL_STAND
+  return HITBOX_SET.map((h) => ({
+    group: h.group,
+    box: [-h.x, h.y0, h.z0 * s, h.x, h.y1, h.z1 * s] as Box,
+  }))
+}
+
+/** World-axis boxes at yaw 0 (callers that only need the envelope, e.g. the melee hull fallback). */
 export function hitboxes(b: Pick<Body, 'pos' | 'ducked'>): { group: HitGroup; box: Box }[] {
-  const h = b.ducked ? HULL_DUCK : HULL_STAND
-  const s = h / HULL_STAND
   const [x, y, z] = b.pos
-  const mk = (z0: number, z1: number, half: number): Box => [
-    x - half,
-    y - half,
-    z + z0 * s,
-    x + half,
-    y + half,
-    z + z1 * s,
-  ]
-  void EYE_STAND
-  void EYE_DUCK
-  return [
-    { group: 'legs', box: mk(0, 28, HULL_HALF - 4) },
-    { group: 'stomach', box: mk(28, 44, HULL_HALF - 3) },
-    { group: 'chest', box: mk(44, 58, HULL_HALF - 2) },
-    { group: 'head', box: mk(58, 72, 7) },
-  ]
+  return hitboxesLocal(b.ducked).map(({ group, box }) => ({
+    group,
+    box: [x + box[0], y + box[1], z + box[2], x + box[3], y + box[4], z + box[5]] as Box,
+  }))
+}
+
+/** A world ray moved into a body's frame (translate to the feet, rotate by -yaw); distances are preserved. */
+export function toBodyFrame(b: Pick<Body, 'pos' | 'yaw'>, o: Vec3, d: Vec3): { o: Vec3; d: Vec3 } {
+  const r = ((b.yaw ?? 0) * Math.PI) / 180
+  const c = Math.cos(r)
+  const sn = Math.sin(r)
+  const ox = o[0] - b.pos[0]
+  const oy = o[1] - b.pos[1]
+  return {
+    o: [ox * c + oy * sn, -ox * sn + oy * c, o[2] - b.pos[2]],
+    d: [d[0] * c + d[1] * sn, -d[0] * sn + d[1] * c, d[2]],
+  }
 }
 
 export interface ShotHit {
@@ -143,22 +184,25 @@ export function traceShotMulti(
     const worldDist = surf ? skip + surf.dist : Number.POSITIVE_INFINITY
     let best: ShotHit | null = null
     let bestBox: Box | null = null
+    let bestRay: { o: Vec3; d: Vec3 } | null = null
     let bestKey = ''
     // Bodies are bounded by the same maxDist as the world trace (a weapon's range caps every hit).
     let bestT = Math.min(worldDist, remaining)
     for (const b of bodies) {
       if (!b.alive || b.id === skipId) continue
-      const boxes = hitboxes(b)
+      const boxes = hitboxesLocal(b.ducked)
+      const lr = toBodyFrame(b, traceFrom, dir)
       for (let ix = 0; ix < boxes.length; ix++) {
         const hb = boxes[ix] as { group: HitGroup; box: Box }
         const key = `${b.id}:${ix}`
         if (passed.has(key)) continue
-        const t = rayBox(traceFrom, dir, hb.box)
+        const t = rayBox(lr.o, lr.d, hb.box)
         if (t !== null && t + skip < bestT) {
           bestT = t + skip
           best = { kind: 'player', dist: travelled + t + skip, target: b.id, group: hb.group }
           bestBox = hb.box
           bestKey = key
+          bestRay = lr
         }
       }
     }
@@ -169,10 +213,10 @@ export function traceShotMulti(
       // count is spent and no further segment is traced.
       if (blockIds?.has(best.target as number)) return { hits, terminal: best }
       const canPass = pen && count > 1
-      if (!canPass || !bestBox) return { hits, terminal: best }
+      if (!canPass || !bestBox || !bestRay) return { hits, terminal: best }
       count-- // a player pass costs one trace, like a wall [R]; no distance-budget charge
       passed.add(bestKey)
-      const exit = rayBoxExit(traceFrom, dir, bestBox) ?? 0
+      const exit = rayBoxExit(bestRay.o, bestRay.d, bestBox) ?? 0
       best.exit = travelled + skip + exit
       const adv = skip + exit
       travelled += adv
@@ -326,7 +370,7 @@ export function computeDamage(
  *   that zeroes the pool does not flinch, the next one does). No roll.
  * - head, no helmet: x = -0.5 x dmg clamp -12; z = dmg x uniform(-1, 1) clamp +/-9 ([R] constants, builder-confirmed).
  *   `draw` supplies the uniform(-1, 1) and is called for head hits only. A helmet suppresses it.
- * - legs/arms: none.
+ * - legs/arms: none (player.cpp LEFTARM/RIGHTARM and LEFTLEG/RIGHTLEG assign no punch).
  * Returns the components the reference ASSIGNS (a chest hit assigns x only), or null for no flinch.
  */
 export function victimFlinch(
@@ -335,7 +379,7 @@ export function victimFlinch(
   victim: Pick<Body, 'armor' | 'helmet'>,
   draw: () => number,
 ): { x: number; z?: number } | null {
-  if (group === 'legs') return null
+  if (group === 'legs' || group === 'arms') return null
   if (group === 'head') {
     if (victim.helmet) return null
     const z = floatDamage * draw()
