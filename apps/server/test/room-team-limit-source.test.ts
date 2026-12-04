@@ -12,8 +12,6 @@ const LIMIT = 2
 const stacked = (numNew: number, numOther: number, switching: boolean): boolean =>
   numNew + 1 > numOther + (switching ? LIMIT - 1 : LIMIT)
 
-const conn = { send: () => {} } as never
-
 function setup(t: number, ct: number) {
   const room = new Room('SRC', 1)
   let id = 1000
