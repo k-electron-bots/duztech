@@ -127,4 +127,19 @@ describe('suicide command (row 1.163)', () => {
     expect(g.roundWinner).toBe('CT')
     expect(b.alive).toBe(true)
   })
+
+  it('a command held down across the cooldown does not kill again: it needs a fresh press', () => {
+    const { g, a } = mk()
+    press(g, a)
+    revive(a)
+    for (let i = 0; i < TICK_RATE + 20; i++) press(g, a) // never released
+    expect(a.alive).toBe(true)
+  })
+
+  it('the death takes the normal path: the held gun drops as a weapon box', () => {
+    const { g, a } = mk()
+    expect(g.boxes).toHaveLength(0)
+    press(g, a)
+    expect(g.boxes).toHaveLength(1)
+  })
 })
