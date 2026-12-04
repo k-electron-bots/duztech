@@ -76,9 +76,22 @@ Bots obey the same movement rules as players and know nothing a player could not
 ## Slice 4g: look-at layer (view steered apart from the walk)
 
 - [R] The reference steers a bot's view with SetLookAt (cs_bot_vision.cpp) while its feet follow the route. The angle tolerance is 5 degrees (the default, and what Panic passes): it only moves a look from turning toward the spot to holding on it, and the view stays on the spot for the look's duration after arrival (cs_bot_update.cpp).
-- Ours: `botlook.ts`. Our route follower walks along the view yaw, so a look turns the yaw and re-expresses forward and side to keep the world walking direction (`keepWalk`). `lookAtSpot(bot, spot, tick, ticks)` sets one. Nothing sets a look yet: this slice is the mechanism; the view cone, look-around, panic and noise look-at build on it. With no look set, bot output is identical to before.
-- [U]: a look is dropped on arrival (the reference holds after arrival); the tick budget counts from when the look is set; the turn speed is the bot's aim turn rate; an enemy in view wins over a look; a death clears it.
-- Not ported yet, later rows: hold-after-arrival (needed by the last-enemy look of 2 to 3 s), a pitch test (ours is yaw only), the look priority rule, re-requesting the same spot, clearIfClose, view drift.
+- Ours: `botlook.ts`. Our route follower walks along the view yaw, so a look turns the yaw and re-expresses forward and side to keep the world walking direction (`keepWalk`). `lookAtSpot(bot, spot, tick, ticks)` sets one. This slice is the mechanism; slice 4h sets looks (look-around) and adds the view cone. With no look set, bot output is identical to before.
+- [U]: the tick budget counts from when the look is set; the turn speed is the bot's aim turn rate; an enemy in view wins over a look; a death clears it.
+- Hold-after-arrival is ported in slice 4h. Not ported, later rows: a pitch test (ours is yaw only), the look priority rule, re-requesting the same spot, clearIfClose, view drift.
+## Slice 4h: view cone and look-around
+
+- [R] cs_bot_vision.cpp: a bot sees another player only inside its view cone, FInViewCone, 2D (the cone is infinitely tall), passing when dot(forward, toTarget) > 0.5, so 60 degrees either side. The enemy it is already fighting is exempt: it needs line of sight only. Ours: `inViewCone` in `botlook.ts`; the exemption is the bot's last engaged foe while it is still engaging (`wasEngaging && lastFoe`). Existing tests that assumed 360 degree sight now face their enemy.
+- [R] cs_bot_vision.cpp UpdateLookAround, ours in `botaround.ts` (runs only when not engaging):
+  - a fresh enemy noise (0.25 s) within 1000u turns the view toward it and holds 0.25 s after arrival; then looking around is inhibited for rand(2, 4) s;
+  - just after losing sight of an enemy the view turns to where he was and holds 2 to 3 s after arrival;
+  - glances at encounter spots along the route after a pause of (1 - skill)^4 x rand(10, 30) s.
+- [U] The arena has no encounter spots (the reference reads them from the nav file hiding-spot data). A glance goes to a random nav node 300 to 1500u away, within 100u of the bot eye height, with clear line of sight. Glances are at least 0.5 s apart and a new bot waits 0.5 s before its first; a glance holds nothing. A failed pick retries after 0.5 s. A look is dropped after 3 s whether or not it was reached.
+- [R] Hold after arrival: the view stays on the spot for the hold after it is within the 5 degree tolerance. [U] The view then turns back to the walk heading at the aim turn rate instead of snapping. A look is cleared while the bot engages an enemy; a death clears it.
+- [U] Stuck gate: a bot that is not trying to move (a camping holder, forward and side both zero) is not judged stuck and its stuck monitor is reset, so a holder is not wiggled off its post. The reference has no such gate because its camper hold is not a move command.
+- Later rows, not ported: the noise look is only for enemy noises already in the sense layer; the IsNoticable rule (distance and movement based visibility), smoke blocking sight, blindness (flash), encounter spots, the pitch test and the look priority rule.
+- Mutants: view cone, hold, look-around and stuck-gate mutants are all killed except `cone: dot at least` (`> 0.5` to `>= 0.5`), an equivalent mutant at the float boundary: only a target at exactly 60 degrees differs and a float yaw never lands there. Measurements are in the PR description.
+
 ## Slice 4f: chase the last known enemy position
 
 - [R] cs_bot_attack.cpp: a bot that cannot see its enemy and has not seen him for chaseTime = 2 + 2 x (1 - aggression) s (3 s at our aggression 0.5), plus 1 s while crouching, moves to the enemy's last known position. The source adds 3 s for a bot using a sniper rifle and sends a camping sniper back to its post; ours uses the normal 3 s for everyone [U].
