@@ -1,13 +1,24 @@
-# #81 lighting QA shots (PR A: directional sun + shadow map + hemisphere ambient)
+# #81 lighting QA shots (fixed build)
 
-`shoot.mjs` runs two headless-Chrome practice sessions (vite on :5173) with
-localStorage `duzShadowQuality` forced to `high` then `off`, same spawn view:
+Build 3eea4a6, `?shadowQuality=low`, 1280x720, practice mode from spawn.
 
-1. `1-high-east.png` - shadows on, facing the corridor: the sun-lit faces
-   occluded from the west read dark (cast shadow)
-2. `2-high-south.png` - shadows on, second angle
-3. `3-off-east.png` - same view as 1, shadows off: those faces take full sun
-4. `4-off-south.png` - same view as 2, shadows off
+- `yaw0.png` / `yaw90.png` / `yaw180.png` — spawn yaw sweep. Directional shading:
+  west-facing faces (toward the sun) render brighter than east-facing and
+  north/south faces; the staircase side shows the step banding clearly.
+- `shadows-on.png` / `shadows-off.png` — same view with shadowQuality=low vs off.
+  The whole-frame diff is confined to the floor band (y>423): the staircase and
+  western geometry cast a visible floor shadow with shadows on, absent with
+  shadows off. Mean per-channel abs diff 1.0/255; the cast shadow shows as a
+  luminance drop in that band.
 
-1 vs 3 is the decisive A/B: identical view, only the shadow flag differs.
-Pixel diff (any channel > 12): ~72% of the frame.
+Correction to the earlier claim in this PR: the first on/off pair claimed a 72%
+strong-diff pixel share; the reviewer's measurement on those shots was 47%, and
+both shots predated the sun-target/frustum fix so sun-facing faces went
+uniformly dark. The pair above is from the fixed build.
+
+Open measurement: the rendered lit:unlit wall luminance ratio still needs a
+clean same-material crop pair; quick crops from the yaw sweep gave inconsistent
+pairs (occluders and fog), so SUN_INTENSITY is set back inside the original
+1.7-2.1 band (1.9) rather than the analytic 0.5 estimate, which rendered only
+~1.2x. The analytic Lambert pin was replaced by the band pin in
+lighting.test.ts.
