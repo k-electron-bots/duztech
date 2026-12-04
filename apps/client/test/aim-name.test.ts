@@ -38,10 +38,13 @@ describe('teammateAtCrosshair', () => {
   it('needs the crosshair on the hull: a miss to the side is null', () => {
     expect(look([mate({ pos: [200, 40, 0] })])).toBeNull()
     expect(look([mate({ pos: [200, 15, 0] })])).toBe('Ana')
+    expect(look([mate({ pos: [200, 17, 0] })])).toBeNull() // the box edge is +-16
   })
   it('a wall in front hides the name', () => {
     expect(look([mate()], { worldDist: () => 100 })).toBeNull()
     expect(look([mate()], { worldDist: () => 300 })).toBe('Ana')
+    expect(look([mate()], { worldDist: () => 184 })).toBeNull() // wall exactly at the box face
+    expect(look([mate()], { worldDist: () => 184.5 })).toBe('Ana')
   })
   it('the nearest teammate on the ray wins', () => {
     expect(look([mate({ id: 3, name: 'Far', pos: [400, 0, 0] }), mate({ name: 'Near' })])).toBe(
