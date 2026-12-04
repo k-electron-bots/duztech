@@ -435,6 +435,7 @@ describe('r3 review: reload gating, release clamp, counter rounding (source)', (
     release(g, last + 1)
     expect(g.shots).toBeLessThanOrEqual(15)
     for (let t = last + 2; t <= last + 76; t++) tickGun(g, t) // 0.75 s pause
+    g.ammo = 30 // test convenience: mag refilled; the pin is the counter/accuracy path
     const after = sprayFrom(g, last + 77, 3)
     expect(after.spreads[0]).toBeCloseTo(0.02, 6) // the stale 1.0 fires first
     expect(after.spreads[1]).toBeCloseTo(0.006, 6) // then the decayed counter: 0.3

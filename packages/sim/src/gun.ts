@@ -21,6 +21,8 @@ export interface GunState {
   dryClickTick: number
   shots: number // consecutive-shot counter (fractional while decaying)
   lastShotTick: number
+  /** Trigger state on the previous tryFire tick: the release edge clamps the shot counter (source, #90 r3). */
+  triggerHeld: boolean
   /** Stored reference accuracy (m_flAccuracy). Set by Deploy/Reload to the weapon's base and
    * REPLACED after each shot; never recomputed from the counter, so a stale value survives
    * idle while only the shot counter decays (rig, M4A1, 2026-12-03). 0 when unmodeled. */
@@ -51,6 +53,7 @@ export function newGun(id: string): GunState {
     dryClickTick: -1,
     shots: 0,
     lastShotTick: -1000,
+    triggerHeld: false,
     acc: w.accModel?.init ?? w.cubicAcc?.deploy ?? w.cubicAcc?.base ?? 0,
     lastFire: 0,
     punchPitch: 0,
@@ -111,7 +114,10 @@ export function deployGun(g: GunState, tick: number): void {
   // (glock 0.9, usp 0.92; #90 review), the deploy value for the cubic family (M4A1 0.2,
   // rig-confirmed by the per-shot series 2026-12-03).
   if (w.accModel) g.acc = w.accModel.init
-  if (w.cubicAcc) g.acc = w.cubicAcc.deploy ?? w.cubicAcc.base
+  if (w.cubicAcc) {
+    g.acc = w.cubicAcc.deploy ?? w.cubicAcc.base
+    g.shots = 0 // source Deploy: counter zeroes with the accuracy write (#90 r3 nit)
+  }
 }
 
 /** Silencer attach/detach (secondary attack): flips the mode and blocks firing for the toggle time. */
@@ -151,6 +157,10 @@ export function autoReload(g: GunState, tick: number, triggerHeld: boolean): boo
 export function startReload(g: GunState, tick: number): boolean {
   const w = weapon(g.weaponId)
   if (tick < g.deployUntilTick) return false // the deploy gate blocks reload start too
+  // Source: the reload branch sits behind the attack cycle - no reload mid-cycle (a mid-spray R
+  // would re-arm the base accuracy for free) and none during the silencer toggle lock, which
+  // holds nextFireTick for its 2 s (#90 r3 review).
+  if (tick < g.nextFireTick) return false
   if (g.reloadDoneTick || w.mag === 0 || g.ammo >= w.mag || g.reserve <= 0) return false
   g.reloadDoneTick = tick + Math.round(w.reload * TICK_RATE)
   g.scoped = 0 // VERIFIED (AWP): reload while zoomed lands on fov 90
@@ -304,6 +314,12 @@ export function kickBack(g: GunState, k: KickBack, n: number, rng: Rng): void {
  */
 export function tryFire(g: GunState, i: FireInput): Vec3[] | null {
   const w = weapon(g.weaponId)
+  // Source: on the release edge the shots counter clamps to 15 (decay resumes after the usual
+  // 0.4 s). Without it a long spray keeps a stale capped accuracy alive far longer than stock:
+  // 30 shots + a 0.75-0.9 s pause fired 1.0 three times where the source fires 1.0, 0.3, 0.3
+  // (#90 r3 review). Modeled for the cubicAcc family only; other families unverified (#91 rows).
+  if (w.cubicAcc && g.triggerHeld && !i.trigger && g.shots > 15) g.shots = 15
+  g.triggerHeld = i.trigger
   if (g.reloadDoneTick) return null
   if (!i.trigger) return null
   if (!w.auto && !i.triggerEdge) return null
@@ -396,7 +412,9 @@ function fireRound(g: GunState, w: WeaponDef, i: FireInput): Vec3[] {
     // Reference KickBack branch order: move (velocity > 0) -> air -> duck -> stand.
     const k: KickBack =
       i.speed2d > 0 ? w.kick.move : !i.onGround ? w.kick.air : i.ducked ? w.kick.duck : w.kick.stand
-    kickBack(g, k, Math.round(g.shots), i.rng)
+    // Same counter read as the accuracy update above: ceil of the post-increment counter
+    // (#90 r3 review; Math.round read one lower on a fractionally decayed counter).
+    kickBack(g, k, Math.ceil(g.shots - 1e-9), i.rng)
   } else {
     const kick = w.recoil * (i.ducked ? 0.9 : 1) * (1 + Math.min(g.shots, 10) * 0.1)
     g.punchPitch = Math.min(g.punchPitch + kick, w.recoilMax)

@@ -136,15 +136,16 @@ describe('glock burst mode: firing', () => {
     expect(g.acc).toBeCloseTo(init - 2 * (0.325 - 0.01) * 0.275, 9)
   })
 
-  it('a reload that starts mid-burst cancels the remaining rounds', () => {
+  it('a reload is refused while the burst gate holds (source: the reload branch sits behind the attack cycle, #90 r3); the burst finishes', () => {
     const g = newGun('glock18')
     secondaryAttack(g, 0)
     tryFire(g, input(100, true))
     expect(g.burstLeft).toBe(2)
-    startReload(g, 100)
-    expect(tryBurstFollowUp(g, input(101, false))).toBeNull()
+    expect(startReload(g, 100)).toBe(false)
+    expect(tryBurstFollowUp(g, input(101, false))).not.toBeNull()
+    expect(tryBurstFollowUp(g, input(102, false))).not.toBeNull()
     expect(g.burstLeft).toBe(0)
-    expect(g.ammo).toBe(19)
+    expect(g.ammo).toBe(17)
   })
 
   it('burst rounds each use a round of ammo and stop when the magazine runs out', () => {

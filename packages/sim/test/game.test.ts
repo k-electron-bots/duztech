@@ -155,6 +155,7 @@ describe('game seam', () => {
     a.input = { ...a.input, fire: false }
     g.step()
     expect(cone()).toBeCloseTo(0.006, 6)
+    for (let i = 0; i < 10; i++) g.step() // the attack cycle must finish first (reload gate, #90 r3)
     a.input = { ...a.input, reload: true }
     g.step()
     a.input = { ...a.input, reload: false }

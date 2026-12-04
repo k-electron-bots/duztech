@@ -126,12 +126,13 @@ describe('AWP zoom', () => {
     tickGun(g, 1146)
     expect(g.scoped).toBe(0)
   })
-  it('reloading during the bolt cycle cancels the re-zoom', () => {
+  it('a reload is refused mid-bolt; after the bolt it starts and cancels the re-zoom (#90 r3)', () => {
     const g = newGun('awp')
     g.scoped = 1
     fire(g, 1000)
     g.ammo = 5
-    startReload(g, 1050)
+    expect(startReload(g, 1050)).toBe(false) // reload branch sits behind the attack cycle (source-read)
+    expect(startReload(g, 1146)).toBe(true) // bolt cycle over
     tickGun(g, 1146)
     expect(g.scoped).toBe(0)
   })
