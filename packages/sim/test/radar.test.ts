@@ -93,6 +93,16 @@ describe('Game emits radar events (row 1.92)', () => {
     expect(evs.some((e) => e.t === 'radar' && e.id === 1)).toBe(true)
   })
 
+  it('a respawn resets the radar block: the next tick reports again even for a player who did not move', () => {
+    const { g, t1 } = setup()
+    g.step() // first report
+    for (let i = 0; i < 30; i++) g.step()
+    expect(g.step().some((e) => e.t === 'radar' && e.id === t1.id)).toBe(false)
+    g.spawn(t1)
+    const evs = g.step().filter((e) => e.t === 'radar')
+    expect(evs.some((e) => e.t === 'radar' && e.id === t1.id)).toBe(true)
+  })
+
   it('events carry the subject team and origin', () => {
     const { g, t1, c1 } = setup()
     const evs = [...g.step(), ...g.step()].filter((e) => e.t === 'radar')

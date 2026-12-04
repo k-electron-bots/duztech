@@ -64,7 +64,14 @@ describe('radar delivery (row 1.92)', () => {
     p.alive = false
     p.health = 0
     p.suicided = true
-    run(room, 300)
+    const mate = [...room.game.players.values()].find(
+      (q) => q.team === 'T' && q.id !== t1 && q.alive,
+    )
+    if (!mate) throw new Error('no living teammate')
+    for (let i = 0; i < 300; i++) {
+      mate.move.pos[0] += 100 // far over the 64 u tolerance every fire
+      room.tick()
+    }
     expect(radar(got.get(t1)).length).toBe(before)
   })
 })
