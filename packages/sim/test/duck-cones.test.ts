@@ -28,7 +28,12 @@ const input = (o: Partial<FireInput>): FireInput => ({
 })
 const spread = (
   id: string,
-  o: Partial<FireInput> & { acc?: number; silenced?: boolean; burst?: boolean; scoped?: boolean } = {},
+  o: Partial<FireInput> & {
+    acc?: number
+    silenced?: boolean
+    burst?: boolean
+    scoped?: boolean
+  } = {},
 ): number => {
   const { acc, silenced, burst, scoped, ...rest } = o
   const g = newGun(id)
@@ -42,10 +47,7 @@ const spread = (
 describe('1.107 duck cones', () => {
   it('M4A1: duck reads the stand cone in both silencer states (source else-branch)', () => {
     expect(spread('m4a1', { ducked: true, acc: 0.5 })).toBeCloseTo(0.02 * 0.5, 10)
-    expect(spread('m4a1', { ducked: true, acc: 0.5 })).toBeCloseTo(
-      spread('m4a1', { acc: 0.5 }),
-      10,
-    )
+    expect(spread('m4a1', { ducked: true, acc: 0.5 })).toBeCloseTo(spread('m4a1', { acc: 0.5 }), 10)
     expect(spread('m4a1', { ducked: true, acc: 0.5, silenced: true })).toBeCloseTo(0.025 * 0.5, 10)
     expect(spread('m4a1', { ducked: true, acc: 0.5, silenced: true })).toBeCloseTo(
       spread('m4a1', { acc: 0.5, silenced: true }),
