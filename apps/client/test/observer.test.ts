@@ -201,7 +201,8 @@ describe('boundary and detail pins', () => {
   it('spectator friction is 1.5 x friction 4 on max(speed, stopspeed) per frame', () => {
     const o = new Observer()
     o.start(0, [0, 0, 0])
-    for (let i = 0; i < 100; i++) o.think(10 + i * 0.01, 0.01, { ...none, forward: 1 }, players(), MY)
+    for (let i = 0; i < 100; i++)
+      o.think(10 + i * 0.01, 0.01, { ...none, forward: 1 }, players(), MY)
     const s0 = Math.hypot(...(o.vel as [number, number, number]))
     o.think(20, 0.01, none, players(), MY)
     const s1 = Math.hypot(...(o.vel as [number, number, number]))
