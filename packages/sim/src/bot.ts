@@ -11,6 +11,8 @@ import { floorRingClear } from './botnav'
 import { navFor, waterProbe } from './nav'
 import { roamPlan } from './botroam'
 import { weapon } from './weapons'
+import { JAM_RANGE, type JamMem, jamStep, newJam } from './botjam'
+import { type StuckMem, newStuck, resetStuck, stuckStep } from './botstuck'
 import type { Vec3 } from './vec'
 
 interface BotMem {
@@ -31,6 +33,8 @@ interface BotMem {
   lastEngaged: number
   /** The enemy last fought: a kill ends the fight without an ambush. */
   lastFoe: Player | null
+  stuck: StuckMem
+  jam: JamMem
   /** Health last tick and the tick it last dropped: a hit holds jump edge launches for HIT_HOLD ticks. [U] */
   hp: number
   hurtAt: number
@@ -89,6 +93,8 @@ export function botThink(game: Game, p: Player, rng: Rng, skill = 0.5): void {
       dead.attack = newAttack()
       dead.roam.agent = null
       dead.roam.target = -1
+      resetStuck(dead.stuck, p.move.pos)
+      dead.jam = newJam()
       dead.hurtAt = -1000
     }
     return
@@ -111,6 +117,8 @@ export function botThink(game: Game, p: Player, rng: Rng, skill = 0.5): void {
       fightSince: -1,
       lastEngaged: -1000,
       lastFoe: null,
+      stuck: newStuck(),
+      jam: newJam(),
       hp: p.health,
       hurtAt: -1000,
       camp: { round: -1, state: 'none', node: -1, until: 0 },
@@ -119,7 +127,6 @@ export function botThink(game: Game, p: Player, rng: Rng, skill = 0.5): void {
   }
   if (p.health < m.hp) m.hurtAt = game.tick
   m.hp = p.health
-  m.roam.hold = game.tick - m.hurtAt < HIT_HOLD
   const eye = game.eyePos(p)
   let best: Player | null = null
   let bestD = Number.POSITIVE_INFINITY
@@ -138,6 +145,8 @@ export function botThink(game: Game, p: Player, rng: Rng, skill = 0.5): void {
     }
   }
 
+  // Hold jump edge launches after a hit, and while an enemy is in view (it is shooting, or about to). [U]
+  m.roam.hold = game.tick - m.hurtAt < HIT_HOLD || bestSeen
   // Goal: a free primary pickup if unarmed and one is near, else the enemy.
   // A bot only knows about an enemy it can see: no tracking through walls.
   const target = visibleEnemy(best, bestSeen)
@@ -323,6 +332,40 @@ export function botThink(game: Game, p: Player, rng: Rng, skill = 0.5): void {
     yaw,
     pitch,
   }
+  // Body-block unstick: a bot on a route that keeps pushing into another player steps right, then backs off and replans.
+  {
+    let near = false
+    for (const o of game.players.values()) {
+      if (o === p || !o.alive) continue
+      if (
+        Math.hypot(o.move.pos[0] - p.move.pos[0], o.move.pos[1] - p.move.pos[1]) < JAM_RANGE &&
+        Math.abs(o.move.pos[2] - p.move.pos[2]) < 72
+      ) {
+        near = true
+        break
+      }
+    }
+    const routed = roamCmd !== null && !midJump && p.move.onGround
+    const speed = Math.hypot(p.move.vel[0], p.move.vel[1])
+    const j = jamStep(m.jam, game.tick, routed && cmd.forward > 0, speed, near)
+    if (routed && (j.side !== 0 || j.forward !== null)) {
+      const f = j.forward ?? cmd.forward
+      const sd = j.side !== 0 ? j.side : cmd.side
+      // A sidestep or back-off must not walk the bot off a lip: floor 30u and 60u along the step. [U]
+      const yr = (cmd.yaw * Math.PI) / 180
+      const wx = Math.cos(yr) * f + Math.sin(yr) * sd
+      const wy = Math.sin(yr) * f - Math.cos(yr) * sd
+      const wl = Math.hypot(wx, wy)
+      const floor = (d: number) =>
+        wl < 0.01 ||
+        m.roam.probe(p.move.pos[0] + (wx / wl) * d, p.move.pos[1] + (wy / wl) * d, p.move.pos[2])
+      if (floor(30) && floor(60)) cmd = { ...cmd, side: sd, forward: f }
+    }
+    if (j.replan) {
+      m.roam.agent = null
+      m.roam.target = -1
+    }
+  }
   // Movement outside the nav follower (combat strafing, off-graph fallback) has no edge context:
   // brake before momentum carries the bot off a floor, the same guard the follower uses.
   // Airborne outside the nav follower (after a dodge jump, or the hop when a crouch is released, issue 110): no
@@ -397,6 +440,12 @@ export function botThink(game: Game, p: Player, rng: Rng, skill = 0.5): void {
     )
       cmd = { ...cmd, forward: 0, side: 0, jump: false }
   }
+  // Stuck monitor and wiggle [R] (botstuck.ts). Done last so it overrides the route command, as the reference does, but
+  // not mid-jump, not in the air, and only with floor all round (a wiggle step or jump must not carry a bot off a lip).
+  const wg = stuckStep(m.stuck, game.tick, p.move.pos, p.move.ducked, !p.move.onGround, rng)
+  const wiggling = wg && m.jam.phase === 'none' && !midJump && p.move.onGround
+  if (wg && wiggling && floorRingClear(m.roam.probe, p.move.pos))
+    cmd = { ...cmd, forward: wg.forward, side: wg.side, jump: wg.jump }
   p.input = {
     cmd,
     fire:

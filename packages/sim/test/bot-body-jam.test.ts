@@ -45,14 +45,15 @@ function jams(seed: number, minutes: number) {
 }
 
 describe('bots body-blocking each other', () => {
-  // Measured 12-04 with solid players (3 simulated minutes of 6v6 each): seed 3: 4 jam windows in
-  // 946 bot-seconds, seed 11: 37 in 982. The same seeds with players non-solid: 1 and 0. So the
-  // collision slice introduces bot-on-bot jams; the bot owner should add an unstick. Tripwire:
-  // the ceiling is 2x the measured worst share so a later regression shows, a fix can lower it.
-  it('jam windows stay under the measured ceiling (bots need an unstick, tracked in spec 006)', () => {
-    for (const s of [3, 11]) {
+  // Measured 12-04 with solid players, 3 simulated minutes of 6v6, jam windows per 2 s window, on main before the unstick:
+  // seed 7: 139 of 498 (28%), seed 11: 38 of 466, seed 5: 29 of 496, seed 1: 28 of 500. With the source stuck monitor and
+  // wiggle alone (botstuck.ts [R]) seed 1 got worse (84 of 512). With the wiggle and the body-block sidestep (botjam.ts [U]),
+  // 12 seeds (1 to 11 and 13): worst seed 3 with 8 of 521 (1.5%), 27 windows in all. The ceiling is 2x the worst share, so a
+  // regression shows. The old 16% ceiling is gone.
+  it('jam windows stay under the measured ceiling', () => {
+    for (const s of [3, 13, 1, 11, 7]) {
       const r = jams(s, 3)
-      expect(r.jamEvents / (r.botSeconds / 2)).toBeLessThan(0.16)
+      expect(r.jamEvents / (r.botSeconds / 2)).toBeLessThan(0.03)
     }
   })
 })
