@@ -475,7 +475,7 @@ export const WEAPONS: WeaponDef[] = [
     team: 'CT',
     slot: 2,
     price: 750,
-    damage: 32,
+    damage: 20,
     mag: 20,
     reserve: 100,
     rpm: 400, // source: 0.2 - 0.05 = 0.15 s (wpn_fiveseven.cpp:103)
@@ -703,13 +703,13 @@ export const WEAPONS: WeaponDef[] = [
     team: 'both',
     slot: 1,
     price: 2350,
-    damage: 26,
+    damage: 21,
     mag: 50,
     reserve: 100,
     rpm: 857,
     speed: 245,
     armorRatio: 0.75, // RIG-CONFIRMED 2026-12-03 (flRatio 1.5; P90_DAMAGE 21)
-    rangeMod: 0.85,
+    rangeMod: 0.885,
     reload: 3.3,
     cubicSpread: {
       stand: 0.045,
@@ -896,7 +896,7 @@ export const WEAPONS: WeaponDef[] = [
     speed: 235, // source weapons.h
     zoomSpeed: 200, // source weapons.h
     armorRatio: 0.7, // RIG-CONFIRMED 2026-12-03 (flRatio 1.4)
-    rangeMod: 0.98,
+    rangeMod: 0.955,
     reload: 3.0,
     scope: [55],
     recoil: 0.95,
