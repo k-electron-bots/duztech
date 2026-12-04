@@ -6,7 +6,7 @@ import { type BotProfile, legacyProfile } from './botprofile'
 import { DT, TICK_RATE } from './constants'
 import { type RoamMem, newRoam, roamStep } from './botroam'
 import { fireDelayTicks, knifeOutInSafeTime } from './botfire'
-import { hidingHearsNoise, reactedClue } from './botnotice'
+import { enemyDeathAware, hidingHearsNoise, reactedClue } from './botnotice'
 import { clearClue, freshHeard, senseOf } from './botsense'
 import { type AttackMem, FIGHT_GAP, ambushing, attackStep, loseEnemy, newAttack } from './botattack'
 import {
@@ -85,6 +85,8 @@ interface BotMem {
   lastEngaged: number
   /** The enemy last fought: a kill ends the fight without an ambush. */
   lastFoe: Player | null
+  /** Tick the enemy it was fighting was first noticed dead, or -1. */
+  foeDiedAt: number
   /** A spot the view is turning toward while the walk goes on (botlook.ts). */
   look: LookMem
   /** Where this bot last saw an enemy, for the chase. */
@@ -239,6 +241,7 @@ export function botThink(game: Game, p: Player, rng: Rng, who: number | BotProfi
       watchRound: -1,
       lastEngaged: -1000,
       lastFoe: null,
+      foeDiedAt: -1,
       look: newLook(),
       chase: newChase(),
       around: newAround(game.tick),
@@ -301,6 +304,33 @@ export function botThink(game: Game, p: Player, rng: Rng, who: number | BotProfi
     }
   }
 
+  // The enemy it was fighting died: it keeps shooting his body until it notices (more than 1 - skill s), unless a live enemy
+  // is in view (cs_bot_update.cpp:428-465, cs_bot_attack.cpp:353). This runs before the aim target is picked below, so the
+  // aim (and the fire gate) tracks the body. The corpse stays the enemy through the whole window, as m_enemy does: a
+  // blocked line drops only the shots, not the target, and a line that returns inside the window re-acquires it. The
+  // death stamp only lands while the fight is on (engaged, or chasing within FIGHT_GAP), as m_enemy is only valid then.
+  const lf = m.lastFoe
+  const fightOn = m.wasEngaging || game.tick - m.lastEngaged <= FIGHT_GAP
+  if (lf && !lf.alive) {
+    if (m.foeDiedAt < 0 && fightOn) m.foeDiedAt = game.tick
+  } else m.foeDiedAt = -1
+  if (
+    !(best && bestSeen) &&
+    lf &&
+    !lf.alive &&
+    m.foeDiedAt >= 0 &&
+    !enemyDeathAware(m.foeDiedAt, game.tick, skill)
+  ) {
+    const bx = lf.move.pos[0] - eye[0]
+    const by = lf.move.pos[1] - eye[1]
+    const bz = lf.move.pos[2] + 48 - eye[2]
+    const bd = Math.hypot(bx, by, bz)
+    if (bd > 0 && game.map.world.raycast(eye, [bx / bd, by / bd, bz / bd], bd) >= bd - 1) {
+      best = lf
+      bestD = bd
+      bestSeen = true
+    }
+  }
   // Hold jump edge launches after a hit, and while an enemy is in view (it is shooting, or about to). [U]
   m.roam.hold = game.tick - m.hurtAt < HIT_HOLD || bestSeen
   // Goal: a free primary pickup if unarmed and one is near, else the enemy.

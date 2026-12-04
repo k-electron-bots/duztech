@@ -203,3 +203,304 @@ describe('an engaged bot pushing into a teammate steps aside (body-block unstick
     expect(stepped).toBeGreaterThan(2)
   })
 })
+
+describe('enemy-death awareness (spec 010 B2b): the bot keeps engaging the body for 1 - skill seconds', () => {
+  /** Engaged flags for the ticks after the foe dies, first think after death is tick 0. */
+  function afterDeath(skill: number, n: number) {
+    const { g, a, foe, hold } = duel('usp', 600)
+    const rng = new Rng(4)
+    for (let i = 0; i < 80; i++) {
+      hold()
+      botThink(g, a, rng, prof(skill))
+      g.step()
+    }
+    expect(botMemOf(a)?.wasEngaging).toBe(true)
+    foe.alive = false
+    foe.health = 0
+    // Put the view on the body (the foe is held dead ahead at yaw 90): the aim gate is what matters here, not a
+    // half-finished turn from the fight.
+    a.move.yaw = 90
+    a.input.cmd = { ...a.input.cmd, yaw: 90, pitch: 0 }
+    const fm = botMemOf(a)
+    if (fm) fm.fireAt = -1 // take the B4 wait between shots out of this test: the aim gate is what matters here
+    const out: { engaged: boolean; fire: boolean }[] = []
+    for (let i = 0; i < n; i++) {
+      botThink(g, a, rng, prof(skill))
+      out.push({ engaged: botMemOf(a)?.wasEngaging === true, fire: a.input.fire })
+      g.step()
+    }
+    return out
+  }
+  it('skill 0.5: engaged through 50 ticks after the first think that sees him dead, not at 51', () => {
+    const o = afterDeath(0.5, 60)
+    for (let i = 0; i <= 50; i++) expect(o[i]?.engaged).toBe(true)
+    for (let i = 51; i < 60; i++) expect(o[i]?.engaged).toBe(false)
+  })
+  it('skill 0.75: through 25 ticks, not at 26; it fires at the body while engaged', () => {
+    const o = afterDeath(0.75, 40)
+    for (let i = 0; i <= 25; i++) expect(o[i]?.engaged).toBe(true)
+    for (let i = 26; i < 40; i++) expect(o[i]?.engaged).toBe(false)
+    expect(o.slice(0, 26).some((x) => x.fire)).toBe(true)
+    expect(o.slice(26).some((x) => x.fire)).toBe(false)
+  })
+  it('the view turns onto the body while it overshoots (the corpse is the aim target)', () => {
+    const { g, a, foe, hold } = duel('usp', 600)
+    const rng = new Rng(4)
+    for (let i = 0; i < 80; i++) {
+      hold()
+      botThink(g, a, rng, prof(0.5))
+      g.step()
+    }
+    expect(botMemOf(a)?.wasEngaging).toBe(true)
+    foe.alive = false
+    foe.health = 0
+    const m = botMemOf(a)
+    if (m) m.fireAt = -1
+    // Face 90 degrees off the body: the overshoot aim must swing the view onto it.
+    a.move.yaw = 0
+    a.input.cmd = { ...a.input.cmd, yaw: 0, pitch: 0 }
+    const yaws: number[] = []
+    for (let i = 0; i < 45; i++) {
+      botThink(g, a, rng, prof(0.5))
+      yaws.push(a.input.cmd.yaw)
+      g.step()
+    }
+    // The body is dead ahead at yaw 90; the turn is 1.2 deg/tick at skill 0.5, so 45 ticks close it to under 40 off.
+    const last = yaws[yaws.length - 1] as number
+    expect(Math.abs(((((last - 90 + 180) % 360) + 360) % 360) - 180)).toBeLessThan(40)
+  })
+})
+
+describe('a live enemy in view beats the body', () => {
+  it('with a second enemy in view when the first dies, the bot is fighting the second at once', () => {
+    const { g, a, foe, hold } = duel('usp', 600)
+    g.addPlayer(8, 'c', 'CT', false)
+    const two = g.players.get(8) as Player
+    two.alive = true
+    two.health = 100000
+    const rng = new Rng(4)
+    for (let i = 0; i < 80; i++) {
+      hold()
+      two.move.pos = [a.move.pos[0] + 40, a.move.pos[1] + 800, a.move.pos[2]]
+      two.move.vel = [0, 0, 0]
+      botThink(g, a, rng, prof(0.5))
+      g.step()
+    }
+    foe.alive = false
+    foe.health = 0
+    two.move.pos = [a.move.pos[0] + 40, a.move.pos[1] + 800, a.move.pos[2]]
+    botThink(g, a, rng, prof(0.5))
+    expect(botMemOf(a)?.lastFoe).toBe(two)
+  })
+})
+
+describe('a body is only engaged while the fight is on', () => {
+  it('a bot that was not fighting does not start engaging a dead lastFoe in view', () => {
+    const { g, a, foe, hold } = duel('usp', 600)
+    const rng = new Rng(4)
+    hold()
+    botThink(g, a, rng, prof(0.5))
+    const m = botMemOf(a)
+    if (!m) throw new Error('no mem')
+    foe.alive = false
+    foe.health = 0
+    m.lastFoe = foe
+    m.foeDiedAt = -1
+    m.wasEngaging = false
+    m.fightSince = -1
+    m.lastEngaged = -1000
+    botThink(g, a, rng, prof(0.5))
+    expect(m.wasEngaging).toBe(false)
+  })
+})
+
+describe('the corpse stays the enemy through the whole window (m_enemy, cs_bot_update.cpp:428-465)', () => {
+  it('a blocked line drops only the shots: a line that returns inside the window re-acquires the body', () => {
+    const { g, a, foe, hold } = duel('usp', 600)
+    const rng = new Rng(4)
+    for (let i = 0; i < 80; i++) {
+      hold()
+      botThink(g, a, rng, prof(0.5))
+      g.step()
+    }
+    expect(botMemOf(a)?.wasEngaging).toBe(true)
+    // A wall across the whole map on the y plane halfway to the body.
+    const orig = g.map.world
+    const wallY = (a.move.pos[1] + foe.move.pos[1]) / 2
+    const walled = {
+      raycast: (o: [number, number, number], d: [number, number, number], maxDist: number) => {
+        if (Math.abs(d[1]) > 1e-9) {
+          const t = (wallY - o[1]) / d[1]
+          if (t >= 0 && t <= maxDist) return t
+        }
+        return orig.raycast(o, d, maxDist)
+      },
+    }
+    foe.alive = false
+    foe.health = 0
+    g.map.world = walled
+    botThink(g, a, rng, prof(0.5))
+    expect(botMemOf(a)?.wasEngaging).toBe(false) // no shots through the wall
+    botThink(g, a, rng, prof(0.5))
+    expect(botMemOf(a)?.wasEngaging).toBe(false)
+    // The wall comes down inside the window: the body is its enemy again.
+    g.map.world = orig
+    botThink(g, a, rng, prof(0.5))
+    const m = botMemOf(a)
+    expect(m?.wasEngaging).toBe(true)
+    expect(m?.lastFoe).toBe(foe)
+  })
+})
+
+describe('a wall between the bot and the body hides the body', () => {
+  it('the bot does not keep engaging a body its line to the body is blocked from', () => {
+    const { g, a, foe, hold } = duel('usp', 600)
+    const rng = new Rng(4)
+    for (let i = 0; i < 80; i++) {
+      hold()
+      botThink(g, a, rng, prof(0.5))
+      g.step()
+    }
+    expect(botMemOf(a)?.wasEngaging).toBe(true)
+    // A wall across the whole map on the y plane halfway to the body.
+    const orig = g.map.world
+    const wallY = (a.move.pos[1] + foe.move.pos[1]) / 2
+    g.map.world = {
+      raycast: (o, d, maxDist) => {
+        if (Math.abs(d[1]) > 1e-9) {
+          const t = (wallY - o[1]) / d[1]
+          if (t >= 0 && t <= maxDist) return t
+        }
+        return orig.raycast(o, d, maxDist)
+      },
+    }
+    foe.alive = false
+    foe.health = 0
+    botThink(g, a, rng, prof(0.5))
+    expect(botMemOf(a)?.wasEngaging).toBe(false)
+  })
+})
+
+describe('enemy-death awareness pins', () => {
+  /** Engage for 80 ticks, then kill the foe and hand back the running fixture. */
+  function killed(skill: number, weapon = 'usp', range = 600) {
+    const { g, a, foe, hold } = duel(weapon, range)
+    const rng = new Rng(4)
+    for (let i = 0; i < 80; i++) {
+      hold()
+      botThink(g, a, rng, prof(skill))
+      g.step()
+    }
+    expect(botMemOf(a)?.wasEngaging).toBe(true)
+    foe.alive = false
+    foe.health = 0
+    return { g, a, foe, rng, skill }
+  }
+  it('a second death restarts the window: the stamp resets while the foe is alive again', () => {
+    const { g, a, foe, rng } = killed(0.5)
+    const t0 = g.tick
+    botThink(g, a, rng, prof(0.5))
+    expect(botMemOf(a)?.foeDiedAt).toBe(t0)
+    foe.alive = true
+    foe.health = 100000
+    botThink(g, a, rng, prof(0.5))
+    expect(botMemOf(a)?.foeDiedAt).toBe(-1)
+    foe.alive = false
+    foe.health = 0
+    g.tick = t0 + 10
+    botThink(g, a, rng, prof(0.5))
+    expect(botMemOf(a)?.foeDiedAt).toBe(t0 + 10)
+    // 45 ticks after the second death (0.45 < 0.5 s): still overshooting. From the first death it would be over.
+    g.tick = t0 + 55
+    botThink(g, a, rng, prof(0.5))
+    expect(botMemOf(a)?.wasEngaging).toBe(true)
+  })
+  it('a death stamped at tick 0 stays stamped (the guard is < 0): aware at 101 at skill 0, not at 100', () => {
+    const { g, a, rng } = killed(0)
+    g.tick = 0
+    botThink(g, a, rng, prof(0))
+    expect(botMemOf(a)?.foeDiedAt).toBe(0)
+    g.tick = 100
+    botThink(g, a, rng, prof(0))
+    expect(botMemOf(a)?.wasEngaging).toBe(true)
+    g.tick = 101
+    botThink(g, a, rng, prof(0))
+    expect(botMemOf(a)?.wasEngaging).toBe(false)
+  })
+  it('the LOS slack is 1u: a wall 0.5u short of the body still shows it, 1.5u short hides it', () => {
+    for (const [short, want] of [
+      [0.5, true],
+      [1.5, false],
+    ] as const) {
+      const { g, a, foe, rng } = killed(0.5)
+      const orig = g.map.world
+      const eye = g.eyePos(a)
+      const tx = foe.move.pos[0] - eye[0]
+      const ty = foe.move.pos[1] - eye[1]
+      const tz = foe.move.pos[2] + 48 - eye[2]
+      const d = Math.hypot(tx, ty, tz)
+      const r = d - short
+      g.map.world = {
+        // A shell around the bot at radius r from its eye: rays from the eye stop there.
+        raycast: (o, dir, maxDist) =>
+          o[0] === eye[0] && o[1] === eye[1] && o[2] === eye[2] && maxDist > r
+            ? Math.min(r, orig.raycast(o, dir, maxDist))
+            : orig.raycast(o, dir, maxDist),
+      }
+      botThink(g, a, rng, prof(0.5))
+      expect(botMemOf(a)?.wasEngaging).toBe(want)
+    }
+  })
+  it('the overshoot ray aims at the body plus 48 z', () => {
+    const { g, a, foe, rng } = killed(0.5)
+    const orig = g.map.world
+    const rays: { o: number[]; d: number[]; maxDist: number }[] = []
+    g.map.world = {
+      raycast: (o, d, maxDist) => {
+        rays.push({ o: [...o], d: [...d], maxDist })
+        return orig.raycast(o, d, maxDist)
+      },
+    }
+    botThink(g, a, rng, prof(0.5))
+    expect(botMemOf(a)?.wasEngaging).toBe(true)
+    const hit = rays.some((r) => {
+      const ex = r.o[0] + r.d[0] * r.maxDist
+      const ey = r.o[1] + r.d[1] * r.maxDist
+      const ez = r.o[2] + r.d[2] * r.maxDist
+      return (
+        Math.abs(ex - foe.move.pos[0]) < 0.01 &&
+        Math.abs(ey - foe.move.pos[1]) < 0.01 &&
+        Math.abs(ez - (foe.move.pos[2] + 48)) < 0.01
+      )
+    })
+    expect(hit).toBe(true)
+  })
+  it('a knife bot swings at the body only in knife reach (bestD is the body distance)', () => {
+    const near = killed(0.5, 'knife', 50)
+    near.a.guns[3] = near.a.guns[1] as never
+    const nm = botMemOf(near.a)
+    if (nm) nm.fireAt = -1
+    near.a.move.yaw = 90
+    near.a.input.cmd = { ...near.a.input.cmd, yaw: 90 }
+    let fireNear = false
+    for (let i = 0; i < 30; i++) {
+      botThink(near.g, near.a, near.rng, prof(0.5))
+      if (near.a.input.fire) fireNear = true
+      near.g.step()
+    }
+    expect(fireNear).toBe(true)
+    const far = killed(0.5, 'knife', 600)
+    far.a.guns[3] = far.a.guns[1] as never
+    const fm = botMemOf(far.a)
+    if (fm) fm.fireAt = -1
+    far.a.move.yaw = 90
+    far.a.input.cmd = { ...far.a.input.cmd, yaw: 90 }
+    let fireFar = false
+    for (let i = 0; i < 30; i++) {
+      botThink(far.g, far.a, far.rng, prof(0.5))
+      if (far.a.input.fire) fireFar = true
+      far.g.step()
+    }
+    expect(fireFar).toBe(false)
+  })
+})

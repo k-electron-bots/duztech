@@ -135,6 +135,13 @@ describe('acquire stamp through botThink', () => {
     b.alive = false
     g.tick = 1200
     botThink(g, a, rng, prof)
+    // Overshoot (row 1.199): it has not noticed the death yet, so the body stays its enemy.
+    expect(m.acquire.foe).toBe(b.id)
+    g.tick = 1250 // exactly 1 - skill s after the noticed death: still not aware (strict >)
+    botThink(g, a, rng, prof)
+    expect(m.acquire.foe).toBe(b.id)
+    g.tick = 1251
+    botThink(g, a, rng, prof)
     expect(m.acquire.foe).toBe(-1)
   })
 })

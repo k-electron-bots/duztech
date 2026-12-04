@@ -19,3 +19,11 @@ export const hidingHearsNoise = (dist: number, aggression: number): boolean =>
 /** The clue, once the bot has had time to react to it. */
 export const reactedClue = (clue: Clue | null, tick: number, reactionTime: number): Clue | null =>
   clue && noiseReacted(clue.tick, tick, reactionTime) ? clue : null
+
+/**
+ * IsAwareOfEnemyDeath (cs_bot.h:1460-1471): once the enemy it was fighting is dead, a bot keeps attacking his body (the
+ * line of sight check still passes) until he has been dead for more than 1 - skill seconds, strictly (cs_bot_update.cpp:
+ * 428-465, cs_bot_attack.cpp:353). A death tick below 0 means no death was noted.
+ */
+export const enemyDeathAware = (deathTick: number, tick: number, skill: number): boolean =>
+  deathTick >= 0 && (tick - deathTick) / TICK_RATE > 1 - skill
