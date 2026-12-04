@@ -76,6 +76,7 @@ import {
   turnOnFlashlight,
   updateFlashlight,
 } from './flashlight'
+import { type RadarState, newRadarState, radarStep } from './radar'
 import { Rng } from './rng'
 import type { Vec3 } from './vec'
 import { type Box, rayBox } from './world'
@@ -174,6 +175,8 @@ export interface Player {
   nextSuicideTick: number
   prevFlashlight: boolean
   flashlight: FlashlightState
+  /** Teammate radar broadcast state (row 1.92). */
+  radar: RadarState
 }
 
 export type GameEvent =
@@ -202,6 +205,8 @@ export type GameEvent =
   | { t: 'drown'; id: number; dmg: number; killed: boolean }
   | { t: 'step'; id: number; volume: number; surface: StepSurface }
   | { t: 'spawn'; id: number }
+  /** Teammate radar update (row 1.92); the room delivers it only to living seats on `team`. */
+  | { t: 'radar'; id: number; team: TeamId; pos: Vec3 }
   | { t: 'pickup'; id: number; weapon: string }
   | { t: 'drop'; id: number; weapon: string }
   | { t: 'dry'; id: number }
@@ -293,6 +298,7 @@ export class Game {
       nextSuicideTick: 0,
       prevFlashlight: false,
       flashlight: newFlashlight(),
+      radar: newRadarState(0),
     }
     this.players.set(id, p)
     return p
@@ -377,6 +383,7 @@ export class Game {
   spawn(p: Player, ev: GameEvent[] = [], keepKit = false): void {
     p.flashlight = newFlashlight() // CBasePlayer::Spawn: battery 99, light off
     p.suicided = false
+    p.radar = newRadarState(this.tick) // row 1.92: next = time, lastOrigin = 0
     const list = this.map.spawns[p.team]
     const n = list.length
     // Source SelectSpawnSpot (player.cpp): cycle FORWARD in entity order from the team's last
@@ -701,6 +708,13 @@ export class Game {
       p.prevReload = inp.reload
       this.touchPickups(p, ev)
       this.touchBoxes(p, ev)
+    }
+
+    // Row 1.92: the radar block runs for every living player, frozen or not.
+    for (const p of this.players.values()) {
+      if (!p.alive) continue
+      const pos = radarStep(p.radar, this.tick, p.move.pos)
+      if (pos) ev.push({ t: 'radar', id: p.id, team: p.team, pos })
     }
 
     this.stepBoxes()

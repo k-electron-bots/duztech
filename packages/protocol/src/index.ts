@@ -113,6 +113,8 @@ export type NetEvent =
   | { t: 'drown'; id: number; dmg: number; killed: boolean }
   | { t: 'step'; id: number; volume: number; surface: string }
   | { t: 'spawn'; id: number }
+  /** Teammate radar origin (row 1.92). Delivered only to living seats on `team`; never to the enemy team. */
+  | { t: 'radar'; id: number; team: 'T' | 'CT'; pos: [number, number, number] }
   | { t: 'pickup'; id: number; weapon: string }
   | { t: 'drop'; id: number; weapon: string }
   | { t: 'dry'; id: number }
