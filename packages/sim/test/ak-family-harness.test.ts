@@ -22,12 +22,12 @@ import { weapon } from '../src/weapons'
  * (builder, 2026-12-03: deploy 0.2; post-shot acc 0.35 for n=1..5, 1.25 stored after shot 6 -
  * so shot 6 FIRES at 0.35 and shot 7+ fires at the cap; idle-stale confirmed):
  *   AK-47: n^3/200 + 0.35, cap 1.25; deploy/reload acc 0.2.
- *   Galil: +0.35, cap 1.25; deploy/reload acc 0.2.
- *   AUG: n^3/215; deploy acc 0.2, RELOAD acc 0.
- *   SG552: deploy/reload acc 0.2.
- * ASSUMED where the source quote was silent (flagged in weapons.ts and the coverage rows;
- * builder confirms on the rig): Galil divisor 200, AUG base 0.35 / cap 1.25, SG552 full
- * curve n^3/200 + 0.35 cap 1.25.
+ *   Galil: +0.35, cap 1.25; deploy/reload acc 0.2. RIG-VERIFIED 2026-12-03 (= AK model,
+ *     divisor 200 confirmed, idle-stale confirmed).
+ *   AUG: RIG-VERIFIED 2026-12-03: floor(n^3/215) + 0.3, cap 1.0 (flips at post-shot 6);
+ *     deploy 0.2; reload resets to 0.0; stand cone 0.02*acc like the M4.
+ *   SG552: deploy/reload acc 0.2; full curve still ASSUMED n^3/200 + 0.35 cap 1.25
+ *     (builder ladder still owed).
  *
  * The per-stance spread CONES remain the legacy placeholders (UNVERIFIED); this slice wires
  * the stored acc into them (spread = cone * acc/0.35), it does not re-measure cones.
@@ -115,16 +115,29 @@ describe('AK-47 accuracy curve (source-quoted n^3/200 + 0.35, cap 1.25)', () => 
   })
 })
 
-describe('AUG accuracy curve (source-quoted divisor 215, reload acc 0)', () => {
-  it('divisor 215: acc holds 0.35 through shot 5, caps 1.25 at shot 6', () => {
+describe('AUG accuracy curve (rig-VERIFIED 2026-12-03: base 0.3, cap 1.0, floor(n^3/215)+0.3)', () => {
+  // The rig corrected the source-led ASSUMED base 0.35 / cap 1.25: measured base 0.3, cap 1.0,
+  // cap flips at post-shot 6; deploy 0.2; reload resets to 0.0; stand cone 0.02*acc like the M4.
+  it('deploy: the first shot fires at acc 0.2 with stand cone 0.02*acc', () => {
     const g = newGun('aug')
-    sprayN(g, 1000, 5)
-    expect(g.acc).toBe(0.35) // floor(125/215) = 0
-    sprayN(g, 3000, 1)
-    expect(g.acc).toBe(1.25) // floor(216/215) = 1 -> 1.35, capped
+    deployGun(g, 1000)
+    expect(g.acc).toBe(0.2)
+    const w = weapon('aug')
+    expect(currentSpread(w, g, stand)).toBeCloseTo(0.02 * 0.2, 9)
   })
 
-  it('the first shot after a reload fires at acc 0 (a perfect cone, source Reload)', () => {
+  it('ladder: acc holds 0.3 through shot 5, 1.0 stored after shot 6 (shot 6 FIRES at 0.3)', () => {
+    const g = newGun('aug')
+    sprayN(g, 1000, 5)
+    expect(g.acc).toBe(0.3) // floor(125/215) = 0 -> 0.3
+    const w = weapon('aug')
+    expect(currentSpread(w, g, stand)).toBeCloseTo(0.02 * 0.3, 9)
+    sprayN(g, 3000, 1)
+    expect(g.acc).toBe(1.0) // floor(216/215) = 1 -> 1.3, capped at 1.0
+    expect(currentSpread(w, g, stand)).toBeCloseTo(0.02 * 1.0, 9)
+  })
+
+  it('the first shot after a reload fires at acc 0 (a perfect cone, rig-confirmed)', () => {
     const g = newGun('aug')
     g.reserve = 90
     sprayN(g, 1000, 6)
@@ -133,11 +146,19 @@ describe('AUG accuracy curve (source-quoted divisor 215, reload acc 0)', () => {
     const w = weapon('aug')
     expect(currentSpread(w, g, stand)).toBe(0)
   })
+
+  it('move/air cones stay on the legacy placeholder normalization (unmeasured states)', () => {
+    const g = newGun('aug')
+    sprayN(g, 1000, 5) // acc 0.3
+    const w = weapon('aug')
+    const move = { speed2d: 200, onGround: true, ducked: false }
+    expect(currentSpread(w, g, move)).toBeCloseTo((w.spreadMove * 0.3) / 0.35, 9)
+  })
 })
 
-describe('Galil and SG552 curves (divisor 200 assumed, builder confirms)', () => {
+describe('Galil (rig-VERIFIED 2026-12-03: identical to the AK model, divisor 200 confirmed) and SG552 (still ASSUMED)', () => {
   for (const id of ['galil', 'sg552'] as const) {
-    it(`${id}: 0.35 through shot 5, cap 1.25 at shot 6`, () => {
+    it(`${id}: 0.35 through shot 5, cap 1.25 stored after shot 6`, () => {
       const g = newGun(id)
       sprayN(g, 1000, 5)
       expect(g.acc).toBe(0.35)
