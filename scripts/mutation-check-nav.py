@@ -15,6 +15,7 @@ K = root / 'packages/sim/src/botstuck.ts'
 X = root / 'packages/sim/src/botcleared.ts'
 L = root / 'packages/sim/src/botlook.ts'
 H = root / 'packages/sim/src/botchase.ts'
+O = root / 'packages/sim/src/botaround.ts'
 M = [
  ('graph load drops jump edges', N, 'jump: e[2] === 1,', 'jump: false,'),
  ('graph load drops risky cost', N, 'risky: e[6] === 1,', 'risky: false, cost: 1,'),
@@ -252,14 +253,60 @@ M = [
   ('look: expires one tick early', L, 'if (tick >= l.until) {', 'if (tick >= l.until - 1) {'),
   ('look: long way round', L, 'const err = wrapDeg(want - prevYaw)', 'const err = want - prevYaw'),
   ('look: no turn limit', L, 'prevYaw + Math.max(-turn, Math.min(turn, err))', 'prevYaw + err'),
-  ('look: spot kept after reaching', L, '    l.spot = null\n    return null\n  }\n  return prevYaw', '    return null\n  }\n  return prevYaw'),
+  ('look: spot kept after reaching', L, '      l.spot = null\n      l.ret = home !== undefined\n    }\n  }\n  if (l.ret', '      l.ret = home !== undefined\n    }\n  }\n  if (l.ret'),
   ('look: spot aliased', L, 'l.spot = [spot[0], spot[1], spot[2]]', 'l.spot = spot'),
   ('look: walk swaps side sign', L, 'side: wx * Math.sin(n) - wy * Math.cos(n)', 'side: wy * Math.cos(n) - wx * Math.sin(n)'),
   ('look: walk forward drops a term', L, 'forward: wx * Math.cos(n) + wy * Math.sin(n)', 'forward: wx * Math.cos(n)'),
   ('look: bot ignores the look', T, 'if (ly !== null) cmd = { ...cmd, ...keepWalk(cmd, ly) }', ''),
   ('look: view turned, walk not kept', T, '{ ...cmd, ...keepWalk(cmd, ly) }', '{ ...cmd, yaw: ly }'),
-  ('look: applied while engaging', T, '  if (!engaging) {\n    const ly', '  if (true) {\n    const ly'),
+  ('look: applied while engaging', T, '  if (!engaging) {\n    // Looking around', '  if (true) {\n    // Looking around'),
   ('look: death keeps the look', T, 'dead.look = newLook()', ''),
+  ('cone: dot 0.4', L, 'export const CONE_DOT = 0.5', 'export const CONE_DOT = 0.4'),
+  ('cone: dot 0.6', L, 'export const CONE_DOT = 0.5', 'export const CONE_DOT = 0.6'),
+  ('cone: dot at least', L, '/ len > CONE_DOT', '/ len >= CONE_DOT'),
+  ('cone: 3D', L, 'const len = Math.hypot(dx, dy)', 'const len = Math.hypot(dx, dy, pos[2] - eye[2])'),
+  ('cone: zero vector seen', L, 'if (len < 1e-6) return false', 'if (len < 1e-6) return true'),
+  ('cone: behind counts', L, 'return (dx * Math.cos(r) + dy * Math.sin(r)) / len > CONE_DOT', 'return Math.abs(dx * Math.cos(r) + dy * Math.sin(r)) / len > CONE_DOT'),
+  ('cone: sin and cos swapped', L, 'dx * Math.cos(r) + dy * Math.sin(r)', 'dx * Math.sin(r) + dy * Math.cos(r)'),
+  ('cone: bot sees all round', T, '(current || inViewCone(p.move.yaw, eye, o.move.pos))', 'true'),
+  ('cone: current enemy needs the cone', T, '(current || inViewCone(p.move.yaw, eye, o.move.pos))', 'inViewCone(p.move.yaw, eye, o.move.pos)'),
+  ('cone: anyone counts as current', T, 'const current = m.wasEngaging && m.lastFoe === o', 'const current = m.wasEngaging'),
+  ('cone: current ignores engagement', T, 'const current = m.wasEngaging && m.lastFoe === o', 'const current = m.lastFoe === o'),
+  ('cone: view hold ignored', L, 'if (arrived && l.hold > 0 && l.heldUntil < 0) l.heldUntil = tick + l.hold', ''),
+  ('cone: hold restarts', L, 'l.heldUntil < 0) l.heldUntil', 'true) l.heldUntil'),
+  ('cone: hold never ends', L, 'const holdOver = l.heldUntil >= 0 && tick >= l.heldUntil', 'const holdOver = false'),
+  ('cone: hold ends a tick early', L, 'tick >= l.heldUntil\n', 'tick >= l.heldUntil - 1\n'),
+  ('cone: no smooth return', L, 'l.ret = home !== undefined', 'l.ret = false'),
+  ('cone: return snaps', L, 'return prevYaw + Math.max(-turn, Math.min(turn, err))\n  }\n  return null', 'return home\n  }\n  return null'),
+  ('cone: hold ignores tolerance', L, 'const arrived = Math.abs(err) < LOOK_TOLERANCE', 'const arrived = true'),
+  ('around: noise range 2000', O, 'export const NOISE_LOOK_RANGE = 1000', 'export const NOISE_LOOK_RANGE = 2000'),
+  ('around: noise range 500', O, 'export const NOISE_LOOK_RANGE = 1000', 'export const NOISE_LOOK_RANGE = 500'),
+  ('around: stale noise looked at', O, 'ctx.tick - heard.tick <= NOISE_FRESH', 'true'),
+  ('around: noise freshness off by one', O, 'ctx.tick - heard.tick <= NOISE_FRESH', 'ctx.tick - heard.tick < NOISE_FRESH'),
+  ('around: noise hold dropped', O, 'ctx.tick + LOOK_BUDGET, NOISE_HOLD)', 'ctx.tick + LOOK_BUDGET)'),
+  ('around: noise never inhibits', O, 'a.inhibitUntil = ctx.tick + Math.round(rng.range(2, 4) * TICK_RATE)', ''),
+  ('around: inhibit ignored', O, 'if (ctx.tick < a.inhibitUntil) return', ''),
+  ('around: inhibit 1 s', O, 'rng.range(2, 4)', 'rng.range(0.5, 1)'),
+  ('around: last-enemy look dropped', O, 'if (!look.spot && c.pos && ctx.tick - c.seenAt <= LAST_ENEMY_FRESH) {', 'if (false) {'),
+  ('around: last-enemy always', O, 'ctx.tick - c.seenAt <= LAST_ENEMY_FRESH', 'true'),
+  ('around: last-enemy overrides a look', O, '!look.spot && c.pos &&', 'c.pos &&'),
+  ('around: last-enemy hold dropped', O, 'Math.round(rng.range(2, 3) * TICK_RATE)', '0'),
+  ('around: glance too soon', O, 'ctx.tick < a.nextGlance', 'false'),
+  ('around: glance during a look', O, 'if (look.spot || look.ret || ctx.tick < a.nextGlance) return', 'if (ctx.tick < a.nextGlance) return'),
+  ('around: glance during the return', O, 'look.spot || look.ret ||', 'look.spot ||'),
+  ('around: glance too near', O, 'd < GLANCE_MIN_DIST ||', ''),
+  ('around: glance too far', O, 'd > GLANCE_MAX_DIST ||', ''),
+  ('around: glance to another floor', O, 'Math.abs(n.pos[2] + 56 - eye[2]) > 100', 'false'),
+  ('around: glance through walls', O, '!ctx.clear(spot)', 'false'),
+  ('around: glance never rescheduled', O, '    a.nextGlance = ctx.tick + glanceGap(ctx.skill, rng)\n', ''),
+  ('around: failed glance retries never', O, '  a.nextGlance = ctx.tick + GLANCE_MIN\n}', '}'),
+  ('around: gap exponent 2', O, '(1 - skill) ** 4', '(1 - skill) ** 2'),
+  ('around: gap floor gone', O, 'Math.max(GLANCE_MIN, ', 'Math.max(0, '),
+  ('around: gap range 5 to 15', O, 'rng.range(10, 30)', 'rng.range(5, 15)'),
+  ('around: first glance at once', O, 'nextGlance: tick + GLANCE_MIN,', 'nextGlance: 0,'),
+  ('around: bot never looks around', T, '    lookAround(\n', '    ((..._a: unknown[]) => 0)(\n'),
+  ('around: bot glances while engaging', T, '  } else {\n    m.look.spot = null\n    m.look.ret = false\n  }', '  }'),
+  ('around: camper judged stuck', T, 'const tryingToMove = cmd.forward !== 0 || cmd.side !== 0 || m.stuck.stuck', 'const tryingToMove = true'),
   ('chase: timer 2 s', H, '(2 + 2 * (1 - aggression) + (crouching ? 1 : 0))', '(1 + 2 * (1 - aggression) + (crouching ? 1 : 0))'),
   ('chase: crouching ignored', H, '+ (crouching ? 1 : 0)', '+ 0'),
   ('chase: aggression ignored', H, '2 * (1 - aggression)', '1'),
@@ -279,7 +326,8 @@ M = [
 ]
 lo, hi = (int(sys.argv[1]), int(sys.argv[2])) if len(sys.argv) > 2 else (0, len(M))  # optional slice, to keep a run short
 fails = 0
-for name, f, a, b in M[lo:hi]:
+pre = sys.argv[3] if len(sys.argv) > 3 else ''  # optional name prefix filter
+for name, f, a, b in [m for m in M[lo:hi] if m[0].startswith(tuple(pre.split('|')))]:
     src = f.read_text()
     if a not in src:
         print(f'SKIP (pattern gone) {name}'); fails += 1; continue
@@ -287,7 +335,7 @@ for name, f, a, b in M[lo:hi]:
     try:
         gen = name.startswith('gen:')
         env = dict(os.environ, NAV_VERIFY='1') if gen else os.environ
-        tests = ['test/nav-gen.test.ts'] if gen else ['test/botdanger.test.ts'] if name.startswith('danger:') else ['test/botchase.test.ts', 'test/botchase-unit.test.ts'] if name.startswith('chase:') else ['test/botlook.test.ts', 'test/botlook-unit.test.ts'] if name.startswith('look:') else ['test/botcleared.test.ts'] if name.startswith('team:') else ['test/botjam.test.ts', 'test/bot-body-jam.test.ts'] if name.startswith('jam:') else (['test/bot.test.ts', '-t', 'wiggle layer'] if f == T else ['test/botstuck.test.ts']) if name.startswith('stuck:') else ['test/botnav-unit.test.ts', 'test/bot.test.ts'] if name.startswith(('hop:', 'ring:', 'hold:')) else ['test/nav.test.ts', 'test/botnav-unit.test.ts', 'test/botroam.test.ts', 'test/botroam-contact.test.ts', 'test/botsense.test.ts', 'test/bot.test.ts', 'test/botattack.test.ts', 'test/botcamp.test.ts', 'test/botdanger.test.ts']
+        tests = ['test/nav-gen.test.ts'] if gen else ['test/botdanger.test.ts'] if name.startswith('danger:') else ['test/botchase.test.ts', 'test/botchase-unit.test.ts'] if name.startswith('chase:') else ['test/botlook.test.ts', 'test/botlook-unit.test.ts'] if name.startswith('look:') else ['test/botcone.test.ts', 'test/botlook-unit.test.ts', 'test/botlook.test.ts'] if name.startswith('cone:') else ['test/botaround.test.ts', 'test/botcone.test.ts', 'test/botcamp.test.ts'] if name.startswith('around:') else ['test/botcleared.test.ts'] if name.startswith('team:') else ['test/botjam.test.ts', 'test/bot-body-jam.test.ts'] if name.startswith('jam:') else (['test/bot.test.ts', '-t', 'wiggle layer'] if f == T else ['test/botstuck.test.ts']) if name.startswith('stuck:') else ['test/botnav-unit.test.ts', 'test/bot.test.ts'] if name.startswith(('hop:', 'ring:', 'hold:')) else ['test/nav.test.ts', 'test/botnav-unit.test.ts', 'test/botroam.test.ts', 'test/botroam-contact.test.ts', 'test/botsense.test.ts', 'test/bot.test.ts', 'test/botattack.test.ts', 'test/botcamp.test.ts', 'test/botdanger.test.ts']
         r = subprocess.run(['pnpm', '--filter', '@duztech/sim', 'exec', 'vitest', 'run', *tests], cwd=root, capture_output=True, text=True, env=env)
     finally:
         f.write_text(src)

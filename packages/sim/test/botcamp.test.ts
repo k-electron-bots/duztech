@@ -163,6 +163,7 @@ describe('safe time and camping (slice 4b)', () => {
           d - 1
         ) {
           b.move.pos = pos
+          a.move.yaw = k * 45 // facing him: sight is a view cone
           placed = true
         }
       }

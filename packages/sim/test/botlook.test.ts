@@ -78,6 +78,7 @@ describe('look-at override keeps the way a bot walks', () => {
     const w = make(true)
     const b = w.g.players.get(2) as Player
     b.move.pos = [-1540.68, 455, 224.03] // straight along +y, in sight
+    w.a.move.yaw = 90 // facing him: sight is a view cone
     botThink(w.g, w.a, w.rng, 0.6)
     lookAtSpot(w.a, [-1540.68, -300, 224.03], w.g.tick, 600) // the other way
     for (let t = 0; t < 120; t++) {
