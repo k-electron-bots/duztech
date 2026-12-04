@@ -318,7 +318,7 @@ at 1.117.
 | 1.144 | Weapons | Spread distribution shape + trace range | [R] source-read (judge pass 1 #11), rig-consistent | FireBullets3 builds the spread vector as the sum of two uniform(-0.5,0.5) draws per axis (triangular distribution); trace range 8192u (USP 4096u). Rig: the frozen fake-client RNG fixes one constant vector d = (-0.481,-0.557), |d| = 0.737 for every shot (1.107 method), consistent with fixed draws feeding the triangular construction; the distribution shape itself is not rig-measurable with frozen RNG (one sample). |
 | 1.145 | Bots | Bot perception/combat behavior set | [R] source-read (judge, via the bots implementer), DOC-only: no oracle for difficulty | Numbers (source-read, unverified): hearing ranges/priorities; noise error 400xdist/2000; investigate chance; reaction time 0.3s; first-sighting aim penalty skill/(1+turn); aim focus/offset model; fire cadence by weapon class; AWP zoom by range; hunt = pick the unseen-longest area, give up after 30s; hide time 15+5xaggression. Bot difficulty feel has no tier-A oracle; this row tracks source-read parity of the rules only. |
 | 1.146 | Bots | Bot idle / attack / path-cost behavior (deathmatch scenario) | [R] source-read (judge bot pass 2), DOC-only: no oracle for difficulty | The arena map has no objectives, so bots run the deathmatch idle behavior (cs_bot_idle.cpp ~860-880): safe time 15+5xaggr s with knife/run; follow if following; an AWP carrier has a 10% chance to camp (hide within 2000u, hold rand(10,30)s); else Hunt. Attack: dodge chance 80xskill (x2 with knife, 100 if skill>0.5 and outnumbered), states steady/slide L/R/jump, new dodge every rand(0.3,1)s; crouch 50% beyond 750u else 20x(1-aggr)%; retreat if pinned 7-10s or outnumbered+coward; scope wait 0.2+reaction; sniper min range 310; retaliate if hit in the last 3s; ambush 33% for rand(3,15)s. Path cost: SAFEST adds distx(1-0.95xaggr)x100xareaDanger, crouch x5, drop-down fall-damage cost 100xdmg^2, teammate crowding 50000xn/avgSize; the danger learning layer decays. Replica quota is its own fill-to-6v6 rule. All objective/buy/radio/hostage/shield bot rows are deliberately-not-ported. |
-| 1.147 | Weapons | SG552 accuracy ladder | VERIFIED (rig 12-03) | Deploy 0.2; post-shot acc = 0.3 + floor(n^3/220), cap 1.0 (identical ladder to M4A1): plateau 0.30 for shots 1-6, cap 1.0 from shot 7; idle decay resets counter (0.30 after 150f and 30f idles). Cone model and zoom-state cones not yet measured. |
+| 1.148 | Weapons | SG552 accuracy ladder | VERIFIED (rig 12-03) | Deploy 0.2; post-shot acc = 0.3 + floor(n^3/220), cap 1.0 (identical ladder to M4A1): plateau 0.30 for shots 1-6, cap 1.0 from shot 7; idle decay resets counter (0.30 after 150f and 30f idles). Cone model and zoom-state cones not yet measured. |
 
 ---
 
@@ -396,7 +396,7 @@ config may override these; each is UNVERIFIED until confirmed on the rig.
 ## Coverage summary (this pass)
 
 Rows in audit scope across all three lists (excluding DNP / OOS / n-a): 169
-(second enumeration pass 2026-12-03 PM added 1.117-1.140; implementer #92 added 1.108-1.116; judge pass 1/2 rows added 1.142-1.146; SG552 ladder 1.147)
+(second enumeration pass 2026-12-03 PM added 1.117-1.140; implementer #92 added 1.108-1.116; judge pass 1/2 rows added 1.142-1.146; SG552 ladder 1.148)
 - VERIFIED (tier-A differential rig measurement): 31 (18.3%)
 - [R] source-read, tier B, not verified: 23
 - GAP (checked, deviation found, ticketed or ruled): 17
