@@ -8,6 +8,7 @@ import {
   secondaryAttack,
   startReload,
   tickGun,
+  toggleSilencer,
   tryFire,
 } from '../src/gun'
 import { Rng } from '../src/rng'
@@ -46,6 +47,21 @@ const fire = (g: ReturnType<typeof newGun>, tick: number, o: Partial<FireInput> 
     triggerEdge: true,
     rng: new Rng(1),
     ...o,
+  })
+
+/** One tick with the trigger UP (the release edge the source clamps the shot counter on). */
+const release = (g: ReturnType<typeof newGun>, tick: number) =>
+  tryFire(g, {
+    tick,
+    seed: 0,
+    speed2d: 0,
+    onGround: true,
+    ducked: false,
+    yaw: 0,
+    pitch: 0,
+    trigger: false,
+    triggerEdge: false,
+    rng: new Rng(1),
   })
 
 /** Continue an existing gun: hold the trigger from `start`, 1 tick at a time, for n shots. */
@@ -172,6 +188,7 @@ describe('M4A1 accuracy (pre-increment counter, integer division)', () => {
     expect(currentSpread(M4, g, stand)).toBeCloseTo(0.006, 6)
     expect(startReload(g, 1018)).toBe(true)
     // the reset lands at reload START (source Reload(): counter 0, accuracy to the deploy value)
+    expect(g.shots).toBe(0)
     expect(currentSpread(M4, g, stand)).toBeCloseTo(0.02 * 0.2, 6)
     for (let t = 1019; t < 1330; t++) tickGun(g, t)
     // the counter restarted: a 7-shot burst after the reload never reaches the 1.0 cap
@@ -392,5 +409,58 @@ describe('M4A1 silencer toggle (SecondaryAttack, 2.0 s)', () => {
     g.reloadDoneTick = 5000
     secondaryAttack(g, 1000)
     expect(g.silenced).toBe(false)
+  })
+})
+
+describe('r3 review: reload gating, release clamp, counter rounding (source)', () => {
+  it('a manual reload is refused inside the fire cycle (source: the reload branch sits behind the attack cycle)', () => {
+    const g = newGun('m4a1')
+    expect(fire(g, 1000)).not.toBeNull() // nextFireTick 1009 (9-tick cycle)
+    expect(startReload(g, 1005)).toBe(false) // mid-cycle: no free accuracy re-arm
+    expect(g.acc).not.toBe(0.2)
+    expect(startReload(g, 1009)).toBe(true)
+  })
+
+  it('a manual reload is refused during the 2 s silencer toggle lock', () => {
+    const g = newGun('m4a1')
+    expect(fire(g, 1000)).not.toBeNull()
+    expect(toggleSilencer(g, 1009)).toBe(true) // locks firing until 1209
+    expect(startReload(g, 1100)).toBe(false)
+    expect(startReload(g, 1209)).toBe(true)
+  })
+
+  it('trigger release clamps the shots counter to 15 (source): a 30-shot spray and a 0.75 s pause fires 1.0, 0.3, 0.3', () => {
+    const g = newGun('m4a1')
+    const last = sprayFrom(g, 1000, 30).g.lastShotTick
+    release(g, last + 1)
+    expect(g.shots).toBeLessThanOrEqual(15)
+    for (let t = last + 2; t <= last + 76; t++) tickGun(g, t) // 0.75 s pause
+    const after = sprayFrom(g, last + 77, 3)
+    expect(after.spreads[0]).toBeCloseTo(0.02, 6) // the stale 1.0 fires first
+    expect(after.spreads[1]).toBeCloseTo(0.006, 6) // then the decayed counter: 0.3
+    expect(after.spreads[2]).toBeCloseTo(0.006, 6)
+  })
+
+  it('kickBack reads the same ceil counter as the accuracy update', () => {
+    const g = newGun('m4a1')
+    sprayFrom(g, 1000, 3) // shots 3, acc 0.3
+    let t = g.lastShotTick + 1
+    while (g.shots > 2.2) tickGun(g, t++) // decay into (2, 2.2]
+    expect(g.shots).toBeGreaterThan(2)
+    g.punchPitch = 0
+    g.punchYaw = 0
+    expect(fire(g, t + 1)).not.toBeNull()
+    // Post-increment the counter is in (3, 3.2]: the accuracy update reads ceil = 4, and the
+    // kick must read the same. Stand kick upBase 0.65 + upMod 0.25*n: ceil gives 1.65,
+    // Math.round would give 1.4.
+    expect(g.punchPitch).toBeCloseTo(0.65 + 0.25 * 4, 6)
+  })
+
+  it('deploy zeroes the shot counter for the cubic family (source Deploy)', () => {
+    const g = newGun('m4a1')
+    sprayFrom(g, 1000, 3)
+    deployGun(g, 2000)
+    expect(g.shots).toBe(0)
+    expect(g.acc).toBe(0.2)
   })
 })
