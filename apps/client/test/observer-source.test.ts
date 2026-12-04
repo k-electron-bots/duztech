@@ -88,17 +88,18 @@ describe('PM_SpectatorMove roaming (row 1.15, source)', () => {
     })
   }
 
-  it('terminal speed: wishspeed clamps at 500 and friction 6 x speed balances accelerate 5 x 500 (416.67 u/s, not 500)', () => {
-    // accelspeed = accelerate x dt x wishspeed (25 u/s per 10 ms frame at the cap); friction removes
-    // 1.5 x 4 x speed x dt. The fixed point is 5 x 500 / 6. A full diagonal (wish length 565.7) is clamped to 500 first.
-    for (const c of [
-      { forward: 1, side: 0 },
-      { forward: 1, side: 1 },
-    ]) {
+  it('terminal speed: friction 6 x speed balances accelerate 5 x wishspeed; the diagonal is clamped to 500 first', () => {
+    // accelspeed = accelerate x dt x wishspeed; friction removes 1.5 x 4 x speed x dt. Fixed point = 5 x wish / 6.
+    // Forward alone: wish 400 (command speed [U]) -> 333.33. Full diagonal: wish 565.7 clamps to 500 -> 416.67.
+    const cases: [{ forward: number; side: number }, number][] = [
+      [{ forward: 1, side: 0 }, (ACCELERATE * CMD) / (FRICTION * 1.5)],
+      [{ forward: 1, side: 1 }, (ACCELERATE * SPEC_MAX) / (FRICTION * 1.5)],
+    ]
+    for (const [c, want] of cases) {
       const o = new Observer()
       o.start(0, [0, 0, 0])
       for (let i = 0; i < 600; i++) o.think(5 + i * 0.01, 0.01, { ...none, ...c }, [dead(MY)], MY)
-      expect(Math.hypot(...o.vel)).toBeCloseTo((ACCELERATE * SPEC_MAX) / (FRICTION * 1.5), 1)
+      expect(Math.hypot(...o.vel)).toBeCloseTo(want, 1)
     }
   })
 
