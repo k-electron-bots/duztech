@@ -653,7 +653,11 @@ export class Game {
   private land(p: Player, velocity: number, ev: GameEvent[]): void {
     const dmg = fallDamage(velocity)
     if (dmg <= 0 || !p.alive) return
-    p.health -= dmg
+    // Row 1.160 (binary rig): the damage value stays float (the event carries it, like the hook's
+    // pre-truncation read), but HEALTH takes trunc(dmg): fv 504/640/856/1168 -> 0/29/74/139 hp.
+    // A sub-1hp fall still fires the fall event at 0 health delta. No cap, armor bypassed, and
+    // always applied (stock has no mp_falldamage).
+    p.health -= Math.trunc(dmg)
     const killed = p.health <= 0
     ev.push({ t: 'fall', id: p.id, dmg, velocity, killed })
     if (killed) {
