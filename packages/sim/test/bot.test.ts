@@ -48,26 +48,23 @@ describe('bots seam', () => {
           botThink(g, p, rng, 0.6)
           if (!p.alive || !p.input.fire) continue
           const eye = g.eyePos(p)
-          // Sight is a view cone, so the bot may be firing at any enemy it has a clear line to: the closest aim counts.
-          let best = 360
-          let any = false
+          let bestD = 1e9
+          let yawTo = 0
           for (const o of g.players.values()) {
             if (!o.alive || o.team === p.team) continue
             const dx = o.move.pos[0] - eye[0]
             const dy = o.move.pos[1] - eye[1]
             const dz = o.move.pos[2] + 48 - eye[2]
             const d = Math.hypot(dx, dy, dz)
-            if (g.map.world.raycast(eye, [dx / d, dy / d, dz / d], d) < d - 1) continue
-            any = true
-            const yawTo = (Math.atan2(dy, dx) * 180) / Math.PI
-            best = Math.min(
-              best,
-              Math.abs(((((yawTo - p.input.cmd.yaw + 180) % 360) + 360) % 360) - 180),
-            )
+            const seen = g.map.world.raycast(eye, [dx / d, dy / d, dz / d], d) >= d - 1
+            if (seen && d < bestD) {
+              bestD = d
+              yawTo = (Math.atan2(dy, dx) * 180) / Math.PI
+            }
           }
-          if (!any) continue
           fires++
-          if (best > 45) off++
+          const err = Math.abs(((((yawTo - p.input.cmd.yaw + 180) % 360) + 360) % 360) - 180)
+          if (err > 45) off++
         }
         botHear(g, g.step(), hr)
       }

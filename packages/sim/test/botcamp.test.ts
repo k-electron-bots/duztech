@@ -107,11 +107,7 @@ describe('safe time and camping (slice 4b)', () => {
         const st = campStateOf(a)
         if (st === 'go' && goTick < 0) goTick = g.tick
         if (st === 'hold' && holdTick < 0) holdTick = g.tick
-        if (
-          st === 'hold' &&
-          g.tick > holdTick + 90 &&
-          (a.input.cmd.forward !== 0 || a.input.cmd.side !== 0)
-        )
+        if (st === 'hold' && g.tick > holdTick + 90 && Math.hypot(a.move.vel[0], a.move.vel[1]) > 5)
           moving++
         if (st === 'none' && holdTick >= 0) doneTick = g.tick
       }
