@@ -47,7 +47,9 @@ export function buildMap(_map: GameMap, scene: THREE.Scene): void {
     })
     const mesh = new THREE.Mesh(geo, mat)
     // #81: the world casts (statues, sandbags, ledges, walls) and receives (floors).
-    mesh.castShadow = true
+    // #85 r5 S1: except water - a transparent sheet still writes full depth into the
+    // shadow map and darkened the pool bed, which the reference never shades.
+    mesh.castShadow = !water
     mesh.receiveShadow = true
     scene.add(mesh)
   }
