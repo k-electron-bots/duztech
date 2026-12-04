@@ -24,7 +24,7 @@ import { FireFeedback } from './fire-feedback'
 import { ImpactDecals, decalPosition, puffAlpha, type Decal, type Puff } from './impact-decals'
 import { InputSampler } from './input'
 import { killConfirmActive, killFeedEntry, type FeedEntry } from './killfeed'
-import { FLASH_MS, flashOpacity } from './damage-flash'
+import { FLASH_MS, flashDmgFor, flashOpacity } from './damage-flash'
 import { applyMouseLook, PITCH_CLAMP, scopedFov, zoomSensitivityMultiplier } from './look'
 import { connectLocal, connectWs, type Transport } from './net'
 import { updateViewCamera, type ViewPunch } from './punch'
@@ -359,8 +359,9 @@ function handleEvent(e: NetEvent, m: Extract<ServerMsg, { t: 'snap' }>) {
     if (showsPainDirection(e, myId) && e.from)
       painCompass.addHit(performance.now(), e.from[0], e.from[1], pred.pos[0], pred.pos[1])
   } else if ((e.t === 'fall' || e.t === 'drown') && e.id === myId) {
-    // Row 1.90 trigger [R]: the reference's Damage message covers every damage source.
-    showDamageFlash(e.dmg)
+    // Row 1.90 trigger [R]: the reference's Damage message covers every damage source; fall and
+    // drown flash at the truncated integer damage (flashDmgFor, pinned in damage-flash.test.ts).
+    showDamageFlash(flashDmgFor(e, myId) ?? 0)
   } else if (e.t === 'spawn' && e.id === myId) predInit = false
 }
 

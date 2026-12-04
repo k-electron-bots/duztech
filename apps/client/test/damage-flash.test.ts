@@ -1,5 +1,12 @@
 import { describe, expect, it } from 'vitest'
-import { FLASH_FULL_DMG, FLASH_MAX, FLASH_MIN, FLASH_MS, flashOpacity } from '../src/damage-flash'
+import {
+  FLASH_FULL_DMG,
+  FLASH_MAX,
+  FLASH_MIN,
+  FLASH_MS,
+  flashDmgFor,
+  flashOpacity,
+} from '../src/damage-flash'
 
 /**
  * Row 1.90: damage screen flash. TRIGGER [R] (player.cpp:7785-7815): the reference's Damage
@@ -23,5 +30,21 @@ describe('1.90 damage flash strength scales with damage', () => {
     expect(FLASH_MAX).toBe(0.55)
     expect(FLASH_FULL_DMG).toBe(100)
     expect(FLASH_MS).toBe(120)
+  })
+})
+
+describe('1.90 flash wiring (hit / fall / drown branches)', () => {
+  it('a bullet hitting me flashes at its damage; others hits do not flash me', () => {
+    expect(flashDmgFor({ t: 'hit', id: 2, target: 1, dmg: 27 }, 1)).toBe(27)
+    expect(flashDmgFor({ t: 'hit', id: 1, target: 2, dmg: 27 }, 1)).toBeNull()
+    expect(flashDmgFor({ t: 'hit', id: 2, target: 3, dmg: 27 }, 1)).toBeNull()
+  })
+  it('my own fall and drown flash at the truncated integer damage', () => {
+    expect(flashDmgFor({ t: 'fall', id: 1, dmg: 16.7 }, 1)).toBe(16)
+    expect(flashDmgFor({ t: 'drown', id: 1, dmg: 10.2 }, 1)).toBe(10)
+  })
+  it('someone elses fall or drown never flashes me', () => {
+    expect(flashDmgFor({ t: 'fall', id: 2, dmg: 16.7 }, 1)).toBeNull()
+    expect(flashDmgFor({ t: 'drown', id: 2, dmg: 10.2 }, 1)).toBeNull()
   })
 })
