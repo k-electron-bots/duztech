@@ -13,6 +13,15 @@ import { floorRingClear } from './botnav'
 import { navFor, waterProbe } from './nav'
 import { roamPlan } from './botroam'
 import { weapon } from './weapons'
+import {
+  leadVector,
+  needsZoomToggle,
+  notMoving,
+  preZoomToggle,
+  scopeWaitTicks,
+  sniperTooClose,
+  viewMoving,
+} from './botsnipe'
 import { equipAllowed, reloadDecision, shouldRearm } from './botreload'
 import {
   clearSurprise,
@@ -50,6 +59,9 @@ interface BotMem {
   equipAt: number
   /** Round (freeze end tick) the equip timer belongs to: ResetValues invalidates it each round. */
   equipRound: number
+  /** Tick of the last scope action (m_scopeTimestamp, botsnipe.ts) and whether attack2 was sent last tick. */
+  scopeAt: number
+  scopeSent: boolean
   roam: RoamMem
   attack: AttackMem
   wasEngaging: boolean
@@ -168,6 +180,8 @@ export function botThink(game: Game, p: Player, rng: Rng, who: number | BotProfi
       dead.seenSince = -1
       dead.acquire = newAcquire()
       dead.equipAt = -1e9
+      dead.scopeAt = -1e9
+      dead.scopeSent = false
       dead.attack = newAttack()
       dead.roam.agent = null
       dead.roam.target = -1
@@ -199,6 +213,8 @@ export function botThink(game: Game, p: Player, rng: Rng, who: number | BotProfi
       acquire: newAcquire(),
       equipAt: -1e9,
       equipRound: -1,
+      scopeAt: -1e9,
+      scopeSent: false,
       roam: newRoam(game.map),
       attack: newAttack(),
       wasEngaging: false,
@@ -277,10 +293,12 @@ export function botThink(game: Game, p: Player, rng: Rng, who: number | BotProfi
   const goalYaw = goal ? (Math.atan2(gy, gx) * 180) / Math.PI : p.input.cmd.yaw
   let aimYaw = goalYaw
   let aimPitch = 0
+  // Above skill 0.5 the aim leads a moving target (cs_bot_update.cpp:50-56, botsnipe.ts).
+  const lead = target ? leadVector(skill, target.move.vel, p.move.vel) : ([0, 0, 0] as Vec3)
   if (target) {
-    const dx = target.move.pos[0] - eye[0]
-    const dy = target.move.pos[1] - eye[1]
-    const dz = target.move.pos[2] + (target.move.ducked ? 28 : 56) - eye[2]
+    const dx = target.move.pos[0] + lead[0] - eye[0]
+    const dy = target.move.pos[1] + lead[1] - eye[1]
+    const dz = target.move.pos[2] + lead[2] + (target.move.ducked ? 28 : 56) - eye[2]
     aimYaw = (Math.atan2(dy, dx) * 180) / Math.PI
     aimPitch = (-Math.atan2(dz, Math.hypot(dx, dy)) * 180) / Math.PI
   }
@@ -300,9 +318,9 @@ export function botThink(game: Game, p: Player, rng: Rng, who: number | BotProfi
     if (m.seenSince < 0)
       aimAcquire(m.aim, rng, game.tick, skill, wrap(aimYaw - p.input.cmd.yaw), range)
     aimUpdate(m.aim, rng, game.tick, skill, range, p.input.cmd.yaw)
-    const ox = target.move.pos[0] + m.aim.off[0] - eye[0]
-    const oy = target.move.pos[1] + m.aim.off[1] - eye[1]
-    const oz = target.move.pos[2] + (target.move.ducked ? 28 : 56) + m.aim.off[2] - eye[2]
+    const ox = target.move.pos[0] + lead[0] + m.aim.off[0] - eye[0]
+    const oy = target.move.pos[1] + lead[1] + m.aim.off[1] - eye[1]
+    const oz = target.move.pos[2] + lead[2] + (target.move.ducked ? 28 : 56) + m.aim.off[2] - eye[2]
     aimYaw = (Math.atan2(oy, ox) * 180) / Math.PI
     aimPitch = (-Math.atan2(oz, Math.hypot(ox, oy)) * 180) / Math.PI
   }
@@ -712,6 +730,51 @@ export function botThink(game: Game, p: Player, rng: Rng, who: number | BotProfi
     m.pistolHold = false
     m.equipAt = game.tick // EquipBestWeapon equips the primary (DoEquip)
   }
+  // Sniper rifle [R] (botsnipe.ts): scope before firing, wait for the zoom, fire only when still, pistol when too close,
+  // pre-zoom while holding a camp spot, unscope when the fight is over.
+  const gun0 = p.guns[p.slot]
+  const sniper = !!gun0 && weapon(gun0.weaponId).cls === 'sniper'
+  let wantScope = false
+  let scopeWait = false
+  let holdStill = false
+  if (sniper && gun0) {
+    const level = gun0.scoped
+    if (engaging && best) {
+      const range = Math.hypot(
+        best.move.pos[0] - p.move.pos[0],
+        best.move.pos[1] - p.move.pos[1],
+        best.move.pos[2] - p.move.pos[2],
+      )
+      if (sniperTooClose(range)) {
+        if (side0 && (side0.ammo > 0 || side0.reserve > 0) && equipAllowed(game.tick - m.equipAt)) {
+          m.pistolHold = true
+          m.equipAt = game.tick
+        }
+      } else {
+        // No dodging with a sniper rifle (cs_bot_attack.cpp:489) and it does not close in: it stands and shoots.
+        holdStill = true
+        if (gun0.resumeScope !== 0) {
+          m.scopeAt = game.tick
+        } else if (level === 0 && needsZoomToggle(true, range, level)) {
+          wantScope = true
+          m.scopeAt = game.tick
+        }
+      }
+      if (game.tick - m.scopeAt < scopeWaitTicks(prof.reactionTime)) scopeWait = true
+    } else if (!attacking && m.camp.state !== 'hold') {
+      if (level !== 0) wantScope = true
+    } else if (!attacking) {
+      const moving = viewMoving(wrap(yaw - cur.yaw) * TICK_RATE, (pitch - cur.pitch) * TICK_RATE)
+      const rad = (pitch * Math.PI) / 180
+      const yr = (yaw * Math.PI) / 180
+      const dir: Vec3 = [Math.cos(rad) * Math.cos(yr), Math.cos(rad) * Math.sin(yr), -Math.sin(rad)]
+      const range = Math.min(10000, game.map.world.raycast(eye, dir, 10000))
+      wantScope = preZoomToggle(skill, notMoving(p.move.vel), moving, range, level)
+    }
+  }
+  if (holdStill) cmd = { ...cmd, forward: 0, side: 0, jump: false }
+  const scopeNow = wantScope && !m.scopeSent // attack2 acts on the press edge
+  m.scopeSent = scopeNow
   // Do not move while reloading unless an enemy is in view (cs_bot_update.cpp:789).
   if (reloading0 && !engaging) {
     resetStuck(m.stuck, p.move.pos)
@@ -723,12 +786,14 @@ export function botThink(game: Game, p: Player, rng: Rng, who: number | BotProfi
       engaging &&
       reacted &&
       stunOk &&
+      !scopeWait &&
+      (!sniper || notMoving(p.move.vel)) &&
       burst &&
       Math.abs(wrap(aimYaw - cmd.yaw)) < 4 + (1 - skill) * 6 &&
       (p.guns[slot]?.weaponId === 'knife' ? bestD < 60 : true) &&
       m.fireToggle,
     reload: act === 'reload',
-    scope: false,
+    scope: scopeNow,
     slot: safe
       ? 3
       : m.pistolHold
