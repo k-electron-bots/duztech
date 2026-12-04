@@ -88,7 +88,7 @@ describe('roam (slice 2)', () => {
   it('a lone bot driven by botThink roams the arena (no enemy, no fixed goal)', () => {
     const plan = roamPlan(g)
     let sum = 0
-    for (const seed of [5, 6, 7, 8]) {
+    for (let seed = 5; seed < 21; seed++) {
       const game = new Game(map, 5)
       game.awaitingStart = false
       game.addPlayer(1, 't', 'T', true)
@@ -110,8 +110,8 @@ describe('roam (slice 2)', () => {
       }
       sum += visited.size / plan.waypoints.length
     }
-    // Measured: a lone bot visits about 30% of waypoints in 3 simulated minutes (mean of 4 rng seeds; one seed varies 17 to 37%); with roaming disabled 15%.
-    expect(sum / 4).toBeGreaterThan(0.2)
+    // Measured over 80 rng seeds: a lone bot visits 28% of waypoints (main 29%, so look-around costs nothing measurable). One seed varies 17 to 37%, so this is the mean of 16 seeds; with roaming disabled 15%.
+    expect(sum / 16).toBeGreaterThan(0.2)
   }, 60000)
 
   it('when the follower reports no route, roam drops the target, marks it and picks another next tick', () => {
