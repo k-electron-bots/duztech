@@ -1,0 +1,144 @@
+import { describe, expect, it } from 'vitest'
+import {
+  currentSpread,
+  deployGun,
+  newGun,
+  startReload,
+  tickGun,
+  tryFire,
+  type FireInput,
+} from '../src/gun'
+import { Rng } from '../src/rng'
+import { weapon } from '../src/weapons'
+
+/**
+ * AK-47 / Galil / AUG / SG552 accuracy models (issue #91), source-led on the stored-value
+ * model from #90: Deploy writes the deploy acc, a successful reload START re-arms the reload
+ * acc and zeroes the counter, each shot replaces the stored acc AFTER firing with
+ * min(cap, floor(n^3/divisor) + base), n = post-increment integer counter, and idle decays
+ * only the counter.
+ *
+ * SOURCE-QUOTED (reference source, relayed 2026-12-03):
+ *   AK-47: n^3/200 + 0.35, cap 1.25; deploy/reload acc 0.2.
+ *   Galil: +0.35, cap 1.25; deploy/reload acc 0.2.
+ *   AUG: n^3/215; deploy acc 0.2, RELOAD acc 0.
+ *   SG552: deploy/reload acc 0.2.
+ * ASSUMED where the source quote was silent (flagged in weapons.ts and the coverage rows;
+ * builder confirms on the rig): Galil divisor 200, AUG base 0.35 / cap 1.25, SG552 full
+ * curve n^3/200 + 0.35 cap 1.25.
+ *
+ * The per-stance spread CONES remain the legacy placeholders (UNVERIFIED); this slice wires
+ * the stored acc into them (spread = cone * acc/0.35), it does not re-measure cones.
+ */
+const stand = { speed2d: 0, onGround: true, ducked: false }
+
+const fire = (g: ReturnType<typeof newGun>, tick: number) =>
+  tryFire(g, {
+    tick,
+    seed: 0,
+    speed2d: 0,
+    onGround: true,
+    ducked: false,
+    yaw: 0,
+    pitch: 0,
+    trigger: true,
+    triggerEdge: true,
+    rng: new Rng(1),
+  })
+
+/** Fire n shots through the real gate (cycle spacing respected). */
+function sprayN(g: ReturnType<typeof newGun>, start: number, n: number) {
+  let shots = 0
+  for (let t = start; shots < n; t++) {
+    tickGun(g, t)
+    if (fire(g, t)) shots++
+  }
+  return g.lastShotTick
+}
+
+for (const id of ['ak47', 'galil', 'aug', 'sg552'] as const) {
+  describe(`${id} stored accuracy (issue #91)`, () => {
+    it('deploy arms the 0.2 deploy accuracy (source Deploy)', () => {
+      const g = newGun(id)
+      expect(g.acc).toBe(0.2)
+    })
+
+    it('re-deploying after use re-arms 0.2', () => {
+      const g = newGun(id)
+      sprayN(g, 1000, 6)
+      deployGun(g, 5000)
+      expect(g.acc).toBe(0.2)
+    })
+
+    it(`a successful reload re-arms the reload acc (${id === 'aug' ? '0' : '0.2'}) and zeroes the counter (source Reload)`, () => {
+      const g = newGun(id)
+      g.reserve = 90
+      sprayN(g, 1000, 6)
+      expect(startReload(g, 3000)).toBe(true)
+      expect(g.shots).toBe(0)
+      expect(g.acc).toBe(id === 'aug' ? 0 : 0.2)
+    })
+  })
+}
+
+describe('AK-47 accuracy curve (source-quoted n^3/200 + 0.35, cap 1.25)', () => {
+  it('shot 1 fires at the 0.2 deploy accuracy; the update lands after it', () => {
+    const g = newGun('ak47')
+    const w = weapon('ak47')
+    expect(currentSpread(w, g, stand)).toBeCloseTo((w.spreadStand * 0.2) / 0.35, 9)
+    expect(fire(g, 1000)).not.toBeNull()
+    expect(g.acc).toBe(0.35) // floor(1/200) = 0 -> base
+  })
+
+  it('integer division: acc holds 0.35 through shot 5, jumps to the 1.25 cap at shot 6', () => {
+    const g = newGun('ak47')
+    sprayN(g, 1000, 5)
+    expect(g.acc).toBe(0.35) // floor(125/200) = 0
+    sprayN(g, 3000, 1)
+    expect(g.acc).toBe(1.25) // floor(216/200) = 1 -> 1.35, capped
+  })
+
+  it('idle keeps a stale accuracy: after a spray to the cap and 1.5 s idle the next shot fires at 1.25, the one after at 0.35', () => {
+    // Same stored-value behavior the rig confirmed on the M4A1 (2026-12-03); source-led here.
+    const g = newGun('ak47')
+    const last = sprayN(g, 1000, 6) // capped at 1.25
+    for (let t = last + 1; t <= last + 150; t++) tickGun(g, t)
+    expect(g.shots).toBeLessThan(1e-6)
+    const w = weapon('ak47')
+    expect(currentSpread(w, g, stand)).toBeCloseTo((w.spreadStand * 1.25) / 0.35, 9)
+    expect(fire(g, last + 151)).not.toBeNull()
+    expect(g.acc).toBe(0.35) // recomputed from the decayed counter (n = 1)
+  })
+})
+
+describe('AUG accuracy curve (source-quoted divisor 215, reload acc 0)', () => {
+  it('divisor 215: acc holds 0.35 through shot 5, caps 1.25 at shot 6', () => {
+    const g = newGun('aug')
+    sprayN(g, 1000, 5)
+    expect(g.acc).toBe(0.35) // floor(125/215) = 0
+    sprayN(g, 3000, 1)
+    expect(g.acc).toBe(1.25) // floor(216/215) = 1 -> 1.35, capped
+  })
+
+  it('the first shot after a reload fires at acc 0 (a perfect cone, source Reload)', () => {
+    const g = newGun('aug')
+    g.reserve = 90
+    sprayN(g, 1000, 6)
+    expect(startReload(g, 3000)).toBe(true)
+    expect(g.acc).toBe(0)
+    const w = weapon('aug')
+    expect(currentSpread(w, g, stand)).toBe(0)
+  })
+})
+
+describe('Galil and SG552 curves (divisor 200 assumed, builder confirms)', () => {
+  for (const id of ['galil', 'sg552'] as const) {
+    it(`${id}: 0.35 through shot 5, cap 1.25 at shot 6`, () => {
+      const g = newGun(id)
+      sprayN(g, 1000, 5)
+      expect(g.acc).toBe(0.35)
+      sprayN(g, 3000, 1)
+      expect(g.acc).toBe(1.25)
+    })
+  }
+})
