@@ -171,6 +171,14 @@ M = [
  ('danger: waypoint choice ignores it', R, 'g.costsFrom(from, extra)', 'g.costsFrom(from)'),
  ('danger: router ignores extra', N, 'const nd = d + e.cost + (extra ? extra(u, e.to) : 0)', 'const nd = d + e.cost'),
  ('danger: replan ignores it', B, 'g.path(from, a.goal, avoid, a.extra)', 'g.path(from, a.goal, avoid)'),
+ ('hold: launch ignores the hold', B, 'if (f.hold || speed > LAUNCH_SPEED', 'if (speed > LAUNCH_SPEED'),
+ ('hold: follower never gets it', R, 'mem.agent.f.hold = mem.hold', 'mem.agent.f.hold = false'),
+ ('hold: hit not noticed', T, 'if (p.health < m.hp) m.hurtAt = game.tick', 'if (false) m.hurtAt = game.tick'),
+ ('hold: any change counts (healing too)', T, 'if (p.health < m.hp) m.hurtAt', 'if (p.health !== m.hp) m.hurtAt'),
+ ('hold: lasts one tick longer', T, 'game.tick - m.hurtAt < HIT_HOLD', 'game.tick - m.hurtAt <= HIT_HOLD'),
+ ('hold: lasts one tick less', T, 'game.tick - m.hurtAt < HIT_HOLD', 'game.tick - m.hurtAt < HIT_HOLD - 1'),
+ ('hold: health not tracked', T, '  m.hp = p.health\n', ''),
+ ('hold: death keeps the hit', T, '      dead.hurtAt = -1000\n', ''),
 ]
 lo, hi = (int(sys.argv[1]), int(sys.argv[2])) if len(sys.argv) > 2 else (0, len(M))  # optional slice, to keep a run short
 fails = 0
@@ -182,7 +190,7 @@ for name, f, a, b in M[lo:hi]:
     try:
         gen = name.startswith('gen:')
         env = dict(os.environ, NAV_VERIFY='1') if gen else os.environ
-        tests = ['test/nav-gen.test.ts'] if gen else ['test/botdanger.test.ts'] if name.startswith('danger:') else ['test/botnav-unit.test.ts', 'test/bot.test.ts'] if name.startswith(('hop:', 'ring:')) else ['test/nav.test.ts', 'test/botnav-unit.test.ts', 'test/botroam.test.ts', 'test/botroam-contact.test.ts', 'test/botsense.test.ts', 'test/bot.test.ts', 'test/botattack.test.ts', 'test/botcamp.test.ts', 'test/botdanger.test.ts']
+        tests = ['test/nav-gen.test.ts'] if gen else ['test/botdanger.test.ts'] if name.startswith('danger:') else ['test/botnav-unit.test.ts', 'test/bot.test.ts'] if name.startswith(('hop:', 'ring:', 'hold:')) else ['test/nav.test.ts', 'test/botnav-unit.test.ts', 'test/botroam.test.ts', 'test/botroam-contact.test.ts', 'test/botsense.test.ts', 'test/bot.test.ts', 'test/botattack.test.ts', 'test/botcamp.test.ts', 'test/botdanger.test.ts']
         r = subprocess.run(['pnpm', '--filter', '@duztech/sim', 'exec', 'vitest', 'run', *tests], cwd=root, capture_output=True, text=True, env=env)
     finally:
         f.write_text(src)

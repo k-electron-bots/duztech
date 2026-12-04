@@ -42,10 +42,19 @@ export interface RoamMem {
   seen: Map<number, number>
   probe: FloorProbe
   lastFrom: number
+  /** True while the bot is under fire: its follower does not start a jump edge run. [U] */
+  hold: boolean
 }
 
 export function newRoam(map: GameMap): RoamMem {
-  return { agent: null, target: -1, seen: new Map(), probe: floorProbe(map), lastFrom: -1 }
+  return {
+    agent: null,
+    target: -1,
+    seen: new Map(),
+    probe: floorProbe(map),
+    lastFrom: -1,
+    hold: false,
+  }
 }
 
 /**
@@ -119,6 +128,7 @@ export function roamStep(
     mem.target = t
     mem.agent = newAgent(g, m, t, extra)
   }
+  mem.agent.f.hold = mem.hold
   const o = agentStep(g, mem.agent, m, mem.probe)
   if (o.done) {
     mem.seen.set(mem.target, tick)

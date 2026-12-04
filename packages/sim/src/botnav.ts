@@ -22,6 +22,8 @@ export interface FollowState {
   /** Horizontal velocity at the previous jump tick, and whether a hit knocked the bot during this jump. */
   pv: [number, number]
   knocked: boolean
+  /** True while the bot is under fire: a jump edge run is not started (a hit in flight drifts the bot off the lip). [U] */
+  hold: boolean
   /** Ticks since progress was last made (for replanning). */
   idle: number
   best: number
@@ -34,6 +36,7 @@ export const newFollow = (path: number[]): FollowState => ({
   airborne: false,
   pv: [0, 0],
   knocked: false,
+  hold: false,
   idle: 0,
   best: Number.POSITIVE_INFINITY,
 })
@@ -201,7 +204,7 @@ export function follow(g: NavGraph, f: FollowState, m: PlayerMove, probe?: Floor
       }
     }
     // A jump edge starts on the ground: a snag hop still in the air would carry the run off the lip.
-    if (speed > LAUNCH_SPEED || !m.onGround)
+    if (f.hold || speed > LAUNCH_SPEED || !m.onGround)
       return { cmd: { ...base, forward: 0 }, done: false, lost: false }
     f.jt = 0
     f.airborne = false

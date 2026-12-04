@@ -31,8 +31,17 @@ interface BotMem {
   lastEngaged: number
   /** The enemy last fought: a kill ends the fight without an ambush. */
   lastFoe: Player | null
+  /** Health last tick and the tick it last dropped: a hit holds jump edge launches for HIT_HOLD ticks. [U] */
+  hp: number
+  hurtAt: number
   camp: { round: number; state: 'none' | 'go' | 'hold'; node: number; until: number }
 }
+/**
+ * Ticks after a hit during which a bot does not start a jump edge run. A hit in flight pushes the bot about 50 to 120 u/s
+ * and the air brake cannot undo it (in-world seed 24 of the 40-seed test: three hits on a plateau-lip jump, then a fall).
+ * The reference bot has no jump edges (it walks areas and hops over small steps), so this is our own rule. [U]
+ */
+export const HIT_HOLD = 60
 const mem = new WeakMap<Player, BotMem>()
 /** Test hook: the bot's private memory. */
 export const botMemOf = (p: Player): BotMem | undefined => mem.get(p)
@@ -79,6 +88,7 @@ export function botThink(game: Game, p: Player, rng: Rng, skill = 0.5): void {
       dead.attack = newAttack()
       dead.roam.agent = null
       dead.roam.target = -1
+      dead.hurtAt = -1000
     }
     return
   }
@@ -100,10 +110,15 @@ export function botThink(game: Game, p: Player, rng: Rng, skill = 0.5): void {
       fightSince: -1,
       lastEngaged: -1000,
       lastFoe: null,
+      hp: p.health,
+      hurtAt: -1000,
       camp: { round: -1, state: 'none', node: -1, until: 0 },
     }
     mem.set(p, m)
   }
+  if (p.health < m.hp) m.hurtAt = game.tick
+  m.hp = p.health
+  m.roam.hold = game.tick - m.hurtAt < HIT_HOLD
   const eye = game.eyePos(p)
   let best: Player | null = null
   let bestD = Number.POSITIVE_INFINITY

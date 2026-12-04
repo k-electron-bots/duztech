@@ -163,6 +163,20 @@ describe('follower unit behavior (slice 1)', () => {
     expect(o.cmd.yaw).toBeCloseTo((Math.atan2(-30, 150) * 180) / Math.PI, 5)
   })
 
+  it('a jump edge launch waits while the bot is under fire, and goes once the hold ends', () => {
+    const g = pair({ jump: true, jumpAt: 3, yaw: 90 })
+    const f = newFollow([0, 1])
+    f.hold = true
+    const held = follow(g, f, onGround([0, 0, 0]))
+    expect(f.jt).toBe(-1)
+    expect(held.cmd.forward).toBe(0)
+    expect(held.cmd.yaw).not.toBe(90)
+    f.hold = false
+    const go = follow(g, f, onGround([0, 0, 0]))
+    expect(f.jt).toBe(0)
+    expect(go.cmd.yaw).toBe(90)
+  })
+
   it('a jump edge is not launched from high above the launch node', () => {
     const g = pair({ jump: true, jumpAt: 3, yaw: 90 })
     // 20u above the launch node (on a slope over it): still settling, not on the recorded heading.

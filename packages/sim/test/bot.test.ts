@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { botMemOf, botThink, jumpRingClear, visibleEnemy } from '../src/bot'
+import { HIT_HOLD, botMemOf, botThink, jumpRingClear, visibleEnemy } from '../src/bot'
 import { JUMP_FLOOR_RING, newAgent } from '../src/botnav'
 import { type NavNode, navFor } from '../src/nav'
 import { botHear } from '../src/botsense'
@@ -404,6 +404,44 @@ describe('bots seam', () => {
     expect(m.attack.crouchHold).toBe(false)
     expect(m.roam.target).toBe(-1)
     expect(m.roam.agent).toBeNull()
+  })
+
+  it('a hit puts the roam on hold for HIT_HOLD ticks, and only a hit does', () => {
+    const g = new Game(loadArena(), 3)
+    g.awaitingStart = false
+    const me = g.addPlayer(1, 'a', 'T', true)
+    g.addPlayer(101, 'b', 'CT', true)
+    g.step()
+    const rng = new Rng(1)
+    botThink(g, me, rng, 0.6)
+    const m = botMemOf(me)
+    if (!m) throw new Error('no mem')
+    expect(m.roam.hold).toBe(false)
+    me.health -= 20
+    botThink(g, me, rng, 0.6)
+    expect(m.roam.hold).toBe(true)
+    for (let i = 0; i < HIT_HOLD - 1; i++) {
+      g.step()
+      botThink(g, me, rng, 0.6)
+    }
+    expect(m.roam.hold).toBe(true)
+    g.step()
+    botThink(g, me, rng, 0.6)
+    expect(m.roam.hold).toBe(false)
+    me.health = 80
+    botThink(g, me, rng, 0.6)
+    me.health -= 10
+    botThink(g, me, rng, 0.6)
+    expect(m.roam.hold).toBe(true)
+    me.alive = false // a hold does not survive death into the next life
+    botThink(g, me, rng, 0.6)
+    me.alive = true
+    me.health = 100
+    botThink(g, me, rng, 0.6)
+    expect(m.roam.hold).toBe(false)
+    me.health += 20 // healing is not a hit
+    botThink(g, me, rng, 0.6)
+    expect(m.roam.hold).toBe(false)
   })
 
   it('6v6 bots with hearing wired like the room stay in the world on 40 seeds at skill 0.6 and 1', () => {
