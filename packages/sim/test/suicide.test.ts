@@ -39,7 +39,9 @@ describe('suicide command (row 1.163)', () => {
     expect(a.health).toBe(0)
     expect(a.kills).toBe(-1)
     expect(a.deaths).toBe(1)
-    expect(selfKills(ev)).toEqual([{ t: 'kill', killer: a.id, victim: a.id, weapon: 'suicide', headshot: false }])
+    expect(selfKills(ev)).toEqual([
+      { t: 'kill', killer: a.id, victim: a.id, weapon: 'suicide', headshot: false },
+    ])
   })
 
   it('works during freeze time (no freeze gate in the source)', () => {
@@ -48,6 +50,11 @@ describe('suicide command (row 1.163)', () => {
     expect(g.tick).toBeLessThan(g.freezeUntilTick)
     press(g, a)
     expect(a.alive).toBe(false)
+    run(g, 5) // a dead player is not respawned mid-freeze: it waits for the restart
+    expect(a.alive).toBe(false)
+    g.startRound()
+    expect(a.alive).toBe(true)
+    expect(a.suicided).toBe(false)
   })
 
   it('the command is an edge: holding it kills once, a release and re-press after the cooldown kills again', () => {
@@ -68,7 +75,7 @@ describe('suicide command (row 1.163)', () => {
     press(g, a) // attempt at t0: kills
     revive(a)
     press(g, a, false)
-    while (g.tick < t0 + TICK_RATE - 2) g.step()
+    while (g.tick < t0 + TICK_RATE - 3) g.step()
     press(g, a) // tick t0 + 98: ignored
     expect(a.alive).toBe(true)
     press(g, a, false) // t0 + 99

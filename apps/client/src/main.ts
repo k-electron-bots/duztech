@@ -549,6 +549,8 @@ addEventListener('mousemove', (e) => {
     has: (k: string) => input.held.has(k),
   },
   press: (down: boolean) => input.setFire(down),
+  // Debug (row 1.163): the console `kill` command; no default key in the reference's keybinds.
+  kill: () => input.setSuicide(),
   // Debug (rows 1.89/1.15): observer state for the live spectate pass.
   observer: () => ({
     on: observerOn,

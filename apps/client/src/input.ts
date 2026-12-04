@@ -13,6 +13,7 @@ export interface SampledInput {
   reload: boolean
   scope: boolean
   drop: boolean
+  suicide: boolean
   flashlight: boolean
   slot: number
 }
@@ -26,6 +27,7 @@ export class InputSampler {
   private reloadLatch = false
   private scopeLatch = false
   private dropLatch = false
+  private suicideLatch = false
   private flashlightLatch = false
   private slotLatch = 0
 
@@ -58,6 +60,11 @@ export class InputSampler {
     this.dropLatch = true
   }
 
+  /** Console `kill` (row 1.163): no default key, reachable from the debug hook only. */
+  setSuicide(): void {
+    this.suicideLatch = true
+  }
+
   setScope(): void {
     this.scopeLatch = true
   }
@@ -80,6 +87,7 @@ export class InputSampler {
       reload: this.reloadLatch,
       scope: this.scopeLatch,
       drop: this.dropLatch,
+      suicide: this.suicideLatch,
       flashlight: this.flashlightLatch,
       slot: this.slotLatch,
     }
@@ -89,6 +97,7 @@ export class InputSampler {
     this.reloadLatch = false
     this.scopeLatch = false
     this.dropLatch = false
+    this.suicideLatch = false
     this.flashlightLatch = false
     this.slotLatch = 0
     return out

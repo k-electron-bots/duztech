@@ -21,6 +21,7 @@ export function buildCmd(
     reload: inp.reload,
     scope: inp.scope,
     drop: inp.drop,
+    suicide: inp.suicide,
     flashlight: inp.flashlight,
     slot: inp.slot,
     viewTick: ctx.viewTick,
