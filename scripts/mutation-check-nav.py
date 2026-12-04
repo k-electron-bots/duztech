@@ -8,6 +8,7 @@ R = root / 'packages/sim/src/botroam.ts'
 T = root / 'packages/sim/src/bot.ts'
 S = root / 'packages/sim/src/botsense.ts'
 A = root / 'packages/sim/src/botattack.ts'
+C = root / 'packages/sim/src/botcamp.ts'
 M = [
  ('graph load drops jump edges', N, 'jump: e[2] === 1,', 'jump: false,'),
  ('graph load drops risky cost', N, 'risky: e[6] === 1,', 'risky: false, cost: 1,'),
@@ -114,6 +115,11 @@ M = [
  ('fight: gap never ends it', T, 'game.tick - m.lastEngaged > FIGHT_GAP', 'false'),
  ('fight: any flicker ends it', T, 'game.tick - m.lastEngaged > FIGHT_GAP', 'game.tick - m.lastEngaged > 1'),
  ('fight: pin clock from raw sight', T, 'seenFor: game.tick - m.fightSince,', 'seenFor: game.tick - m.seenSince,'),
+ ('camp: fight does not end it', T, "if (engaging && m.camp.state !== 'none') m.camp.state = 'none'", ''),
+ ('camp: hold crouches', T, 'duck: !unstick && !ambushHold && (atk?.duck ?? false)', 'duck: !unstick && (atk?.duck ?? false)'),
+ ('camp: hold runs the stuck-hop', T, 'const unstick = game.tick < m.unstickUntil && !ambushHold', 'const unstick = game.tick < m.unstickUntil'),
+ ('camp: safe time off', T, 'const safe = !engaging && game.tick < game.freezeUntilTick + safeTimeTicks()', 'const safe = false'),
+ ('camp: never walks to the spot', T, "if (node < 0 && m.camp.state === 'go') node = m.camp.node", ''),
  ('sight: hidden enemy is targetable', T, 'return best && seen ? best : null', 'return best ? best : null'),
  ('hop: walked-edge hop ignores speed and floor', B, "jump: unstick && f.idle % 20 === 0 && hopSafe(m, speed, yaw, d, probe)", "jump: unstick && f.idle % 20 === 0"),
  ('launch: runs after a hit', B, 'if (f.jt === 0 && Math.hypot(m.vel[0], m.vel[1]) > LAUNCH_SPEED) {', 'if (false) {'),
@@ -149,7 +155,7 @@ for name, f, a, b in M[lo:hi]:
     try:
         gen = name.startswith('gen:')
         env = dict(os.environ, NAV_VERIFY='1') if gen else os.environ
-        tests = ['test/nav-gen.test.ts'] if gen else ['test/nav.test.ts', 'test/botnav-unit.test.ts', 'test/botroam.test.ts', 'test/botroam-contact.test.ts', 'test/botsense.test.ts', 'test/bot.test.ts', 'test/botattack.test.ts']
+        tests = ['test/nav-gen.test.ts'] if gen else ['test/nav.test.ts', 'test/botnav-unit.test.ts', 'test/botroam.test.ts', 'test/botroam-contact.test.ts', 'test/botsense.test.ts', 'test/bot.test.ts', 'test/botattack.test.ts', 'test/botcamp.test.ts']
         r = subprocess.run(['pnpm', '--filter', '@duztech/sim', 'exec', 'vitest', 'run', *tests], cwd=root, capture_output=True, text=True, env=env)
     finally:
         f.write_text(src)
