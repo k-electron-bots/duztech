@@ -90,3 +90,19 @@ describe('a bot holding a sniper rifle never dodges; a pistol bot of the same sk
   it('awp: no sideways input at all', () => expect(sideways('awp')).toBe(0))
   it('usp at skill 1: it strafes', () => expect(sideways('usp')).toBeGreaterThan(50))
 })
+
+describe('the watch record resets at a new round', () => {
+  it('kept within a round, replaced when the round start tick changes', () => {
+    const { g, a } = setup({ foes: 2, friend: false })
+    const rng = new Rng(3)
+    botThink(g, a, rng, prof(0.5, 0))
+    const w1 = botMemOf(a)?.watch
+    expect(w1).toBeDefined()
+    g.step()
+    botThink(g, a, rng, prof(0.5, 0))
+    expect(botMemOf(a)?.watch).toBe(w1)
+    g.freezeUntilTick = 999
+    botThink(g, a, rng, prof(0.5, 0))
+    expect(botMemOf(a)?.watch).not.toBe(w1)
+  })
+})
