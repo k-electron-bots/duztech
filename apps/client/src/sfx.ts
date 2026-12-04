@@ -98,13 +98,24 @@ export function stateSounds(prev: GunView | undefined, cur: GunView): SoundId[] 
   return out
 }
 
-const MIN_GAIN = 0.05
+/** Sound attenuation constants (common/const.h:661-665). */
+export const ATTN_NONE = 0
+export const ATTN_NORM = 0.8
+export const ATTN_IDLE = 2.0
+export const ATTN_STATIC = 1.25
+/** Engine nominal clip distance in the Quake-family rule (recalled, closed engine). */
+const SOUND_CLIP_DISTANCE = 1000
 
-/** Other players' sounds get quieter with distance (world units). [U] curve; never fully silent, never above 1. */
-export function distanceGain(dist: number): number {
-  if (Number.isNaN(dist)) return MIN_GAIN
+/**
+ * Other players' sounds fall off linearly with distance (world units): gain = 1 - dist * attn /
+ * 1000, clamped to [0, 1] (rows 1.96/1.97). Weapons and footsteps use normal attenuation, so
+ * they go silent at 1250 units. No geometry occlusion. The curve is the recalled Quake-family
+ * rule; the engine itself is closed, so it is an interpretation with no source oracle.
+ */
+export function distanceGain(dist: number, attn: number = ATTN_NORM): number {
+  if (Number.isNaN(dist)) return 0
   if (dist <= 0) return 1
-  return Math.max(MIN_GAIN, 1 / (1 + dist / 400))
+  return Math.min(1, Math.max(0, 1 - (dist * attn) / SOUND_CLIP_DISTANCE))
 }
 
 interface ParamLike {
