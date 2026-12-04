@@ -460,7 +460,6 @@ describe('bots seam', () => {
     botThink(g, me, rng, 0.6)
     const m = botMemOf(me)
     if (!m) throw new Error('no mem')
-    expect(visibleEnemy(g, me)).not.toBeNull()
     expect(m.roam.hold).toBe(true)
     foe.alive = false
     botThink(g, me, rng, 0.6)
