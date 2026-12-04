@@ -3,7 +3,10 @@
 // Observer_FindNextPlayer, Observer_IsValidTarget) and pm.cpp PM_SpectatorMove.
 // Deviations: the two map-overview modes need a client overview that does not exist here, so the jump
 // cycle skips them (roam -> chase). mp_forcecamera is 0, so any team is watchable. The movevars below are
-// recalled (friction 4, stopspeed 100, accelerate 10, spectatormaxspeed 500), not read from a source file.
+// shared with the player movement constants (friction 4, stopspeed 75, accelerate 5); spectatormaxspeed 500
+// is the engine default, recalled, not read from a source file.
+
+import { ACCELERATE, FRICTION, STOP_SPEED } from '@duztech/sim'
 
 export type ObserverMode = 'roam' | 'chase' | 'ineye'
 export type Vec3 = [number, number, number]
@@ -28,9 +31,8 @@ export const DEAD_TARGET_DROP_S = 2 // HasTimePassedSinceDeath(2.0f) in Observer
 export const INPUT_COOLDOWN_S = 0.2 // m_flNextObserverInput
 export const FOLLOW_COOLDOWN_S = 0.25 // m_flNextFollowTime
 export const SPEC_MAX_SPEED = 500 // movevars spectatormaxspeed (recalled)
-const FRICTION = 4
-const STOP_SPEED = 100
-const ACCELERATE = 10
+export const SPEC_STOP_SPEED = STOP_SPEED
+export const SPEC_ACCELERATE = ACCELERATE
 const SPEC_FRICTION_SCALE = 1.5
 const CMD_SPEED = 400 // cl_forwardspeed / cl_sidespeed (recalled)
 
@@ -47,10 +49,22 @@ export class Observer {
   private myId = 0
   private players: ObsPlayer[] = []
   private deadSince = new Map<number, number>()
+  private prev = { jump: false, attack: false, attack2: false }
 
   /** Enter observer state at death (StartObserver): restore the remembered mode. */
-  start(t: number, pos: Vec3): void {
+  start(
+    t: number,
+    pos: Vec3,
+    held: { jump: boolean; attack: boolean; attack2: boolean } = {
+      jump: false,
+      attack: false,
+      attack2: false,
+    },
+  ): void {
     this.now = t
+    this.target = null
+    this.deadSince.clear()
+    this.prev = { ...held } // buttons already down at death give no press edge
     this.pos = [...pos]
     this.vel = [0, 0, 0]
     this.nextInput = 0
@@ -113,19 +127,25 @@ export class Observer {
   }
 
   private handleButtons(inp: ObserverInput): void {
-    if (this.nextInput > this.now) return
-    if (inp.jump) {
+    const edge = {
+      jump: inp.jump && !this.prev.jump,
+      attack: inp.attack && !this.prev.attack,
+      attack2: inp.attack2 && !this.prev.attack2,
+    }
+    this.prev = { jump: inp.jump, attack: inp.attack, attack2: inp.attack2 }
+    if (this.nextInput > this.now) return // a press inside the cooldown is lost
+    if (edge.jump) {
       // chase -> in-eye -> roam -> (map modes skipped) -> chase
       if (this.mode === 'chase') this.setMode('ineye')
       else if (this.mode === 'ineye') this.setMode('roam')
       else this.setMode('chase')
       this.nextInput = this.now + INPUT_COOLDOWN_S
     }
-    if (inp.attack) {
+    if (edge.attack) {
       this.findNext(false)
       this.nextInput = this.now + INPUT_COOLDOWN_S
     }
-    if (inp.attack2) {
+    if (edge.attack2) {
       this.findNext(true)
       this.nextInput = this.now + INPUT_COOLDOWN_S
     }
@@ -166,7 +186,7 @@ export class Observer {
     const v = this.vel
     const speed = Math.hypot(v[0], v[1], v[2])
     if (speed >= 1) {
-      const control = speed < STOP_SPEED ? STOP_SPEED : speed
+      const control = speed < SPEC_STOP_SPEED ? SPEC_STOP_SPEED : speed
       const drop = FRICTION * SPEC_FRICTION_SCALE * control * dt
       const ns = Math.max(speed - drop, 0) / speed
       this.vel = [v[0] * ns, v[1] * ns, v[2] * ns]
@@ -189,7 +209,7 @@ export class Observer {
     const cur = this.vel[0] * dir[0] + this.vel[1] * dir[1] + this.vel[2] * dir[2]
     const add = wishspeed - cur
     if (add <= 0) return // the original returns here: the origin does not advance
-    const acc = Math.min(ACCELERATE * dt * wishspeed, add)
+    const acc = Math.min(SPEC_ACCELERATE * dt * wishspeed, add)
     this.vel = [this.vel[0] + acc * dir[0], this.vel[1] + acc * dir[1], this.vel[2] + acc * dir[2]]
     this.pos = [
       this.pos[0] + dt * this.vel[0],

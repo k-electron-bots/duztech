@@ -256,7 +256,8 @@ let deadAt = 0
 let deathPos: [number, number, number] = [0, 0, 0]
 const observer = new Observer()
 let observerOn = false
-let obsAttack2 = false
+let obsAttack2 = false // right-button click latch (cleared while alive and during the death cam)
+let attack2Held = false
 
 function onMsg(m: ServerMsg) {
   if (m.t === 'welcome') {
@@ -504,12 +505,14 @@ addEventListener('mousedown', (e) => {
   }
   if (e.button === 2) {
     obsAttack2 = true // dead: previous target (the observer reads and clears it)
+    attack2Held = true
     input.setScope()
     scopeToggleInput(scopeTrack, performance.now())
   }
 })
 addEventListener('mouseup', (e) => {
   if (e.button === 0) input.setFire(false)
+  if (e.button === 2) attack2Held = false
 })
 addEventListener('contextmenu', (e) => e.preventDefault())
 addEventListener('mousemove', (e) => {
@@ -891,14 +894,20 @@ function frame() {
       deathPos = [...pred.pos] as [number, number, number]
     }
     const sinceDeath = (now - deadAt) / 1000
+    if (sinceDeath < DYING_TIME_S) obsAttack2 = false // scope clicks in the death cam are not observer input
     if (sinceDeath >= DYING_TIME_S) {
       // Observer mode (rows 1.89/1.15): exact port of the original state machine.
+      const si = input.sample()
       if (!observerOn) {
         observerOn = true
-        observer.start(now / 1000, deathPos)
+        // Buttons already down at death (mid-spray, bunny hop) give no press edge.
+        observer.start(now / 1000, deathPos, {
+          jump: si.jump,
+          attack: si.fire,
+          attack2: attack2Held,
+        })
       }
-      const si = input.sample()
-      const a2 = obsAttack2
+      const a2 = attack2Held || obsAttack2
       obsAttack2 = false
       observer.think(
         now / 1000,
@@ -947,6 +956,7 @@ function frame() {
   if (me?.alive) {
     deadAt = 0
     observerOn = false
+    obsAttack2 = false
   }
   // Held weapon and silencer state straight from the snapshot; hidden when dead or scoped.
   viewModel.update(me?.alive && predInit ? me : undefined)
