@@ -17,6 +17,10 @@ export interface GunState {
   /** Player-level next-attack gate set by deploy: while tick < this, fire, reload, zoom and burst/silencer toggles are all refused. */
   deployUntilTick: number
   reloadDoneTick: number // 0 = not reloading
+  /** Shotgun shell-by-shell reload (m_fInSpecialReload): 0 idle, 1 waiting to insert, 2 inserting. */
+  shellState: 0 | 1 | 2
+  /** m_flTimeWeaponIdle in ticks (shotguns). */
+  shellIdleTick: number
   /** Tick of the last dry-fire click (-1 = never). The game turns a click on the current tick into an event. */
   dryClickTick: number
   shots: number // consecutive-shot counter (fractional while decaying)
@@ -50,6 +54,8 @@ export function newGun(id: string): GunState {
     nextFireTick: 0,
     deployUntilTick: 0,
     reloadDoneTick: 0,
+    shellState: 0,
+    shellIdleTick: 0,
     dryClickTick: -1,
     shots: 0,
     lastShotTick: -1000,
@@ -107,6 +113,7 @@ export function deployGun(g: GunState, tick: number): void {
   const until = tick + (w.deployTicks ?? DEFAULT_DEPLOY_TICKS)
   g.deployUntilTick = Math.max(g.deployUntilTick, until)
   g.nextFireTick = Math.max(g.nextFireTick, until)
+  if (w.shell) g.shellIdleTick = 0 // DefaultDeploy: m_flTimeWeaponIdle = 1.5 (absolute, long past)
   g.scoped = 0 // deploy resets FOV/zoom to 90 on every path (switch, spawn, round restart, pickup)
   g.resumeScope = 0
   if (w.scopeLockTicks) g.nextSecondaryTick = Math.max(g.nextSecondaryTick, tick + w.scopeLockTicks)
@@ -160,6 +167,58 @@ export function autoReload(g: GunState, tick: number, triggerHeld: boolean): boo
   return startReload(g, tick)
 }
 
+const ticksOf = (sec: number) => Math.round(sec * TICK_RATE)
+
+/** True while any reload is in progress (whole-magazine timer or the shotgun shell cycle). */
+export function isReloading(g: GunState): boolean {
+  return g.reloadDoneTick !== 0 || g.shellState !== 0
+}
+
+/**
+ * DefaultShotgunReload (weapons.cpp:1576). State 0 starts the reload (start delay locks the
+ * next attack); state 1 waits out the idle timer, then begins an insert; state 2 adds one shell.
+ * The caller has already applied the deploy and next-attack gates.
+ */
+function shotgunReloadStep(g: GunState, w: WeaponDef, tick: number): boolean {
+  const sh = w.shell
+  if (!sh || g.reserve <= 0 || g.ammo >= w.mag) return false
+  if (g.shellState === 0) {
+    g.shellState = 1
+    g.scoped = 0
+    g.resumeScope = 0
+    g.shellIdleTick = tick + ticksOf(sh.start)
+    g.nextSecondaryTick = g.shellIdleTick
+    g.nextFireTick = g.shellIdleTick
+  } else if (g.shellState === 1) {
+    if (g.shellIdleTick > tick) return false
+    g.shellState = 2
+    g.shellIdleTick = tick + ticksOf(sh.perShell)
+  } else {
+    g.ammo++
+    g.reserve--
+    g.shellState = 1
+  }
+  return true
+}
+
+/**
+ * WeaponIdle for shotguns (wpn_m3.cpp:195). Source runs it only on frames with no fire button
+ * down, once the idle timer is strictly in the past: it continues a reload while the magazine
+ * has room and reserve remains, else pumps (state 0, pump delay).
+ */
+export function shotgunIdle(g: GunState, tick: number): void {
+  const w = weapon(g.weaponId)
+  const sh = w.shell
+  if (!sh || g.shellState === 0 || !(g.shellIdleTick < tick)) return
+  if (tick < g.deployUntilTick) return // the player-level next-attack gate also holds ItemPostFrame
+  if (g.ammo !== w.mag && g.reserve > 0) {
+    if (tick >= g.nextFireTick) shotgunReloadStep(g, w, tick)
+  } else {
+    g.shellState = 0
+    g.shellIdleTick = tick + ticksOf(sh.pump)
+  }
+}
+
 export function startReload(g: GunState, tick: number): boolean {
   const w = weapon(g.weaponId)
   if (tick < g.deployUntilTick) return false // the deploy gate blocks reload start too
@@ -167,6 +226,7 @@ export function startReload(g: GunState, tick: number): boolean {
   // would re-arm the base accuracy for free) and none during the silencer toggle lock, which
   // holds nextFireTick for its 2 s (#90 r3 review).
   if (tick < g.nextFireTick) return false
+  if (w.shell) return shotgunReloadStep(g, w, tick)
   if (g.reloadDoneTick || w.mag === 0 || g.ammo >= w.mag || g.reserve <= 0) return false
   g.reloadDoneTick = tick + Math.round(w.reload * TICK_RATE)
   g.scoped = 0 // VERIFIED (AWP): reload while zoomed lands on fov 90
@@ -374,6 +434,13 @@ export function tryFire(g: GunState, i: FireInput): Vec3[] | null {
     return null
   }
   const rays = fireRound(g, w, i)
+  if (w.shell) {
+    // PrimaryAttack: a shot cancels any reload in progress (m_fInSpecialReload = 0). With rounds
+    // left the idle timer restarts at idleAfterFire; on the last round the source writes an
+    // absolute 0.875 / 0.75 (already past), so the idle path runs again at once.
+    g.shellState = 0
+    g.shellIdleTick = g.ammo > 0 ? i.tick + ticksOf(w.shell.idleAfterFire) : 0
+  }
   if (w.burst && g.burstMode) {
     // One press = `rounds` rounds. Follow-ups come from tryBurstFollowUp on later ticks; the primary gate
     // after the burst is gateTicks from this press (rig-bracketed (0.43, 0.52] s, see weapons.ts).

@@ -40,6 +40,7 @@ import {
   deployGun,
   newGun,
   secondaryAttack,
+  shotgunIdle,
   startReload,
   tickGun,
   BURST_FOLLOWUP_DAMAGE,
@@ -611,6 +612,7 @@ export class Game {
           if (rays) this.resolveShot(p, rays, ev)
           if (g.dryClickTick === this.tick) ev.push({ t: 'dry', id: p.id })
           autoReload(g, this.tick, inp.fire)
+          if (!inp.fire) shotgunIdle(g, this.tick)
         }
       }
       // Not updated while frozen (the freeze branch `continue`s above): a button held through the
@@ -983,6 +985,9 @@ export class Game {
       g.scoped = 0
       g.resumeScope = 0
       g.reloadDoneTick = 0
+      // Shotgun shell state is NOT reset here: Holster clears it only under REGAMEDLL_FIXES (stock
+      // keeps it), and DefaultDeploy writes an already-past idle time, so a reload resumes after the
+      // redeploy (weapons.cpp:1510, 1680-1688).
       g.punchPitch = carried.pitch
       g.punchYaw = carried.yaw
       g.punchRoll = carried.roll
