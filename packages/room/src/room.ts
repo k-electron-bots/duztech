@@ -209,7 +209,7 @@ export class Room {
   /**
    * Round restart (multiplay_gamerules.cpp RestartRound ~1735-1770, BalanceTeams 1543-1640) [R]: if a previous round
    * ended unbalanced, the bigger team gives diff/2 players (at most 4), newest first (highest id, the source's
-   * highest userid); then |CT-T| >= 2 counts the round as unbalanced. Counts include bots. [U] only humans move
+   * highest userid); then |CT-T| >= 2, counted at restart before balancing, counts the round as unbalanced. Counts include bots. [U] only humans move
    * (bots are refilled to the host's per-side numbers), and the setting does nothing without bots.
    */
   private balanceTeams(): void {
@@ -222,8 +222,11 @@ export class Room {
       const c = this.game.teamCounts()
       return { big: (c.T > c.CT ? 'T' : 'CT') as TeamId, diff: Math.abs(c.T - c.CT) }
     }
+    // [R] the source counts CT/T once at restart; balancing moves players without recounting, so the
+    // unbalanced check below uses these pre-balance counts.
+    const before = diffOf()
     if (this.unbalancedRounds >= 1) {
-      const { big, diff } = diffOf()
+      const { big, diff } = before
       const small: TeamId = big === 'T' ? 'CT' : 'T'
       let n = Math.min(4, Math.trunc(diff / 2))
       const movers = [...this.game.players.values()]
@@ -234,7 +237,7 @@ export class Room {
         p.team = small
       }
     }
-    this.unbalancedRounds = diffOf().diff >= 2 ? this.unbalancedRounds + 1 : 0
+    this.unbalancedRounds = before.diff >= 2 ? this.unbalancedRounds + 1 : 0
   }
 
   /** The level for every bot; bots already in the room are redrawn at once [U] (the reference reads it when a bot is added). */
