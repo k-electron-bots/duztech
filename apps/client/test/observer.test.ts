@@ -96,6 +96,7 @@ describe('attack / attack2 cycle the target over any living player', () => {
     const o = new Observer()
     o.start(0, [0, 0, 0])
     const ps = [P(1, false), P(2, true, 'T'), P(3, false), P(4, true, 'CT'), P(5, true, 'T')]
+    o.track(-100, ps) // 3 died long ago: an observer, not a valid target
     tap(o, 1, { ...none, jump: true }, ps) // chase, first target
     expect(o.target).toBe(2)
     const seen: (number | null)[] = []
@@ -153,8 +154,10 @@ describe('a dead chase target', () => {
     const allDead = [P(MY, false), P(2, false), P(3, false)]
     o.think(20, 0.01, none, allDead, MY) // 3 just seen dead
     o.think(22.5, 0.01, none, allDead, MY)
+    expect(o.target).toBe(3) // dropped at 2 s, but the corpse is still a valid pick until it observes
+    o.think(20 + DYING_TIME_S + 0.1, 0.01, none, allDead, MY)
     expect(o.mode).toBe('roam')
-    o.think(23, 0.01, none, [P(MY, false), P(2, false), P(3, false), P(6, true)], MY)
+    o.think(24, 0.01, none, [P(MY, false), P(2, false), P(3, false), P(6, true)], MY)
     expect(o.mode).toBe('chase')
     expect(o.target).toBe(6)
   })
@@ -224,9 +227,9 @@ describe('boundary and detail pins', () => {
     expect(o.mode).toBe('ineye')
     const dead = [P(MY, false), P(2, false)]
     o.think(5, 0.01, none, dead, MY)
-    o.think(7.5, 0.01, none, dead, MY)
+    o.think(5 + DYING_TIME_S + 0.1, 0.01, none, dead, MY)
     expect(o.mode).toBe('roam')
-    o.think(8, 0.01, none, [P(MY, false), P(2, false), P(6, true)], MY)
+    o.think(9, 0.01, none, [P(MY, false), P(2, false), P(6, true)], MY)
     expect(o.mode).toBe('ineye')
   })
   it('never picks itself even if listed alive', () => {
@@ -297,5 +300,37 @@ describe('start resets the previous life', () => {
     expect(o.target).toBe(3)
     o.start(50, [0, 0, 0])
     expect(o.target).toBe(2)
+  })
+})
+
+// Row 1.178, source: observer.cpp Observer_IsValidTarget. A player is a valid spectate target
+// unless it is itself an observer (GetObserverMode != OBS_NONE) or has EF_NODRAW. A freshly dead
+// player is neither until StartObserver runs mp_dying_time (3.0 s) after death, so the corpse is
+// still a valid target for Observer_FindNextPlayer and the Observer_SetMode re-check in that window.
+describe('dying-window corpses are valid targets (Observer_IsValidTarget)', () => {
+  it('attack can pick a player that died less than mp_dying_time ago', () => {
+    const o = new Observer()
+    o.start(0, [0, 0, 0])
+    const ps = [P(MY, false), P(2, false), P(3, false)]
+    o.think(10, 0.01, none, [P(MY, false), P(2, true), P(3, true)], MY) // both alive
+    o.think(11, 0.01, none, ps, MY) // 2 and 3 just seen dead
+    o.think(12, 0.01, { ...none, attack: true }, ps, MY)
+    expect(o.target).toBe(2)
+  })
+  it('a corpse that died mp_dying_time ago or more is an observer and is skipped', () => {
+    const o = new Observer()
+    o.start(0, [0, 0, 0])
+    const ps = [P(MY, false), P(2, false), P(3, true)]
+    o.think(1, 0.01, none, [P(MY, false), P(2, true), P(3, true)], MY)
+    o.think(2, 0.01, none, ps, MY) // 2 seen dead at t=2
+    o.think(2 + DYING_TIME_S + 0.1, 0.01, { ...none, attack: true }, ps, MY)
+    expect(o.target).toBe(3)
+  })
+  it('players already dead before this observer died are not valid targets', () => {
+    const o = new Observer()
+    o.track(0, [P(MY, true), P(2, false), P(3, true)])
+    o.start(60, [0, 0, 0])
+    o.think(60, 0.01, { ...none, attack: true }, [P(MY, false), P(2, false), P(3, true)], MY)
+    expect(o.target).toBe(3)
   })
 })

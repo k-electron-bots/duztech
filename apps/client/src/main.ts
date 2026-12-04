@@ -294,6 +294,16 @@ function onMsg(m: ServerMsg) {
     lastSnap = m
     lastSnapAt = performance.now()
     snaps.push({ t: lastSnapAt, s: m })
+    // Who is dead since when, tracked while alive too (Observer_IsValidTarget, row 1.178).
+    observer.track(
+      lastSnapAt / 1000,
+      m.players.map((p) => ({
+        id: p.id,
+        alive: p.alive,
+        team: p.team,
+        pos: p.pos as [number, number, number],
+      })),
+    )
     if (snaps.length > 30) snaps.shift()
     reconcile(m)
     for (const e of m.events) handleEvent(e, m)
