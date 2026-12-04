@@ -107,6 +107,7 @@ describe('footsteps through the game (arena surfaces)', () => {
     const a = g.addPlayer(1, 'a', 'T')
     const b = g.addPlayer(2, 'b', 'CT')
     g.step() // both spawn, round in freeze
+    b.move.pos.splice(0, 3, 3000, 3000, 3000) // solid players: park b away from the teleport target
     return { g, a, b }
   }
   const runFwd = (g: Game, n: number) => {
@@ -225,6 +226,9 @@ describe('probe discipline and wiring (row 1.51 review)', () => {
     const a = g.addPlayer(1, 'a', 'T')
     g.addPlayer(2, 'b', 'CT')
     g.step()
+    // Players are solid to each other now (rows 1.133/1.134): park the other player away from the
+    // teleport targets these tests use.
+    g.players.get(2)?.move.pos.splice(0, 3, 3000, 3000, 3000)
     return { g, a }
   }
 
@@ -293,6 +297,9 @@ describe('footstep wiring: water and surface whitelist on the arena (row 1.51 re
     const a = g.addPlayer(1, 'a', 'T')
     g.addPlayer(2, 'b', 'CT')
     g.step()
+    // Players are solid to each other now (rows 1.133/1.134): park the other player away from the
+    // teleport targets these tests use.
+    g.players.get(2)?.move.pos.splice(0, 3, 3000, 3000, 3000)
     return { g, a }
   }
 
