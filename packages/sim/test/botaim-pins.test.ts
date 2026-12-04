@@ -76,7 +76,6 @@ describe('crouch-hold chance uses the bot aggression', () => {
     for (let s = 1; s <= 400; s++) {
       const a = newAttack()
       attackStep(a, new Rng(s), 1000, CROUCH_FAR - 100, 0, false, true, true, {
-        seenFor: 0,
         outnumbered: false,
         aggression,
       })
