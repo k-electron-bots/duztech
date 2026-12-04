@@ -40,7 +40,13 @@ import {
 } from './shell'
 import { chaseTarget, spectateMode } from './spectate'
 import { predictStep } from './solid-others'
-import { MUZZLE_LIGHT_COLOR, MUZZLE_LIGHT_DECAY, MuzzleLight } from './muzzle-light'
+import {
+  MUZZLE_LIGHT_COLOR,
+  MUZZLE_LIGHT_DECAY,
+  MUZZLE_LIGHT_PEAK,
+  MUZZLE_LIGHT_REACH,
+  MuzzleLight,
+} from './muzzle-light'
 import { muzzleWorld, ThirdPersonFx, type TpShell } from './third-person-fx'
 import { newBobState, viewBob } from './viewbob'
 import { ViewModel } from './viewmodel'
@@ -527,6 +533,20 @@ addEventListener('mousemove', (e) => {
     has: (k: string) => input.held.has(k),
   },
   press: (down: boolean) => input.setFire(down),
+  // Debug (muzzle light, row 1.128): hold(true) keeps the light at peak in front of the camera;
+  // dark(true) drops the sun and ambient to 5% so the light can be judged away from daylight.
+  muzzleHold: (on: boolean) => {
+    muzzleHeld = on
+  },
+  dark: (on: boolean) => {
+    scene.traverse((o) => {
+      const l = o as THREE.Light
+      if (!l.isLight || l === muzzlePoint) return
+      if (!(l.userData as { fullIntensity?: number }).fullIntensity)
+        l.userData.fullIntensity = l.intensity
+      l.intensity = (l.userData as { fullIntensity: number }).fullIntensity * (on ? 0.05 : 1)
+    })
+  },
   diag: () => diag,
   state: () => ({ pos: pred.pos, vel: pred.vel, yaw, pitch, viewPunch, snap: lastSnap, myId }),
 }
@@ -541,6 +561,7 @@ function playFire(weaponId: string, silenced: boolean, vol: number) {
 const viewMotion = new ViewMotionTracker()
 // Row 1.128: one pooled warm point light, always in the scene (intensity 0 idle, so no recompiles).
 const muzzleLight = new MuzzleLight()
+let muzzleHeld = false
 const aimTracker = new AimTracker()
 const muzzlePoint = new THREE.PointLight(MUZZLE_LIGHT_COLOR, 0, 192, MUZZLE_LIGHT_DECAY)
 muzzlePoint.castShadow = false
@@ -738,6 +759,16 @@ function frame() {
     muzzlePoint.position.set(mp[0], mp[1], mp[2])
     muzzlePoint.intensity = ml.intensity
     muzzlePoint.distance = ml.distance
+    if (muzzleHeld) {
+      const d = camera.getWorldDirection(new THREE.Vector3())
+      muzzlePoint.position.set(
+        camera.position.x + d.x * 24,
+        camera.position.y + d.y * 24,
+        camera.position.z + d.z * 24,
+      )
+      muzzlePoint.intensity = MUZZLE_LIGHT_PEAK
+      muzzlePoint.distance = 512 * MUZZLE_LIGHT_REACH
+    }
   }
   for (const [sh, mesh] of tpShellMeshes)
     if (!tpFx.shells.includes(sh)) {
