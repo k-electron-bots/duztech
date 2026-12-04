@@ -596,7 +596,13 @@ export class Game {
         if (shouldDoLargeFlinch(victim.move.ducked, hit.group, w.id)) {
           const spd = Math.hypot(victim.move.vel[0], victim.move.vel[1], victim.move.vel[2])
           if (spd < LARGE_FLINCH_SPEED_GATE)
-            takeDamageImpulse(p.move.pos, vp, victim.move, LARGE_FLINCH_KNOCKBACK, LARGE_FLINCH_VEL_MOD)
+            takeDamageImpulse(
+              p.move.pos,
+              vp,
+              victim.move,
+              LARGE_FLINCH_KNOCKBACK,
+              LARGE_FLINCH_VEL_MOD,
+            )
         } else {
           takeDamageImpulse(p.move.pos, vp, victim.move, 0, SMALL_HIT_VEL_MOD)
         }
