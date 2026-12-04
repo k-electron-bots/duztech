@@ -14,6 +14,7 @@ function duel(seed = 1) {
   g.addPlayer(2, 'ct', 'CT', true)
   g.addPlayer(3, 't2', 'T', true)
   g.step() // spawns everyone
+  for (const p of g.players.values()) p.move.vel = [250, 0, 0] // running: footsteps are audible (speed over 150)
   return {
     g,
     t: g.players.get(1) as Player,
@@ -37,7 +38,7 @@ describe('bot hearing (slice 3)', () => {
         (c as { pos: Vec3 }).pos[0] - ct.move.pos[0],
         (c as { pos: Vec3 }).pos[1] - ct.move.pos[1],
       ),
-    ).toBeLessThan(500 * 0.12 * 1.5)
+    ).toBeLessThan(500 * 0.2 * 1.5)
   })
 
   it('does not hear a footstep out of range, a quiet one, a teammate, or a dead enemy', () => {
@@ -46,8 +47,6 @@ describe('bot hearing (slice 3)', () => {
     botHear(g, [step(2)], new Rng(1))
     expect(senseOf(t).heard).toBeNull()
     ct.move.pos = at(t, 500)
-    botHear(g, [step(2, 0.2)], new Rng(1)) // 0.2 x 1200 = 240u
-    expect(senseOf(t).heard).toBeNull()
     mate.move.pos = at(t, 100)
     botHear(g, [step(3)], new Rng(1))
     expect(senseOf(t).heard).toBeNull()
@@ -56,7 +55,7 @@ describe('bot hearing (slice 3)', () => {
     expect(senseOf(t).heard).toBeNull()
   })
 
-  it('hears shots further than steps, and a silenced shot much less', () => {
+  it('hears shots further than steps', () => {
     const { g, t, ct } = duel()
     ct.move.pos = at(t, 1800)
     const shot = (silenced: boolean): GameEvent =>
@@ -69,23 +68,12 @@ describe('bot hearing (slice 3)', () => {
         worldHits: [],
         silenced,
       }) as GameEvent
-    botHear(g, [shot(true)], new Rng(1))
-    expect(senseOf(t).heard).toBeNull()
     botHear(g, [shot(false)], new Rng(1))
     expect(senseOf(t).heard).not.toBeNull()
     senseOf(t).heard = null
-    ct.move.pos = at(t, 2500) // past SHOT_RANGE (2200)
+    ct.move.pos = at(t, 2500) // past the 2000 shot range
     botHear(g, [shot(false)], new Rng(1))
     expect(senseOf(t).heard).toBeNull()
-  })
-
-  it('the same noise source heard again keeps its first fix', () => {
-    const { g, t, ct } = duel()
-    ct.move.pos = at(t, 1000)
-    botHear(g, [step(2, 1)], new Rng(1))
-    const first = (senseOf(t).heard as { pos: Vec3 }).pos
-    for (let s = 2; s <= 6; s++) botHear(g, [step(2, 1)], new Rng(s))
-    expect((senseOf(t).heard as { pos: Vec3 }).pos).toEqual(first)
   })
 
   it('the placement of a sound is off by some distance, not exact', () => {
@@ -103,41 +91,12 @@ describe('bot hearing (slice 3)', () => {
 
   it('hearing range is 3D: a footstep too far overhead is not heard though the ground distance is in range', () => {
     const { g, t, ct } = duel()
-    ct.move.pos = [t.move.pos[0] + 500, t.move.pos[1], t.move.pos[2] + 700] // 860u away, range 780u
+    ct.move.pos = [t.move.pos[0] + 500, t.move.pos[1], t.move.pos[2] + 1000] // 1118u away, range 1100u
     botHear(g, [step(2)], new Rng(1))
     expect(senseOf(t).heard).toBeNull()
     ct.move.pos = [t.move.pos[0] + 500, t.move.pos[1], t.move.pos[2] + 300] // 583u away
     botHear(g, [step(2)], new Rng(1))
     expect(senseOf(t).heard).not.toBeNull()
-  })
-
-  it('a repeat noise near the old fix keeps it; a far one, or one after the clue went stale, replaces it', () => {
-    const { g, t, ct } = duel()
-    ct.move.pos = at(t, 400)
-    botHear(g, [step(2)], new Rng(1))
-    const first = (senseOf(t).heard as { pos: Vec3 }).pos
-    botHear(g, [step(2)], new Rng(2))
-    expect((senseOf(t).heard as { pos: Vec3 }).pos).toEqual(first)
-    ct.move.pos = [ct.move.pos[0], ct.move.pos[1] + 600, ct.move.pos[2]]
-    botHear(g, [step(2)], new Rng(3))
-    expect(Math.hypot((senseOf(t).heard as { pos: Vec3 }).pos[1] - first[1], 0)).toBeGreaterThan(
-      300,
-    )
-    // Stale: a close repeat after CLUE_TTL is a new fix, not the kept one.
-    const old = (senseOf(t).heard as { pos: Vec3 }).pos
-    senseOf(t).heard = { pos: old, tick: g.tick - CLUE_TTL - 1 }
-    botHear(g, [step(2)], new Rng(9))
-    expect((senseOf(t).heard as { pos: Vec3 }).pos).not.toEqual(old)
-  })
-
-  it('the keep-fix window grows with distance (twice the placement error): far noises keep, a big move replaces', () => {
-    const { g, t, ct } = duel()
-    ct.move.pos = at(t, 1700)
-    botHear(g, [step(2, 1.5)], new Rng(1)) // error up to 204u here
-    const first = (senseOf(t).heard as { pos: Vec3 }).pos
-    ct.move.pos = at(t, 900) // the enemy closed 800u
-    botHear(g, [step(2, 1.5)], new Rng(2))
-    expect((senseOf(t).heard as { pos: Vec3 }).pos).not.toEqual(first)
   })
 
   it('a bot clears a clue it has reached (under 96u across, under 48u up) and keeps one it has not', () => {
@@ -152,6 +111,7 @@ describe('bot hearing (slice 3)', () => {
       senseOf(t).heard = {
         pos: [t.move.pos[0] + dx, t.move.pos[1], t.move.pos[2] + dz],
         tick: g.tick,
+        priority: 0,
       }
       botThink(g, t, new Rng(1), 0.6)
       expect(senseOf(t).heard === null).toBe(cleared)

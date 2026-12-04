@@ -89,7 +89,7 @@ describe('body-block unstick', () => {
       a.move.onGround = true
       b.move.pos.splice(0, 3, x + 20, y, z)
       const far = (g.nodes[900] as NavNode).pos
-      senseOf(a).heard = { pos: [far[0], far[1], far[2]], tick: game.tick }
+      senseOf(a).heard = { pos: [far[0], far[1], far[2]], tick: game.tick, priority: 0 }
       return { game, a }
     }
     it('a bot pushing into a player on its route starts a sidestep', () => {

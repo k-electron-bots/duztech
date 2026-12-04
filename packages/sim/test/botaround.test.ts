@@ -42,7 +42,7 @@ describe('looking around', () => {
   it('turns toward a fresh noise within 1000u, holds 0.25 s, then inhibits looking for 2 to 4 s', () => {
     const a = newAround(0)
     const l = newLook()
-    lookAround(a, l, ctx({ heard: { pos: [500, 0, 0], tick: 1000 } }), new Rng(1))
+    lookAround(a, l, ctx({ heard: { pos: [500, 0, 0], tick: 1000, priority: 0 } }), new Rng(1))
     expect(l.spot).toEqual([500, 0, 0])
     expect(l.until).toBe(1000 + LOOK_BUDGET)
     expect(l.hold).toBe(NOISE_HOLD)
@@ -50,14 +50,19 @@ describe('looking around', () => {
     expect(a.inhibitUntil).toBeLessThanOrEqual(1000 + 4 * TICK_RATE)
     // Inhibited: a second noise does nothing.
     const l2 = newLook()
-    lookAround(a, l2, ctx({ tick: 1100, heard: { pos: [0, 500, 0], tick: 1100 } }), new Rng(1))
+    lookAround(
+      a,
+      l2,
+      ctx({ tick: 1100, heard: { pos: [0, 500, 0], tick: 1100, priority: 0 } }),
+      new Rng(1),
+    )
     expect(l2.spot).toBeNull()
   })
 
   it('ignores a stale noise, a far noise, and no noise', () => {
     for (const heard of [
-      { pos: [500, 0, 0] as Vec3, tick: 1000 - NOISE_FRESH - 1 },
-      { pos: [1001, 0, 0] as Vec3, tick: 1000 },
+      { pos: [500, 0, 0] as Vec3, tick: 1000 - NOISE_FRESH - 1, priority: 0 },
+      { pos: [1001, 0, 0] as Vec3, tick: 1000, priority: 0 },
     ]) {
       const a = newAround(0)
       a.nextGlance = 1e9
@@ -68,7 +73,12 @@ describe('looking around', () => {
     const edge = newAround(0)
     edge.nextGlance = 1e9
     const l = newLook()
-    lookAround(edge, l, ctx({ heard: { pos: [999, 0, 0], tick: 1000 - NOISE_FRESH } }), new Rng(1))
+    lookAround(
+      edge,
+      l,
+      ctx({ heard: { pos: [999, 0, 0], tick: 1000 - NOISE_FRESH, priority: 0 } }),
+      new Rng(1),
+    )
     expect(l.spot).not.toBeNull() // exactly the freshness limit still counts
   })
 
