@@ -1,0 +1,205 @@
+import { describe, expect, it } from 'vitest'
+import { botMemOf, botThink } from '../src/bot'
+import { Game, type Player } from '../src/game'
+import { newGun } from '../src/gun'
+import { loadArena } from '../src/maps/arena'
+import { Rng } from '../src/rng'
+
+// Spec 010 B4 as botThink supplies it: the delay after a shot and the safe-time knife.
+const prof = (skill: number) => ({
+  skill,
+  aggression: 1,
+  reactionTime: 0.2,
+  attackDelay: 0,
+  legacy: false,
+})
+function duel(weapon: string, range: number, dz = 0) {
+  const g = new Game(loadArena(), 5)
+  g.awaitingStart = false
+  g.addPlayer(1, 'a', 'T', true)
+  g.addPlayer(2, 'b', 'CT', false)
+  g.step()
+  g.freezeUntilTick = 0
+  g.phase = 'live'
+  const a = g.players.get(1) as Player
+  a.move.pos = [-1544, -1030, 224]
+  a.move.onGround = true
+  a.move.yaw = 90
+  a.input.cmd = { ...a.input.cmd, yaw: 90 }
+  const foe = g.players.get(2) as Player
+  const hold = () => {
+    // The foe stays where it was put (no fall, no death) so the range and height are exactly as set.
+    foe.move.pos = [a.move.pos[0], a.move.pos[1] + range, a.move.pos[2] + dz]
+    foe.move.vel = [0, 0, 0]
+    foe.move.yaw = -90
+    foe.health = 100000
+  }
+  hold()
+  const gun = newGun(weapon)
+  gun.reserve = 90
+  a.guns[1] = gun
+  a.slot = 1
+  return { g, a, foe, hold }
+}
+
+/** For each seed: the wait set after the first shot, and the ticks until the bot next pulls the trigger. */
+function shots(weapon: string, range: number, skill: number, dz = 0) {
+  const out: { wait: number; gap: number }[] = []
+  for (let seed = 1; seed <= 8; seed++) {
+    const { g, a, hold } = duel(weapon, range, dz)
+    const rng = new Rng(seed)
+    let first = -1
+    let wait = -1
+    for (let i = 0; i < 260; i++) {
+      hold()
+      botThink(g, a, rng, prof(skill))
+      if (a.input.fire) {
+        if (first < 0) {
+          first = g.tick
+          wait = (botMemOf(a)?.fireAt ?? 0) - g.tick
+        } else {
+          out.push({ wait, gap: g.tick - first })
+          break
+        }
+      }
+      g.step()
+    }
+  }
+  return out
+}
+
+describe('the wait after a shot (cs_bot_weapon.cpp:119-171), observed in the trigger pulls', () => {
+  it('a pistol at skill 0.76 rapid fires: the next pull is within two ticks', () => {
+    const d = shots('usp', 600, 0.76)
+    expect(d.length).toBe(8)
+    for (const x of d) {
+      expect(x.wait).toBe(0)
+      expect(x.gap).toBeLessThanOrEqual(2)
+    }
+  })
+  it('a pistol at skill 0.75 waits 5 to 30 ticks', () => {
+    const d = shots('usp', 600, 0.75)
+    expect(d.length).toBe(8)
+    for (const x of d) {
+      expect(x.wait).toBeGreaterThanOrEqual(5)
+      expect(x.wait).toBeLessThanOrEqual(30)
+      expect(x.gap).toBeGreaterThan(x.wait)
+    }
+    expect(Math.max(...d.map((x) => x.wait))).toBeGreaterThan(Math.min(...d.map((x) => x.wait)))
+  })
+  it('a rifle at skill 0.6 waits 20 to 60 ticks beyond 800u, none inside 400u', () => {
+    const far = shots('m4a1', 900, 0.6)
+    expect(far.length).toBe(8)
+    for (const x of far) {
+      expect(x.wait).toBeGreaterThanOrEqual(20)
+      expect(x.wait).toBeLessThanOrEqual(60)
+      expect(x.gap).toBeGreaterThan(x.wait)
+    }
+    for (const x of shots('m4a1', 300, 0.6)) {
+      expect(x.wait).toBe(0)
+      expect(x.gap).toBeLessThanOrEqual(2)
+    }
+  })
+  it('an AWP bot beyond 800u waits 5 to 40 ticks, not the slow-class 20 to 60', () => {
+    const d = shots('awp', 900, 0.6)
+    expect(d.length).toBeGreaterThan(0)
+    for (const x of d) {
+      expect(x.wait).toBeGreaterThanOrEqual(5)
+      expect(x.wait).toBeLessThanOrEqual(40)
+    }
+  })
+  it('an m249 bot at skill 0.9 beyond 800u sprays: no wait', () => {
+    const d = shots('m249', 900, 0.9)
+    expect(d.length).toBe(8)
+    for (const x of d) {
+      expect(x.wait).toBe(0)
+      expect(x.gap).toBeLessThanOrEqual(2)
+    }
+  })
+  it('the range is flat: 395u across and 100u up (407u in 3D) still sprays, 405u across does not', () => {
+    for (const x of shots('m4a1', 395, 0.6, 100)) expect(x.wait).toBe(0)
+    for (const x of shots('m4a1', 405, 0.6, 100)) expect(x.wait).toBeGreaterThan(0)
+  })
+  it('800u across and 100u up (806u in 3D) is still a short burst, 801u across is the slow class', () => {
+    for (const x of shots('m4a1', 795, 0.6, 100)) expect(x.wait).toBeLessThanOrEqual(40)
+    for (const x of shots('m4a1', 805, 0.6, 100)) expect(x.wait).toBeGreaterThanOrEqual(20)
+  })
+})
+
+describe('the safe-time knife', () => {
+  const slotAt = (skill: number) => {
+    const g = new Game(loadArena(), 5)
+    g.awaitingStart = false
+    g.addPlayer(1, 'a', 'T', true)
+    g.step()
+    g.freezeUntilTick = 1000
+    g.phase = 'live'
+    g.tick = 1010
+    const a = g.players.get(1) as Player
+    a.guns[1] = newGun('m4a1')
+    a.slot = 1
+    botThink(g, a, new Rng(1), prof(skill))
+    return a.input.slot
+  }
+  it('skill 0.34 takes the knife (slot 3) in safe time, skill 0.33 keeps its weapon', () => {
+    expect(slotAt(0.34)).toBe(3)
+    expect(slotAt(0.33)).not.toBe(3)
+  })
+})
+
+describe('the wait is enforced, strictly (time > timestamp)', () => {
+  for (const extra of [25, 26]) {
+    it(`fireAt ${extra} ticks out: no pull up to it, the first pull one or two ticks after`, () => {
+      const { g, a, hold } = duel('m4a1', 900)
+      const rng = new Rng(2)
+      let started = false
+      for (let i = 0; i < 150 && !started; i++) {
+        hold()
+        botThink(g, a, rng, prof(0.6))
+        if (a.input.fire) started = true
+        else g.step()
+      }
+      expect(started).toBe(true)
+      const m = botMemOf(a)
+      if (!m) throw new Error('no mem')
+      const at = g.tick + extra
+      m.fireAt = at
+      const pulls: number[] = []
+      for (let i = 0; i < 40; i++) {
+        g.step()
+        hold()
+        botThink(g, a, rng, prof(0.6))
+        if (a.input.fire) pulls.push(g.tick - at)
+      }
+      expect(pulls.length).toBeGreaterThan(0)
+      expect(Math.min(...pulls)).toBeGreaterThanOrEqual(1)
+      expect(Math.min(...pulls)).toBeLessThanOrEqual(2)
+    })
+  }
+})
+
+describe('an engaged bot pushing into a teammate steps aside (body-block unstick covers the attack band)', () => {
+  it('a bot holding the range band at 900u with a teammate 30u ahead enters the sidestep in some seeds, within 100 ticks', () => {
+    let stepped = 0
+    for (let seed = 1; seed <= 12; seed++) {
+      const { g, a, hold } = duel('usp', 900)
+      g.addPlayer(7, 'm', 'T', false)
+      const mate = g.players.get(7) as Player
+      mate.alive = true
+      mate.health = 100
+      const rng = new Rng(seed)
+      for (let i = 0; i < 100; i++) {
+        hold()
+        mate.move.pos = [a.move.pos[0], a.move.pos[1] + 30, a.move.pos[2]]
+        mate.move.vel = [0, 0, 0]
+        botThink(g, a, rng, prof(0.5))
+        if (botMemOf(a)?.jam.phase === 'side') {
+          stepped++
+          break
+        }
+        g.step()
+      }
+    }
+    expect(stepped).toBeGreaterThan(2)
+  })
+})

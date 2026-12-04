@@ -1,6 +1,6 @@
 # 010 Bot difficulty tiers: combat behaviour parity
 
-Status: draft 12-04. B1 (attack state) in row 1.196 and B2 noise reaction and hiding range in row 1.197, replica ported, independent verification pending; B2 enemy-death awareness, B3 and B4 open. Ledger rows 1.145, 1.146, 1.173 (and the 1.188 to 1.194 audit chain). Source: ReGameDLL_CS
+Status: draft 12-04. B1 (attack state) in row 1.196 and B2 noise reaction and hiding range in row 1.197, replica ported, independent verification pending; B4 fire delay and safe-time knife in row 1.198; B2 enemy-death awareness and B4 head versus chest aim open. Ledger rows 1.145, 1.146, 1.173 (and the 1.188 to 1.194 audit chain). Source: ReGameDLL_CS
 regamedll/dlls/bot (read 12-04). Labels: [R] source-read; replica ported, independent verification pending, not
 played live; nothing VERIFIED (no rig oracle for bot feel).
 
@@ -55,6 +55,7 @@ Demo clip: (pending)
   beyond the 275 to 525u band. Clip: (pending)
 - B1 Expert dodge steps: same room with level=3, 10 s in the open at 600u. Expected: strafe left or right every 0.3 to
   1 s, pauses, never the same step twice in a row. Clip: (pending)
+- B4 fire cadence: level=0 (Easy) vs level=3 (Expert) bot with a rifle at 600u, 10 s each. Expected: Easy sprays (skill under 0.5), Expert fires spaced shots; a skill above 0.75 pistol bot fires as fast as the trigger allows. Clip: (pending)
 - B2 noise reaction: level=3 bot out of sight, fire one shot at 800u behind a wall. Expected: the bot turns and walks to
   the noise only after its reaction time (about 0.2 s at Expert, longer on Easy), not on the shot tick. Clip: (pending)
 - B2 hiding range: level=3 AWP bot holding a camp spot; run past at 900u, then at 300u. Expected: it holds for the far

@@ -73,19 +73,24 @@ describe('outnumbered comes from what the bot has seen (cs_bot.cpp:659-673, cs_b
 })
 
 describe('a bot holding a sniper rifle never dodges; a pistol bot of the same skill does', () => {
+  let liveTicks = 0
   const sideways = (weapon: string) => {
     let n = 0
+    liveTicks = 0
     for (let seed = 1; seed <= 24; seed++) {
       const { g, a } = setup({ foes: 1, friend: false, weapon })
       const foe = g.players.get(2) as Player
       foe.move.pos = [a.move.pos[0], a.move.pos[1] + 900, a.move.pos[2]]
       const rng = new Rng(seed)
       for (let i = 0; i < 120; i++) {
+        foe.health = 100000 // the foe stays alive for the whole run, so every tick counts
         botThink(g, a, rng, prof(1, 1))
+        if (foe.alive) liveTicks++
         if (a.input.cmd.side !== 0) n++
         g.step()
       }
     }
+    expect(liveTicks).toBe(24 * 120)
     return n
   }
   it('awp: no sideways input at all', () => expect(sideways('awp')).toBe(0))

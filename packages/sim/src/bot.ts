@@ -5,6 +5,7 @@ import { type AimMem, aimAcquire, aimUpdate, newAim } from './botaim'
 import { type BotProfile, legacyProfile } from './botprofile'
 import { DT, TICK_RATE } from './constants'
 import { type RoamMem, newRoam, roamStep } from './botroam'
+import { fireDelayTicks, knifeOutInSafeTime } from './botfire'
 import { hidingHearsNoise, reactedClue } from './botnotice'
 import { clearClue, freshHeard, senseOf } from './botsense'
 import { type AttackMem, FIGHT_GAP, ambushing, attackStep, loseEnemy, newAttack } from './botattack'
@@ -57,6 +58,8 @@ interface BotMem {
   lastPos: Vec3
   unstickUntil: number
   fireToggle: boolean
+  /** Tick the next shot is allowed (the source's m_fireWeaponTimestamp). */
+  fireAt: number
   yawErrNoise: number
   noiseUntil: number
   /** Aim error of a profile bot (botaim.ts). */
@@ -218,6 +221,7 @@ export function botThink(game: Game, p: Player, rng: Rng, who: number | BotProfi
       lastPos: [...p.move.pos] as Vec3,
       unstickUntil: 0,
       fireToggle: false,
+      fireAt: 0,
       yawErrNoise: 0,
       aim: newAim(),
       noiseUntil: 0,
@@ -386,12 +390,10 @@ export function botThink(game: Game, p: Player, rng: Rng, who: number | BotProfi
   )
   if (!engaging) m.seenSince = -1
   else if (m.seenSince < 0) m.seenSince = game.tick
-  // reaction time before the first shot, then bursts of 0.3 s with 0.5 s pauses
+  // reaction time before the first shot, then a delay after each shot by weapon, skill and range (botfire.ts)
   const reacted =
     m.seenSince >= 0 &&
     game.tick - m.seenSince > Math.round((prof.reactionTime + prof.attackDelay) * TICK_RATE)
-  const burst =
-    (game.tick - m.seenSince) % Math.round(0.8 * TICK_RATE) < Math.round(0.3 * TICK_RATE)
   let forward = 1
   let atk: ReturnType<typeof attackStep> | null = null
   // A kill ends the fight (the reference stops attacking once it is aware of the death, before its ambush branch).
@@ -546,7 +548,8 @@ export function botThink(game: Game, p: Player, rng: Rng, who: number | BotProfi
         break
       }
     }
-    const routed = roamCmd !== null && !midJump && p.move.onGround
+    // An engaged bot pushing along the attack state's range band jams against a teammate the same way a routed one does.
+    const routed = (roamCmd !== null || engaging) && !midJump && p.move.onGround
     const speed = Math.hypot(p.move.vel[0], p.move.vel[1])
     const j = jamStep(m.jam, game.tick, routed && cmd.forward > 0, speed, near)
     if (routed && (j.side !== 0 || j.forward !== null)) {
@@ -818,26 +821,40 @@ export function botThink(game: Game, p: Player, rng: Rng, who: number | BotProfi
       stunOk &&
       !scopeWait &&
       (!sniper || notMoving(p.move.vel)) &&
-      burst &&
+      game.tick > m.fireAt && // strict, as the source (gpGlobals->time > m_fireWeaponTimestamp)
       Math.abs(wrap(aimYaw - cmd.yaw)) < 4 + (1 - skill) * 6 &&
       (p.guns[slot]?.weaponId === 'knife' ? bestD < 60 : true) &&
       m.fireToggle,
     reload: act === 'reload',
     scope: scopeNow,
-    slot: safe
-      ? 3
-      : m.pistolHold
-        ? p.slot === 2
-          ? 0
-          : 2
-        : p.slot === 3
-          ? p.guns[1]
-            ? 1
+    slot:
+      safe && knifeOutInSafeTime(skill)
+        ? 3
+        : m.pistolHold
+          ? p.slot === 2
+            ? 0
             : 2
-          : p.guns[1] && p.slot !== 1
-            ? 1
-            : 0,
+          : p.slot === 3
+            ? p.guns[1]
+              ? 1
+              : 2
+            : p.guns[1] && p.slot !== 1
+              ? 1
+              : 0,
     viewTick: game.tick,
+  }
+  // The shot just allowed sets the wait before the next (cs_bot_weapon.cpp:119-171).
+  const firing = p.guns[slot]
+  if (p.input.fire && best && firing) {
+    const cls = weapon(firing.weaponId).cls
+    m.fireAt =
+      game.tick +
+      fireDelayTicks(
+        { pistol: cls === 'pistol', sniper: cls === 'sniper', lmg: cls === 'lmg' },
+        skill,
+        Math.hypot(best.move.pos[0] - p.move.pos[0], best.move.pos[1] - p.move.pos[1]),
+        rng,
+      )
   }
 }
 
