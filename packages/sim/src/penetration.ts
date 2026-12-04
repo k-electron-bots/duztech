@@ -27,8 +27,9 @@ export interface MaterialDef {
 
 export const MATERIALS: Record<Material, MaterialDef> = {
   concrete: { dmgMod: 0.5, powerDecay: 0.25 }, // default; dmgMod 0.5 VERIFIED on both measured arena walls
-  // [R] dmgMod 0.6 from the reference table. powerDecay is UNVERIFIED: the issue gives no wood decay. Fail-safe placeholder = the concrete 0.25 (jump 8), because 1.0 would skip 35u forward past anything. No arena surface classifies as wood, so it is unreachable in-game.
-  wood: { dmgMod: 0.6, powerDecay: 0.25 },
+  // Source (cbase.cpp FireBullets3 material switch): wood has no power case, so iPenetrationPower stays unscaled (decay 1.0)
+  // and only the damage factor 0.6 applies. No arena surface classifies as wood, so it is unreachable in-game.
+  wood: { dmgMod: 0.6, powerDecay: 1.0 },
   metal: { dmgMod: 0.2, powerDecay: 0.15 }, // [R]
   grate: { dmgMod: 0.4, powerDecay: 0.5 }, // [R]
   vent: { dmgMod: 0.45, powerDecay: 0.5 }, // [R]

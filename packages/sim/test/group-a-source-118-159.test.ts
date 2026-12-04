@@ -76,7 +76,7 @@ describe('1.118 penetration power / distance (cbase.cpp FireBullets3)', () => {
     if (m === 'wood') return // see the pinned wood divergence below
     expect(mat.powerDecay).toBe(decay)
   })
-  it.fails('wood leaves the penetration power unscaled (decay 1.0, no case in the source switch)', () => {
+  it('wood leaves the penetration power unscaled (decay 1.0, no case in the source switch)', () => {
     expect(MATERIALS.wood.powerDecay).toBe(1)
   })
   it('the forward jump is int(power x decay): 556mm concrete 8, 338mag concrete 11, 9mm tile 13', () => {
@@ -86,7 +86,7 @@ describe('1.118 penetration power / distance (cbase.cpp FireBullets3)', () => {
   })
   // Source: iPenetrationPower is ONE variable, multiplied in place at every wall (cbase.cpp:1387-1408), so
   // a second wall jumps int(int(45 x 0.25) x 0.25) = 2, not 11. Only a count-3 bullet (AWP) reaches wall 2.
-  it.fails('the power decays cumulatively across walls (AWP: wall 1 jump 11, wall 2 jump 2)', () => {
+  it('the power decays cumulatively across walls (AWP: wall 1 jump 11, wall 2 jump 2)', () => {
     const wallsAt = [100, 200]
     const world = {
       raycast: () => Number.POSITIVE_INFINITY,
@@ -189,7 +189,7 @@ describe('1.159 fire cycle per weapon', () => {
     }
     if (quantizationDivergent.has(id)) {
       // 0.0825 s is 8.25 frames: the gate is next <= time, so the second shot lands on frame 9. The replica pins 8.
-      it.fails(`${id} ${s}s = ${lo} frames (source gate next <= time)`, run)
+      it(`${id} ${s}s = ${lo} frames (source gate next <= time)`, run)
     } else it(`${id} ${s}s = ${lo}..${hi} frames`, run)
   }
 })

@@ -4,6 +4,7 @@ import { type FireInput, newGun, tickGun, tryFire } from '../src/gun'
 import { loadArena } from '../src/maps/arena'
 import entities from '../src/maps/arena-entities-full.json'
 import { Rng } from '../src/rng'
+import { armouryReserve } from '../src/weapons'
 
 /**
  * Group A verification, batch 2: rows 1.27, 1.121.
@@ -82,13 +83,24 @@ describe('1.27 dry fire', () => {
   })
   // Stock shotguns (wpn_m3.cpp:96-104, wpn_xm1014.cpp:96-102, BUILD_LATEST_FIXES off): an empty pull calls
   // Reload(), clicks if still empty, then sets the next attack to GetNextAttackDelay(1): a 1.0 s lock, not 0.2.
-  it.fails.each(['m3', 'xm1014'])('%s empty pull locks 1.0 s (100 frames)', (id) => {
+  it.each(['m3', 'xm1014'])('%s empty pull locks 1.0 s (100 frames)', (id) => {
     const g = newGun(id)
     g.ammo = 0
     tryFire(g, fi(500))
     expect(g.nextFireTick - 500).toBeGreaterThanOrEqual(100)
     expect(g.nextFireTick - 500).toBeLessThanOrEqual(101)
   })
+  // Order matters (wpn_m3.cpp:96-104): Reload() runs FIRST (DefaultShotgunReload sets m_fInSpecialReload = 1), then the
+  // next attack is overwritten to +1.0 s. The reload must therefore have started after the empty pull.
+  it.each(['m3', 'xm1014'])(
+    '%s empty pull starts the shell reload (shellState 1) when reserve remains',
+    (id) => {
+      const g = newGun(id)
+      g.ammo = 0
+      tryFire(g, fi(500))
+      expect(g.shellState).toBe(1)
+    },
+  )
 })
 
 // ---- 1.121 armoury pickup: CArmoury::ArmouryTouch (weapons.cpp:2709-2729), armouryItemInfo (2656-2687)
@@ -122,12 +134,41 @@ describe('1.121 armoury pickup', () => {
     expect(g.pickupAvailable(map.pickups.indexOf(pk))).toBe(false)
   })
   // GiveNamedItem fills only the clip (default give = clip size); GiveAmmo(60, "556Nato", 90) then adds 60 reserve.
-  it.fails('the armoury M4A1 arrives with 60 reserve, not the 90 max carry', () => {
+  it('the armoury M4A1 arrives with 60 reserve, not the 90 max carry', () => {
     const { g, a } = mk()
     const pk = map.pickups.find((p) => p.weapon === 'm4a1') as (typeof map.pickups)[number]
     a.move.pos = [...pk.pos]
     g.step()
     expect(a.guns[1]?.reserve).toBe(60)
+  })
+  // ArmouryTouch: GiveNamedItem fills the clip, then GiveAmmo(giveAmount, ammo, maxRounds) adds min(give, max)
+  // (weapons.cpp:2656-2670, stock items only: famas/sg550/galil/ump45/pistols are REGAMEDLL_ADD).
+  it('the armoury reserve table matches armouryItemInfo', () => {
+    const GIVE: Record<string, number> = {
+      mp5: 60,
+      tmp: 60,
+      p90: 50,
+      mac10: 60,
+      ak47: 60,
+      sg552: 60,
+      m4a1: 60,
+      aug: 60,
+      scout: 30,
+      g3sg1: 30,
+      awp: 20,
+      m3: 24,
+      xm1014: 24,
+      m249: 60,
+    }
+    for (const [id, give] of Object.entries(GIVE)) expect(armouryReserve(id), id).toBe(give)
+  })
+  it('the armoury AWP arrives with 20 reserve (max carry 30)', () => {
+    const { g, a } = mk()
+    const pk = map.pickups.find((p) => p.weapon === 'awp') as (typeof map.pickups)[number]
+    a.move.pos = [...pk.pos]
+    g.step()
+    expect(a.guns[1]?.weaponId).toBe('awp')
+    expect(a.guns[1]?.reserve).toBe(20)
   })
   it('item ids map to the ARMOURY_* enum order (weapons.h:81-94)', () => {
     const order = [

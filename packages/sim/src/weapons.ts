@@ -762,7 +762,7 @@ export const WEAPONS: WeaponDef[] = [
   }),
   W({
     id: 'famas',
-    cycleTicks: 8, // source cycle time (wpn_famas.cpp FamasFire 0.0825 auto); the rpm-derived rounding quantizes wrong (#123)
+    cycleTicks: 9, // source cycle time (wpn_famas.cpp FamasFire 0.0825 auto) = 8.25 frames; the next<=time gate lands the second shot on frame 9 (row 1.159)
     name: 'FAMAS',
     cls: 'rifle',
     team: 'CT',
@@ -883,7 +883,7 @@ export const WEAPONS: WeaponDef[] = [
   }),
   W({
     id: 'sg552',
-    cycleTicks: 8, // source cycle time (wpn_sg552.cpp 0.0825 unzoomed (zoomed 0.135 unmodeled)); the rpm-derived rounding quantizes wrong (#123)
+    cycleTicks: 9, // source cycle time (wpn_sg552.cpp 0.0825 unzoomed (zoomed 0.135 unmodeled)) = 8.25 frames, gate next<=time gives 9 (row 1.159)
     name: 'SG 552',
     cls: 'rifle',
     team: 'T',
@@ -929,6 +929,7 @@ export const WEAPONS: WeaponDef[] = [
     reserve: 90,
     rpm: 666,
     speed: 240, // source weapons.h
+    zoomSpeed: 240, // weapons.h:781 CAUG::GetMaxSpeed returns AUG_MAX_SPEED unconditionally: zooming does not slow it (row 1.24)
     armorRatio: 0.7, // RIG-CONFIRMED 2026-12-03 (flRatio 1.4)
     rangeMod: 0.96,
     reload: 3.3,
@@ -1170,4 +1171,31 @@ export const ARMOURY_ITEMS: Record<number, string> = {
   11: 'm3',
   12: 'xm1014',
   13: 'm249',
+}
+
+/**
+ * Armoury reserve per item (weapons.cpp:2656-2670 armouryItemInfo, stock items only): GiveNamedItem fills the clip, then
+ * GiveAmmo(giveAmount, ammo, maxRounds) adds min(give, max carry). Weapons not in the stock armoury table keep the
+ * weapon's full reserve (famas/sg550/galil/ump45/pistol armoury items are REGAMEDLL_ADD only).
+ */
+const ARMOURY_GIVE: Record<string, number> = {
+  mp5: 60,
+  tmp: 60,
+  p90: 50,
+  mac10: 60,
+  ak47: 60,
+  sg552: 60,
+  m4a1: 60,
+  aug: 60,
+  scout: 30,
+  g3sg1: 30,
+  awp: 20,
+  m3: 24,
+  xm1014: 24,
+  m249: 60,
+}
+export function armouryReserve(id: string): number {
+  const max = weapon(id).reserve
+  const give = ARMOURY_GIVE[id]
+  return give === undefined ? max : Math.min(give, max)
 }

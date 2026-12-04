@@ -156,6 +156,7 @@ const DECAY_DELAY_TICKS = Math.round(0.4 * TICK_RATE)
 const DECAY_SECONDS_PER_SHOT = 0.0225
 
 const DRY_FIRE_LOCK_TICKS = Math.round(0.2 * TICK_RATE)
+const SHELL_DRY_FIRE_LOCK_TICKS = Math.round(1.0 * TICK_RATE)
 
 /**
  * Auto-reload on an empty magazine (rig-verified timing: starts after the trigger is released, plus any
@@ -431,7 +432,15 @@ export function tryFire(g: GunState, i: FireInput): Vec3[] | null {
     // Dry fire [R] (row 1.27, source-read): click, no shot, no reload, next-attack lock 0.2 s. The reload
     // starts later via autoReload, only on a tick with no trigger pull and the lock expired.
     g.dryClickTick = i.tick
-    g.nextFireTick = i.tick + DRY_FIRE_LOCK_TICKS
+    if (w.shell) {
+      // Stock build (BUILD_LATEST_FIXES off, wpn_m3.cpp:96-104 / wpn_xm1014.cpp:96-102, row 1.27 assumption): an empty
+      // pull calls Reload() FIRST (it passes the attack gate here and starts the shell reload), then overwrites the
+      // next attack with GetNextAttackDelay(1.0): a 1.0 s lock.
+      startReload(g, i.tick)
+      g.nextFireTick = i.tick + SHELL_DRY_FIRE_LOCK_TICKS
+    } else {
+      g.nextFireTick = i.tick + DRY_FIRE_LOCK_TICKS
+    }
     return null
   }
   const rays = fireRound(g, w, i)

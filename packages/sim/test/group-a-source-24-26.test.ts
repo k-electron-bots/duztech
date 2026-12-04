@@ -70,7 +70,7 @@ describe('1.24 per-weapon maxspeed (weapons.h)', () => {
     }
   })
   // Source: CAUG has no zoom branch (weapons.h:781 GetMaxSpeed returns AUG_MAX_SPEED unconditionally).
-  it.fails('a zoomed AUG keeps its run speed 240 (no zoom-speed branch in the source)', () => {
+  it('a zoomed AUG keeps its run speed 240 (no zoom-speed branch in the source)', () => {
     const g = new Game(loadArena(), 3)
     g.awaitingStart = false
     expect(zoomedCap(g, 'aug')).toBe(240)
