@@ -3,8 +3,8 @@ import type { UserCmd } from './movement'
 import type { Rng } from './rng'
 import { DT, TICK_RATE } from './constants'
 import { type RoamMem, newRoam, roamStep } from './botroam'
-import { clearClue, freshestClue, senseOf } from './botsense'
-import { type NavNode, navFor } from './nav'
+import { CLUE_TTL, clearClue, senseOf } from './botsense'
+import { navFor } from './nav'
 import type { Vec3 } from './vec'
 
 interface BotMem {
@@ -139,36 +139,19 @@ export function botThink(game: Game, p: Player, rng: Rng, skill = 0.5): void {
     let node = -1
     const nav = navFor(game.map)
     if (pickupGoal) node = nav.nearest(pickupGoal, 96)
-    // Seen but far: close in along the nav graph (a straight line runs into walls and the water channel).
-    if (node < 0 && engaging && best) node = nav.nearest(best.move.pos, 160)
-    // Hunt: go to where an enemy was last seen or heard (the freshest clue). The fix is
-    // approximate, so once at the closest walkable spot, search a few nearby spots before
-    // giving up and roaming on. Arrival is measured against the clue's node, not the raw
-    // estimate: standing near a node that is still far from the estimate is arrival, not a stall.
-    const clue = node < 0 ? freshestClue(p, game.tick) : null
+    // Hunt: go to where an enemy was last heard, then forget it. (Seen enemies are chased above.)
+    const hs = senseOf(p).heard
+    const clue = node < 0 && hs && game.tick - hs.tick <= CLUE_TTL ? hs : null
     if (clue) {
-      const clueNode = nav.nearest(clue.pos, 160)
-      const cn = clueNode >= 0 ? (nav.nodes[clueNode] as NavNode).pos : null
-      const at =
-        !cn ||
-        (Math.hypot(cn[0] - p.move.pos[0], cn[1] - p.move.pos[1]) < 96 &&
-          Math.abs(cn[2] - p.move.pos[2]) < 48)
-      if (!at && cn) node = clueNode
-      else if (senseOf(p).searchLeft <= 0) clearClue(p, clue)
-      else {
-        const spots = nav.nodes.filter(
-          (n) =>
-            Math.hypot(n.pos[0] - clue.pos[0], n.pos[1] - clue.pos[1]) < 400 &&
-            Math.abs(n.pos[2] - clue.pos[2]) < 100,
-        )
-        if (spots.length === 0) clearClue(p, clue)
-        else {
-          senseOf(p).searchLeft--
-          node = spots[Math.floor(rng.next() * spots.length)]?.id ?? -1
-        }
-      }
+      if (
+        Math.hypot(clue.pos[0] - p.move.pos[0], clue.pos[1] - p.move.pos[1]) < 96 &&
+        Math.abs(clue.pos[2] - p.move.pos[2]) < 48
+      )
+        clearClue(p, clue)
+      else node = nav.nearest(clue.pos, 160)
     }
-    roamCmd = roamStep(game.map, p.move, m.roam, game.tick, rng, node)
+    // Seen but no route to them: fight straight (the plain movement below), do not wander off.
+    if (!engaging || node >= 0) roamCmd = roamStep(game.map, p.move, m.roam, game.tick, rng, node)
   }
   const slot = p.slot
   m.fireToggle = !m.fireToggle

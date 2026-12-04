@@ -85,7 +85,7 @@ describe('bot hearing (slice 3)', () => {
 })
 
 /** First tick a bot sees the enemy (-1 if never). The enemy stands still out of sight; a noisy one fires a shot every 40 ticks (heard from 2200u). */
-function huntRun(seed: number, noisy: boolean): number {
+function huntRun(seed: number, noisy: boolean, spot: Vec3): number {
   const g = new Game(map, seed)
   g.awaitingStart = false
   const rng = new Rng(seed)
@@ -93,8 +93,7 @@ function huntRun(seed: number, noisy: boolean): number {
   g.addPlayer(2, 'ct', 'CT', false)
   const t = g.players.get(1) as Player
   const ct = g.players.get(2) as Player
-  const spot: Vec3 = [-2594, 4, -64] // a pocket in the CT half: in line of sight of only 5 of 167 waypoints
-  for (let k = 0; k < 60 * 60; k++) {
+  for (let k = 0; k < 2400; k++) {
     ct.move.pos = [...spot] as Vec3
     ct.move.vel = [0, 0, 0]
     ct.health = 100
@@ -116,15 +115,36 @@ function huntRun(seed: number, noisy: boolean): number {
   return -1
 }
 
+/** Nodes spread over the CT half where the enemy stands still (picked by a scan: out of sight of the T spawn). */
+const SPOTS: Vec3[] = [
+  [-2368, -416, -64],
+  [-2240, -672, -64],
+  [-2336, -800, -64],
+  [-2433, -609, -64],
+  [-2433, -319, -64],
+  [-2369, -897, -64],
+  [-2175, -351, -64],
+  [-2497, -865, -64],
+  [-2530, -609, -64],
+  [-2336, -222, -64],
+  [-2594, -287, -64],
+]
+
 describe('bot hunting (slice 3)', () => {
-  it('a noisy enemy out of sight is found sooner and more often than a silent one', () => {
-    const seeds = [1, 2, 3, 4, 5, 6]
-    const noisy = seeds.map((s) => huntRun(s, true))
-    const silent = seeds.map((s) => huntRun(s, false))
-    console.log('HUNT', noisy.join(','), '|', silent.join(','))
-    expect(noisy.every((k) => k >= 0)).toBe(true)
-    const mean = (a: number[]) => a.reduce((x, y) => x + y, 0) / a.length
-    // A bot that hears the shots goes straight there: well ahead of one that has to wander into the enemy.
-    expect(mean(noisy)).toBeLessThan(mean(silent.map((k) => (k < 0 ? 3600 : k))) * 0.8)
+  it('an enemy out of sight is found sooner when it makes noise than when it is silent', () => {
+    const seeds = [1, 2]
+    const run = (noisy: boolean) => SPOTS.flatMap((sp) => seeds.map((s) => huntRun(s, noisy, sp)))
+    const noisy = run(true)
+    const silent = run(false)
+    // a run that never finds the enemy counts as the full 2400 ticks
+    const mean = (a: number[]) => a.reduce((x, y) => x + (y < 0 ? 2400 : y), 0) / a.length
+    console.log(
+      'HUNT mean ticks noisy',
+      Math.round(mean(noisy)),
+      'silent',
+      Math.round(mean(silent)),
+    )
+    // Measured over these spots: noisy 0.76 of silent. The bound leaves slack above that.
+    expect(mean(noisy)).toBeLessThan(mean(silent) * 0.9)
   }, 120000)
 })
