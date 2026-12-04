@@ -132,3 +132,7 @@ Q7. Teammates vs enemies: any difference in solidity at all? (Expected none.)
 
 Pushing players with doors or platforms, vehicle-style push, the VIP and hostage cases, and bot
 nav changes.
+
+## Measured: bot-on-bot jams (12-04, after slice 1)
+
+3 simulated minutes of 6v6 bots, a "jam window" being a 2 s sample where a bot pushing forward moved under 4 units with another living player within 40: seed 3 had 4 windows in 946 bot-seconds, seed 11 had 37 in 982 (7.5%). The same seeds with players non-solid: 1 and 0. Bots body-block each other now and nothing unsticks them. Pinned as a tripwire in `packages/sim/test/bot-body-jam.test.ts` (ceiling 16%). A bot unstick belongs to the bot owner; no bot file was touched.
