@@ -89,6 +89,11 @@ M = [
  ('attack: crouch-hold walks', A, '!a.crouchHold && skill < BAND_SKILL', 'skill < BAND_SKILL'),
  ('attack: crouch-hold hands over to roaming', T, '(bestD > 500 && !atk?.duck)', '(bestD > 500)'),
  ('attack: crouch-hold keeps forward run', T, 'if (bestD < 500 || atk.duck) forward = atk.forward', 'if (bestD < 500) forward = atk.forward'),
+ ('hop: allowed while moving', B, 'if (speed > 20) return false', ''),
+ ('hop: floor ahead not checked', B, 'return probe(m.pos[0] + Math.cos(r) * d, m.pos[1] + Math.sin(r) * d, m.pos[2])', 'return true'),
+ ('hop: no probe means no hop', B, 'if (!probe) return true', 'if (!probe) return false'),
+ ('hop: looks at own position', B, 'const d = Math.min(60, fromD)', 'const d = 0'),
+ ('hop: never hops', B, 'f.idle % 25 === 0 && hopSafe(m, speed, yaw, fromD, probe)', 'f.idle % 25 === 0 && false'),
  ('sight: hidden enemy is targetable', T, 'return best && seen ? best : null', 'return best ? best : null'),
 ]
 lo, hi = (int(sys.argv[1]), int(sys.argv[2])) if len(sys.argv) > 2 else (0, len(M))  # optional slice, to keep a run short

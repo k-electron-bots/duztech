@@ -227,4 +227,23 @@ describe('follower unit behavior (slice 1)', () => {
     // 20u above: inside the height tolerance, arrived.
     expect(follow(near, newFollow([0, 1]), onGround([0, 0, 0])).done).toBe(true)
   })
+
+  describe('approach hop to a jump edge launch node', () => {
+    // Walking to the launch node, the follower hops now and then to get over a snag. It must not hop while moving or at a lip.
+    const hopAt = (vel: Vec3, probe: () => boolean) => {
+      const g = pair({ jump: true })
+      const f = newFollow([0, 1])
+      f.idle = 49
+      return follow(g, f, onGround([-100, 0, 0], vel), probe).cmd.jump
+    }
+    it('hops when truly stuck on open floor', () => {
+      expect(hopAt([0, 0, 0], () => true)).toBe(true)
+    })
+    it('does not hop while it is moving (a hop at speed carries it off a lip)', () => {
+      expect(hopAt([55, 0, 0], () => true)).toBe(false)
+    })
+    it('does not hop with no floor ahead, even when stuck', () => {
+      expect(hopAt([0, 0, 0], () => false)).toBe(false)
+    })
+  })
 })

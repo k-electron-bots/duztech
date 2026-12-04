@@ -8,6 +8,8 @@ Bots obey the same movement rules as players and know nothing a player could not
 - The only link between the two halves is the jump from the stair top to the plateau. It is generated to land from start offsets of 3u at run speeds 210, 230 and 250, and the follower launches only from within 4u, standing still.
 - Tests: every spawn reaches every other, pickups reachable both ways, strongly connected, and a real-movement walk of 24 spawn pairs at run speeds 210 and 250 that must all arrive.
 
+- Follower: on the way to a jump edge's launch node it hops now and then to clear a snag. The hop only runs when the bot is barely moving (speed 20u/s or less) and there is floor 60u ahead. A hop at walking speed carried a bot off the z=224 plateau into the void.
+
 ## Slice 2: roaming
 - `botroam.ts`: roam waypoints are one safe (non-risky) node per 192u cell and floor level. A bot with no enemy in sight picks a waypoint by weighted draw: places it has not visited lately are preferred, and so are nearer ones (the weight falls with route cost; waypoints under 250 cost are skipped). It follows the nav path to it, then picks another.
 - A bot no longer tracks an enemy it cannot see. The old fixed fallback goal is gone. Unarmed bots still route to a free primary pickup over the nav graph.

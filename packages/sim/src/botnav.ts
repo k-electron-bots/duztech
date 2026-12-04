@@ -46,6 +46,24 @@ export interface FollowOut {
 /** True when there is floor under the point within 20u of the player's feet height (used as a ledge guard). */
 export type FloorProbe = (x: number, y: number, z: number) => boolean
 
+/**
+ * The snag hop on the way to a launch node: only when really stuck (barely moving) and with floor 60u ahead, else the hop
+ * carries a moving bot off a lip (found when a heavy-rifle bot walked off the z=224 plateau and fell out of the arena).
+ */
+export function hopSafe(
+  m: PlayerMove,
+  speed: number,
+  yaw: number,
+  fromD: number,
+  probe?: FloorProbe,
+): boolean {
+  if (speed > 20) return false
+  if (!probe) return true
+  const r = (yaw * Math.PI) / 180
+  const d = Math.min(60, fromD)
+  return probe(m.pos[0] + Math.cos(r) * d, m.pos[1] + Math.sin(r) * d, m.pos[2])
+}
+
 /** Steer along a node path with real player controls. Pure given (state, move). */
 export function follow(g: NavGraph, f: FollowState, m: PlayerMove, probe?: FloorProbe): FollowOut {
   const base: UserCmd = {
@@ -106,7 +124,7 @@ export function follow(g: NavGraph, f: FollowState, m: PlayerMove, probe?: Floor
           ...base,
           yaw,
           forward: fromD > 40 ? 1 : 0.4,
-          jump: f.idle > 30 && f.idle % 25 === 0,
+          jump: f.idle > 30 && f.idle % 25 === 0 && hopSafe(m, speed, yaw, fromD, probe),
         },
         done: false,
         lost: f.idle > 400,
