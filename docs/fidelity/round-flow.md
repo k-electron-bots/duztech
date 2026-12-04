@@ -125,7 +125,7 @@ GAME_COMMENCE (first join) --> FREEZE --> LIVE --> (elimination) --> ROUND_END_D
 | round-end dwell | 3.0s | VERIFIED | sources say 5; binary wins |
 | mp_timelimit | 0 | [R] | map never rotates |
 | mp_maxrounds / mp_winlimit | 0 | [R] | endless rounds |
-| mp_autoteambalance / mp_limitteams | 1 / 2 | [R] | judge sub-decision (6v6 rooms may not want auto-balance) |
+| mp_autoteambalance / mp_limitteams | 1 / 2 | [R] | mp_limitteams ported; mp_autoteambalance ported as an opt-in host setting, off by default (row 1.175) |
 | mp_friendlyfire / mp_tkpunish | 0 / 0 | [R] | assumed off |
 
 ## Implementation notes (TS sim)
@@ -164,7 +164,7 @@ Choices to revisit:
 - Rest of a survivor's inventory (beyond the held weapon): INTERPRETATION, all weapons kept.
 - Armor/helmet: RULED by Karim 2026-12-04, see row 1.171: kevlar (armor 100, no helmet) for every default loadout, survivors keep what they carry.
 - Dead-player loadout and the freeze block are source-derived [R], not rig-verified.
-- Team auto-balance and mp_friendlyfire cvars not touched.
+- mp_friendlyfire not touched. Team auto-balance is an opt-in room setting (row 1.175).
 - Chase cam distance/height and death cam length: INTERPRETATION.
 - Mutation check: `python3 scripts/mutation-check.py`. Screenshots: docs/qa/round-flow.
 - ODDITY, recorded and pinned by a test: if a team fully disconnects the round stays live (nobody to decide against); a player who then joins that team spawns dead (mid-round join) and the other team wins the round at once, then everyone restarts. The reference restarts the game when a team empties; not ported.
