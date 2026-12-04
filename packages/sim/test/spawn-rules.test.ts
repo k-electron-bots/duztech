@@ -193,14 +193,23 @@ describe('1.135 spawn-point selection (source cycling)', () => {
     }
   })
 
-  it('box z axis: 100u below, a DUCKED blocker leaves the spot free (36 box) where standing (72) blocks', () => {
+  it('box z axis: a DUCKED blocker 100u below BLOCKS - the engine ducked box is 50 tall, not 36', () => {
     const near = map.spawns.T[1] as number[]
-    // Standing 100u below: box top 28u under the spot -> blocked, b moves to T[2]. Ducked 101u
-    // below: box top 65u under the spot -> free (the exact 64u edge is ulp-fragile; the 63/64
-    // strict-< boundary is pinned by the z-axis test above).
+    // The engine's ducked entity box is mins (-16,-16,-18) / maxs (16,16,32)
+    // (client.cpp:5177-5181, util.h:86-87) with the origin dropped 18u by PM_Duck
+    // (pm_shared.cpp:2176): a ducked player on the floor spans floor to floor+50, not the 36
+    // movement hull. So 100u below: ducked box top sits 50u under the spot (50 < 64 -> blocked),
+    // standing 28u under (blocked); 115u below: ducked 65u under (free), standing 43u (blocked).
+    // 100u below with the old 36 box lands exactly on the strict-64 edge and is ulp-fragile
+    // (63.9999... < 64), so the RED discriminator is the 105u row: free under a 36 box (69u
+    // under the spot), blocked under the correct 50 box (55u under). The 100u rows pin the
+    // fixed behavior on both sides; 115u pins the new far edge (65u under -> free).
     for (const [ducked, zoff, ix] of [
       [false, 100, 2],
-      [true, 101, 1],
+      [true, 100, 2],
+      [true, 105, 2],
+      [true, 115, 1],
+      [false, 115, 2],
     ] as const) {
       const g = newGame()
       const blocker = g.addPlayer(1, 'x', 'CT')

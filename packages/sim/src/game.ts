@@ -6,7 +6,6 @@ import {
   TICK_RATE,
   FREEZE_SECONDS,
   GRAVITY,
-  HULL_DUCK,
   HULL_STAND,
 } from './constants'
 import { CONTENTS_WATER, type Hull } from './bsp'
@@ -328,16 +327,22 @@ export class Game {
   /** Player box half width for the spawn sphere test (movement hull, PLAYER_HALF_XY). */
   private static SPAWN_HALF_XY = 16
 
+  /** Ducked entity box height for the spawn sphere test: the engine's ducked box is
+   * mins (-16,-16,-18) / maxs (16,16,32) (client.cpp:5177-5181, util.h:86-87) with the origin
+   * dropped 18u by PM_Duck (pm_shared.cpp:2176), so a ducked player on the floor spans floor to
+   * floor+50 - NOT the 36 movement hull height. */
+  private static SPAWN_DUCK_TOP = 50
+
   /** Engine FIND_ENTITY_IN_SPHERE semantics (Xash3D sv_game.c pfnFindEntityInSphere, the open
    * reimplementation of the closed engine): distance from the point to the entity's BOX
    * (absmin/absmax, 0 inside), matched strictly below the radius. A standing player is +-16 x/y
-   * and 72 tall (36 ducked), so on flat ground a player blocks spots up to 79.99u origin to
-   * origin; the arena's 64.0u-adjacent spots are always blocked while occupied (round-1 wedge,
-   * live spectate pass 12-04). */
+   * and 72 tall (50 ducked, SPAWN_DUCK_TOP), so on flat ground a player blocks spots up to
+   * 79.99u origin to origin; the arena's 64.0u-adjacent spots are always blocked while occupied
+   * (round-1 wedge, live spectate pass 12-04). */
   private static spawnBoxDist(o: Player, s: Vec3): number {
     const dx = Math.max(Math.abs(s[0] - o.move.pos[0]) - Game.SPAWN_HALF_XY, 0)
     const dy = Math.max(Math.abs(s[1] - o.move.pos[1]) - Game.SPAWN_HALF_XY, 0)
-    const top = o.move.pos[2] + (o.move.ducked ? HULL_DUCK : HULL_STAND)
+    const top = o.move.pos[2] + (o.move.ducked ? Game.SPAWN_DUCK_TOP : HULL_STAND)
     const dz = s[2] < o.move.pos[2] ? o.move.pos[2] - s[2] : Math.max(0, s[2] - top)
     return Math.hypot(dx, dy, dz)
   }
