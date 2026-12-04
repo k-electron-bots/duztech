@@ -7,9 +7,11 @@ import { TICK_RATE } from './constants'
  * reaction time has elapsed since it was made (>=).
  * HeardInterestingNoise (cs_bot_listen.cpp:73): a bot at its hiding spot only reacts to noise within 100 + 400 x
  * aggression units.
+ * The source compares continuous seconds, so ticks are converted to seconds and compared with the reaction time as is
+ * (0.29 s is reached at tick 29), not rounded. The tick rate itself is the replica's step [U].
  */
 export const noiseReacted = (clueTick: number, tick: number, reactionTime: number): boolean =>
-  tick - clueTick >= Math.round(reactionTime * TICK_RATE)
+  (tick - clueTick) / TICK_RATE >= reactionTime
 
 export const hidingHearsNoise = (dist: number, aggression: number): boolean =>
   !(dist > 100 + 400 * aggression)

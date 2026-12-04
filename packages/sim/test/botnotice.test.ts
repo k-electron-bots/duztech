@@ -8,6 +8,12 @@ describe('noise reaction time: a noise counts once reaction time has elapsed (>=
     expect(noiseReacted(100, 125, 0.25)).toBe(true)
     expect(noiseReacted(100, 126, 0.25)).toBe(true)
   })
+  it('reaction 0.29 s is reached at tick 29, not 28 (seconds compared as is)', () => {
+    expect(noiseReacted(0, 28, 0.29)).toBe(false)
+    expect(noiseReacted(0, 29, 0.29)).toBe(true)
+    expect(noiseReacted(0, 28, 0.285)).toBe(false)
+    expect(noiseReacted(0, 29, 0.285)).toBe(true)
+  })
   it('reaction 0.5 s is 50 ticks', () => {
     expect(noiseReacted(0, 49, 0.5)).toBe(false)
     expect(noiseReacted(0, 50, 0.5)).toBe(true)
@@ -102,5 +108,32 @@ describe('botThink: a hiding bot', () => {
   })
   it('ignores a noise it has not reacted to yet', () => {
     expect(hold(1, 300, 5)).toBe('hold')
+  })
+})
+
+describe('botThink: look-around and the hold distance', () => {
+  const looked = (age: number) => {
+    const { g, a } = alone()
+    clueAt(a, g.tick - age, 300, 0)
+    botThink(g, a, new Rng(1), prof(0.5))
+    return botMemOf(a)?.look.spot !== null
+  }
+  it('a bot with nothing else to do turns to a noise only once it has reacted (20 ticks at reaction 0.2)', () => {
+    expect(looked(19)).toBe(false)
+    expect(looked(20)).toBe(true)
+  })
+  it('the hold distance is 3D: 250u across and 200u up is 320u, beyond the 300u of aggression 0.5', () => {
+    const run = (dz: number) => {
+      const { g, a } = alone()
+      botThink(g, a, new Rng(1), prof(0.5))
+      const m = botMemOf(a)
+      if (!m) throw new Error('no mem')
+      m.camp = { round: g.freezeUntilTick, state: 'hold', node: -1, until: g.tick + 100000 }
+      clueAt(a, g.tick - 30, 250, 0, dz)
+      botThink(g, a, new Rng(1), prof(0.5))
+      return m.camp.state
+    }
+    expect(run(0)).toBe('none')
+    expect(run(200)).toBe('hold')
   })
 })
