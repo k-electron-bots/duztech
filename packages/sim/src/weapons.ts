@@ -929,6 +929,7 @@ export const WEAPONS: WeaponDef[] = [
     reserve: 90,
     rpm: 666,
     speed: 240, // source weapons.h
+    zoomSpeed: 240, // weapons.h:781 CAUG::GetMaxSpeed returns AUG_MAX_SPEED unconditionally: zooming does not slow it (row 1.24)
     armorRatio: 0.7, // RIG-CONFIRMED 2026-12-03 (flRatio 1.4)
     rangeMod: 0.96,
     reload: 3.3,
