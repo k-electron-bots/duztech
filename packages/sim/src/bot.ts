@@ -3,7 +3,7 @@ import type { UserCmd } from './movement'
 import type { Rng } from './rng'
 import { DT, TICK_RATE } from './constants'
 import { type RoamMem, newRoam, roamStep } from './botroam'
-import { CLUE_TTL, clearClue, senseOf } from './botsense'
+import { clearClue, freshHeard } from './botsense'
 import { navFor } from './nav'
 import type { Vec3 } from './vec'
 
@@ -103,7 +103,6 @@ export function botThink(game: Game, p: Player, rng: Rng, skill = 0.5): void {
   const cur = p.input.cmd
   const yaw = cur.yaw + Math.max(-turn, Math.min(turn, wrap(aimYaw + m.yawErrNoise - cur.yaw)))
   const pitch = cur.pitch + Math.max(-turn, Math.min(turn, aimPitch - cur.pitch))
-  const yawErr = Math.abs(wrap(aimYaw - yaw))
 
   // Stuck detection.
   const moved = Math.hypot(p.move.pos[0] - m.lastPos[0], p.move.pos[1] - m.lastPos[1])
@@ -122,7 +121,6 @@ export function botThink(game: Game, p: Player, rng: Rng, skill = 0.5): void {
   }
 
   const engaging = best !== null && bestSeen
-  if (best && bestSeen) senseOf(p).seen = { pos: [...best.move.pos] as Vec3, tick: game.tick }
   if (!engaging) m.seenSince = -1
   else if (m.seenSince < 0) m.seenSince = game.tick
   // reaction time before the first shot, then bursts of 0.3 s with 0.5 s pauses
@@ -140,8 +138,7 @@ export function botThink(game: Game, p: Player, rng: Rng, skill = 0.5): void {
     const nav = navFor(game.map)
     if (pickupGoal) node = nav.nearest(pickupGoal, 96)
     // Hunt: go to where an enemy was last heard, then forget it. (Seen enemies are chased above.)
-    const hs = senseOf(p).heard
-    const clue = node < 0 && hs && game.tick - hs.tick <= CLUE_TTL ? hs : null
+    const clue = node < 0 ? freshHeard(p, game.tick) : null
     if (clue) {
       if (
         Math.hypot(clue.pos[0] - p.move.pos[0], clue.pos[1] - p.move.pos[1]) < 96 &&
@@ -181,6 +178,17 @@ export function botThink(game: Game, p: Player, rng: Rng, skill = 0.5): void {
           jump: false,
         }
     }
+    // A slow or standing bot has no momentum to brake, but its command still walks it off: probe the way
+    // it is about to move and hold still when there is no floor there.
+    const yr = (cmd.yaw * Math.PI) / 180
+    const wx = Math.cos(yr) * cmd.forward + Math.sin(yr) * cmd.side
+    const wy = Math.sin(yr) * cmd.forward - Math.cos(yr) * cmd.side
+    const wl = Math.hypot(wx, wy)
+    if (
+      wl > 0.01 &&
+      !m.roam.probe(p.move.pos[0] + (wx / wl) * 30, p.move.pos[1] + (wy / wl) * 30, p.move.pos[2])
+    )
+      cmd = { ...cmd, forward: 0, side: 0, jump: false }
   }
   p.input = {
     cmd,
@@ -188,7 +196,7 @@ export function botThink(game: Game, p: Player, rng: Rng, skill = 0.5): void {
       engaging &&
       reacted &&
       burst &&
-      yawErr < 4 + (1 - skill) * 6 &&
+      Math.abs(wrap(aimYaw - cmd.yaw)) < 4 + (1 - skill) * 6 &&
       (p.guns[slot]?.weaponId === 'knife' ? bestD < 60 : true) &&
       m.fireToggle,
     reload: (p.guns[slot]?.ammo ?? 1) === 0,

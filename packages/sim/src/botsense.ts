@@ -23,15 +23,13 @@ export interface Clue {
   tick: number
 }
 export interface SenseMem {
-  seen: Clue | null
   heard: Clue | null
-  /** Spots left to check around the current clue before giving up on it. */
 }
 const senses = new WeakMap<Player, SenseMem>()
 export function senseOf(p: Player): SenseMem {
   let s = senses.get(p)
   if (!s) {
-    s = { seen: null, heard: null }
+    s = { heard: null }
     senses.set(p, s)
   }
   return s
@@ -63,19 +61,14 @@ export function botHear(game: Game, events: readonly GameEvent[], rng: Rng): voi
   }
 }
 
-/** The freshest unexpired clue, or null. */
-export function freshestClue(p: Player, tick: number): Clue | null {
-  const s = senseOf(p)
-  const ok = (c: Clue | null): c is Clue => c !== null && tick - c.tick <= CLUE_TTL
-  const a = ok(s.seen) ? s.seen : null
-  const b = ok(s.heard) ? s.heard : null
-  if (a && b) return a.tick >= b.tick ? a : b
-  return a ?? b
+/** The heard clue while it is still fresh (CLUE_TTL ticks), else null. Only sound feeds it; sight is handled by the fight code. */
+export function freshHeard(p: Player, tick: number): Clue | null {
+  const c = senseOf(p).heard
+  return c && tick - c.tick <= CLUE_TTL ? c : null
 }
 
 /** Reached the clue and found nothing: forget it so the bot goes back to roaming. */
 export function clearClue(p: Player, clue: Clue): void {
   const s = senseOf(p)
-  if (s.seen === clue) s.seen = null
   if (s.heard === clue) s.heard = null
 }

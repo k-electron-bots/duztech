@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest'
 import { botThink } from '../src/bot'
-import { CLUE_TTL, botHear, freshestClue, senseOf } from '../src/botsense'
+import { CLUE_TTL, botHear, freshHeard, senseOf } from '../src/botsense'
 import { Game, type GameEvent, type Player } from '../src/game'
 import { loadArena } from '../src/maps/arena'
 import { Rng } from '../src/rng'
@@ -105,8 +105,8 @@ describe('bot hearing (slice 3)', () => {
     const { g, t, ct } = duel()
     ct.move.pos = at(t, 300)
     botHear(g, [step(2)], new Rng(1))
-    expect(freshestClue(t, g.tick)).not.toBeNull()
-    expect(freshestClue(t, g.tick + CLUE_TTL + 1)).toBeNull()
+    expect(freshHeard(t, g.tick)).not.toBeNull()
+    expect(freshHeard(t, g.tick + CLUE_TTL + 1)).toBeNull()
   })
 })
 
@@ -136,7 +136,12 @@ function huntRun(seed: number, noisy: boolean, spot: Vec3): number {
         silenced: false,
       } as GameEvent)
     botHear(g, ev, rng)
-    if (senseOf(t).seen) return k
+    const eye = g.eyePos(t)
+    const dx = ct.move.pos[0] - eye[0]
+    const dy = ct.move.pos[1] - eye[1]
+    const dz = ct.move.pos[2] + 48 - eye[2]
+    const d = Math.hypot(dx, dy, dz)
+    if (g.map.world.raycast(eye, [dx / d, dy / d, dz / d], d) >= d - 1) return k
   }
   return -1
 }
@@ -170,7 +175,7 @@ describe('bot hunting (slice 3)', () => {
       'silent',
       Math.round(mean(silent)),
     )
-    // Measured over these spots: noisy 0.76 of silent. The bound leaves slack above that.
+    // Measured over these spots: noisy 0.72 of silent. The bound leaves slack above that.
     expect(mean(noisy)).toBeLessThan(mean(silent) * 0.9)
   }, 120000)
 })
