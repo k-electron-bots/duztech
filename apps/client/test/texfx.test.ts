@@ -55,7 +55,12 @@ describe('floor grid (subtle large-tile variation for ground readability)', () =
     const a = floorGridFactor(32, 32)
     const b = floorGridFactor(96, 32)
     expect(a).not.toBeCloseTo(b, 6)
-    for (const [x, y] of [[32, 32], [96, 32], [32, 96], [160, 224]]) {
+    for (const [x, y] of [
+      [32, 32],
+      [96, 32],
+      [32, 96],
+      [160, 224],
+    ]) {
       const f = floorGridFactor(x, y)
       expect(f).toBeGreaterThan(0.9)
       expect(f).toBeLessThan(1.1)

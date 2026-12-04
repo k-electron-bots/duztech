@@ -2,6 +2,7 @@ import renderData from '@duztech/sim/src/maps/arena-render.json'
 import type { GameMap } from '@duztech/sim'
 import * as THREE from 'three'
 import { addLights, shadowQuality } from './lighting'
+import { applyProcedural } from './texfx'
 
 // Flat color per source texture (ADR 0004: textures are not redistributed; geometry is exact).
 const COLORS: Record<string, number> = {
@@ -45,6 +46,8 @@ export function buildMap(_map: GameMap, scene: THREE.Scene): void {
       transparent: water,
       opacity: water ? 0.55 : 1,
     })
+    // #81 PR B: procedural step bands + floor grid on solid world meshes; water stays flat.
+    if (!water) applyProcedural(mat)
     const mesh = new THREE.Mesh(geo, mat)
     // #81: the world casts (statues, sandbags, ledges, walls) and receives (floors).
     // #85 r5 S1: except water - a transparent sheet still writes full depth into the
