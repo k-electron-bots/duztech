@@ -46,6 +46,9 @@ export interface PlayerMove {
   waterJump: number
   /** Forced horizontal velocity while the water jump runs: -50 x the wall normal. */
   waterJumpDir: Vec3
+  /** Hit-slowdown modifier (row 1.130, the reference m_flVelocityModifier): 1 normally, set by
+   *  TakeDamageImpulse, recovers +0.01 per frame on the ground in PreThink. */
+  velMod: number
 }
 
 export interface UserCmd {
@@ -76,6 +79,7 @@ export const newPlayerMove = (pos: Vec3, yaw = 0): PlayerMove => ({
   waterLevel: 0,
   waterJump: 0,
   waterJumpDir: [0, 0, 0],
+  velMod: 1, // spawn/round restart resets the modifier (reference player.cpp:5853)
 })
 
 const MAX_VELOCITY = 2000
@@ -442,6 +446,18 @@ export function stepPlayer(bsp: Bsp, m: PlayerMove, cmd: UserCmd, maxSpeed: numb
   m.yaw = cmd.yaw
   m.pitch = cmd.pitch
   m.jumpSlow = Math.max(0, m.jumpSlow - dt * 1000)
+  // Hit-slowdown recovery (row 1.130, reference PreThink player.cpp:4777-4786): on the ground,
+  // while the modifier is below 1 the frame increments it FIRST and then scales the whole
+  // velocity by the already-incremented value; it is clamped at 1 once it crosses. Runs before
+  // the movement step, reads the previous frame's on-ground flag, one step per sim tick
+  // (TICK_RATE 100 matches the reference's 100 fps frame semantic).
+  if (m.onGround) {
+    if (m.velMod < 1) {
+      m.velMod += 0.01
+      m.vel = [m.vel[0] * m.velMod, m.vel[1] * m.velMod, m.vel[2] * m.velMod]
+    }
+    if (m.velMod > 1) m.velMod = 1
+  }
   // The duck collision hull applies from key press to unduck (bInDuck), not from the ducked flag.
   const c: Ctx = { bsp, m, dt, hull: hullFor(bsp, m.ducking) }
   // The command scaling reads the duck state from before this frame's duck update (the reference

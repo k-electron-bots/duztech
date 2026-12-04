@@ -438,6 +438,9 @@ function reconcile(m: Extract<ServerMsg, { t: 'snap' }>) {
     // Matches the server's end-of-step value while airborne. Fall damage is server-only; the `fall` event has no client handling yet.
     fallVelocity: Math.max(0, -me.vel[2]),
     landed: 0,
+    // Tagging (row 1.130) is not yet carried in the client snapshot: prediction assumes an
+    // unslowed player and the server correction absorbs the difference. Follow-up: sync velMod.
+    velMod: 1,
   }
   for (const c of pending) stepPlayer(MAP.bsp, p, toUser(c), speed)
   const err = Math.hypot(p.pos[0] - pred.pos[0], p.pos[1] - pred.pos[1], p.pos[2] - pred.pos[2])
