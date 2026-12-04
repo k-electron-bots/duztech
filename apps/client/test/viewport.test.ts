@@ -32,11 +32,17 @@ describe('layoutViewport: only 4:3, 16:10, 16:9 are ever rendered', () => {
     expect(c.height).toBeLessThanOrEqual(1000)
   })
   it('the rectangle always fits the window, is centered and has an exact reference ratio', () => {
-    for (const [w, h] of [[800, 600], [1920, 1200], [3440, 1440], [500, 1000], [1000, 400], [1366, 768]] as const) {
+    for (const [w, h] of [
+      [800, 600],
+      [1920, 1200],
+      [3440, 1440],
+      [500, 1000],
+      [1000, 400],
+      [1366, 768],
+    ] as const) {
       const v = layoutViewport(w, h)
       expect(v.x + v.width).toBeLessThanOrEqual(w)
       expect(v.y + v.height).toBeLessThanOrEqual(h)
-      expect(v.x).toBe(w - v.width - v.x === v.x ? v.x : v.x)
       expect(Math.abs(w - v.width - 2 * v.x)).toBeLessThanOrEqual(1)
       expect(Math.abs(h - v.height - 2 * v.y)).toBeLessThanOrEqual(1)
       const r = v.width / v.height
@@ -56,7 +62,10 @@ describe('FOV per reference ratio, default_fov 90 (row 1.57)', () => {
     expect(deg(horizontalFov(90, aspect))).toBeCloseTo(h, 3)
   })
   it('zoom FOVs are 4:3 horizontal and keep their 4:3 vertical extent', () => {
-    expect(deg(verticalFov(40))).toBeCloseTo(2 * deg(Math.atan(Math.tan((40 * Math.PI) / 360) * 0.75)), 6)
+    expect(deg(verticalFov(40))).toBeCloseTo(
+      2 * deg(Math.atan(Math.tan((40 * Math.PI) / 360) * 0.75)),
+      6,
+    )
     expect(deg(horizontalFov(40, 4 / 3))).toBeCloseTo(40, 6)
   })
 })
