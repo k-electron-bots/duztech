@@ -1,5 +1,13 @@
 import { describe, expect, it } from 'vitest'
-import { deployGun, newGun, startReload, tickGun, tryFire } from '../src/gun'
+import {
+  currentSpread,
+  deployGun,
+  type FireInput,
+  newGun,
+  startReload,
+  tickGun,
+  tryFire,
+} from '../src/gun'
 import { Rng } from '../src/rng'
 import { weapon } from '../src/weapons'
 
@@ -185,5 +193,60 @@ describe('cubicAcc constants pinned via exports', () => {
       deploy: 0.2,
       power: 2,
     })
+  })
+})
+
+const spread = (id: string, acc: number, o: Partial<FireInput> = {}): number => {
+  const g = newGun(id)
+  g.acc = acc
+  return currentSpread(weapon(id), g, {
+    tick: 0,
+    seed: 0,
+    speed2d: 0,
+    onGround: true,
+    ducked: false,
+    yaw: 0,
+    pitch: 0,
+    trigger: true,
+    triggerEdge: true,
+    rng: new Rng(1),
+    ...o,
+  })
+}
+
+describe('MAC10 cone model (row 1.150, wpn_mac10.cpp:67-77)', () => {
+  // TWO branches only: !FL_ONGROUND -> 0.375 x acc, else 0.03 x acc. No velocity or duck
+  // branch: on the ground every stance and speed reads the same cone.
+  it('ground cone is 0.03 x acc in every stance and at any speed', () => {
+    expect(spread('mac10', 0.5)).toBeCloseTo(0.03 * 0.5, 10)
+    expect(spread('mac10', 0.5, { speed2d: 250 })).toBeCloseTo(0.03 * 0.5, 10)
+    expect(spread('mac10', 0.5, { ducked: true })).toBeCloseTo(0.03 * 0.5, 10)
+  })
+  it('air cone is 0.375 x acc', () => {
+    expect(spread('mac10', 0.5, { onGround: false })).toBeCloseTo(0.375 * 0.5, 10)
+  })
+})
+
+describe('UMP45 cone model (row 1.152, wpn_ump45.cpp:71-81)', () => {
+  // TWO branches only: !FL_ONGROUND -> 0.24 x acc, else 0.04 x acc (same 2-branch shape).
+  it('ground cone is 0.04 x acc in every stance and at any speed', () => {
+    expect(spread('ump45', 0.5)).toBeCloseTo(0.04 * 0.5, 10)
+    expect(spread('ump45', 0.5, { speed2d: 250 })).toBeCloseTo(0.04 * 0.5, 10)
+    expect(spread('ump45', 0.5, { ducked: true })).toBeCloseTo(0.04 * 0.5, 10)
+  })
+  it('air cone is 0.24 x acc', () => {
+    expect(spread('ump45', 0.5, { onGround: false })).toBeCloseTo(0.24 * 0.5, 10)
+  })
+})
+
+describe('MP5 cone model (row 1.115, wpn_mp5navy.cpp:68-78)', () => {
+  // TWO branches only: !FL_ONGROUND -> 0.2 x acc, else 0.04 x acc (same 2-branch shape).
+  it('ground cone is 0.04 x acc in every stance and at any speed', () => {
+    expect(spread('mp5', 0.45)).toBeCloseTo(0.04 * 0.45, 10)
+    expect(spread('mp5', 0.45, { speed2d: 250 })).toBeCloseTo(0.04 * 0.45, 10)
+    expect(spread('mp5', 0.45, { ducked: true })).toBeCloseTo(0.04 * 0.45, 10)
+  })
+  it('air cone is 0.2 x acc', () => {
+    expect(spread('mp5', 0.45, { onGround: false })).toBeCloseTo(0.2 * 0.45, 10)
   })
 })
