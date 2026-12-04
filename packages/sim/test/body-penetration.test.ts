@@ -16,8 +16,9 @@ import { weapon } from '../src/weapons'
  * does *= 0.75 which TRUNCATES, and the next hit applies rangeMod^(seg/500) with seg the length of
  * that segment only, measured from the previous hit's exit point. The pass consumes one
  * penetration count like a wall (AWP pen 3 = two passes) and charges no distance budget [R].
- * The source loop never breaks on a player hit: with FF off a teammate takes no damage but STILL
- * costs the count and the x0.75, and the bullet continues (row 1.88). Wall segments keep their
+ * FF-off teammates BLOCK the bullet harmlessly (rig 12-03, binary wins over the source read): the
+ * trace stops at a friendly body - no damage, no pass count, no post-teammate segments (row 1.88).
+ * Wall segments keep their
  * VERIFIED per-segment travel losses and reset the falloff origin to the wall exit. Open rig
  * question: this rule gives deagle 800/1000u 38,25 where a source-comment reading says 26 -
  * queued for the builder's two-body rig ladder.
@@ -169,6 +170,29 @@ describe('chainBaseDamages (the per-hit base chain)', () => {
     expect(Math.floor(82 * PLAYER_PASS_MULT * 0.99 ** (180 / 500))).toBe(61)
   })
 
+  it('deagle rig ladder (12-03): head at 307.3u = 188 exactly; leg through a second body after a 796u gap = 18.75 exactly', () => {
+    const deagle = weapon('deagle')
+    const victim = { armor: 0, helmet: false }
+    // trunc BEFORE the hitgroup multiplier (rig): trunc(54 x 0.81^(307.3/500)) = trunc(47.44) = 47,
+    // then x4 head = 188 exactly.
+    const [d1] = chainBaseDamages(deagle.damage, deagle.rangeMod, [
+      { od: 307.3, dist: 307.3, exit: 307.3 + 20 },
+    ])
+    expect(d1).toBe(47)
+    expect(computeDamage(deagle, 'head', 0, victim, d1 as number, 1).health).toBe(188)
+    // Two bodies: 47 -> x0.75 pass -> per-segment falloff over the 796u gap -> trunc 25 -> x0.75
+    // leg = 18.75 EXACT (rig). The cumulative origin-distance model (19.08 float / 18 trunc) is
+    // refuted by the rig. This geometry cannot separate the trunc-after-x0.75 sub-question (35.0
+    // vs 35.25 both truncate to 25 after the gap falloff); that stays open (row 1.119).
+    const h1 = { od: 307.3, dist: 307.3, exit: 307.3 + 20 }
+    const h2 = { od: 307.3 + 20 + 796, dist: 307.3 + 20 + 796 }
+    const [b1, b2] = chainBaseDamages(deagle.damage, deagle.rangeMod, [h1, h2])
+    expect([b1, b2]).toEqual([47, 25])
+    // The rig reads the float damage 18.75 at the leg; the health path's trunc-after-multiplier
+    // (issues #30/#32: 38.75 -> 38, 23.25 -> 23) still applies on top.
+    expect(computeDamage(deagle, 'legs', 0, victim, b2 as number, 1).flinchDamage).toBe(18.75)
+  })
+
   it('wall chain then player pass: 32 > wall > 14, then floor(14x0.75) and per-segment falloff into the second', () => {
     const walls = [{ dist: 15.9, dmgMod: 0.5, exitDist: 31.9 }]
     const h1 = { od: 0, dist: 31.9 + 16, exit: 31.9 + 36, path: { walls, finalDist: 16 } }
@@ -251,7 +275,9 @@ describe('Game loop: one bullet, two victims', () => {
     expect(d.health).toBe(hp4) // pen 2 = one pass only
   })
 
-  it('a teammate in the line takes nothing but the bullet pays the pass and continues (FF off, row 1.88)', () => {
+  it('an FF-off teammate BLOCKS the bullet harmlessly: it stops at him, enemy behind takes nothing (rig 12-03, row 1.88)', () => {
+    // Rig (builder FF-off two-target ladder, binary wins over the source read): the bullet STOPS
+    // at the teammate - no post-teammate trace segments, zero health lost, no pass cost.
     const g = new Game(map, 8)
     g.awaitingStart = false
     const a = g.addPlayer(1, 'a', 'T')
@@ -276,11 +302,9 @@ describe('Game loop: one bullet, two victims', () => {
     const hpMate = g.players.get(2)?.health as number
     setInput(g, 1, yaw, pitch, true)
     const ev: GameEvent[] = g.step()
-    // The mate takes no damage and produces no hit event; the enemy behind takes the chained
-    // floor(31 x 0.75) + per-segment falloff = 22, exactly as if the mate were an enemy body.
-    const hits = ev.filter((x) => x.t === 'hit')
-    expect(hits.map((x) => [x.target, x.group, x.dmg])).toEqual([[3, 'chest', 22]])
+    // No hit events at all: the mate takes nothing and the bullet never reaches the enemy.
+    expect(ev.filter((x) => x.t === 'hit')).toEqual([])
     expect(g.players.get(2)?.health).toBe(hpMate)
-    expect(c.health).toBe(100000 - 22)
+    expect(c.health).toBe(100000)
   })
 })
