@@ -50,11 +50,18 @@ export function materialOfTexture(name: string): Material {
 }
 
 /** [R] FireBullets3 ammo penetration power and distance budget (recalled, not harness-measured). */
+// The CBaseEntity::FireBullets3 ammo switch (source cbase.cpp): power / penetration distance.
+// Buckshot defaults to 0/0 (no penetration), matching the source default branch.
 export const AMMO: Record<string, { power: number; distance: number }> = {
   '556mm': { power: 35, distance: 4000 },
   '338mag': { power: 45, distance: 8000 },
   '9mm': { power: 21, distance: 800 },
   '45acp': { power: 15, distance: 500 },
+  '762mm': { power: 39, distance: 5000 },
+  '50ae': { power: 30, distance: 1000 },
+  '57mm': { power: 30, distance: 2000 },
+  '357sig': { power: 25, distance: 800 },
+  buckshot: { power: 0, distance: 0 },
 }
 
 /** Forward jump past a surface: int(ammo power x material decay). 556mm on concrete = int(8.75) = 8, matching the measured ~8u entry jump. */
