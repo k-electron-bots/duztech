@@ -13,7 +13,7 @@ const b = await chromium.launch({
   executablePath: CHROME,
   args: ['--no-sandbox', '--use-gl=angle', '--use-angle=swiftshader', '--enable-unsafe-swiftshader', '--ignore-gpu-blocklist'],
 })
-const pg = await b.newPage({ viewport: { width: 1280, height: 720 } })
+const pg = await b.newPage({ viewport: { width: 1280, height: 720 } }) // 16:9 base run
 pg.on('pageerror', (e) => console.log('PAGEERROR', e.message))
 await pg.goto(BASE)
 await pg.waitForTimeout(1500)
@@ -79,5 +79,17 @@ await rightClick()
 await shot('3-scoped-fov10')
 await rightClick()
 await shot('4-unscoped-again')
+
+// Aspect-ratio sweep (PR #83 review): the overlay must stay a screen-height circle with a full
+// black surround on 4:3 and 21:9. Scope back in and re-shoot at both viewports.
+await rightClick()
+for (const [tag, vp] of [
+  ['43', { width: 1024, height: 768 }],
+  ['219', { width: 2560, height: 1080 }],
+]) {
+  await pg.setViewportSize(vp)
+  await pg.waitForTimeout(400)
+  await shot(`5-scoped-fov40-${tag}`)
+}
 await b.close()
 console.log('DONE')
