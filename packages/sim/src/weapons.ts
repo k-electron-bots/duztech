@@ -449,9 +449,11 @@ export const WEAPONS: WeaponDef[] = [
     recoilMax: 6,
   }),
   W({
-    // Row 1.150 [R]: acc ladder floor(n^3/200)+0.6, cap 1.65, deploy/reload 0.15. Source cones
-    // (air 0.375*acc, ground any stance 0.03*acc, 2 branches) unmeasured on the rig - legacy
-    // placeholder cones below stay ASSUMED.
+    // Row 1.150 [R]: acc ladder floor(n^3/200)+0.6, cap 1.65, deploy 0.15, reload 0.0 -
+    // CMAC10::Reload sets m_flAccuracy = 0 (wpn_mac10.cpp ~175). The floor is integer division:
+    // the divisor is a const int in the non-REGAMEDLL_FIXES branch (MP5's 220.1 is the double
+    // exception). Source cones (air 0.375*acc, ground any stance 0.03*acc, 2 branches) unmeasured
+    // on the rig - legacy placeholder cones below stay ASSUMED.
     id: 'mac10',
     name: 'MAC-10',
     cls: 'smg',
@@ -470,7 +472,7 @@ export const WEAPONS: WeaponDef[] = [
     spreadMove: 0.07,
     spreadAir: 0.13,
     accCap: 1.6,
-    cubicAcc: { base: 0.6, divisor: 200, cap: 1.65, deploy: 0.15, reloadAcc: 0.15 },
+    cubicAcc: { base: 0.6, divisor: 200, cap: 1.65, deploy: 0.15, reloadAcc: 0.0 },
     recoil: 0.9,
     recoilMax: 6,
   }),
