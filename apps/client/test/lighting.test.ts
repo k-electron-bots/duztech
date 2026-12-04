@@ -73,13 +73,8 @@ describe('lighting model (#81, docs/lighting-spec.md)', () => {
       const cam = sun.shadow.camera as THREE.OrthographicCamera
       const worldPerTexel = (cam.right - cam.left) / sun.shadow.mapSize.x
       expect(worldPerTexel).toBeLessThanOrEqual(16) // at least reference lightmap density
-      // The frustum must be deep enough to span the arena diagonal from the sun side.
-      const diag = Math.hypot(
-        ARENA_BOUNDS.x[1] - ARENA_BOUNDS.x[0],
-        ARENA_BOUNDS.y[1] - ARENA_BOUNDS.y[0],
-        ARENA_BOUNDS.z[1] - ARENA_BOUNDS.z[0],
-      )
-      expect(cam.far - cam.near).toBeGreaterThanOrEqual(diag)
+      // Depth coverage: pinned by the 8-corner light-space test below (the old
+      // bounding-sphere diagonal assertion was replaced when the frustum was fitted).
     }
   })
 
@@ -105,6 +100,7 @@ describe('sun scene wiring and shadow fit (#85 review)', () => {
     expect(scene.children).toContain(sun.target) // the review bug: target was never added
     expect(scene.children.some((c) => c instanceof THREE.HemisphereLight)).toBe(true)
     scene.updateMatrixWorld(true)
+    sun.shadow.updateMatrices(sun) // what the renderer does each frame
     const fwd = new THREE.Vector3()
     sun.shadow.camera.getWorldDirection(fwd)
     expect(fwd.x).toBeCloseTo(SUN_DIR.x, 2)
@@ -116,8 +112,8 @@ describe('sun scene wiring and shadow fit (#85 review)', () => {
     const scene = new THREE.Scene()
     const sun = addLights(scene, 'low')
     scene.updateMatrixWorld(true)
+    sun.shadow.updateMatrices(sun) // positions/orients the shadow camera like the renderer
     const cam = sun.shadow.camera as THREE.OrthographicCamera
-    cam.updateMatrixWorld(true)
     const inv = cam.matrixWorld.clone().invert()
     for (const x of ARENA_BOUNDS.x)
       for (const y of ARENA_BOUNDS.y)
@@ -155,7 +151,9 @@ describe('sun scene wiring and shadow fit (#85 review)', () => {
       expect(m.castShadow).toBe(true)
       expect(m.receiveShadow).toBe(true)
     }
-    const sun = scene.children.find((c) => c instanceof THREE.DirectionalLight) as THREE.DirectionalLight
+    const sun = scene.children.find(
+      (c) => c instanceof THREE.DirectionalLight,
+    ) as THREE.DirectionalLight
     expect(sun).toBeDefined()
     expect(scene.children).toContain(sun.target)
   })

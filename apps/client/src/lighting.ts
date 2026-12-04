@@ -13,9 +13,11 @@ export const SUN_DIR = new THREE.Vector3(1, 0, -0.25).normalize()
 /** [A] Average luxel RGB on directly lit west walls: (255, 255, 181). */
 export const SUN_COLOR = new THREE.Color(1, 1, 181 / 255)
 
-/** [B] Tuned so directly lit surfaces read ~1.8x ambient-lit ones, the measured ratio
- * (west walls 128 vs floors 72, east walls 69). */
-export const SUN_INTENSITY = 1.8
+/** [B] Tuned so directly lit walls read ~1.8x the unlit ones, the measured ratio
+ * (west walls 128 vs floors 72, east walls 69). With the hemisphere mid-term 0.55 on a
+ * vertical wall and the sun's ~0.90 average channel at ~0.97 incidence, 0.5 lands the
+ * analytic Lambert ratio at 1.80; pinned in lighting.test.ts. */
+export const SUN_INTENSITY = 0.5
 
 /** [A] Arena bounds in world units (spec column B shadow coverage box). */
 export const ARENA_BOUNDS = {
@@ -35,10 +37,11 @@ export const AMBIENT_GROUND = new THREE.Color(0.85, 0.85, 0.85)
 export const SHADOW_MAP_SIZE = { off: 0, low: 2048, high: 4096 } as const
 export type ShadowQuality = keyof typeof SHADOW_MAP_SIZE
 
-/** [B] Quality toggle (Karim, #81): localStorage 'duzShadowQuality' = off|low|high, default high. */
+/** [B] Quality toggle (Karim, #81): localStorage 'duzShadowQuality' = off|low|high.
+ * Default low (#85 review): 2048 already beats the reference's 16u lightmap density. */
 export function shadowQuality(storage?: { getItem(k: string): string | null }): ShadowQuality {
   const v = (storage ?? globalThis.localStorage)?.getItem('duzShadowQuality')
-  return v === 'off' || v === 'low' || v === 'high' ? v : 'high'
+  return v === 'off' || v === 'low' || v === 'high' ? v : 'low'
 }
 
 /** The arena's center and bounding-sphere radius, for the shadow frustum. */
@@ -56,24 +59,58 @@ const RADIUS =
 
 /** The one sun, upstream of the arena along -SUN_DIR, with an orthographic shadow frustum that
  * covers the whole arena. Quality 'off' still returns the light, just without casting. */
-export function makeSun(quality: ShadowQuality = 'high'): THREE.DirectionalLight {
+export function makeSun(quality: ShadowQuality = 'low'): THREE.DirectionalLight {
   const sun = new THREE.DirectionalLight(SUN_COLOR, SUN_INTENSITY)
-  sun.position.copy(CENTER).addScaledVector(SUN_DIR, -RADIUS * 2)
+  // #85 review: fit the ortho frustum to the arena's light-space AABB instead of a
+  // bounding sphere (the sphere wasted ~40% of the map on empty diagonal corners).
+  // Match the shadow camera's own basis: lookAt(eye, target, up=(0,1,0)) gives
+  // z = (eye - target).normalize(), x = cross(up, z), y = cross(z, x).
+  const f = SUN_DIR.clone()
+  const zAxis = f.clone().negate()
+  const r = new THREE.Vector3().crossVectors(new THREE.Vector3(0, 1, 0), zAxis).normalize()
+  const u = new THREE.Vector3().crossVectors(zAxis, r).normalize()
+  const corners: THREE.Vector3[] = []
+  for (const x of ARENA_BOUNDS.x)
+    for (const y of ARENA_BOUNDS.y)
+      for (const z of ARENA_BOUNDS.z) corners.push(new THREE.Vector3(x, y, z))
+  const proj = (c: THREE.Vector3, axis: THREE.Vector3) => c.clone().sub(CENTER).dot(axis)
+  const rs = corners.map((c) => proj(c, r))
+  const us = corners.map((c) => proj(c, u))
+  const fs = corners.map((c) => proj(c, f))
+  const padR = (Math.max(...rs) - Math.min(...rs)) * 0.03
+  const padU = (Math.max(...us) - Math.min(...us)) * 0.03
+  const dist = Math.max(...fs) + 128 // sun sits upstream of the nearest corner
+  sun.position.copy(CENTER).addScaledVector(f, -dist)
   sun.target.position.copy(CENTER)
   sun.castShadow = quality !== 'off'
   const size = SHADOW_MAP_SIZE[quality]
   if (size > 0) {
     sun.shadow.mapSize.set(size, size)
     const cam = sun.shadow.camera
-    cam.left = -RADIUS
-    cam.right = RADIUS
-    cam.top = RADIUS
-    cam.bottom = -RADIUS
-    cam.near = RADIUS / 2
-    cam.far = RADIUS * 4
+    cam.left = Math.min(...rs) - padR
+    cam.right = Math.max(...rs) + padR
+    cam.bottom = Math.min(...us) - padU
+    cam.top = Math.max(...us) + padU
+    cam.near = dist - Math.max(...fs) - 64
+    cam.far = dist - Math.min(...fs) + 64
     cam.updateProjectionMatrix()
-    sun.shadow.bias = -0.0005 // tame surface acne on the hard-edged look
+    sun.shadow.bias = -0.0005 // depth-slope acne
+    sun.shadow.normalBias = 3 // ~2 texels at 2048: sun-facing faces must not self-shadow
   }
+  return sun
+}
+
+/**
+ * #85 review MUST: a DirectionalLight's target lives outside the scene by default, so its
+ * matrixWorld never updates and the shadow camera aims at (0,0,0) - outside the arena.
+ * Always add the sun, its target and the ambient together.
+ */
+export function addLights(
+  scene: THREE.Scene,
+  quality: ShadowQuality = 'low',
+): THREE.DirectionalLight {
+  const sun = makeSun(quality)
+  scene.add(sun, sun.target, makeAmbient())
   return sun
 }
 

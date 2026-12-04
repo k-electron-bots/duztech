@@ -1,7 +1,7 @@
 import renderData from '@duztech/sim/src/maps/arena-render.json'
 import type { GameMap } from '@duztech/sim'
 import * as THREE from 'three'
-import { makeAmbient, makeSun, shadowQuality } from './lighting'
+import { addLights, shadowQuality } from './lighting'
 
 // Flat color per source texture (ADR 0004: textures are not redistributed; geometry is exact).
 const COLORS: Record<string, number> = {
@@ -52,7 +52,8 @@ export function buildMap(_map: GameMap, scene: THREE.Scene): void {
     scene.add(mesh)
   }
   // #81, docs/lighting-spec.md: one directional sun + neutral hemisphere ambient, no other lights.
-  scene.add(makeSun(shadowQuality()), makeAmbient())
+  // #85 review: addLights also adds sun.target so the shadow camera aims at the arena.
+  addLights(scene, shadowQuality())
   scene.background = new THREE.Color(0x9fc4e8)
   scene.fog = new THREE.Fog(0x9fc4e8, 2500, 6000)
 }
