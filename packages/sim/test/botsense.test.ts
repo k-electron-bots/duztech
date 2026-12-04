@@ -110,7 +110,7 @@ describe('bot hearing (slice 3)', () => {
       t.guns = { 3: t.guns[3], 2: t.guns[2], 1: t.guns[1] ?? t.guns[2] }
       senseOf(t).heard = {
         pos: [t.move.pos[0] + dx, t.move.pos[1], t.move.pos[2] + dz],
-        tick: g.tick,
+        tick: g.tick - 100, // old enough to have been reacted to (spec 010 B2)
         priority: 0,
       }
       botThink(g, t, new Rng(1), 0.6)

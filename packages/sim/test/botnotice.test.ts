@@ -1,0 +1,139 @@
+import { describe, expect, it } from 'vitest'
+import { hidingHearsNoise, noiseReacted, reactedClue } from '../src/botnotice'
+
+// Spec 010 B2: IsNoiseHeard (cs_bot.h:1136-1146) and the hiding-bot range (cs_bot_listen.cpp:73).
+describe('noise reaction time: a noise counts once reaction time has elapsed (>=)', () => {
+  it('reaction 0.25 s is 25 ticks: 24 not yet, 25 yes', () => {
+    expect(noiseReacted(100, 124, 0.25)).toBe(false)
+    expect(noiseReacted(100, 125, 0.25)).toBe(true)
+    expect(noiseReacted(100, 126, 0.25)).toBe(true)
+  })
+  it('reaction 0.29 s is reached at tick 29, not 28 (seconds compared as is)', () => {
+    expect(noiseReacted(0, 28, 0.29)).toBe(false)
+    expect(noiseReacted(0, 29, 0.29)).toBe(true)
+    expect(noiseReacted(0, 28, 0.285)).toBe(false)
+    expect(noiseReacted(0, 29, 0.285)).toBe(true)
+  })
+  it('reaction 0.5 s is 50 ticks', () => {
+    expect(noiseReacted(0, 49, 0.5)).toBe(false)
+    expect(noiseReacted(0, 50, 0.5)).toBe(true)
+  })
+  it('reactedClue hides a clue until it has reacted, passes null through', () => {
+    const c = { pos: [0, 0, 0] as [number, number, number], tick: 10, priority: 2 }
+    expect(reactedClue(c, 34, 0.25)).toBeNull()
+    expect(reactedClue(c, 35, 0.25)).toBe(c)
+    expect(reactedClue(null, 99, 0.25)).toBeNull()
+  })
+})
+
+describe('a hiding bot only reacts to noise within 100 + 400 x aggression', () => {
+  it('aggression 0: 100u, aggression 1: 500u, aggression 0.5: 300u; the edge counts', () => {
+    expect(hidingHearsNoise(100, 0)).toBe(true)
+    expect(hidingHearsNoise(100.5, 0)).toBe(false)
+    expect(hidingHearsNoise(500, 1)).toBe(true)
+    expect(hidingHearsNoise(501, 1)).toBe(false)
+    expect(hidingHearsNoise(300, 0.5)).toBe(true)
+    expect(hidingHearsNoise(301, 0.5)).toBe(false)
+  })
+})
+
+// botThink wiring (literals).
+import { botMemOf, botThink } from '../src/bot'
+import { senseOf } from '../src/botsense'
+import { Game, type Player } from '../src/game'
+import { newGun } from '../src/gun'
+import { loadArena } from '../src/maps/arena'
+import { Rng } from '../src/rng'
+
+const prof = (aggression: number) => ({
+  skill: 0.5,
+  aggression,
+  reactionTime: 0.2,
+  attackDelay: 0,
+  legacy: false,
+})
+function alone() {
+  const g = new Game(loadArena(), 5)
+  g.awaitingStart = false
+  g.addPlayer(1, 'a', 'T', true)
+  g.step()
+  g.freezeUntilTick = 0
+  g.phase = 'live'
+  g.tick = 1000
+  const a = g.players.get(1) as Player
+  a.move.pos = [-1544, -1030, 224]
+  a.move.onGround = true
+  a.guns[1] = newGun('m4a1')
+  a.slot = 1
+  return { g, a }
+}
+const clueAt = (a: Player, tick: number, dx: number, dy: number, dz = 0) => {
+  senseOf(a).heard = {
+    pos: [a.move.pos[0] + dx, a.move.pos[1] + dy, a.move.pos[2] + dz],
+    tick,
+    priority: 2,
+  }
+}
+
+describe('botThink: noise reaction time (hunt clue reached and cleared only after the bot reacted)', () => {
+  it('a clue under the bot is cleared once 20 ticks old, not at 19', () => {
+    for (const [age, cleared] of [
+      [19, false],
+      [20, true],
+    ] as const) {
+      const { g, a } = alone()
+      clueAt(a, g.tick - age, 30, 0)
+      botThink(g, a, new Rng(1), prof(0.5))
+      expect(senseOf(a).heard === null).toBe(cleared)
+    }
+  })
+})
+
+describe('botThink: a hiding bot', () => {
+  const hold = (aggr: number, dist: number, age: number) => {
+    const { g, a } = alone()
+    botThink(g, a, new Rng(1), prof(aggr))
+    const m = botMemOf(a)
+    if (!m) throw new Error('no mem')
+    m.camp = { round: g.freezeUntilTick, state: 'hold', node: -1, until: g.tick + 100000 }
+    clueAt(a, g.tick - age, dist, 0)
+    botThink(g, a, new Rng(1), prof(aggr))
+    return m.camp.state
+  }
+  it('stays at its spot for a noise beyond 100 + 400 x aggression, leaves for one inside', () => {
+    expect(hold(1, 400, 30)).toBe('none')
+    expect(hold(1, 600, 30)).toBe('hold')
+    expect(hold(0, 150, 30)).toBe('hold')
+    expect(hold(0, 90, 30)).toBe('none')
+  })
+  it('ignores a noise it has not reacted to yet', () => {
+    expect(hold(1, 300, 5)).toBe('hold')
+  })
+})
+
+describe('botThink: look-around and the hold distance', () => {
+  const looked = (age: number) => {
+    const { g, a } = alone()
+    clueAt(a, g.tick - age, 300, 0)
+    botThink(g, a, new Rng(1), prof(0.5))
+    return botMemOf(a)?.look.spot !== null
+  }
+  it('a bot with nothing else to do turns to a noise only once it has reacted (20 ticks at reaction 0.2)', () => {
+    expect(looked(19)).toBe(false)
+    expect(looked(20)).toBe(true)
+  })
+  it('the hold distance is 3D: 250u across and 200u up is 320u, beyond the 300u of aggression 0.5', () => {
+    const run = (dz: number) => {
+      const { g, a } = alone()
+      botThink(g, a, new Rng(1), prof(0.5))
+      const m = botMemOf(a)
+      if (!m) throw new Error('no mem')
+      m.camp = { round: g.freezeUntilTick, state: 'hold', node: -1, until: g.tick + 100000 }
+      clueAt(a, g.tick - 30, 250, 0, dz)
+      botThink(g, a, new Rng(1), prof(0.5))
+      return m.camp.state
+    }
+    expect(run(0)).toBe('none')
+    expect(run(200)).toBe('hold')
+  })
+})

@@ -1,6 +1,6 @@
 # 010 Bot difficulty tiers: combat behaviour parity
 
-Status: draft 12-04. B1 (attack state) implemented in ledger row 1.196, replica ported, independent verification pending; B2 to B4 open. Ledger rows 1.145, 1.146, 1.173 (and the 1.188 to 1.194 audit chain). Source: ReGameDLL_CS
+Status: draft 12-04. B1 (attack state) in row 1.196 and B2 noise reaction and hiding range in row 1.197, replica ported, independent verification pending; B2 enemy-death awareness, B3 and B4 open. Ledger rows 1.145, 1.146, 1.173 (and the 1.188 to 1.194 audit chain). Source: ReGameDLL_CS
 regamedll/dlls/bot (read 12-04). Labels: [R] source-read; replica ported, independent verification pending, not
 played live; nothing VERIFIED (no rig oracle for bot feel).
 
@@ -47,3 +47,15 @@ Each slice that checks out as already matching closes as a ledger note, not code
 Clip is hosted by the changelog agent and linked here by URL once recorded.
 
 Demo clip: (pending)
+
+### Micro-clips (5 to 15 s each, one change per clip; hosted by the changelog agent, linked here)
+
+- B1 non-dodging bot stands and shoots: room ?botsT=1&botsCT=0&level=0, join CT, stand in the open at about 900u from the
+  bot with an AWP-less loadout. Expected for 10 s: the Easy bot shoots from where it stands, no strafe, no closing in
+  beyond the 275 to 525u band. Clip: (pending)
+- B1 Expert dodge steps: same room with level=3, 10 s in the open at 600u. Expected: strafe left or right every 0.3 to
+  1 s, pauses, never the same step twice in a row. Clip: (pending)
+- B2 noise reaction: level=3 bot out of sight, fire one shot at 800u behind a wall. Expected: the bot turns and walks to
+  the noise only after its reaction time (about 0.2 s at Expert, longer on Easy), not on the shot tick. Clip: (pending)
+- B2 hiding range: level=3 AWP bot holding a camp spot; run past at 900u, then at 300u. Expected: it holds for the far
+  pass and leaves its spot for the near one (limit 100 + 400 x aggression). Clip: (pending)

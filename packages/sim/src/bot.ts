@@ -5,6 +5,7 @@ import { type AimMem, aimAcquire, aimUpdate, newAim } from './botaim'
 import { type BotProfile, legacyProfile } from './botprofile'
 import { DT, TICK_RATE } from './constants'
 import { type RoamMem, newRoam, roamStep } from './botroam'
+import { hidingHearsNoise, reactedClue } from './botnotice'
 import { clearClue, freshHeard, senseOf } from './botsense'
 import { type AttackMem, FIGHT_GAP, ambushing, attackStep, loseEnemy, newAttack } from './botattack'
 import {
@@ -460,6 +461,18 @@ export function botThink(game: Game, p: Player, rng: Rng, who: number | BotProfi
     }
   }
   if (m.camp.state === 'hold' && game.tick >= m.camp.until) m.camp.state = 'none'
+  // A hiding bot only reacts to a noise within 100 + 400 x aggression (cs_bot_listen.cpp:73); one it does react to ends the hold.
+  if (m.camp.state === 'hold') {
+    const n = reactedClue(freshHeard(p, game.tick), game.tick, prof.reactionTime)
+    if (
+      n &&
+      hidingHearsNoise(
+        Math.hypot(n.pos[0] - p.move.pos[0], n.pos[1] - p.move.pos[1], n.pos[2] - p.move.pos[2]),
+        prof.aggression,
+      )
+    )
+      m.camp.state = 'none'
+  }
   const ambushHold = !engaging && (ambushing(m.attack, game.tick) || m.camp.state === 'hold')
   // A stationary hold is not stuck: the stuck-hop would send a bot at a bank into the pool.
   const unstick = game.tick < m.unstickUntil && !ambushHold
@@ -474,7 +487,8 @@ export function botThink(game: Game, p: Player, rng: Rng, who: number | BotProfi
     if (pickupGoal) node = nav.nearest(pickupGoal, 96)
     if (node < 0 && m.camp.state === 'go') node = m.camp.node
     // Hunt: go to where an enemy was last heard, then forget it. (Seen enemies are chased above.)
-    const clue = node < 0 ? freshHeard(p, game.tick) : null
+    const clue =
+      node < 0 ? reactedClue(freshHeard(p, game.tick), game.tick, prof.reactionTime) : null
     if (clue) {
       if (
         Math.hypot(clue.pos[0] - p.move.pos[0], clue.pos[1] - p.move.pos[1]) < 96 &&
@@ -648,7 +662,7 @@ export function botThink(game: Game, p: Player, rng: Rng, who: number | BotProfi
         tick: game.tick,
         eye,
         skill,
-        heard: senseOf(p).heard,
+        heard: reactedClue(senseOf(p).heard, game.tick, prof.reactionTime),
         chase: m.chase,
         graph: navFor(game.map),
         clear: (to) => {
