@@ -213,4 +213,23 @@ describe('retreat and ambush', () => {
     expect(n / trials).toBeGreaterThan(0.27)
     expect(n / trials).toBeLessThan(0.39)
   })
+
+  it('a retreat ends a crouch-hold', () => {
+    let seen = 0
+    for (let seed = 1; seed <= 40; seed++) {
+      const a = newAttack()
+      const rng = new Rng(seed)
+      let ducked = false
+      for (let t = 0; t < 12 * TICK_RATE; t++) {
+        const m = attackStep(a, rng, t, 900, 0.1, false, true, true, {
+          seenFor: t,
+          outnumbered: false,
+        })
+        if (t < 7 * TICK_RATE && t > 0 && m.duck) ducked = true
+        if (ducked && t < a.retreatUntil) expect(m.duck).toBe(false)
+        if (ducked && t === 7 * TICK_RATE - 1) seen++
+      }
+    }
+    expect(seen).toBeGreaterThan(5)
+  })
 })
