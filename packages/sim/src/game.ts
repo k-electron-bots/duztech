@@ -811,7 +811,9 @@ export class Game {
         return
       if (p.move.pos[2] > pk.pos[2] + 48 || p.move.pos[2] < pk.pos[2] - 24) return
       const w = weapon(pk.weapon)
-      if (p.guns[1]?.weaponId === w.id) return
+      // CArmoury::ArmouryTouch: `if (pToucher->m_bHasPrimary) return;` - a held primary (any
+      // weapon) ignores the item, which is not used up and does not switch the player. [R] source-read
+      if (p.guns[1]) return
       const picked = newGun(w.id)
       deployGun(picked, this.tick)
       p.guns[1] = picked
