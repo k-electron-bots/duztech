@@ -18,6 +18,10 @@ import { weapon } from '../src/weapons'
  * MEASURED m4scatter2 (30 shots, standing, fake client, constant bullet draw):
  *   impact deviation 0.00442 (const) for shots 2-7, 0.01476 (const) for shots 8-30; ratio 1.0/0.3.
  *   m_flAccuracy dump: 0.3000 flat through shot 6, 1.0000 from shot 7's post-shot read.
+ * MEASURED per-shot series (m4pershot, 2026-12-03, spread read per shot): shot 1 fires at the
+ *   deploy accuracy 0.2 exact; spaced shots 2-6 at 0.3 exact (the settle value, not the deploy
+ *   value); move shot 1 = 0.035+0.07*0.2, silenced stand = 0.025*0.2, air = 0.035+0.4*0.2, all
+ *   source-exact; acc capped 1.0 at shots 7-8.
  *   The draw is constant per run, so the tests assert the cone (spread) and that the measured
  *   deviation sits inside it, never draw variety.
  * MEASURED cycle: 9 frames. Silencer: toggle blocks fire 2.0 s, silenced 33 dmg / rangeMod 0.95.
@@ -105,7 +109,7 @@ describe('M4A1 cycle', () => {
 })
 
 describe('M4A1 fire-then-update ordering (spread the shot actually used)', () => {
-  it('emitted rays: shots 1-7 share one deviation, shot 8 jumps by exactly 1/0.3', () => {
+  it('emitted rays: shot 1 is tighter by 0.2/0.3 (deploy accuracy), shots 2-7 share one deviation, shot 8 jumps by exactly 1/0.3', () => {
     const g = newGun('m4a1')
     const dev: number[] = []
     for (let n = 0; n < 9; n++) {
@@ -115,17 +119,25 @@ describe('M4A1 fire-then-update ordering (spread the shot actually used)', () =>
       const r = (rays as number[][])[0] as number[]
       dev.push(Math.hypot(r[1] as number, r[2] as number)) // forward = +x, so y/z are the deviation
     }
-    for (let n = 1; n < 7; n++) expect(dev[n]).toBeCloseTo(dev[0] as number, 9)
+    expect((dev[0] as number) / (dev[1] as number)).toBeCloseTo(0.2 / 0.3, 9)
+    for (let n = 2; n < 7; n++) expect(dev[n]).toBeCloseTo(dev[1] as number, 9)
     expect((dev[7] as number) / (dev[6] as number)).toBeCloseTo(1 / 0.3, 3)
     expect(dev[8]).toBeCloseTo(dev[7] as number, 9)
   })
 })
 
 describe('M4A1 accuracy (pre-increment counter, integer division)', () => {
-  it('standing cone is 0.006 flat for shots 1-7 and jumps to 0.02 at shot 8', () => {
+  it('standing cone is 0.02*0.2 on shot 1 (deploy accuracy), 0.006 flat for shots 2-7, 0.02 from shot 8', () => {
     const { spreads } = spray(12)
-    for (let n = 0; n < 7; n++) expect(spreads[n]).toBeCloseTo(0.006, 6)
+    expect(spreads[0]).toBeCloseTo(0.02 * 0.2, 6)
+    for (let n = 1; n < 7; n++) expect(spreads[n]).toBeCloseTo(0.006, 6)
     for (let n = 7; n < 12; n++) expect(spreads[n]).toBeCloseTo(0.02, 6)
+  })
+  it('settles back to 0.3 (0.006), never to the 0.2 deploy value, after spaced shots', () => {
+    const g = newGun('m4a1')
+    expect(fire(g, 1000)).not.toBeNull()
+    for (let t = 1001; t < 1400; t++) tickGun(g, t) // far past the decay window: shots back to 0
+    expect(currentSpread(M4, g, stand)).toBeCloseTo(0.006, 6)
   })
   it('measured deviations sit inside the cones and keep the 1.0/0.3 ratio', () => {
     const { spreads } = spray(10)
@@ -136,21 +148,22 @@ describe('M4A1 accuracy (pre-increment counter, integer division)', () => {
   })
   it('silenced standing is LESS accurate: 0.025*acc', () => {
     const { spreads } = spray(9, {}, true)
-    expect(spreads[0]).toBeCloseTo(0.0075, 6)
+    expect(spreads[0]).toBeCloseTo(0.025 * 0.2, 6) // shot 1 fires at the deploy accuracy
+    expect(spreads[1]).toBeCloseTo(0.0075, 6)
     expect(spreads[8]).toBeCloseTo(0.025, 6)
   })
   it('move (>140 u/s) and air use base + slope*acc; 140 u/s or less counts as standing', () => {
     const g = newGun('m4a1')
     expect(currentSpread(M4, g, { speed2d: 140, onGround: true, ducked: false })).toBeCloseTo(
-      0.006,
+      0.02 * 0.2,
       6,
     )
     expect(currentSpread(M4, g, { speed2d: 141, onGround: true, ducked: false })).toBeCloseTo(
-      0.035 + 0.07 * 0.3,
+      0.035 + 0.07 * 0.2,
       6,
     )
     expect(currentSpread(M4, g, { speed2d: 0, onGround: false, ducked: false })).toBeCloseTo(
-      0.035 + 0.4 * 0.3,
+      0.035 + 0.4 * 0.2,
       6,
     )
     g.shots = 7 // acc reaches the 1.0 cap
