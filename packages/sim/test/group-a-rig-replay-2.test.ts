@@ -114,19 +114,18 @@ describe('1.35 kevlar ratio vs rig (armored headshot at ~590u unless noted)', ()
     near(head('p228').health, 60)
     near(head('mac10').health, 42)
   })
-  // KNOWN DIVERGENCES found by this replay (it.fails: the test flips red when the table is fixed, so the
-  // marker must then be removed). The rig predictions use P90_DAMAGE 21 / FIVESEVEN 20 / SG552 range 0.955;
+  // Divergences found by this replay, fixed in the weapon-table PR (the pins were it.fails until then). The rig predictions use P90_DAMAGE 21 / FIVESEVEN 20 / SG552 range 0.955;
   // the replica table has p90 26 (range 0.85), fiveseven 32, sg552 range 0.98. See row 1.35 note.
-  it.fails('P90 armored headshot 55 (rig, P90_DAMAGE 21): replica table gives 63', () => {
+  it('P90 armored headshot 55 (rig, P90_DAMAGE 21) (fixed to source)', () => {
     near(head('p90').health, 55)
   })
-  it.fails('P90 range modifier is the source 0.885 (replica table 0.85)', () => {
+  it('P90 range modifier is the source 0.885 (was 0.85)', () => {
     expect(weapon('p90').rangeMod).toBe(0.885)
   })
-  it.fails('FIVESEVEN armored headshot 52 (rig, damage 20): replica table gives 81', () => {
+  it('FIVESEVEN armored headshot 52 (rig, damage 20) (fixed to source)', () => {
     near(head('fiveseven').health, 52)
   })
-  it.fails('SG552 armored headshot 87 (rig, 33 x 0.955^1.184): replica table gives 89', () => {
+  it('SG552 armored headshot 87 (rig, 33 x 0.955^1.184) (fixed to source)', () => {
     near(head('sg552').health, 87, 1)
   })
   it('refuted port values stay refuted: DEAGLE != 156, AUG not a one-shot kill, P90 != 36', () => {
