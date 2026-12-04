@@ -908,7 +908,7 @@ function frame() {
     camera.position.set(pred.pos[0], pred.pos[1], pred.pos[2] + eye + bob)
     // The camera kicks by the sim's punch and recovers as it decays. Input angles (yaw/pitch,
     // sent in commands) are untouched: the server already applies the punch to the fire direction.
-    viewPunch = updateViewCamera(camera, me, yaw, pitch, (now - lastSnapAt) / 1000)
+    viewPunch = updateViewCamera(camera, me, yaw, pitch, (now - lastSnapAt) / 1000, pred.vel)
     camera.fov = scopedFov(weapon(me.weapon).scope, me.scoped)
     camera.updateProjectionMatrix()
   } else if (me) {
