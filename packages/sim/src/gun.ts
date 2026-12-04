@@ -405,7 +405,8 @@ function fireRound(g: GunState, w: WeaponDef, i: FireInput): Vec3[] {
   if (w.cubicAcc) {
     const c = w.cubicAcc
     const n = Math.ceil(g.shots - 1e-9) // counter already includes this shot
-    g.acc = Math.min(c.cap, Math.floor(n ** 3 / c.divisor) + c.base)
+    const raw = (c.power ?? 3) === 2 ? (n * n) / c.divisor : n ** 3 / c.divisor
+    g.acc = Math.min(c.cap, (c.floor === false ? raw : Math.floor(raw)) + c.base)
   }
   // VERIFIED (reverse-engineered + harness): accuracy update runs AFTER the shot's
   // spread was computed, so the first two shots fire at the initial accuracy.
