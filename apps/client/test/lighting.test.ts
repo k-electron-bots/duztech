@@ -1,3 +1,4 @@
+import { readFileSync } from 'node:fs'
 import { describe, expect, it } from 'vitest'
 import * as THREE from 'three'
 import {
@@ -53,8 +54,7 @@ describe('lighting model (#81, docs/lighting-spec.md)', () => {
     // wall shading. At 65 degrees floor incidence is sin(65) = 0.91, so a lower sun
     // plus higher ambient keeps lit floors bright while the lit:unlit wall ratio falls
     // back toward the measured 1.8x (less global wall shading).
-    expect(SUN_INTENSITY).toBeGreaterThanOrEqual(1.5)
-    expect(SUN_INTENSITY).toBeLessThanOrEqual(2.0)
+    expect(SUN_INTENSITY).toBe(1.8) // #85 r4 SHOULD: pin exactly, not a band
   })
 
   it('makeSun returns a directional light (never point/spot) aimed along SUN_DIR from outside the arena', () => {
@@ -121,7 +121,12 @@ describe('shadow wiring pins (#85 r3)', () => {
     // ties as lit; -0.001 still leaves the plateau dark (measured top-down mean luma 69 vs
     // 125, r3 bias sweep 2026-12-03).
     expect(SHADOW_BIAS).toBe(-0.002)
-    expect(SHADOW_NORMAL_BIAS).toBe(3) // ~2 texels at 2048; sun-facing faces must not self-shadow
+    // #85 r4 review (measured on the live build): any normalBias > 0 shifts the depth sample
+    // along the surface normal enough that every SUN-FACING vertical face fails its own depth
+    // test and renders fully shadowed (17.7% of pixels wrongly darkened on the A/E strip and
+    // spawn-A pano; 3.3% after the fix). The -0.002 bias alone carries the acne load; no acne,
+    // no phantom floor shadow and no peter-panning measured at normalBias 0.
+    expect(SHADOW_NORMAL_BIAS).toBe(0)
   })
 
   it('configureShadowMap always enables the shadow map; low goes manual, high stays auto', () => {
@@ -213,11 +218,12 @@ describe('sun scene wiring and shadow fit (#85 review)', () => {
     }
   })
 
-  it('normalBias sits in the 1-5 band: enough to kill acne, small enough to avoid peter-panning', () => {
-    // #85 re-review SHOULD: pin the range, not just > 0. ~2 texels at 2048 (~3u) is the
-    // working point; below 1 the acne returns, above 5 shadows detach from their casters.
-    expect(makeSun('low').shadow.normalBias).toBeGreaterThanOrEqual(1)
-    expect(makeSun('low').shadow.normalBias).toBeLessThanOrEqual(5)
+  it('normalBias is exactly 0: the bias term carries acne; normalBias self-shadows sun-facing walls', () => {
+    // #85 r4 review: with normalBias 3 every west-facing (sun-facing) wall rendered as ambient
+    // though lit with shadows off; 0 fixes it with no measured acne or peter-panning, and the
+    // coplanar-tie fix lives in SHADOW_BIAS -0.002 (r3), not in normalBias.
+    expect(makeSun('low').shadow.normalBias).toBe(0)
+    expect(makeSun('high').shadow.normalBias).toBe(0)
   })
 
   it('shadowQuality defaults to low and only parses known values', () => {
@@ -243,5 +249,15 @@ describe('sun scene wiring and shadow fit (#85 review)', () => {
     ) as THREE.DirectionalLight
     expect(sun).toBeDefined()
     expect(scene.children).toContain(sun.target)
+  })
+})
+
+// #85 r4 SHOULD: main.ts is not importable in tests, so pin the two shadow calls by source
+// text - a mutation that drops either line dies here.
+describe('main.ts shadow wiring pins (#85 r4)', () => {
+  const mainSrc = readFileSync(new URL('../src/main.ts', import.meta.url), 'utf8')
+  it('main.ts configures the shadow map and gates per-frame updates through lighting.ts', () => {
+    expect(mainSrc).toContain('configureShadowMap(renderer')
+    expect(mainSrc).toContain('renderer.shadowMap.needsUpdate = shadowMapNeedsUpdate(')
   })
 })
