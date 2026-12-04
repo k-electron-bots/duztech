@@ -49,7 +49,7 @@ Client [R] (`hud/radar.cpp`):
 - **[U]** look: dark green translucent square with a thin border and faint crosshair lines, a small
   triangle at the center for the local player, white 4 px dots, our own T glyph drawn with two
   rectangles. No reference sprite or texture.
-- **[U]** the top-left stats line (room, score, timer) sits ABOVE the radar (Karim, Dec 4: stats on top of the radar, not under). Stats at top 8 px, radar at top 32 px; the stats stay when the radar is hidden. Radar mapping unchanged.
+- **[U]** the top-left stats line (room, score, timer) sits ABOVE the radar (Karim, Dec 4: stats on top of the radar, not under). Stats at top 8 px (20 px line height, single line, nowrap), radar at top 32 px, F3 diag overlay at top 164 px below the radar; the stats stay when the radar is hidden. Radar mapping unchanged.
 - **Divergence:** the reference draws a teammate with no radar message yet from a stale stored origin or (0,0,0). **[U]** ours does not draw it; a teammate with no radar message yet (a mid-freeze joiner before the first fire) is not drawn.
   The reference resync sends the stored origin on join; ours waits for the first fire (at most about 1 s).
 - Event: sim `GameEvent` and protocol `NetEvent` gain `{ t: 'radar', id, team, pos }`.
