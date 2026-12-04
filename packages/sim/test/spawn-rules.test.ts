@@ -9,8 +9,9 @@ import { loadArena } from '../src/maps/arena'
  * 1.135 (source player.cpp SelectSpawnSpot/EntSelectSpawnPoint): per-team cycling FORWARD in map
  * entity order from the team's last spot (CT info_player_start, T info_player_deathmatch); a spot
  * is skipped when a living player is within 64.0u (MAX_PLAYER_USE_RADIUS, player.h:63); a full
- * circle falls back to the first candidate - shared spot, no telefrag (the kill cvar is a
- * ReGameDLL addon, default off).
+ * circle TELEFRAGS (game.cpp:138 mp_kill_filled_spawn = "1", REGAMEDLL_ADD compiled in;
+ * player.cpp:5602-5622): every living player within 64u of the first candidate takes world
+ * damage (200 DMG_GENERIC, no attacker) and the spawner takes the spot.
  */
 const map = loadArena()
 
@@ -81,7 +82,7 @@ describe('1.135 spawn-point selection (source cycling)', () => {
     expect(b.move.pos).toEqual(map.spawns.T[1])
   })
 
-  it('a full circle falls back to the first candidate: shared spot, nobody dies', () => {
+  it('a full circle telefrags: living players within 64u of the first candidate die to the world', () => {
     const g = newGame()
     // Occupy every T spot with a living CT.
     map.spawns.T.forEach((s, i) => {
@@ -89,10 +90,45 @@ describe('1.135 spawn-point selection (source cycling)', () => {
       o.alive = true
       o.move.pos = [...s] as typeof o.move.pos
     })
+    // A second victim 40u off the first candidate: the frag is a radius sweep, not a spot check.
+    const near = g.addPlayer(50, 'near', 'CT')
+    near.alive = true
+    const t0 = map.spawns.T[0] as number[]
+    near.move.pos = [t0[0] + 40, t0[1], t0[2]] as typeof near.move.pos
     const late = g.addPlayer(99, 'late', 'T')
     g.spawn(late)
     expect(late.alive).toBe(true)
-    expect(late.move.pos).toEqual(map.spawns.T[0]) // shared first candidate, no telefrag
-    expect(g.players.get(10)?.alive).toBe(true) // the occupant is unharmed
+    expect(late.move.pos).toEqual(map.spawns.T[0])
+    // World damage (200 DMG_GENERIC, no attacker; player.cpp:5618): house world-death convention
+    // is suicide frags -1, health clamps at 0, armor untouched (DMG_GENERIC skips kevlar).
+    for (const id of [10, 50]) {
+      const v = g.players.get(id)
+      expect(v?.alive).toBe(false)
+      expect(v?.health).toBe(0)
+      expect(v?.armor).toBe(100)
+      expect(v?.deaths).toBe(1)
+      expect(v?.kills).toBe(-1)
+    }
+    // Outside the radius (T[1] is 90.5u away): unharmed. T[3] sits at exactly 64.0u; the source
+    // sphere test's edge behavior at exactly 64 is unmeasured, so that occupant stays unpinned.
+    expect(g.players.get(11)?.alive).toBe(true)
+  })
+
+  it('radius boundary vs a fixed blocker: 63u blocks the next spot, 65u leaves it free', () => {
+    for (const [dist, ix] of [
+      [63, 2],
+      [65, 1],
+    ] as const) {
+      const g = newGame()
+      const blocker = g.addPlayer(1, 'x', 'CT')
+      blocker.alive = true
+      const near = map.spawns.T[1] as number[]
+      blocker.move.pos = [near[0] + dist, near[1], near[2]] as typeof blocker.move.pos
+      const a = g.addPlayer(2, 'a', 'T')
+      const b = g.addPlayer(3, 'b', 'T')
+      g.spawn(a) // takes T[0]
+      g.spawn(b)
+      expect(b.move.pos).toEqual(map.spawns.T[ix])
+    }
   })
 })
