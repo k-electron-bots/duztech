@@ -162,6 +162,18 @@ describe('bank exit: trigger probe geometry (fake bsp)', () => {
     expect(m.waterJumpDir[0]).toBe(50) // -50 x normal [-1,0,0]
     expect(m.waterJumpDir[1]).toBeCloseTo(0, 9)
   })
+  it('a ducked swimmer probes from origin = feet + 18: waist at origin + 8, head at origin + hull maxs z (18)', () => {
+    const calls: TraceCall[] = []
+    const m: PlayerMove = newPlayerMove([-1685, -988, -86], 0)
+    m.ducked = true
+    m.ducking = true
+    m.vel = [180, 0, 60]
+    stepPlayer(fakeBsp([-1, 0, 0], calls), m, { ...CMD, duck: true }, 250)
+    const probes = calls.filter((c) => c.end[0] - c.start[0] === 24)
+    expect(probes).toHaveLength(2)
+    expect(probes[0]?.start[2]).toBeCloseTo(-86 + 18 + 8, 9)
+    expect(probes[1]?.start[2]).toBeCloseTo(-86 + 18 + 18, 9) // a standing 36 would give -46
+  })
   it('no trigger when the head-height probe hits (a wall above the bank)', () => {
     const wall = {
       hulls: [
