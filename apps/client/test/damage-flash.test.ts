@@ -1,11 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import {
-  FLASH_FULL_DMG,
-  FLASH_MAX,
-  FLASH_MIN,
-  FLASH_MS,
-  flashOpacity,
-} from '../src/damage-flash'
+import { FLASH_FULL_DMG, FLASH_MAX, FLASH_MIN, FLASH_MS, flashOpacity } from '../src/damage-flash'
 
 /**
  * Row 1.90: damage screen flash. TRIGGER [R] (player.cpp:7790): the reference's Damage message
