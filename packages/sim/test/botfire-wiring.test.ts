@@ -217,6 +217,12 @@ describe('enemy-death awareness (spec 010 B2b): the bot keeps engaging the body 
     expect(botMemOf(a)?.wasEngaging).toBe(true)
     foe.alive = false
     foe.health = 0
+    // Put the view on the body (the foe is held dead ahead at yaw 90): the aim gate is what matters here, not a
+    // half-finished turn from the fight.
+    a.move.yaw = 90
+    a.input.cmd = { ...a.input.cmd, yaw: 90, pitch: 0 }
+    const fm = botMemOf(a)
+    if (fm) fm.fireAt = -1 // take the B4 wait between shots out of this test: the aim gate is what matters here
     const out: { engaged: boolean; fire: boolean }[] = []
     for (let i = 0; i < n; i++) {
       botThink(g, a, rng, prof(skill))
@@ -236,6 +242,32 @@ describe('enemy-death awareness (spec 010 B2b): the bot keeps engaging the body 
     for (let i = 26; i < 40; i++) expect(o[i]?.engaged).toBe(false)
     expect(o.slice(0, 26).some((x) => x.fire)).toBe(true)
     expect(o.slice(26).some((x) => x.fire)).toBe(false)
+  })
+  it('the view turns onto the body while it overshoots (the corpse is the aim target)', () => {
+    const { g, a, foe, hold } = duel('usp', 600)
+    const rng = new Rng(4)
+    for (let i = 0; i < 80; i++) {
+      hold()
+      botThink(g, a, rng, prof(0.5))
+      g.step()
+    }
+    expect(botMemOf(a)?.wasEngaging).toBe(true)
+    foe.alive = false
+    foe.health = 0
+    const m = botMemOf(a)
+    if (m) m.fireAt = -1
+    // Face 90 degrees off the body: the overshoot aim must swing the view onto it.
+    a.move.yaw = 0
+    a.input.cmd = { ...a.input.cmd, yaw: 0, pitch: 0 }
+    const yaws: number[] = []
+    for (let i = 0; i < 45; i++) {
+      botThink(g, a, rng, prof(0.5))
+      yaws.push(a.input.cmd.yaw)
+      g.step()
+    }
+    // The body is dead ahead at yaw 90; the turn is 1.2 deg/tick at skill 0.5, so 45 ticks close it to under 40 off.
+    const last = yaws[yaws.length - 1] as number
+    expect(Math.abs(((((last - 90 + 180) % 360) + 360) % 360) - 180)).toBeLessThan(40)
   })
 })
 

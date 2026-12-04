@@ -304,6 +304,30 @@ export function botThink(game: Game, p: Player, rng: Rng, who: number | BotProfi
     }
   }
 
+  // The enemy it was fighting died: it keeps shooting his body until it notices (more than 1 - skill s), unless a live enemy
+  // is in view (cs_bot_update.cpp:428-465, cs_bot_attack.cpp:353). This runs before the aim target is picked below, so the
+  // aim (and the fire gate) tracks the body.
+  const lf = m.lastFoe
+  if (lf && !lf.alive) {
+    if (m.foeDiedAt < 0) m.foeDiedAt = game.tick
+  } else m.foeDiedAt = -1
+  if (
+    !(best && bestSeen) &&
+    m.wasEngaging &&
+    lf &&
+    !lf.alive &&
+    !enemyDeathAware(m.foeDiedAt, game.tick, skill)
+  ) {
+    const bx = lf.move.pos[0] - eye[0]
+    const by = lf.move.pos[1] - eye[1]
+    const bz = lf.move.pos[2] + 48 - eye[2]
+    const bd = Math.hypot(bx, by, bz)
+    if (bd > 0 && game.map.world.raycast(eye, [bx / bd, by / bd, bz / bd], bd) >= bd - 1) {
+      best = lf
+      bestD = bd
+      bestSeen = true
+    }
+  }
   // Hold jump edge launches after a hit, and while an enemy is in view (it is shooting, or about to). [U]
   m.roam.hold = game.tick - m.hurtAt < HIT_HOLD || bestSeen
   // Goal: a free primary pickup if unarmed and one is near, else the enemy.
@@ -383,29 +407,6 @@ export function botThink(game: Game, p: Player, rng: Rng, who: number | BotProfi
     m.strafeUntil = game.tick + 20 + Math.floor(rng.next() * 40)
   }
 
-  // The enemy it was fighting died: it keeps shooting his body until it notices (more than 1 - skill s), unless a live enemy
-  // is in view (cs_bot_update.cpp:428-465, cs_bot_attack.cpp:353).
-  const lf = m.lastFoe
-  if (lf && !lf.alive) {
-    if (m.foeDiedAt < 0) m.foeDiedAt = game.tick
-  } else m.foeDiedAt = -1
-  if (
-    !(best && bestSeen) &&
-    m.wasEngaging &&
-    lf &&
-    !lf.alive &&
-    !enemyDeathAware(m.foeDiedAt, game.tick, skill)
-  ) {
-    const bx = lf.move.pos[0] - eye[0]
-    const by = lf.move.pos[1] - eye[1]
-    const bz = lf.move.pos[2] + 48 - eye[2]
-    const bd = Math.hypot(bx, by, bz)
-    if (bd > 0 && game.map.world.raycast(eye, [bx / bd, by / bd, bz / bd], bd) >= bd - 1) {
-      best = lf
-      bestD = bd
-      bestSeen = true
-    }
-  }
   const engaging = best !== null && bestSeen
   acquireUpdate(
     m.acquire,
