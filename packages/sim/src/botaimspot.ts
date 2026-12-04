@@ -39,3 +39,39 @@ export function aimSpotOffset(
   }
   return { dx: 0, dy: 0, dz: 0 }
 }
+
+import type { Vec3 } from './vec'
+import type { RayWorld } from './world'
+
+/**
+ * The visible parts of the current enemy (cs_bot_vision.cpp:254-300 IsVisible): chest at the origin, head 25 above
+ * it, feet 34 (standing) or 14 (crouched) below it, the sides 13u out perpendicular. Each part is a ray from the
+ * eye with the sight line's 1u slack.
+ */
+export function enemyParts(
+  world: RayWorld,
+  eye: Vec3,
+  foe: { move: { pos: Vec3; ducked: boolean } },
+  originZ: number,
+): AimParts {
+  const see = (x: number, y: number, z: number): boolean => {
+    const dx = x - eye[0]
+    const dy = y - eye[1]
+    const dz = z - eye[2]
+    const d = Math.hypot(dx, dy, dz)
+    return d > 0 && world.raycast(eye, [dx / d, dy / d, dz / d], d) >= d - 1
+  }
+  const fx = foe.move.pos[0]
+  const fy = foe.move.pos[1]
+  const dx = fx - eye[0]
+  const dy = fy - eye[1]
+  const l = Math.hypot(dx, dy) || 1
+  const px = (-dy / l) * 13
+  const py = (dx / l) * 13
+  return {
+    head: see(fx, fy, originZ + 25),
+    chest: see(fx, fy, originZ),
+    left: see(fx + px, fy + py, originZ),
+    right: see(fx - px, fy - py, originZ),
+  }
+}
