@@ -191,7 +191,7 @@ export type GameEvent =
       group: string
       dmg: number
       killed: boolean
-      /** Attacker origin (feet), the direction origin for the victim's pain compass (row 1.41). */
+      /** Attacker Center() (hull center: feet+36 standing, feet+25 ducked), the direction origin for the victim's pain compass (row 1.41). */
       from: [number, number, number]
     }
   | { t: 'kill'; killer: number; victim: number; weapon: string; headshot: boolean }
@@ -974,7 +974,8 @@ export class Game {
     victim.armor = Math.max(0, victim.armor - armorLoss)
     victim.health -= health
     const killed = victim.health <= 0
-    // Row 1.41: the victim's pain compass points from the inflictor origin (feet, not the muzzle).
+    // Row 1.41: the victim's pain compass points from the inflictor's Center() (player.cpp:7803-7806):
+    // (absmin+absmax)/2 of the entity box = feet+36 standing, feet+25 ducked (box -18..+32 on origin feet+18).
     ev.push({
       t: 'hit',
       id: att.id,
@@ -982,7 +983,7 @@ export class Game {
       group,
       dmg: Math.round(health),
       killed,
-      from: [...att.move.pos],
+      from: [att.move.pos[0], att.move.pos[1], att.move.pos[2] + (att.move.ducked ? 25 : 36)],
     })
     if (killed) {
       victim.health = 0
