@@ -19,6 +19,9 @@ const dot = (a: Vec3, b: Vec3) => a[0] * b[0] + a[1] * b[1] + a[2] * b[2]
  * Group A verification, batch 2b: rows 1.155 (scout) and 1.156 (G3SG1, SG550). Label: reviewed
  * (source-derived) pending. Source: ReGameDLL_CS wpn_scout.cpp:96-129, wpn_g3sg1.cpp:91-133,
  * wpn_sg550.cpp:98-136, weapons.h (SCOUT_* 1615-1619, G3SG1_* 1013-1017, SG550_* 1982-1986).
+ * NOTE: the SG550 initial accuracy 0.9 (Spawn/Deploy) is REGAMEDLL_FIXES-only in the source; stock never
+ * initializes it (inferred 0, not source-shown). The replica follows the FIXES build; recorded in row 1.156 as
+ * accepted-as-unknown.
  * The auto-sniper cones are measured from the rays the replica really fires (effective cone =
  * |ray offset| / the spread-draw component), not from a helper.
  */
@@ -144,7 +147,7 @@ describe('1.156 SG550 (source-derived)', () => {
       70, 0.98, 210, 150,
     ])
   })
-  it('deploy writes 0.9 (wpn_sg550.cpp:65)', () => {
+  it('deploy writes 0.9 (wpn_sg550.cpp:65, REGAMEDLL_FIXES build only; stock init unknown)', () => {
     const g = newGun('sg550')
     deployGun(g, 0)
     expect(g.acc).toBeCloseTo(0.9, 10)
