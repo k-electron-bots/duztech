@@ -48,6 +48,8 @@ interface BotMem {
   acquire: AcquireMem
   /** Tick of the last equip (DoEquip's timer); -1e9 when none. */
   equipAt: number
+  /** Round (freeze end tick) the equip timer belongs to: ResetValues invalidates it each round. */
+  equipRound: number
   roam: RoamMem
   attack: AttackMem
   wasEngaging: boolean
@@ -196,6 +198,7 @@ export function botThink(game: Game, p: Player, rng: Rng, who: number | BotProfi
       seenSince: -1,
       acquire: newAcquire(),
       equipAt: -1e9,
+      equipRound: -1,
       roam: newRoam(game.map),
       attack: newAttack(),
       wasEngaging: false,
@@ -222,6 +225,10 @@ export function botThink(game: Game, p: Player, rng: Rng, who: number | BotProfi
   if (p.health < m.hp) m.hurtAt = game.tick
   m.hp = p.health
   chaseRound(m.chase, game.freezeUntilTick)
+  if (m.equipRound !== game.freezeUntilTick) {
+    m.equipRound = game.freezeUntilTick
+    m.equipAt = -1e9
+  }
   const eye = game.eyePos(p)
   let best: Player | null = null
   let bestD = Number.POSITIVE_INFINITY

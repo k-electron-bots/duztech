@@ -191,3 +191,57 @@ describe('the surprise stun counts from the acquire stamp', () => {
     expect(fired).toBe(5100)
   })
 })
+
+describe('equip timer wiring through botThink', () => {
+  const hidden = (b: Player, a: Player) => {
+    b.move.pos = [a.move.pos[0], a.move.pos[1], a.move.pos[2] - 1000] as Vec3
+  }
+  /** On the pistol after an empty-clip swap, then unseen for 700 ticks with the equip timer `since` ticks old each tick. */
+  function rearm(since: number) {
+    const { g, a, b, prof, rifle, rng } = make(0.6)
+    g.tick = 1000
+    ahead(b, a)
+    b.health = 1e6
+    rifle.ammo = 0
+    botThink(g, a, rng, prof)
+    const m = botMemOf(a)
+    if (!m) throw new Error('no mem')
+    expect(m.pistolHold).toBe(true)
+    a.slot = 2 // the swap the bot asked for
+    hidden(b, a)
+    let rearmedAt = -1
+    for (let i = 0; i < 700 && rearmedAt < 0; i++) {
+      g.tick++
+      m.equipAt = g.tick - since
+      botThink(g, a, rng, prof)
+      if (!m.pistolHold) rearmedAt = g.tick
+    }
+    return { m, rearmedAt }
+  }
+  it('a rearm at 500 ticks since the last equip goes through and stamps the equip time', () => {
+    const r = rearm(500)
+    expect(r.rearmedAt).toBeGreaterThan(0)
+    expect(r.m.equipAt).toBe(r.rearmedAt)
+  })
+  it('a rearm at 499 ticks since the last equip is refused: it stays on the pistol', () => {
+    const r = rearm(499)
+    expect(r.rearmedAt).toBe(-1)
+    expect(r.m.pistolHold).toBe(true)
+  })
+  it('death and a new round both invalidate the equip timer', () => {
+    const { g, a, b, prof, rng } = make(0.6)
+    g.tick = 1000
+    ahead(b, a)
+    botThink(g, a, rng, prof)
+    const m = botMemOf(a)
+    if (!m) throw new Error('no mem')
+    m.equipAt = 1000
+    g.freezeUntilTick += 777
+    botThink(g, a, rng, prof)
+    expect(m.equipAt).toBe(-1e9)
+    m.equipAt = 1001
+    a.alive = false
+    botThink(g, a, rng, prof)
+    expect(m.equipAt).toBe(-1e9)
+  })
+})
