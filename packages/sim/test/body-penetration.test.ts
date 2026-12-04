@@ -198,10 +198,11 @@ describe('chainBaseDamages (the per-hit base chain)', () => {
   })
 
   it('AK through an 8.8u concrete wall, head at 236u total: 16.0 pre-hitgroup, 64.0 head (rig 12-03, wall-then-player)', () => {
-    // Rig (builder 30e4be4): post-wall pre-hitgroup 16.0, then x4 head = 64.0; trunc before the
-    // hitgroup multiplier confirmed on a wall chain too. The pin is robust to the unmeasured
-    // muzzle-to-face split: the approach floor reads 35 for any face under ~697u and the exit
-    // segment reads 16 for any gap under ~1507u, so the exact rig face distance cannot flip it.
+    // Rig-VERIFIED outcome (builder 30e4be4): post-wall pre-hitgroup 16.0, then x4 head = 64.0;
+    // trunc before the hitgroup multiplier confirmed on a wall chain too. The rig's muzzle-to-face
+    // split was not recorded, so the GEOMETRY here is ours, not the rig's: d1=60 is a representative
+    // choice and the pin is robust to it - the approach floor reads 35 for any face under ~697u and
+    // the exit segment reads 16 for any gap under ~1507u, so the exact face distance cannot flip it.
     const ak = weapon('ak47')
     // Reference AK ammo is 762nato (power 39): jump = int(39 x 0.25) = 9. The pin is insensitive
     // to this value (any exit segment under ~1507u reads 16), so it only shifts exitDist.
@@ -300,6 +301,38 @@ describe('Game loop: one bullet, two victims', () => {
       [3, 'chest', 22],
     ])
     expect(d.health).toBe(hp4) // pen 2 = one pass only
+  })
+
+  it('a DEAD teammate in the line does not block: the enemy behind is hit (alive-guard mutant)', () => {
+    // The block applies to LIVING teammates only; a corpse is not a body the trace sees.
+    const g = new Game(map, 8)
+    g.awaitingStart = false
+    const a = g.addPlayer(1, 'a', 'T')
+    const m = g.addPlayer(2, 'mate', 'T')
+    const c = g.addPlayer(3, 'c', 'CT')
+    g.step()
+    a.guns[1] = newGun('m4a1')
+    a.slot = 1
+    deployGun(a.guns[1], 0)
+    place(g, 1, 0)
+    place(g, 2, 180)
+    place(g, 3, 380)
+    for (let i = 0; i < 80; i++) g.step()
+    place(g, 2, 180)
+    place(g, 3, 380)
+    m.alive = false
+    m.health = 0
+    const e = g.eyePos(a)
+    const dx = c.move.pos[0] - e[0]
+    const dy = c.move.pos[1] - e[1]
+    const dz = c.move.pos[2] + 51 - e[2]
+    const yaw = (Math.atan2(dy, dx) * 180) / Math.PI
+    const pitch = (-Math.atan2(dz, Math.hypot(dx, dy)) * 180) / Math.PI
+    setInput(g, 1, yaw, pitch, true)
+    const ev: GameEvent[] = g.step()
+    const hits = ev.filter((x) => x.t === 'hit')
+    expect(hits.map((x) => [x.target, x.group, x.dmg])).toEqual([[3, 'chest', 31]])
+    expect(c.health).toBe(100000 - 31)
   })
 
   it('an FF-off teammate BLOCKS the bullet harmlessly: it stops at him, enemy behind takes nothing (rig 12-03, row 1.88)', () => {
