@@ -333,4 +333,28 @@ describe('dying-window corpses are valid targets (Observer_IsValidTarget)', () =
     o.think(60, 0.01, { ...none, attack: true }, [P(MY, false), P(2, false), P(3, true)], MY)
     expect(o.target).toBe(3)
   })
+  it('a player who dies, respawns and dies again gets a fresh window from the second death (track clears on alive)', () => {
+    const o = new Observer()
+    o.start(0, [0, 0, 0])
+    o.think(10, 0.01, none, [P(MY, false), P(2, false), P(3, true)], MY) // 2 dies at 10
+    o.think(20, 0.01, none, [P(MY, false), P(2, true), P(3, true)], MY) // alive again
+    o.think(30, 0.01, none, [P(MY, false), P(2, false), P(3, true)], MY) // dies again at 30
+    o.think(31, 0.01, { ...none, attack: true }, [P(MY, false), P(2, false), P(3, false)], MY)
+    expect(o.target).toBe(2) // 1 s after the second death: still valid
+  })
+  it('the second-death window still closes at mp_dying_time', () => {
+    const o = new Observer()
+    o.start(0, [0, 0, 0])
+    o.think(10, 0.01, none, [P(MY, false), P(2, false), P(3, true)], MY)
+    o.think(20, 0.01, none, [P(MY, false), P(2, true), P(3, true)], MY)
+    o.think(30, 0.01, none, [P(MY, false), P(2, false), P(3, false)], MY)
+    o.think(33.1, 0.01, { ...none, attack: true }, [P(MY, false), P(2, false), P(3, false)], MY)
+    expect(o.target).toBeNull() // both are observers by now: nothing valid
+  })
+  it('a player first seen already dead gets a fresh window (no death time is available)', () => {
+    const o = new Observer()
+    o.start(0, [0, 0, 0])
+    o.think(50, 0.01, { ...none, attack: true }, [P(MY, false), P(2, false)], MY)
+    expect(o.target).toBe(2)
+  })
 })
