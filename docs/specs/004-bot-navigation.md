@@ -22,5 +22,22 @@ Bots obey the same movement rules as players and know nothing a player could not
 - `room.ts` calls `botHear` once per step with that step's events (the one line this slice touches in the room).
 - Measured: with the enemy standing still out of sight at 11 spots in the CT half, a bot that hears shots every 40 ticks sees it after a mean 868 ticks, a bot that hears nothing after 1209 (ratio 0.72); the test asserts under 0.9. Near the T spawn the effect disappears (roaming passes the enemy anyway), so the claim is only for longer routes.
 
+## Reference rows for later slices
+All rows are [R]: relayed from a judge's read of the reference game's bot source, unverified. Port behavior and numbers only. There is no oracle for difficulty, so our own tuning decides. Not implemented yet unless the slice list says so.
+
+| Area | Row |
+| --- | --- |
+| Hearing ranges | short 1000, normal 2000. Fire is high priority. Knife and small SMG are short. Rifle and pistol are short when silenced. Sniper rifle and grenade are heard everywhere. Footsteps, reload, zoom, empty click, landing: 1100 low priority. Breaks and doors: 1100 medium. |
+| Hearing placement | Error radius 400*dist/2000, snapped to the nearest nav point. |
+| Investigate | Check every 0.25 s. Ignore noises over 120 vertical units away. Nav travel under 1500. Chance = 1 - dist/2000 + 0.05 per friend (bonus capped at 0.5). |
+| Gunfire look | Gunfire heard within 0.5 s at high priority and in view: look at the noise for 1-2, 2-5 or 5-15 s. |
+| Vision | Bot attends the enemy as it was one reaction time ago (0.3 s default). Notice chance 0.5+0.5*skill. First-sighting aim penalty: turn = abs(yaw delta)/180, accuracy = skill/(1+turn). |
+| Aim | Focus factor cap 0.75. Max offset = range*(fov/90)*0.1. Offset re-rolled every 0.25-1 s. Smoothing 0.1. |
+| Fire | Wait for attack plus a surprise delay. No fire while reloading. Sniper waits until standing, zoomed and view still. Knife range 75. Pistols 0.15-0.4 s between shots. Rifles spray under 400; else bursts of 0.15-0.5 s, 0.3-0.7 s beyond 800. Sniper zoom: none at 300 or less, far zoom beyond 1500. |
+| Hunt | Target nav area (size 150 or more) unseen longest, by safest route. Retarget on reach or stall. Give up after 30 s. Needs per-area last-seen times. |
+| Hide and camp | Safe time at round start 15+5*aggression s. In deathmatch bots do safe time (knife out, run), then hunt. Sniper carrier camps 10% of the time: hide spot within 2000, hold 10-30 s. |
+| Attack | Dodge chance 80*skill (x2 knife); states steady, slide left/right, jump; 33% first dodge if skilled and moving; new state every 0.3-1 s; no dodge beyond 2000. Crouch-hold 50% if enemy over 750, else 20*(1-aggression)%. Retreat if pinned 7-10 s, or outnumbered and cowardly (timer 3-15 s). Move forward if too far, back if too close, with 125 hysteresis. Scope wait 0.2+reaction. Sniper min range 310. If the enemy is lost and a visible attacker hit the bot in the last 3 s, switch target. 33% ambush for 3-15 s after losing the enemy. |
+| Path cost | Safest = dist + dist*(1-0.95*aggression)*100*areaDanger(team). Crouch areas x5. Drop cost 100*fall_dmg^2 above pain tolerance, forbidden if lethal. Teammate crowding 50000*n/avgAreaSize. Danger layer rises where teammates die, then decays. |
+
 ## Not yet
 Combat movement (dodging, crouching, retreat), cover, a danger layer, difficulty levels, camping and round-start safe time (slice 4 and after).

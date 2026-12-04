@@ -26,13 +26,12 @@ export interface SenseMem {
   seen: Clue | null
   heard: Clue | null
   /** Spots left to check around the current clue before giving up on it. */
-  searchLeft: number
 }
 const senses = new WeakMap<Player, SenseMem>()
 export function senseOf(p: Player): SenseMem {
   let s = senses.get(p)
   if (!s) {
-    s = { seen: null, heard: null, searchLeft: 3 }
+    s = { seen: null, heard: null }
     senses.set(p, s)
   }
   return s
@@ -59,7 +58,6 @@ export function botHear(game: Game, events: readonly GameEvent[], rng: Rng): voi
         s.heard &&
         game.tick - s.heard.tick <= CLUE_TTL &&
         Math.hypot(est[0] - s.heard.pos[0], est[1] - s.heard.pos[1]) < Math.max(160, err * 2)
-      if (!(keep && s.heard)) s.searchLeft = 3
       s.heard = { pos: keep && s.heard ? s.heard.pos : est, tick: game.tick }
     }
   }
@@ -80,5 +78,4 @@ export function clearClue(p: Player, clue: Clue): void {
   const s = senseOf(p)
   if (s.seen === clue) s.seen = null
   if (s.heard === clue) s.heard = null
-  s.searchLeft = 3
 }
