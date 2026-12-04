@@ -6,8 +6,11 @@ import {
   INPUT_COOLDOWN_S,
   Observer,
   type ObsPlayer,
+  SPEC_ACCELERATE,
   SPEC_MAX_SPEED,
+  SPEC_STOP_SPEED,
 } from '../src/observer'
+import { ACCELERATE, STOP_SPEED } from '@duztech/sim'
 
 // Rows 1.89/1.15, source: ReGameDLL observer.cpp + player.cpp (StartDeathCam/StartObserver) +
 // pm_shared.cpp PM_SpectatorMove. The first mode is OBS_ROAMING (m_iObserverLastMode init), jump
@@ -22,6 +25,11 @@ const P = (id: number, alive = true, team: 'T' | 'CT' = 'CT'): ObsPlayer => ({
 })
 const none = { jump: false, attack: false, attack2: false, forward: 0, side: 0, yaw: 0, pitch: 0 }
 const MY = 1
+// The original reads button PRESSES (edges, m_afButtonPressed): release a hair before, then press.
+const tap = (o: Observer, t: number, inp: typeof none, ps: ObsPlayer[]) => {
+  o.think(t - 0.0005, 0.01, none, ps, MY)
+  o.think(t, 0.01, inp, ps, MY)
+}
 const players = (...alive: number[]) => [
   P(MY, false),
   ...alive.map((id) => P(id, true, id % 2 ? 'T' : 'CT')),
@@ -38,7 +46,7 @@ describe('observer start', () => {
   it('remembers the last mode across deaths', () => {
     const o = new Observer()
     o.start(0, [0, 0, 0])
-    o.think(1, 0.01, { ...none, jump: true }, players(2), MY) // roam -> chase
+    tap(o, 1, { ...none, jump: true }, players(2)) // roam -> chase
     expect(o.mode).toBe('chase')
     o.start(100, [9, 9, 9])
     expect(o.mode).toBe('chase')
@@ -58,7 +66,7 @@ describe('jump cycles modes', () => {
     const modes: string[] = []
     let t = 1
     for (let i = 0; i < 4; i++) {
-      o.think(t, 0.01, { ...none, jump: true }, ps, MY)
+      tap(o, t, { ...none, jump: true }, ps)
       modes.push(o.mode)
       t += INPUT_COOLDOWN_S + 0.01
     }
@@ -67,16 +75,16 @@ describe('jump cycles modes', () => {
   it('a second jump inside 0.2 s is ignored', () => {
     const o = new Observer()
     o.start(0, [0, 0, 0])
-    o.think(1, 0.01, { ...none, jump: true }, players(2), MY)
-    o.think(1 + INPUT_COOLDOWN_S - 0.01, 0.01, { ...none, jump: true }, players(2), MY)
+    tap(o, 1, { ...none, jump: true }, players(2))
+    tap(o, 1 + INPUT_COOLDOWN_S - 0.01, { ...none, jump: true }, players(2))
     expect(o.mode).toBe('chase')
-    o.think(1 + INPUT_COOLDOWN_S, 0.01, { ...none, jump: true }, players(2), MY)
+    tap(o, 1 + INPUT_COOLDOWN_S, { ...none, jump: true }, players(2))
     expect(o.mode).toBe('ineye')
   })
   it('with nobody alive, chase falls back to roam but remembers chase as the last mode', () => {
     const o = new Observer()
     o.start(0, [0, 0, 0])
-    o.think(1, 0.01, { ...none, jump: true }, players(), MY)
+    tap(o, 1, { ...none, jump: true }, players())
     expect(o.mode).toBe('roam')
     o.start(50, [0, 0, 0])
     expect(o.mode).toBe('roam')
@@ -88,12 +96,12 @@ describe('attack / attack2 cycle the target over any living player', () => {
     const o = new Observer()
     o.start(0, [0, 0, 0])
     const ps = [P(1, false), P(2, true, 'T'), P(3, false), P(4, true, 'CT'), P(5, true, 'T')]
-    o.think(1, 0.01, { ...none, jump: true }, ps, MY) // chase, first target
+    tap(o, 1, { ...none, jump: true }, ps) // chase, first target
     expect(o.target).toBe(2)
     const seen: (number | null)[] = []
     let t = 2
     for (let i = 0; i < 4; i++) {
-      o.think(t, 0.01, { ...none, attack: true }, ps, MY)
+      tap(o, t, { ...none, attack: true }, ps)
       seen.push(o.target)
       t += FOLLOW_COOLDOWN_S + 0.01
     }
@@ -103,21 +111,21 @@ describe('attack / attack2 cycle the target over any living player', () => {
     const o = new Observer()
     o.start(0, [0, 0, 0])
     const ps = players(2, 3, 4)
-    o.think(1, 0.01, { ...none, jump: true }, ps, MY)
+    tap(o, 1, { ...none, jump: true }, ps)
     expect(o.target).toBe(2)
-    o.think(2, 0.01, { ...none, attack2: true }, ps, MY)
+    tap(o, 2, { ...none, attack2: true }, ps)
     expect(o.target).toBe(4)
   })
   it('target searches are throttled to 0.25 s', () => {
     const o = new Observer()
     o.start(0, [0, 0, 0])
     const ps = players(2, 3, 4)
-    o.think(1, 0.01, { ...none, jump: true }, ps, MY) // search at t=1 -> target 2
-    o.think(1.21, 0.01, { ...none, attack: true }, ps, MY) // input ok (0.2) but follow cooldown 0.25 not over
+    tap(o, 1, { ...none, jump: true }, ps) // search at t=1 -> target 2
+    tap(o, 1.21, { ...none, attack: true }, ps) // input ok (0.2) but follow cooldown 0.25 not over
     expect(o.target).toBe(2)
-    o.think(1.26, 0.01, { ...none, attack: true }, ps, MY) // the 1.21 click re-armed the 0.2 s input cooldown
+    tap(o, 1.26, { ...none, attack: true }, ps) // the 1.21 click re-armed the 0.2 s input cooldown
     expect(o.target).toBe(2)
-    o.think(1.42, 0.01, { ...none, attack: true }, ps, MY)
+    tap(o, 1.42, { ...none, attack: true }, ps)
     expect(o.target).toBe(3)
   })
   it('attack in roaming mode moves the observer to the target but stays roaming', () => {
@@ -194,8 +202,8 @@ describe('boundary and detail pins', () => {
     const o = new Observer()
     o.start(0, [0, 0, 0])
     const ps = players(2, 3, 4)
-    o.think(1, 0.01, { ...none, jump: true }, ps, MY)
-    o.think(1.25, 0.01, { ...none, attack: true }, ps, MY)
+    tap(o, 1, { ...none, jump: true }, ps)
+    tap(o, 1.25, { ...none, attack: true }, ps)
     expect(o.target).toBe(3)
   })
   it('spectator friction is 1.5 x friction 4 on max(speed, stopspeed) per frame', () => {
@@ -211,8 +219,8 @@ describe('boundary and detail pins', () => {
   it('returns to the remembered in-eye mode (not chase) when someone is alive again', () => {
     const o = new Observer()
     o.start(0, [0, 0, 0])
-    o.think(1, 0.01, { ...none, jump: true }, players(2), MY)
-    o.think(2, 0.01, { ...none, jump: true }, players(2), MY)
+    tap(o, 1, { ...none, jump: true }, players(2))
+    tap(o, 2, { ...none, jump: true }, players(2))
     expect(o.mode).toBe('ineye')
     const dead = [P(MY, false), P(2, false)]
     o.think(5, 0.01, none, dead, MY)
@@ -227,6 +235,57 @@ describe('boundary and detail pins', () => {
     o.think(1, 0.01, { ...none, jump: true }, [P(MY, true), P(3, true)], MY)
     expect(o.target).toBe(3)
     o.think(2, 0.01, { ...none, attack: true }, [P(MY, true), P(3, true)], MY)
+    expect(o.target).toBe(3)
+  })
+})
+
+describe('press edges, not held buttons', () => {
+  it('a held jump cycles the mode once, not every 0.2 s', () => {
+    const o = new Observer()
+    o.start(0, [0, 0, 0])
+    const ps = players(2, 3)
+    for (let i = 0; i < 20; i++) o.think(1 + i * 0.21, 0.01, { ...none, jump: true }, ps, MY)
+    expect(o.mode).toBe('chase')
+  })
+  it('a button already held at death (mid-spray, bunny hop) gives no edge', () => {
+    const o = new Observer()
+    o.start(0, [0, 0, 0], { jump: true, attack: true, attack2: false })
+    const ps = players(2, 3)
+    o.think(1, 0.01, { ...none, jump: true, attack: true }, ps, MY)
+    expect(o.mode).toBe('roam')
+    expect(o.pos).toEqual([0, 0, 0])
+    tap(o, 2, { ...none, jump: true }, ps)
+    expect(o.mode).toBe('chase')
+  })
+  it('a press swallowed by the 0.2 s cooldown is lost, not queued', () => {
+    const o = new Observer()
+    o.start(0, [0, 0, 0])
+    const ps = players(2)
+    tap(o, 1, { ...none, jump: true }, ps)
+    tap(o, 1.1, { ...none, jump: true }, ps)
+    o.think(1.3, 0.01, { ...none, jump: true }, ps, MY) // still held from the lost press
+    expect(o.mode).toBe('chase')
+  })
+})
+
+describe('spectator movevars match the player movement constants', () => {
+  it('stopspeed 75 and accelerate 5', () => {
+    expect(SPEC_STOP_SPEED).toBe(STOP_SPEED)
+    expect(SPEC_ACCELERATE).toBe(ACCELERATE)
+  })
+})
+
+describe('start resets the previous life', () => {
+  it('forgets the old target and follow state', () => {
+    const o = new Observer()
+    o.start(0, [0, 0, 0])
+    tap(o, 1, { ...none, jump: true }, players(2, 3))
+    expect(o.target).toBe(2)
+    o.start(50, [0, 0, 0]) // lastMode chase, cached players still alive: searches from self
+    expect(o.target).toBe(2)
+    const dead = [P(MY, false), P(2, false), P(3, true)]
+    o.think(51, 0.01, none, dead, MY)
+    o.think(54, 0.01, none, dead, MY)
     expect(o.target).toBe(3)
   })
 })
