@@ -8,6 +8,7 @@ import {
   botHear,
   botThink,
   currentSpread,
+  isReloading,
   weapon,
   loadArena,
   Rng,
@@ -297,7 +298,7 @@ export class Room {
         weapon: gun?.weaponId ?? 'knife',
         ammo: gun?.ammo ?? 0,
         reserve: gun?.reserve ?? 0,
-        reloading: !!gun?.reloadDoneTick,
+        reloading: gun ? isReloading(gun) : false,
         scoped: gun?.scoped ?? 0,
         spread:
           gun && weapon(gun.weaponId).mag > 0

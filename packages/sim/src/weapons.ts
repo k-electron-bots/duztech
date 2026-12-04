@@ -88,6 +88,10 @@ export interface WeaponDef {
    * SharedRandomLong(seed+1, lo, hi) directly, boundaryless, no lateral. Branches on FL_ONGROUND
    * (NOT duck - the row text once said duck; the air range is rig-blocked [R]). */
   flatKickRange?: { ground: [number, number]; air: [number, number] }
+  /** Shell-by-shell reload (row 1.158, DefaultShotgunReload + WeaponIdle): seconds. start = the
+   * start-reload delay (also the next-attack lock), perShell = the insert delay, pump = the
+   * delay after the last shell, idleAfterFire = the idle timer a shot with rounds left sets. */
+  shell?: { start: number; perShell: number; pump: number; idleAfterFire: number }
   /** Auto-sniper punch (row 1.147, wpn_sg550/wpn_g3sg1 #else): punch.x -= SharedRandomFloat(seed+4,
    * upMin, upMax) + punch.x x 0.25 - in the reference's negative-up coordinates the 0.25 term leaks
    * 25% of the standing punch per shot; punch.y += SharedRandomFloat(seed+5, -lat, lat),
@@ -508,7 +512,7 @@ export const WEAPONS: WeaponDef[] = [
     team: 'both',
     slot: 1,
     price: 1700,
-    damage: 26,
+    damage: 20,
     pellets: 9,
     mag: 8,
     reserve: 32,
@@ -518,15 +522,16 @@ export const WEAPONS: WeaponDef[] = [
     rangeMod: 0.7,
     reload: 0.55,
     auto: false,
-    spreadStand: 0.04,
-    spreadMove: 0.04,
-    spreadAir: 0.04,
+    spreadStand: 0.0675,
+    spreadMove: 0.0675,
+    spreadAir: 0.0675,
     accCap: 1,
     recoil: 6,
     recoilMax: 6,
     // Row 1.147: flat random-range punch, grounded 4..6 rig-verified (frozen pick 5);
     // airborne 8..11 [R] (rig-blocked). Source branches on FL_ONGROUND, not duck.
     flatKickRange: { ground: [4, 6], air: [8, 11] },
+    shell: { start: 0.55, perShell: 0.45, pump: 1.5, idleAfterFire: 2.5 }, // wpn_m3.cpp
     fire: { range: 3000, penetration: 0, bullet: 'buckshot' }, // source wpn_m3.cpp (legacy FireBullets, pen 0; the spec carries the range cap)
   }),
   W({
@@ -536,25 +541,26 @@ export const WEAPONS: WeaponDef[] = [
     team: 'both',
     slot: 1,
     price: 3000,
-    damage: 22,
+    damage: 20,
     pellets: 6,
     mag: 7,
     reserve: 32,
-    rpm: 200,
+    rpm: 240,
     speed: 240, // source weapons.h
     armorRatio: 0.5, // [R] no flRatio case (default 0.5)
     rangeMod: 0.7,
     reload: 0.5,
     auto: false,
-    spreadStand: 0.045,
-    spreadMove: 0.045,
-    spreadAir: 0.045,
+    spreadStand: 0.0725,
+    spreadMove: 0.0725,
+    spreadAir: 0.0725,
     accCap: 1,
     recoil: 4,
     recoilMax: 6,
     // Row 1.147: flat random-range punch, grounded 3..5 rig-verified (frozen pick 3);
     // airborne 7..10 [R] (rig-blocked). Source branches on FL_ONGROUND, not duck.
     flatKickRange: { ground: [3, 5], air: [7, 10] },
+    shell: { start: 0.55, perShell: 0.3, pump: 1.5, idleAfterFire: 2.25 }, // wpn_xm1014.cpp
     fire: { range: 3048, penetration: 0, bullet: 'buckshot' }, // source wpn_xm1014.cpp (legacy FireBullets, pen 0)
   }),
   W({
