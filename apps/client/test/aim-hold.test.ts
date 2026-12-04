@@ -26,6 +26,11 @@ const q = (players: AimPlayer[], over = {}) => ({
 })
 
 describe('teammate health with the name', () => {
+  it('health percent is float32 like the server: 29, 53, 57, 58, 59 give 29, 52, 57, 58, 58', () => {
+    const want: Record<number, number> = { 29: 29, 53: 52, 57: 57, 58: 58, 59: 58 }
+    for (const [h, w] of Object.entries(want))
+      expect(playerAtCrosshair(q([pl({ health: Number(h) })]))?.health).toBe(w)
+  })
   it('a teammate carries health percent, truncated', () => {
     expect(playerAtCrosshair(q([pl({ health: 87.9 })]))?.health).toBe(87)
     expect(playerAtCrosshair(q([pl({ health: 100 })]))?.health).toBe(100)
