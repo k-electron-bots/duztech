@@ -1,6 +1,14 @@
 import { describe, expect, it } from 'vitest'
 import { scopedFov, zoomSensitivityMultiplier } from '../src/look'
-import { scopeSounds } from '../src/scope'
+import {
+  SCOPE_TOGGLE_WINDOW_MS,
+  newScopeTrack,
+  scopedLevel,
+  scopeSounds,
+  scopeToggleInput,
+  scopeTrackReset,
+  scopeTrackUpdate,
+} from '../src/scope'
 import { SOUND_SPECS } from '../src/sfx'
 
 // Karim (Dec 3, 6:49 PM via main): the scoped reticle must be the reference scope - black
@@ -39,5 +47,60 @@ describe('scope in/out sound (placeholder [U])', () => {
   it('the scope sample is a registered placeholder spec', () => {
     expect(SOUND_SPECS.scope).toBeDefined()
     expect(SOUND_SPECS.scope.durMs).toBeLessThanOrEqual(500) // a short mechanical click-whirr
+  })
+})
+
+// PR #83 review: gate the overlay/sound on the living player, and play the zoom sound
+// only for the player's own toggle - forced unscopes (shot, reload, weapon switch,
+// spawn, round reset, death) stay silent.
+describe('scopedLevel (overlay gated on alive)', () => {
+  it('is the snapshot level for a live player, 0 when dead or no player', () => {
+    expect(scopedLevel({ alive: true, scoped: 2 })).toBe(2)
+    expect(scopedLevel({ alive: true, scoped: 1 })).toBe(1)
+    expect(scopedLevel({ alive: false, scoped: 2 })).toBe(0)
+    expect(scopedLevel(undefined)).toBe(0)
+  })
+})
+
+describe('scope sound tracker (own zoom toggle only)', () => {
+  it('sounds when the level changes right after the player toggled zoom, once per change', () => {
+    const t = newScopeTrack()
+    scopeToggleInput(t, 1000)
+    expect(scopeTrackUpdate(t, 1, 1010)).toEqual(['scope'])
+    expect(scopeTrackUpdate(t, 1, 1020)).toEqual([]) // mutant killer: prev carried, no repeat
+    expect(scopeTrackUpdate(t, 2, 1000 + SCOPE_TOGGLE_WINDOW_MS)).toEqual(['scope']) // window edge inclusive
+  })
+
+  it('stays silent on forced unscopes (shot, reload, switch, spawn, round reset) and still carries prev', () => {
+    const t = newScopeTrack()
+    scopeToggleInput(t, 1000)
+    expect(scopeTrackUpdate(t, 2, 1005)).toEqual(['scope'])
+    expect(scopeTrackUpdate(t, 0, 5000)).toEqual([]) // forced drop long after the toggle
+    scopeToggleInput(t, 6000)
+    expect(scopeTrackUpdate(t, 1, 6005)).toEqual(['scope']) // prev was carried: a fresh own change
+  })
+
+  it('a toggle that changes nothing makes no sound', () => {
+    const t = newScopeTrack()
+    scopeToggleInput(t, 1000)
+    expect(scopeTrackUpdate(t, 0, 1005)).toEqual([])
+  })
+
+  it('death mid-scope is silent; re-scoping after respawn without a toggle is silent', () => {
+    const t = newScopeTrack()
+    scopeToggleInput(t, 1000)
+    expect(scopeTrackUpdate(t, scopedLevel({ alive: true, scoped: 2 }), 1005)).toEqual(['scope'])
+    expect(scopeTrackUpdate(t, scopedLevel({ alive: false, scoped: 2 }), 2000)).toEqual([])
+    expect(scopeTrackUpdate(t, scopedLevel({ alive: true, scoped: 0 }), 6000)).toEqual([])
+    expect(scopeTrackUpdate(t, scopedLevel({ alive: true, scoped: 1 }), 6001)).toEqual([])
+  })
+
+  it('reset on room leave/rejoin clears the level and the pending toggle', () => {
+    const t = newScopeTrack()
+    scopeToggleInput(t, 1000)
+    scopeTrackUpdate(t, 2, 1005)
+    scopeTrackReset(t)
+    expect(scopeTrackUpdate(t, 2, 1010)).toEqual([]) // rejoin already scoped: silent, prev carried
+    expect(scopeTrackUpdate(t, 2, 1020)).toEqual([])
   })
 })
