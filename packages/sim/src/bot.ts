@@ -14,6 +14,15 @@ import { navFor, waterProbe } from './nav'
 import { roamPlan } from './botroam'
 import { weapon } from './weapons'
 import { reloadDecision, shouldRearm } from './botreload'
+import {
+  clearSurprise,
+  isSurprised,
+  newPanic,
+  panicSpot,
+  shouldPanic,
+  surpriseDelayTicks,
+  type PanicMem,
+} from './botpanic'
 import { JAM_RANGE, type JamMem, jamStep, newJam } from './botjam'
 import { type StuckMem, newStuck, resetStuck, stuckStep } from './botstuck'
 import { CLEAR_SAMPLE_TICKS, clearedFor, noteEntered } from './botcleared'
@@ -57,6 +66,7 @@ interface BotMem {
   camp: { round: number; state: 'none' | 'go' | 'hold'; node: number; until: number }
   /** Swapped to the pistol on an empty clip in a fight (botreload.ts): stays until the rearm rule fires. */
   pistolHold: boolean
+  panic: PanicMem
 }
 /**
  * Ticks after a hit during which a bot does not start a jump edge run. A hit in flight pushes the bot about 50 to 120 u/s
@@ -125,6 +135,7 @@ export function botThink(game: Game, p: Player, rng: Rng, who: number | BotProfi
       dead.around = newAround(game.tick)
       dead.hurtAt = -1000
       dead.pistolHold = false
+      dead.panic = newPanic()
     }
     return
   }
@@ -157,6 +168,7 @@ export function botThink(game: Game, p: Player, rng: Rng, who: number | BotProfi
       hurtAt: -1000,
       camp: { round: -1, state: 'none', node: -1, until: 0 },
       pistolHold: false,
+      panic: newPanic(),
     }
     mem.set(p, m)
   }
@@ -567,6 +579,54 @@ export function botThink(game: Game, p: Player, rng: Rng, who: number | BotProfi
     m.look.spot = null
     m.look.ret = false
   }
+  // Panic [R] (CCSBot::TakeDamage cs_bot.cpp:100-165, Panic :443-500, botpanic.ts): hurt by an enemy it cannot see.
+  // The hit is consumed whether or not it causes a panic. While attacking in view, the look below is dropped at once [U].
+  if (p.lastAttackedTick > m.panic.seenHit) {
+    m.panic.seenHit = p.lastAttackedTick
+    const att = game.players.get(p.lastAttackerId)
+    if (att?.alive && att.team !== p.team) {
+      const d = Math.hypot(
+        att.move.pos[0] - eye[0],
+        att.move.pos[1] - eye[1],
+        att.move.pos[2] + 48 - eye[2],
+      )
+      const visible =
+        inViewCone(p.move.yaw, eye, att.move.pos) &&
+        game.map.world.raycast(
+          eye,
+          [
+            (att.move.pos[0] - eye[0]) / d,
+            (att.move.pos[1] - eye[1]) / d,
+            (att.move.pos[2] + 48 - eye[2]) / d,
+          ],
+          d,
+        ) >=
+          d - 1
+      const fighting = engaging || (m.fightSince >= 0 && game.tick - m.lastEngaged <= FIGHT_GAP)
+      if (
+        shouldPanic(
+          {
+            surprised: isSurprised(m.panic, game.tick),
+            isNewHit: true,
+            attackerVisible: visible,
+            attacking: fighting,
+            enemyVisible: engaging,
+            skill,
+          },
+          rng,
+        )
+      ) {
+        const spot = panicSpot(p.move.pos, p.move.yaw, att.move.pos, skill, rng)
+        m.panic.delay = Math.round(rng.range(0.1, 0.2) * TICK_RATE)
+        m.panic.surprisedAt = game.tick
+        setLook(m.look, spot, game.tick + 2 * TICK_RATE) // duration 0: ends on arrival; the 2 s cap is ours [U]
+      }
+    }
+  }
+  // The stun: no first shot until rand(0.1, 0.2) s after the enemy was acquired (cs_bot_weapon.cpp:51).
+  const stunOk =
+    m.seenSince >= 0 && game.tick - m.seenSince >= surpriseDelayTicks(m.panic, game.tick)
+  if (engaging && reacted && stunOk) clearSurprise(m.panic)
   // Reload and rearm [R] (CCSBot::ReloadCheck, cs_bot_update.cpp:545-552): botreload.ts.
   const cur0 = p.guns[p.slot]
   const sinceSaw = game.tick - m.lastEngaged
@@ -608,6 +668,7 @@ export function botThink(game: Game, p: Player, rng: Rng, who: number | BotProfi
     fire:
       engaging &&
       reacted &&
+      stunOk &&
       burst &&
       Math.abs(wrap(aimYaw - cmd.yaw)) < 4 + (1 - skill) * 6 &&
       (p.guns[slot]?.weaponId === 'knife' ? bestD < 60 : true) &&

@@ -192,6 +192,9 @@ export interface Player {
   nextSuicideTick: number
   prevFlashlight: boolean
   flashlight: FlashlightState
+  /** Last enemy that damaged this player and when (m_attacker / m_attackedTimestamp, read by bot panic, botpanic.ts). */
+  lastAttackerId: number
+  lastAttackedTick: number
   /** Teammate radar broadcast state (row 1.92). */
   radar: RadarState
 }
@@ -319,6 +322,8 @@ export class Game {
       nextSuicideTick: 0,
       prevFlashlight: false,
       flashlight: newFlashlight(),
+      lastAttackerId: -1,
+      lastAttackedTick: -1,
       radar: newRadarState(0),
     }
     this.players.set(id, p)
@@ -1070,6 +1075,10 @@ export class Game {
   ): void {
     victim.armor = Math.max(0, victim.armor - armorLoss)
     victim.health -= health
+    if (att.team !== victim.team) {
+      victim.lastAttackerId = att.id
+      victim.lastAttackedTick = this.tick
+    }
     const killed = victim.health <= 0
     // Row 1.41: the victim's pain compass points from the inflictor's Center() (player.cpp:7803-7806):
     // (absmin+absmax)/2 of the entity box = feet+36 standing, feet+25 ducked (box -18..+32 on origin feet+18).

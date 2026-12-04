@@ -38,14 +38,18 @@ describe('shouldPanic', () => {
   it('while attacking an enemy it can still see, it panics with chance (1 - skill)^2 x 50 percent', () => {
     const v = { ...view, attacking: true, enemyVisible: true, skill: 0 }
     expect(shouldPanic(v, fixed(49.9))).toBe(true) // roll 49.9 < 50
+    expect(shouldPanic(v, fixed(50))).toBe(false) // the source gate is strict: chance > roll
     expect(shouldPanic(v, fixed(50.1))).toBe(false)
     const v5 = { ...v, skill: 0.5 } // 0.25 x 50 = 12.5
     expect(shouldPanic(v5, fixed(12.4))).toBe(true)
+    expect(shouldPanic(v5, fixed(12.5))).toBe(false)
     expect(shouldPanic(v5, fixed(12.6))).toBe(false)
     expect(shouldPanic({ ...v, skill: 1 }, fixed(0.001))).toBe(false) // chance 0
   })
   it('while attacking but unable to see its current enemy, it always panics', () => {
-    expect(shouldPanic({ ...view, attacking: true, enemyVisible: false, skill: 1 }, fixed(99))).toBe(true)
+    expect(
+      shouldPanic({ ...view, attacking: true, enemyVisible: false, skill: 1 }, fixed(99)),
+    ).toBe(true)
   })
 })
 
@@ -64,6 +68,30 @@ describe('panicSpot', () => {
     // attacker to the right: origin - perp*100 + dir*shift
     const right = panicSpot(o, 0, [100, -200, 300], 0.5, fixed(25, 0))
     expect(right).toEqual([125, 100, 300])
+  })
+  it('the 45 degree cone edges pick the ahead/behind or side branch (source c45 = 0.7071f)', () => {
+    // facing +x: an attacker at cos = 0.71 of the view yaw is inside the ahead cone; 0.705 is on the side
+    const sq = (c: number) => Math.sqrt(1 - c * c)
+    const ahead = panicSpot(o, 0, [100 + 400 * 0.71, 200 + 400 * sq(0.71), 300], 0.5, fixed(40, 10))
+    expect(ahead).toEqual([200, 240, 310])
+    const side = panicSpot(o, 0, [100 + 400 * 0.705, 200 + 400 * sq(0.705), 300], 0.5, fixed(25, 0))
+    expect(side).toEqual([125, 300, 300])
+    const behind = panicSpot(
+      o,
+      0,
+      [100 - 400 * 0.71, 200 + 400 * sq(0.71), 300],
+      0.5,
+      fixed(-30, -20),
+    )
+    expect(behind).toEqual([0, 170, 280])
+    const sideBack = panicSpot(
+      o,
+      0,
+      [100 - 400 * 0.705, 200 + 400 * sq(0.705), 300],
+      0.5,
+      fixed(25, 0),
+    )
+    expect(sideBack).toEqual([125, 300, 300])
   })
   it('skill < 0.5: the spot is 200u BEHIND the bot, sideways by rand(-200, 200) x 2', () => {
     const s = panicSpot(o, 0, [500, 200, 300], 0.49, fixed(100, -5))
