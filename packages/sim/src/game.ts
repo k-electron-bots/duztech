@@ -318,6 +318,9 @@ export class Game {
 
   removePlayer(id: number): void {
     this.players.delete(id)
+    // Only while a round is undecided: with winstatus set the check returns early and nothing re-runs it later.
+    if (this.phase === 'live' || this.phase === 'freeze') this.winCheckEvent = true
+    // ClientDisconnected runs CheckWinConditions (multiplay_gamerules.cpp:3686)
   }
 
   teamCounts(): Record<TeamId, number> {
@@ -521,8 +524,12 @@ export class Game {
    * (the :897 / :888 guard). Same-tick order across players is the sim's player step order (join order, ascending id).
    */
   private onDeath(ev: GameEvent[]): void {
-    if (this.phase === 'live') this.checkElimination(ev)
+    // No freeze gate: Killed runs CheckWinConditions in any phase (a freeze-time suicide can decide the round).
+    if (this.phase === 'live' || this.phase === 'freeze') this.checkElimination(ev, true)
   }
+
+  /** A CheckWinConditions-triggering event (a disconnect) happened since the last tick-end check. */
+  private winCheckEvent = false
 
   /** Elimination is the only win path (VERIFIED: time expiry is inert on this map). Row 1.167 [R]
    * (multiplay_gamerules.cpp:1396-1440 TeamExterminationCheck, evaluated per death by onDeath): T
@@ -532,11 +539,21 @@ export class Game {
    * tick-end call in step() only resolves out-of-band changes (a player leaving), as the source's
    * CheckWinConditions does on disconnect; on final counts the CT-wiped branch needs no living T.
    */
-  private checkElimination(ev: GameEvent[]): void {
+  private checkElimination(ev: GameEvent[], event = false): void {
     const total = this.teamCounts()
-    if (!total.T || !total.CT) return
     const alive = { T: 0, CT: 0 }
     for (const p of this.players.values()) if (p.alive) alive[p.team]++
+    if (!total.T || !total.CT) {
+      // TeamExterminationCheck else branch (multiplay_gamerules.cpp:1431-1434): a team has no members and
+      // nobody is alive -> ROUND_END_DRAW, no score (Round_Draw :1388). Only on a CheckWinConditions
+      // event (a death or a disconnect), so an empty room does not draw every tick.
+      if (!event || alive.T || alive.CT) return
+      this.phase = 'dwell'
+      this.roundWinner = 'draw'
+      this.dwellUntilTick = this.tick + Math.round(ROUND_END_DWELL_SECONDS * TICK_RATE)
+      ev.push({ t: 'roundEnd', winner: 'draw' })
+      return
+    }
     if (alive.T && alive.CT) return
     const winner: RoundWinner = !alive.T && alive.CT ? 'CT' : 'T'
     this.score[winner]++
@@ -739,9 +756,11 @@ export class Game {
     }
 
     this.stepBoxes()
-    if (this.phase === 'freeze' && this.tick >= this.freezeUntilTick) this.phase = 'live'
-    if (this.phase === 'live') this.checkElimination(ev)
-    else if (this.phase === 'dwell' && this.tick >= this.dwellUntilTick)
+    if (this.phase === 'live' || this.phase === 'freeze') {
+      this.checkElimination(ev, this.winCheckEvent)
+      this.winCheckEvent = false
+      if (this.phase === 'freeze' && this.tick >= this.freezeUntilTick) this.phase = 'live'
+    } else if (this.phase === 'dwell' && this.tick >= this.dwellUntilTick)
       ev.push(...this.startRound())
     return ev
   }

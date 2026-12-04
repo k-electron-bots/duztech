@@ -553,3 +553,79 @@ describe('round flow: disconnects and joins', () => {
     expect(joiner.alive).toBe(true)
   })
 })
+
+// Row 1.186, source: multiplay_gamerules.cpp TeamExterminationCheck :1396-1440,
+// Round_Draw :1388, CheckWinConditions callers (Killed player.cpp:2571, ClientDisconnected :3686).
+describe('round flow: draw and freeze-time round end (source-derived)', () => {
+  const soloT = () => {
+    const g = new Game(map, 7)
+    g.awaitingStart = false
+    const t = [g.addPlayer(1, 't1', 'T'), g.addPlayer(2, 't2', 'T')]
+    g.startRound()
+    return { g, t: t as [Player, Player] }
+  }
+  it('both teams dead with a team that has no members is ROUND_END_DRAW: no score, normal dwell, restart', () => {
+    const { g, t } = soloT()
+    live(g)
+    t[0].input = { ...t[0].input, suicide: true }
+    g.step()
+    t[0].input = { ...t[0].input, suicide: false }
+    expect(g.phase).toBe('live') // one T still alive, CT empty: nothing to decide yet
+    t[1].input = { ...t[1].input, suicide: true }
+    const ev = stepN(g, 1)
+    expect(g.phase).toBe('dwell')
+    expect(g.roundWinner).toBe('draw')
+    expect(g.score).toEqual({ T: 0, CT: 0 })
+    expect(ev.some((e) => e.t === 'roundEnd' && e.winner === 'draw')).toBe(true)
+    t[1].input = { ...t[1].input, suicide: false }
+    stepN(g, DWELL)
+    expect(g.phase).toBe('freeze')
+    expect(t[0].alive && t[1].alive).toBe(true)
+  })
+  it('the last living player leaving while the other team is empty draws the round', () => {
+    const { g, t } = soloT()
+    live(g)
+    kill(t[0])
+    g.removePlayer(t[1].id)
+    g.step()
+    expect(g.roundWinner).toBe('draw')
+    expect(g.score).toEqual({ T: 0, CT: 0 })
+  })
+  it('an empty room does not draw round after round (the check is event driven)', () => {
+    const g = new Game(map, 7)
+    g.awaitingStart = false
+    g.startRound()
+    stepN(g, FREEZE + 2 * DWELL)
+    expect(g.roundWinner).toBeNull()
+    expect(g.phase).toBe('live')
+  })
+  it('a suicide that empties a team during freeze time decides the round (no freeze gate in Killed)', () => {
+    const g = new Game(map, 7)
+    g.awaitingStart = false
+    const t = g.addPlayer(1, 't', 'T')
+    g.addPlayer(2, 'c', 'CT')
+    g.startRound()
+    t.input = { ...t.input, suicide: true }
+    stepN(g, 1) // same tick: the onDeath check decides, not the tick-end check
+    expect(g.roundWinner).toBe('CT')
+    expect(g.score).toEqual({ T: 0, CT: 1 })
+    expect(g.phase).toBe('dwell')
+  })
+  it('a disconnect during the dwell leaves no stale check: the next freeze does not draw', () => {
+    const g = new Game(map, 7)
+    g.awaitingStart = false
+    const t = g.addPlayer(1, 't', 'T')
+    const c = g.addPlayer(2, 'c', 'CT')
+    g.startRound()
+    live(g)
+    kill(c)
+    g.step()
+    expect(g.roundWinner).toBe('T')
+    g.removePlayer(t.id)
+    g.removePlayer(c.id)
+    const ev = stepN(g, DWELL + FREEZE + 5)
+    expect(g.roundWinner).toBeNull()
+    expect(g.score).toEqual({ T: 1, CT: 0 })
+    expect(ev.filter((e) => e.t === 'roundEnd')).toEqual([])
+  })
+})

@@ -56,7 +56,7 @@ GAME_COMMENCE (first join) --> FREEZE --> LIVE --> (elimination) --> ROUND_END_D
 
 - All players of one team dead -> the other team wins the round
   (ROUND_CTS_WIN / ROUND_TERRORISTS_WIN), team score +1; the check runs per death
-  event, so the FIRST team emptied loses (no draw; row 1.167). ROUND_END_DRAW only when a team has no members (inert) [R]. There are no bomb, hostage, VIP or escape win
+  event, so the FIRST team emptied loses (no draw; row 1.167). ROUND_END_DRAW only when a team has no members and nobody is alive, on a death or disconnect event, no score (row 1.186). The check also runs in freeze (a freeze-time suicide can decide the round). There are no bomb, hostage, VIP or escape win
   paths (no such entities exist in the map - coverage map list 2).
 
 ### Round-end dwell
