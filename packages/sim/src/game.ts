@@ -885,7 +885,7 @@ export class Game {
   /**
    * Player-initiated drop (row 1.120, [R] source-read, reference DropPlayerItem): the ACTIVE
    * weapon becomes a box 10u ahead along the view with a 400 u/s throw. The knife (and grenades,
-   * absent from the arena) cannot be dropped (CanDrop false). At the mp_ammodrop 1 default the
+   * absent from the arena) cannot be dropped (CanDrop false: knife, flashbang, HE, smoke). At the mp_ammodrop 1 default the
    * box packs the clip only: the reference keeps the reserve in the player's ammo pool, and since
    * the replica's reserve lives on the gun, a dropped gun's reserve is discarded (documented
    * divergence). The next best weapon deploys (primary, then pistol, then knife) via the normal

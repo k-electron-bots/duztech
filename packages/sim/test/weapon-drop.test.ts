@@ -388,6 +388,64 @@ describe('player-initiated drop (row 1.120) [R] source-read', () => {
     expect(a.guns[2]?.deployUntilTick).toBeGreaterThan(g.tick)
   })
 
+  it('works during freeze (DropPlayerItem has no freeze gate) and a key held through it drops once', () => {
+    const { g, a } = setup()
+    a.guns[1] = newGun('m4a1')
+    a.slot = 1
+    g.freezeUntilTick = g.tick + 50
+    a.input = dropCmd()
+    g.step()
+    expect(g.boxes).toHaveLength(1)
+    expect(a.guns[1]).toBeUndefined()
+    a.guns[1] = newGun('ak47')
+    a.slot = 1
+    g.step() // still held, still frozen
+    expect(g.boxes).toHaveLength(1)
+    expect(a.guns[1]?.weaponId).toBe('ak47')
+  })
+
+  it('position: box starts 10u ahead along the 3D view (yaw 90 -> +y, pitch -45 -> up)', () => {
+    const { g, a } = setup()
+    a.guns[1] = newGun('m4a1')
+    a.slot = 1
+    air(a)
+    const [x0, y0, z0] = a.move.pos
+    a.input = dropCmd(90, 0)
+    g.step()
+    const b = g.boxes[0]
+    // one physics tick of 400 u/s is applied on the drop tick (0.01 s = 4u)
+    expect(b?.pos[0]).toBeCloseTo(x0, 4)
+    expect(b?.pos[1]).toBeCloseTo(y0 + 10 + 4, 4)
+    expect(b?.pos[2]).toBeLessThan(z0)
+    const h = setup()
+    h.a.guns[1] = newGun('m4a1')
+    h.a.slot = 1
+    air(h.a)
+    const [x1, y1, z1] = h.a.move.pos
+    h.a.input = dropCmd(0, -45)
+    h.g.step()
+    const c = h.g.boxes[0]
+    expect(c?.pos[0]).toBeCloseTo(x1 + 10 * Math.SQRT1_2 + 4 * Math.SQRT1_2, 3)
+    expect(c?.pos[1]).toBeCloseTo(y1, 4)
+    // [R] pitch: the reference uses the body angles (v_angle.x / 3 for a real player); the full 3D
+    // pitch here is unverified, only the pitch-0 vector is rig-verified.
+    expect(c?.pos[2]).toBeGreaterThan(z1 + 10 * Math.SQRT1_2 - 1)
+  })
+
+  it('a silenced m4a1 / usp keeps its silencer on the box', () => {
+    for (const id of ['m4a1', 'usp']) {
+      const { g, a } = setup()
+      const gun = newGun(id)
+      gun.silenced = true
+      a.guns[id === 'usp' ? 2 : 1] = gun
+      a.slot = id === 'usp' ? 2 : 1
+      a.input = dropCmd()
+      g.step()
+      expect(g.boxes[0]?.weapon).toBe(id)
+      expect(g.boxes[0]?.silenced).toBe(true)
+    }
+  })
+
   it('a held drop key drops once (press edge only)', () => {
     const { g, a } = setup()
     a.guns[1] = newGun('m4a1')
