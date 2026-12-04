@@ -1,6 +1,14 @@
 import { describe, expect, it } from 'vitest'
 import { botMemOf, botThink } from '../src/bot'
-import { leadVector, needsZoomToggle, notMoving, scopeWaitTicks, sniperTooClose, viewMoving } from '../src/botsnipe'
+import {
+  leadVector,
+  needsZoomToggle,
+  notMoving,
+  preZoomToggle,
+  scopeWaitTicks,
+  sniperTooClose,
+  viewMoving,
+} from '../src/botsnipe'
 import { Game, type Player } from '../src/game'
 import { newGun } from '../src/gun'
 import { loadArena } from '../src/maps/arena'
@@ -47,6 +55,22 @@ describe('sniper rules', () => {
     expect(viewMoving(1, 0)).toBe(true)
     expect(viewMoving(0, -1)).toBe(true)
     expect(viewMoving(-0.99, 0.99)).toBe(false)
+  })
+})
+
+describe('preZoomToggle', () => {
+  it('needs skill above 0.4 and standing still', () => {
+    expect(preZoomToggle(0.4, true, false, 800, 0)).toBe(false)
+    expect(preZoomToggle(0.41, true, false, 800, 0)).toBe(true)
+    expect(preZoomToggle(0.6, false, false, 800, 0)).toBe(false)
+  })
+  it('zooms for the sight range while the view is still, and out while it turns', () => {
+    expect(preZoomToggle(0.6, true, false, 800, 0)).toBe(true) // low wanted
+    expect(preZoomToggle(0.6, true, false, 800, 1)).toBe(false)
+    expect(preZoomToggle(0.6, true, false, 1500, 1)).toBe(true) // high wanted
+    expect(preZoomToggle(0.6, true, false, 300, 1)).toBe(true) // none wanted
+    expect(preZoomToggle(0.6, true, true, 800, 1)).toBe(true)
+    expect(preZoomToggle(0.6, true, true, 800, 0)).toBe(false)
   })
 })
 
@@ -100,7 +124,7 @@ describe('AWP bot through botThink', () => {
       g.step()
     }
     expect(scoped).toBe(false)
-    expect(a.input.slot).toBe(2)
+    expect(a.slot).toBe(2)
   })
   it('in range (800u): scopes, and does not fire until 0.2 s + reaction time after the scope action', () => {
     const { g, a, b, gun, prof, rng } = make(0.6)
@@ -108,15 +132,17 @@ describe('AWP bot through botThink', () => {
     g.tick = 3000
     let scopeAt = -1
     let fireAt = -1
+    let maxScope = 0
     for (let i = 0; i < 400 && fireAt < 0; i++) {
       place(b, a, 800)
       botThink(g, a, rng, prof)
       if (a.input.scope && scopeAt < 0) scopeAt = g.tick
       if (a.input.fire && fireAt < 0) fireAt = g.tick
       g.step()
+      maxScope = Math.max(maxScope, gun.scoped)
     }
     expect(scopeAt).toBeGreaterThan(0)
-    expect(gun.scoped).toBeGreaterThanOrEqual(0)
+    expect(maxScope).toBe(1) // low zoom at 800u
     expect(fireAt).toBeGreaterThanOrEqual(scopeAt + 40)
   })
   it('a scoped bot with no enemy and not holding a camp spot takes the scope off', () => {
@@ -160,4 +186,51 @@ describe('aim lead through botThink', () => {
     expect(m5).toBe(s5)
   })
 })
-void botMemOf
+
+describe('AWP fire gate and pre-zoom', () => {
+  it('a moving sniper does not fire; standing still it does (speed 10 is moving)', () => {
+    const fire = (vel: Vec3) => {
+      const { g, a, b, gun, prof, rng } = make(0.6)
+      gun.scoped = 1
+      place(b, a, 800)
+      g.tick = 3000
+      let fired = false
+      for (let i = 0; i < 300 && !fired; i++) {
+        place(b, a, 800)
+        a.move.vel = vel
+        botThink(g, a, rng, prof)
+        if (a.input.fire) fired = true
+        g.tick++
+      }
+      return fired
+    }
+    expect(fire([0, 0, 0])).toBe(true)
+    expect(fire([9.9, 0, 0])).toBe(true)
+    expect(fire([10, 0, 0])).toBe(false)
+  })
+  function preZoom(skill: number, yaw: number, level: number) {
+    const { g, a, b, gun, prof, rng } = make(skill)
+    b.alive = false
+    a.move.yaw = yaw
+    a.input.cmd = { ...a.input.cmd, yaw }
+    gun.scoped = level
+    g.tick = 3000
+    botThink(g, a, rng, prof) // creates the memory
+    const m = botMemOf(a)
+    if (!m) throw new Error('no mem')
+    m.camp = { round: g.freezeUntilTick, state: 'hold', node: -1, until: 1e9 }
+    m.scopeSent = false
+    g.tick++
+    botThink(g, a, rng, prof)
+    return a.input.scope
+  }
+  it('holding a camp spot, still, it zooms for the sight range (here a clear 10000u: high zoom)', () => {
+    expect(preZoom(0.6, 90, 0)).toBe(true)
+    expect(preZoom(0.6, 90, 1)).toBe(true)
+    expect(preZoom(0.6, 90, 2)).toBe(false)
+  })
+  it('a low-skill bot does not pre-zoom: 0.4 no, 0.41 yes', () => {
+    expect(preZoom(0.4, 90, 0)).toBe(false)
+    expect(preZoom(0.41, 90, 0)).toBe(true)
+  })
+})
