@@ -4,12 +4,12 @@ import { weapon } from '../src/weapons'
 
 // Issue #32. Reference rig, unarmored target, M4A1 raw chest 31.0 at 128u (sim range step floors to 31):
 // stomach 38.75 -> 38 hp, legs 23.25 -> 23 hp, chest 31 -> 31 hp, head 124 -> 124 hp.
-const bare = (group: 'head' | 'chest' | 'stomach' | 'legs', id = 'm4a1') =>
+const bare = (group: 'head' | 'chest' | 'stomach' | 'arms' | 'legs', id = 'm4a1') =>
   computeDamage(weapon(id), group, 128, { armor: 0, helmet: false })
 
 describe('unarmored hitgroup damage is int-truncated after the multiplier (issue #32)', () => {
   it('pins the multipliers the truncation applies to', () => {
-    expect(HIT_MULT).toEqual({ head: 4, chest: 1, stomach: 1.25, legs: 0.75 })
+    expect(HIT_MULT).toEqual({ head: 4, chest: 1, stomach: 1.25, arms: 1, legs: 0.75 })
   })
 
   it('stomach 38.75 -> 38 hp', () => {

@@ -30,7 +30,8 @@ import {
   fallDamage,
   shouldDoLargeFlinch,
   takeDamageImpulse,
-  hitboxes,
+  hitboxesLocal,
+  toBodyFrame,
   traceShot,
   traceShotMulti,
   victimFlinch,
@@ -557,6 +558,7 @@ export class Game {
         id: p.id,
         pos: rewound ?? p.move.pos,
         ducked: p.move.ducked,
+        yaw: p.move.yaw, // [U] current facing, not rewound with the position history
         health: p.health,
         armor: p.armor,
         helmet: p.helmet,
@@ -981,7 +983,8 @@ export class Game {
     let best: ShotHit | null = null
     for (const b of this.bodies(this.tick)) {
       if (b.id === selfId || !b.alive) continue
-      for (const hb of hitboxes(b)) {
+      const lr = toBodyFrame(b, from, dir) // the boxes turn with the victim's facing
+      for (const hb of hitboxesLocal(b.ducked)) {
         const box: Box = [
           hb.box[0] - KNIFE_HULL_XY,
           hb.box[1] - KNIFE_HULL_XY,
@@ -990,7 +993,7 @@ export class Game {
           hb.box[4] + KNIFE_HULL_XY,
           hb.box[5] + KNIFE_HULL_Z,
         ]
-        const t = rayBox(from, dir, box)
+        const t = rayBox(lr.o, lr.d, box)
         if (t !== null && t <= range && (!best || t < best.dist))
           best = { kind: 'player', target: b.id, group: hb.group, dist: t }
       }
