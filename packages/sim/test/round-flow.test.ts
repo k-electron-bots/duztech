@@ -228,6 +228,36 @@ describe('round flow: win condition', () => {
     })
   }
 
+  it('a player killed by his OWN landing still fires that tick (source PostThink: fire :5387 runs before fall damage :5394)', () => {
+    const g = new Game(map, 7)
+    g.awaitingStart = false
+    const a = g.addPlayer(1, 'a', 'T')
+    const b = g.addPlayer(2, 'b', 'CT')
+    g.step()
+    for (let i = 0; i < 80; i++) g.step() // glock deployed
+    a.move = newPlayerMove([-2300, -416, -64 + 3]) // lands on this step
+    a.move.fallVelocity = 900
+    a.move.vel = [0, 0, -900]
+    a.health = 1 // the landing kills him
+    b.move.pos = [-2260, -416, -64]
+    b.move.vel = [0, 0, 0]
+    b.armor = 0
+    b.helmet = false
+    b.health = 20 // one glock chest hit kills
+    const eye = g.eyePos(a)
+    const dz = b.move.pos[2] + 50 - eye[2]
+    a.input = {
+      ...a.input,
+      fire: true,
+      firePresses: 1,
+      cmd: { ...a.input.cmd, yaw: 0, pitch: (-Math.atan2(dz, 40) * 180) / Math.PI },
+    }
+    g.step()
+    expect(a.alive).toBe(false)
+    expect(b.alive).toBe(false) // his shot still resolved
+    expect(g.score).toEqual({ T: 0, CT: 1 }) // the landing death decided the round first
+  })
+
   it('the first death decides: a later same-tick death of the winner does not re-score', () => {
     const { g } = sameTickSuicides(1, 2)
     stepN(g, 30)
