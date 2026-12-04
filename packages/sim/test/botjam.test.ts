@@ -24,6 +24,9 @@ const pushed = (j: ReturnType<typeof newJam>, from: number, n: number) => {
 }
 
 describe('body-block unstick', () => {
+  it('pins the [U] constants (0.3 s detect, 0.6 s sidestep, 0.4 s back-off)', () => {
+    expect([JAM_DETECT_TICKS, JAM_SIDE_TICKS, JAM_BACK_TICKS]).toEqual([30, 60, 40])
+  })
   it('does nothing until the bot has been pushed for JAM_DETECT_TICKS ticks', () => {
     const j = newJam()
     const o = pushed(j, 0, JAM_DETECT_TICKS - 1)
@@ -94,6 +97,23 @@ describe('body-block unstick', () => {
       const rng = new Rng(1)
       for (let i = 0; i < 40; i++) botThink(game, a, rng, 0.6)
       expect(botMemOf(a)?.jam.phase).toBe('side')
+      expect(a.input.cmd.side).toBe(1) // the sidestep reaches the command
+    })
+    it('a bot that backs off drops its route and plans a new one', () => {
+      const { game, a } = setup()
+      const rng = new Rng(1)
+      let seen = false
+      let prev = ''
+      for (let i = 0; i < 400 && !seen; i++) {
+        botThink(game, a, rng, 0.6)
+        const mm = botMemOf(a)
+        if (!mm) throw new Error('no mem')
+        if (prev === 'back' && mm.jam.phase === 'none')
+          seen = mm.roam.agent === null && mm.roam.target === -1
+        prev = mm.jam.phase
+        game.tick += 1 // the sim clock runs; the bot stays put
+      }
+      expect(seen).toBe(true)
     })
     it('not while a jump edge is in flight', () => {
       const { game, a } = setup()
