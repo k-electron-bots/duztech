@@ -448,7 +448,7 @@ export const WEAPONS: WeaponDef[] = [
     mag: 8,
     reserve: 32,
     rpm: 68,
-    speed: 220,
+    speed: 230, // source weapons.h
     armorRatio: 0.5, // [R] no flRatio case (default 0.5)
     rangeMod: 0.7,
     reload: 0.55,
@@ -476,7 +476,7 @@ export const WEAPONS: WeaponDef[] = [
     mag: 7,
     reserve: 32,
     rpm: 200,
-    speed: 220,
+    speed: 240, // source weapons.h
     armorRatio: 0.5, // [R] no flRatio case (default 0.5)
     rangeMod: 0.7,
     reload: 0.5,
@@ -667,7 +667,7 @@ export const WEAPONS: WeaponDef[] = [
     mag: 35,
     reserve: 90,
     rpm: 666,
-    speed: 215,
+    speed: 240, // source weapons.h
     armorRatio: 0.775, // [R] flRatio switch value, unmeasured
     rangeMod: 0.98,
     reload: 2.5,
@@ -700,7 +700,7 @@ export const WEAPONS: WeaponDef[] = [
     mag: 25,
     reserve: 90,
     rpm: 666,
-    speed: 220,
+    speed: 240, // source weapons.h
     armorRatio: 0.7, // [R] flRatio switch value, unmeasured
     rangeMod: 0.96,
     reload: 3.3,
@@ -821,7 +821,8 @@ export const WEAPONS: WeaponDef[] = [
     mag: 30,
     reserve: 90,
     rpm: 666,
-    speed: 210,
+    speed: 235, // source weapons.h
+    zoomSpeed: 200, // source weapons.h
     armorRatio: 0.7, // RIG-CONFIRMED 2026-12-03 (flRatio 1.4)
     rangeMod: 0.98,
     reload: 3.0,
@@ -855,7 +856,7 @@ export const WEAPONS: WeaponDef[] = [
     mag: 30,
     reserve: 90,
     rpm: 666,
-    speed: 221,
+    speed: 240, // source weapons.h
     armorRatio: 0.7, // RIG-CONFIRMED 2026-12-03 (flRatio 1.4)
     rangeMod: 0.96,
     reload: 3.3,
@@ -888,6 +889,7 @@ export const WEAPONS: WeaponDef[] = [
     reserve: 90,
     rpm: 48,
     speed: 260,
+    zoomSpeed: 220, // source weapons.h
     armorRatio: 0.85, // [R] flRatio switch value, unmeasured
     rangeMod: 0.98,
     reload: 2.0,
@@ -1013,7 +1015,7 @@ export const WEAPONS: WeaponDef[] = [
     mag: 100,
     reserve: 200,
     rpm: 750,
-    speed: 195,
+    speed: 220, // source weapons.h
     armorRatio: 0.75, // RIG-CONFIRMED 2026-12-03 (flRatio 1.5)
     rangeMod: 0.97,
     reload: 5.7,
