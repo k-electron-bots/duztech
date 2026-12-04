@@ -44,6 +44,19 @@ export interface WeaponDef {
     kMove: number
     kAir: number
   }
+  /** Auto-sniper cone (g3sg1 flat, sg550 acc-scaled): wpn_g3sg1/sg550.cpp PrimaryAttack branch
+   * order air -> moving (>0 u/s) -> ducked -> standing. flat* marks a cone that ignores accuracy. */
+  autoSniperSpread?: {
+    air: number
+    move: number
+    duck: number
+    stand: number
+    flatMove?: true
+    unscopedAdd: number
+    /** acc = min(cap, secondsSinceLastShot * slope + base), computed AT the shot (no idle decay).
+     * g3sg1's first shot fires at firstShot; sg550 has no else-branch and fires at init. */
+    acc?: { init: number; slope: number; base: number; cap: number; firstShot?: number }
+  }
   /** Burst-mode accuracy factors (glock): replace the accModel k-values while burstMode is on. */
   burstAccModel?: {
     kStand: number
@@ -338,7 +351,7 @@ export const WEAPONS: WeaponDef[] = [
     damage: 32,
     mag: 13,
     reserve: 52,
-    rpm: 400,
+    rpm: 300, // source cycle time (wpn_p228.cpp)
     speed: 250,
     armorRatio: 0.625, // RIG-CONFIRMED 2026-12-03 (flRatio 1.25)
     rangeMod: 0.8,
@@ -353,6 +366,18 @@ export const WEAPONS: WeaponDef[] = [
     // Row 1.147: flat -2.0 punch, no lateral, NO cap (up_max 0 is boundaryless on the binary) -
     // rig-verified 12-04 (punch runs, 3 spaced shots, exactly -2.000/0.000 every shot).
     flatKick: true,
+    accModel: {
+      // source wpn_p228.cpp: spread = k*(1-acc); decay (x - dt)*y after each shot
+      init: 0.9,
+      min: 0.6,
+      max: 0.9,
+      decayConst: 0.325,
+      decayRate: 0.3,
+      kStand: 0.15,
+      kDuck: 0.075,
+      kMove: 0.255,
+      kAir: 1.5,
+    },
     fire: { range: 4096, penetration: 1, bullet: '357sig' }, // source wpn_p228.cpp
   }),
   W({
@@ -365,7 +390,7 @@ export const WEAPONS: WeaponDef[] = [
     damage: 54,
     mag: 7,
     reserve: 35,
-    rpm: 267,
+    rpm: 200, // source cycle time (wpn_deagle.cpp)
     speed: 250,
     armorRatio: 0.75, // RIG-CONFIRMED 2026-12-03 (flRatio 1.5)
     rangeMod: 0.81,
@@ -380,6 +405,18 @@ export const WEAPONS: WeaponDef[] = [
     // Row 1.147: flat -2.0 punch, no lateral, NO cap (up_max 0 is boundaryless on the binary) -
     // rig-verified 12-04 (punch runs, 3 spaced shots, exactly -2.000/0.000 every shot).
     flatKick: true,
+    accModel: {
+      // source wpn_deagle.cpp: spread = k*(1-acc); decay (x - dt)*y after each shot
+      init: 0.9,
+      min: 0.55,
+      max: 0.9,
+      decayConst: 0.4,
+      decayRate: 0.35,
+      kStand: 0.13,
+      kDuck: 0.115,
+      kMove: 0.25,
+      kAir: 1.5,
+    },
     fire: { range: 4096, penetration: 2, bullet: '50ae' }, // source wpn_deagle.cpp
   }),
   W({
@@ -392,7 +429,7 @@ export const WEAPONS: WeaponDef[] = [
     damage: 36,
     mag: 30,
     reserve: 120,
-    rpm: 750,
+    rpm: 300, // source cycle time (wpn_elites.cpp)
     speed: 250,
     armorRatio: 0.525, // [R] flRatio 1.05
     rangeMod: 0.75,
@@ -407,6 +444,18 @@ export const WEAPONS: WeaponDef[] = [
     // Row 1.147: flat -2.0 punch, no lateral, NO cap (up_max 0 is boundaryless on the binary) -
     // rig-verified 12-04 (punch runs, 3 spaced shots, exactly -2.000/0.000 every shot).
     flatKick: true,
+    accModel: {
+      // source wpn_elite.cpp: spread = k*(1-acc); decay (x - dt)*y after each shot
+      init: 0.88,
+      min: 0.55,
+      max: 0.88,
+      decayConst: 0.325,
+      decayRate: 0.275,
+      kStand: 0.1,
+      kDuck: 0.08,
+      kMove: 0.175,
+      kAir: 1.3,
+    },
     fire: { range: 8192, penetration: 1, bullet: '9mm' }, // source wpn_elite.cpp
   }),
   W({
@@ -419,7 +468,7 @@ export const WEAPONS: WeaponDef[] = [
     damage: 32,
     mag: 20,
     reserve: 100,
-    rpm: 400,
+    rpm: 300, // source cycle time (wpn_fiveseven.cpp)
     speed: 250,
     armorRatio: 0.75, // RIG-CONFIRMED 2026-12-03 (flRatio 1.5)
     rangeMod: 0.885,
@@ -434,6 +483,18 @@ export const WEAPONS: WeaponDef[] = [
     // Row 1.147: flat -2.0 punch, no lateral, NO cap (up_max 0 is boundaryless on the binary) -
     // rig-verified 12-04 (punch runs, 3 spaced shots, exactly -2.000/0.000 every shot).
     flatKick: true,
+    accModel: {
+      // source wpn_fiveseven.cpp: spread = k*(1-acc); decay (x - dt)*y after each shot
+      init: 0.92,
+      min: 0.725,
+      max: 0.92,
+      decayConst: 0.275,
+      decayRate: 0.25,
+      kStand: 0.15,
+      kDuck: 0.075,
+      kMove: 0.255,
+      kAir: 1.5,
+    },
     fire: { range: 4096, penetration: 1, bullet: '57mm' }, // source wpn_fiveseven.cpp
   }),
   W({
@@ -971,6 +1032,16 @@ export const WEAPONS: WeaponDef[] = [
     // Row 1.147: SharedRandomFloat punch + 0.25 leak (12-04 PM rig: constant 1.563 up under the
     // frozen seed - reproduces exactly at per-shot seed 0).
     autoSniperKick: { upMin: 0.75, upMax: 1.75, compound: 0.25, lat: 0.75 },
+    // Row 1.156 (wpn_g3sg1.cpp): cone = (1-acc) x k; acc = dt*0.3 + 0.55 (cap 0.98) per shot,
+    // first shot 0.98. +0.025 unscoped. The (1-acc) factor lives inside G3SG1Fire.
+    autoSniperSpread: {
+      air: 0.45,
+      move: 0.15,
+      duck: 0.035,
+      stand: 0.055,
+      unscopedAdd: 0.025,
+      acc: { init: 0.2, slope: 0.3, base: 0.55, cap: 0.98, firstShot: 0.98 },
+    },
     fire: { range: 8192, penetration: 3, bullet: '762mm' }, // source wpn_g3sg1.cpp
   }),
   W({
@@ -1001,6 +1072,17 @@ export const WEAPONS: WeaponDef[] = [
     // reference truncates the span to an integer (0), so the draw is exactly 0.75 (the row's
     // 0.75..1.75 would give 1.563, which the rig rules out).
     autoSniperKick: { upMin: 0.75, upMax: 1.25, compound: 0.25, lat: 0.75 },
+    // Row 1.156 (wpn_sg550.cpp): stand/duck/air are k*(1-acc), moving is flat 0.15;
+    // acc = dt*0.35 + 0.65 (cap 0.98) per shot, 0.9 on the first. +0.025 unscoped.
+    autoSniperSpread: {
+      air: 0.45,
+      move: 0.15,
+      duck: 0.04,
+      stand: 0.05,
+      flatMove: true,
+      unscopedAdd: 0.025,
+      acc: { init: 0.9, slope: 0.35, base: 0.65, cap: 0.98 },
+    },
     fire: { range: 8192, penetration: 2, bullet: '556mm' }, // source wpn_sg550.cpp
   }),
   W({

@@ -35,16 +35,16 @@ describe('pistol accuracy models (1.157)', () => {
     expect(spread('p228', { ducked: true })).toBeCloseTo(0.075 * 0.1, 10)
     expect(spread('p228', { onGround: false })).toBeCloseTo(1.5 * 0.1, 10)
     const g = newGun('p228')
-    tryFire(g, base({ tick: 0 }))
-    tryFire(g, base({ tick: 20 })) // 0.2 s later: acc 0.9 - (0.325-0.2)*0.3
+    tryFire(g, base({ tick: 100 }))
+    tryFire(g, base({ tick: 120 })) // 0.2 s later: acc 0.9 - (0.325-0.2)*0.3
     expect(g.acc).toBeCloseTo(0.8625, 10)
     expect(currentSpread(weapon('p228'), g, base())).toBeCloseTo(0.15 * (1 - 0.8625), 10)
   })
   it('p228: accuracy floors at 0.6 and recovers above 0.325 s', () => {
-    const g = newGun('p228')
-    for (let s = 0; s < 30; s++) tryFire(g, base({ tick: s * 20 }))
+    const g = newGun('p228') // mag 13: 10 rapid shots floor the accuracy, then one spaced shot
+    for (let s = 0; s < 10; s++) tryFire(g, base({ tick: 100 + s * 20 }))
     expect(g.acc).toBeCloseTo(0.6, 10)
-    tryFire(g, base({ tick: 30 * 20 + 40 })) // 0.4 s pause recovers
+    tryFire(g, base({ tick: 100 + 9 * 20 + 40 })) // 0.4 s pause recovers
     expect(g.acc).toBeCloseTo(0.6 + (0.4 - 0.325) * 0.3, 10)
   })
   it('deagle: k 1.5/0.25/0.115/0.13, init 0.9, decay (0.4 - dt)*0.35, floor 0.55', () => {
@@ -52,15 +52,15 @@ describe('pistol accuracy models (1.157)', () => {
     expect(spread('deagle', { speed2d: 100 })).toBeCloseTo(0.25 * 0.1, 10)
     expect(spread('deagle', { ducked: true })).toBeCloseTo(0.115 * 0.1, 10)
     const g = newGun('deagle')
-    tryFire(g, base({ tick: 0 }))
-    tryFire(g, base({ tick: 30 })) // 0.3 s: acc 0.9 - (0.4-0.3)*0.35 = 0.865
+    tryFire(g, base({ tick: 100 }))
+    tryFire(g, base({ tick: 130 })) // 0.3 s: acc 0.9 - (0.4-0.3)*0.35 = 0.865
     expect(g.acc).toBeCloseTo(0.865, 10)
   })
   it('fiveseven: init 0.92, decay (0.275 - dt)*0.25, floor 0.725', () => {
     expect(spread('fiveseven')).toBeCloseTo(0.15 * 0.08, 10)
     const g = newGun('fiveseven')
-    tryFire(g, base({ tick: 0 }))
-    tryFire(g, base({ tick: 20 }))
+    tryFire(g, base({ tick: 100 }))
+    tryFire(g, base({ tick: 120 }))
     expect(g.acc).toBeCloseTo(0.92 - (0.275 - 0.2) * 0.25, 10)
   })
   it('elite: k 1.3/0.175/0.08/0.1, init 0.88, decay (0.325 - dt)*0.275, floor 0.55', () => {
@@ -76,38 +76,40 @@ describe('pistol accuracy models (1.157)', () => {
       ['deagle', 30],
     ] as const) {
       const g = newGun(id)
-      expect(tryFire(g, base({ tick: 0 }))).not.toBeNull()
-      expect(tryFire(g, base({ tick: cyc - 1 }))).toBeNull()
-      expect(tryFire(g, base({ tick: cyc }))).not.toBeNull()
+      expect(tryFire(g, base({ tick: 100 }))).not.toBeNull()
+      expect(tryFire(g, base({ tick: 100 + cyc - 1 }))).toBeNull()
+      expect(tryFire(g, base({ tick: 100 + cyc }))).not.toBeNull()
     }
   })
 })
 
 describe('auto-sniper cones (1.156)', () => {
-  it('g3sg1: flat cone per stance, accuracy never touches it, +0.025 unscoped', () => {
-    const scoped = { scoped: 1 }
+  it('g3sg1: cone = (1-acc) x k in every stance, acc = dt*0.3+0.55, first shot 0.98, +0.025 unscoped', () => {
     const g = newGun('g3sg1')
     g.scoped = 1
-    expect(currentSpread(weapon('g3sg1'), g, base())).toBeCloseTo(0.055, 10)
-    expect(currentSpread(weapon('g3sg1'), g, base({ ducked: true }))).toBeCloseTo(0.035, 10)
-    expect(currentSpread(weapon('g3sg1'), g, base({ speed2d: 100 }))).toBeCloseTo(0.15, 10)
-    expect(currentSpread(weapon('g3sg1'), g, base({ onGround: false }))).toBeCloseTo(0.45, 10)
+    expect(currentSpread(weapon('g3sg1'), g, base())).toBeCloseTo(0.055 * 0.8, 10) // deploy acc 0.2
+    tryFire(g, base({ tick: 100 }))
+    expect(g.acc).toBeCloseTo(0.98, 10) // first shot: the else-branch
+    tryFire(g, base({ tick: 125 })) // 0.25 s: acc = 0.25*0.3 + 0.55 = 0.625
+    expect(g.acc).toBeCloseTo(0.625, 10)
+    expect(currentSpread(weapon('g3sg1'), g, base())).toBeCloseTo(0.055 * 0.375, 10)
+    expect(currentSpread(weapon('g3sg1'), g, base({ ducked: true }))).toBeCloseTo(0.035 * 0.375, 10)
+    expect(currentSpread(weapon('g3sg1'), g, base({ speed2d: 100 }))).toBeCloseTo(0.15 * 0.375, 10)
+    expect(currentSpread(weapon('g3sg1'), g, base({ onGround: false }))).toBeCloseTo(
+      0.45 * 0.375,
+      10,
+    )
     g.scoped = 0
-    expect(currentSpread(weapon('g3sg1'), g, base())).toBeCloseTo(0.08, 10)
-    void scoped
-    // 20 rapid shots: the cone is unchanged
-    for (let s = 0; s < 20; s++) tryFire(g, base({ tick: s * 25 }))
-    g.scoped = 1
-    expect(currentSpread(weapon('g3sg1'), g, base())).toBeCloseTo(0.055, 10)
+    expect(currentSpread(weapon('g3sg1'), g, base())).toBeCloseTo(0.055 * 0.375 + 0.025, 10)
   })
   it('sg550: stand/duck/air are k*(1-acc), move flat 0.15, acc from shot spacing', () => {
     const g = newGun('sg550')
     g.scoped = 1
     // first shot fires at the deploy accuracy 0.9
     expect(currentSpread(weapon('sg550'), g, base())).toBeCloseTo(0.05 * 0.1, 10)
-    tryFire(g, base({ tick: 0 }))
+    tryFire(g, base({ tick: 100 }))
     // 0.25 s later: acc = 0.25*0.35 + 0.65 = 0.7375, computed at the shot
-    tryFire(g, base({ tick: 25 }))
+    tryFire(g, base({ tick: 125 }))
     expect(g.acc).toBeCloseTo(0.7375, 10)
     expect(currentSpread(weapon('sg550'), g, base())).toBeCloseTo(0.05 * (1 - 0.7375), 10)
     expect(currentSpread(weapon('sg550'), g, base({ ducked: true }))).toBeCloseTo(
@@ -116,7 +118,7 @@ describe('auto-sniper cones (1.156)', () => {
     )
     expect(currentSpread(weapon('sg550'), g, base({ speed2d: 100 }))).toBeCloseTo(0.15, 10)
     // a 1 s pause: acc caps at 0.98
-    tryFire(g, base({ tick: 125 }))
+    tryFire(g, base({ tick: 225 }))
     expect(g.acc).toBeCloseTo(0.98, 10)
     g.scoped = 0
     expect(currentSpread(weapon('sg550'), g, base())).toBeCloseTo(0.05 * 0.02 + 0.025, 10)
