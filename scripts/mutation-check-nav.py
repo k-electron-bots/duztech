@@ -70,7 +70,7 @@ M = [
  ('guard: waterLevel gate off (wet bots frozen too)', T, '(p.move.waterLevel === 0 &&\n          (wet(ahead(30)', '(true &&\n          (wet(ahead(30)'),
  ('guard: momentum brake ignores water', T, '(p.move.waterLevel === 0 && wet(px, py, p.move.pos[2]))', 'false'),
  ('guard: airborne steering allowed', T, 'if (!roamCmd && !p.move.onGround && p.move.waterLevel === 0) cmd =', 'if (false) cmd ='),
- ('guard: jump ring check off', T, 'if (wet(p.move.pos[0] + Math.cos(ja) * d,', 'if (false && wet(p.move.pos[0] + Math.cos(ja) * d,'),
+ ('guard: jump ring check off', T, 'wet(p.move.pos[0] + Math.cos(ja) * d, p.move.pos[1] + Math.sin(ja) * d, p.move.pos[2])', 'false'),
  ('guard: probe z-32 off', N, " ||\n    map.bsp.pointContents(h0, [x, y, z - 32]) === CONTENTS_WATER", ''),
  ('guard: probe z-48 off', N, " ||\n    map.bsp.pointContents(h0, [x, y, z - 48]) === CONTENTS_WATER", ''),
  ('attack: dodge range x10', A, 'export const DODGE_MAX_RANGE = 2000', 'export const DODGE_MAX_RANGE = 20000'),
