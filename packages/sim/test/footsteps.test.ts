@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest'
-import { type FootstepInput, type StepState, newStepState, stepTick } from '../src/footsteps'
+import { TICK_RATE } from '../src/constants'
+import { type FootstepInput, type StepState, newStepState, stepTick, unduckDrain } from '../src/footsteps'
 import { Game, type PlayerInput } from '../src/game'
 import { loadArena } from '../src/maps/arena'
 
@@ -263,7 +264,11 @@ describe('probe discipline and wiring (row 1.51 review)', () => {
     for (const c of transition) expect(c.dz).toBe(7.2)
   })
 
-  it('a fatal fall plays no step on the death tick; a survivable fast landing does', () => {
+  // PM_CheckFalling (pm_shared.cpp:2907-2943): the landing scrape plays during the move, gated on
+  // fv >= punch threshold (rig 296, row 1.77: the source's 250 does not reproduce), so a FATAL fall
+  // still scrapes - the damage that kills lands in PostThink after the sound. Volume by fall
+  // velocity: fv > 580 -> 1.0, fv > 290 -> 0.85, in water 0.5; the walk-step timer is reset to 300.
+  it('a fatal fall still plays the scrape; a survivable one plays it at 0.85, not the surface 0.5', () => {
     const setup = (health: number) => {
       const { g, a } = mk()
       a.move.pos = [-2350, -416, 36]
@@ -276,17 +281,81 @@ describe('probe discipline and wiring (row 1.51 review)', () => {
       for (let i = 0; i < 100; i++) {
         const ev = g.step()
         const fall = ev.find((e) => e.t === 'fall' && e.id === id)
-        if (fall && fall.t === 'fall')
-          return { killed: fall.killed, stepped: ev.some((e) => e.t === 'step' && e.id === id) }
+        if (fall && fall.t === 'fall') {
+          const step = ev.find((e) => e.t === 'step' && e.id === id)
+          return { killed: fall.killed, step: step && step.t === 'step' ? step.volume : null }
+        }
       }
       return null
     }
     const fatal = setup(1)
-    const dead = runFall(fatal.g, 1)
-    expect(dead).toEqual({ killed: true, stepped: false })
+    expect(runFall(fatal.g, 1)).toEqual({ killed: true, step: 0.85 })
     const alive = setup(100000)
-    const lived = runFall(alive.g, 1)
-    expect(lived).toEqual({ killed: false, stepped: true })
+    expect(runFall(alive.g, 1)).toEqual({ killed: false, step: 0.85 })
+  })
+
+  it('the scrape fires even with a live walk-step timer, and resets it to 300', () => {
+    const { g, a } = mk()
+    a.move.pos = [-2350, -416, 36]
+    a.move.vel = [250, 0, -400]
+    a.step.timer = 250 // a walk step is 300 ms away: the source scrapes anyway
+    a.health = 100000
+    let seen: { volume: number; surface: string } | null = null
+    for (let i = 0; i < 100 && !seen; i++) {
+      for (const e of g.step())
+        if (e.t === 'step' && e.id === 1) seen = { volume: e.volume, surface: e.surface }
+    }
+    expect(seen).toEqual({ volume: 0.85, surface: 'concrete' })
+    expect(a.step.timer).toBeCloseTo(300 - 1000 / TICK_RATE, 5) // reset, then this tick's countdown
+  })
+
+  it('a landing above the safe fall speed scrapes at full volume 1.0', () => {
+    const { g, a } = mk()
+    a.move.pos = [-2350, -416, 36]
+    a.move.vel = [250, 0, -700] // fv about 806 on landing
+    a.step.timer = 0
+    a.health = 100000
+    let seen: number | null = null
+    for (let i = 0; i < 100 && !seen; i++) {
+      for (const e of g.step()) if (e.t === 'step' && e.id === 1) seen = e.volume
+    }
+    expect(seen).toBe(1.0)
+  })
+
+  // PM_UnDuck (pm_shared.cpp:2089-2093): a successful unduck subtracts 100 ms from the step timer,
+  // floored at 0 (a drained timer then parks at 400 on a slow tick, as usual).
+  it('unducking drains 100 ms from the step timer', () => {
+    const { g, a } = mk()
+    a.move.pos = [-2350, -416, -64]
+    a.input = { ...a.input, cmd: { ...a.input.cmd, duck: true } }
+    for (let i = 0; i < 40; i++) g.step() // ducked in place
+    expect(a.move.ducking).toBe(true)
+    a.step.timer = 150
+    a.input = { ...a.input, cmd: { ...a.input.cmd, duck: false } }
+    g.step()
+    expect(a.move.ducking).toBe(false)
+    expect(a.step.timer).toBeCloseTo(150 - 100 - 1000 / TICK_RATE, 5)
+  })
+
+  it('unit: the drain floors at 0 exactly (a negative timer is not observable downstream)', () => {
+    const s = { timer: 80 }
+    unduckDrain(s)
+    expect(s.timer).toBe(0)
+    const t = { timer: 150 }
+    unduckDrain(t)
+    expect(t.timer).toBe(50)
+  })
+
+  it('the unduck drain floors at 0, and a slow tick then parks the timer at 400', () => {
+    const { g, a } = mk()
+    a.move.pos = [-2350, -416, -64]
+    a.input = { ...a.input, cmd: { ...a.input.cmd, duck: true } }
+    for (let i = 0; i < 40; i++) g.step()
+    a.step.timer = 80
+    a.input = { ...a.input, cmd: { ...a.input.cmd, duck: false } }
+    g.step()
+    expect(a.move.ducking).toBe(false)
+    expect(a.step.timer).toBe(400)
   })
 })
 

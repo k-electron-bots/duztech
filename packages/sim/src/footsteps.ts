@@ -55,6 +55,27 @@ const SURFACE_VOLUME: Record<string, number> = {
   vent: 0.7,
 }
 
+/**
+ * PM_CheckFalling (pm_shared.cpp:2907-2936): the landing scrape. The gate is fv >= 296 (rig, row
+ * 1.77: the source's PM_PLAYER_FALL_PUNCH_THRESHHOLD 250 does not reproduce on the binary). The
+ * volume follows the fall velocity: over PM_PLAYER_MAX_SAFE_FALL_SPEED 580 -> 1.0, over 290 ->
+ * 0.85, in water always 0.5. The source's fv < 350 -> 0 tier sits below the 296 gate and is
+ * unreachable. The scrape plays during the move, so a fatal landing still scrapes, a live
+ * walk-step timer does not block it, and the walk timer resets to 300 (game.ts applies both).
+ */
+export const FALL_SCRAPE_GATE = 296
+export function landingVolume(fallVelocity: number, inWater: boolean): number | null {
+  if (fallVelocity < FALL_SCRAPE_GATE) return null
+  if (inWater) return 0.5
+  if (fallVelocity > 580) return 1.0
+  return 0.85
+}
+
+/** PM_UnDuck (pm_shared.cpp:2089-2093): a successful unduck drains 100 ms, floored at 0. */
+export function unduckDrain(s: StepState): void {
+  s.timer = Math.max(0, s.timer - 100)
+}
+
 /** PM_ReduceTimers: the step timer counts down with frame time, frozen or not. */
 export function stepCountdown(s: StepState, dtMs: number): void {
   if (s.timer > 0) s.timer = Math.max(0, s.timer - dtMs)
