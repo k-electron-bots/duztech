@@ -20,11 +20,11 @@ export interface GunState {
   /** Tick of the last dry-fire click (-1 = never). The game turns a click on the current tick into an event. */
   dryClickTick: number
   shots: number // consecutive-shot counter (fractional while decaying)
-  /** True from deploy until the first shot fires: the first shot uses the deploy accuracy
-   * (cubicAcc.deploy), never the 0.3 burst base the counter settles back to. */
-  deployFresh: boolean
   lastShotTick: number
-  acc: number // reference accuracy value (weapons with accModel); 0 otherwise
+  /** Stored reference accuracy (m_flAccuracy). Set by Deploy/Reload to the weapon's base and
+   * REPLACED after each shot; never recomputed from the counter, so a stale value survives
+   * idle while only the shot counter decays (rig, M4A1, 2026-12-03). 0 when unmodeled. */
+  acc: number
   lastFire: number // sim seconds of the previous shot; 0 = never fired (accModel)
   punchPitch: number // degrees, positive = view kicked up
   punchYaw: number
@@ -50,9 +50,8 @@ export function newGun(id: string): GunState {
     reloadDoneTick: 0,
     dryClickTick: -1,
     shots: 0,
-    deployFresh: true,
     lastShotTick: -1000,
-    acc: w.accModel?.init ?? 0,
+    acc: w.accModel?.init ?? w.cubicAcc?.deploy ?? w.cubicAcc?.base ?? 0,
     lastFire: 0,
     punchPitch: 0,
     punchYaw: 0,
@@ -102,16 +101,17 @@ export function deployGun(g: GunState, tick: number): void {
   g.nextFireTick = Math.max(g.nextFireTick, until)
   g.scoped = 0 // deploy resets FOV/zoom to 90 on every path (switch, spawn, round restart, pickup)
   g.resumeScope = 0
-  g.deployFresh = true // VERIFIED (m4pershot 2026-12-03): the next shot fires at the deploy accuracy
   if (w.scopeLockTicks) g.nextSecondaryTick = Math.max(g.nextSecondaryTick, tick + w.scopeLockTicks)
   if (w.burst) {
     g.burstMode = false
     g.burstLeft = 0
     g.burstNextTick = 0
   }
-  // Source Deploy resets m_flAccuracy to the weapon's base for every modeled pistol
-  // (glock 0.9, usp 0.92), not just burst-mode ones (#90 review).
+  // Source Deploy sets m_flAccuracy to the weapon's base: the init value for modeled pistols
+  // (glock 0.9, usp 0.92; #90 review), the deploy value for the cubic family (M4A1 0.2,
+  // rig-confirmed by the per-shot series 2026-12-03).
   if (w.accModel) g.acc = w.accModel.init
+  if (w.cubicAcc) g.acc = w.cubicAcc.deploy ?? w.cubicAcc.base
 }
 
 /** Silencer attach/detach (secondary attack): flips the mode and blocks firing for the toggle time. */
@@ -155,12 +155,12 @@ export function startReload(g: GunState, tick: number): boolean {
   g.reloadDoneTick = tick + Math.round(w.reload * TICK_RATE)
   g.scoped = 0 // VERIFIED (AWP): reload while zoomed lands on fov 90
   g.resumeScope = 0
-  // Source Reload(): the shot counter zeroes and the accuracy returns to the weapon's base,
+  // Source Reload(): the shot counter zeroes and m_flAccuracy returns to the weapon's base,
   // so the next shot fires like a deploy shot (#90 review; source-read, rig-confirmed for the
   // M4A1 per-shot series). Applies at reload START, not when the clip refills.
   if (w.cubicAcc) {
     g.shots = 0
-    g.deployFresh = true
+    g.acc = w.cubicAcc.deploy ?? w.cubicAcc.base
   }
   if (w.accModel) g.acc = w.accModel.init
   return true
@@ -243,15 +243,10 @@ export function currentSpread(
   i: Pick<FireInput, 'speed2d' | 'onGround' | 'ducked'>,
 ): number {
   if (w.cubicAcc && w.cubicSpread) {
-    const c = w.cubicAcc
-    const prior = Math.ceil(g.shots - 1e-9) // reference counter is an integer
-    // VERIFIED (m4pershot 2026-12-03): shot 1 after a deploy fires at the deploy accuracy
-    // (0.2), not the burst base; after any shot the counter formula (>= base) rules, and the
-    // counter settling back to 0 still fires at base (0.3), never the deploy value.
-    const acc =
-      prior === 0 && g.deployFresh
-        ? (c.deploy ?? c.base)
-        : Math.min(c.cap, Math.floor(prior ** 3 / c.divisor) + c.base)
+    // The stored accuracy, exactly as the reference keeps it: Deploy/Reload wrote the base,
+    // each shot replaced it (see tryFire), and idle left it untouched while only the counter
+    // decayed (rig: a stale 1.0 still fires after 1.5 s idle, 2026-12-03).
+    const acc = g.acc
     const t = w.cubicSpread
     if (!i.onGround) return t.airBase + t.airSlope * acc
     if (i.speed2d > MOVING_THRESHOLD) return t.moveBase + t.moveSlope * acc
@@ -371,12 +366,19 @@ function fireRound(g: GunState, w: WeaponDef, i: FireInput): Vec3[] {
     )
   }
   if (w.mag > 0) g.ammo--
-  g.deployFresh = false
   g.nextFireTick = i.tick + (w.cycleTicks ?? Math.max(1, Math.round((60 / w.rpm) * TICK_RATE)))
   g.lastShotTick = i.tick
   // VERIFIED (source, M4A1/AWP only): a shot blocks zoom/silencer for the whole cycle
   if (w.shotBlocksSecondary) g.nextSecondaryTick = Math.max(g.nextSecondaryTick, g.nextFireTick)
   g.shots += 1
+  // cubic family (M4A1): AFTER the shot, replace the stored accuracy from the integer
+  // counter including this shot (source-read formula; rig-confirmed ordering: a stale value
+  // fires first, the update lands after it, 2026-12-03).
+  if (w.cubicAcc) {
+    const c = w.cubicAcc
+    const n = Math.ceil(g.shots - 1e-9) // counter already includes this shot
+    g.acc = Math.min(c.cap, Math.floor(n ** 3 / c.divisor) + c.base)
+  }
   // VERIFIED (reverse-engineered + harness): accuracy update runs AFTER the shot's
   // spread was computed, so the first two shots fire at the initial accuracy.
   if (w.accModel) {

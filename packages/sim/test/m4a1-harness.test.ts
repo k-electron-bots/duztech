@@ -49,7 +49,12 @@ const fire = (g: ReturnType<typeof newGun>, tick: number, o: Partial<FireInput> 
   })
 
 /** Continue an existing gun: hold the trigger from `start`, 1 tick at a time, for n shots. */
-function sprayFrom(g: ReturnType<typeof newGun>, start: number, n: number, o: Partial<FireInput> = {}) {
+function sprayFrom(
+  g: ReturnType<typeof newGun>,
+  start: number,
+  n: number,
+  o: Partial<FireInput> = {},
+) {
   const spreads: number[] = []
   const punch: number[] = []
   const yaw: number[] = []
@@ -187,12 +192,11 @@ describe('M4A1 accuracy (pre-increment counter, integer division)', () => {
     // Rig: long spray to the 1.0 cap, 1.5 s idle (the shots-fired counter decays away, the
     // stored m_flAccuracy does not), next shot's cone 0.0203 (= acc 1.0), then 0.0063 (= 0.3).
     const g = newGun('m4a1')
-    const { spreads } = spray(9) // 9 shots: acc capped at 1.0 from shot 8
-    expect(spreads[8]).toBeCloseTo(0.02, 6)
-    const t0 = 1000 + 9 * 20
-    for (let t = t0; t < t0 + 200; t++) tickGun(g, t) // 2 s idle: counter fully decayed
-    expect(Math.ceil(g.shots - 1e-9)).toBe(0)
-    const after = sprayFrom(g, t0 + 200, 2)
+    sprayFrom(g, 1000, 9) // 9 shots: acc capped at 1.0 from shot 8
+    const idleEnd = g.lastShotTick + 150 // 1.5 s idle
+    for (let t = g.lastShotTick + 1; t <= idleEnd; t++) tickGun(g, t) // the counter decays away
+    expect(g.shots).toBeLessThan(1e-6)
+    const after = sprayFrom(g, idleEnd + 1, 2)
     expect(after.spreads[0]).toBeCloseTo(0.02, 6) // stale 1.0
     expect(after.spreads[1]).toBeCloseTo(0.006, 6) // updated from the decayed counter: 0.3
   })
@@ -230,7 +234,7 @@ describe('M4A1 accuracy (pre-increment counter, integer division)', () => {
       0.035 + 0.4 * 0.2,
       6,
     )
-    g.shots = 7 // acc reaches the 1.0 cap
+    g.acc = 1 // the stored accuracy at the cap (the shot counter alone no longer sets it)
     expect(currentSpread(M4, g, { speed2d: 200, onGround: true, ducked: false })).toBeCloseTo(
       0.105,
       6,
