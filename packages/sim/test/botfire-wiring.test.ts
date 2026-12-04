@@ -279,3 +279,32 @@ describe('a body is only engaged by a bot that was fighting', () => {
     expect(m.wasEngaging).toBe(false)
   })
 })
+
+describe('a wall between the bot and the body hides the body', () => {
+  it('the bot does not keep engaging a body its line to the body is blocked from', () => {
+    const { g, a, foe, hold } = duel('usp', 600)
+    const rng = new Rng(4)
+    for (let i = 0; i < 80; i++) {
+      hold()
+      botThink(g, a, rng, prof(0.5))
+      g.step()
+    }
+    expect(botMemOf(a)?.wasEngaging).toBe(true)
+    // A wall across the whole map on the y plane halfway to the body.
+    const orig = g.map.world
+    const wallY = (a.move.pos[1] + foe.move.pos[1]) / 2
+    g.map.world = {
+      raycast: (o, d, maxDist) => {
+        if (Math.abs(d[1]) > 1e-9) {
+          const t = (wallY - o[1]) / d[1]
+          if (t >= 0 && t <= maxDist) return t
+        }
+        return orig.raycast(o, d, maxDist)
+      },
+    }
+    foe.alive = false
+    foe.health = 0
+    botThink(g, a, rng, prof(0.5))
+    expect(botMemOf(a)?.wasEngaging).toBe(false)
+  })
+})
