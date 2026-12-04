@@ -73,6 +73,32 @@ describe('bot hearing (slice 3)', () => {
     expect(senseOf(t).heard).toBeNull()
     botHear(g, [shot(false)], new Rng(1))
     expect(senseOf(t).heard).not.toBeNull()
+    senseOf(t).heard = null
+    ct.move.pos = at(t, 2500) // past SHOT_RANGE (2200)
+    botHear(g, [shot(false)], new Rng(1))
+    expect(senseOf(t).heard).toBeNull()
+  })
+
+  it('the same noise source heard again keeps its first fix', () => {
+    const { g, t, ct } = duel()
+    ct.move.pos = at(t, 1000)
+    botHear(g, [step(2, 1)], new Rng(1))
+    const first = (senseOf(t).heard as { pos: Vec3 }).pos
+    for (let s = 2; s <= 6; s++) botHear(g, [step(2, 1)], new Rng(s))
+    expect((senseOf(t).heard as { pos: Vec3 }).pos).toEqual(first)
+  })
+
+  it('the placement of a sound is off by some distance, not exact', () => {
+    const { g, t, ct } = duel()
+    ct.move.pos = at(t, 1000)
+    let off = 0
+    for (let s = 1; s <= 5; s++) {
+      senseOf(t).heard = null
+      botHear(g, [step(2, 1)], new Rng(s))
+      const c = senseOf(t).heard as { pos: Vec3 }
+      off += Math.hypot(c.pos[0] - ct.move.pos[0], c.pos[1] - ct.move.pos[1])
+    }
+    expect(off / 5).toBeGreaterThan(20)
   })
 
   it('a clue goes stale', () => {

@@ -6,6 +6,7 @@ N = root / 'packages/sim/src/nav.ts'
 B = root / 'packages/sim/src/botnav.ts'
 R = root / 'packages/sim/src/botroam.ts'
 T = root / 'packages/sim/src/bot.ts'
+S = root / 'packages/sim/src/botsense.ts'
 M = [
  ('graph load drops jump edges', N, 'jump: e[2] === 1,', 'jump: false,'),
  ('graph load drops risky cost', N, 'risky: e[6] === 1,', 'risky: false, cost: 1,'),
@@ -48,7 +49,19 @@ M = [
  ('roam: waypoints include risky nodes', R, 'if (risky.has(n.id)) continue', ''),
  ('roam: no preference for unvisited places', R, 'const fresh = Math.min(1, age / 3600)', 'const fresh = 1'),
  ('roam: only waypoints near the start', R, 'if (!Number.isFinite(c) || c < 250) continue', 'if (!Number.isFinite(c) || c > 600) continue'),
- ('roam: bots never roam', T, 'if (!engaging) {\n    let node', 'if (false) {\n    let node'),
+ ('roam: bots never roam', T, 'if (!engaging || bestD > 500) {', 'if (false) {'),
+ ('hear: footstep range x10', S, 'export const STEP_RANGE = 1200', 'export const STEP_RANGE = 12000'),
+ ('hear: shot range x10', S, 'export const SHOT_RANGE = 2200', 'export const SHOT_RANGE = 22000'),
+ ('hear: silenced range x10', S, 'export const SILENCED_RANGE = 500', 'export const SILENCED_RANGE = 5000'),
+ ('hear: exact placement (no error)', S, 'export const HEAR_ERROR = 0.12', 'export const HEAR_ERROR = 0'),
+ ('hear: huge placement error', S, 'export const HEAR_ERROR = 0.12', 'export const HEAR_ERROR = 1.2'),
+ ('hear: teammates heard', S, 'p.team === src.team', 'false'),
+ ('hear: dead sources heard', S, '!src || !src.alive', '!src'),
+ ('hear: clues never expire', S, 'tick - c.tick <= CLUE_TTL', 'true'),
+ ('hear: every fix replaces the old one', S, 'Math.hypot(est[0] - s.heard.pos[0], est[1] - s.heard.pos[1]) < Math.max(160, err * 2)', 'false'),
+ ('hunt: heard clues ignored', T, 'else node = nav.nearest(clue.pos, 160)', 'else node = -1'),
+ ('hunt: seen enemy hands over to roaming', T, 'if (!engaging || node >= 0) roamCmd', 'if (true) roamCmd'),
+ ('hunt: ledge brake off', T, 'if (!m.roam.probe(px, py, p.move.pos[2]))', 'if (false)'),
 ]
 lo, hi = (int(sys.argv[1]), int(sys.argv[2])) if len(sys.argv) > 2 else (0, len(M))  # optional slice, to keep a run short
 fails = 0
@@ -60,7 +73,7 @@ for name, f, a, b in M[lo:hi]:
     try:
         gen = name.startswith('gen:')
         env = dict(os.environ, NAV_VERIFY='1') if gen else os.environ
-        tests = ['test/nav-gen.test.ts'] if gen else ['test/nav.test.ts', 'test/botnav-unit.test.ts', 'test/botroam.test.ts', 'test/botroam-contact.test.ts']
+        tests = ['test/nav-gen.test.ts'] if gen else ['test/nav.test.ts', 'test/botnav-unit.test.ts', 'test/botroam.test.ts', 'test/botroam-contact.test.ts', 'test/botsense.test.ts', 'test/bot.test.ts']
         r = subprocess.run(['pnpm', '--filter', '@duztech/sim', 'exec', 'vitest', 'run', *tests], cwd=root, capture_output=True, text=True, env=env)
     finally:
         f.write_text(src)
