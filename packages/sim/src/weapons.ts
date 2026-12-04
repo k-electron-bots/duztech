@@ -79,19 +79,22 @@ export interface WeaponDef {
   scopeLockTicks?: number
   /** Primary-fire cycle in sim ticks (100 Hz = reference frames). Overrides the rpm-derived cycle. */
   cycleTicks?: number
-  /** Stored-accuracy curve (M4A1 family): m_flAccuracy is a stored value - Deploy writes `deploy`
-   * (or `base`), a successful reload start writes the same and zeroes the shot counter, and each shot
-   * replaces it AFTER firing with min(cap, floor(n^3 / divisor) + base), n the post-increment integer
-   * counter. Idle decays only the counter, never the stored value. */
-  cubicAcc?: { base: number; divisor: number; cap: number; deploy?: number }
-  /** Per-stance spread constants for a cubicAcc weapon. stand/silStand multiply acc; move/air are base + slope*acc. */
+  /** Stored-accuracy curve (M4A1, AK family): m_flAccuracy is a stored value - Deploy writes `deploy`
+   * (or `base`), a successful reload start writes `reloadAcc` (or `deploy`, or `base`) and zeroes the shot
+   * counter, and each shot replaces it AFTER firing with min(cap, floor(n^3 / divisor) + base), n the
+   * post-increment integer counter. Idle decays only the counter, never the stored value; trigger release
+   * clamps the counter to 15 (#90 r3). */
+  cubicAcc?: { base: number; divisor: number; cap: number; deploy?: number; reloadAcc?: number }
+  /** Per-stance spread constants for a cubicAcc weapon. stand/silStand multiply acc; move/air are
+   * base + slope*acc. Only `stand` is required (#91 AUG: rig measured the stand cone only);
+   * states with no constants fall back to the legacy placeholder normalization. */
   cubicSpread?: {
     stand: number
-    silStand: number
-    moveBase: number
-    moveSlope: number
-    airBase: number
-    airSlope: number
+    silStand?: number
+    moveBase?: number
+    moveSlope?: number
+    airBase?: number
+    airSlope?: number
   }
   /** KickBack parameter sets per stance (reference contract, see KickBack in gun.ts). */
   kick?: { stand: KickBack; duck: KickBack; move: KickBack; air: KickBack }
@@ -547,6 +550,9 @@ export const WEAPONS: WeaponDef[] = [
     reload: 2.5,
     accCap: 1.25,
     recoil: 1.0,
+    // RIG-VERIFIED (builder, 2026-12-03): identical to the AK model, divisor 200 confirmed;
+    // +0.35, cap 1.25, deploy/reload 0.2 source-quoted.
+    cubicAcc: { base: 0.35, divisor: 200, cap: 1.25, deploy: 0.2 },
   }),
   W({
     id: 'famas',
@@ -582,6 +588,9 @@ export const WEAPONS: WeaponDef[] = [
     reload: 2.45,
     accCap: 1.25,
     recoil: 1.0,
+    // RIG-VERIFIED (builder, 2026-12-03): n^3/200 + 0.35, cap 1.25, deploy/reload 0.2 -
+    // deploy, ladder, idle-stale and (empty-clip) reload reset all confirmed.
+    cubicAcc: { base: 0.35, divisor: 200, cap: 1.25, deploy: 0.2 },
   }),
   W({
     id: 'm4a1',
@@ -647,6 +656,10 @@ export const WEAPONS: WeaponDef[] = [
     reload: 3.0,
     scope: [55],
     recoil: 0.95,
+    // RIG-VERIFIED (builder, 2026-12-03): identical to the M4 model - deploy 0.2,
+    // floor(n^3/220)+0.3, cap 1.0 (plateau shots 1-6, cap stored from shot 7). Reload 0.2
+    // source-quoted. Cones unmeasured: legacy fallback, ASSUMED.
+    cubicAcc: { base: 0.3, divisor: 220, cap: 1, deploy: 0.2 },
   }),
   W({
     id: 'aug',
@@ -665,6 +678,14 @@ export const WEAPONS: WeaponDef[] = [
     reload: 3.3,
     scope: [55],
     recoil: 0.9,
+    // RIG-VERIFIED (builder, 2026-12-03): base 0.3, cap 1.0, floor(n^3/215)+0.3, cap flips at
+    // post-shot 6; deploy 0.2; reload resets to 0.0. Corrects the earlier source-led ASSUMED
+    // base 0.35 / cap 1.25.
+    cubicAcc: { base: 0.3, divisor: 215, cap: 1, deploy: 0.2, reloadAcc: 0 },
+    // Stand cone rig-VERIFIED at 0.02*acc (like the M4). Move/air cones unmeasured: the
+    // optional cubicSpread fields stay absent and those states fall back to the legacy
+    // placeholder normalization (cone * acc/0.35).
+    cubicSpread: { stand: 0.02 },
   }),
   W({
     id: 'scout',

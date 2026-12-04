@@ -170,7 +170,8 @@ export function startReload(g: GunState, tick: number): boolean {
   // M4A1 per-shot series). Applies at reload START, not when the clip refills.
   if (w.cubicAcc) {
     g.shots = 0
-    g.acc = w.cubicAcc.deploy ?? w.cubicAcc.base
+    // reloadAcc where the source Reload value differs from the Deploy value (AUG: 0, #91).
+    g.acc = w.cubicAcc.reloadAcc ?? w.cubicAcc.deploy ?? w.cubicAcc.base
   }
   if (w.accModel) g.acc = w.accModel.init
   return true
@@ -259,9 +260,14 @@ export function currentSpread(
     // still fires after 1.5 s idle, 2026-12-03).
     const acc = g.acc
     const t = w.cubicSpread
-    if (!i.onGround) return t.airBase + t.airSlope * acc
-    if (i.speed2d > MOVING_THRESHOLD) return t.moveBase + t.moveSlope * acc
-    return (g.silenced ? t.silStand : t.stand) * acc
+    if (i.onGround && i.speed2d <= MOVING_THRESHOLD)
+      return (g.silenced ? (t.silStand ?? t.stand) : t.stand) * acc
+    if (!i.onGround && t.airBase !== undefined && t.airSlope !== undefined)
+      return t.airBase + t.airSlope * acc
+    if (i.onGround && t.moveBase !== undefined && t.moveSlope !== undefined)
+      return t.moveBase + t.moveSlope * acc
+    // #91 AUG: states with no rig-measured constants fall through to the legacy placeholder
+    // normalization below (cone * acc/0.35).
   }
   if (w.stateSpread) {
     const t = w.stateSpread
@@ -291,7 +297,10 @@ export function currentSpread(
           : (s?.kStand ?? m.kStand)
     return k * (1 - g.acc)
   }
-  let s = base * accuracyFactor(w, g.shots)
+  // cubicAcc without cubicSpread (AK family, #91): the stored accuracy drives the legacy
+  // placeholder cones (UNVERIFIED cones, source-led curve): spread = cone * acc/0.35, matching
+  // the legacy accuracyFactor normalization so cone values keep their meaning at acc 0.35.
+  let s = base * (w.cubicAcc ? g.acc / 0.35 : accuracyFactor(w, g.shots))
   if (w.cls === 'sniper' && w.scope && g.scoped === 0) s += 0.08
   return s
 }
