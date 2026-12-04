@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest'
 import { Game, type Player, type PlayerInput } from '../src/game'
-import { DEFAULT_DEPLOY_TICKS, GLOCK_DEPLOY_ACCURACY, deployGun, newGun } from '../src/gun'
+import { DEFAULT_DEPLOY_TICKS, deployGun, newGun } from '../src/gun'
 import { loadArena } from '../src/maps/arena'
 import { WEAPONS, weapon } from '../src/weapons'
 
@@ -43,7 +43,7 @@ describe('per-weapon deploy table (row 1.25, source-derived)', () => {
     const glock = newGun('glock18')
     glock.acc = 0.5
     deployGun(glock, 0)
-    expect(glock.acc).toBe(GLOCK_DEPLOY_ACCURACY)
+    expect(glock.acc).toBe(0.9) // literal on purpose: source m_flAccuracy = 0.9f, not the exported constant
     const m4 = newGun('m4a1')
     m4.acc = 1.2
     m4.shots = 9
@@ -136,4 +136,48 @@ describe('per-weapon deploy through Game.step: first action after a switch (repl
     expect(picked?.weaponId).toBe('m4a1')
     expect(picked?.nextFireTick).toBe(g.tick + 75)
   })
+
+  it('Glock deployGun clears burstMode, burstLeft and burstNextTick (Deploy: m_bBurstFire = false, shots fired 0, shoot timer 0)', () => {
+    const g = newGun('glock18')
+    g.burstMode = true
+    g.burstLeft = 2
+    g.burstNextTick = 500
+    deployGun(g, 1000)
+    expect([g.burstMode, g.burstLeft, g.burstNextTick]).toEqual([false, 0, 0])
+  })
+
+  it.each([
+    ['usp', 75],
+    ['m4a1', 75],
+    ['awp', 145],
+  ] as const)(
+    'a dropped %s picked up from a weapon box is deployed: gate = pickup tick + %i',
+    (id, ticks) => {
+      const { g, a, b } = setup()
+      const w = weapon(id)
+      const gun = newGun(id)
+      a.guns[w.slot] = gun
+      a.slot = w.slot
+      a.move.pos = [-1500, -500, -64]
+      b.move.pos = [-1000, 300, -64]
+      ;(g as unknown as { damage: (...x: unknown[]) => void }).damage(
+        b,
+        a,
+        1000,
+        0,
+        'chest',
+        'usp',
+        [],
+      )
+      const box = g.boxes.find((x) => x.weapon === id)
+      if (!box) throw new Error('no box dropped')
+      b.guns[w.slot] = undefined
+      b.move.pos = [box.pos[0], box.pos[1], box.pos[2]]
+      for (let i = 0; i < 300 && !b.guns[w.slot]; i++) g.step()
+      const got = b.guns[w.slot]
+      expect(got?.weaponId).toBe(id)
+      // deployGun ran at the pickup tick (the tick just stepped): the gate is that tick + the source time
+      expect(got?.deployUntilTick).toBe(g.tick + ticks)
+    },
+  )
 })
