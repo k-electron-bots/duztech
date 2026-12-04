@@ -25,9 +25,12 @@ units over the shadow-camera range). Sweep: -0.001 plateau still dark
   shadow strip 50.2 vs lit plateau 113.6 luma (2.26x); off reads 95.1/117.7.
 - Tread/riser contrast at spawn A: sunlit treads 119.2 with shadows on AND
   off (orientation-lit, unaffected by the shadow map); base risers 68.3 on vs
-  123.1 off, so the tread/riser ratio is 1.75 on vs 0.97 off. Contrast with
-  shadows on is >= off, as required. Spawn B profiles are identical on/off
-  (treads 119.2), which also satisfies >=.
+  123.1 off, so the tread/riser ratio is 1.75 on vs 0.97 off. **RETRACTED
+  (r4)**: the risers are sun-facing vertical faces, and the 68.3-on reading
+  was the normalBias self-shadow artifact, not a real lighting effect. With
+  normalBias 0 (r4) the same risers read 119.2 on AND off. The 1.75 figure
+  measured the bug, not a cue. Spawn B profiles are identical on/off
+  (treads 119.2).
 
 ## Shot inventory (same-camera on/off pairs, player eye height = feet + 53)
 
@@ -42,6 +45,9 @@ units over the shadow-camera range). Sweep: -0.001 plateau still dark
 
 ## Caveats
 
+- Absolute luma values do not reproduce across machines/builds (r4 measured
+  the same scenes a few points off); RATIOS and on/off equality reproduce.
+  Treat every absolute number here as this-machine evidence only.
 - All renders are headless SwiftShader (CPU rasterizer), not a real GPU.
   Shadow-map performance on real hardware is unverified; the half-rate shadow
   update and 2048/4096 map sizes are unchanged from r2.
