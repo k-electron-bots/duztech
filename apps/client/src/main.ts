@@ -13,6 +13,13 @@ import {
 import * as THREE from 'three'
 import { buildCmd } from './cmd'
 import { crosshairGapPx, crosshairVisible } from './crosshair'
+import {
+  newScopeTrack,
+  scopedLevel,
+  scopeToggleInput,
+  scopeTrackReset,
+  scopeTrackUpdate,
+} from './scope'
 import { PainCompass, showsPainDirection } from './damage-direction'
 import { FireFeedback } from './fire-feedback'
 import { ImpactDecals, decalPosition, puffAlpha, type Decal, type Puff } from './impact-decals'
@@ -239,6 +246,7 @@ function onMsg(m: ServerMsg) {
   } else if (m.t === 'error') {
     $('msg').textContent = m.message
     if (playing && m.message === 'Disconnected') {
+      scopeTrackReset(scopeTrack)
       playing = false
       document.exitPointerLock()
       $('lobby').style.display = 'flex'
@@ -461,7 +469,10 @@ addEventListener('mousedown', (e) => {
     input.setFire(true)
     chasePick++ // dead: fire cycles the chase target
   }
-  if (e.button === 2) input.setScope()
+  if (e.button === 2) {
+    input.setScope()
+    scopeToggleInput(scopeTrack, performance.now())
+  }
 })
 addEventListener('mouseup', (e) => {
   if (e.button === 0) input.setFire(false)
@@ -827,6 +838,7 @@ function frame() {
   hud(me)
 }
 
+const scopeTrack = newScopeTrack()
 const ARM_L = 10 // crosshair arm length px
 const ARM_W = 2
 const crossArms = Array.from($('cross').children) as HTMLElement[]
@@ -844,7 +856,10 @@ function hud(me: PlayerSnap | undefined) {
   $('ammo').textContent = me.alive
     ? `${me.weapon.toUpperCase()}  ${me.reloading ? 'reloading' : me.ammo} / ${me.reserve}`
     : ''
-  $('scope').style.display = me.scoped ? 'block' : 'none'
+  const sl = scopedLevel(me)
+  $('scope').style.display = sl ? 'block' : 'none'
+  // Scope in/out sound only for the player's own zoom toggle; forced unscopes and death stay silent.
+  for (const s of scopeTrackUpdate(scopeTrack, sl, performance.now())) sfx.play(s, 1)
   const showCross = crosshairVisible(me)
   $('cross').style.display = showCross ? 'block' : 'none'
   if (showCross) {
@@ -926,6 +941,7 @@ const nameVal = () =>
   ).slice(0, 16)
 async function go(kind: 'practice' | 'create' | 'join') {
   $('msg').textContent = ''
+  scopeTrackReset(scopeTrack)
   try {
     if (kind === 'practice') net = connectLocal(nameVal())
     else net = await connectWs()

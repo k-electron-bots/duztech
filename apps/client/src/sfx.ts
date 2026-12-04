@@ -13,6 +13,7 @@ export const SOUND_IDS = [
   'deploy',
   'hit',
   'hit_head',
+  'scope',
   'step_concrete',
   'step_metal',
   'step_grate',
@@ -44,6 +45,8 @@ export const SOUND_SPECS: Record<SoundId, SoundSpec> = {
   reload_clip: { kind: 'noise', freq: 3000, endFreq: 1800, durMs: 70, gain: 0.3 },
   deploy: { kind: 'noise', freq: 2200, endFreq: 1200, durMs: 80, gain: 0.25 },
   hit: { kind: 'tone', freq: 1200, endFreq: 800, durMs: 70, gain: 0.3 },
+  // Scope zoom in/out [U placeholder]: a short mechanical click-whirr, not the reference sample.
+  scope: { kind: 'noise', freq: 2600, endFreq: 900, durMs: 120, gain: 0.3 },
   hit_head: { kind: 'tone', freq: 1900, endFreq: 1300, durMs: 110, gain: 0.4 },
   // Footstep placeholders (row 1.51): one stand-in per surface class, event volume scales at play time.
   step_concrete: { kind: 'noise', freq: 900, endFreq: 200, durMs: 60, gain: 0.35 },
