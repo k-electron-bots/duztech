@@ -364,9 +364,8 @@ describe('rig geometry pin (run tag3)', () => {
     b.move.vel = [249.99, 0, 0]
     // Victim runs +x. The rig tracked the aim at origin+24 and landed a large-branch hit
     // (chest); our leg box reaches higher than GoldSrc's, so +24 reads legs here - aim +40
-    // to land the same chest branch. Aim +34, not +40: the arm boxes (row 1.94, z 38-58) sit behind the
-    // body on this diagonal and a second arm hit would double the impulse; +34 is stomach only.
-    const aim = aimAt(g, 1, 2, 34)
+    // to land the same chest branch.
+    const aim = aimAt(g, 1, 2, 40)
     setInput(g, 1, aim, true)
     setInput(g, 2, { yaw: 0, pitch: 0, forward: 1 }, false)
     const frames: [number, number][] = []

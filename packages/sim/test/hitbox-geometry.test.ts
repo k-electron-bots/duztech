@@ -8,6 +8,8 @@ import {
   traceShotMulti,
   victimFlinch,
 } from '../src/damage'
+import { Game } from '../src/game'
+import { loadArena } from '../src/maps/arena'
 import { weapon } from '../src/weapons'
 import { World } from '../src/world'
 
@@ -75,7 +77,18 @@ describe('hit geometry (row 1.94)', () => {
     expect(hitboxes(d).every((h) => h.box[5] <= 36)).toBe(true)
   })
 
-  it('a pass-through exits the box it entered (rotated exit distance)', () => {
+  it('a side-on ray at z=48 hits one body exactly once (arm, torso, far arm are one victim: 42u jump > body width)', () => {
+    const pen = { count: 3, distance: 400, power: 35 }
+    for (const yaw of [0, 33, 90, 200]) {
+      const r = traceShotMulti(world, [300, -100, 48], [0, 1, 0], [body({ yaw })], 1, 8192, pen)
+      expect(r.hits).toHaveLength(1)
+    }
+    // legs > legs: a ray along the leg row hits one leg only.
+    const legs = traceShotMulti(world, [300, -100, 10], [0, 1, 0], [body()], 1, 8192, pen)
+    expect(legs.hits.map((h) => h.group)).toEqual(['legs'])
+  })
+
+  it('a pass-through resumes 42u past the entry point, in any facing (FireBullets3 vecSrc)', () => {
     const b = body({ yaw: 90 })
     const r = traceShotMulti(world, [300, 100, 50], [0, -1, 0], [b], 1, 8192, {
       count: 3,
@@ -83,6 +96,36 @@ describe('hit geometry (row 1.94)', () => {
       power: 35,
     })
     expect(r.hits[0]?.group).toBe('chest')
-    expect(r.hits[0]?.exit).toBeCloseTo(100 + 14, 6) // out the back face of the 28-deep chest box
+    expect(r.hits[0]?.exit).toBeCloseTo(86 + 42, 6) // entry at 100 - 14, plus the 42u jump
+  })
+})
+
+describe('hit geometry through the game path (rotated victim)', () => {
+  it('a victim facing the shooter is hit in the chest, the same victim turned side-on in the arm', () => {
+    const groupFor = (victimYaw: number) => {
+      const g = new Game(loadArena(), 5)
+      g.awaitingStart = false
+      const a = g.addPlayer(1, 'a', 'T') // victim
+      const b = g.addPlayer(2, 'b', 'CT') // shooter
+      for (let i = 0; i < 80; i++) g.step() // past the deploy gate
+      a.move.pos = [-1500, -500, -64]
+      a.move.vel = [0, 0, 0]
+      a.move.yaw = victimYaw
+      a.input = { ...a.input, cmd: { ...a.input.cmd, yaw: victimYaw } }
+      a.health = 1000
+      b.move.pos = [-1500, -500 + 60, -64] // 60u on the victim's +y side
+      b.move.vel = [0, 0, 0]
+      const e = g.eyePos(b)
+      const dz = a.move.pos[2] + 50 - e[2]
+      b.input = {
+        ...b.input,
+        fire: true,
+        cmd: { ...b.input.cmd, yaw: -90, pitch: (-Math.atan2(dz, 60) * 180) / Math.PI },
+      }
+      for (const ev of g.step()) if (ev.t === 'hit') return ev.group
+      return undefined
+    }
+    expect(groupFor(90)).toBe('chest') // facing +y, toward the shooter
+    expect(groupFor(0)).toBe('arms') // facing +x: the shooter sees the left side
   })
 })

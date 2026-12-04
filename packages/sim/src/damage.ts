@@ -6,7 +6,7 @@ import {
   HULL_STAND,
 } from './constants'
 import type { Vec3 } from './vec'
-import { type Box, type RayWorld, rayBox, rayBoxExit } from './world'
+import { type Box, type RayWorld, rayBox } from './world'
 import {
   DEFAULT_MATERIAL,
   MATERIALS,
@@ -98,6 +98,9 @@ export function toBodyFrame(b: Pick<Body, 'pos' | 'yaw'>, o: Vec3, d: Vec3): { o
   }
 }
 
+/** Distance the bullet jumps past a flesh hit before retracing (FireBullets3 vecSrc = hit + dir x 42). [R] */
+const PLAYER_PASS_JUMP = 42
+
 export interface ShotHit {
   kind: 'none' | 'world' | 'player'
   dist: number
@@ -183,8 +186,6 @@ export function traceShotMulti(
         })()
     const worldDist = surf ? skip + surf.dist : Number.POSITIVE_INFINITY
     let best: ShotHit | null = null
-    let bestBox: Box | null = null
-    let bestRay: { o: Vec3; d: Vec3 } | null = null
     let bestKey = ''
     // Bodies are bounded by the same maxDist as the world trace (a weapon's range caps every hit).
     let bestT = Math.min(worldDist, remaining)
@@ -200,9 +201,7 @@ export function traceShotMulti(
         if (t !== null && t + skip < bestT) {
           bestT = t + skip
           best = { kind: 'player', dist: travelled + t + skip, target: b.id, group: hb.group }
-          bestBox = hb.box
           bestKey = key
-          bestRay = lr
         }
       }
     }
@@ -213,12 +212,14 @@ export function traceShotMulti(
       // count is spent and no further segment is traced.
       if (blockIds?.has(best.target as number)) return { hits, terminal: best }
       const canPass = pen && count > 1
-      if (!canPass || !bestBox || !bestRay) return { hits, terminal: best }
+      if (!canPass) return { hits, terminal: best }
       count-- // a player pass costs one trace, like a wall [R]; no distance-budget charge
       passed.add(bestKey)
-      const exit = rayBoxExit(bestRay.o, bestRay.d, bestBox) ?? 0
-      best.exit = travelled + skip + exit
-      const adv = skip + exit
+      // Source FireBullets3 (cbase.cpp): after a non-BSP entity hit the next segment starts at the hit
+      // point + 42 along the ray (never the box exit), so a ray cannot re-hit the same body from the
+      // side (42u > the 32u hull width) and one ray gives one hit per victim in practice.
+      const adv = best.dist - travelled + PLAYER_PASS_JUMP
+      best.exit = travelled + adv
       travelled += adv
       if (travelled >= maxDist) return { hits, terminal: { kind: 'none', dist: maxDist } }
       src = [src[0] + dir[0] * adv, src[1] + dir[1] * adv, src[2] + dir[2] * adv]

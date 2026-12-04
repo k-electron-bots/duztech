@@ -75,10 +75,9 @@ describe('traceShotMulti through players on the open diagonal', () => {
       spec('m4a1'),
     )
     const h1 = r.hits[0] as { dist: number; exit?: number }
-    // The exit is past the entry by the box depth along the ray (a torso diagonal, well under 40u).
+    // Source FireBullets3: the next segment starts 42u past the hit point (not at the box exit).
     expect(h1.exit).toBeDefined()
-    expect(h1.exit as number).toBeGreaterThan(h1.dist)
-    expect((h1.exit as number) - h1.dist).toBeLessThan(40)
+    expect((h1.exit as number) - h1.dist).toBeCloseTo(42, 9)
   })
 
   it('AWP (pen 3) chains three enemies and stops: a fourth body behind them is never hit', () => {
@@ -122,7 +121,7 @@ describe('traceShotMulti through players on the open diagonal', () => {
     expect(r.terminal).toMatchObject({ kind: 'none', dist: 250 })
   })
 
-  it('the rig case: one player, stacked boxes - vertical ray chains head -> chest (M4A1 pen 2 = one pass)', () => {
+  it('one player, stacked boxes - a vertical ray chains head -> stomach: the 42u jump from the head entry (z 72) lands at z 30, inside the stomach box (M4A1 pen 2 = one pass)', () => {
     const b = at(0, 2)
     const r = traceShotMulti(
       arena.world,
@@ -133,8 +132,8 @@ describe('traceShotMulti through players on the open diagonal', () => {
       8192,
       spec('m4a1'),
     )
-    expect(r.hits.map((h) => h.group)).toEqual(['head', 'chest'])
-    expect(r.terminal).toMatchObject({ kind: 'player', target: 2, group: 'chest' })
+    expect(r.hits.map((h) => h.group)).toEqual(['head', 'stomach'])
+    expect(r.terminal).toMatchObject({ kind: 'player', target: 2, group: 'stomach' })
   })
 })
 
