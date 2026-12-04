@@ -8,7 +8,7 @@ export const FIRE_THINK = 0.1
  * Ticks to wait after a shot before the next (FireWeaponAtEnemy, cs_bot_weapon.cpp:119-171). [R] source-read.
  * Pistol: skill above 0.75 rapid fires, else 0.15 to 0.4 s. Other weapons: skill under 0.5 or range under 400 sprays,
  * or any machine gun (the m249) sprays, a non-sniper beyond 800 waits 0.3 to 0.7 s, anything else 0.15 to 0.5 s. The think interval comes off, never below 0.
- * The range is the 2D distance to the aim spot.
+ * The range is the 2D distance to the enemy origin (the source measures to the aim spot) [U].
  */
 export function fireDelayTicks(
   w: { pistol: boolean; sniper: boolean; lmg: boolean },
