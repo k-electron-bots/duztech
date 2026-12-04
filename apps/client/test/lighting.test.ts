@@ -21,15 +21,17 @@ import { buildMap } from '../src/world3d'
 // lights ever. Column A values are measured from the reference BSP; column B is our styling.
 
 describe('lighting model (#81, docs/lighting-spec.md)', () => {
-  it('the sun travels +x (from the west) with the spec tilt, unit length', () => {
+  it('the sun travels +x (from the west) at the ruled 45-degree elevation, unit length', () => {
     expect(SUN_DIR.length()).toBeCloseTo(1, 6)
-    expect(SUN_DIR.x).toBeGreaterThan(0.95) // dominantly +x
+    expect(SUN_DIR.x).toBeGreaterThan(0.6) // +x (from the west), 45 degrees keeps x == -z
     expect(SUN_DIR.y).toBeCloseTo(0, 6)
     expect(SUN_DIR.z).toBeLessThan(0) // downward
     // Spec: entity pitch 0, lightmaps consistent with 0-30 degrees; our pick ~15 degrees.
-    const elevation = Math.asin(-SUN_DIR.z)
-    expect(elevation).toBeGreaterThan(0)
-    expect(elevation).toBeLessThan((30 * Math.PI) / 180)
+    // #85 re-review ruling: 45 degrees (z -0.85..-1.2 per x=1) so shadows read at a
+    // glance; the spec's unmeasured 0-30 degree entity tilt yields to visibility.
+    const elevation = Math.asin(-SUN_DIR.z / SUN_DIR.length())
+    expect(elevation).toBeGreaterThan((40 * Math.PI) / 180)
+    expect(elevation).toBeLessThan((51 * Math.PI) / 180)
   })
 
   it('the sun color is the measured lit-wall tint (255, 255, 181)', () => {
@@ -38,12 +40,11 @@ describe('lighting model (#81, docs/lighting-spec.md)', () => {
     expect(SUN_COLOR.b).toBeCloseTo(181 / 255, 3)
   })
 
-  it('sun intensity sits in the band that renders the measured ~1.8x lit:unlit wall ratio', () => {
-    // Rendered calibration (#85 review, docs/qa/81-lighting luminance crops): the
-    // hemisphere term dominates at this scale, so the rendered wall ratio lands near
-    // 1.8x only for I ~ 1.7-2.1; a pure analytic Lambert estimate under-reads it.
-    expect(SUN_INTENSITY).toBeGreaterThanOrEqual(1.7)
-    expect(SUN_INTENSITY).toBeLessThanOrEqual(2.1)
+  it('sun intensity sits in the ruled band for visible cast shadows at 45 degrees', () => {
+    // #85 re-review ruling: up to ~2.4 so lit floors read against the ambient-only
+    // shadow floor; the 1.8x wall ratio yields to shadow visibility.
+    expect(SUN_INTENSITY).toBeGreaterThanOrEqual(1.9)
+    expect(SUN_INTENSITY).toBeLessThanOrEqual(2.5)
   })
 
   it('makeSun returns a directional light (never point/spot) aimed along SUN_DIR from outside the arena', () => {
@@ -54,7 +55,7 @@ describe('lighting model (#81, docs/lighting-spec.md)', () => {
     expect(dir.y).toBeCloseTo(SUN_DIR.y, 3)
     expect(dir.z).toBeCloseTo(SUN_DIR.z, 3)
     // The light sits outside the arena bounds so the whole map is upstream of it.
-    expect(sun.position.x).toBeLessThan(ARENA_BOUNDS.x[0])
+    expect(sun.position.z).toBeGreaterThan(ARENA_BOUNDS.z[1])
   })
 
   it('shadow quality maps to the spec range (2048-4096) or off; the frustum beats 16u/luxel', () => {
@@ -124,8 +125,26 @@ describe('sun scene wiring and shadow fit (#85 review)', () => {
         }
   })
 
-  it('normalBias is set so sun-facing faces do not self-shadow (review: acne)', () => {
-    expect(makeSun('low').shadow.normalBias).toBeGreaterThan(0)
+  it('the ?shadowQuality URL param wins over localStorage and the default', () => {
+    const g = globalThis as { location?: Location }
+    const prev = g.location
+    try {
+      g.location = { search: '?shadowQuality=off' } as Location
+      expect(shadowQuality({ getItem: () => 'high' })).toBe('off')
+      g.location = { search: '' } as Location
+      expect(shadowQuality({ getItem: () => 'high' })).toBe('high')
+      expect(shadowQuality({ getItem: () => null })).toBe('low')
+    } finally {
+      if (prev === undefined) delete g.location
+      else g.location = prev
+    }
+  })
+
+  it('normalBias sits in the 1-5 band: enough to kill acne, small enough to avoid peter-panning', () => {
+    // #85 re-review SHOULD: pin the range, not just > 0. ~2 texels at 2048 (~3u) is the
+    // working point; below 1 the acne returns, above 5 shadows detach from their casters.
+    expect(makeSun('low').shadow.normalBias).toBeGreaterThanOrEqual(1)
+    expect(makeSun('low').shadow.normalBias).toBeLessThanOrEqual(5)
   })
 
   it('shadowQuality defaults to low and only parses known values', () => {

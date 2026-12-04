@@ -5,19 +5,20 @@
 import * as THREE from 'three'
 
 /** [B] Direction of travel: +x (from the west, [A] entity yaw 0 and west walls ~1.8x brighter
- * than east) with a slight downward tilt (~15 degrees) so shadow lengths stay readable. The
- * entity's pitch is 0 and the lightmaps are consistent with 0-30 degrees; the exact elevation is
- * the spec's one unmeasured value. */
-export const SUN_DIR = new THREE.Vector3(1, 0, -0.25).normalize()
+ * than east) at 45 degrees elevation (#85 re-review ruling, Karim: shadows must read at a
+ * glance). The entity's pitch is 0 and the lightmaps are consistent with 0-30 degrees, but a
+ * low sun throws the boundary walls' shadows across most of the floor and reads flat; 45
+ * degrees is the styling call that makes cast shadows visibly work. */
+export const SUN_DIR = new THREE.Vector3(1, 0, -1).normalize()
 
 /** [A] Average luxel RGB on directly lit west walls: (255, 255, 181). */
 export const SUN_COLOR = new THREE.Color(1, 1, 181 / 255)
 
-/** [B] Tuned so directly lit walls read ~1.8x the unlit ones, the measured ratio (west
- * walls 128 vs floors 72, east walls 69). Calibrated against rendered luminance crops
- * (docs/qa/81-lighting): a pure analytic Lambert estimate under-reads because the
- * hemisphere term dominates at this scale; 1.9 renders the ~1.8x wall ratio. */
-export const SUN_INTENSITY = 1.9
+/** [B] 2.2 (#85 re-review ruling: up to ~2.4 so floors get enough direct sun at 45 degrees
+ * for cast shadows to read; the 1.8x wall ratio yields to shadow visibility). At 45 degrees
+ * the floor's sun incidence is sin(45) = 0.71, so lit floors render mid-green against the
+ * ambient-only shadow floor, near the measured lit-floor 72 vs shadow 7 contrast. */
+export const SUN_INTENSITY = 2.2
 
 /** [A] Arena bounds in world units (spec column B shadow coverage box). */
 export const ARENA_BOUNDS = {
@@ -29,7 +30,7 @@ export const ARENA_BOUNDS = {
 /** [A] Shadowed floors read flat neutral (7,7,7): the ambient terms carry no tint. [B] The
  * ground term is much brighter than the sky term so down-facing surfaces read 95-ish against the
  * ~7 shadow floor (strong bounce in the reference). */
-export const AMBIENT_SKY = new THREE.Color(0.25, 0.25, 0.25)
+export const AMBIENT_SKY = new THREE.Color(0.18, 0.18, 0.18)
 export const AMBIENT_GROUND = new THREE.Color(0.85, 0.85, 0.85)
 
 /** [B] Shadow-map resolution per quality setting; 'off' disables shadows. The reference lightmap
@@ -40,6 +41,13 @@ export type ShadowQuality = keyof typeof SHADOW_MAP_SIZE
 /** [B] Quality toggle (Karim, #81): localStorage 'duzShadowQuality' = off|low|high.
  * Default low (#85 review): 2048 already beats the reference's 16u lightmap density. */
 export function shadowQuality(storage?: { getItem(k: string): string | null }): ShadowQuality {
+  // #85 re-review SHOULD: ?shadowQuality=off|low|high URL param wins (QA harnesses),
+  // then localStorage, then the low default.
+  const q =
+    typeof globalThis.location === 'undefined'
+      ? null
+      : new URLSearchParams(globalThis.location.search).get('shadowQuality')
+  if (q === 'off' || q === 'low' || q === 'high') return q
   const v = (storage ?? globalThis.localStorage)?.getItem('duzShadowQuality')
   return v === 'off' || v === 'low' || v === 'high' ? v : 'low'
 }

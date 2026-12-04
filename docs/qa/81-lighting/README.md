@@ -1,24 +1,19 @@
-# #81 lighting QA shots (fixed build)
+# #81 lighting QA shots (fixed build, 45-degree sun)
 
-Build 3eea4a6, `?shadowQuality=low`, 1280x720, practice mode from spawn.
+Build HEAD of feat-81-lighting, `?shadowQuality=low|off`, 1280x720, practice mode from spawn, yaw 90 (staircase + statue view).
 
-- `yaw0.png` / `yaw90.png` / `yaw180.png` — spawn yaw sweep. Directional shading:
-  west-facing faces (toward the sun) render brighter than east-facing and
-  north/south faces; the staircase side shows the step banding clearly.
-- `shadows-on.png` / `shadows-off.png` — same view with shadowQuality=low vs off.
-  The whole-frame diff is confined to the floor band (y>423): the staircase and
-  western geometry cast a visible floor shadow with shadows on, absent with
-  shadows off. Mean per-channel abs diff 1.0/255; the cast shadow shows as a
-  luminance drop in that band.
+- `shadows-on.png` / `shadows-off.png` — same-build on/off pair at the ruled
+  tuning (sun elevation 45 degrees, SUN_INTENSITY 2.2, AMBIENT_SKY 0.18, floor
+  lightened). 22.6% strong-diff pixels (>12/255 per channel), spread across the
+  whole scene below the horizon: lit floors now render mid-green and cast
+  shadows drop to the ambient-only tone, so the pair differs in the tens of
+  percent as the re-review requires.
+- `yaw0.png` / `yaw90.png` / `yaw180.png` — spawn yaw sweep at the same tuning.
 
-Correction to the earlier claim in this PR: the first on/off pair claimed a 72%
-strong-diff pixel share; the reviewer's measurement on those shots was 47%, and
-both shots predated the sun-target/frustum fix so sun-facing faces went
-uniformly dark. The pair above is from the fixed build.
+History: the first on/off pair (commit 51e340d era) predated the sun-target and
+frustum fixes; its 72% diff claim was wrong (reviewer measured 47%, then 0.002%
+on a same-build re-shoot) and the shots showed sun-facing faces going uniformly
+dark. Those shots were replaced; the pair above is the current evidence.
 
-Open measurement: the rendered lit:unlit wall luminance ratio still needs a
-clean same-material crop pair; quick crops from the yaw sweep gave inconsistent
-pairs (occluders and fog), so SUN_INTENSITY is set back inside the original
-1.7-2.1 band (1.9) rather than the analytic 0.5 estimate, which rendered only
-~1.2x. The analytic Lambert pin was replaced by the band pin in
-lighting.test.ts.
+Open: a walked close-up of statue/sandbag shadows on lit floor (plus a bot
+shadow) is still to come; walking there takes ~8s under bot fire.

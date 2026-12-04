@@ -6,7 +6,7 @@ import { addLights, shadowQuality } from './lighting'
 // Flat color per source texture (ADR 0004: textures are not redistributed; geometry is exact).
 const COLORS: Record<string, number> = {
   AzDirt: 0x8b6b45,
-  AzGrass: 0x5f7f3a,
+  AzGrass: 0x7d9c52, // #85 re-review: lightened so sun-lit floors read mid-green, not near black
   AzGrnd: 0xc9a56b,
   AzStatA: 0xb9a37c,
   AzTrim: 0x8a7352,
