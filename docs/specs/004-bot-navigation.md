@@ -1,6 +1,6 @@
 # 004 Bot navigation and roaming
 
-Bots obey the same movement rules as players and know nothing a player could not see or hear. This spec covers the first two slices of the bot rework.
+Bots obey the same movement rules as players and know nothing a player could not see or hear. This spec covers the first three slices of the bot rework.
 
 ## Slice 1: nav graph (PR 86)
 - `packages/sim/src/maps/arena-nav.json` is generated offline by `NAV_GEN=1 npx vitest run test/nav-gen.test.ts` (about 50 s). It floods a 32u lattice from the spawns using the real movement code, with walk, jump and crouch-jump edges.
@@ -15,5 +15,30 @@ Bots obey the same movement rules as players and know nothing a player could not
 
 - Known limit: in 6v6 runs bots enter the water pool in every seed, always while fighting (combat strafe or backpedal off the bank, longest stay 13.7 s). Roam-only bots stay dry. A water and ledge guard for combat movement is queued in slice 4a.
 
+## Slice 3: hearing and hunting
+- `botsense.ts`: a bot hears enemy footsteps and shots through walls, within range, and places the sound with an error that grows with distance. Ranges are our own design choices, marked [U]: a footstep carries volume x 1200u, a shot 2200u, a silenced shot 500u; distance is measured in 3D; placement error is 12% of the distance in x and y only (z is exact). A repeat of the same noise keeps the first fix while the new one falls inside its error, so the route does not jitter. A fix goes stale after 600 ticks (10 s).
+- `bot.ts`: a bot with a fresh heard clue, no enemy in sight and no pickup to fetch follows the nav path to the node nearest the clue, then forgets the clue on arrival and goes back to roaming. A bot that sees an enemy more than 500u away and has no route to it fights straight (plain movement) instead of wandering off. Only sight and sound feed the hunt: no position is known any other way.
+- A bot fires only while its commanded yaw is on its target, so a hunting bot that sees an enemy while following a path does not fire down the path. The dead `seen` memory and `freshestClue` were removed; `freshHeard` is the one reader of the heard clue.
+- Combat and fallback movement outside the nav follower now brake before momentum carries the bot off a floor (the follower's ledge guard), and a bot whose command would step it onto no floor holds still, so a slow or standing bot cannot walk off a lip either. A 12-seed 6v6 test with hearing wired like the room pins both. A 6v6 run had a bot run off the plateau lip and fall out of the world without it.
+- `room.ts` calls `botHear` once per step with that step's events (the one line this slice touches in the room).
+- Measured: with the enemy standing still out of sight at 11 spots in the CT half, a bot that hears shots every 40 ticks sees it after a mean 868 ticks, a bot that hears nothing after 1209 (ratio 0.72); the test asserts under 0.9. Near the T spawn the effect disappears (roaming passes the enemy anyway), so the claim is only for longer routes.
+
+## Reference rows for later slices
+All rows are [R]: relayed from a judge's read of the reference game's bot source, unverified. Port behavior and numbers only. There is no oracle for difficulty, so our own tuning decides. Not implemented yet unless the slice list says so.
+
+| Area | Row |
+| --- | --- |
+| Hearing ranges | short 1000, normal 2000. Fire is high priority. Knife and small SMG are short. Rifle and pistol are short when silenced. Sniper rifle and grenade are heard everywhere. Footsteps, reload, zoom, empty click, landing: 1100 low priority. Breaks and doors: 1100 medium. |
+| Hearing placement | Error radius 400*dist/2000, snapped to the nearest nav point. |
+| Investigate | Check every 0.25 s. Ignore noises over 120 vertical units away. Nav travel under 1500. Chance = 1 - dist/2000 + 0.05 per friend (bonus capped at 0.5). |
+| Gunfire look | Gunfire heard within 0.5 s at high priority and in view: look at the noise for 1-2, 2-5 or 5-15 s. |
+| Vision | Bot attends the enemy as it was one reaction time ago (0.3 s default). Notice chance 0.5+0.5*skill. First-sighting aim penalty: turn = abs(yaw delta)/180, accuracy = skill/(1+turn). |
+| Aim | Focus factor cap 0.75. Max offset = range*(fov/90)*0.1. Offset re-rolled every 0.25-1 s. Smoothing 0.1. |
+| Fire | Wait for attack plus a surprise delay. No fire while reloading. Sniper waits until standing, zoomed and view still. Knife range 75. Pistols 0.15-0.4 s between shots. Rifles spray under 400; else bursts of 0.15-0.5 s, 0.3-0.7 s beyond 800. Sniper zoom: none at 300 or less, far zoom beyond 1500. |
+| Hunt | Target nav area (size 150 or more) unseen longest, by safest route. Retarget on reach or stall. Give up after 30 s. Needs per-area last-seen times. |
+| Hide and camp | Safe time at round start 15+5*aggression s. In deathmatch bots do safe time (knife out, run), then hunt. Sniper carrier camps 10% of the time: hide spot within 2000, hold 10-30 s. |
+| Attack | Dodge chance 80*skill (x2 knife); states steady, slide left/right, jump; 33% first dodge if skilled and moving; new state every 0.3-1 s; no dodge beyond 2000. Crouch-hold 50% if enemy over 750, else 20*(1-aggression)%. Retreat if pinned 7-10 s, or outnumbered and cowardly (timer 3-15 s). Move forward if too far, back if too close, with 125 hysteresis. Scope wait 0.2+reaction. Sniper min range 310. If the enemy is lost and a visible attacker hit the bot in the last 3 s, switch target. 33% ambush for 3-15 s after losing the enemy. |
+| Path cost | Safest = dist + dist*(1-0.95*aggression)*100*areaDanger(team). Crouch areas x5. Drop cost 100*fall_dmg^2 above pain tolerance, forbidden if lethal. Teammate crowding 50000*n/avgAreaSize. Danger layer rises where teammates die, then decays. |
+
 ## Not yet
-Hunting by last-seen position and sound (slice 3). Combat movement, cover, difficulty levels (slice 4).
+Combat movement (dodging, crouching, retreat), cover, a danger layer, difficulty levels, camping and round-start safe time (slice 4 and after).

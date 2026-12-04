@@ -3,6 +3,7 @@ import type { UserCmd } from './movement'
 import type { Rng } from './rng'
 import { DT, TICK_RATE } from './constants'
 import { type RoamMem, newRoam, roamStep } from './botroam'
+import { clearClue, freshHeard } from './botsense'
 import { navFor } from './nav'
 import type { Vec3 } from './vec'
 
@@ -68,6 +69,7 @@ export function botThink(game: Game, p: Player, rng: Rng, skill = 0.5): void {
   // A bot only knows about an enemy it can see: no tracking through walls.
   const target = visibleEnemy(best, bestSeen)
   let goal: Vec3 | null = target ? target.move.pos : null
+  let pickupGoal: Vec3 | null = null
   if (!p.guns[1]) {
     let pd = 1400
     game.map.pickups.forEach((pk, i) => {
@@ -76,6 +78,7 @@ export function botThink(game: Game, p: Player, rng: Rng, skill = 0.5): void {
       if (d < pd) {
         pd = d
         goal = pk.pos
+        pickupGoal = pk.pos
       }
     })
   }
@@ -100,7 +103,6 @@ export function botThink(game: Game, p: Player, rng: Rng, skill = 0.5): void {
   const cur = p.input.cmd
   const yaw = cur.yaw + Math.max(-turn, Math.min(turn, wrap(aimYaw + m.yawErrNoise - cur.yaw)))
   const pitch = cur.pitch + Math.max(-turn, Math.min(turn, aimPitch - cur.pitch))
-  const yawErr = Math.abs(wrap(aimYaw - yaw))
 
   // Stuck detection.
   const moved = Math.hypot(p.move.pos[0] - m.lastPos[0], p.move.pos[1] - m.lastPos[1])
@@ -131,28 +133,70 @@ export function botThink(game: Game, p: Player, rng: Rng, skill = 0.5): void {
   const unstick = game.tick < m.unstickUntil
   // No enemy in sight: an unarmed bot with a free pickup in reach routes to it over the nav graph, otherwise it roams.
   let roamCmd: UserCmd | null = null
-  if (!engaging) {
+  if (!engaging || bestD > 500) {
     let node = -1
-    if (!p.guns[1] && goal) node = navFor(game.map).nearest(goal, 96)
-    roamCmd = roamStep(game.map, p.move, m.roam, game.tick, rng, node)
+    const nav = navFor(game.map)
+    if (pickupGoal) node = nav.nearest(pickupGoal, 96)
+    // Hunt: go to where an enemy was last heard, then forget it. (Seen enemies are chased above.)
+    const clue = node < 0 ? freshHeard(p, game.tick) : null
+    if (clue) {
+      if (
+        Math.hypot(clue.pos[0] - p.move.pos[0], clue.pos[1] - p.move.pos[1]) < 96 &&
+        Math.abs(clue.pos[2] - p.move.pos[2]) < 48
+      )
+        clearClue(p, clue)
+      else node = nav.nearest(clue.pos, 160)
+    }
+    // Seen but no route to them: fight straight (the plain movement below), do not wander off.
+    if (!engaging || node >= 0) roamCmd = roamStep(game.map, p.move, m.roam, game.tick, rng, node)
   }
   const slot = p.slot
   m.fireToggle = !m.fireToggle
+  let cmd: UserCmd = roamCmd ?? {
+    forward: unstick ? 1 : forward,
+    side: engaging || unstick ? m.strafeDir : 0,
+    jump: unstick && game.tick % 20 === 0,
+    duck: false,
+    walk: engaging && bestD > 700 && skill > 0.4,
+    yaw,
+    pitch,
+  }
+  // Movement outside the nav follower (combat strafing, off-graph fallback) has no edge context:
+  // brake before momentum carries the bot off a floor, the same guard the follower uses.
+  if (!roamCmd && p.move.onGround) {
+    const sp = Math.hypot(p.move.vel[0], p.move.vel[1])
+    if (sp > 40) {
+      const L = Math.min(34, Math.max(10, sp * 0.16))
+      const px = p.move.pos[0] + (p.move.vel[0] / sp) * L
+      const py = p.move.pos[1] + (p.move.vel[1] / sp) * L
+      if (!m.roam.probe(px, py, p.move.pos[2]))
+        cmd = {
+          ...cmd,
+          yaw: (Math.atan2(p.move.vel[1], p.move.vel[0]) * 180) / Math.PI,
+          forward: -1,
+          side: 0,
+          jump: false,
+        }
+    }
+    // A slow or standing bot has no momentum to brake, but its command still walks it off: probe the way
+    // it is about to move and hold still when there is no floor there.
+    const yr = (cmd.yaw * Math.PI) / 180
+    const wx = Math.cos(yr) * cmd.forward + Math.sin(yr) * cmd.side
+    const wy = Math.sin(yr) * cmd.forward - Math.cos(yr) * cmd.side
+    const wl = Math.hypot(wx, wy)
+    if (
+      wl > 0.01 &&
+      !m.roam.probe(p.move.pos[0] + (wx / wl) * 30, p.move.pos[1] + (wy / wl) * 30, p.move.pos[2])
+    )
+      cmd = { ...cmd, forward: 0, side: 0, jump: false }
+  }
   p.input = {
-    cmd: roamCmd ?? {
-      forward: unstick ? 1 : forward,
-      side: engaging || unstick ? m.strafeDir : 0,
-      jump: unstick && game.tick % 20 === 0,
-      duck: false,
-      walk: engaging && bestD > 700 && skill > 0.4,
-      yaw,
-      pitch,
-    },
+    cmd,
     fire:
       engaging &&
       reacted &&
       burst &&
-      yawErr < 4 + (1 - skill) * 6 &&
+      Math.abs(wrap(aimYaw - cmd.yaw)) < 4 + (1 - skill) * 6 &&
       (p.guns[slot]?.weaponId === 'knife' ? bestD < 60 : true) &&
       m.fireToggle,
     reload: (p.guns[slot]?.ammo ?? 1) === 0,

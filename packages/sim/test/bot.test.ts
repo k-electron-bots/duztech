@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest'
 import { botThink, visibleEnemy } from '../src/bot'
+import { botHear } from '../src/botsense'
 import { Game, type Player } from '../src/game'
 import { loadArena } from '../src/maps/arena'
 import { Rng } from '../src/rng'
@@ -28,6 +29,48 @@ describe('bots seam', () => {
     }
   })
 
+  it('a bot never fires while its commanded yaw is far off the enemy it sees (path-following yaw)', () => {
+    let off = 0
+    let fires = 0
+    for (const seed of [4, 7, 8, 9]) {
+      const g = new Game(loadArena(), seed)
+      g.awaitingStart = false
+      const rng = new Rng(seed)
+      const hr = new Rng(seed + 1000)
+      for (let i = 0; i < 6; i++) {
+        g.addPlayer(i + 1, `t${i}`, 'T', true)
+        g.addPlayer(i + 101, `ct${i}`, 'CT', true)
+      }
+      for (let t = 0; t < 40 * 60; t++) {
+        for (const p of g.players.values()) {
+          botThink(g, p, rng, 0.6)
+          if (!p.alive || !p.input.fire) continue
+          const eye = g.eyePos(p)
+          let bestD = 1e9
+          let yawTo = 0
+          for (const o of g.players.values()) {
+            if (!o.alive || o.team === p.team) continue
+            const dx = o.move.pos[0] - eye[0]
+            const dy = o.move.pos[1] - eye[1]
+            const dz = o.move.pos[2] + 48 - eye[2]
+            const d = Math.hypot(dx, dy, dz)
+            const seen = g.map.world.raycast(eye, [dx / d, dy / d, dz / d], d) >= d - 1
+            if (seen && d < bestD) {
+              bestD = d
+              yawTo = (Math.atan2(dy, dx) * 180) / Math.PI
+            }
+          }
+          fires++
+          const err = Math.abs(((((yawTo - p.input.cmd.yaw + 180) % 360) + 360) % 360) - 180)
+          if (err > 45) off++
+        }
+        botHear(g, g.step(), hr)
+      }
+    }
+    expect(fires).toBeGreaterThan(200)
+    expect(off).toBe(0)
+  }, 120000)
+
   it('a hidden enemy gives no goal and no aim lock; a visible one does', () => {
     const g = new Game(loadArena(), 2)
     g.addPlayer(1, 'a', 'T', true)
@@ -37,4 +80,47 @@ describe('bots seam', () => {
     expect(visibleEnemy(null, true)).toBeNull()
     expect(visibleEnemy(a, true)).toBe(a)
   })
+
+  it('a bot in a fight brakes instead of running off a ledge with momentum', () => {
+    const g = new Game(loadArena(), 5)
+    g.awaitingStart = false
+    g.addPlayer(1, 'a', 'T', true)
+    g.addPlayer(2, 'b', 'CT', false)
+    g.step() // spawns everyone
+    const a = g.players.get(1) as Player
+    const b = g.players.get(2) as Player
+    // On the plateau, 18u from its southern lip and sliding toward it, with an enemy in plain view 250u away.
+    a.move.pos = [-1544, -1030, 224]
+    a.move.vel = [0, -200, 0]
+    a.move.onGround = true
+    b.move.pos = [-1544, -780, 224]
+    botThink(g, a, new Rng(1), 0.6)
+    expect(a.input.cmd.forward).toBe(-1)
+    // The same bot moving along the lip (not toward the drop) is left alone.
+    a.move.vel = [200, 0, 0]
+    botThink(g, a, new Rng(1), 0.6)
+    expect(a.input.cmd.forward).not.toBe(-1)
+  })
+
+  it('6v6 bots with hearing wired like the room stay in the world on 12 seeds', () => {
+    const bad: string[] = []
+    for (let seed = 1; seed <= 12; seed++) {
+      const g = new Game(loadArena(), seed)
+      g.awaitingStart = false
+      const rng = new Rng(seed)
+      const hearRng = new Rng(seed + 1000)
+      for (let i = 0; i < 6; i++) {
+        g.addPlayer(i + 1, `t${i}`, 'T', true)
+        g.addPlayer(i + 101, `ct${i}`, 'CT', true)
+      }
+      let minZ = 1e9
+      for (let t = 0; t < 40 * 60; t++) {
+        for (const p of g.players.values()) botThink(g, p, rng, 0.6)
+        botHear(g, g.step(), hearRng)
+        for (const p of g.players.values()) minZ = Math.min(minZ, p.move.pos[2])
+      }
+      if (minZ < -400) bad.push(`seed ${seed}: minZ ${Math.round(minZ)}`)
+    }
+    expect(bad).toEqual([])
+  }, 120000)
 })
