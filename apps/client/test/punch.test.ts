@@ -172,4 +172,26 @@ describe('per-frame camera update (the call main.ts makes)', () => {
     updateViewCamera(c0, { punchPitch: 0, punchYaw: 0, punchRoll: 0 }, 0, 0, 0)
     expect(log[0]).not.toBe(l0[0])
   })
+  it('strafe roll (row 1.162) adds to the landing roll in one rotateZ, and leaves the returned punch alone', () => {
+    const { camera, log } = mk()
+    const vp = updateViewCamera(camera, { punchPitch: 0, punchYaw: 0, punchRoll: 10 }, 0, 0, 0, [0, -250, 0])
+    // landing 10 deg + strafe 2.6 deg, one rotation after lookAt
+    expect(log).toHaveLength(2)
+    expect(log[1]).toBe(`rotateZ ${-((10 + 2.6) * Math.PI) / 180}`)
+    expect(vp.roll).toBe(10)
+  })
+  it('strafe roll alone rotates the camera; omitting velocity keeps the old behaviour', () => {
+    const { camera, log } = mk()
+    updateViewCamera(camera, { punchPitch: 0, punchYaw: 0, punchRoll: 0 }, 0, 0, 0, [0, -250, 0])
+    expect(log[1]).toBe(`rotateZ ${-(2.6 * Math.PI) / 180}`)
+    const { camera: c0, log: l0 } = mk()
+    updateViewCamera(c0, { punchPitch: 0, punchYaw: 0, punchRoll: 0 }, 0, 0, 0)
+    expect(l0[1]).toMatch(/^rotateZ -?0$/)
+  })
+  it('strafe roll reads the side component against the PUNCHED view yaw (source adds punchangle first)', () => {
+    const { camera, log } = mk()
+    // punch yaw 90 turns the view so +x motion is a full right strafe
+    updateViewCamera(camera, { punchPitch: 0, punchYaw: 90, punchRoll: 0 }, 0, 0, 0, [250, 0, 0])
+    expect(Number((log[1] as string).split(' ')[1])).toBeCloseTo(-(2.6 * Math.PI) / 180, 8)
+  })
 })
