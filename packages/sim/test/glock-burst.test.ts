@@ -339,7 +339,7 @@ describe('burst follow-up rounds (FireRemaining path, #107)', () => {
     expect(currentSpread(weapon('glock18'), g, input(32, false))).toBeCloseTo(0.12, 9)
     tickGun(g, 32)
     const rays = tryBurstFollowUp(g, input(32, false))
-    expect(rays).not.toBeNull()
+    if (!rays) throw new Error('no follow-up rays')
     // exact pin: the ray is forward + (right*sx + up*sy) * 0.05, normalized, seed 0
     const [sx, sy] = bulletSpread(0)
     const f = [1, 0, 0]
@@ -351,12 +351,12 @@ describe('burst follow-up rounds (FireRemaining path, #107)', () => {
       f[2] + (r[2] * sx + u[2] * sy) * 0.05,
     ]
     const len = Math.hypot(raw[0], raw[1], raw[2])
-    expect(rays![0][0]).toBeCloseTo(raw[0] / len, 9)
-    expect(rays![0][1]).toBeCloseTo(raw[1] / len, 9)
-    expect(rays![0][2]).toBeCloseTo(raw[2] / len, 9)
+    expect(rays[0][0]).toBeCloseTo(raw[0] / len, 9)
+    expect(rays[0][1]).toBeCloseTo(raw[1] / len, 9)
+    expect(rays[0][2]).toBeCloseTo(raw[2] / len, 9)
   })
 
-  it('a burst toggle within 0.5 s of round 1 is eaten; at 0.51 s it works', () => {
+  it('a burst toggle within 0.5 s of round 1 is eaten (boundary 0.5 s source-read [R]; the rig only observed the eat at +0.1 s)', () => {
     const g = burstGun()
     tickGun(g, 32)
     tryBurstFollowUp(g, input(32, false))
@@ -366,7 +366,9 @@ describe('burst follow-up rounds (FireRemaining path, #107)', () => {
     expect(g.burstMode).toBe(true)
     secondaryAttack(g, 31 + 30) // +0.30 s: inside the 0.5 s cycle -> eaten
     expect(g.burstMode).toBe(true)
-    secondaryAttack(g, 31 + 51) // +0.51 s: outside -> toggles off
+    secondaryAttack(g, 31 + 45) // +0.45 s: still eaten (kills a gateTicks-40 mutant)
+    expect(g.burstMode).toBe(true)
+    secondaryAttack(g, 31 + 50) // +0.50 s: the gate tick itself -> toggles off
     expect(g.burstMode).toBe(false)
   })
 
@@ -374,5 +376,64 @@ describe('burst follow-up rounds (FireRemaining path, #107)', () => {
     expect(burstFollowUpDamage(180)).toBe(17)
     expect(burstFollowUpDamage(333)).toBe(16)
     expect(burstFollowUpDamage(392)).toBe(16)
+  })
+})
+
+// #113 r1: the follow-up damage model must be pinned through the real game loop - three
+// game.ts mutants survived the unit pins (dropping the burstFollowUp branch, dropping the
+// rangeMod 1 override, dropping the flag at the resolveShot call).
+describe('burst follow-up damage through the real game loop (#107 r1)', () => {
+  const FLOOR = -64
+  // Proven clear-LOS ray: attacker (-2200,-300,-64) toward (-2501.5,-748,-64) (540u).
+  const AT: [number, number, number] = [-2200, -300, FLOOR]
+  const U = [-301.5 / 540, -448 / 540]
+
+  function burstDamages(dist: number): number[] {
+    const g = new Game(loadArena(), 3)
+    g.awaitingStart = false
+    const a = g.addPlayer(1, 't1', 'T')
+    const b = g.addPlayer(2, 'c1', 'CT')
+    g.startRound()
+    while (g.phase === 'freeze') g.step()
+    a.move.pos = [...AT]
+    b.move.pos = [AT[0] + U[0] * dist, AT[1] + U[1] * dist, FLOOR]
+    a.health = 100000
+    b.health = 100000
+    b.armor = 0 // CTs spawn with kevlar; the rig numbers are unarmored chest/arm x1.0
+    b.helmet = false
+    const gun = a.guns[2]
+    if (!gun) throw new Error('no glock')
+    gun.burstMode = true
+    for (let i = 0; i < 40; i++) g.step() // settle; deploy long past
+    b.move.vel = [0, 0, 0]
+    const e = g.eyePos(a)
+    const dx = b.move.pos[0] - e[0]
+    const dy = b.move.pos[1] - e[1]
+    const dz = b.move.pos[2] + 55 - e[2] // high chest: the fixed seed-0 follow-up draw lands ~7u low at 333u
+    a.input = {
+      ...a.input,
+      fire: true,
+      firePresses: 1,
+      cmd: {
+        ...a.input.cmd,
+        yaw: (Math.atan2(dy, dx) * 180) / Math.PI,
+        pitch: (-Math.atan2(dz, Math.hypot(dx, dy)) * 180) / Math.PI,
+      },
+    }
+    const dmg: number[] = []
+    for (let i = 0; i < 6; i++) {
+      const ev = g.step()
+      if (i === 0) a.input = { ...a.input, fire: false, firePresses: 0 }
+      for (const evt of ev) if (evt.t === 'hit') dmg.push(evt.dmg)
+    }
+    return dmg
+  }
+
+  it('victim at ~180u: round 1 falls off 25 x 0.75^(d/500) (22), rounds 2/3 flat 17', () => {
+    expect(burstDamages(180)).toEqual([22, 17, 17])
+  })
+
+  it('victim at ~333u: round 1 falls off (20), rounds 2/3 flat 16 (rig-in-progress)', () => {
+    expect(burstDamages(333)).toEqual([20, 16, 16])
   })
 })
