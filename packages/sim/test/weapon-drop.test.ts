@@ -1,5 +1,11 @@
 import { describe, expect, it } from 'vitest'
-import { Game, type GameEvent, type Player, WEAPON_BOX_LIFETIME_TICKS, emptyInput } from '../src/game'
+import {
+  Game,
+  type GameEvent,
+  type Player,
+  WEAPON_BOX_LIFETIME_TICKS,
+  emptyInput,
+} from '../src/game'
 import { newGun } from '../src/gun'
 import { loadArena } from '../src/maps/arena'
 
@@ -410,8 +416,9 @@ describe('player-initiated drop (row 1.120) [R] source-read', () => {
     let guard = 0
     while (g.boxes[0] && !g.boxes[0].resting && guard++ < 500) g.step()
     const box = g.boxes[0]
-    expect(box?.resting).toBe(true)
-    b.move.pos = [box!.pos[0], box!.pos[1], box!.pos[2]]
+    if (!box) throw new Error('the dropped box vanished')
+    expect(box.resting).toBe(true)
+    b.move.pos = [box.pos[0], box.pos[1], box.pos[2]]
     b.input = { ...emptyInput(), hold: true }
     const ev = g.step()
     expect(ev).toContainEqual({ t: 'pickup', id: b.id, weapon: 'm4a1' })
