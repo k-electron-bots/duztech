@@ -1,5 +1,7 @@
 # Fidelity coverage map
 
+> **Tally (2026-12-04 ~2:50 AM, 159 rows, counted by status keyword):** VERIFIED 54 (incl. constants-verified and rig-verified rows) + 4 part-verified | REPLICA PORTED, independent verification pending 23 | [R] source-read, not yet rig-verified 37 (plus 2 defaults-recorded inert rows and 1 engine-side enumeration) | accepted-as-unknown 12 | superseded or N/A 5 | OOS 6 + DNP 3 | CHECKED (map data or review) 2 | OPEN or ticketed 3 (1.17, 1.61, 1.65 needs a Karim call) | GAP 1 | UNCHECKED 5 (1.34a, 1.92, 1.122, 1.126 [U], 1.127 [U]; 1.27 is parked). Update this line whenever a row changes status.
+
 Exhaustive-by-construction audit of the replica against the reference arena and
 the reference server binary. Systems are enumerated from the reference outward
 (published reverse-engineered server sources, the movement-physics source, and
