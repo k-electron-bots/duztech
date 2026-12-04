@@ -96,7 +96,7 @@ const WATER_POINT_EYES = 53 // origin + view offset 17
 
 // Water-jump-out at a bank [R] pm_shared.cpp:2832-2895, rig comment on #43 (row 1.11): trigger needs
 // waterlevel 2, a point-hull trace 24u ahead at origin z + 8 along flat forward hitting a near-vertical
-// plane (|normal z| < 0.1), vz >= -180, and no backward motion. On trigger vz = 225 and xy is forced to
+// plane (|normal z| < 0.1) at ORIGIN + 8 (hull centre), a second clear trace from origin + hull maxs z, vz >= -180, and no backward motion. On trigger vz = 225 and xy is forced to
 // -50 x the wall normal every tick; no gravity or friction while it runs; it ends when the waterlevel
 // reaches 0 (one-tick lag) or after 2000 ms.
 const WATERJUMP_TRACE_DIST = 24
@@ -497,13 +497,26 @@ function tryWaterJump(c: Ctx, cmd: UserCmd): boolean {
   const o = h0.offsetZ
   const sx = m.pos[0] as number
   const sy = m.pos[1] as number
-  const sz = (m.pos[2] as number) + WATERJUMP_TRACE_Z
+  // The source origin is the hull centre: feet + hull offset (36 standing, 18 ducked).
+  const originZ = (m.pos[2] as number) + c.hull.offsetZ
   const tr = c.bsp.trace(
     h0,
-    [sx, sy, sz + o],
-    [sx + fwd[0] * WATERJUMP_TRACE_DIST, sy + fwd[1] * WATERJUMP_TRACE_DIST, sz + o],
+    [sx, sy, originZ + WATERJUMP_TRACE_Z + o],
+    [
+      sx + fwd[0] * WATERJUMP_TRACE_DIST,
+      sy + fwd[1] * WATERJUMP_TRACE_DIST,
+      originZ + WATERJUMP_TRACE_Z + o,
+    ],
   )
   if (tr.fraction >= 1 || Math.abs(tr.normal[2]) >= WATERJUMP_MAX_NORMAL_Z) return false
+  // Second trace (pm_shared.cpp:2886-2895): from origin + hull maxs z, the bank must be clear at head height.
+  const headZ = originZ + (c.hull.maxs[2] as number)
+  const up = c.bsp.trace(
+    h0,
+    [sx, sy, headZ + o],
+    [sx + fwd[0] * WATERJUMP_TRACE_DIST, sy + fwd[1] * WATERJUMP_TRACE_DIST, headZ + o],
+  )
+  if (up.fraction < 1) return false
   m.waterJump = WATERJUMP_MAX_MS
   m.waterJumpDir = [tr.normal[0] * -WATERJUMP_SPEED, tr.normal[1] * -WATERJUMP_SPEED, 0]
   m.vel[2] = WATERJUMP_VZ

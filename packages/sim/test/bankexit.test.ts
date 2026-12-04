@@ -124,8 +124,8 @@ describe('bank exit: waterjump trigger conditions', () => {
   })
 })
 
-// A fake bsp pins what the arena geometry cannot: the probe start (origin z + 8), the near-vertical
-// normal bound (|z| < 0.1), and the movedir from the wall normal.
+// A fake bsp pins what the arena geometry cannot: the probe start (origin z + 8, origin = feet + 36), the
+// head-height clearance probe (origin + 36), the near-vertical normal bound (|z| < 0.1), and the movedir.
 describe('bank exit: trigger probe geometry (fake bsp)', () => {
   interface TraceCall {
     start: number[]
@@ -133,29 +133,53 @@ describe('bank exit: trigger probe geometry (fake bsp)', () => {
   }
   function fakeBsp(normal: [number, number, number], calls: TraceCall[]) {
     const hull = { offsetZ: 0, head: 0, nodes: [] } as unknown as Hull
+    const stand = { offsetZ: 36, maxs: [16, 16, 36], head: 0, nodes: [] } as unknown as Hull
+    const duck = { offsetZ: 18, maxs: [16, 16, 18], head: 0, nodes: [] } as unknown as Hull
     return {
-      hulls: [hull, hull, hull, hull],
+      hulls: [hull, stand, hull, duck],
       pointContents: (_h: Hull, p: number[]) => (p[2] < -64 ? CONTENTS_WATER : CONTENTS_EMPTY),
       trace: (_h: Hull, start: number[], end: number[]) => {
         calls.push({ start: [...start], end: [...end] })
         const probe = end[0] - start[0] === 24 && end[1] === start[1] && end[2] === start[2]
-        if (probe) return { fraction: 0.5, normal, endPos: end, startSolid: false, inOpen: false }
+        // the wall is there at the waist probe (z -66) and gone at head height (z -38): a bank
+        if (probe && start[2] < -50)
+          return { fraction: 0.5, normal, endPos: end, startSolid: false, inOpen: false }
         return { fraction: 1, normal: [0, 0, 1], endPos: end, startSolid: false, inOpen: true }
       },
     } as never
   }
   const feet: [number, number, number] = [-1685, -988, -110] // waist wet, eyes dry: waterlevel 2
-  it('the probe runs 24u along flat forward from origin z + 8, and vz 225 / movedir -50 x normal', () => {
+  it('the probes run 24u along flat forward from origin z + 8 and origin + 36, and vz 225 / movedir -50 x normal', () => {
     const calls: TraceCall[] = []
     const m: PlayerMove = newPlayerMove(feet, 0)
     m.vel = [180, 0, 60]
     stepPlayer(fakeBsp([-1, 0, 0], calls), m, CMD, 250)
-    const probe = calls.find((c) => c.end[0] - c.start[0] === 24)
-    expect(probe).toBeDefined()
-    expect(probe?.start[2]).toBeCloseTo(-110 + 8, 9)
+    const probes = calls.filter((c) => c.end[0] - c.start[0] === 24)
+    expect(probes).toHaveLength(2)
+    expect(probes[0]?.start[2]).toBeCloseTo(-110 + 36 + 8, 9) // origin + 8
+    expect(probes[1]?.start[2]).toBeCloseTo(-110 + 36 + 36, 9) // origin + hull maxs z
     expect(m.waterJump).toBe(2000)
     expect(m.waterJumpDir[0]).toBe(50) // -50 x normal [-1,0,0]
     expect(m.waterJumpDir[1]).toBeCloseTo(0, 9)
+  })
+  it('no trigger when the head-height probe hits (a wall above the bank)', () => {
+    const wall = {
+      hulls: [
+        { offsetZ: 0 },
+        { offsetZ: 36, maxs: [16, 16, 36] },
+        {},
+        { offsetZ: 18, maxs: [16, 16, 18] },
+      ],
+      pointContents: (_h: Hull, p: number[]) => (p[2] < -64 ? CONTENTS_WATER : CONTENTS_EMPTY),
+      trace: (_h: Hull, start: number[], end: number[]) =>
+        end[0] - start[0] === 24
+          ? { fraction: 0.5, normal: [-1, 0, 0], endPos: end, startSolid: false, inOpen: false }
+          : { fraction: 1, normal: [0, 0, 1], endPos: end, startSolid: false, inOpen: true },
+    } as never
+    const m: PlayerMove = newPlayerMove(feet, 0)
+    m.vel = [180, 0, 60]
+    stepPlayer(wall, m, CMD, 250)
+    expect(m.waterJump).toBe(0)
   })
   it('no trigger on a sloped plane (|normal z| >= 0.1)', () => {
     const m: PlayerMove = newPlayerMove(feet, 0)
