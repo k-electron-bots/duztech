@@ -212,6 +212,7 @@ describe('game seam', () => {
   it('walking onto an armoury pickup equips it, and it stays gone until the next round (no timed respawn)', () => {
     const { g, a } = mk()
     const pk = map.pickups.find((p) => p.weapon === 'm4a1') as (typeof map.pickups)[number]
+    expect(a.guns[1]).toBeUndefined() // sidearm only: no primary yet
     a.move.pos = [...pk.pos]
     g.step()
     expect(a.guns[1]?.weaponId).toBe('m4a1')
