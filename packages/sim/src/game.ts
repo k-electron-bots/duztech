@@ -142,6 +142,9 @@ export const emptyInput = (): PlayerInput => ({
   viewTick: 0,
 })
 
+/** mp_roundrespawn_time = 20 s (game.cpp:116; ROUND_RESPAWN_TIME gamerules.h:45), in ticks. */
+const ROUND_RESPAWN_TICKS = 20 * TICK_RATE
+
 export interface Player {
   id: number
   /** Furthest the shooter's claimed viewTick may be rewound, from the room's measured RTT. Unset = the full window. */
@@ -181,6 +184,10 @@ export interface Player {
   prevSuicide: boolean
   /** Died by the console `kill` this round: sits out the freeze like any other dead player until the restart (row 1.163). */
   suicided: boolean
+  /** m_iNumSpawns: spawns this round (reset at the round restart). Above 0, FPlayerCanRespawn refuses (row 1.187). */
+  numSpawns: number
+  /** GetIntoGame asks FPlayerCanRespawn once, at entry; a refused joiner is not retried until the next round. */
+  joinTried: boolean
   /** Tick before which a suicide command is ignored (ClientKill m_fNextSuicideTime, row 1.163). */
   nextSuicideTick: number
   prevFlashlight: boolean
@@ -307,6 +314,8 @@ export class Game {
       prevDrop: false,
       prevSuicide: false,
       suicided: false,
+      numSpawns: 0,
+      joinTried: false,
       nextSuicideTick: 0,
       prevFlashlight: false,
       flashlight: newFlashlight(),
@@ -398,6 +407,8 @@ export class Game {
   spawn(p: Player, ev: GameEvent[] = [], keepKit = false): void {
     p.flashlight = newFlashlight() // CBasePlayer::Spawn: battery 99, light off
     p.suicided = false
+    p.numSpawns++
+    p.joinTried = true
     p.radar = newRadarState(this.tick) // row 1.92: next = time, lastOrigin = 0
     const list = this.map.spawns[p.team]
     const n = list.length
@@ -484,7 +495,10 @@ export class Game {
     const kept = new Map<number, Pick<Player, 'guns' | 'slot'>>()
     for (const p of this.players.values())
       if (p.alive) kept.set(p.id, { guns: p.guns, slot: p.slot })
-    for (const p of this.players.values()) p.alive = false
+    for (const p of this.players.values()) {
+      p.alive = false
+      p.numSpawns = 0 // RestartRound: m_iNumSpawns = 0 (multiplay_gamerules.cpp:1997)
+    }
     const ev: GameEvent[] = []
     for (const p of this.players.values()) {
       this.spawn(p, ev, kept.has(p.id))
@@ -604,6 +618,18 @@ export class Game {
     return out
   }
 
+  /**
+   * CHalfLifeMultiplay::FPlayerCanRespawn for a player entering the game (multiplay_gamerules.cpp:3862-3915, [R]).
+   * Asked once per entry (joinTried). Refused after a spawn this round, or past mp_roundrespawn_time (20 s from
+   * the END OF FREEZE, strict >: OnRoundFreezeEnd re-stamps m_fRoundStartTime, multiplay_gamerules.cpp:2820) while both teams have players. The Choose-Appearance menu clause does not apply.
+   */
+  private canJoinSpawn(p: Player): boolean {
+    if (p.joinTried || p.numSpawns > 0) return false
+    const c = this.teamCounts()
+    if (c.T > 0 && c.CT > 0 && this.tick - this.freezeUntilTick > ROUND_RESPAWN_TICKS) return false
+    return true
+  }
+
   /** Advance one tick. Returns events produced. */
   step(): GameEvent[] {
     const ev: GameEvent[] = []
@@ -624,7 +650,12 @@ export class Game {
         if (this.phase === 'freeze' && !p.suicided) {
           this.spawn(p, ev)
           ev.push({ t: 'spawn', id: p.id })
+        } else if (this.canJoinSpawn(p)) {
+          // GetIntoGame -> FPlayerCanRespawn (row 1.187): a joiner inside the 20 s window spawns at once.
+          this.spawn(p, ev)
+          ev.push({ t: 'spawn', id: p.id })
         }
+        p.joinTried = true
         continue
       }
       const inp = p.input
