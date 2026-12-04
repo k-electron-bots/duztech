@@ -46,15 +46,20 @@ describe('melee model (row 1.166)', () => {
     expect(b.health).toBe(85)
   })
 
-  it('swing range 48 from the eye: hits a chest box at exactly 48, misses at 49', () => {
+  it('swing line trace reaches 48 from the eye; the duck-hull fallback extends reach by 16+14', () => {
     const { g, a, b } = mk()
     place(b, A[0] + 62, A[1], FLOOR) // chest box near face at 62-14 = 48
     faceAndSwing(g, a)
     expect(b.health).toBe(85)
+    // Past 48 the fallback still hits while the 16u-inflated chest face is within 48: 48+14+16 = 78.
     const { g: g2, a: a2, b: b2 } = mk()
-    place(b2, A[0] + 63, A[1], FLOOR)
+    place(b2, A[0] + 78, A[1], FLOOR)
     faceAndSwing(g2, a2)
-    expect(b2.health).toBe(100)
+    expect(b2.health).toBe(85)
+    const { g: g3, a: a3, b: b3 } = mk()
+    place(b3, A[0] + 79, A[1], FLOOR)
+    faceAndSwing(g3, a3)
+    expect(b3.health).toBe(100)
   })
 
   it('the trace follows pitch: a swing aimed up at a raised victim hits (old model was horizontal-only)', () => {
@@ -64,20 +69,36 @@ describe('melee model (row 1.166)', () => {
     const dx = 20
     const dz = b.move.pos[2] + 50 - eye[2]
     faceAndSwing(g, a, 0, (-Math.atan2(dz, dx) * 180) / Math.PI)
-    expect(b.health).toBe(85)
+    // Aimed at the chest centre from below, the rising ray enters the stomach box first (x1.25).
+    expect(b.health).toBe(82) // trunc(15 x 1.25) = 18
   })
 
-  it('stab does 65 within 32u and nothing at 40u (stab range 32, shorter than the swing)', () => {
+  it('stab line trace reaches 32 (shorter than the swing); the duck-hull fallback extends to 32+16+14 = 62', () => {
     const { g, a, b } = mk()
     place(b, A[0] + 30, A[1], FLOOR)
+    input(b, 180, 0, false) // facing the attacker: no backstab
+    input(a, 0, 0, false)
+    g.step() // let the body yaw settle
     input(a, 0, 0, false, true)
     g.step()
     expect(b.health).toBe(35)
+    // Fallback reach boundary: inflated chest face within 32 while the centre is at most 32+14+16 = 62.
     const { g: g2, a: a2, b: b2 } = mk()
-    place(b2, A[0] + 40, A[1], FLOOR)
+    place(b2, A[0] + 62, A[1], FLOOR)
+    input(b2, 180, 0, false)
+    input(a2, 0, 0, false)
+    g2.step()
     input(a2, 0, 0, false, true)
     g2.step()
-    expect(b2.health).toBe(100)
+    expect(b2.health).toBe(35)
+    const { g: g3, a: a3, b: b3 } = mk()
+    place(b3, A[0] + 63, A[1], FLOOR)
+    input(b3, 180, 0, false)
+    input(a3, 0, 0, false)
+    g3.step()
+    input(a3, 0, 0, false, true)
+    g3.step()
+    expect(b3.health).toBe(100)
   })
 
   it('backstab x3: stabbing a victim facing the SAME way kills (195); facing the attacker is 65', () => {
@@ -151,9 +172,10 @@ describe('melee model (row 1.166)', () => {
     faceAndSwing(g, a)
     const knife = a.guns[3]
     expect(knife?.nextFireTick).toBe(t0 + 40)
-    const { g: g2, a: a2 } = mk()
+    const { g: g2, a: a2, b: b2 } = mk()
+    place(b2, A[0] + 500, A[1], FLOOR) // no victim in range: a miss
     const t1 = g2.tick + 1
-    faceAndSwing(g2, a2) // no victim in range: a miss
+    faceAndSwing(g2, a2)
     expect(a2.guns[3]?.nextFireTick).toBe(t1 + 35)
   })
 
