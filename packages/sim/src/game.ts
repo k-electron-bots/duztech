@@ -499,7 +499,7 @@ export class Game {
       // held key during freeze cannot re-fire every tick.
       if (inp.drop && !p.prevDrop) this.dropActive(p, ev)
       p.prevDrop = !!inp.drop
-      // Flashlight (row 1.129): impulse 100 toggles; the battery update runs every frame, frozen or not.
+      // Flashlight (row 1.129): impulse 100 toggles; the battery update (UpdateClientData in the reference) runs every frame for living players, frozen or not; dead players are skipped.
       if (inp.flashlight && !p.prevFlashlight) {
         if (p.flashlight.on) turnOffFlashlight(p.flashlight, this.tick)
         else turnOnFlashlight(p.flashlight, this.tick, this.mpFlashlight)

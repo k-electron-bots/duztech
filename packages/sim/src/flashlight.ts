@@ -2,7 +2,7 @@ import { TICK_RATE } from './constants'
 
 /**
  * Flashlight battery (row 1.129, [R] source-read: player.cpp FlashlightTurnOn/TurnOff and the
- * PreThink update; player.h FLASH_DRAIN_TIME 1.2 s per unit, FLASH_CHARGE_TIME 0.2 s per unit).
+ * UpdateClientData flashlight update (runs for living players only); player.h FLASH_DRAIN_TIME 1.2 s per unit, FLASH_CHARGE_TIME 0.2 s per unit).
  * The toggle is gated by mp_flashlight (game.cpp default "0", FAllowFlashlight = cvar != 0), so
  * with the stock default the command does nothing; the state machine is kept faithful for a
  * future ruling. Sound, HUD message and the light cone are not modeled.
@@ -33,7 +33,7 @@ export function turnOffFlashlight(f: FlashlightState, tick: number): void {
   f.nextTick = tick + FLASH_CHARGE_TICKS
 }
 
-/** PreThink "Update Flashlight". */
+/** UpdateClientData "Update Flashlight" (player.cpp; dead players are skipped by the caller). */
 export function updateFlashlight(f: FlashlightState, tick: number): void {
   if (f.nextTick === null || f.nextTick > tick) return
   if (f.on) {
