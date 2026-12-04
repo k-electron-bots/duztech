@@ -91,7 +91,18 @@ export interface WeaponDef {
    * counter, and each shot replaces it AFTER firing with min(cap, floor(n^3 / divisor) + base), n the
    * post-increment integer counter. Idle decays only the counter, never the stored value; trigger release
    * clamps the counter to 15 (#90 r3). */
-  cubicAcc?: { base: number; divisor: number; cap: number; deploy?: number; reloadAcc?: number }
+  cubicAcc?: {
+    base: number
+    divisor: number
+    cap: number
+    deploy?: number
+    reloadAcc?: number
+    /** Ladder power: 3 for the rifle family, 2 for the SMGs (MP5/UMP45/P90). Default 3. */
+    power?: 2 | 3
+    /** False = no integer floor on ladder/divisor (MP5: divisor 220.1, rig-matched unfloored to
+     *  4 decimals). Default true (integer division in the reference). */
+    floor?: boolean
+  }
   /** Per-stance spread constants for a cubicAcc weapon. stand/silStand multiply acc; move/air are
    * base + slope*acc. Only `stand` is required (#91 AUG: rig measured the stand cone only);
    * states with no constants fall back to the legacy placeholder normalization. */
@@ -438,6 +449,9 @@ export const WEAPONS: WeaponDef[] = [
     recoilMax: 6,
   }),
   W({
+    // Row 1.150 [R]: acc ladder floor(n^3/200)+0.6, cap 1.65, deploy/reload 0.15. Source cones
+    // (air 0.375*acc, ground any stance 0.03*acc, 2 branches) unmeasured on the rig - legacy
+    // placeholder cones below stay ASSUMED.
     id: 'mac10',
     name: 'MAC-10',
     cls: 'smg',
@@ -456,10 +470,13 @@ export const WEAPONS: WeaponDef[] = [
     spreadMove: 0.07,
     spreadAir: 0.13,
     accCap: 1.6,
+    cubicAcc: { base: 0.6, divisor: 200, cap: 1.65, deploy: 0.15, reloadAcc: 0.15 },
     recoil: 0.9,
     recoilMax: 6,
   }),
   W({
+    // Row 1.151 [R]: acc ladder floor(n^3/200)+0.55, cap 1.4, deploy 0.2. Source cones
+    // (air 0.25*acc, ground 0.03*acc) unmeasured - legacy placeholder cones stay ASSUMED.
     id: 'tmp',
     name: 'TMP',
     cls: 'smg',
@@ -478,10 +495,13 @@ export const WEAPONS: WeaponDef[] = [
     spreadMove: 0.065,
     spreadAir: 0.12,
     accCap: 1.6,
+    cubicAcc: { base: 0.55, divisor: 200, cap: 1.4, deploy: 0.2 },
     recoil: 0.8,
     recoilMax: 6,
   }),
   W({
+    // Row 1.115 RIG-VERIFIED: acc ladder n^2/220.1+0.45 UNFLOORED (4-decimal rig match, n=1..10),
+    // cap 0.75 (stored from shot 9), deploy/reload 0.0. Quadratic, unlike the rifle family.
     id: 'mp5',
     name: 'MP5 Navy',
     cls: 'smg',
@@ -500,10 +520,21 @@ export const WEAPONS: WeaponDef[] = [
     spreadMove: 0.06,
     spreadAir: 0.12,
     accCap: 1.5,
+    cubicAcc: {
+      base: 0.45,
+      divisor: 220.1,
+      cap: 0.75,
+      deploy: 0.0,
+      reloadAcc: 0.0,
+      power: 2,
+      floor: false,
+    },
     recoil: 0.8,
     recoilMax: 5,
   }),
   W({
+    // Row 1.152 [R]: acc ladder floor(n^2/210)+0.5, cap 1.0, deploy/reload 0.0 (QUADRATIC).
+    // Source cones (air 0.24*acc, ground 0.04*acc) unmeasured - legacy placeholders ASSUMED.
     id: 'ump45',
     name: 'UMP-45',
     cls: 'smg',
@@ -522,10 +553,13 @@ export const WEAPONS: WeaponDef[] = [
     spreadMove: 0.06,
     spreadAir: 0.12,
     accCap: 1.5,
+    cubicAcc: { base: 0.5, divisor: 210, cap: 1.0, deploy: 0.0, reloadAcc: 0.0, power: 2 },
     recoil: 0.9,
     recoilMax: 5,
   }),
   W({
+    // Row 1.153 [R]: acc ladder floor(n^2/175)+0.45, cap 1.0, deploy 0.2 (QUADRATIC). Source
+    // cones (air 0.3*acc, move >170 0.115*acc, stand 0.045*acc) unmeasured - placeholders ASSUMED.
     id: 'p90',
     name: 'P90',
     cls: 'smg',
@@ -544,6 +578,7 @@ export const WEAPONS: WeaponDef[] = [
     spreadMove: 0.05,
     spreadAir: 0.11,
     accCap: 1.5,
+    cubicAcc: { base: 0.45, divisor: 175, cap: 1.0, deploy: 0.2, power: 2 },
     recoil: 0.8,
     recoilMax: 6,
   }),
