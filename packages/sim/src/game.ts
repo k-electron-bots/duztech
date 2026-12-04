@@ -1,4 +1,12 @@
 import {
+  KNIFE_BACKSTAB_DOT,
+  KNIFE_BACKSTAB_MULT,
+  KNIFE_HULL_XY,
+  KNIFE_HULL_Z,
+  KNIFE_STAB_DAMAGE,
+  KNIFE_STAB_RANGE,
+  KNIFE_SWING_DAMAGE,
+  KNIFE_SWING_RANGE,
   DEFAULT_SPARE_MAGS,
   DT,
   MAX_HEALTH,
@@ -12,6 +20,7 @@ import { CONTENTS_WATER, type Hull } from './bsp'
 import { forwardOf } from './vec'
 import {
   type Body,
+  type ShotHit,
   LARGE_FLINCH_KNOCKBACK,
   LARGE_FLINCH_SPEED_GATE,
   LARGE_FLINCH_VEL_MOD,
@@ -21,6 +30,7 @@ import {
   fallDamage,
   shouldDoLargeFlinch,
   takeDamageImpulse,
+  hitboxes,
   traceShot,
   traceShotMulti,
   victimFlinch,
@@ -68,6 +78,7 @@ import {
 } from './flashlight'
 import { Rng } from './rng'
 import type { Vec3 } from './vec'
+import { type Box, rayBox } from './world'
 import { DEFAULT_ZOOM_SPEED, weapon } from './weapons'
 
 /** A dropped weapon on the ground (issue #44, row 1.84). [R] source-read. */
@@ -623,10 +634,10 @@ export class Game {
         const speed2d = Math.hypot(p.move.vel[0], p.move.vel[1])
         const w = weapon(g.weaponId)
         if (w.cls === 'knife') {
-          if (inp.fire && this.tick >= g.nextFireTick) {
-            g.nextFireTick = this.tick + Math.round(TICK_RATE * 0.5)
-            this.melee(p, ev)
-          }
+          // Row 1.166 [R] (wpn_knife.cpp): the secondary branch comes first, as in ItemPostFrame; attack2 is a
+          // press impulse here (the reference auto-re-stabs on hold), a swing auto-re-fires while held.
+          if (inp.scope && !p.prevScope && this.tick >= g.nextSecondaryTick) this.melee(p, ev, true)
+          else if (inp.fire && this.tick >= g.nextFireTick) this.melee(p, ev, false)
         } else {
           const fireIn = {
             tick: this.tick,
@@ -845,20 +856,82 @@ export class Game {
     }
   }
 
-  private melee(p: Player, ev: GameEvent[]): void {
+  /** 2D normalized projection of a vector, or null when it has no horizontal length. */
+  private static norm2(v: Vec3): [number, number] | null {
+    const l = Math.hypot(v[0], v[1])
+    return l < 1e-9 ? null : [v[0] / l, v[1] / l]
+  }
+
+  /** Knife (row 1.166 [R], wpn_knife.cpp). Swing (attack1): 48u, 15 dmg - the 20 "fast swing" branch is
+   * dead code in the stock build (checked after nextPrimary was advanced, wpn_knife.cpp:369-394). Stab
+   * (attack2): 32u, 65 dmg, backstab x3 when dot2D(attacker aim, victim body forward) > 0.80. The trace
+   * follows the full aim vector (pitch included); a line trace that hits nothing falls back to a duck-hull trace,
+   * approximated (not the real hull-vs-hitbox sweep) by hitboxes inflated 16 xy / 18 z. Damage takes the normal hitgroup+armor pipeline.
+   */
+  private melee(p: Player, ev: GameEvent[], stab: boolean): void {
+    const g = this.gun(p)
+    if (!g) return
     const from = this.eyePos(p)
-    const yaw = (p.input.cmd.yaw * Math.PI) / 180
-    const dir: Vec3 = [Math.cos(yaw), Math.sin(yaw), 0]
-    const hit = traceShot(this.map.world, from, dir, this.bodies(this.tick), p.id, 64)
-    if (hit.kind === 'player' && hit.target !== undefined) {
-      const victim = this.players.get(hit.target)
+    const dir = forwardOf(p.input.cmd.yaw, p.input.cmd.pitch)
+    const range = stab ? KNIFE_STAB_RANGE : KNIFE_SWING_RANGE
+    let hit = traceShot(this.map.world, from, dir, this.bodies(this.tick), p.id, range)
+    // Hull fallback only when the line trace hit nothing at all (world or player hits skip it).
+    if (hit.kind === 'none') {
+      const hullHit = this.meleeHullTrace(p.id, from, dir, range)
+      if (hullHit) hit = hullHit
+    }
+    // Hit timings key on ANY trace hit (world or player); damage needs a player below.
+    const traceHit = hit.kind !== 'none'
+    const landed = hit.kind === 'player' && hit.target !== undefined
+    if (landed) {
+      const victim = this.players.get(hit.target as number)
       if (victim?.alive && victim.team !== p.team) {
-        this.damage(p, victim, 65, 0, 'chest', 'knife', ev)
+        let base = stab ? KNIFE_STAB_DAMAGE : KNIFE_SWING_DAMAGE
+        if (stab) {
+          // Backstab (wpn_knife.cpp:566-577): attacker aim forward 2D vs the victim's BODY forward 2D.
+          // The source gate is strictly greater; the >= mutant is boundary-only and no real angle
+          // pair produces an exactly-0.80 float dot, so it is pinned here by comment, not a test.
+          const af = Game.norm2(dir)
+          const vf = Game.norm2(forwardOf(victim.move.yaw, 0))
+          if (af && vf && af[0] * vf[0] + af[1] * vf[1] > KNIFE_BACKSTAB_DOT)
+            base *= KNIFE_BACKSTAB_MULT
+        }
+        const r = computeDamage(weapon('knife'), hit.group ?? 'chest', 0, victim, base, 1)
+        this.damage(p, victim, r.health, r.armorLoss, hit.group ?? 'chest', 'knife', ev)
         // Row 1.130: the knife is not a large-flinch weapon, so melee hits take the small
         // branch: velocity modifier 0.5, no knockback.
-        takeDamageImpulse(p.move.pos, victim.move.pos, victim.move, 0, SMALL_HIT_VEL_MOD)
+        if (victim.alive)
+          takeDamageImpulse(p.move.pos, victim.move.pos, victim.move, 0, SMALL_HIT_VEL_MOD)
       }
     }
+    // Timings (GetNextAttackDelay seconds at the 100-tick rate): any trace hit (world or player) takes the hit timings; swing hit 0.4 / miss 0.35, secondary +0.5;
+    // stab hit 1.1 both, miss 1.0 both (wpn_knife.cpp:328-329, 369-370, 523-524, 550-551).
+    const pri = stab ? (traceHit ? 110 : 100) : traceHit ? 40 : 35
+    const sec = stab ? (traceHit ? 110 : 100) : 50
+    g.nextFireTick = Math.max(g.nextFireTick, this.tick + pri)
+    g.nextSecondaryTick = Math.max(g.nextSecondaryTick, this.tick + sec)
+  }
+
+  /** The source's hull-trace fallback: victim hitboxes inflated by the duck-hull half extents. */
+  private meleeHullTrace(selfId: number, from: Vec3, dir: Vec3, range: number): ShotHit | null {
+    let best: ShotHit | null = null
+    for (const b of this.bodies(this.tick)) {
+      if (b.id === selfId || !b.alive) continue
+      for (const hb of hitboxes(b)) {
+        const box: Box = [
+          hb.box[0] - KNIFE_HULL_XY,
+          hb.box[1] - KNIFE_HULL_XY,
+          hb.box[2] - KNIFE_HULL_Z,
+          hb.box[3] + KNIFE_HULL_XY,
+          hb.box[4] + KNIFE_HULL_XY,
+          hb.box[5] + KNIFE_HULL_Z,
+        ]
+        const t = rayBox(from, dir, box)
+        if (t !== null && t <= range && (!best || t < best.dist))
+          best = { kind: 'player', target: b.id, group: hb.group, dist: t }
+      }
+    }
+    return best
   }
 
   private damage(

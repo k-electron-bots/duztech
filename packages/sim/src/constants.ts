@@ -40,3 +40,13 @@ export const FALL_FATAL_VELOCITY = 1100
 /** Landing view punch (issue #23). VERIFIED on the reference server (rig fall464: punch = impact velocity x 0.013 at 824 u/s). The gate is rig-bracketed to (288, 296] (issue #33; fall velocity quantizes to 8 u/s steps), so the punch fires when fv >= 296; the published-source 250 does NOT reproduce on the binary. */
 export const LANDING_PUNCH_MIN_VELOCITY = 296
 export const LANDING_PUNCH_SCALE = 0.013
+
+// Row 1.166 [R] (wpn_knife.cpp, w.h:1178-1185): melee model.
+export const KNIFE_SWING_DAMAGE = 15 // [R]; the 20 "fast swing" branch is dead code in the stock build
+export const KNIFE_STAB_DAMAGE = 65 // [R]
+export const KNIFE_BACKSTAB_MULT = 3 // [R]
+export const KNIFE_BACKSTAB_DOT = 0.8 // [R]: dot2D(attacker aim, victim body forward) strictly greater
+export const KNIFE_SWING_RANGE = 48 // [R]
+export const KNIFE_STAB_RANGE = 32 // [R]
+export const KNIFE_HULL_XY = 16 // approximation: duck-hull fallback half extents (VEC_DUCK_HULL), applied by inflating hitboxes
+export const KNIFE_HULL_Z = 18 // approximation (see KNIFE_HULL_XY)
