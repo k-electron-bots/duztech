@@ -116,6 +116,7 @@ M = [
  ('fight: any flicker ends it', T, 'game.tick - m.lastEngaged > FIGHT_GAP', 'game.tick - m.lastEngaged > 1'),
  ('fight: pin clock from raw sight', T, 'seenFor: game.tick - m.fightSince,', 'seenFor: game.tick - m.seenSince,'),
  ('camp: fight does not end it', T, "if (engaging && m.camp.state !== 'none') m.camp.state = 'none'", ''),
+ # EQUIVALENT (proven): atk is non-null only while engaging, and ambushHold requires !engaging, so atk?.duck is already false whenever ambushHold is true.
  ('camp: hold crouches', T, 'duck: !unstick && !ambushHold && (atk?.duck ?? false)', 'duck: !unstick && (atk?.duck ?? false)'),
  ('camp: hold runs the stuck-hop', T, 'const unstick = game.tick < m.unstickUntil && !ambushHold', 'const unstick = game.tick < m.unstickUntil'),
  ('camp: safe time off', T, 'const safe = !engaging && game.tick < game.freezeUntilTick + safeTimeTicks()', 'const safe = false'),

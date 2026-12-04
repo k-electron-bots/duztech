@@ -13,7 +13,7 @@ import { Game, type Player } from '../src/game'
 import { newGun } from '../src/gun'
 import { loadArena } from '../src/maps/arena'
 import { roamPlan } from '../src/botroam'
-import { navFor } from '../src/nav'
+import { type NavNode, navFor } from '../src/nav'
 import { Rng } from '../src/rng'
 
 const map = loadArena()
@@ -51,7 +51,8 @@ describe('safe time and camping (slice 4b)', () => {
   it('cover score counts blocked sight lines of 600u', () => {
     const nav = navFor(map)
     const plan = roamPlan(nav)
-    const at = (i: number) => coverScore(map, nav.nodes[plan.waypoints[i] as number]!.pos)
+    const at = (i: number) =>
+      coverScore(map, (nav.nodes[plan.waypoints[i] as number] as NavNode).pos)
     expect(at(0)).toBeCloseTo(11 / 12)
     expect(at(1)).toBeCloseTo(1)
     expect(at(plan.waypoints.length - 1)).toBe(0)
@@ -71,13 +72,13 @@ describe('safe time and camping (slice 4b)', () => {
       expect(plan.waypoints).toContain(id)
       expect(costs[id]).toBeLessThanOrEqual(2000)
       expect(costs[id]).toBeGreaterThanOrEqual(150)
-      expect(coverScore(map, nav.nodes[id]!.pos)).toBeGreaterThanOrEqual(0.5)
+      expect(coverScore(map, (nav.nodes[id] as NavNode).pos)).toBeGreaterThanOrEqual(0.5)
     }
     expect(found).toBeGreaterThan(300)
     // Equivalent mutant: CAMP_RANGE 2000 -> 6000 is not observable here, covered route costs jump from 1655 to 13331 (far side of the arena).
     // Some covered waypoints lie beyond the range, so the range limit is what excludes them.
     const far = plan.waypoints.filter(
-      (w) => (costs[w] as number) > 2000 && coverScore(map, nav.nodes[w]!.pos) >= 0.5,
+      (w) => (costs[w] as number) > 2000 && coverScore(map, (nav.nodes[w] as NavNode).pos) >= 0.5,
     )
     expect(far.length).toBeGreaterThan(0)
     for (let s = 1; s <= 400; s++)
@@ -120,6 +121,66 @@ describe('safe time and camping (slice 4b)', () => {
     }
     expect(camped).toBeGreaterThanOrEqual(1)
     expect(camped).toBeLessThanOrEqual(10)
+  }, 120000)
+
+  it('a fight ends the camp: after the enemy is gone the bot does not go back to holding', () => {
+    let tested = 0
+    for (let seed = 1; seed <= 40 && tested < 2; seed++) {
+      const g = new Game(map, seed)
+      g.awaitingStart = false
+      g.addPlayer(1, 'a', 'T', true)
+      g.addPlayer(2, 'b', 'CT', false)
+      g.step()
+      const a = g.players.get(1) as Player
+      const b = g.players.get(2) as Player
+      b.move.pos = [-2900, 900, 224]
+      a.guns[1] = newGun('awp')
+      const rng = new Rng(seed)
+      let holding = false
+      for (let t = 0; t < 120 * TICK_RATE && !holding; t++) {
+        botThink(g, a, rng, 0.6)
+        g.step()
+        holding = campStateOf(a) === 'hold'
+      }
+      if (!holding) continue
+      // An enemy 200u away in clear sight, in any direction that is open.
+      const eye = g.eyePos(a)
+      let placed = false
+      for (let k = 0; k < 8 && !placed; k++) {
+        const r = (k * Math.PI) / 4
+        const pos: [number, number, number] = [
+          a.move.pos[0] + Math.cos(r) * 200,
+          a.move.pos[1] + Math.sin(r) * 200,
+          a.move.pos[2],
+        ]
+        const d = Math.hypot(pos[0] - eye[0], pos[1] - eye[1], pos[2] + 48 - eye[2])
+        if (
+          g.map.world.raycast(
+            eye,
+            [(pos[0] - eye[0]) / d, (pos[1] - eye[1]) / d, (pos[2] + 48 - eye[2]) / d],
+            d,
+          ) >=
+          d - 1
+        ) {
+          b.move.pos = pos
+          placed = true
+        }
+      }
+      if (!placed) continue
+      tested++
+      for (let t = 0; t < 10; t++) {
+        botThink(g, a, rng, 0.6)
+        g.step()
+      }
+      expect(campStateOf(a)).toBe('none')
+      b.move.pos = [-2900, 900, 224]
+      for (let t = 0; t < 60; t++) {
+        botThink(g, a, rng, 0.6)
+        g.step()
+        expect(campStateOf(a)).toBe('none')
+      }
+    }
+    expect(tested).toBeGreaterThanOrEqual(1)
   }, 120000)
 
   it('hold lasts 10 to 30 s and covers the whole range', () => {
