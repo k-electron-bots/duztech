@@ -107,6 +107,7 @@ export interface PlayerInput {
   reload: boolean
   scope: boolean // toggled on edge
   drop?: boolean // drop the active weapon (edge-tracked)
+  suicide?: boolean // console `kill` (row 1.163, edge-tracked)
   flashlight?: boolean // impulse 100 toggle (edge-tracked; a no-op while mp_flashlight is 0)
   slot: number // 0 = no change, 1 primary, 2 pistol, 3 knife
   viewTick: number // tick the shooter was seeing (lag compensation)
@@ -152,6 +153,11 @@ export interface Player {
   prevScope: boolean
   prevReload: boolean
   prevDrop: boolean
+  prevSuicide: boolean
+  /** Died by the console `kill` this round: sits out the freeze like any other dead player until the restart (row 1.163). */
+  suicided: boolean
+  /** Tick before which a suicide command is ignored (ClientKill m_fNextSuicideTime, row 1.163). */
+  nextSuicideTick: number
   prevFlashlight: boolean
   flashlight: FlashlightState
 }
@@ -268,6 +274,9 @@ export class Game {
       prevScope: false,
       prevReload: false,
       prevDrop: false,
+      prevSuicide: false,
+      suicided: false,
+      nextSuicideTick: 0,
       prevFlashlight: false,
       flashlight: newFlashlight(),
     }
@@ -349,6 +358,7 @@ export class Game {
 
   spawn(p: Player, ev: GameEvent[] = []): void {
     p.flashlight = newFlashlight() // CBasePlayer::Spawn: battery 99, light off
+    p.suicided = false
     const list = this.map.spawns[p.team]
     const n = list.length
     // Source SelectSpawnSpot (player.cpp): cycle FORWARD in entity order from the team's last
@@ -523,10 +533,11 @@ export class Game {
     if (this.history.length > HISTORY + 1) this.history.pop()
 
     for (const p of this.players.values()) {
+      this.suicideCommand(p, ev)
       if (!p.alive) {
         // No mid-round respawn. Only a player who joins or switches team during freeze enters now;
         // everyone else waits for the next round (spectating on the client).
-        if (this.phase === 'freeze') {
+        if (this.phase === 'freeze' && !p.suicided) {
           this.spawn(p, ev)
           ev.push({ t: 'spawn', id: p.id })
         }
@@ -778,6 +789,26 @@ export class Game {
       this.dropWeapon(p)
       ev.push({ t: 'kill', killer: p.id, victim: p.id, weapon: 'fall', headshot: false })
     }
+  }
+
+  /**
+   * Console `kill` (row 1.163 [R], client.cpp:374-385 + player.cpp:10960). The command is an edge. An attempt inside the
+   * 1 s window is ignored; one past it arms the next window even when Kill then refuses (dead players are observers).
+   * No freeze gate. The death takes the normal path: health 0, frags -1, deaths +1, the gun drops.
+   */
+  private suicideCommand(p: Player, ev: GameEvent[]): void {
+    const edge = !!p.input.suicide && !p.prevSuicide
+    p.prevSuicide = !!p.input.suicide
+    if (!edge || this.tick < p.nextSuicideTick) return
+    p.nextSuicideTick = this.tick + TICK_RATE
+    if (!p.alive) return
+    p.health = 0
+    p.alive = false
+    p.suicided = true
+    p.deaths++
+    p.kills--
+    this.dropWeapon(p)
+    ev.push({ t: 'kill', killer: p.id, victim: p.id, weapon: 'suicide', headshot: false })
   }
 
   /**

@@ -84,6 +84,16 @@ describe('InputSampler', () => {
   })
 })
 
+describe('InputSampler suicide latch (row 1.163)', () => {
+  it('setSuicide is a one-sample pulse: set for the next sample, cleared after it', () => {
+    const i = new InputSampler()
+    expect(i.sample().suicide).toBe(false)
+    i.setSuicide()
+    expect(i.sample().suicide).toBe(true)
+    expect(i.sample().suicide).toBe(false)
+  })
+})
+
 describe('InputSampler press counter (issue #37)', () => {
   it('counts each press edge, clears on sample, and a hold adds none', () => {
     const i = new InputSampler()
