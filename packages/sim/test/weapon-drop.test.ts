@@ -291,22 +291,74 @@ describe('box physics and pickup (issue #44)', () => {
     return { g, b, at: [...b.move.pos] as [number, number, number] }
   }
 
-  it('pickup bounds are the point box against the player hull [R]: 16 xy, z from the feet to the hull top', () => {
+  // CWeaponBox::SetObjectCollisionBox (weapons.cpp:2471): the box absbox is origin + (-16,-16,0)..
+  // (16,16,16), and SV_TouchLinks BoundsIntersects it against the player absbox fattened by 1:
+  // |dx|,|dy| <= 33 (16+16+1) and the box z span [bz, bz+16] overlapping the player hull span
+  // [centre-37, centre+37] (a standing player: [feet-1, feet+73]).
+  it('pickup bounds are the box-vs-box absbox overlap [R]: 33 xy, box z span [bz, bz+16] against the player hull', () => {
     const cases: [number, number, number, boolean][] = [
-      [16, 0, 0, true],
-      [16.5, 0, 0, false],
-      [0, 16, 0, true],
-      [0, 0, 72, true],
-      [0, 0, 72.1, false],
-      [0, 0, -0.1, false],
+      [33, 0, 0, true],
+      [33.5, 0, 0, false],
+      [0, 33, 0, true],
+      [0, 0, 73, true],
+      [0, 0, 73.5, false],
+      [0, 0, -17, true],
+      [0, 0, -17.5, false],
     ]
     for (const [dx, dy, dz, expectIn] of cases) {
       const { g, b, at } = lone()
-      // dz is how far the box is above (+) or below (-) the player feet; a standing hull is 72 tall
+      // dz is how far the box origin is above (+) or below (-) the player feet
       restingBox(g, [at[0] + dx, at[1] + dy, at[2] + dz])
       g.step()
       expect([dx, dy, dz, b.guns[1]?.weaponId === 'awp']).toEqual([dx, dy, dz, expectIn])
     }
+  })
+
+  // The toss sweeps the point hull (hulls[0], UTIL_SetSize zero): a box whose origin passes a
+  // ledge lip by less than a duck hull's halfwidth (16) must fall to the LOWER floor; a hull[3]
+  // toss would catch the lip and rest on the upper floor. Review nit on PR #200.
+  it('the box tosses on the point hull: just past a ledge lip it falls to the lower floor, a duck hull would catch the lip', () => {
+    const { g } = lone()
+    const bsp = g.map.bsp
+    const hull0 = bsp.hulls[0] as (typeof bsp.hulls)[number]
+    const floorAt = (x: number, y: number) => bsp.trace(hull0, [x, y, 150], [x, y, -1000]).endPos[2]
+    // find a verified drop-off along +x: flat high floor, flat low floor at least 40u down
+    let found: { x: number; y: number; hi: number; lo: number } | undefined
+    outer: for (let y = -1800; y <= 1800; y += 40) {
+      for (let x = -1900; x <= 1870; x += 10) {
+        const hi = floorAt(x, y)
+        const lo = floorAt(x + 24, y)
+        if (hi >= 150 || hi - lo < 40 || hi - lo > 300) continue
+        // walk the edge in to 1u, then verify both sides are flat
+        let x0 = x
+        let x1 = x + 24
+        while (x1 - x0 > 1) {
+          const mid = (x0 + x1) / 2
+          if (floorAt(mid, y) === hi) x0 = mid
+          else x1 = mid
+        }
+        if (Math.abs(floorAt(x0 - 4, y) - hi) > 0.5 || Math.abs(floorAt(x1 + 4, y) - lo) > 2)
+          continue
+        found = { x: x1, y, hi, lo }
+        break outer
+      }
+    }
+    if (!found) throw new Error('no ledge found in the arena')
+    const box = {
+      id: 901,
+      weapon: 'awp',
+      ammo: 5,
+      reserve: 0,
+      silenced: false,
+      pos: [found.x + 4, found.y, found.hi + 40] as [number, number, number],
+      vel: [0, 0, 0] as [number, number, number],
+      resting: false,
+      bornTick: g.tick,
+    }
+    g.boxes.push(box as never)
+    for (let i = 0; i < 500 && !box.resting; i++) g.step()
+    expect(box.resting).toBe(true)
+    expect(box.pos[2]).toBeCloseTo(found.lo, 0)
   })
 
   it('a picked-up silenced weapon stays silenced', () => {
