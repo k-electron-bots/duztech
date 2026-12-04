@@ -116,8 +116,15 @@ export interface WeaponDef {
     airBase?: number
     airSlope?: number
   }
-  /** KickBack parameter sets per stance (reference contract, see KickBack in gun.ts). */
-  kick?: { stand: KickBack; duck: KickBack; move: KickBack; air: KickBack }
+  /** KickBack parameter sets per stance (reference contract, see KickBack in gun.ts). Every stance
+   * is optional (row 1.147): only rig-verified branches are ported; a missing stance falls back to
+   * the legacy [R] heuristic in tryFire until the rig verifies it. */
+  kick?: { stand?: KickBack; duck?: KickBack; move?: KickBack; air?: KickBack }
+  /** Branch check order of the reference KickBack if/else chain (row 1.147): most weapons check
+   * move before air (wpn_ak47.cpp:156-170); M249/UMP45 (and MAC10 when ported) check air before
+   * move (wpn_m249.cpp:153-167). First matching branch wins, then a missing tuple falls back to
+   * the legacy [R] heuristic. */
+  kickAirFirst?: true
   /** State-based spread (AWP): no accuracy growth. */
   stateSpread?: {
     air: number
@@ -332,8 +339,11 @@ export const WEAPONS: WeaponDef[] = [
     spreadMove: 0.06,
     spreadAir: 0.1,
     accCap: 2.5,
-    recoil: 1.2,
-    recoilMax: 5,
+    recoil: 2.0, // flat -2.0 punch magnitude (row 1.147, rig-verified 12-04)
+    recoilMax: 0,
+    // Row 1.147: flat -2.0 punch, no lateral, NO cap (up_max 0 is boundaryless on the binary) -
+    // rig-verified 12-04 (punch runs, 3 spaced shots, exactly -2.000/0.000 every shot).
+    flatKick: true,
     fire: { range: 4096, penetration: 1, bullet: '357sig' }, // source wpn_p228.cpp
   }),
   W({
@@ -356,8 +366,11 @@ export const WEAPONS: WeaponDef[] = [
     spreadMove: 0.08,
     spreadAir: 0.12,
     accCap: 4.5,
-    recoil: 4.0,
-    recoilMax: 10,
+    recoil: 2.0, // flat -2.0 punch magnitude (row 1.147, rig-verified 12-04)
+    recoilMax: 0,
+    // Row 1.147: flat -2.0 punch, no lateral, NO cap (up_max 0 is boundaryless on the binary) -
+    // rig-verified 12-04 (punch runs, 3 spaced shots, exactly -2.000/0.000 every shot).
+    flatKick: true,
     fire: { range: 4096, penetration: 2, bullet: '50ae' }, // source wpn_deagle.cpp
   }),
   W({
@@ -380,8 +393,11 @@ export const WEAPONS: WeaponDef[] = [
     spreadMove: 0.06,
     spreadAir: 0.1,
     accCap: 2.5,
-    recoil: 1.2,
-    recoilMax: 5,
+    recoil: 2.0, // flat -2.0 punch magnitude (row 1.147, rig-verified 12-04)
+    recoilMax: 0,
+    // Row 1.147: flat -2.0 punch, no lateral, NO cap (up_max 0 is boundaryless on the binary) -
+    // rig-verified 12-04 (punch runs, 3 spaced shots, exactly -2.000/0.000 every shot).
+    flatKick: true,
     fire: { range: 8192, penetration: 1, bullet: '9mm' }, // source wpn_elite.cpp
   }),
   W({
@@ -404,8 +420,11 @@ export const WEAPONS: WeaponDef[] = [
     spreadMove: 0.06,
     spreadAir: 0.1,
     accCap: 2.5,
-    recoil: 1.1,
-    recoilMax: 5,
+    recoil: 2.0, // flat -2.0 punch magnitude (row 1.147, rig-verified 12-04)
+    recoilMax: 0,
+    // Row 1.147: flat -2.0 punch, no lateral, NO cap (up_max 0 is boundaryless on the binary) -
+    // rig-verified 12-04 (punch runs, 3 spaced shots, exactly -2.000/0.000 every shot).
+    flatKick: true,
     fire: { range: 4096, penetration: 1, bullet: '57mm' }, // source wpn_fiveseven.cpp
   }),
   W({
@@ -571,6 +590,12 @@ export const WEAPONS: WeaponDef[] = [
     cubicAcc: { base: 0.5, divisor: 210, cap: 1.0, deploy: 0.0, reloadAcc: 0.0, power: 2 },
     recoil: 0.9,
     recoilMax: 5,
+    // Row 1.147: stand tuple, shot 1 rig-verified (0.275 up / 0.2 lateral, 4th tuple = stand); the
+    // mod/max values are [R] source-read. Other branches file-order [R] - not ported.
+    kick: {
+      stand: kb(0.275, 0.2, 0.15, 0.0225, 2.5, 1.5, 10),
+    },
+    kickAirFirst: true, // air/move/duck/stand (row 1.147, wpn_ump45.cpp)
     fire: { range: 8192, penetration: 1, bullet: '45acp' }, // source wpn_ump45.cpp
   }),
   W({
@@ -623,6 +648,12 @@ export const WEAPONS: WeaponDef[] = [
     // move AK-identical; the whole air cone (base + slope) is [R] source-read (IN_JUMP dead on fake
     // clients); crouch = stand (source else-branch). Row 1.109.
     cubicSpread: { stand: 0.0375, moveBase: 0.04, moveSlope: 0.07, airBase: 0.04, airSlope: 0.3 },
+    // Row 1.147: GALIL = M4A1 KickBack values; stand VERIFIED (0.65 + 0.25n, clamp -3.5),
+    // move VERIFIED at 240 u/s (1.0 + 0.28n). Air/duck file-order [R] - not ported.
+    kick: {
+      stand: kb(0.65, 0.35, 0.25, 0.015, 3.5, 2.25, 7),
+      move: kb(1, 0.45, 0.28, 0.045, 3.75, 3, 7),
+    },
     fire: { range: 8192, penetration: 2, bullet: '556mm' }, // source wpn_galil.cpp
   }),
   W({
@@ -658,6 +689,12 @@ export const WEAPONS: WeaponDef[] = [
       airBase: 0.04, // 0.030 + 0.01
       airSlope: 0.3,
     },
+    // Row 1.147: stand VERIFIED 7 shots deep (0.625 + 0.25n); move VERIFIED at 240 u/s (1.0 + 0.275n).
+    // Air/duck file-order [R] - not ported.
+    kick: {
+      stand: kb(0.625, 0.375, 0.25, 0.0125, 3.5, 2.25, 8),
+      move: kb(1, 0.45, 0.275, 0.05, 4, 2.5, 7),
+    },
     fire: { range: 8192, penetration: 2, bullet: '556mm' }, // source wpn_famas.cpp
   }),
   W({
@@ -685,6 +722,12 @@ export const WEAPONS: WeaponDef[] = [
     // on fake clients); crouch = stand (source
     // else-branch, rig-blocked). Row 1.108.
     cubicSpread: { stand: 0.0275, moveBase: 0.04, moveSlope: 0.07, airBase: 0.04, airSlope: 0.4 },
+    // Row 1.147: stand VERIFIED (1.0, then +0.175n); move VERIFIED (akmove3 at 240 u/s: 1.5 + 0.225n;
+    // branch order move/air/duck/stand confirmed). Air/duck tuples exist in source but are file-order [R] - not ported.
+    kick: {
+      stand: kb(1, 0.375, 0.175, 0.0375, 5.75, 1.75, 8),
+      move: kb(1.5, 0.45, 0.225, 0.05, 6.5, 2.5, 7),
+    },
     fire: { range: 8192, penetration: 2, bullet: '762mm' }, // source wpn_ak47.cpp
   }),
   W({
@@ -761,6 +804,12 @@ export const WEAPONS: WeaponDef[] = [
     // stand (source else-branch). Zoom-state cones unmeasured (fov
     // gate rig-blocked); the source applies these same cones regardless of FOV [R]. Row 1.111.
     cubicSpread: { stand: 0.02, moveBase: 0.035, moveSlope: 0.075, airBase: 0.035, airSlope: 0.45 },
+    // Row 1.147: stand VERIFIED 7 shots deep (0.625 + 0.25n); move VERIFIED at 240 u/s (1.0 + 0.28n).
+    // Air/duck file-order [R] - not ported.
+    kick: {
+      stand: kb(0.625, 0.375, 0.25, 0.0125, 4, 2.25, 9),
+      move: kb(1, 0.45, 0.28, 0.04, 4.25, 2.5, 7),
+    },
     fire: { range: 8192, penetration: 2, bullet: '556mm' }, // source wpn_sg552.cpp
   }),
   W({
@@ -788,6 +837,11 @@ export const WEAPONS: WeaponDef[] = [
     // optional cubicSpread fields stay absent and those states fall back to the legacy
     // placeholder normalization (cone * acc/0.35).
     cubicSpread: { stand: 0.02 },
+    // Row 1.147: AUG = FAMAS KickBack values; stand VERIFIED (0.625 + 0.25n, clamp -3.5).
+    // The move branch is NOT in the rig-verified set (unlike the other rifles); air/duck file-order [R] - not ported.
+    kick: {
+      stand: kb(0.625, 0.375, 0.25, 0.0125, 3.5, 2.25, 8),
+    },
     fire: { range: 8192, penetration: 2, bullet: '556mm' }, // source wpn_aug.cpp
   }),
   W({
@@ -935,6 +989,14 @@ export const WEAPONS: WeaponDef[] = [
     // the whole air cone (base + slope) [R] source-read (IN_JUMP dead on fake clients); crouch =
     // stand (source else-branch).
     cubicSpread: { stand: 0.03, moveBase: 0.045, moveSlope: 0.095, airBase: 0.045, airSlope: 0.5 },
+    // Row 1.147: stand VERIFIED 7 shots deep (0.8 + 0.3n); move VERIFIED at 240 u/s (1.1 + 0.3n;
+    // M249's branch order is air/move/duck/stand, confirmed wpn_m249.cpp:153-167 - the move tuple is
+    // the 2nd, unlike AK47's move/air/duck/stand). Air/duck file-order [R] - not ported.
+    kick: {
+      stand: kb(0.8, 0.35, 0.3, 0.03, 3.75, 3, 9),
+      move: kb(1.1, 0.5, 0.3, 0.06, 4, 3, 8),
+    },
+    kickAirFirst: true, // air/move/duck/stand (row 1.147, wpn_m249.cpp)
     fire: { range: 8192, penetration: 2, bullet: '556mm' }, // source wpn_m249.cpp
   }),
 ]

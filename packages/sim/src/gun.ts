@@ -447,21 +447,38 @@ function fireRound(g: GunState, w: WeaponDef, i: FireInput, followUp = false): V
   }
   if (w.flatKick) {
     g.punchPitch += w.recoil // flat KickBack(up,0,0,0,0,0,0): no lateral, no cap
-  } else if (w.kick) {
-    // Reference KickBack branch order: move (velocity > 0) -> air -> duck -> stand.
-    const k: KickBack =
-      i.speed2d > 0 ? w.kick.move : !i.onGround ? w.kick.air : i.ducked ? w.kick.duck : w.kick.stand
-    // Same counter read as the accuracy update above: ceil of the post-increment counter
-    // (#90 r3 review; Math.round read one lower on a fractionally decayed counter).
-    kickBack(g, k, Math.ceil(g.shots - 1e-9), i.rng)
   } else {
-    const kick = w.recoil * (i.ducked ? 0.9 : 1) * (1 + Math.min(g.shots, 10) * 0.1)
-    g.punchPitch = Math.min(g.punchPitch + kick, w.recoilMax)
-    if (i.rng.next() < 1 / 9) g.yawDir = g.yawDir === 1 ? -1 : 1
-    g.punchYaw = Math.max(
-      -w.recoilMax / 2,
-      Math.min(w.recoilMax / 2, g.punchYaw + g.yawDir * w.recoil * 0.3),
-    )
+    // Reference KickBack branch order is per-weapon (row 1.147, the if/else chain in each
+    // wpn_*.cpp): most check move (velocity > 0) before air (wpn_ak47.cpp:156-170); M249/UMP45/
+    // MAC10 check air before move (wpn_m249.cpp:153-167). First matching branch wins; only
+    // rig-verified branches carry a tuple, and an unported branch falls through to the legacy
+    // [R] heuristic below.
+    const set = w.kick
+    const k = set
+      ? (() => {
+          if (w.kickAirFirst) {
+            if (!i.onGround) return set.air
+            if (i.speed2d > 0) return set.move
+          } else {
+            if (i.speed2d > 0) return set.move
+            if (!i.onGround) return set.air
+          }
+          return i.ducked ? set.duck : set.stand
+        })()
+      : undefined
+    if (k) {
+      // Same counter read as the accuracy update above: ceil of the post-increment counter
+      // (#90 r3 review; Math.round read one lower on a fractionally decayed counter).
+      kickBack(g, k, Math.ceil(g.shots - 1e-9), i.rng)
+    } else {
+      const kick = w.recoil * (i.ducked ? 0.9 : 1) * (1 + Math.min(g.shots, 10) * 0.1)
+      g.punchPitch = Math.min(g.punchPitch + kick, w.recoilMax)
+      if (i.rng.next() < 1 / 9) g.yawDir = g.yawDir === 1 ? -1 : 1
+      g.punchYaw = Math.max(
+        -w.recoilMax / 2,
+        Math.min(w.recoilMax / 2, g.punchYaw + g.yawDir * w.recoil * 0.3),
+      )
+    }
   }
   // VERIFIED (AWP): firing zoomed drops to fov 90 for the bolt cycle and arms the auto-rezoom.
   if (w.cls === 'sniper' && !w.auto && g.scoped) {
