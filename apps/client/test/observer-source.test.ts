@@ -22,7 +22,7 @@ function refStep(vel: Vec3, pos: Vec3, c: Cmd, dt: number): { vel: Vec3; pos: Ve
   const speed = Math.hypot(v[0], v[1], v[2])
   if (speed >= 1.0) {
     const friction = FRICTION * 1.5
-    const control = speed < STOP_SPEED ? STOP_SPEED : speed
+    const control = Math.max(speed, STOP_SPEED)
     let newspeed = speed - friction * (control * dt)
     if (newspeed < 0) newspeed = 0
     newspeed /= speed

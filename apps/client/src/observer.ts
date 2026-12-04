@@ -230,6 +230,10 @@ export class Observer {
     this.handleButtons(inp)
     this.checkTarget()
     if (this.mode === 'roam') this.roamMove(inp, dt)
-    else if (this.target !== null) this.moveToTarget()
+    else if (this.target !== null) {
+      // PM_SpectatorMove, every non-roaming mode: origin = target origin, velocity = 0 (row 1.15).
+      this.moveToTarget()
+      this.vel = [0, 0, 0]
+    }
   }
 }
