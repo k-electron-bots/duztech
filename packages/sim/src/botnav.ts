@@ -1,3 +1,4 @@
+import { GRAVITY } from './constants'
 import type { NavEdge, NavGraph, NavNode } from './nav'
 import type { PlayerMove, UserCmd } from './movement'
 import type { Vec3 } from './vec'
@@ -18,6 +19,9 @@ export interface FollowState {
   /** Ticks since the current jump edge started its run, -1 when not jumping. */
   jt: number
   airborne: boolean
+  /** Horizontal velocity at the previous jump tick, and whether a hit knocked the bot during this jump. */
+  pv: [number, number]
+  knocked: boolean
   /** Ticks since progress was last made (for replanning). */
   idle: number
   best: number
@@ -28,6 +32,8 @@ export const newFollow = (path: number[]): FollowState => ({
   i: 1,
   jt: -1,
   airborne: false,
+  pv: [0, 0],
+  knocked: false,
   idle: 0,
   best: Number.POSITIVE_INFINITY,
 })
@@ -45,6 +51,64 @@ export interface FollowOut {
 
 /** True when there is floor under the point within 20u of the player's feet height (used as a ledge guard). */
 export type FloorProbe = (x: number, y: number, z: number) => boolean
+
+/**
+ * The snag hop on the way to a launch node: only when really stuck (barely moving) and with floor 60u ahead, else the hop
+ * carries a moving bot off a lip (found when a heavy-rifle bot walked off the z=224 plateau and fell out of the arena).
+ */
+export function hopSafe(
+  m: PlayerMove,
+  speed: number,
+  yaw: number,
+  fromD: number,
+  probe?: FloorProbe,
+): boolean {
+  if (speed > 20) return false
+  if (!probe) return true
+  const r = (yaw * Math.PI) / 180
+  const d = Math.min(60, fromD)
+  return probe(m.pos[0] + Math.cos(r) * d, m.pos[1] + Math.sin(r) * d, m.pos[2])
+}
+
+/** Horizontal speed (u/s) above which a jump edge run is not started. */
+export const LAUNCH_SPEED = 12
+
+/** A one-tick change in horizontal speed past this (u/s) is a hit knocking the bot, not the run (air accel adds at most about 33). [U] */
+export const KNOCK_DV = 60
+
+/** Margin past the target (u) the predicted landing may overshoot or drift before the follower corrects in the air. [U] */
+export const AIR_OVERSHOOT = 10
+
+/**
+ * Air control for a jump edge in flight. Returns the forward and side commands (relative to the edge heading): the run
+ * (1, 0) while the predicted landing at the target's height is within AIR_OVERSHOOT of it, otherwise brake along the
+ * heading and counter-strafe across it.
+ */
+export function airCorrection(
+  m: PlayerMove,
+  tgt: Vec3,
+  yaw: number,
+): { forward: number; side: number } {
+  const vz = m.vel[2]
+  const disc = vz * vz - 1600 * (tgt[2] - m.pos[2])
+  if (disc < 0) return { forward: 1, side: 0 }
+  const T = (vz + Math.sqrt(disc)) / GRAVITY
+  const r = (yaw * Math.PI) / 180
+  const ux = Math.cos(r)
+  const uy = Math.sin(r)
+  const along = m.vel[0] * ux + m.vel[1] * uy
+  const lateral = -m.vel[0] * uy + m.vel[1] * ux
+  const dx = tgt[0] - m.pos[0]
+  const dy = tgt[1] - m.pos[1]
+  const remAlong = dx * ux + dy * uy
+  const remLat = -dx * uy + dy * ux
+  const overAlong = along * T - remAlong
+  const overLat = lateral * T - remLat
+  return {
+    forward: overAlong > AIR_OVERSHOOT ? -1 : 1,
+    side: Math.abs(overLat) > AIR_OVERSHOOT ? (overLat > 0 ? 1 : -1) : 0,
+  }
+}
 
 /** Steer along a node path with real player controls. Pure given (state, move). */
 export function follow(g: NavGraph, f: FollowState, m: PlayerMove, probe?: FloorProbe): FollowOut {
@@ -68,11 +132,25 @@ export function follow(g: NavGraph, f: FollowState, m: PlayerMove, probe?: Floor
 
   if (f.jt >= 0 && edge) {
     // Jump edge in progress: face the recorded heading, run, press jump at the recorded tick.
+    // The run starts from a standstill. A hit between the settle check and the press (knockback) leaves speed the edge
+    // was never built for: stand down and settle again instead of launching.
+    if (f.jt === 0 && Math.hypot(m.vel[0], m.vel[1]) > LAUNCH_SPEED) {
+      f.jt = -1
+      return { cmd: { ...base, forward: 0 }, done: false, lost: false }
+    }
     const t = f.jt++
     if (!m.onGround) f.airborne = true
+    // A hit mid-run (flinch knockback) or an unseen bump leaves the bot with speed the edge never had. The recorded run
+    // keeps pushing in the air, so it overshoots the far side. Predict where it comes down at the target's height and
+    // brake or counter-strafe when that is past the target.
+    const air = !m.onGround && t > edge.jumpAt
+    if (t > 0 && Math.hypot(m.vel[0] - f.pv[0], m.vel[1] - f.pv[1]) > KNOCK_DV) f.knocked = true
+    f.pv = [m.vel[0], m.vel[1]]
+    const brake = air && f.knocked ? airCorrection(m, tgt.pos, edge.yaw) : { forward: 1, side: 0 }
     const cmd: UserCmd = {
       ...base,
-      forward: 1,
+      forward: brake.forward,
+      side: brake.side,
       yaw: edge.yaw,
       jump: t === edge.jumpAt,
       duck: edge.duckAt >= 0 && t >= edge.jumpAt + edge.duckAt && !m.onGround,
@@ -106,15 +184,19 @@ export function follow(g: NavGraph, f: FollowState, m: PlayerMove, probe?: Floor
           ...base,
           yaw,
           forward: fromD > 40 ? 1 : 0.4,
-          jump: f.idle > 30 && f.idle % 25 === 0,
+          jump: f.idle > 30 && f.idle % 25 === 0 && hopSafe(m, speed, yaw, fromD, probe),
         },
         done: false,
         lost: f.idle > 400,
       }
     }
-    if (speed > 12) return { cmd: { ...base, forward: 0 }, done: false, lost: false }
+    // A jump edge starts on the ground: a snag hop still in the air would carry the run off the lip.
+    if (speed > LAUNCH_SPEED || !m.onGround)
+      return { cmd: { ...base, forward: 0 }, done: false, lost: false }
     f.jt = 0
     f.airborne = false
+    f.knocked = false
+    f.pv = [m.vel[0], m.vel[1]]
     return { cmd: { ...base, yaw: edge.yaw }, done: false, lost: false }
   }
 
@@ -176,7 +258,7 @@ export function follow(g: NavGraph, f: FollowState, m: PlayerMove, probe?: Floor
       yaw,
       forward: slow && !unstick ? 0.3 : 1,
       walk: careful && !unstick,
-      jump: unstick && f.idle % 20 === 0,
+      jump: unstick && f.idle % 20 === 0 && hopSafe(m, speed, yaw, d, probe),
     },
     done: false,
     lost: f.idle > 120,

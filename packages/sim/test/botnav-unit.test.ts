@@ -1,5 +1,14 @@
 import { describe, expect, it } from 'vitest'
-import { agentStep, follow, newAgent, newFollow, replan } from '../src/botnav'
+import {
+  AIR_OVERSHOOT,
+  agentStep,
+  airCorrection,
+  follow,
+  hopSafe,
+  newAgent,
+  newFollow,
+  replan,
+} from '../src/botnav'
 import { loadArena } from '../src/maps/arena'
 import { newPlayerMove } from '../src/movement'
 import { type NavEdge, type NavNode, finishGraph, navFor } from '../src/nav'
@@ -226,5 +235,165 @@ describe('follower unit behavior (slice 1)', () => {
     const near = pair({}, [0, 0, 20])
     // 20u above: inside the height tolerance, arrived.
     expect(follow(near, newFollow([0, 1]), onGround([0, 0, 0])).done).toBe(true)
+  })
+
+  describe('hopSafe probe position', () => {
+    // Floor only within 30u of the origin along +x (yaw 0): the probe must look ahead, at min(60, fromD) along the yaw.
+    const floor = (x: number) => x < 30
+    const at = (fromD: number) => hopSafe(onGround([0, 0, 0]), 0, 0, fromD, floor)
+    it('looks 60u ahead when far from the node: no floor there, no hop', () => {
+      expect(at(100)).toBe(false)
+      expect(at(60)).toBe(false)
+    })
+    it('clamps the look-ahead to the distance left to the node', () => {
+      expect(at(20)).toBe(true)
+    })
+    it('looks along the yaw, not at the bot own position', () => {
+      expect(hopSafe(onGround([0, 0, 0]), 0, 90, 100, (_x, y) => y < 30)).toBe(false)
+      expect(hopSafe(onGround([0, 0, 0]), 0, 90, 100, (_x, y) => y > 30)).toBe(true)
+    })
+  })
+
+  describe('approach hop to a jump edge launch node', () => {
+    // Walking to the launch node, the follower hops now and then to get over a snag. It must not hop while moving or at a lip.
+    const hopAt = (vel: Vec3, probe: () => boolean) => {
+      const g = pair({ jump: true })
+      const f = newFollow([0, 1])
+      f.idle = 49
+      return follow(g, f, onGround([-100, 0, 0], vel), probe).cmd.jump
+    }
+    it('hops when truly stuck on open floor', () => {
+      expect(hopAt([0, 0, 0], () => true)).toBe(true)
+    })
+    it('does not hop while it is moving (a hop at speed carries it off a lip)', () => {
+      expect(hopAt([55, 0, 0], () => true)).toBe(false)
+    })
+    it('does not hop with no floor ahead, even when stuck', () => {
+      expect(hopAt([0, 0, 0], () => false)).toBe(false)
+    })
+  })
+
+  it('does not start a jump edge run while still airborne from a hop at the launch node', () => {
+    const g = pair({ jump: true })
+    const f = newFollow([0, 1])
+    const m = onGround([0, 0, 3])
+    m.onGround = false
+    follow(g, f, m, () => true)
+    expect(f.jt).toBe(-1)
+    follow(g, f, onGround([0, 0, 0]), () => true)
+    expect(f.jt).toBe(0)
+  })
+
+  describe('walked edge hop', () => {
+    const walkHop = (vel: Vec3, probe: () => boolean) => {
+      const g = pair({})
+      const f = newFollow([0, 1])
+      f.idle = 39
+      f.best = 0
+      return follow(g, f, onGround([0, 0, 0], vel), probe).cmd.jump
+    }
+    it('hops when stuck on open floor', () => {
+      expect(walkHop([0, 0, 0], () => true)).toBe(true)
+    })
+    it('does not hop while moving: a hop at run speed carried a bot off the plateau lip (void falls)', () => {
+      expect(walkHop([115, 0, 0], () => true)).toBe(false)
+    })
+    it('does not hop with no floor ahead', () => {
+      expect(walkHop([0, 0, 0], () => false)).toBe(false)
+    })
+  })
+
+  describe('jump edge launch and flight under a hit', () => {
+    const jumpG = () => pair({ jump: true, jumpAt: 0, yaw: 0 }, [31, 0, 0])
+    it('does not launch when a hit leaves speed between the settle check and the press', () => {
+      const g = jumpG()
+      const f = newFollow([0, 1])
+      follow(g, f, onGround([0, 0, 0]))
+      expect(f.jt).toBe(0)
+      const o = follow(g, f, onGround([0, 0, 0], [171, 36, 0]))
+      expect(f.jt).toBe(-1)
+      expect(o.cmd.jump).toBe(false)
+      expect(o.cmd.forward).toBe(0)
+    })
+    it('launches from a standstill', () => {
+      const g = jumpG()
+      const f = newFollow([0, 1])
+      follow(g, f, onGround([0, 0, 0]))
+      expect(follow(g, f, onGround([0, 0, 0])).cmd.jump).toBe(true)
+    })
+    const flight = (vel1: Vec3) => {
+      const g = jumpG()
+      const f = newFollow([0, 1])
+      follow(g, f, onGround([0, 0, 0]))
+      follow(g, f, onGround([0, 0, 0]))
+      const air = (vel: Vec3) => {
+        const m = newPlayerMove([5, 0, 20], 0)
+        m.onGround = false
+        m.vel = [...vel]
+        return m
+      }
+      follow(g, f, air([30, 0, 250]))
+      return { f, out: follow(g, f, air(vel1)) }
+    }
+    it('keeps running when the air speed is the run', () => {
+      const { f, out } = flight([32, 0, 240])
+      expect(f.knocked).toBe(false)
+      expect(out.cmd.forward).toBe(1)
+    })
+    it('leaves an unhit run alone even when it would overshoot (recorded edges are not second-guessed)', () => {
+      const { f, out } = flight([70, 0, 240])
+      expect(f.knocked).toBe(false)
+      expect(
+        airCorrection(
+          Object.assign(newPlayerMove([5, 0, 20], 0), {
+            onGround: false,
+            vel: [70, 0, 240] as Vec3,
+          }),
+          [31, 0, 0],
+          0,
+        ).forward,
+      ).toBe(-1)
+      expect(out.cmd.forward).toBe(1)
+    })
+    it('brakes after a hit knocked it past the target', () => {
+      const { f, out } = flight([200, 0, 240])
+      expect(f.knocked).toBe(true)
+      expect(out.cmd.forward).toBe(-1)
+    })
+  })
+
+  describe('airCorrection', () => {
+    const air = (pos: Vec3, vel: Vec3) => {
+      const m = newPlayerMove([...pos], 0)
+      m.onGround = false
+      m.vel = [...vel]
+      return m
+    }
+    const tgt: Vec3 = [100, 0, 0]
+    it('runs while the landing is on the target', () => {
+      expect(airCorrection(air([0, 0, 50], [100, 0, 0]), tgt, 0)).toEqual({ forward: 1, side: 0 })
+    })
+    it('brakes when the landing is past the target', () => {
+      expect(airCorrection(air([0, 0, 50], [400, 0, 0]), tgt, 0).forward).toBe(-1)
+    })
+    it('stays inside the overshoot margin', () => {
+      // fall time from 50u at vz 0: sqrt(2*50/800) s
+      const T = Math.sqrt(100 / 800)
+      const near = (100 + AIR_OVERSHOOT - 1) / T
+      const far = (100 + AIR_OVERSHOOT + 1) / T
+      expect(airCorrection(air([0, 0, 50], [near, 0, 0]), tgt, 0).forward).toBe(1)
+      expect(airCorrection(air([0, 0, 50], [far, 0, 0]), tgt, 0).forward).toBe(-1)
+    })
+    it('counter-strafes against drift: left drift is answered with right (+1)', () => {
+      expect(airCorrection(air([0, 0, 50], [100, 300, 0]), tgt, 0).side).toBe(1)
+      expect(airCorrection(air([0, 0, 50], [100, -300, 0]), tgt, 0).side).toBe(-1)
+      expect(airCorrection(air([0, 0, 50], [100, 0, 0]), tgt, 0).side).toBe(0)
+    })
+    it('cannot reach the target height: keeps the run', () => {
+      expect(airCorrection(air([0, 0, 0], [400, 0, 0]), [100, 0, 500], 0)).toEqual({
+        forward: 1,
+        side: 0,
+      })
+    })
   })
 })

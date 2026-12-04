@@ -130,3 +130,31 @@ describe('roam (slice 2)', () => {
     expect(mem.target).toBeGreaterThanOrEqual(0)
   })
 })
+
+describe('roam keeps a jump edge in flight (void falls)', () => {
+  it('a goal that moves mid-jump does not restart the follower; it is taken up after the jump', () => {
+    const plan = roamPlan(g)
+    const pos = (w: number) => (g.nodes[w] as NavNode).pos
+    const far = plan.waypoints.filter(
+      (w) =>
+        Math.hypot(
+          pos(w)[0] - pos(plan.waypoints[0] as number)[0],
+          pos(w)[1] - pos(plan.waypoints[0] as number)[1],
+        ) > 400,
+    )
+    const [a, c, b] = [plan.waypoints[0] as number, far[0] as number, far[far.length - 1] as number]
+    const m = newPlayerMove([...pos(c)], 0)
+    const mem = newRoam(map)
+    const rng = new Rng(1)
+    roamStep(map, m, mem, 0, rng, a)
+    const first = mem.agent
+    expect(mem.target).toBe(a)
+    ;(mem.agent as NonNullable<typeof mem.agent>).f.jt = 3 // mid jump
+    roamStep(map, m, mem, 1, rng, b)
+    expect(mem.agent).toBe(first)
+    expect(mem.target).toBe(a)
+    ;(mem.agent as NonNullable<typeof mem.agent>).f.jt = -1 // landed
+    roamStep(map, m, mem, 2, rng, b)
+    expect(mem.target).toBe(b)
+  })
+})
