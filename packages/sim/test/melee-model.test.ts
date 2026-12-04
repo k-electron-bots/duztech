@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { Game, type GameEvent, type Player, type PlayerInput } from '../src/game'
+import { Game, type GameEvent, type Player } from '../src/game'
 import { loadArena } from '../src/maps/arena'
 
 // Row 1.166 [R] (wpn_knife.cpp): swing 15 dmg / 48u, stab 65 / 32u, backstab x3, timings 0.35-0.4 s
@@ -101,16 +101,17 @@ describe('melee model (row 1.166)', () => {
     expect(b3.health).toBe(100)
   })
 
-  it('backstab x3: stabbing a victim facing the SAME way kills (195); facing the attacker is 65', () => {
+  it('backstab x3: stabbing a victim facing the SAME way is 195; facing the attacker is 65', () => {
     const { g, a, b } = mk()
     place(b, A[0] + 30, A[1], FLOOR)
+    b.health = 200 // x3 = 195 leaves 5; x2 = 130 would leave 70, so the multiplier itself is pinned
     input(b, 0, 0, false) // victim faces +x, attacker behind him aiming +x
     input(a, 0, 0, false)
     g.step() // let the victim's body yaw settle, no attack
     input(a, 0, 0, false, true)
     const ev = g.step()
-    expect(b.alive).toBe(false)
-    expect(ev.some((e) => e.t === 'kill' && e.weapon === 'knife')).toBe(true)
+    expect(b.health).toBe(5)
+    expect(ev.some((e) => e.t === 'hit' && e.dmg === 195)).toBe(true)
     const { g: g2, a: a2, b: b2 } = mk()
     place(b2, A[0] + 30, A[1], FLOOR)
     input(b2, 180, 0, false) // facing the attacker

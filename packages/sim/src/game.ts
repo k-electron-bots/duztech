@@ -876,7 +876,13 @@ export class Game {
     const range = stab ? KNIFE_STAB_RANGE : KNIFE_SWING_RANGE
     let hit = traceShot(this.map.world, from, dir, this.bodies(this.tick), p.id, range)
     if (hit.kind !== 'player') {
-      const hullHit = this.meleeHullTrace(p.id, from, dir, range, hit.kind === 'world' ? hit.dist : range)
+      const hullHit = this.meleeHullTrace(
+        p.id,
+        from,
+        dir,
+        range,
+        hit.kind === 'world' ? hit.dist : range,
+      )
       if (hullHit) hit = hullHit
     }
     const landed = hit.kind === 'player' && hit.target !== undefined
@@ -886,15 +892,19 @@ export class Game {
         let base = stab ? KNIFE_STAB_DAMAGE : KNIFE_SWING_DAMAGE
         if (stab) {
           // Backstab (wpn_knife.cpp:566-577): attacker aim forward 2D vs the victim's BODY forward 2D.
+          // The source gate is strictly greater; the >= mutant is boundary-only and no real angle
+          // pair produces an exactly-0.80 float dot, so it is pinned here by comment, not a test.
           const af = Game.norm2(dir)
           const vf = Game.norm2(forwardOf(victim.move.yaw, 0))
-          if (af && vf && af[0] * vf[0] + af[1] * vf[1] > KNIFE_BACKSTAB_DOT) base *= KNIFE_BACKSTAB_MULT
+          if (af && vf && af[0] * vf[0] + af[1] * vf[1] > KNIFE_BACKSTAB_DOT)
+            base *= KNIFE_BACKSTAB_MULT
         }
         const r = computeDamage(weapon('knife'), hit.group ?? 'chest', 0, victim, base, 1)
         this.damage(p, victim, r.health, r.armorLoss, hit.group ?? 'chest', 'knife', ev)
         // Row 1.130: the knife is not a large-flinch weapon, so melee hits take the small
         // branch: velocity modifier 0.5, no knockback.
-        if (victim.alive) takeDamageImpulse(p.move.pos, victim.move.pos, victim.move, 0, SMALL_HIT_VEL_MOD)
+        if (victim.alive)
+          takeDamageImpulse(p.move.pos, victim.move.pos, victim.move, 0, SMALL_HIT_VEL_MOD)
       }
     }
     // Timings (GetNextAttackDelay seconds at the 100-tick rate): swing hit 0.4 / miss 0.35, secondary +0.5;
