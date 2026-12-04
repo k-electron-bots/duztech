@@ -755,7 +755,8 @@ export class Game {
       const dmgs = chainBaseDamages(
         base,
         mod,
-        hits.map((h) => ({ ...h, od: odOf(h) })),
+        // Buckshot measures the eye-to-hit distance (source: tr.flFraction x range), not origin-to-origin.
+        hits.map((h) => ({ ...h, od: w.fire?.bullet === 'buckshot' ? h.dist : odOf(h) })),
         w.fire?.bullet === 'buckshot' ? w.fire.range : undefined,
       )
       for (let k = 0; k < hits.length; k++) {

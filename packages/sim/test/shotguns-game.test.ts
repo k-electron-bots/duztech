@@ -42,7 +42,7 @@ const aim = (g: Game) => {
   }
 }
 describe('shotguns through Game (1.158)', () => {
-  it('per-pellet damage: each pellet deals 20 x range falloff (chest 19, stomach 23), not the old 26', () => {
+  it('per-pellet damage: each pellet deals int((1 - d/3000) x 20) (chest 19, stomach 23), not the old 26', () => {
     const { g, b } = mk()
     for (let i = 0; i < 80; i++) g.step() // deploy over
     const hp = b.health
@@ -52,7 +52,7 @@ describe('shotguns through Game (1.158)', () => {
     const ev = g.step()
     const hits = ev.filter((e): e is Extract<GameEvent, { t: 'hit' }> => e.t === 'hit')
     expect(hits).toHaveLength(9)
-    // 20 base x 0.7^(50/500) range falloff = 19.3 on the chest; the stomach multiplier lifts it to 23.
+    // int((1 - 50/3000) x 20) = 19 on the chest; the stomach multiplier lifts it to 23.
     // The old 26 would read 25 / 31.
     for (const h of hits) expect(h.dmg).toBe(h.group === 'chest' ? 19 : 23)
     expect(hp - b.health).toBe(hits.reduce((n, h) => n + h.dmg, 0))
@@ -133,5 +133,32 @@ describe('shotguns through Game (1.158)', () => {
     h.shellIdleTick = 5000
     deployGun(h, 200)
     expect(h.shellIdleTick).toBe(0)
+  })
+
+  // Game wiring of the linear buckshot falloff (cbase.cpp:1117-1120): chest pellets at long range read
+  // int((1 - eye-to-hit/3000) x 20); the old 0.7^(d/500) curve gave 6 at 1500 u and 4 at 2000 u.
+  it.each([
+    [800, 14],
+    [1500, 10],
+    [2000, 6],
+  ])('chest pellets at %i u deal %i', (dist, want) => {
+    const { g, a, b } = mk()
+    a.move.pos = [-3050, 500, FLOOR]
+    b.move.pos = [-3050 + dist, 500, FLOOR]
+    for (let i = 0; i < 80; i++) g.step()
+    const hp = b.health
+    // Nine pellets spread over +-100 u at this range: fire until some land (cycle 88 ticks; the magazine is refilled each time).
+    const hits: Extract<GameEvent, { t: 'hit' }>[] = []
+    for (let shot = 0; shot < 40 && !hits.some((h) => h.group === 'chest'); shot++) {
+      if (a.guns[1]) a.guns[1].ammo = 8
+      a.input = { ...a.input, fire: true, firePresses: 1, cmd: { ...a.input.cmd, ...aim(g) } }
+      for (const e of g.step()) if (e.t === 'hit') hits.push(e)
+      a.input = { ...a.input, fire: false, firePresses: 0 }
+      for (let i = 0; i < 90; i++) g.step()
+    }
+    const chest = hits.filter((h) => h.group === 'chest')
+    expect(chest.length).toBeGreaterThan(0)
+    for (const h of chest) expect(h.dmg).toBe(want)
+    expect(hp - b.health).toBe(hits.reduce((n, h) => n + h.dmg, 0))
   })
 })
