@@ -56,7 +56,19 @@ const wrap = (a: number) => ((((a + 180) % 360) + 360) % 360) - 180
 
 /** Simple deterministic bot brain: sets p.input each tick. Skill 0..1 scales aim error and turn speed. */
 export function botThink(game: Game, p: Player, rng: Rng, skill = 0.5): void {
-  if (!p.alive) return
+  if (!p.alive) {
+    // Nothing about a fight or a route survives death: a bot that dies engaged must not roll an ambush on its first
+    // respawn tick, or keep a retreat, an ambush or a half-run jump edge into the next life.
+    const dead = mem.get(p)
+    if (dead) {
+      dead.wasEngaging = false
+      dead.seenSince = -1
+      dead.attack = newAttack()
+      dead.roam.agent = null
+      dead.roam.target = -1
+    }
+    return
+  }
   let m = mem.get(p)
   if (!m) {
     m = {

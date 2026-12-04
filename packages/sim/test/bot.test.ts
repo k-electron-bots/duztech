@@ -303,6 +303,33 @@ describe('bots seam', () => {
     expect(held).toBeGreaterThan(3)
   })
 
+  it('death clears the fight: no ambush roll on the first respawn tick, no retreat or ambush carried over', () => {
+    const g = new Game(loadArena(), 5)
+    g.awaitingStart = false
+    const me = g.addPlayer(1, 'a', 'T', true)
+    g.addPlayer(101, 'b', 'CT', true)
+    g.step()
+    const rng = new Rng(1)
+    botThink(g, me, rng, 0.6)
+    const m = botMemOf(me)
+    if (!m) throw new Error('no mem')
+    m.wasEngaging = true
+    m.seenSince = 5
+    m.attack.retreatUntil = 99999
+    m.attack.ambushUntil = 99999
+    m.attack.crouchHold = true
+    m.roam.target = 7
+    me.alive = false
+    botThink(g, me, rng, 0.6)
+    expect(m.wasEngaging).toBe(false)
+    expect(m.seenSince).toBe(-1)
+    expect(m.attack.retreatUntil).toBe(0)
+    expect(m.attack.ambushUntil).toBe(0)
+    expect(m.attack.crouchHold).toBe(false)
+    expect(m.roam.target).toBe(-1)
+    expect(m.roam.agent).toBeNull()
+  })
+
   it('6v6 bots with hearing wired like the room stay in the world on 40 seeds at skill 0.6 and 1', () => {
     // Known residual (spec 004): a sweep of seeds 41 to 160 still had a few falls. This pins seeds 1 to 40 clean.
     const bad: string[] = []
