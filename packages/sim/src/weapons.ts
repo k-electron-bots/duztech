@@ -965,13 +965,24 @@ export const WEAPONS: WeaponDef[] = [
     rangeMod: 0.98,
     reload: 2.0,
     auto: false,
-    spreadStand: 0.007,
-    spreadMove: 0.07,
-    spreadAir: 0.2,
     accCap: 1,
     recoil: 2.0,
     recoilMax: 4,
     scope: [40, 15],
+    // Row 1.155 (wpn_scout.cpp): flat cones, branch order air 0.2 -> moving >170 u/s 0.075 ->
+    // ducked 0 -> stand 0.007; firing unscoped adds 0.025. Unscoped stand 0.032 rig-VERIFIED
+    // 12-03; scoped cones rig-blocked [R]. mid shares the 170 edge so 140-170 u/s reads stand.
+    // The old spreadMove 0.07 was a stale placeholder - source is 0.075.
+    stateSpread: {
+      air: 0.2,
+      fast: 0.075,
+      fastAbove: 170,
+      mid: 0.007,
+      midAbove: 170,
+      duck: 0,
+      stand: 0.007,
+      unscopedAdd: 0.025,
+    },
     fire: { range: 8192, penetration: 3, bullet: '762mm' }, // source wpn_scout.cpp
   }),
   W({
