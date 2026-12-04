@@ -8,8 +8,8 @@ import {
 
 // Row 1.128 [U]: a short warm local light per shot; the look is an interpretation.
 describe('MuzzleLight', () => {
-  it('uses no inverse-square decay so the light is visible at the muzzle', () => {
-    expect(MUZZLE_LIGHT_DECAY).toBe(0)
+  it('falls off with distance (decay 1) instead of washing the whole radius flat', () => {
+    expect(MUZZLE_LIGHT_DECAY).toBe(1)
   })
   it('is idle before any shot', () => {
     expect(new MuzzleLight().state(0).intensity).toBe(0)
@@ -27,9 +27,9 @@ describe('MuzzleLight', () => {
   it('radius follows the server flash intensity', () => {
     const l = new MuzzleLight()
     l.onShot(0, 'm4a1', false, [0, 0, 0])
-    expect(l.state(0).distance).toBe(512)
+    expect(l.state(0).distance).toBe(192)
     l.onShot(0, 'usp', false, [0, 0, 0])
-    expect(l.state(0).distance).toBe(128)
+    expect(l.state(0).distance).toBe(48)
   })
   it('silenced and knife shots give no light', () => {
     const l = new MuzzleLight()

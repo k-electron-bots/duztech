@@ -6,10 +6,12 @@ import { flashFor } from './shot-fx'
 // has none. The light itself and the silenced rule are interpretations, not source verified. Cost: ONE pooled light that always exists (intensity 0 when idle), so the shader light
 // count never changes and no material recompiles; no shadow casting.
 export const MUZZLE_LIGHT_MS = 100
+/** Reach = server flash intensity x this (512 -> 192 units for the brightest gun). [U] */
+export const MUZZLE_LIGHT_REACH = 0.375
 export const MUZZLE_LIGHT_COLOR = 0xffb060
-/** decay 0: no inverse-square fall-off (physical units at decay 1 gave about 0.1 at 24 u, near invisible); the reach window alone fades it. */
-export const MUZZLE_LIGHT_DECAY = 0
-export const MUZZLE_LIGHT_PEAK = 1.5
+/** decay 1 (linear fall-off) with a reach window: decay 0 was a flat wash over the whole radius (live screenshot 12-04). */
+export const MUZZLE_LIGHT_DECAY = 1
+export const MUZZLE_LIGHT_PEAK = 120
 
 export interface MuzzleLightState {
   /** 0 when idle. */
@@ -28,7 +30,7 @@ export class MuzzleLight {
     const f = flashFor(weaponId, silenced)
     if (!f) return
     this.start = nowMs
-    this.radius = f.intensity
+    this.radius = f.intensity * MUZZLE_LIGHT_REACH
     this.pos = pos
   }
 
