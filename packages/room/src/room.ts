@@ -5,6 +5,7 @@ import {
   type Game as G,
   Game,
   type GameEvent,
+  botHear,
   botThink,
   currentSpread,
   weapon,
@@ -267,6 +268,7 @@ export class Room {
       if (!g.awaitingStart && (g.tick + seat.id) % PING_EVERY_TICKS === 0) this.pingSeat(seat.id)
     }
     const events = g.step()
+    botHear(g, events, this.botRng)
     for (const e of events) this.pending.push(toNet(e))
     if (g.tick % SNAP_EVERY === 0) this.broadcast()
   }
