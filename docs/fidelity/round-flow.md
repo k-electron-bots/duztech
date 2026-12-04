@@ -41,6 +41,16 @@ GAME_COMMENCE (first join) --> FREEZE --> LIVE --> (elimination) --> ROUND_END_D
   Source confirms: the expiry branches only fire for bomb / hostage / VIP /
   escape scenarios, and the map has none of those entities. Play continues
   until elimination. (Timer display behavior at 0:00 is a client detail [R].)
+- Refined mechanism (judge decompile walk, [R], multiplay_gamerules.cpp:3027-3112):
+  on an objective-less map the expiry check falls through to
+  m_fRoundStartTime = time + 60, re-arming in 60 s steps until elimination.
+  The 60 s cadence is unmeasured and unobservable on the arena (the HUD clock
+  floors at 0:00, VERIFIED above), so the port runs no expiry check at all -
+  observationally equivalent here. Cvar clamps [R]: mp_roundtime x60 clamped
+  to [60, 540] s (port constant 300), mp_freezetime clamped to [0, 60] s
+  (port constant 6). On maps WITH scenario entities, expiry ends the round:
+  bomb -> CT win, hostage -> T win, escape -> CT, VIP -> T (not ported: the
+  arena has no scenario entities).
 
 ### Elimination (the only win path)
 
