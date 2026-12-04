@@ -77,7 +77,8 @@ describe('a bot holding a sniper rifle never dodges; a pistol bot of the same sk
     let n = 0
     for (let seed = 1; seed <= 24; seed++) {
       const { g, a } = setup({ foes: 1, friend: false, weapon })
-      g.players.get(2)!.move.pos = [a.move.pos[0], a.move.pos[1] + 900, a.move.pos[2]]
+      const foe = g.players.get(2) as Player
+      foe.move.pos = [a.move.pos[0], a.move.pos[1] + 900, a.move.pos[2]]
       const rng = new Rng(seed)
       for (let i = 0; i < 120; i++) {
         botThink(g, a, rng, prof(1, 1))
@@ -104,5 +105,104 @@ describe('the watch record resets at a new round', () => {
     g.freezeUntilTick = 999
     botThink(g, a, rng, prof(0.5, 0))
     expect(botMemOf(a)?.watch).not.toBe(w1)
+  })
+})
+
+describe('botThink wiring literals (spec 010 B1 review)', () => {
+  const think = (
+    opts: Parameters<typeof setup>[0],
+    seed: number,
+    ticks: number,
+    skill = 1,
+    aggr = 1,
+  ) => {
+    const { g, a } = setup(opts)
+    const rng = new Rng(seed)
+    let dodged = 0
+    for (let i = 0; i < ticks; i++) {
+      botThink(g, a, rng, prof(skill, aggr))
+      if ((botMemOf(a)?.attack.dodgeState ?? 0) !== 0) dodged++
+      g.step()
+    }
+    return { g, a, dodged }
+  }
+  it('the same setup: a pistol bot at skill 1 enters dodge states, an AWP bot never does (sniper flag)', () => {
+    let usp = 0
+    let awp = 0
+    for (let seed = 1; seed <= 12; seed++) {
+      usp += think({ foes: 1, friend: false, weapon: 'usp' }, seed, 100).dodged
+      awp += think({ foes: 1, friend: false, weapon: 'awp' }, seed, 100).dodged
+    }
+    expect(usp).toBeGreaterThan(200)
+    expect(awp).toBe(0)
+  })
+  it('a knife bot beyond 500u keeps closing in and never crouch-holds (knife flag, knife forward rule)', () => {
+    for (let seed = 1; seed <= 12; seed++) {
+      const { g, a } = setup({ foes: 1, friend: false })
+      a.slot = 3
+      ;(g.players.get(2) as Player).move.pos = [a.move.pos[0], a.move.pos[1] + 900, a.move.pos[2]]
+      const rng = new Rng(seed)
+      botThink(g, a, rng, prof(0.5, 1))
+      expect(botMemOf(a)?.attack.crouchHold).toBe(false)
+      expect(a.input.cmd.forward).toBe(1)
+    }
+  })
+  it('a knife bot at 200u with skill 0.5 does not back off into the range band', () => {
+    for (let seed = 1; seed <= 12; seed++) {
+      const { g, a } = setup({ foes: 1, friend: false })
+      a.slot = 3
+      ;(g.players.get(2) as Player).move.pos = [a.move.pos[0], a.move.pos[1] + 200, a.move.pos[2]]
+      botThink(g, a, new Rng(seed), prof(0.5, 1))
+      expect(a.input.cmd.forward).toBe(1)
+    }
+  })
+  const retreatSeeds = (build: () => { g: Game; a: Player }) => {
+    let n = 0
+    for (let seed = 1; seed <= 12; seed++) {
+      const { g, a } = build()
+      botThink(g, a, new Rng(seed), prof(0.5, 0))
+      if ((botMemOf(a)?.attack.retreatUntil ?? 0) > 0) n++
+    }
+    return n
+  }
+  it('a dead friend in line of sight is not a friend', () => {
+    expect(
+      retreatSeeds(() => {
+        const r = setup({ foes: 2, friend: true })
+        const f = r.g.players.get(4) as Player
+        f.alive = false
+        return r
+      }),
+    ).toBe(12)
+  })
+  it('a live teammate in line of sight is a friend; a foe behind the bot is not', () => {
+    expect(retreatSeeds(() => setup({ foes: 2, friend: true }))).toBe(0)
+    // Two foes in view plus a third behind the bot (outside the view cone, clear line): enemies seen stay 2.
+    expect(
+      retreatSeeds(() => {
+        const r = setup({ foes: 2, friend: false })
+        r.g.addPlayer(6, 'e', 'CT', false)
+        const o = r.g.players.get(6) as Player
+        o.alive = true
+        o.health = 100
+        o.move.pos = [r.a.move.pos[0], r.a.move.pos[1] - 300, r.a.move.pos[2]]
+        o.move.yaw = 90
+        return r
+      }),
+    ).toBe(12)
+  })
+  it('an enemy outside the view cone is not counted as seen', () => {
+    // One foe in view, one behind the bot: enemies seen 1, so not outnumbered.
+    expect(
+      retreatSeeds(() => {
+        const r = setup({ foes: 1, friend: false })
+        r.g.addPlayer(6, 'e', 'CT', false)
+        const o = r.g.players.get(6) as Player
+        o.alive = true
+        o.health = 100
+        o.move.pos = [r.a.move.pos[0], r.a.move.pos[1] - 300, r.a.move.pos[2]]
+        return r
+      }),
+    ).toBe(0)
   })
 })

@@ -263,12 +263,12 @@ export function botThink(game: Game, p: Player, rng: Rng, who: number | BotProfi
     m.equipAt = -1e9
   }
   const eye = game.eyePos(p)
-  // Teammates in line of sight are stamped too (cs_bot_vision.cpp:735-745: a trace to their origin, no view cone).
+  // Teammates in line of sight are stamped too (cs_bot_vision.cpp:735-745: a trace to their origin, no view cone; our origin is the feet, so the target is lifted 48u like the enemy loop [U]).
   for (const o of game.players.values()) {
     if (!o.alive || o === p || o.team !== p.team) continue
     const fx = o.move.pos[0] - eye[0]
     const fy = o.move.pos[1] - eye[1]
-    const fz = o.move.pos[2] - eye[2]
+    const fz = o.move.pos[2] + 48 - eye[2]
     const fd = Math.hypot(fx, fy, fz)
     if (fd > 0 && game.map.world.raycast(eye, [fx / fd, fy / fd, fz / fd], fd) >= fd - 1)
       noteSeen(m.watch, o.id, false, game.tick)
