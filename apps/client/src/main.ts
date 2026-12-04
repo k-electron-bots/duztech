@@ -80,6 +80,7 @@ import { muzzleWorld, ThirdPersonFx, type TpShell } from './third-person-fx'
 import { newBobState, viewBob } from './viewbob'
 import { ViewModel } from './viewmodel'
 import { cameraFovDeg, cameraZoomFovDeg, layoutViewport } from './viewport'
+import { TickClock, sampleAt, viewTickAt } from './interp'
 import { ViewMotionTracker } from './viewmotion'
 import { buildMap } from './world3d'
 import {
@@ -276,7 +277,8 @@ let net: Transport | null = null
 let myId = -1
 let code = ''
 let host = false
-let snaps: { t: number; s: Extract<ServerMsg, { t: 'snap' }> }[] = []
+let snaps: Extract<ServerMsg, { t: 'snap' }>[] = []
+const tickClock = new TickClock()
 let lastSnap: Extract<ServerMsg, { t: 'snap' }> | null = null
 let lastSnapAt = 0
 // View punch as rendered this frame (sim punch from the last snapshot, recovered since it arrived).
@@ -325,7 +327,8 @@ function onMsg(m: ServerMsg) {
     if (lastSnap?.roundWinner != null && m.roundWinner == null) impactDecals.clear()
     lastSnap = m
     lastSnapAt = performance.now()
-    snaps.push({ t: lastSnapAt, s: m })
+    snaps.push(m)
+    tickClock.onSnap(m.tick, lastSnapAt)
     // Who is dead since when, tracked while alive too (Observer_IsValidTarget, row 1.185).
     observer.track(
       lastSnapAt / 1000,
@@ -798,7 +801,7 @@ function simTicks(dt: number) {
       yaw,
       pitch,
       seed: Math.floor(Math.random() * 256),
-      viewTick: Math.max(0, Math.floor(serverTick - (INTERP_MS / 1000) * 100)),
+      viewTick: viewTickAt(tickClock, performance.now(), INTERP_MS),
     })
     if (!frozen)
       predictStep(MAP.bsp, pred, toUser(cmd), maxSpeedFor(me.weapon), lastSnap?.players, myId)
@@ -813,35 +816,12 @@ function simTicks(dt: number) {
   }
 }
 
-function lerp(a: number, b: number, t: number) {
-  return a + (b - a) * t
-}
 function interpolated(
   id: number,
-  renderT: number,
+  renderMs: number,
 ): { pos: number[]; yaw: number; s: PlayerSnap } | null {
-  for (let i = snaps.length - 1; i > 0; i--) {
-    const b = snaps[i] as (typeof snaps)[number]
-    const a = snaps[i - 1] as (typeof snaps)[number]
-    if (a.t <= renderT && renderT <= b.t) {
-      const pa = a.s.players.find((p) => p.id === id)
-      const pb = b.s.players.find((p) => p.id === id)
-      if (!pb) return null
-      if (!pa) return { pos: pb.pos, yaw: pb.yaw, s: pb }
-      const t = (renderT - a.t) / (b.t - a.t || 1)
-      if (Math.hypot(pb.pos[0] - pa.pos[0], pb.pos[1] - pa.pos[1]) > 300)
-        return { pos: pb.pos, yaw: pb.yaw, s: pb }
-      return {
-        pos: [
-          lerp(pa.pos[0], pb.pos[0], t),
-          lerp(pa.pos[1], pb.pos[1], t),
-          lerp(pa.pos[2], pb.pos[2], t),
-        ],
-        yaw: pb.yaw,
-        s: pb,
-      }
-    }
-  }
+  const r = sampleAt(snaps, id, tickClock.tickAt(renderMs))
+  if (r) return r
   const last = lastSnap?.players.find((p) => p.id === id)
   return last ? { pos: last.pos, yaw: last.yaw, s: last } : null
 }
@@ -1256,6 +1236,7 @@ function hud(me: PlayerSnap | undefined) {
 function start() {
   playing = true
   snaps = []
+  tickClock.reset()
   predInit = false
   $('lobby').style.display = 'none'
   $('hud').style.display = 'block'
