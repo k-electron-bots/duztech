@@ -255,18 +255,14 @@ describe('sun scene wiring and shadow fit (#85 review)', () => {
     const scene = new THREE.Scene()
     buildMap(null as never, scene)
     const meshes = scene.children.filter((c) => c instanceof THREE.Mesh) as THREE.Mesh[]
-    const water = meshes.filter(
-      (m) => (m.material as THREE.MeshLambertMaterial).transparent,
-    )
+    const water = meshes.filter((m) => (m.material as THREE.MeshLambertMaterial).transparent)
     expect(water.length).toBeGreaterThan(0) // the pool sheet exists in the arena
     for (const m of water) {
       expect(m.castShadow).toBe(false)
       expect(m.receiveShadow).toBe(true)
     }
     // non-water geometry still casts
-    const solid = meshes.filter(
-      (m) => !(m.material as THREE.MeshLambertMaterial).transparent,
-    )
+    const solid = meshes.filter((m) => !(m.material as THREE.MeshLambertMaterial).transparent)
     expect(solid.every((m) => m.castShadow)).toBe(true)
   })
 })
