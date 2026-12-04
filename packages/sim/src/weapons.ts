@@ -607,14 +607,14 @@ export const WEAPONS: WeaponDef[] = [
     team: 'CT',
     slot: 1,
     price: 1250,
-    damage: 26,
+    damage: 20,
     mag: 30,
     reserve: 120,
     rpm: 857,
     speed: 250,
     armorRatio: 0.5, // [R] no flRatio case (default 0.5)
     rangeMod: 0.85,
-    reload: 2.1,
+    reload: 2.12,
     cubicSpread: { stand: 0.03, moveBase: 0, moveSlope: 0.03, airBase: 0, airSlope: 0.25 },
     cubicAcc: { base: 0.55, divisor: 200, cap: 1.4, deploy: 0.2 },
     recoil: 0.8,
@@ -710,7 +710,7 @@ export const WEAPONS: WeaponDef[] = [
     speed: 245,
     armorRatio: 0.75, // RIG-CONFIRMED 2026-12-03 (flRatio 1.5; P90_DAMAGE 21)
     rangeMod: 0.885,
-    reload: 3.3,
+    reload: 3.4,
     cubicSpread: {
       stand: 0.045,
       moveBase: 0,
