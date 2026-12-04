@@ -11,7 +11,7 @@ import {
 } from '@duztech/sim'
 import * as THREE from 'three'
 import { buildCmd } from './cmd'
-import { playerAtCrosshair } from './aim-name'
+import { AimTracker } from './aim-name'
 import { crosshairGapPx, crosshairVisible } from './crosshair'
 import {
   newScopeTrack,
@@ -541,6 +541,7 @@ function playFire(weaponId: string, silenced: boolean, vol: number) {
 const viewMotion = new ViewMotionTracker()
 // Row 1.128: one pooled warm point light, always in the scene (intensity 0 idle, so no recompiles).
 const muzzleLight = new MuzzleLight()
+const aimTracker = new AimTracker()
 const muzzlePoint = new THREE.PointLight(MUZZLE_LIGHT_COLOR, 0, 192, MUZZLE_LIGHT_DECAY)
 muzzlePoint.castShadow = false
 scene.add(muzzlePoint)
@@ -917,7 +918,7 @@ function hud(me: PlayerSnap | undefined) {
   const aimName = $('aimname')
   const aimed =
     me.alive && !sl
-      ? playerAtCrosshair({
+      ? aimTracker.update(performance.now(), {
           // Server ray origin: predicted position + eye height, no view bob.
           eye: [
             pred.pos[0] as number,
@@ -938,6 +939,7 @@ function hud(me: PlayerSnap | undefined) {
               team: p.team,
               alive: p.alive,
               ducked: p.ducked,
+              health: p.health,
               pos: (ip?.pos ?? p.pos) as [number, number, number],
             }
           }),
@@ -954,7 +956,10 @@ function hud(me: PlayerSnap | undefined) {
           },
         })
       : null
-  aimName.textContent = aimed?.name ?? ''
+  // Source text: "Friend: name" then "Health: N%" for a teammate, "Enemy: name" otherwise ([U] wording).
+  aimName.textContent = aimed
+    ? `${aimed.mate ? 'Friend' : 'Enemy'}: ${aimed.name}${aimed.health !== undefined ? `\nHealth: ${aimed.health}%` : ''}`
+    : ''
   aimName.style.color = aimed?.mate ? '#7fd0ff' : '#ff8a7f'
   aimName.style.display = aimed ? 'block' : 'none'
   $('dead').style.display = me.alive ? 'none' : 'block'
