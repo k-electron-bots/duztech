@@ -74,9 +74,10 @@ Bots obey the same movement rules as players and know nothing a player could not
 
 ## Slice 4g: look-at layer (view steered apart from the walk)
 
-- [R] The reference steers a bot's view with SetLookAt (cs_bot_vision.cpp) while its feet follow the route; a look ends once the view is within the angle tolerance of the spot (5 degrees, the default and what Panic passes).
-- Ours: `botlook.ts`. Our route follower walks along the view yaw, so a look turns the yaw and re-expresses forward and side to keep the world walking direction (`keepWalk`). `lookAtSpot(bot, spot, tick, ticks)` sets one. Nothing sets a look yet: this slice is the mechanism, and the view cone, panic and noise look-at (slices 4h and 4i) build on it. With no look set, bot output is identical to before.
-- [U]: the turn speed is the bot's aim turn rate; a look also ends after a tick budget; an enemy in view wins over a look; a death clears it.
+- [R] The reference steers a bot's view with SetLookAt (cs_bot_vision.cpp) while its feet follow the route. The angle tolerance is 5 degrees (the default, and what Panic passes): it only moves a look from turning toward the spot to holding on it, and the view stays on the spot for the look's duration after arrival (cs_bot_update.cpp).
+- Ours: `botlook.ts`. Our route follower walks along the view yaw, so a look turns the yaw and re-expresses forward and side to keep the world walking direction (`keepWalk`). `lookAtSpot(bot, spot, tick, ticks)` sets one. Nothing sets a look yet: this slice is the mechanism; the view cone, look-around, panic and noise look-at build on it. With no look set, bot output is identical to before.
+- [U]: a look is dropped on arrival (the reference holds after arrival); the tick budget counts from when the look is set; the turn speed is the bot's aim turn rate; an enemy in view wins over a look; a death clears it.
+- Not ported yet, later rows: hold-after-arrival (needed by the last-enemy look of 2 to 3 s), a pitch test (ours is yaw only), the look priority rule, re-requesting the same spot, clearIfClose, view drift.
 
 ## Reference rows for later slices
 All rows are [R]: relayed from a judge's read of the reference game's bot source, unverified. Port behavior and numbers only. There is no oracle for difficulty, so our own tuning decides. Not implemented yet unless the slice list says so.
