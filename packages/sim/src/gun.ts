@@ -5,7 +5,7 @@ import {
   MOVING_THRESHOLD,
   TICK_RATE,
 } from './constants'
-import { type Rng, bulletSpread, sharedRandomFloat, sharedRandomLong } from './rng'
+import { type Rng, buckshotSpread, bulletSpread, sharedRandomFloat, sharedRandomLong } from './rng'
 import { type Vec3, forwardOf, norm, rightOf, upOf } from './vec'
 import { type KickBack, type WeaponDef, weapon } from './weapons'
 
@@ -515,7 +515,7 @@ function fireRound(g: GunState, w: WeaponDef, i: FireInput, followUp = false): V
   const u = upOf(yaw, pitch)
   const rays: Vec3[] = []
   for (let p = 0; p < w.pellets; p++) {
-    const [sx, sy] = bulletSpread(i.seed + p * 4)
+    const [sx, sy] = w.shell ? buckshotSpread(i.rng) : bulletSpread(i.seed + p * 4)
     rays.push(
       norm([
         f[0] + (r[0] * sx + u[0] * sy) * spread,
