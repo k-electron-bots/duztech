@@ -443,12 +443,12 @@ config may override these; each is UNVERIFIED until confirmed on the rig.
 | sv_maxvelocity | 2000 | [R] | velocity clamp |
 | edgefriction | 2 | [R] | edge slide |
 | sv_footsteps | 1 | [R] | footstep sounds on |
-| default_fov | 90 | [R] published default | base FOV (row 1.57); source DEFAULT_FOV = 90 (cdll_dll.h) already cited there. Published community cvar lists (txdv.github.io/cstrike-cvarlist, gamehostbros.com CS 1.6 console commands, csbepro.com CS 1.6 server info; fetched 2026-12-04) agree; secondary sources, not the binary, not rig-verified. |
+| default_fov | 90 | [R] published default | base FOV (row 1.57); SDK default 90 at cl_dll/hud.cpp:332 (reviewer-checked). Published community cvar list https://txdv.github.io/cstrike-cvarlist/ (fetched 2026-12-04), single secondary source, not the binary, not rig-verified. |
 | zoom_sensitivity_ratio | 1.2 | [R] | public client SDK default (hud.cpp); see row 1.63 |
 | m_yaw / m_pitch | 0.022 | [R] | mouse-to-angle |
 | cl_bobcycle / cl_bob / cl_bobup | 0.8 / 0.01 (SDK, recorded interim; 0.002 unsourced) / 0.5 | REPLICA PORTED (#62 PR), cvar [U] | view bob (row 1.59) |
-| mp_freezetime | 6 | [R] published default | matches sim FREEZE_SECONDS = 6. Published community cvar lists (txdv.github.io/cstrike-cvarlist, gamehostbros.com CS 1.6 console commands, csbepro.com CS 1.6 server info; fetched 2026-12-04) agree; secondary sources, not the binary, not rig-verified. |
-| mp_roundtime | 5 (minutes) | [R] published default | matches sim ROUND_TIME_SECONDS = 300. Published community cvar lists (txdv.github.io/cstrike-cvarlist, gamehostbros.com CS 1.6 console commands, csbepro.com CS 1.6 server info; fetched 2026-12-04) agree; secondary sources, not the binary, not rig-verified. |
+| mp_freezetime | 6 | [R] published default | matches sim FREEZE_SECONDS = 6. Published community cvar list https://txdv.github.io/cstrike-cvarlist/ and https://www.gamehostbros.com/guides/games/counter-strike-16/console-commands (fetched 2026-12-04) agree; secondary sources, not the binary, not rig-verified. |
+| mp_roundtime | 5 (minutes) | [R] published default | matches sim ROUND_TIME_SECONDS = 300. Published community cvar list https://txdv.github.io/cstrike-cvarlist/ and https://www.gamehostbros.com/guides/games/counter-strike-16/console-commands (fetched 2026-12-04) agree; secondary sources, not the binary, not rig-verified. |
 | mp_friendlyfire | 0 | [R] | default 0 in game.cpp:24 (CVAR_REGISTER game.cpp:281); the game rules also reset it to 0 (multiplay_gamerules.cpp:359). Port: off by default. Team-kill scoring still ported in #57 for if it is switched on. |
 | mp_footsteps | 1 (on) | [R] partial | source only fetches the engine cvar pointer (game.cpp:270); the default value lives in the engine, not the sources. Recorded as on (footsteps audible) since the reference plays them by default. Accept-as-unknown on exact default; no gameplay effect beyond sound. |
 | sensitivity | user setting | n/a | per-player, no parity target |
