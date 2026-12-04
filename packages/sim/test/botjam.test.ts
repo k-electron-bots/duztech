@@ -99,6 +99,16 @@ describe('body-block unstick', () => {
       expect(botMemOf(a)?.jam.phase).toBe('side')
       expect(a.input.cmd.side).toBe(1) // the sidestep reaches the command
     })
+    it('a sidestep does not walk the bot off a lip', () => {
+      const { game, a } = setup()
+      a.move.pos.splice(0, 3, -2698, -276, 224) // the plateau lip, floor ends about 6u to the right
+      const b = game.players.get(2)
+      b?.move.pos.splice(0, 3, -2698 + 20, -276, 224)
+      const rng = new Rng(1)
+      for (let i = 0; i < 80; i++) botThink(game, a, rng, 0.6)
+      expect(botMemOf(a)?.jam.phase).toBe('side')
+      expect(a.input.cmd.side).not.toBe(1)
+    })
     it('a bot that backs off drops its route and plans a new one', () => {
       const { game, a } = setup()
       const rng = new Rng(1)

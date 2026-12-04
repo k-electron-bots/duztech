@@ -347,8 +347,19 @@ export function botThink(game: Game, p: Player, rng: Rng, skill = 0.5): void {
     const routed = roamCmd !== null && !midJump && p.move.onGround
     const speed = Math.hypot(p.move.vel[0], p.move.vel[1])
     const j = jamStep(m.jam, game.tick, routed && cmd.forward > 0, speed, near)
-    if (routed && (j.side !== 0 || j.forward !== null))
-      cmd = { ...cmd, side: j.side !== 0 ? j.side : cmd.side, forward: j.forward ?? cmd.forward }
+    if (routed && (j.side !== 0 || j.forward !== null)) {
+      const f = j.forward ?? cmd.forward
+      const sd = j.side !== 0 ? j.side : cmd.side
+      // A sidestep or back-off must not walk the bot off a lip: floor 30u and 60u along the step. [U]
+      const yr = (cmd.yaw * Math.PI) / 180
+      const wx = Math.cos(yr) * f + Math.sin(yr) * sd
+      const wy = Math.sin(yr) * f - Math.cos(yr) * sd
+      const wl = Math.hypot(wx, wy)
+      const floor = (d: number) =>
+        wl < 0.01 ||
+        m.roam.probe(p.move.pos[0] + (wx / wl) * d, p.move.pos[1] + (wy / wl) * d, p.move.pos[2])
+      if (floor(30) && floor(60)) cmd = { ...cmd, side: sd, forward: f }
+    }
     if (j.replan) {
       m.roam.agent = null
       m.roam.target = -1

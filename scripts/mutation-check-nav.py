@@ -223,6 +223,10 @@ M = [
  ('stuck: wiggle mid-jump', T, "m.jam.phase === 'none' && !midJump && ", "m.jam.phase === 'none' && "),
  ('stuck: wiggle without floor ring', T, 'wiggling && floorRingClear(m.roam.probe, p.move.pos)', 'wiggling'),
  ('stuck: death keeps the monitor', T, 'resetStuck(dead.stuck, p.move.pos)', ''),
+ ('jam: sidestep without a floor check', T, 'if (floor(30) && floor(60))', 'if (true)'),
+ ('jam: sidestep checks 30u only', T, 'if (floor(30) && floor(60))', 'if (floor(30))'),
+ # Equivalent on every lip in the arena: a lip has floor on neither probe; a gap under 30u wide that 60u clears does not occur.
+ ('jam: sidestep checks 60u only', T, 'if (floor(30) && floor(60))', 'if (floor(60))'),
 ]
 lo, hi = (int(sys.argv[1]), int(sys.argv[2])) if len(sys.argv) > 2 else (0, len(M))  # optional slice, to keep a run short
 fails = 0
