@@ -1,5 +1,5 @@
-import { writeFileSync } from 'node:fs'
-import { it } from 'vitest'
+import { readFileSync, writeFileSync } from 'node:fs'
+import { expect, it } from 'vitest'
 import { loadArena } from '../src/maps/arena'
 import { generateNav } from '../src/nav'
 
@@ -14,6 +14,22 @@ it.skipIf(!process.env.NAV_GEN)(
       JSON.stringify({ packed: JSON.stringify(data) }),
     )
     // The JSON stays one packed string so the formatter keeps the file under its size limit.
+  },
+  600000,
+)
+
+// Verifier (scripts/check-local.sh runs it): the committed graph must be exactly what the generator makes today from the
+// collision data and movement code. Edit the generator or the movement code without regenerating and this fails.
+it.skipIf(!process.env.NAV_VERIFY)(
+  'arena-nav.json is what the generator produces now',
+  () => {
+    const fresh = JSON.stringify(generateNav(loadArena()))
+    const committed = (
+      JSON.parse(readFileSync(new URL('../src/maps/arena-nav.json', import.meta.url), 'utf8')) as {
+        packed: string
+      }
+    ).packed
+    expect(fresh === committed).toBe(true)
   },
   600000,
 )
