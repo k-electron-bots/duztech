@@ -47,26 +47,28 @@ function kickSeries(id: string, n: number, o: Partial<FireInput> = {}) {
   return { g, deltas, yaw }
 }
 
-/** [weapon, branch, fire opts, upBase, upMod, latBase] - rig-verified branches (row 1.147). */
-const TABLES: [string, string, Partial<FireInput>, number, number, number][] = [
-  ['ak47', 'stand', {}, 1.0, 0.175, 0.375],
-  ['ak47', 'move', { speed2d: 240 }, 1.5, 0.225, 0.45],
-  ['galil', 'stand', {}, 0.65, 0.25, 0.35],
-  ['galil', 'move', { speed2d: 240 }, 1.0, 0.28, 0.45],
-  ['famas', 'stand', {}, 0.625, 0.25, 0.375],
-  ['famas', 'move', { speed2d: 240 }, 1.0, 0.275, 0.45],
-  ['sg552', 'stand', {}, 0.625, 0.25, 0.375],
-  ['sg552', 'move', { speed2d: 240 }, 1.0, 0.28, 0.45],
-  ['aug', 'stand', {}, 0.625, 0.25, 0.375],
-  ['m249', 'stand', {}, 0.8, 0.3, 0.35],
-  ['m249', 'move', { speed2d: 240 }, 1.1, 0.3, 0.5],
+/** [weapon, branch, fire opts, upBase, upMod, latBase, shots] - rig-verified branches (row 1.147).
+ * Move sprays pin 3 deep: by shot 4 the accumulated punch reaches the move upMax and the delta
+ * clamps short of the kick (the clamp itself is pinned separately below). */
+const TABLES: [string, string, Partial<FireInput>, number, number, number, number][] = [
+  ['ak47', 'stand', {}, 1.0, 0.175, 0.375, 4],
+  ['ak47', 'move', { speed2d: 240 }, 1.5, 0.225, 0.45, 3],
+  ['galil', 'stand', {}, 0.65, 0.25, 0.35, 4],
+  ['galil', 'move', { speed2d: 240 }, 1.0, 0.28, 0.45, 3],
+  ['famas', 'stand', {}, 0.625, 0.25, 0.375, 4],
+  ['famas', 'move', { speed2d: 240 }, 1.0, 0.275, 0.45, 3],
+  ['sg552', 'stand', {}, 0.625, 0.25, 0.375, 4],
+  ['sg552', 'move', { speed2d: 240 }, 1.0, 0.28, 0.45, 3],
+  ['aug', 'stand', {}, 0.625, 0.25, 0.375, 4],
+  ['m249', 'stand', {}, 0.8, 0.3, 0.35, 4],
+  ['m249', 'move', { speed2d: 240 }, 1.1, 0.3, 0.5, 3],
 ]
 
 describe('row 1.147 rig-verified KickBack tables (per-shot kick deltas)', () => {
-  for (const [id, branch, o, upBase, upMod, latBase] of TABLES) {
+  for (const [id, branch, o, upBase, upMod, latBase, shots] of TABLES) {
     it(`${id} ${branch}: shot 1 kicks ${upBase}, shot n>1 kicks ${upBase} + n*${upMod}`, () => {
-      const { deltas, yaw } = kickSeries(id, 4, o)
-      for (let i = 0; i < 4; i++) {
+      const { deltas, yaw } = kickSeries(id, shots, o)
+      for (let i = 0; i < shots; i++) {
         const n = i + 1
         expect(deltas[i]).toBeCloseTo(n === 1 ? upBase : upBase + upMod * n, 6)
       }
@@ -98,10 +100,12 @@ describe('row 1.147 rig-verified KickBack tables (per-shot kick deltas)', () => 
 describe('row 1.147 flat -2.0 pistols (rig-verified 12-04, no lateral, boundaryless)', () => {
   for (const id of ['deagle', 'p228', 'fiveseven', 'elites'] as const) {
     it(`${id}: every shot kicks a flat 2.0 up, no lateral, no cap (up_max 0 is boundaryless)`, () => {
-      const { g, deltas, yaw } = kickSeries(id, 5)
+      const { deltas, yaw } = kickSeries(id, 5)
       for (const d of deltas) expect(d).toBeCloseTo(2.0, 6) // a cap would shrink later deltas to 0
       for (const y of yaw) expect(y).toBe(0)
-      expect(g.punchPitch).toBeGreaterThan(2.0) // accumulates past 2.0: boundaryless, decays
+      // Boundaryless accumulation past -2.0 under sustained fire is pinned on the shared flatKick
+      // path by the USP harness (shot 1 -2.00 growing to -4.32 by shot 12); at these pistols'
+      // cadences decay can outpace the kick between shots, so growth is not the discriminator here.
     })
   }
 })
