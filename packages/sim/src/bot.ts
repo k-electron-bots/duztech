@@ -5,7 +5,7 @@ import { DT, TICK_RATE } from './constants'
 import { type RoamMem, newRoam, roamStep } from './botroam'
 import { clearClue, freshHeard } from './botsense'
 import { attackStep, newAttack, type AttackMem } from './botattack'
-import { navFor } from './nav'
+import { navFor, waterProbe } from './nav'
 import type { Vec3 } from './vec'
 
 interface BotMem {
@@ -22,6 +22,7 @@ interface BotMem {
   attack: AttackMem
 }
 const mem = new WeakMap<Player, BotMem>()
+const wetProbes = new WeakMap<object, (x: number, y: number, z: number) => boolean>()
 
 /** The enemy a bot may aim at or walk to: only one it can see right now. A hidden enemy gives null (no tracking through walls). */
 export function visibleEnemy(best: Player | null, seen: boolean): Player | null {
@@ -192,9 +193,22 @@ export function botThink(game: Game, p: Player, rng: Rng, skill = 0.5): void {
     const wx = Math.cos(yr) * cmd.forward + Math.sin(yr) * cmd.side
     const wy = Math.sin(yr) * cmd.forward - Math.cos(yr) * cmd.side
     const wl = Math.hypot(wx, wy)
+    let wet = wetProbes.get(game.map)
+    if (!wet) {
+      wet = waterProbe(game.map)
+      wetProbes.set(game.map, wet)
+    }
+    const ahead = (d: number): [number, number] => [
+      p.move.pos[0] + (wx / wl) * d,
+      p.move.pos[1] + (wy / wl) * d,
+    ]
+    // Hold still rather than step off a floor or into the pool (a bot already wet may move out).
     if (
       wl > 0.01 &&
-      !m.roam.probe(p.move.pos[0] + (wx / wl) * 30, p.move.pos[1] + (wy / wl) * 30, p.move.pos[2])
+      (!m.roam.probe(ahead(30)[0], ahead(30)[1], p.move.pos[2]) ||
+        (p.move.waterLevel === 0 &&
+          (wet(ahead(30)[0], ahead(30)[1], p.move.pos[2]) ||
+            wet(ahead(60)[0], ahead(60)[1], p.move.pos[2]))))
     )
       cmd = { ...cmd, forward: 0, side: 0, jump: false }
   }
