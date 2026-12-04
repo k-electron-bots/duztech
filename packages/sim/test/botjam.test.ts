@@ -32,10 +32,12 @@ describe('body-block unstick', () => {
     const o = pushed(j, 0, JAM_DETECT_TICKS - 1)
     expect(o).toEqual({ side: 0, forward: null, replan: false })
   })
-  it('steps to its own right after JAM_DETECT_TICKS ticks, for JAM_SIDE_TICKS ticks', () => {
+  it('steps to its own right after JAM_DETECT_TICKS ticks, for JAM_SIDE_TICKS ticks, without pushing', () => {
     const j = newJam()
     const o = pushed(j, 0, JAM_DETECT_TICKS)
-    expect(o).toEqual({ side: 1, forward: null, replan: false })
+    // forward 0, not null: the sidestep steps purely sideways. A step that keeps the push grinds hulls along
+    // the pile-mate and the knot never separates (B4c jam investigation, 6v6 seed 13: 17.8% jammed windows).
+    expect(o).toEqual({ side: 1, forward: 0, replan: false })
     expect(jamStep(j, JAM_DETECT_TICKS + JAM_SIDE_TICKS - 2, true, 0, true).side).toBe(1)
     expect(jamStep(j, JAM_DETECT_TICKS - 1 + JAM_SIDE_TICKS, false, 100, false).side).toBe(0)
   })
@@ -68,7 +70,7 @@ describe('body-block unstick', () => {
     const j = newJam()
     pushed(j, 0, JAM_DETECT_TICKS)
     const o = pushed(j, JAM_STRIKE_WINDOW + 500, JAM_DETECT_TICKS)
-    expect(o).toEqual({ side: 1, forward: null, replan: false })
+    expect(o).toEqual({ side: 1, forward: 0, replan: false })
   })
 
   describe('wired into the bot', () => {
