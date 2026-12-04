@@ -7,7 +7,15 @@ import { type UserCmd, newPlayerMove, stepPlayer } from '../src/movement'
 
 const bsp = loadArena().bsp
 
-const run: UserCmd = { forward: 1, side: 0, jump: false, duck: false, walk: false, yaw: 0, pitch: 0 }
+const run: UserCmd = {
+  forward: 1,
+  side: 0,
+  jump: false,
+  duck: false,
+  walk: false,
+  yaw: 0,
+  pitch: 0,
+}
 const idle: UserCmd = { ...run, forward: 0 }
 const duckCmd: UserCmd = { ...idle, duck: true }
 
