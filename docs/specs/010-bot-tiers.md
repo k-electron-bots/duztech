@@ -1,0 +1,49 @@
+# 010 Bot difficulty tiers: combat behaviour parity
+
+Status: draft 12-04. Ledger rows 1.145, 1.146, 1.173 (and the 1.188 to 1.194 audit chain). Source: ReGameDLL_CS
+regamedll/dlls/bot (read 12-04). Labels: [R] source-read; replica ported, independent verification pending, not
+played live; nothing VERIFIED (no rig oracle for bot feel).
+
+## What a tier changes
+
+Profile values (skill, aggression, reaction, attack delay) are ported (row 1.173, spec 007). The audit asks where
+the SOURCE reads a profile value and whether our code does the same. Result of the first pass:
+
+| Source site | Reads | Ours | Status |
+| --- | --- | --- | --- |
+| states/cs_bot_attack.cpp:120-136 dodge roll | 80 x skill, x2 knife, 100 when skill > 0.5 and outnumbered | 80 x skill, x2 knife, no outnumbered override | GAP B1 |
+| attack.cpp:139 and :188-199 retreat | isCoward = rand > 100 x aggression; retreat if (outnumbered and coward) or (outnumbered by 2+ and aggression < 1) or pinned (7 to 10 s, repeats every 3 to 15 s) | coward = skill < 0.5 (our tuning), pinned retreats once per fight, no 2+ rule | GAP B1 |
+| attack.cpp:489-534 dodge block | the whole block (range band and dodge states) runs only if m_dodge, not sniper, not crouch-hold; states STEADY_ON, SLIDE_LEFT, SLIDE_RIGHT (never equal to the previous one), JUMP only first state, skill > 0.5, 33.3%, moving | range band runs even when not dodging, never steady, strict left/right alternation | GAP B1 |
+| attack.cpp:52-105 crouch-hold | rolled at attack start, independent of the dodge roll | rolled only if no dodge | GAP B1 |
+| attack.cpp:500 range band | skill < 0.66 or enemy not visible | skill < 0.66 | ported, but see above |
+| cs_bot.h:1142 IsNoiseHeard | noise counts after the reaction time | not read at the hearing call site | CHECK B2 |
+| cs_bot.h:1468 IsAwareOfEnemyDeath | enemy dead for more than 1 - skill s | not read | CHECK B2 |
+| cs_bot_listen.cpp:73 | hiding bot only reacts to noise within 100 + 400 x aggression | not read | CHECK B2 |
+| cs_bot_vision.cpp:1269 notice chance | x (0.5 + 0.5 x skill) | not ported (row 1.173 lists notice chance as not ported) | CHECK B3 |
+| states/cs_bot_idle.cpp:72 | safe-time knife only if skill > 0.33 | not read | CHECK B4 |
+| cs_bot_weapon.cpp:132 and :149 | skill > 0.75 close pistol range; skill < 0.5 spray | not read | CHECK B4 |
+| cs_bot_update.cpp:52-63 | aim lead when skill > 0.5 (done 1.191); chest instead of head when skill < 0.8 or AWP etc. | lead done, head/chest rule to check | CHECK B4 |
+
+Out of scope (no data or not in the game): teamwork follow (cs_bot_update.cpp:683-748), radio response, buy
+preferences, hostage and bomb rules, hide-to-reload (row 1.192).
+
+## Slices (each: red tests on behaviour, granular commits, reviewer, deploy, clip)
+
+- B1 Attack state parity: dodge roll, coward and outnumbered rules, pinned-down repeat, dodge-state machine, crouch roll
+  order, range band inside the dodge block. The current botattack.ts is our own tuning [U] over relayed rows; this
+  replaces it with the source rules. Existing tests that pin the tuning are updated in the same PR with the source line
+  that justifies each change.
+- B2 Hearing and awareness: noise reaction time, enemy-death awareness, hiding bot hearing range.
+- B3 Notice chance by skill, if the vision model has a place for it (check first; may be OUT OF SCOPE like 1.192).
+- B4 Weapon choice by skill (safe-time knife, pistol range, spray, head or chest).
+Each slice that checks out as already matching closes as a ledger note, not code.
+
+## Demo scenario for the recorder (Playwright, desktop, live build)
+
+1. Open the room with ?botsT=1&botsCT=0&level=0 (one Easy T bot), join CT, go to the open lane.
+2. Watch the bot fight you for 30 s. Expected: Easy bot mostly stands and shoots, rarely strafes, no jumps.
+3. New room with level=3 (Expert). Expected: strafes left and right in 0.3 to 1 s steps, sometimes pauses, jumps when
+   it first engages while moving, retreats when outnumbered (add a second human or bot to your side).
+Clip is hosted by the changelog agent and linked here by URL once recorded.
+
+Demo clip: (pending)
