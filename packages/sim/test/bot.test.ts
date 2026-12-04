@@ -37,4 +37,25 @@ describe('bots seam', () => {
     expect(visibleEnemy(null, true)).toBeNull()
     expect(visibleEnemy(a, true)).toBe(a)
   })
+
+  it('a bot in a fight brakes instead of running off a ledge with momentum', () => {
+    const g = new Game(loadArena(), 5)
+    g.awaitingStart = false
+    g.addPlayer(1, 'a', 'T', true)
+    g.addPlayer(2, 'b', 'CT', false)
+    g.step() // spawns everyone
+    const a = g.players.get(1) as Player
+    const b = g.players.get(2) as Player
+    // On the plateau, 18u from its southern lip and sliding toward it, with an enemy in plain view 250u away.
+    a.move.pos = [-1544, -1030, 224]
+    a.move.vel = [0, -200, 0]
+    a.move.onGround = true
+    b.move.pos = [-1544, -780, 224]
+    botThink(g, a, new Rng(1), 0.6)
+    expect(a.input.cmd.forward).toBe(-1)
+    // The same bot moving along the lip (not toward the drop) is left alone.
+    a.move.vel = [200, 0, 0]
+    botThink(g, a, new Rng(1), 0.6)
+    expect(a.input.cmd.forward).not.toBe(-1)
+  })
 })

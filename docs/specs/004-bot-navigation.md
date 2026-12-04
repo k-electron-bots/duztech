@@ -1,6 +1,6 @@
 # 004 Bot navigation and roaming
 
-Bots obey the same movement rules as players and know nothing a player could not see or hear. This spec covers the first two slices of the bot rework.
+Bots obey the same movement rules as players and know nothing a player could not see or hear. This spec covers the first three slices of the bot rework.
 
 ## Slice 1: nav graph (PR 86)
 - `packages/sim/src/maps/arena-nav.json` is generated offline by `NAV_GEN=1 npx vitest run test/nav-gen.test.ts` (about 50 s). It floods a 32u lattice from the spawns using the real movement code, with walk, jump and crouch-jump edges.
@@ -15,5 +15,12 @@ Bots obey the same movement rules as players and know nothing a player could not
 
 - Known limit: in 6v6 runs bots enter the water pool in every seed, always while fighting (combat strafe or backpedal off the bank, longest stay 13.7 s). Roam-only bots stay dry. A water and ledge guard for combat movement is queued in slice 4a.
 
+## Slice 3: hearing and hunting
+- `botsense.ts`: a bot hears enemy footsteps and shots through walls, within range, and places the sound with an error that grows with distance. Ranges are our own design choices, marked [U]: a footstep carries volume x 1200u, a shot 2200u, a silenced shot 500u; placement error is 12% of the distance. A repeat of the same noise keeps the first fix while the new one falls inside its error, so the route does not jitter. A fix goes stale after 600 ticks (10 s).
+- `bot.ts`: a bot with a fresh heard clue, no enemy in sight and no pickup to fetch follows the nav path to the node nearest the clue, then forgets the clue on arrival and goes back to roaming. A bot that sees an enemy more than 500u away and has no route to it fights straight (plain movement) instead of wandering off. Only sight and sound feed the hunt: no position is known any other way.
+- Combat and fallback movement outside the nav follower now brake before momentum carries the bot off a floor (the follower's ledge guard). A 6v6 run had a bot run off the plateau lip and fall out of the world without it.
+- `room.ts` calls `botHear` once per step with that step's events (the one line this slice touches in the room).
+- Measured: with the enemy standing still out of sight at 11 spots in the CT half, a bot that hears shots every 40 ticks sees it after a mean 868 ticks, a bot that hears nothing after 1209 (ratio 0.72); the test asserts under 0.9. Near the T spawn the effect disappears (roaming passes the enemy anyway), so the claim is only for longer routes.
+
 ## Not yet
-Hunting by last-seen position and sound (slice 3). Combat movement, cover, difficulty levels (slice 4).
+Combat movement (dodging, crouching, retreat), cover, a danger layer, difficulty levels, camping and round-start safe time (slice 4 and after).
