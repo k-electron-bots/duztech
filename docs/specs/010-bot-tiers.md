@@ -1,6 +1,6 @@
 # 010 Bot difficulty tiers: combat behaviour parity
 
-Status: draft 12-04. B1 (attack state) in row 1.196 and B2 noise reaction and hiding range in row 1.197, replica ported, independent verification pending; B4 fire delay and safe-time knife in row 1.198; B2 enemy-death awareness and B4 head versus chest aim open. Ledger rows 1.145, 1.146, 1.173 (and the 1.188 to 1.194 audit chain). Source: ReGameDLL_CS
+Status: draft 12-04. B1 (attack state) in row 1.196 and B2 noise reaction and hiding range in row 1.197, replica ported, independent verification pending; B4 fire delay and safe-time knife in row 1.198; B2 enemy-death awareness in row 1.199; B4 head versus chest aim open. Ledger rows 1.145, 1.146, 1.173 (and the 1.188 to 1.194 audit chain). Source: ReGameDLL_CS
 regamedll/dlls/bot (read 12-04). Labels: [R] source-read; replica ported, independent verification pending, not
 played live; nothing VERIFIED (no rig oracle for bot feel).
 
@@ -60,3 +60,7 @@ Demo clip: (pending)
   the noise only after its reaction time (about 0.2 s at Expert, longer on Easy), not on the shot tick. Clip: (pending)
 - B2 hiding range: level=3 AWP bot holding a camp spot; run past at 900u, then at 300u. Expected: it holds for the far
   pass and leaves its spot for the near one (limit 100 + 400 x aggression). Clip: (pending)
+- B2b corpse overshoot: room ?botsT=1&botsCT=0&level=3, join CT, let the bot kill a teammate (or die to it first and
+  spectate). Expected for 5 to 15 s: after the kill the Expert bot keeps shooting the body for about 1 - skill seconds
+  (a beat at Expert, longer on Easy with level=0), then stops; a wall between the bot and the body stops it at once.
+  Clip: (pending)
