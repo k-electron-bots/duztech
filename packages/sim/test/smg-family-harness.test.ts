@@ -250,3 +250,32 @@ describe('MP5 cone model (row 1.115, wpn_mp5navy.cpp:68-78)', () => {
     expect(spread('mp5', 0.45, { onGround: false })).toBeCloseTo(0.2 * 0.45, 10)
   })
 })
+
+describe('TMP cone model (row 1.151, wpn_tmp.cpp PrimaryAttack)', () => {
+  // TWO branches only: !FL_ONGROUND -> 0.25 x acc, else 0.03 x acc (same 2-branch shape).
+  it('ground cone is 0.03 x acc in every stance and at any speed', () => {
+    expect(spread('tmp', 0.55)).toBeCloseTo(0.03 * 0.55, 10)
+    expect(spread('tmp', 0.55, { speed2d: 250 })).toBeCloseTo(0.03 * 0.55, 10)
+    expect(spread('tmp', 0.55, { ducked: true })).toBeCloseTo(0.03 * 0.55, 10)
+  })
+  it('air cone is 0.25 x acc', () => {
+    expect(spread('tmp', 0.55, { onGround: false })).toBeCloseTo(0.25 * 0.55, 10)
+  })
+})
+
+describe('P90 cone model (row 1.153, wpn_p90.cpp PrimaryAttack)', () => {
+  // THREE branches: !FL_ONGROUND -> 0.3 x acc; else velocity.Length2D() > 170 -> 0.115 x acc;
+  // else 0.045 x acc. The move gate is the P90-specific 170, not the generic 140.
+  it('stand cone is 0.045 x acc, duck reads the same else branch', () => {
+    expect(spread('p90', 0.5)).toBeCloseTo(0.045 * 0.5, 10)
+    expect(spread('p90', 0.5, { ducked: true })).toBeCloseTo(0.045 * 0.5, 10)
+  })
+  it('move cone 0.115 x acc only above 170 u/s: 150 and 170 read stand, 170.01 reads move', () => {
+    expect(spread('p90', 0.5, { speed2d: 150 })).toBeCloseTo(0.045 * 0.5, 10)
+    expect(spread('p90', 0.5, { speed2d: 170 })).toBeCloseTo(0.045 * 0.5, 10)
+    expect(spread('p90', 0.5, { speed2d: 170.01 })).toBeCloseTo(0.115 * 0.5, 10)
+  })
+  it('air cone is 0.3 x acc', () => {
+    expect(spread('p90', 0.5, { onGround: false })).toBeCloseTo(0.3 * 0.5, 10)
+  })
+})
