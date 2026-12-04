@@ -7,6 +7,14 @@ import { DT, TICK_RATE } from './constants'
 import { type RoamMem, newRoam, roamStep } from './botroam'
 import { clearClue, freshHeard, senseOf } from './botsense'
 import { type AttackMem, FIGHT_GAP, ambushing, attackStep, loseEnemy, newAttack } from './botattack'
+import {
+  type Watch,
+  isOutnumbered,
+  newWatch,
+  noteSeen,
+  outnumberedCount,
+  watchCounts,
+} from './botwatch'
 import { dangerCost, dangerFor } from './botdanger'
 import { CAMP_CHANCE, campHoldTicks, campSpot, safeTimeTicks } from './botcamp'
 import { floorRingClear } from './botnav'
@@ -67,6 +75,9 @@ interface BotMem {
   wasEngaging: boolean
   /** Tick the current fight began (sight gaps up to FIGHT_GAP ticks do not end it), -1 when none, and its last engaged tick. */
   fightSince: number
+  /** Players seen in the last 3 s (CSBot m_watchInfo) and the round it belongs to: feeds IsOutnumbered. */
+  watch: Watch
+  watchRound: number
   lastEngaged: number
   /** The enemy last fought: a kill ends the fight without an ambush. */
   lastFoe: Player | null
@@ -219,6 +230,8 @@ export function botThink(game: Game, p: Player, rng: Rng, who: number | BotProfi
       attack: newAttack(),
       wasEngaging: false,
       fightSince: -1,
+      watch: newWatch(),
+      watchRound: -1,
       lastEngaged: -1000,
       lastFoe: null,
       look: newLook(),
@@ -241,11 +254,25 @@ export function botThink(game: Game, p: Player, rng: Rng, who: number | BotProfi
   if (p.health < m.hp) m.hurtAt = game.tick
   m.hp = p.health
   chaseRound(m.chase, game.freezeUntilTick)
+  if (m.watchRound !== game.freezeUntilTick) {
+    m.watchRound = game.freezeUntilTick
+    m.watch = newWatch()
+  }
   if (m.equipRound !== game.freezeUntilTick) {
     m.equipRound = game.freezeUntilTick
     m.equipAt = -1e9
   }
   const eye = game.eyePos(p)
+  // Teammates in line of sight are stamped too (cs_bot_vision.cpp:735-745: a trace to their origin, no view cone).
+  for (const o of game.players.values()) {
+    if (!o.alive || o === p || o.team !== p.team) continue
+    const fx = o.move.pos[0] - eye[0]
+    const fy = o.move.pos[1] - eye[1]
+    const fz = o.move.pos[2] - eye[2]
+    const fd = Math.hypot(fx, fy, fz)
+    if (fd > 0 && game.map.world.raycast(eye, [fx / fd, fy / fd, fz / fd], fd) >= fd - 1)
+      noteSeen(m.watch, o.id, false, game.tick)
+  }
   let best: Player | null = null
   let bestD = Number.POSITIVE_INFINITY
   let bestSeen = false
@@ -261,6 +288,7 @@ export function botThink(game: Game, p: Player, rng: Rng, who: number | BotProfi
     const seen =
       (current || inViewCone(p.move.yaw, eye, o.move.pos)) &&
       game.map.world.raycast(eye, [dx / d, dy / d, dz / d], d) >= d - 1
+    if (seen) noteSeen(m.watch, o.id, true, game.tick)
     if ((seen && !bestSeen) || (seen === bestSeen && d < bestD)) {
       best = o
       bestD = d
@@ -375,24 +403,11 @@ export function botThink(game: Game, p: Player, rng: Rng, who: number | BotProfi
     if (best) seeEnemy(m.chase, best.move.pos, game.tick)
   }
   let retreating = false
+  const knifeOut = p.guns[p.slot]?.weaponId === 'knife'
   if (engaging && best) {
     const foe: Player = best
-    // Outnumbered: more enemies in view than this bot plus the teammates within 800u.
-    let foes = 0
-    let friends = 1
-    for (const o of game.players.values()) {
-      if (!o.alive || o === p) continue
-      if (o.team === p.team) {
-        if (Math.hypot(o.move.pos[0] - p.move.pos[0], o.move.pos[1] - p.move.pos[1]) < 800)
-          friends++
-        continue
-      }
-      const dx = o.move.pos[0] - eye[0]
-      const dy = o.move.pos[1] - eye[1]
-      const dz = o.move.pos[2] + 48 - eye[2]
-      const d = Math.hypot(dx, dy, dz)
-      if (game.map.world.raycast(eye, [dx / d, dy / d, dz / d], d) >= d - 1) foes++
-    }
+    // IsOutnumbered: friends seen in the last 3 s < enemies seen - 1 (cs_bot.cpp:659-673).
+    const counts = watchCounts(m.watch, game.tick)
     const toMe =
       (Math.atan2(p.move.pos[1] - foe.move.pos[1], p.move.pos[0] - foe.move.pos[0]) * 180) / Math.PI
     const facing = Math.abs(wrap(foe.move.yaw - toMe)) < 90
@@ -407,16 +422,17 @@ export function botThink(game: Game, p: Player, rng: Rng, who: number | BotProfi
       facing,
       moving,
       {
-        seenFor: game.tick - m.fightSince,
-        outnumbered: foes > friends,
+        outnumbered: isOutnumbered(counts),
+        outnumberedCount: outnumberedCount(counts),
         aggression: prof.aggression,
+        sniper: weapon(p.guns[p.slot]?.weaponId ?? 'knife').cls === 'sniper',
       },
     )
     retreating = game.tick < m.attack.retreatUntil
     if (retreating) forward = -1
-    // Beyond 500u the plain forward run below still closes in; inside it the attack band decides.
-    // A crouch-hold stands its ground at any range.
-    if (bestD < 500 || atk.duck) forward = atk.forward
+    // The attack state decides at any range (cs_bot_attack.cpp:489-534): a bot that is not dodging stands and shoots, a
+    // dodging one under skill 0.66 holds the range band. A knife bot runs at its victim (:225-262).
+    if (!knifeOut || retreating) forward = atk.forward
     if (retreating) forward = -1
   }
   // Round-start safe time: nothing in sight, so the bot runs with the knife out. Seeing an enemy ends it.
@@ -452,7 +468,7 @@ export function botThink(game: Game, p: Player, rng: Rng, who: number | BotProfi
   // A jump edge in flight is finished by the follower even when an enemy shows up: combat movement in the air
   // zeroes steering, and the run-up falls short of the far side (void falls, seeds 3 and 9 of the in-world test).
   const midJump = m.roam.agent !== null && m.roam.agent.f.jt >= 0
-  if (midJump || (!ambushHold && !retreating && (!engaging || (bestD > 500 && !atk?.duck)))) {
+  if (midJump || (!ambushHold && !retreating && (!engaging || (knifeOut && !atk?.duck)))) {
     let node = -1
     const nav = navFor(game.map)
     if (pickupGoal) node = nav.nearest(pickupGoal, 96)

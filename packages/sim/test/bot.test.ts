@@ -174,10 +174,11 @@ describe('bots seam', () => {
     })
   })
 
-  it('a crouch-holding bot beyond 500u stands its ground; the others close in', () => {
+  it('beyond the band: a crouch-holding bot and a bot that rolled no dodge stand still, a dodging one closes in (skill 0.6)', () => {
     let ducks = 0
-    let runs = 0
-    for (let seed = 1; seed <= 40; seed++) {
+    let stood = 0
+    let closed = 0
+    for (let seed = 1; seed <= 60; seed++) {
       const g = new Game(loadArena(), 5)
       g.awaitingStart = false
       g.addPlayer(1, 'a', 'T', true)
@@ -191,13 +192,22 @@ describe('bots seam', () => {
       a.move.yaw = 90
       b.move.pos = [-1544, -180, 224]
       botThink(g, a, new Rng(seed), 0.6)
-      if (a.input.cmd.duck) {
+      const at = (botMemOf(a) as NonNullable<ReturnType<typeof botMemOf>>).attack
+      if (at.crouchHold) {
         ducks++
+        expect(a.input.cmd.duck).toBe(true)
         expect(a.input.cmd.forward).toBe(0)
-      } else if (a.input.cmd.forward === 1) runs++
+      } else if (at.dodges) {
+        closed++
+        expect(a.input.cmd.forward).toBe(1) // 850u is beyond the 525u band edge
+      } else {
+        stood++
+        expect(a.input.cmd.forward).toBe(0)
+      }
     }
     expect(ducks).toBeGreaterThan(5)
-    expect(runs).toBeGreaterThan(5)
+    expect(stood).toBeGreaterThan(5)
+    expect(closed).toBeGreaterThan(5)
   })
 
   it('a hop needs floor within JUMP_FLOOR_RING (180u) and dry ground within 240u in every direction', () => {
@@ -362,7 +372,7 @@ describe('bots seam', () => {
       const m = botMemOf(a)
       if (!m) throw new Error('no mem')
       const start = m.fightSince
-      const pin = m.attack.pinAfter
+      const pin = m.attack.pinnedAt
       expect(start).toBeGreaterThanOrEqual(0)
       b.move.pos = [-2900, 900, 224]
       for (let t = 0; t < hideTicks; t++) {
@@ -378,7 +388,7 @@ describe('bots seam', () => {
     }
     const short = run(5)
     expect(short.m.fightSince).toBe(short.start)
-    expect(short.m.attack.pinAfter).toBe(short.pin)
+    expect(short.m.attack.pinnedAt).toBe(short.pin)
     const long = run(40)
     expect(long.m.fightSince).toBeGreaterThan(long.start)
   })
