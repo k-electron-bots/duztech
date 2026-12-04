@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest'
 import { TICK_RATE } from '../src/constants'
-import { type FootstepInput, type StepState, newStepState, stepTick } from '../src/footsteps'
+import { type FootstepInput, type StepState, newStepState, stepTick, unduckDrain } from '../src/footsteps'
 import { Game, type PlayerInput } from '../src/game'
 import { loadArena } from '../src/maps/arena'
 
@@ -335,6 +335,15 @@ describe('probe discipline and wiring (row 1.51 review)', () => {
     g.step()
     expect(a.move.ducking).toBe(false)
     expect(a.step.timer).toBeCloseTo(150 - 100 - 1000 / TICK_RATE, 5)
+  })
+
+  it('unit: the drain floors at 0 exactly (a negative timer is not observable downstream)', () => {
+    const s = { timer: 80 }
+    unduckDrain(s)
+    expect(s.timer).toBe(0)
+    const t = { timer: 150 }
+    unduckDrain(t)
+    expect(t.timer).toBe(50)
   })
 
   it('the unduck drain floors at 0, and a slow tick then parks the timer at 400', () => {
