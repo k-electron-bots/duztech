@@ -1,4 +1,5 @@
 import { TICK_RATE } from './constants'
+import type { Vec3 } from './vec'
 
 /**
  * Bot reload and rearm rules, from CCSBot::ReloadCheck (cs_bot_weapon.cpp:688-760) and the equip checks in
@@ -64,4 +65,61 @@ export function shouldRearm(
   equipOk = true,
 ): boolean {
   return equipOk && !reloading && onPistol && primaryHasAmmo && sinceSawEnemy > SAFE_REARM_TICKS
+}
+
+/** Hide-to-reload retreat (ReloadCheck tail, cs_bot_weapon.cpp:738-757). [R] source-read. */
+/** hideChance = 25 + 100 x skill (above 0.75 skill the bot always tries to hide). */
+export const HIDE_CHANCE_BASE = 25
+export const HIDE_CHANCE_SKILL = 100
+/** The spot search runs only within 5 s of the last enemy sighting (safeTime). */
+export const HIDE_SAFE_TICKS = 5 * TICK_RATE
+/** FindNearbyRetreatSpot maxRange (cs_bot.cpp:877). */
+export const RETREAT_RANGE = 1000
+/** IsSpotOccupied closeRange (nav_area.cpp:3125-3136). */
+export const SPOT_OCCUPIED_RANGE = 75
+/** UTIL_IsVisibleToTeam traces to the spot + HalfHumanHeight (cs_bot.h:1521, nav.h:38). */
+export const SPOT_EYE_Z = 36
+
+/**
+ * The gate chain of the hide-to-reload retreat, in the source's order: recently-seen nearby enemies
+ * gate the whole block (GetNearbyEnemyCount = min(enemiesRemaining, the watch list's recent enemies));
+ * the hideChance roll (RANDOM_FLOAT(0, 100) < 25 + 100 x skill, strict) is consumed whenever the bot
+ * is not already hiding (the replica has no Hide state, so always); the spot search runs only within
+ * 5 s of the last sighting. Returns true when the source would search for a retreat spot.
+ */
+export function hideToReloadWantsSpot(
+  nearbyEnemies: number,
+  skill: number,
+  sinceSawEnemy: number,
+  roll: () => number,
+): boolean {
+  if (nearbyEnemies <= 0) return false
+  if (roll() * 100 >= HIDE_CHANCE_BASE + HIDE_CHANCE_SKILL * skill) return false
+  return sinceSawEnemy < HIDE_SAFE_TICKS
+}
+
+/**
+ * FindNearbyRetreatSpot (cs_bot.cpp:874-890, CollectRetreatSpotsFunctor cs_bot.h:1485-1530), flattened
+ * to a spot list: the source walks the nav areas' hiding-spot lists in BFS order and keeps the first
+ * 256 (the order only matters past 256 spots); spots are dropped beyond maxRange (strict >), when a
+ * player stands within 75 u (IsSpotOccupied), or when an enemy eye can see the spot at +36 z
+ * (UTIL_IsVisibleToTeam). One of the survivors is picked at random (RANDOM_LONG(0, count - 1)).
+ */
+export function findNearbyRetreatSpot(
+  spots: readonly Vec3[],
+  origin: Vec3,
+  occupied: (pos: Vec3) => boolean,
+  visibleToEnemy: (pos: Vec3) => boolean,
+  pick: (count: number) => number,
+): Vec3 | null {
+  const collected: Vec3[] = []
+  for (const s of spots) {
+    const d = Math.hypot(s[0] - origin[0], s[1] - origin[1], s[2] - origin[2])
+    if (d > RETREAT_RANGE) continue
+    if (occupied(s)) continue
+    if (visibleToEnemy([s[0], s[1], s[2] + SPOT_EYE_Z])) continue
+    collected.push(s)
+  }
+  if (collected.length === 0) return null
+  return collected[pick(collected.length)]
 }

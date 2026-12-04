@@ -19,9 +19,13 @@ describe('slope census (row 1.76)', () => {
     expect(byType.get(4)).toBe(60) // near-axial Y bevels
   })
   it('no plane has any z tilt: every non-axial plane is a vertical bevel (nz = 0)', () => {
-    expect(planes.filter((p) => Math.abs(p[2] as number) > 1e-9 && (p[4] as number) >= 3).length).toBe(0)
+    expect(
+      planes.filter((p) => Math.abs(p[2] as number) > 1e-9 && (p[4] as number) >= 3).length,
+    ).toBe(0)
   })
   it('no walkable slope: no non-axial plane with |nz| >= 0.7 (the engine walkability threshold)', () => {
-    expect(planes.filter((p) => (p[4] as number) >= 3 && Math.abs(p[2] as number) >= 0.7).length).toBe(0)
+    expect(
+      planes.filter((p) => (p[4] as number) >= 3 && Math.abs(p[2] as number) >= 0.7).length,
+    ).toBe(0)
   })
 })

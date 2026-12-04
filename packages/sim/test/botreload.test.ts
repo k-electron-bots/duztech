@@ -1,6 +1,12 @@
 import { describe, expect, it } from 'vitest'
 import { botThink } from '../src/bot'
-import { type ReloadView, reloadDecision, shouldRearm } from '../src/botreload'
+import {
+  findNearbyRetreatSpot,
+  hideToReloadWantsSpot,
+  type ReloadView,
+  reloadDecision,
+  shouldRearm,
+} from '../src/botreload'
 import { botMemOf } from '../src/bot'
 import { noteSeen } from '../src/botwatch'
 import { Game, type Player } from '../src/game'
@@ -70,6 +76,89 @@ describe('shouldRearm', () => {
     expect(shouldRearm(false, false, true, 501)).toBe(false)
     expect(shouldRearm(true, true, true, 501)).toBe(false)
     expect(shouldRearm(true, false, false, 501)).toBe(false)
+  })
+})
+
+describe('hideToReloadWantsSpot (ReloadCheck hide tail, cs_bot_weapon.cpp:738-757)', () => {
+  const roller = (v: number) => {
+    let n = 0
+    return {
+      calls: () => n,
+      roll: () => {
+        n++
+        return v
+      },
+    }
+  }
+  it('no nearby enemies: the roll is never drawn', () => {
+    const r = roller(0)
+    expect(hideToReloadWantsSpot(0, 1, 0, r.roll)).toBe(false)
+    expect(r.calls()).toBe(0)
+  })
+  it('hideChance = 25 + 100 x skill is a strict roll', () => {
+    expect(hideToReloadWantsSpot(1, 0.5, 0, () => 0.7499)).toBe(true)
+    expect(hideToReloadWantsSpot(1, 0.5, 0, () => 0.75)).toBe(false)
+  })
+  it('a skill of 0.75 always rolls under 100', () => {
+    expect(hideToReloadWantsSpot(2, 0.75, 0, () => 0.9999)).toBe(true)
+  })
+  it('the spot search needs a sighting within 5 s, but the roll is drawn either way', () => {
+    const inTime = roller(0)
+    expect(hideToReloadWantsSpot(1, 0.5, 499, inTime.roll)).toBe(true)
+    const late = roller(0)
+    expect(hideToReloadWantsSpot(1, 0.5, 500, late.roll)).toBe(false)
+    expect(late.calls()).toBe(1)
+  })
+})
+
+describe('findNearbyRetreatSpot (cs_bot.cpp:874-890, cs_bot.h:1485-1530)', () => {
+  const no = () => false
+  it('no spot within 1000 u: null, and the pick is never drawn; exactly 1000 u is in range', () => {
+    let picks = 0
+    const pick = () => {
+      picks++
+      return 0
+    }
+    expect(findNearbyRetreatSpot([[1001, 0, 0]], [0, 0, 0], no, no, pick)).toBeNull()
+    expect(picks).toBe(0)
+    expect(findNearbyRetreatSpot([[1000, 0, 0]], [0, 0, 0], no, no, pick)).toEqual([1000, 0, 0])
+    expect(picks).toBe(1)
+  })
+  it('occupied and enemy-visible spots are skipped, and the pick indexes the survivors', () => {
+    const spots: Vec3[] = [
+      [10, 0, 0],
+      [20, 0, 0],
+      [30, 0, 0],
+    ]
+    expect(
+      findNearbyRetreatSpot(
+        spots,
+        [0, 0, 0],
+        (p) => p[0] === 10,
+        (p) => p[0] === 20,
+        (n) => n - 1,
+      ),
+    ).toEqual([30, 0, 0])
+  })
+  it('the visibility probe is the spot at +36 z (HalfHumanHeight)', () => {
+    expect(
+      findNearbyRetreatSpot(
+        [[10, 0, 0]],
+        [0, 0, 0],
+        no,
+        (p) => p[2] === 36,
+        () => 0,
+      ),
+    ).toBeNull()
+    expect(
+      findNearbyRetreatSpot(
+        [[10, 0, 0]],
+        [0, 0, 0],
+        no,
+        (p) => p[2] !== 36,
+        () => 0,
+      ),
+    ).toEqual([10, 0, 0])
   })
 })
 
