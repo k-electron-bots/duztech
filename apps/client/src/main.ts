@@ -1111,6 +1111,7 @@ function start() {
     $<HTMLSelectElement>('botsT').innerHTML = countOptions(b.T)
     $<HTMLSelectElement>('botsCT').innerHTML = countOptions(b.CT)
     $<HTMLSelectElement>('botlevel').innerHTML = levelOptions(b.difficulty)
+    syncAutobal() // with ?bots=0 the checkbox starts disabled
     net?.send(b)
   }
   $('tcode').textContent = code
