@@ -865,8 +865,8 @@ export class Game {
   /** Knife (row 1.166 [R], wpn_knife.cpp). Swing (attack1): 48u, 15 dmg - the 20 "fast swing" branch is
    * dead code in the stock build (checked after nextPrimary was advanced, wpn_knife.cpp:369-394). Stab
    * (attack2): 32u, 65 dmg, backstab x3 when dot2D(attacker aim, victim body forward) > 0.80. The trace
-   * follows the full aim vector (pitch included); a missed line trace falls back to a duck-hull trace,
-   * approximated by hitboxes inflated 16 xy / 18 z. Damage takes the normal hitgroup+armor pipeline.
+   * follows the full aim vector (pitch included); a line trace that hits nothing falls back to a duck-hull trace,
+   * approximated (not the real hull-vs-hitbox sweep) by hitboxes inflated 16 xy / 18 z. Damage takes the normal hitgroup+armor pipeline.
    */
   private melee(p: Player, ev: GameEvent[], stab: boolean): void {
     const g = this.gun(p)
@@ -875,16 +875,13 @@ export class Game {
     const dir = forwardOf(p.input.cmd.yaw, p.input.cmd.pitch)
     const range = stab ? KNIFE_STAB_RANGE : KNIFE_SWING_RANGE
     let hit = traceShot(this.map.world, from, dir, this.bodies(this.tick), p.id, range)
-    if (hit.kind !== 'player') {
-      const hullHit = this.meleeHullTrace(
-        p.id,
-        from,
-        dir,
-        range,
-        hit.kind === 'world' ? hit.dist : range,
-      )
+    // Hull fallback only when the line trace hit nothing at all (world or player hits skip it).
+    if (hit.kind === 'none') {
+      const hullHit = this.meleeHullTrace(p.id, from, dir, range)
       if (hullHit) hit = hullHit
     }
+    // Hit timings key on ANY trace hit (world or player); damage needs a player below.
+    const traceHit = hit.kind !== 'none'
     const landed = hit.kind === 'player' && hit.target !== undefined
     if (landed) {
       const victim = this.players.get(hit.target as number)
@@ -907,22 +904,16 @@ export class Game {
           takeDamageImpulse(p.move.pos, victim.move.pos, victim.move, 0, SMALL_HIT_VEL_MOD)
       }
     }
-    // Timings (GetNextAttackDelay seconds at the 100-tick rate): swing hit 0.4 / miss 0.35, secondary +0.5;
+    // Timings (GetNextAttackDelay seconds at the 100-tick rate): any trace hit (world or player) takes the hit timings; swing hit 0.4 / miss 0.35, secondary +0.5;
     // stab hit 1.1 both, miss 1.0 both (wpn_knife.cpp:328-329, 369-370, 523-524, 550-551).
-    const pri = stab ? (landed ? 110 : 100) : landed ? 40 : 35
-    const sec = stab ? (landed ? 110 : 100) : 50
+    const pri = stab ? (traceHit ? 110 : 100) : traceHit ? 40 : 35
+    const sec = stab ? (traceHit ? 110 : 100) : 50
     g.nextFireTick = Math.max(g.nextFireTick, this.tick + pri)
     g.nextSecondaryTick = Math.max(g.nextSecondaryTick, this.tick + sec)
   }
 
   /** The source's hull-trace fallback: victim hitboxes inflated by the duck-hull half extents. */
-  private meleeHullTrace(
-    selfId: number,
-    from: Vec3,
-    dir: Vec3,
-    range: number,
-    worldDist: number,
-  ): ShotHit | null {
+  private meleeHullTrace(selfId: number, from: Vec3, dir: Vec3, range: number): ShotHit | null {
     let best: ShotHit | null = null
     for (const b of this.bodies(this.tick)) {
       if (b.id === selfId || !b.alive) continue
@@ -936,7 +927,7 @@ export class Game {
           hb.box[5] + KNIFE_HULL_Z,
         ]
         const t = rayBox(from, dir, box)
-        if (t !== null && t <= Math.min(range, worldDist) && (!best || t < best.dist))
+        if (t !== null && t <= range && (!best || t < best.dist))
           best = { kind: 'player', target: b.id, group: hb.group, dist: t }
       }
     }

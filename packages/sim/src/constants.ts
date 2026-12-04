@@ -48,5 +48,5 @@ export const KNIFE_BACKSTAB_MULT = 3 // [R]
 export const KNIFE_BACKSTAB_DOT = 0.8 // [R]: dot2D(attacker aim, victim body forward) strictly greater
 export const KNIFE_SWING_RANGE = 48 // [R]
 export const KNIFE_STAB_RANGE = 32 // [R]
-export const KNIFE_HULL_XY = 16 // [R]: duck-hull fallback half extents (approximation of the hull trace)
-export const KNIFE_HULL_Z = 18
+export const KNIFE_HULL_XY = 16 // approximation: duck-hull fallback half extents (VEC_DUCK_HULL), applied by inflating hitboxes
+export const KNIFE_HULL_Z = 18 // approximation (see KNIFE_HULL_XY)
