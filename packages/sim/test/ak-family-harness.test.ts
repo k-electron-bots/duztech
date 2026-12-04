@@ -26,8 +26,9 @@ import { weapon } from '../src/weapons'
  *     divisor 200 confirmed, idle-stale confirmed).
  *   AUG: RIG-VERIFIED 2026-12-03: floor(n^3/215) + 0.3, cap 1.0 (flips at post-shot 6);
  *     deploy 0.2; reload resets to 0.0; stand cone 0.02*acc like the M4.
- *   SG552: deploy/reload acc 0.2; full curve still ASSUMED n^3/200 + 0.35 cap 1.25
- *     (builder ladder still owed).
+ *   SG552: RIG-VERIFIED 2026-12-03: identical to the M4 model - deploy 0.2,
+ *     floor(n^3/220) + 0.3, cap 1.0 (plateau shots 1-6, cap stored from shot 7).
+ *     Cones unmeasured: legacy fallback, ASSUMED.
  *
  * The per-stance spread CONES remain the legacy placeholders (UNVERIFIED); this slice wires
  * the stored acc into them (spread = cone * acc/0.35), it does not re-measure cones.
@@ -156,16 +157,33 @@ describe('AUG accuracy curve (rig-VERIFIED 2026-12-03: base 0.3, cap 1.0, floor(
   })
 })
 
-describe('Galil (rig-VERIFIED 2026-12-03: identical to the AK model, divisor 200 confirmed) and SG552 (still ASSUMED)', () => {
-  for (const id of ['galil', 'sg552'] as const) {
-    it(`${id}: 0.35 through shot 5, cap 1.25 stored after shot 6`, () => {
-      const g = newGun(id)
-      sprayN(g, 1000, 5)
-      expect(g.acc).toBe(0.35)
-      sprayN(g, 3000, 1)
-      expect(g.acc).toBe(1.25)
-    })
-  }
+describe('Galil (rig-VERIFIED 2026-12-03: identical to the AK model, divisor 200 confirmed)', () => {
+  it('galil: 0.35 through shot 5, cap 1.25 stored after shot 6', () => {
+    const g = newGun('galil')
+    sprayN(g, 1000, 5)
+    expect(g.acc).toBe(0.35)
+    sprayN(g, 3000, 1)
+    expect(g.acc).toBe(1.25)
+  })
+})
+
+describe('SG552 (rig-VERIFIED 2026-12-03: identical to the M4 model)', () => {
+  // Rig: deploy 0.2; post-shot acc = 0.3 + floor(n^3/220), cap 1.0 - plateau 0.30 shots 1-6,
+  // cap stored from shot 7 (floor(343/220) = 1). Cones unmeasured: legacy fallback, ASSUMED.
+  it('sg552: plateau 0.3 through shot 6, cap 1.0 stored after shot 7', () => {
+    const g = newGun('sg552')
+    sprayN(g, 1000, 6)
+    expect(g.acc).toBe(0.3)
+    sprayN(g, 3000, 1)
+    expect(g.acc).toBe(1.0)
+  })
+  it('sg552: deploy writes 0.2 and the stand cone stays on the legacy normalization', () => {
+    const g = newGun('sg552')
+    deployGun(g, 1000)
+    expect(g.acc).toBe(0.2)
+    const w = weapon('sg552')
+    expect(currentSpread(w, g, stand)).toBeCloseTo((w.spreadStand * 0.2) / 0.35, 9)
+  })
 })
 
 describe('AK-47: the #90 r3 mechanics carry over (shared cubic code)', () => {
