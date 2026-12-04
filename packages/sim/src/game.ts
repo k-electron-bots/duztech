@@ -82,6 +82,7 @@ import { Rng } from './rng'
 import type { Vec3 } from './vec'
 import { type Box, rayBox } from './world'
 import { DEFAULT_ZOOM_SPEED, armouryReserve, weapon } from './weapons'
+import { nextBestSlot, shouldAutoSwitch } from './weaponswitch'
 
 /** A dropped weapon on the ground (issue #44, row 1.84). [R] source-read. */
 export interface WeaponBox {
@@ -126,6 +127,8 @@ export interface PlayerInput {
   suicide?: boolean // console `kill` (row 1.163, edge-tracked)
   flashlight?: boolean // impulse 100 toggle (edge-tracked; a no-op while mp_flashlight is 0)
   slot: number // 0 = no change, 1 primary, 2 pistol, 3 knife
+  lastinv?: boolean // `lastinv` command (SelectLastItem): swap to the previous weapon (edge, one-shot)
+  autoSwitch?: number // _cl_autowepswitch userinfo: 0 off, 1 on (default 1)
   viewTick: number // tick the shooter was seeing (lag compensation)
   hold?: boolean // no fresh command this tick: the player does not move (keeps server and prediction in step)
 }
@@ -151,6 +154,8 @@ export interface Player {
   /** Footstep timer (row 1.51). */
   guns: Partial<Record<1 | 2 | 3, GunState>>
   slot: 1 | 2 | 3
+  /** m_pLastItem: the weapon held before the current one (0 = none). Cleared on spawn and when that weapon is removed. */
+  lastSlot: 0 | 1 | 2 | 3
   /** Reserve ammo the player carries per ammo type, by weapon bullet (the reference's m_rgAmmo).
    * Held guns mirror their own type in GunState.reserve; the pool only ever holds ammo for a type
    * whose gun the player does NOT hold (a G-dropped gun keeps its reserve here). */
@@ -284,6 +289,7 @@ export class Game {
       step: newStepState(),
       guns: {},
       slot: 2,
+      lastSlot: 0,
       ammoPool: {},
       health: 0,
       armor: 0,
@@ -456,6 +462,7 @@ export class Game {
     side.reserve = DEFAULT_SPARE_MAGS * side.ammo
     p.guns = { 3: newGun('knife'), 2: side }
     p.slot = 2
+    p.lastSlot = 0 // Spawn clears m_pLastItem (player.cpp:6026), survivors included
     deployGun(side, this.tick)
     p.input = { ...emptyInput(), cmd: { ...emptyInput().cmd, yaw } }
   }
@@ -608,6 +615,7 @@ export class Game {
       if (inp.slot >= 1 && inp.slot <= 3 && p.guns[inp.slot as 1 | 2 | 3] && p.slot !== inp.slot) {
         this.switchSlot(p, inp.slot as 1 | 2 | 3)
       }
+      if (inp.lastinv) this.selectLast(p)
       // Drop (row 1.120): like weapon switching it works during freeze - the reference's
       // DropPlayerItem has no freeze gate. Edge-tracked here (not at the bottom of the loop) so a
       // held key during freeze cannot re-fire every tick.
@@ -1066,7 +1074,7 @@ export class Game {
       if (bullet) p.ammoPool[bullet] = 0
       deployGun(picked, this.tick)
       p.guns[1] = picked
-      p.slot = 1
+      this.autoSwitchTo(p, 1) // AddPlayerItem -> FShouldSwitchWeapon
       this.pickupTaken[i] = true // back at the next round start, not before [R]
       ev.push({ t: 'pickup', id: p.id, weapon: w.id })
     })
@@ -1188,9 +1196,10 @@ export class Game {
     })
     // GetNextBestWeapon, then remove the dropped gun (the switch carries the view punch across).
     const from = p.slot
-    const next = from !== 1 && p.guns[1] ? 1 : from !== 2 && p.guns[2] ? 2 : 3
+    const next = nextBestSlot(p.guns, from) ?? 3
     this.switchSlot(p, next)
     delete p.guns[from]
+    if (p.lastSlot === from) p.lastSlot = 0 // RemovePlayerItem forgets a removed last weapon
     ev.push({ t: 'drop', id: p.id, weapon: weaponId })
   }
 
@@ -1209,6 +1218,7 @@ export class Game {
       leaving.punchRoll = 0
       leaving.burstLeft = 0 // a burst in progress is dropped with the weapon
     }
+    if (p.slot !== slot) p.lastSlot = p.slot // SwitchWeapon: m_pLastItem = the weapon being left
     p.slot = slot
     const g = this.gun(p)
     if (g) {
@@ -1224,6 +1234,31 @@ export class Game {
       g.burstLeft = 0
       deployGun(g, this.tick)
     }
+  }
+
+  /** AddPlayerItem tail: switch to the new weapon when FShouldSwitchWeapon says so. */
+  private autoSwitchTo(p: Player, slot: 1 | 2 | 3): void {
+    const picked = p.guns[slot]
+    if (!picked) return
+    if (shouldAutoSwitch(p.input.autoSwitch ?? 1, picked.weaponId, this.gun(p)?.weaponId ?? null))
+      this.switchSlot(p, slot)
+  }
+
+  /** `lastinv` (CBasePlayer::SelectLastItem, player.cpp:6408-6453). */
+  private selectLast(p: Player): void {
+    let last = p.lastSlot
+    if (last === 0 || last === p.slot || !p.guns[last]) {
+      // no usable last weapon: the first other held weapon in slot order becomes it
+      last = 0
+      for (const s of [1, 2, 3] as const) {
+        if (s !== p.slot && p.guns[s]) {
+          last = s
+          break
+        }
+      }
+    }
+    if (last === 0) return
+    this.switchSlot(p, last)
   }
 
   private touchBoxes(p: Player, ev: GameEvent[]): void {
@@ -1249,7 +1284,7 @@ export class Game {
       gun.silenced = b.silenced
       deployGun(gun, this.tick) // a picked-up weapon is deployed like any other
       p.guns[w.slot] = gun
-      if (w.slot === 1) this.switchSlot(p, 1) // a primary beats the pistol, via the normal switch path
+      this.autoSwitchTo(p, w.slot) // AddPlayerItem -> FShouldSwitchWeapon (weight rule, _cl_autowepswitch)
       this.boxes = this.boxes.filter((x) => x !== b)
       ev.push({ t: 'pickup', id: p.id, weapon: w.id })
       return

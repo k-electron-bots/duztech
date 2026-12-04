@@ -313,6 +313,7 @@ export class Room {
             next.suicide = next.suicide || d.suicide
             next.flashlight = next.flashlight || d.flashlight
             next.slot = next.slot || d.slot
+            next.lastinv = next.lastinv || d.lastinv
             next.firePresses = Math.min(255, (next.firePresses ?? 0) + (d.firePresses ?? 0))
           }
         }
@@ -336,7 +337,9 @@ export class Room {
           drop: c.drop,
           suicide: fresh === undefined ? false : c.suicide, // a command, never repeated by a hold tick
           flashlight: c.flashlight,
-          slot: c.slot,
+          slot: fresh === undefined ? 0 : c.slot, // a command, never repeated by a hold tick
+          lastinv: fresh === undefined ? false : c.lastinv, // a command, never repeated by a hold tick
+          autoSwitch: c.autoSwitch,
           viewTick: c.viewTick,
           hold: fresh === undefined,
         }
@@ -374,6 +377,11 @@ export class Room {
         health: Math.round(p.health),
         armor: Math.floor(p.armor + 1e-6),
         weapon: gun?.weaponId ?? 'knife',
+        inv: [
+          p.guns[1]?.weaponId ?? null,
+          p.guns[2]?.weaponId ?? null,
+          p.guns[3]?.weaponId ?? null,
+        ],
         ammo: gun?.ammo ?? 0,
         reserve: gun?.reserve ?? 0,
         reloading: gun ? isReloading(gun) : false,

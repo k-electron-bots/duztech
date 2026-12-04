@@ -32,6 +32,8 @@ describe('buildCmd (client wiring, issue #37)', () => {
         suicide: true,
         flashlight: true,
         slot: 2,
+        lastinv: true,
+        autoSwitch: 0,
       },
       ctx,
     )
@@ -50,6 +52,8 @@ describe('buildCmd (client wiring, issue #37)', () => {
       suicide: true,
       flashlight: true,
       slot: 2,
+      lastinv: true,
+      autoSwitch: 0,
     })
   })
 })

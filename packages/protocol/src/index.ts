@@ -22,6 +22,8 @@ export const CmdSchema = z.object({
   drop: z.boolean().optional(), // drop the active weapon (row 1.120); omitted by older clients
   suicide: z.boolean().optional(), // console `kill` (row 1.163); debug hook only on the client, omitted by older clients
   slot: z.number().int().min(0).max(3),
+  lastinv: z.boolean().optional(), // `lastinv` command (rows 1.178-1.182); omitted by older clients
+  autoSwitch: z.number().int().min(0).max(1).optional(), // _cl_autowepswitch; omitted = 1 (stock default)
   viewTick: z.number().int().nonnegative(),
 })
 export type Cmd = z.infer<typeof CmdSchema>
@@ -76,6 +78,8 @@ export interface PlayerSnap {
   health: number
   armor: number
   weapon: string
+  /** Held weapon ids by slot: [primary, pistol, knife], null when empty (weapon selection HUD). */
+  inv?: (string | null)[]
   ammo: number
   reserve: number
   reloading: boolean

@@ -24,6 +24,8 @@ export function buildCmd(
     suicide: inp.suicide,
     flashlight: inp.flashlight,
     slot: inp.slot,
+    lastinv: inp.lastinv,
+    autoSwitch: inp.autoSwitch,
     viewTick: ctx.viewTick,
   }
 }
