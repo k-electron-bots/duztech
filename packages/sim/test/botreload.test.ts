@@ -1,12 +1,6 @@
 import { describe, expect, it } from 'vitest'
 import { botThink } from '../src/bot'
-import {
-  RELOAD_AMMO_RATIO,
-  type ReloadView,
-  SAFE_RELOAD_WAIT_TICKS,
-  reloadDecision,
-  shouldRearm,
-} from '../src/botreload'
+import { type ReloadView, reloadDecision, shouldRearm } from '../src/botreload'
 import { Game, type Player } from '../src/game'
 import { newGun } from '../src/gun'
 import { loadArena } from '../src/maps/arena'
@@ -24,15 +18,23 @@ const base: ReloadView = {
   pistolHasAmmo: true,
   skill: 0.4,
   attacking: false,
-  sinceSawEnemy: SAFE_RELOAD_WAIT_TICKS + 1,
+  sinceSawEnemy: 301,
 }
 
 describe('reloadDecision (source rules)', () => {
-  it('reloads a clip at or below 60% once no enemy was seen for more than 3 s', () => {
-    expect(reloadDecision(base)).toBe('reload')
-    expect(reloadDecision({ ...base, clip: 30 * RELOAD_AMMO_RATIO })).toBe('reload')
-    expect(reloadDecision({ ...base, clip: 19 })).toBe('none') // 63%
-    expect(reloadDecision({ ...base, sinceSawEnemy: SAFE_RELOAD_WAIT_TICKS })).toBe('none') // strictly more than 3 s
+  it('reloads a clip at or below 60% (18 of 30) once no enemy was seen for more than 3 s (300 ticks)', () => {
+    expect(reloadDecision({ ...base, clip: 18, sinceSawEnemy: 301 })).toBe('reload')
+    expect(reloadDecision({ ...base, clip: 19, sinceSawEnemy: 301 })).toBe('none') // 63%
+    expect(reloadDecision({ ...base, clip: 60, clipMax: 100, sinceSawEnemy: 301 })).toBe('reload') // exactly 60%
+    expect(reloadDecision({ ...base, clip: 61, clipMax: 100, sinceSawEnemy: 301 })).toBe('none') // 61%
+    expect(reloadDecision({ ...base, clip: 12, sinceSawEnemy: 300 })).toBe('none') // strictly more than 3 s
+    expect(reloadDecision({ ...base, clip: 12, sinceSawEnemy: 301 })).toBe('reload')
+    expect(reloadDecision({ ...base, clip: 12, sinceSawEnemy: 299 })).toBe('none')
+  })
+  it('does not top up in a fight: skill exactly 0.5 still reloads, 0.51 does not', () => {
+    const fight = { ...base, clip: 12, attacking: true, sinceSawEnemy: 301 }
+    expect(reloadDecision({ ...fight, skill: 0.5 })).toBe('reload')
+    expect(reloadDecision({ ...fight, skill: 0.51 })).toBe('none')
   })
   it('never reloads with no enemies left, or while already reloading', () => {
     expect(reloadDecision({ ...base, enemiesRemaining: 0 })).toBe('none')
@@ -41,7 +43,9 @@ describe('reloadDecision (source rules)', () => {
   })
   it('an empty clip reloads at any time for a low-skill bot, with the enemy in view', () => {
     expect(reloadDecision({ ...base, clip: 0, sinceSawEnemy: 0, attacking: true })).toBe('reload')
-    expect(reloadDecision({ ...base, clip: 0, skill: 0.5, sinceSawEnemy: 0, attacking: true })).toBe('reload') // > 0.5 is strict
+    expect(
+      reloadDecision({ ...base, clip: 0, skill: 0.5, sinceSawEnemy: 0, attacking: true }),
+    ).toBe('reload') // > 0.5 is strict
   })
   it('a skill above 0.5 swaps to the pistol on an empty clip in a fight, and does not top up in a fight', () => {
     const hi = { ...base, skill: 0.6, attacking: true }
@@ -160,7 +164,7 @@ describe('bot reload through botThink', () => {
     b.health = 1e6
     show(b, a)
     rifle.ammo = 0
-    g.tick = 1000
+    g.tick = 5000
     let slots: number[] = []
     for (let i = 0; i < 300; i++) {
       botThink(g, a, rng, prof)
@@ -169,15 +173,20 @@ describe('bot reload through botThink', () => {
       g.tick++
     }
     expect(new Set(slots)).toEqual(new Set([2])) // 3 s of fight on the pistol, never back to the empty rifle
-    hide(b, a)
     slots = []
     for (let i = 0; i < 700; i++) {
+      b.move.pos = [a.move.pos[0], a.move.pos[1], a.move.pos[2] - 1000] as Vec3 // under the floor: never in sight
       botThink(g, a, rng, prof)
       a.slot = (a.input.slot === 0 ? a.slot : (a.input.slot as 1 | 2 | 3)) as 1 | 2 | 3
       slots.push(a.slot)
       g.tick++
     }
+    // Unseen from loop index 0; the bot last saw b on the final fight tick, so rearm needs sinceSaw > 500.
     expect(slots[300]).toBe(2) // 3 s unseen: still on the pistol
+    expect(slots[498]).toBe(2)
+    const first = slots.findIndex((x) => x === 1)
+    expect(first).toBeGreaterThanOrEqual(499)
+    expect(first).toBeLessThanOrEqual(502) // 5 s (500 ticks) after the last sighting, give or take the sighting tick
     expect(slots[699]).toBe(1) // 7 s unseen: rearmed (rifle has reserve ammo)
   })
   it('a reloading bot with no enemy in view stands still', () => {

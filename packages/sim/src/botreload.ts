@@ -31,7 +31,7 @@ export interface ReloadView {
 export type ReloadAction = 'none' | 'reload' | 'pistol'
 
 export function reloadDecision(v: ReloadView): ReloadAction {
-  if (v.enemiesRemaining === 0 || v.reloading) return 'none'
+  if (v.enemiesRemaining === 0 || v.reloading || v.clipMax <= 0) return 'none'
   if (v.clip === 0) {
     // High-skill bots swap to the pistol instead of reloading in a fight.
     if (v.skill > 0.5 && v.attacking && !v.isPistol && v.pistolHasAmmo) return 'pistol'
