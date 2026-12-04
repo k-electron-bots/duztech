@@ -28,6 +28,7 @@ describe('buildCmd (client wiring, issue #37)', () => {
         firePresses: 0,
         reload: true,
         scope: true,
+        drop: true,
         slot: 2,
       },
       ctx,
@@ -43,6 +44,7 @@ describe('buildCmd (client wiring, issue #37)', () => {
       firePresses: 0,
       reload: true,
       scope: true,
+      drop: true,
       slot: 2,
     })
   })

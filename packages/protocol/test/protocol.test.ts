@@ -26,6 +26,14 @@ describe('protocol seam', () => {
     expect(parseClientMsg(JSON.stringify({ t: 'join', code: 'BCDFG', name: 'x' }))?.t).toBe('join')
     expect(parseClientMsg(JSON.stringify({ t: 'input', cmds: [cmd] }))?.t).toBe('input')
   })
+  it('accepts drop as an optional boolean (older clients omit it) and rejects a non-boolean', () => {
+    expect(parseClientMsg(JSON.stringify({ t: 'input', cmds: [{ ...cmd, drop: true }] }))?.t).toBe(
+      'input',
+    )
+    expect(
+      parseClientMsg(JSON.stringify({ t: 'input', cmds: [{ ...cmd, drop: 'yes' }] })),
+    ).toBeNull()
+  })
   it('rejects junk, bad codes, out-of-range aim and oversize batches', () => {
     expect(parseClientMsg('not json')).toBeNull()
     expect(parseClientMsg(JSON.stringify({ t: 'join', code: 'abc', name: 'x' }))).toBeNull()

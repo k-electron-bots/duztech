@@ -18,6 +18,7 @@ export const CmdSchema = z.object({
   firePresses: z.number().int().min(0).max(255).optional(),
   reload: z.boolean(),
   scope: z.boolean(),
+  drop: z.boolean().optional(), // drop the active weapon (row 1.120); omitted by older clients
   slot: z.number().int().min(0).max(3),
   viewTick: z.number().int().nonnegative(),
 })

@@ -463,6 +463,7 @@ addEventListener('keydown', (e) => {
     $('score').style.display = 'block'
   }
   if (k === 'KeyR') input.setReload()
+  if (k === 'KeyG') input.setDrop()
   if (k === 'F3') {
     e.preventDefault()
     diagOn = !diagOn

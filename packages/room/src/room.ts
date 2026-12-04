@@ -233,6 +233,7 @@ export class Room {
           for (const d of dropped) {
             next.reload = next.reload || d.reload
             next.scope = next.scope || d.scope
+            next.drop = next.drop || d.drop
             next.slot = next.slot || d.slot
             next.firePresses = Math.min(255, (next.firePresses ?? 0) + (d.firePresses ?? 0))
           }
@@ -254,6 +255,7 @@ export class Room {
           firePresses: fresh === undefined ? 0 : (c.firePresses ?? 0), // a hold tick repeats the button state, never the press
           reload: c.reload,
           scope: c.scope,
+          drop: c.drop,
           slot: c.slot,
           viewTick: c.viewTick,
           hold: fresh === undefined,
