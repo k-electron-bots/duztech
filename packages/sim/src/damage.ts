@@ -89,12 +89,12 @@ export function traceShot(
 }
 
 /**
- * Row 1.119: like traceShot, but a bullet with penetration count left passes through a player
- * and keeps tracing: every player hit is returned in order. The source loop never breaks on a
- * player hit: with FF off a teammate takes no damage but STILL costs one count and the x0.75 and
- * the bullet continues (row 1.88; FireBullets3 + TraceAttack null the damage only). Each pass
- * consumes one count, like a wall surface [R]. A passed hitbox is never re-hit (convex box: one
- * interval per ray), but the same player's OTHER boxes stay live -
+ * Row 1.119: like traceShot, but a bullet with penetration count left passes through an ENEMY
+ * player and keeps tracing: every player hit is returned in order. Rig-VERIFIED (builder FF-off
+ * two-target ladder 12-03, binary wins over the source read): the bullet STOPS at a friendly
+ * body listed in `blockIds` - no damage, no pass count, no post-teammate segments (row 1.88).
+ * Each enemy pass consumes one count, like a wall surface [R]. A passed hitbox is never re-hit
+ * (convex box: one interval per ray), but the same player's OTHER boxes stay live -
  * the rig's 1.106 double-hit was legs then chest of one player.
  */
 export function traceShotMulti(
@@ -105,6 +105,7 @@ export function traceShotMulti(
   skipId: number,
   maxDist = 8192,
   pen?: PenSpec,
+  blockIds?: ReadonlySet<number>,
 ): MultiShot {
   let src: Vec3 = origin
   let travelled = 0 // total distance along the ray from origin
@@ -162,6 +163,9 @@ export function traceShotMulti(
     if (best) {
       if (walls.length) best.path = { walls: [...walls], finalDist: bestT }
       hits.push(best)
+      // FF-off friendly body (rig 12-03): the bullet ENDS here - the hit is reported but no pass
+      // count is spent and no further segment is traced.
+      if (blockIds?.has(best.target as number)) return { hits, terminal: best }
       const canPass = pen && count > 1
       if (!canPass || !bestBox) return { hits, terminal: best }
       count-- // a player pass costs one trace, like a wall [R]; no distance-budget charge
@@ -202,10 +206,12 @@ export function traceShotMulti(
  * keep their VERIFIED per-segment travel losses and reset the falloff origin to the wall exit;
  * a player hit's own exit (`exit`, the hitbox exit face) becomes the next segment's origin.
  * `od` is the origin-to-victim distance (VERIFIED falloff distance for wall-free shots); trace
- * distance takes over once a wall passed. Open rig question: this rule gives deagle 800/1000u
- * 38,25 where a source-comment reading says 26 (26 needs NO truncation after the 0.75, but the
- * AWP triple 111,82,60 at 1500/1700/1900u requires truncation) - queued for the builder's
- * two-body rig ladder.
+ * distance takes over once a wall passed. Builder's two-body rig ladder (12-03) CONFIRMED
+ * per-segment + trunc-before-hitgroup: deagle head at 307.3u = trunc(54 x 0.81^0.6146) x 4 = 188
+ * exactly; leg through a second body after a 796u gap = 18.75 exactly (47 -> x0.75 -> gap
+ * falloff -> trunc 25 -> x0.75); the cumulative origin-distance model is refuted. Still open:
+ * the trunc-after-x0.75 sub-question (800/1000u geometry, 25 vs 26) - needs two floor spots
+ * ~200u apart.
  */
 export function chainBaseDamages(
   base: number,

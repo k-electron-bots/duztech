@@ -193,6 +193,29 @@ describe('chainBaseDamages (the per-hit base chain)', () => {
     expect(computeDamage(deagle, 'legs', 0, victim, b2 as number, 1).flinchDamage).toBe(18.75)
   })
 
+  it('AK through an 8.8u concrete wall, head at 236u total: 16.0 pre-hitgroup, 64.0 head (rig 12-03, wall-then-player)', () => {
+    // Rig (builder 30e4be4): post-wall pre-hitgroup 16.0, then x4 head = 64.0; trunc before the
+    // hitgroup multiplier confirmed on a wall chain too. The pin is robust to the unmeasured
+    // muzzle-to-face split: the approach floor reads 35 for any face under ~697u and the exit
+    // segment reads 16 for any gap under ~1507u, so the exact rig face distance cannot flip it.
+    const ak = weapon('ak47')
+    // Reference AK ammo is 762nato (power 39): jump = int(39 x 0.25) = 9. The pin is insensitive
+    // to this value (any exit segment under ~1507u reads 16), so it only shifts exitDist.
+    const jump = Math.floor(39 * 0.25)
+    const d1 = 60 // representative muzzle-to-face distance (rig's exact split unmeasured)
+    const exitDist = d1 + 8.8 + jump
+    const walls = [{ dist: d1, dmgMod: 0.5, exitDist }]
+    const [d] = chainBaseDamages(ak.damage, ak.rangeMod, [
+      { od: 236, dist: 236, path: { walls, finalDist: 236 - exitDist } },
+    ])
+    expect(d).toBe(16)
+    const r = computeDamage(ak, 'head', 0, { armor: 0, helmet: false }, d as number, 1)
+    expect(r.health).toBe(64)
+    // Mutant guard: skipping the approach travel-loss floor gives 17 (36 x 0.5 = 18 -> 17 after
+    // the exit-segment falloff), not 16.
+    expect(Math.floor(Math.floor(36 * 0.5) * 0.98 ** ((236 - exitDist) / 500))).toBe(17)
+  })
+
   it('wall chain then player pass: 32 > wall > 14, then floor(14x0.75) and per-segment falloff into the second', () => {
     const walls = [{ dist: 15.9, dmgMod: 0.5, exitDist: 31.9 }]
     const h1 = { od: 0, dist: 31.9 + 16, exit: 31.9 + 36, path: { walls, finalDist: 16 } }

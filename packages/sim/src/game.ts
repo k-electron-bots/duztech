@@ -558,11 +558,14 @@ export class Game {
     const pen: PenSpec | undefined =
       w.fire && ammo ? { count: w.fire.penetration, ...ammo } : undefined
     const worldHits: { at: Vec3; dir: Vec3 }[] = []
+    // Row 1.88, rig-VERIFIED (builder FF-off two-target ladder 12-03, binary wins over the source
+    // read): an FF-off teammate BLOCKS the bullet harmlessly - the trace stops at him (no damage,
+    // no pass count, no post-teammate segments). Enemy bodies still pass with count left (1.119).
+    const blockIds = new Set<number>()
+    for (const o of this.players.values()) {
+      if (o.alive && o.id !== p.id && o.team === p.team) blockIds.add(o.id)
+    }
     for (const d of rays) {
-      // Row 1.119: a bullet with penetration count left passes through ANY player and keeps
-      // tracing; every player hit resolves in order along the ray. With FF off a teammate takes
-      // no damage (the damage loop skips him) but the pass still costs one count and the x0.75,
-      // and the bullet continues (row 1.88, source FireBullets3/TraceAttack).
       const { hits, terminal } = traceShotMulti(
         this.map.world,
         from,
@@ -571,6 +574,7 @@ export class Game {
         p.id,
         w.fire?.range,
         pen,
+        blockIds,
       )
       const end: Vec3 = [
         from[0] + d[0] * terminal.dist,
