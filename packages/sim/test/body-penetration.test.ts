@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest'
-import { type Body, chainBaseDamages, computeDamage, traceShotMulti } from '../src/damage'
-import { Game, type GameEvent, type PlayerInput } from '../src/game'
+import { type Body, chainBaseDamages, traceShotMulti } from '../src/damage'
+import { Game, type GameEvent } from '../src/game'
 import { deployGun, newGun } from '../src/gun'
 import { loadArena } from '../src/maps/arena'
 import { AMMO, type PenSpec, PLAYER_PASS_MULT } from '../src/penetration'
@@ -221,7 +221,7 @@ describe('Game loop: one bullet, two victims', () => {
   }
 
   it('M4A1: 31 to the 180u chest, 22 through him into the 380u chest, nothing reaches 560u (pen 2 spent)', () => {
-    const { g, a, b, c, d } = mk()
+    const { g, a, d } = mk()
     a.guns[1] = newGun('m4a1')
     a.slot = 1
     deployGun(a.guns[1], 0)
