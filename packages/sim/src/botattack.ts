@@ -56,6 +56,8 @@ export const newAttack = (): AttackMem => ({
 export interface FightCtx {
   seenFor: number
   outnumbered: boolean
+  /** The bot's aggression 0..1 (default 0.5): crouch-hold chance. */
+  aggression?: number
 }
 const COWARD_BELOW = 0.5
 
@@ -90,7 +92,9 @@ export function attackStep(
   if (tick - a.lastTick > FIGHT_GAP) {
     // New fight: roll the dodge and the crouch-hold once.
     a.dodges = rng.next() < Math.min(1, 0.8 * skill * (knife ? 2 : 1))
-    a.crouchHold = !a.dodges && rng.next() < (dist > CROUCH_FAR ? 0.5 : 0.2 * (1 - AGGRESSION))
+    a.crouchHold =
+      !a.dodges &&
+      rng.next() < (dist > CROUCH_FAR ? 0.5 : 0.2 * (1 - (ctx?.aggression ?? AGGRESSION)))
     a.states = 0
     a.until = 0
     a.side = 0

@@ -1,12 +1,14 @@
 import type { Game, Player } from './game'
 import type { UserCmd } from './movement'
 import type { Rng } from './rng'
+import { type AimMem, aimAcquire, aimUpdate, newAim } from './botaim'
+import { type BotProfile, legacyProfile } from './botprofile'
 import { DT, TICK_RATE } from './constants'
 import { type RoamMem, newRoam, roamStep } from './botroam'
 import { clearClue, freshHeard, senseOf } from './botsense'
 import { type AttackMem, FIGHT_GAP, ambushing, attackStep, loseEnemy, newAttack } from './botattack'
 import { dangerCost, dangerFor } from './botdanger'
-import { AGGRESSION, CAMP_CHANCE, campHoldTicks, campSpot, safeTimeTicks } from './botcamp'
+import { CAMP_CHANCE, campHoldTicks, campSpot, safeTimeTicks } from './botcamp'
 import { floorRingClear } from './botnav'
 import { navFor, waterProbe } from './nav'
 import { roamPlan } from './botroam'
@@ -28,6 +30,8 @@ interface BotMem {
   fireToggle: boolean
   yawErrNoise: number
   noiseUntil: number
+  /** Aim error of a profile bot (botaim.ts). */
+  aim: AimMem
   seenSince: number // tick the current target came into view, -1 when none
   roam: RoamMem
   attack: AttackMem
@@ -91,8 +95,14 @@ export const campStateOf = (p: Player): 'none' | 'go' | 'hold' => mem.get(p)?.ca
 
 const wrap = (a: number) => ((((a + 180) % 360) + 360) % 360) - 180
 
-/** Simple deterministic bot brain: sets p.input each tick. Skill 0..1 scales aim error and turn speed. */
-export function botThink(game: Game, p: Player, rng: Rng, skill = 0.5): void {
+/**
+ * Simple deterministic bot brain: sets p.input each tick. Skill 0..1 scales aim error and turn speed. A BotProfile
+ * (botprofile.ts) adds reaction time, attack delay, aggression and the source aim-error model; a plain number keeps the
+ * old behavior.
+ */
+export function botThink(game: Game, p: Player, rng: Rng, who: number | BotProfile = 0.5): void {
+  const prof = typeof who === 'number' ? legacyProfile(who) : who
+  const skill = prof.skill
   if (!p.alive) {
     // (fightSince and lastFoe need no reset: a respawn is longer than FIGHT_GAP and lastFoe is overwritten before it is read.)
     // Nothing about a fight or a route survives death: a bot that dies engaged must not roll an ambush on its first
@@ -124,6 +134,7 @@ export function botThink(game: Game, p: Player, rng: Rng, skill = 0.5): void {
       unstickUntil: 0,
       fireToggle: false,
       yawErrNoise: 0,
+      aim: newAim(),
       noiseUntil: 0,
       seenSince: -1,
       roam: newRoam(game.map),
@@ -205,13 +216,33 @@ export function botThink(game: Game, p: Player, rng: Rng, skill = 0.5): void {
     aimYaw = (Math.atan2(dy, dx) * 180) / Math.PI
     aimPitch = (-Math.atan2(dz, Math.hypot(dx, dy)) * 180) / Math.PI
   }
-  if (game.tick >= m.noiseUntil) {
-    m.yawErrNoise = rng.range(-1, 1) * (1.4 - skill) * 5
-    m.noiseUntil = game.tick + Math.round(0.25 * TICK_RATE)
+  if (prof.legacy) {
+    if (game.tick >= m.noiseUntil) {
+      m.yawErrNoise = rng.range(-1, 1) * (1.4 - skill) * 5
+      m.noiseUntil = game.tick + Math.round(0.25 * TICK_RATE)
+    }
+  } else if (target) {
+    // Source aim error (botaim.ts): acquire on a new sight, then ease toward re-rolled goals; the error is in
+    // world units around the aim spot.
+    const range = Math.hypot(
+      target.move.pos[0] - eye[0],
+      target.move.pos[1] - eye[1],
+      target.move.pos[2] - eye[2],
+    )
+    if (m.seenSince < 0)
+      aimAcquire(m.aim, rng, game.tick, skill, wrap(aimYaw - p.input.cmd.yaw), range)
+    aimUpdate(m.aim, rng, game.tick, skill, range, p.input.cmd.yaw)
+    const ox = target.move.pos[0] + m.aim.off[0] - eye[0]
+    const oy = target.move.pos[1] + m.aim.off[1] - eye[1]
+    const oz = target.move.pos[2] + (target.move.ducked ? 28 : 56) + m.aim.off[2] - eye[2]
+    aimYaw = (Math.atan2(oy, ox) * 180) / Math.PI
+    aimPitch = (-Math.atan2(oz, Math.hypot(ox, oy)) * 180) / Math.PI
   }
   const turn = (50 + skill * 140) * DT // degrees per tick: about 90 to 190 deg/s
   const cur = p.input.cmd
-  const yaw = cur.yaw + Math.max(-turn, Math.min(turn, wrap(aimYaw + m.yawErrNoise - cur.yaw)))
+  const yaw =
+    cur.yaw +
+    Math.max(-turn, Math.min(turn, wrap(aimYaw + (prof.legacy ? m.yawErrNoise : 0) - cur.yaw)))
   const pitch = cur.pitch + Math.max(-turn, Math.min(turn, aimPitch - cur.pitch))
 
   // Stuck detection.
@@ -235,7 +266,8 @@ export function botThink(game: Game, p: Player, rng: Rng, skill = 0.5): void {
   else if (m.seenSince < 0) m.seenSince = game.tick
   // reaction time before the first shot, then bursts of 0.3 s with 0.5 s pauses
   const reacted =
-    m.seenSince >= 0 && game.tick - m.seenSince > Math.round((0.45 - skill * 0.2) * TICK_RATE)
+    m.seenSince >= 0 &&
+    game.tick - m.seenSince > Math.round((prof.reactionTime + prof.attackDelay) * TICK_RATE)
   const burst =
     (game.tick - m.seenSince) % Math.round(0.8 * TICK_RATE) < Math.round(0.3 * TICK_RATE)
   let forward = 1
@@ -281,7 +313,11 @@ export function botThink(game: Game, p: Player, rng: Rng, skill = 0.5): void {
       p.guns[p.slot]?.weaponId === 'knife',
       facing,
       moving,
-      { seenFor: game.tick - m.fightSince, outnumbered: foes > friends },
+      {
+        seenFor: game.tick - m.fightSince,
+        outnumbered: foes > friends,
+        aggression: prof.aggression,
+      },
     )
     retreating = game.tick < m.attack.retreatUntil
     if (retreating) forward = -1
@@ -291,10 +327,10 @@ export function botThink(game: Game, p: Player, rng: Rng, skill = 0.5): void {
     if (retreating) forward = -1
   }
   // Round-start safe time: nothing in sight, so the bot runs with the knife out. Seeing an enemy ends it.
-  const safe = !engaging && game.tick < game.freezeUntilTick + safeTimeTicks()
+  const safe = !engaging && game.tick < game.freezeUntilTick + safeTimeTicks(prof.aggression)
   // Camping: once per round, when safe time is over, a sniper carrier camps 10% of the time.
   if (
-    game.tick >= game.freezeUntilTick + safeTimeTicks() &&
+    game.tick >= game.freezeUntilTick + safeTimeTicks(prof.aggression) &&
     m.camp.round !== game.freezeUntilTick
   ) {
     m.camp = { round: game.freezeUntilTick, state: 'none', node: -1, until: 0 }
@@ -346,6 +382,7 @@ export function botThink(game: Game, p: Player, rng: Rng, skill = 0.5): void {
         game.tick,
         p.move.ducked,
         m.lastFoe?.alive !== false,
+        prof.aggression,
       )
       if (spot) node = nav.nearest(spot, 160)
     }
@@ -358,7 +395,7 @@ export function botThink(game: Game, p: Player, rng: Rng, skill = 0.5): void {
         game.tick,
         rng,
         node,
-        dangerCost(dangerFor(game, p.team), nav, AGGRESSION, game.tick),
+        dangerCost(dangerFor(game, p.team), nav, prof.aggression, game.tick),
         clearedFor(game, p.team),
       )
   }

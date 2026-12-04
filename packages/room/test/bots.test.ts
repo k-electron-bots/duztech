@@ -1,0 +1,209 @@
+import { describe, expect, it } from 'vitest'
+import { Room } from '../src/room'
+
+// Spec 007: per-side bot counts (0..5), difficulty, bot_join_after_player, bot_auto_vacate.
+const mk = () => new Room('BCDFG', 7, () => 0)
+const join = (r: Room, name = 'h', team?: 'T' | 'CT') => {
+  const id = r.join(name, { send() {} }) as number
+  if (team) r.setTeam(id, team)
+  return id
+}
+const bots = (r: Room, team: 'T' | 'CT') =>
+  [...r.game.players.values()].filter((p) => p.bot && p.team === team).length
+const humans = (r: Room, team: 'T' | 'CT') =>
+  [...r.game.players.values()].filter((p) => !p.bot && p.team === team).length
+
+describe('per-side bot fill', () => {
+  it('fills each side with its own number of bots, counted apart from humans', () => {
+    const r = mk()
+    r.setBots({ T: 2, CT: 3 })
+    const h = join(r, 'h', 'T')
+    r.tick()
+    expect(humans(r, 'T')).toBe(1)
+    expect(bots(r, 'T')).toBe(2)
+    expect(bots(r, 'CT')).toBe(3)
+    expect(h).toBeGreaterThan(0)
+  })
+
+  it('the last human leaving empties the bots [R bot_join_after_player]', () => {
+    const r = mk()
+    r.setBots({ T: 2, CT: 2 })
+    const h = join(r, 'h', 'T')
+    r.tick()
+    expect(bots(r, 'CT')).toBe(2)
+    r.leave(h)
+    expect(bots(r, 'T') + bots(r, 'CT')).toBe(0)
+  })
+
+  it('a plain number sets both sides', () => {
+    const r = mk()
+    r.setBots(4)
+    join(r, 'h', 'CT')
+    r.tick()
+    expect([bots(r, 'T'), bots(r, 'CT')]).toEqual([4, 4])
+  })
+
+  it('clamps each side to 0..5 (the team cap stays 6)', () => {
+    const r = mk()
+    r.setBots({ T: 9, CT: -3 })
+    join(r, 'h', 'T')
+    r.tick()
+    expect([bots(r, 'T'), bots(r, 'CT')]).toEqual([5, 0])
+    expect(r.botCounts).toEqual({ T: 5, CT: 0 })
+  })
+
+  it('adds no bots until a human has picked a team [R bot_join_after_player = 1]', () => {
+    const r = mk()
+    r.setBots({ T: 3, CT: 3 })
+    join(r, 'lurker') // no team yet
+    for (let i = 0; i < 5; i++) r.tick()
+    expect(bots(r, 'T') + bots(r, 'CT')).toBe(0)
+    expect(r.game.awaitingStart).toBe(true)
+  })
+
+  it('lowering a side removes its bots, never humans; 0 removes all', () => {
+    const r = mk()
+    r.setBots({ T: 5, CT: 5 })
+    join(r, 'h', 'T')
+    r.tick()
+    r.setBots({ T: 2, CT: 0 })
+    expect([bots(r, 'T'), bots(r, 'CT'), humans(r, 'T')]).toEqual([2, 0, 1])
+  })
+
+  it('raising a side adds bots up to the new number', () => {
+    const r = mk()
+    r.setBots({ T: 1, CT: 1 })
+    join(r, 'h', 'T')
+    r.tick()
+    r.setBots({ T: 3, CT: 4 })
+    r.tick()
+    expect([bots(r, 'T'), bots(r, 'CT')]).toEqual([3, 4])
+  })
+
+  it('a human joining a side with room does not remove a bot [R: normal quota mode]', () => {
+    const r = mk()
+    r.setBots({ T: 3, CT: 3 })
+    join(r, 'a', 'T')
+    r.tick()
+    join(r, 'b', 'T')
+    expect([bots(r, 'T'), humans(r, 'T')]).toEqual([3, 2])
+  })
+
+  it('a human picking a full side kicks one bot to make room [R bot_auto_vacate]', () => {
+    const r = mk()
+    r.setBots({ T: 5, CT: 5 })
+    join(r, 'a', 'T')
+    r.tick()
+    expect([bots(r, 'T'), humans(r, 'T')]).toEqual([5, 1])
+    const b = join(r, 'b')
+    expect(r.setTeam(b, 'T')).toBe(true)
+    expect([bots(r, 'T'), humans(r, 'T')]).toEqual([4, 2])
+    r.tick()
+    r.tick()
+    expect(bots(r, 'T') + humans(r, 'T')).toBe(6) // the vacated slot is not refilled while the side is full
+  })
+
+  it('when the humans leave, the side is topped up again to its number', () => {
+    const r = mk()
+    r.setBots({ T: 5, CT: 5 })
+    const a = join(r, 'a', 'T')
+    r.tick()
+    const b = join(r, 'b')
+    r.setTeam(b, 'T')
+    r.leave(a)
+    r.leave(b)
+    const c = join(r, 'c', 'CT')
+    r.tick()
+    expect(c).toBeGreaterThan(0)
+    expect(bots(r, 'T')).toBe(5)
+  })
+
+  it('a side never exceeds 6 players', () => {
+    const r = mk()
+    r.setBots({ T: 5, CT: 5 })
+    for (let i = 0; i < 4; i++) join(r, `h${i}`, 'T')
+    r.tick()
+    expect(bots(r, 'T') + humans(r, 'T')).toBeLessThanOrEqual(6)
+  })
+})
+
+describe('bot difficulty', () => {
+  it('defaults to NORMAL', () => {
+    expect(mk().botDifficulty).toBe(1)
+  })
+  it('gives each bot a profile of the chosen level', () => {
+    const r = mk()
+    r.setBotDifficulty(3)
+    r.setBots({ T: 3, CT: 3 })
+    join(r, 'h', 'T')
+    r.tick()
+    for (const p of r.game.players.values()) {
+      if (!p.bot) continue
+      expect(r.botProfileOf(p.id)?.skill).toBeGreaterThanOrEqual(0.9)
+    }
+  })
+  it('changing the level redraws every bot [U]', () => {
+    const r = mk()
+    r.setBotDifficulty(3)
+    r.setBots({ T: 3, CT: 3 })
+    join(r, 'h', 'T')
+    r.tick()
+    r.setBotDifficulty(0)
+    for (const p of r.game.players.values()) {
+      if (!p.bot) continue
+      expect(r.botProfileOf(p.id)?.skill).toBeLessThanOrEqual(0.25)
+    }
+  })
+  it('ignores a level outside 0..3', () => {
+    const r = mk()
+    r.setBotDifficulty(7 as 3)
+    expect(r.botDifficulty).toBe(1)
+  })
+})
+
+// Room wiring: Room.tick must hand each bot its own drawn profile (a constant skill for every bot would fail this).
+describe('room passes the drawn profile to botThink', () => {
+  const firstBotShot = (difficulty: 0 | 1 | 2 | 3): number => {
+    const r = new Room('BCDFG', 11, () => 0)
+    r.setBotDifficulty(difficulty)
+    r.game.awaitingStart = false
+    r.setBots({ T: 1, CT: 0 })
+    const h = join(r, 'h', 'CT')
+    r.tick()
+    const bot = [...r.game.players.values()].find((p) => p.bot)
+    const human = r.game.players.get(h)
+    if (!bot || !human) throw new Error('setup')
+    bot.move.pos = [-1540.68, 35, 224.03]
+    bot.move.onGround = true
+    bot.move.yaw = 90
+    human.move.pos = [-1540.68, 335, 224.03]
+    r.game.freezeUntilTick = 0
+    r.game.phase = 'live'
+    for (let t = 1; t <= 600; t++) {
+      r.tick()
+      if (bot.input.fire) return t
+    }
+    return 600
+  }
+  it('an expert bot opens fire well before an easy one in the same spot', () => {
+    const easy = firstBotShot(0)
+    const expert = firstBotShot(3)
+    expect(expert + 50).toBeLessThan(easy)
+  })
+})
+
+describe('removing a bot drops its profile', () => {
+  it('lowering a side frees the removed bot profile', () => {
+    const r = mk()
+    r.setBots({ T: 3, CT: 0 })
+    join(r, 'h', 'CT')
+    r.tick()
+    const ids = [...r.game.players.values()].filter((p) => p.bot).map((p) => p.id)
+    expect(ids.length).toBe(3)
+    expect(ids.every((id) => r.botProfileOf(id) !== undefined)).toBe(true)
+    r.setBots({ T: 1, CT: 0 })
+    const gone = ids.filter((id) => !r.game.players.has(id))
+    expect(gone.length).toBe(2)
+    for (const id of gone) expect(r.botProfileOf(id)).toBeUndefined()
+  })
+})

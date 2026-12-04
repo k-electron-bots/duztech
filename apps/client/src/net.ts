@@ -33,12 +33,14 @@ export function connectLocal(name: string): Transport {
   }
   const id = room.join(name, { send: (m) => t.onmsg(m) })
   if (id === null) throw new Error('room full')
-  room.setBots(6)
+  room.setBots(5)
   t.send = (m) => {
     if (m.t === 'input') room.pushInput(id, m.cmds)
     else if (m.t === 'team') room.setTeam(id, m.team)
-    else if (m.t === 'bots') room.setBots(m.perTeam)
-    else if (m.t === 'ping') t.onmsg({ t: 'pong', c: m.c })
+    else if (m.t === 'bots') {
+      room.setBots({ T: m.T, CT: m.CT })
+      if (m.difficulty !== undefined) room.setBotDifficulty(m.difficulty)
+    } else if (m.t === 'ping') t.onmsg({ t: 'pong', c: m.c })
     else if (m.t === 'spong') room.pong(id, m.n)
   }
   const STEP = 1000 / 100

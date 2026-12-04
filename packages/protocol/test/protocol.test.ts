@@ -56,3 +56,23 @@ describe('protocol seam', () => {
     expect(parseClientMsg('{"t":"input","cmds":[{"firePresses":NaN}]}')).toBeNull()
   })
 })
+
+describe('bots message (spec 007)', () => {
+  const parse = (m: unknown) => parseClientMsg(JSON.stringify(m))
+  it('carries a count per side (0..5) and an optional difficulty (0..3)', () => {
+    expect(parse({ t: 'bots', T: 2, CT: 5, difficulty: 3 })).toEqual({
+      t: 'bots',
+      T: 2,
+      CT: 5,
+      difficulty: 3,
+    })
+    expect(parse({ t: 'bots', T: 0, CT: 0 })?.t).toBe('bots')
+  })
+  it('rejects 6 bots on a side, negatives, fractions, a bad difficulty and the old perTeam shape', () => {
+    expect(parse({ t: 'bots', T: 6, CT: 0 })).toBeNull()
+    expect(parse({ t: 'bots', T: -1, CT: 0 })).toBeNull()
+    expect(parse({ t: 'bots', T: 1.5, CT: 0 })).toBeNull()
+    expect(parse({ t: 'bots', T: 1, CT: 1, difficulty: 4 })).toBeNull()
+    expect(parse({ t: 'bots', perTeam: 3 })).toBeNull()
+  })
+})

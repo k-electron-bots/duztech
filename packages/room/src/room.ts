@@ -14,6 +14,9 @@ import {
   Rng,
   type Player,
   type TeamId,
+  type BotDifficulty,
+  type BotProfile,
+  pickProfile,
 } from '@duztech/sim'
 import type { Cmd, NetEvent, PlayerSnap, ServerMsg } from '@duztech/protocol'
 import { ROOM_ALPHABET, ROOM_CODE_LEN } from '@duztech/protocol'
@@ -57,7 +60,12 @@ export class Room {
   private botRng: Rng
   private pending: NetEvent[] = []
   hostId = 0
-  botsPerTeam = 0
+  /** Bots wanted per side, 0..5 each (spec 007). */
+  botCounts: { T: number; CT: number } = { T: 0, CT: 0 }
+  /** 0..3 = EASY, NORMAL, HARD, EXPERT [R bot_difficulty]. */
+  botDifficulty: BotDifficulty = 1
+  private botProfiles = new Map<number, BotProfile>()
+  private profileRng: Rng
   idleSince = 0
 
   constructor(
@@ -67,6 +75,7 @@ export class Room {
   ) {
     this.game = new Game(MAP, seed)
     this.botRng = new Rng(seed ^ 0x9e3779b9)
+    this.profileRng = new Rng(seed ^ 0x51ed270b)
   }
 
   get humans(): number {
@@ -88,6 +97,7 @@ export class Room {
     this.game.removePlayer(id)
     if (this.hostId === id) this.hostId = this.seats.keys().next().value ?? 0
     if (this.seats.size === 0) this.idleSince = Date.now()
+    if (!this.game.awaitingStart) this.fillBots()
   }
 
   /**
@@ -178,9 +188,25 @@ export class Room {
     for (const c of cmds) if (c.seq > s.lastSeq && s.queue.length < 60) s.queue.push(c)
   }
 
-  setBots(perTeam: number): void {
-    this.botsPerTeam = perTeam
+  /** Bots per side (0..5 each; a plain number sets both). Spec 007. */
+  setBots(spec: number | { T: number; CT: number }): void {
+    const clamp = (n: number) => Math.max(0, Math.min(5, Math.trunc(Number.isFinite(n) ? n : 0)))
+    const t = typeof spec === 'number' ? spec : spec.T
+    const ct = typeof spec === 'number' ? spec : spec.CT
+    this.botCounts = { T: clamp(t), CT: clamp(ct) }
     if (!this.game.awaitingStart) this.fillBots()
+  }
+
+  /** The level for every bot; bots already in the room are redrawn at once [U] (the reference reads it when a bot is added). */
+  setBotDifficulty(d: number): void {
+    if (d !== 0 && d !== 1 && d !== 2 && d !== 3) return
+    this.botDifficulty = d
+    for (const id of this.botProfiles.keys())
+      this.botProfiles.set(id, pickProfile(d, this.profileRng))
+  }
+
+  botProfileOf(id: number): BotProfile | undefined {
+    return this.botProfiles.get(id)
   }
 
   private bots(team: TeamId): Player[] {
@@ -188,26 +214,26 @@ export class Room {
   }
   private removeOneBot(team: TeamId): void {
     const b = this.bots(team)[0]
-    if (b) this.game.removePlayer(b.id)
+    if (!b) return
+    this.game.removePlayer(b.id)
+    this.botProfiles.delete(b.id)
   }
+  /**
+   * Keep each side at its bot number (spec 007). Bots count apart from humans [R bot_quota_mode normal]; a side tops up
+   * only while it has fewer than 6 players [R cs_bot_manager.cpp:1017-1031]. With no human in the game the wanted number
+   * is 0 [R bot_join_after_player = 1, :954-962]. Surplus bots are kicked [R :1033-1075].
+   */
   private fillBots(): void {
+    const humanInGame = [...this.game.players.values()].some((p) => !p.bot)
     for (const team of ['T', 'CT'] as TeamId[]) {
-      // Target size: botsPerTeam, but never more than 6 total on a team.
-      while (this.game.teamCounts()[team] < Math.min(6, this.botsPerTeam)) {
+      const want = humanInGame ? this.botCounts[team] : 0
+      while (this.bots(team).length > want) this.removeOneBot(team)
+      while (this.bots(team).length < want && this.game.teamCounts()[team] < 6) {
         const id = 1000 + this.nextId++
         this.game.addPlayer(id, `Bot ${id - 1000}`, team, true)
-      }
-      while (
-        this.game.teamCounts()[team] > Math.max(this.botsPerTeam, 0) &&
-        this.bots(team).length > 0 &&
-        this.humansOn(team) + this.bots(team).length > this.botsPerTeam
-      ) {
-        this.removeOneBot(team)
+        this.botProfiles.set(id, pickProfile(this.botDifficulty, this.profileRng))
       }
     }
-  }
-  private humansOn(team: TeamId): number {
-    return [...this.game.players.values()].filter((p) => !p.bot && p.team === team).length
   }
 
   /** One 100 Hz tick. */
@@ -273,7 +299,8 @@ export class Room {
         }
       }
     }
-    for (const p of g.players.values()) if (p.bot) botThink(g, p, this.botRng, 0.4)
+    for (const p of g.players.values())
+      if (p.bot) botThink(g, p, this.botRng, this.botProfiles.get(p.id) ?? 0.4)
     for (const seat of this.seats.values()) {
       const pl = g.players.get(seat.id)
       if (pl) pl.maxRewindTicks = this.rewindCap(seat.id)

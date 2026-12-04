@@ -62,7 +62,7 @@ describe('punch snapshot seam (#7, real websockets)', () => {
     const a = await client()
     a.send({ t: 'create', name: 'PunchCT' })
     const w = (await a.next((m) => m.t === 'welcome')) as Extract<ServerMsg, { t: 'welcome' }>
-    a.send({ t: 'bots', perTeam: 1 })
+    a.send({ t: 'bots', T: 1, CT: 0 })
     a.send({ t: 'team', team: 'CT' })
     await a.next(
       (m) =>

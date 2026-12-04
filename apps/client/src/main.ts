@@ -1,3 +1,4 @@
+import { botsFromQuery, botsMsg, countOptions, levelOptions } from './botsetup'
 import type { Cmd, NetEvent, PlayerSnap, ServerMsg } from '@duztech/protocol'
 import {
   eyeHeight,
@@ -1105,15 +1106,28 @@ function start() {
   $('lobby').style.display = 'none'
   $('hud').style.display = 'block'
   const q = new URLSearchParams(location.search)
-  if (host) net?.send({ t: 'bots', perTeam: q.has('bots') ? Number(q.get('bots')) : 6 })
+  if (host) {
+    const b = botsFromQuery(q)
+    $<HTMLSelectElement>('botsT').innerHTML = countOptions(b.T)
+    $<HTMLSelectElement>('botsCT').innerHTML = countOptions(b.CT)
+    $<HTMLSelectElement>('botlevel').innerHTML = levelOptions(b.difficulty)
+    net?.send(b)
+  }
   $('tcode').textContent = code
   $('hostrow').style.display = host ? 'block' : 'none'
 }
 
 $('joinT').onclick = () => net?.send({ t: 'team', team: 'T' })
 $('joinCT').onclick = () => net?.send({ t: 'team', team: 'CT' })
-$<HTMLSelectElement>('botsel').onchange = (e) =>
-  net?.send({ t: 'bots', perTeam: Number((e.target as HTMLSelectElement).value) })
+const sendBots = () =>
+  net?.send(
+    botsMsg(
+      $<HTMLSelectElement>('botsT').value,
+      $<HTMLSelectElement>('botsCT').value,
+      $<HTMLSelectElement>('botlevel').value,
+    ),
+  )
+for (const id of ['botsT', 'botsCT', 'botlevel']) $<HTMLSelectElement>(id).onchange = sendBots
 
 /** Pregame overlay: team picking while waiting for both teams, switching during freeze. */
 function updateTeamsOverlay(now: number) {
