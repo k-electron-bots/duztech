@@ -13,6 +13,7 @@ import { floorRingClear } from './botnav'
 import { navFor, waterProbe } from './nav'
 import { roamPlan } from './botroam'
 import { weapon } from './weapons'
+import { reloadDecision, shouldRearm } from './botreload'
 import { JAM_RANGE, type JamMem, jamStep, newJam } from './botjam'
 import { type StuckMem, newStuck, resetStuck, stuckStep } from './botstuck'
 import { CLEAR_SAMPLE_TICKS, clearedFor, noteEntered } from './botcleared'
@@ -54,6 +55,8 @@ interface BotMem {
   hp: number
   hurtAt: number
   camp: { round: number; state: 'none' | 'go' | 'hold'; node: number; until: number }
+  /** Swapped to the pistol on an empty clip in a fight (botreload.ts): stays until the rearm rule fires. */
+  pistolHold: boolean
 }
 /**
  * Ticks after a hit during which a bot does not start a jump edge run. A hit in flight pushes the bot about 50 to 120 u/s
@@ -121,6 +124,7 @@ export function botThink(game: Game, p: Player, rng: Rng, who: number | BotProfi
       dead.chase = newChase()
       dead.around = newAround(game.tick)
       dead.hurtAt = -1000
+      dead.pistolHold = false
     }
     return
   }
@@ -152,6 +156,7 @@ export function botThink(game: Game, p: Player, rng: Rng, who: number | BotProfi
       hp: p.health,
       hurtAt: -1000,
       camp: { round: -1, state: 'none', node: -1, until: 0 },
+      pistolHold: false,
     }
     mem.set(p, m)
   }
@@ -562,6 +567,42 @@ export function botThink(game: Game, p: Player, rng: Rng, who: number | BotProfi
     m.look.spot = null
     m.look.ret = false
   }
+  // Reload and rearm [R] (CCSBot::ReloadCheck, cs_bot_update.cpp:545-552): botreload.ts.
+  const cur0 = p.guns[p.slot]
+  const sinceSaw = game.tick - m.lastEngaged
+  const attacking = engaging || (m.fightSince >= 0 && sinceSaw <= FIGHT_GAP)
+  let enemiesRemaining = 0
+  for (const o of game.players.values()) if (o.alive && o.team !== p.team) enemiesRemaining++
+  const side0 = p.guns[2]
+  const reloading0 = !!cur0 && (cur0.reloadDoneTick > 0 || cur0.shellState !== 0)
+  const act = cur0
+    ? reloadDecision({
+        enemiesRemaining,
+        reloading: reloading0,
+        clip: cur0.ammo,
+        clipMax: weapon(cur0.weaponId).mag,
+        isPistol: p.slot === 2,
+        isAwp: cur0.weaponId === 'awp',
+        pistolHasAmmo: !!side0 && (side0.ammo > 0 || side0.reserve > 0),
+        skill,
+        attacking,
+        sinceSawEnemy: sinceSaw,
+      })
+    : 'none'
+  if (act === 'pistol') m.pistolHold = true
+  const prim0 = p.guns[1]
+  if (
+    m.pistolHold &&
+    (!prim0 ||
+      !side0 ||
+      shouldRearm(p.slot === 2, reloading0, prim0.ammo > 0 || prim0.reserve > 0, sinceSaw))
+  )
+    m.pistolHold = false
+  // Do not move while reloading unless an enemy is in view (cs_bot_update.cpp:789).
+  if (reloading0 && !engaging) {
+    resetStuck(m.stuck, p.move.pos)
+    cmd = { ...cmd, forward: 0, side: 0, jump: false }
+  }
   p.input = {
     cmd,
     fire:
@@ -571,9 +612,21 @@ export function botThink(game: Game, p: Player, rng: Rng, who: number | BotProfi
       Math.abs(wrap(aimYaw - cmd.yaw)) < 4 + (1 - skill) * 6 &&
       (p.guns[slot]?.weaponId === 'knife' ? bestD < 60 : true) &&
       m.fireToggle,
-    reload: (p.guns[slot]?.ammo ?? 1) === 0,
+    reload: act === 'reload',
     scope: false,
-    slot: safe ? 3 : p.slot === 3 ? (p.guns[1] ? 1 : 2) : p.guns[1] && p.slot !== 1 ? 1 : 0,
+    slot: safe
+      ? 3
+      : m.pistolHold
+        ? p.slot === 2
+          ? 0
+          : 2
+        : p.slot === 3
+          ? p.guns[1]
+            ? 1
+            : 2
+          : p.guns[1] && p.slot !== 1
+            ? 1
+            : 0,
     viewTick: game.tick,
   }
 }
