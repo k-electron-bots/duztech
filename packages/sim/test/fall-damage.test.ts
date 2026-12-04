@@ -77,13 +77,14 @@ describe('fall damage ladder (rig row 1.160, binary-verified)', () => {
   // has no mp_falldamage). A sub-1hp fall (fv 504 -> 0.83 float) still fires TakeDamage at 0 health.
   // Drop heights are in-sim measurements that land at exactly the ladder velocities (fall velocity
   // quantizes to 8 u/s: one gravity tick).
-  function dropAt(height: number) {
+  function dropAt(height: number, health = 100) {
     const g = new Game(loadArena(), 3)
     g.awaitingStart = false
     const a = g.addPlayer(1, 't1', 'T')
     g.addPlayer(2, 'c1', 'CT')
     g.startRound()
     while (g.phase === 'freeze') g.step()
+    a.health = health
     a.move = newPlayerMove([-2300, -416, FLOOR + height])
     const ev: GameEvent[] = []
     // Stop right after the landing: in a 1v1 a lethal fall ends the round and the respawn would
@@ -118,6 +119,26 @@ describe('fall damage ladder (rig row 1.160, binary-verified)', () => {
       } else expect(a.alive).toBe(true)
     })
   }
+
+  // Reviewer MUST pins (#128): mutants on land() - killed at <= 1, killed at < 0, and a min(100, dmg) cap.
+  it('fv 640 against 30 hp leaves exactly 1 hp, alive (trunc 29; the float would leave 0.83)', () => {
+    const { a, ev } = dropAt(259, 30)
+    expect(ev.filter((e) => e.t === 'fall')).toHaveLength(1)
+    expect(a.health).toBe(1)
+    expect(a.alive).toBe(true)
+    expect(ev.some((e) => e.t === 'kill')).toBe(false)
+  })
+  it('fv 640 against 29 hp dies at exactly 0 (the kill check is <= 0, not < 0)', () => {
+    const { a, ev } = dropAt(259, 29)
+    expect(a.health).toBe(0)
+    expect(a.alive).toBe(false)
+    expect(ev.find((e) => e.t === 'kill')).toMatchObject({ killer: 1, victim: 1, weapon: 'fall' })
+  })
+  it('fv 1168 against 200 hp leaves 61 (no cap: a min(100, dmg) cap would leave 100)', () => {
+    const { a } = dropAt(856, 200)
+    expect(a.health).toBe(61)
+    expect(a.alive).toBe(true)
+  })
 })
 
 describe('fall damage in the game loop', () => {
