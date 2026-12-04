@@ -89,6 +89,16 @@ M = [
  ('attack: crouch-hold walks', A, '!a.crouchHold && skill < BAND_SKILL', 'skill < BAND_SKILL'),
  ('attack: crouch-hold hands over to roaming', T, '(bestD > 500 && !atk?.duck)', '(bestD > 500)'),
  ('attack: crouch-hold keeps forward run', T, 'if (bestD < 500 || atk.duck) forward = atk.forward', 'if (bestD < 500) forward = atk.forward'),
+ ('retreat: pinned never triggers', A, 'const pinned = !a.retreated && ctx.seenFor >= a.pinAfter && a.pinAfter > 0', 'const pinned = false'),
+ ('retreat: pinned at once', A, 'ctx.seenFor >= a.pinAfter && a.pinAfter > 0', 'a.pinAfter > 0'),
+ ('retreat: coward limit off', A, 'const COWARD_BELOW = 0.5', 'const COWARD_BELOW = 0'),
+ ('retreat: repeats within a fight', A, 'a.retreated = true\n', 'a.retreated = false\n'),
+ ('retreat: backs away too short', A, 'a.retreatUntil = tick + Math.round(rng.range(3, 15) * TICK_RATE)', 'a.retreatUntil = tick + Math.round(rng.range(0.1, 0.3) * TICK_RATE)'),
+ ('ambush: always', A, 'rng.next() < 1 / 3', 'true'),
+ ('ambush: never', A, 'rng.next() < 1 / 3', 'rng.next() < 0'),
+ ('ambush: too short', A, 'a.ambushUntil = tick + Math.round(rng.range(3, 15) * TICK_RATE)', 'a.ambushUntil = tick + Math.round(rng.range(0.1, 0.3) * TICK_RATE)'),
+ ('ambush: hold ignores stuck guard', T, 'const unstick = game.tick < m.unstickUntil && !ambushHold', 'const unstick = game.tick < m.unstickUntil'),
+ ('retreat: crouch-hold survives it', A, 'a.duck = a.crouchHold && !retreating', 'a.duck = a.crouchHold'),
  ('sight: hidden enemy is targetable', T, 'return best && seen ? best : null', 'return best ? best : null'),
 ]
 lo, hi = (int(sys.argv[1]), int(sys.argv[2])) if len(sys.argv) > 2 else (0, len(M))  # optional slice, to keep a run short

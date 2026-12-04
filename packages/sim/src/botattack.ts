@@ -30,6 +30,11 @@ export interface AttackMem {
   dodges: boolean
   crouchHold: boolean
   states: number
+  /** Ticks of continuous sight after which the bot falls back (picked per fight), and whether it already did. */
+  pinAfter: number
+  retreated: boolean
+  retreatUntil: number
+  ambushUntil: number
 }
 export const newAttack = (): AttackMem => ({
   until: 0,
@@ -41,7 +46,24 @@ export const newAttack = (): AttackMem => ({
   dodges: false,
   crouchHold: false,
   states: 0,
+  pinAfter: 0,
+  retreated: false,
+  retreatUntil: 0,
+  ambushUntil: 0,
 })
+
+/** Facts about the fight the caller knows: ticks of continuous sight, and whether it faces more enemies than friends. */
+export interface FightCtx {
+  seenFor: number
+  outnumbered: boolean
+}
+const COWARD_BELOW = 0.5
+
+/** The enemy slipped out of sight: about a third of the time hold still and wait for it (3 to 15 s). */
+export function loseEnemy(a: AttackMem, rng: Rng, tick: number): void {
+  if (rng.next() < 1 / 3) a.ambushUntil = tick + Math.round(rng.range(3, 15) * TICK_RATE)
+}
+export const ambushing = (a: AttackMem, tick: number): boolean => tick < a.ambushUntil
 
 export interface AttackMove {
   forward: number
@@ -63,6 +85,7 @@ export function attackStep(
   knife: boolean,
   facing = true,
   moving = true,
+  ctx?: FightCtx,
 ): AttackMove {
   if (tick - a.lastTick > FIGHT_GAP) {
     // New fight: roll the dodge and the crouch-hold once.
@@ -74,6 +97,18 @@ export function attackStep(
     a.jump = false
   }
   a.lastTick = tick
+  if (ctx) {
+    if (ctx.seenFor <= 0) {
+      a.pinAfter = Math.round(rng.range(7, 10) * TICK_RATE)
+      a.retreated = false
+    }
+    const pinned = !a.retreated && ctx.seenFor >= a.pinAfter && a.pinAfter > 0
+    const scared = ctx.outnumbered && skill < COWARD_BELOW
+    if (tick >= a.retreatUntil && (pinned || (scared && !a.retreated))) {
+      a.retreated = true
+      a.retreatUntil = tick + Math.round(rng.range(3, 15) * TICK_RATE)
+    }
+  }
   if (tick >= a.until) {
     a.start = tick
     a.until = tick + Math.round(rng.range(0.3, 1) * TICK_RATE)
@@ -87,12 +122,14 @@ export function attackStep(
     }
     a.states++
   }
-  a.duck = a.crouchHold
+  const retreating = tick < a.retreatUntil
+  a.duck = a.crouchHold && !retreating
   let forward = 0
   if (!a.crouchHold && skill < BAND_SKILL) {
     if (dist > WANT_RANGE + RANGE_BAND) forward = 1
     else if (dist < WANT_RANGE - RANGE_BAND) forward = -1
   }
+  if (retreating) forward = -1
   // A jump is one press at the start of its state, not held.
   return { forward, side: a.side, jump: a.jump && tick === a.start, duck: a.duck }
 }
