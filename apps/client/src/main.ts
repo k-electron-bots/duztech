@@ -12,7 +12,7 @@ import {
 } from '@duztech/sim'
 import * as THREE from 'three'
 import { buildCmd } from './cmd'
-import { teammateAtCrosshair } from './aim-name'
+import { playerAtCrosshair } from './aim-name'
 import { crosshairGapPx, crosshairVisible } from './crosshair'
 import {
   newScopeTrack,
@@ -888,12 +888,17 @@ function hud(me: PlayerSnap | undefined) {
     setArm(crossArms[2], -ARM_W / 2, -gap - ARM_L, ARM_W, ARM_L)
     setArm(crossArms[3], -ARM_W / 2, gap, ARM_W, ARM_L)
   }
-  // Row 1.138 [U]: a teammate's name under the crosshair, never an enemy's; hidden when scoped or dead.
+  // Row 1.138: the name under the crosshair (mp_playerid 0: teammates and enemies); hidden when scoped or dead.
   const aimName = $('aimname')
-  const mateName =
+  const aimed =
     me.alive && !sl
-      ? teammateAtCrosshair({
-          eye: [camera.position.x, camera.position.y, camera.position.z],
+      ? playerAtCrosshair({
+          // Server ray origin: predicted position + eye height, no view bob.
+          eye: [
+            pred.pos[0] as number,
+            pred.pos[1] as number,
+            (pred.pos[2] as number) + eyeHeight(pred),
+          ],
           dir: (() => {
             const d = camera.getWorldDirection(new THREE.Vector3())
             return [d.x, d.y, d.z]
@@ -924,8 +929,9 @@ function hud(me: PlayerSnap | undefined) {
           },
         })
       : null
-  aimName.textContent = mateName ?? ''
-  aimName.style.display = mateName ? 'block' : 'none'
+  aimName.textContent = aimed?.name ?? ''
+  aimName.style.color = aimed?.mate ? '#7fd0ff' : '#ff8a7f'
+  aimName.style.display = aimed ? 'block' : 'none'
   $('dead').style.display = me.alive ? 'none' : 'block'
   $('dead').textContent = 'You are dead. Spectating until the next round.'
   const left =

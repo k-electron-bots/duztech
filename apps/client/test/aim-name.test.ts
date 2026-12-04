@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { type AimPlayer, teammateAtCrosshair } from '../src/aim-name'
+import { type AimPlayer, playerAtCrosshair } from '../src/aim-name'
 
 // Row 1.138 [U]: the reference HUD shows a teammate's name when the crosshair is on them, and no
 // enemy names in the default mode. The reference code is closed client, so range, fade and the
@@ -13,8 +13,9 @@ const mate = (over: Partial<AimPlayer> = {}): AimPlayer => ({
   alive: true,
   ...over,
 })
-const look = (players: AimPlayer[], over = {}) =>
-  teammateAtCrosshair({
+const look = (players: AimPlayer[], over = {}) => lookFull(players, over)?.name ?? null
+const lookFull = (players: AimPlayer[], over = {}) =>
+  playerAtCrosshair({
     eye: [0, 0, 17],
     dir: [1, 0, 0],
     myId: 1,
@@ -24,12 +25,45 @@ const look = (players: AimPlayer[], over = {}) =>
     ...over,
   })
 
-describe('teammateAtCrosshair', () => {
+describe('playerAtCrosshair', () => {
   it('names a living teammate under the crosshair', () => {
     expect(look([mate()])).toBe('Ana')
   })
-  it('never names an enemy', () => {
-    expect(look([mate({ team: 'T' })])).toBeNull()
+  it('names an enemy too in the default mode (mp_playerid 0), flagged as not a mate', () => {
+    expect(lookFull([mate({ team: 'T' })])).toEqual({ name: 'Ana', mate: false })
+    expect(lookFull([mate()])).toEqual({ name: 'Ana', mate: true })
+  })
+  it('mp_playerid 1 names only teammates, 2 names nobody', () => {
+    expect(look([mate({ team: 'T' })], { mode: 'teamonly' })).toBeNull()
+    expect(look([mate()], { mode: 'teamonly' })).toBe('Ana')
+    expect(look([mate()], { mode: 'off' })).toBeNull()
+  })
+  it('range is MAX_ID_RANGE 2048 from the eye', () => {
+    expect(look([mate({ pos: [2000, 0, 0] })])).toBe('Ana') // box face at 1984
+    expect(look([mate({ pos: [2100, 0, 0] })])).toBeNull() // face at 2084
+    expect(look([mate({ pos: [2064, 0, 0] })])).toBe('Ana') // face at exactly 2048
+    expect(look([mate({ pos: [2065, 0, 0] })])).toBeNull()
+  })
+  it('z edges: top and bottom of the standing box', () => {
+    expect(look([mate()], { eye: [0, 0, 35.9] })).toBe('Ana')
+    expect(look([mate()], { eye: [0, 0, 36.1] })).toBeNull()
+    expect(look([mate()], { eye: [0, 0, -35.9] })).toBe('Ana')
+    expect(look([mate()], { eye: [0, 0, -36.1] })).toBeNull()
+  })
+  it('a player behind the eye is null', () => {
+    expect(look([mate({ pos: [-200, 0, 0] })])).toBeNull()
+  })
+  it('pitch: looking down at a closer player hits, level over the head misses', () => {
+    const d = [Math.cos(0.2), 0, -Math.sin(0.2)]
+    expect(look([mate({ pos: [100, 0, -20] })], { eye: [0, 0, 17], dir: d })).toBe('Ana')
+    expect(look([mate({ pos: [100, 0, -20] })], { eye: [0, 0, 80], dir: [1, 0, 0] })).toBeNull()
+  })
+  it('diagonal ray in the xy plane', () => {
+    const r = Math.SQRT1_2
+    expect(look([mate({ pos: [100, 100, 0] })], { dir: [r, r, 0] })).toBe('Ana')
+  })
+  it('an eye inside the box names it (entry distance 0)', () => {
+    expect(look([mate({ pos: [0, 0, 0] })], { eye: [0, 0, 5] })).toBe('Ana')
   })
   it('ignores a dead teammate and yourself', () => {
     expect(look([mate({ alive: false })])).toBeNull()
