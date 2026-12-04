@@ -1,0 +1,251 @@
+import type { NavEdge, NavGraph, NavNode } from './nav'
+import type { PlayerMove, UserCmd } from './movement'
+import type { Vec3 } from './vec'
+
+const ARRIVE_XY = 14
+const ARRIVE_Z = 26
+const yawTo = (dx: number, dy: number) => (Math.atan2(dy, dx) * 180) / Math.PI
+
+export interface FollowState {
+  path: number[]
+  /** Index in path of the node being walked toward. */
+  i: number
+  /** Ticks since the current jump edge started its run, -1 when not jumping. */
+  jt: number
+  airborne: boolean
+  /** Ticks since progress was last made (for replanning). */
+  idle: number
+  best: number
+}
+
+export const newFollow = (path: number[]): FollowState => ({
+  path,
+  i: 1,
+  jt: -1,
+  airborne: false,
+  idle: 0,
+  best: Number.POSITIVE_INFINITY,
+})
+
+export function edgeBetween(g: NavGraph, a: number, b: number): NavEdge | undefined {
+  return (g.nodes[a] as NavNode).edges.find((e) => e.to === b)
+}
+
+export interface FollowOut {
+  cmd: UserCmd
+  done: boolean
+  /** True when the follower is lost (no progress) and the caller should replan from the current spot. */
+  lost: boolean
+}
+
+/** Steer along a node path with real player controls. Pure given (state, move). */
+/** True when there is floor under the point within 20u of the player's feet height (used as a ledge guard). */
+export type FloorProbe = (x: number, y: number, z: number) => boolean
+
+export function follow(g: NavGraph, f: FollowState, m: PlayerMove, probe?: FloorProbe): FollowOut {
+  const base: UserCmd = {
+    forward: 0,
+    side: 0,
+    jump: false,
+    duck: false,
+    walk: false,
+    yaw: m.yaw,
+    pitch: 0,
+  }
+  if (f.i >= f.path.length) return { cmd: base, done: true, lost: false }
+  const prev = g.nodes[f.path[f.i - 1] as number] as NavNode
+  const tgt = g.nodes[f.path[f.i] as number] as NavNode
+  const edge = edgeBetween(g, prev.id, tgt.id)
+  const dx = tgt.pos[0] - m.pos[0]
+  const dy = tgt.pos[1] - m.pos[1]
+  const dz = tgt.pos[2] - m.pos[2]
+  const d = Math.hypot(dx, dy)
+
+  if (f.jt >= 0 && edge) {
+    // Jump edge in progress: face the recorded heading, run, press jump at the recorded tick.
+    const t = f.jt++
+    if (!m.onGround) f.airborne = true
+    const cmd: UserCmd = {
+      ...base,
+      forward: 1,
+      yaw: edge.yaw,
+      jump: t === edge.jumpAt,
+      duck: edge.duckAt >= 0 && t >= edge.jumpAt + edge.duckAt && !m.onGround,
+    }
+    if (f.airborne && m.onGround) {
+      f.jt = -1
+      f.airborne = false
+      f.i++
+      f.idle = 0
+      f.best = Number.POSITIVE_INFINITY
+    } else if (t > 180) return { cmd: base, done: false, lost: true }
+    return { cmd, done: false, lost: false }
+  }
+
+  if (edge?.jump) {
+    // Settle on the launch node first (jump edges were generated from a standstill there).
+    const fromD = Math.hypot(prev.pos[0] - m.pos[0], prev.pos[1] - m.pos[1])
+    const speed = Math.hypot(m.vel[0], m.vel[1])
+    if (fromD > (f.idle > 60 ? 16 : 10) || Math.abs(prev.pos[2] - m.pos[2]) > ARRIVE_Z) {
+      const yaw = yawTo(prev.pos[0] - m.pos[0], prev.pos[1] - m.pos[1])
+      f.idle++
+      return {
+        cmd: {
+          ...base,
+          yaw,
+          forward: fromD > 40 ? 1 : 0.4,
+          jump: f.idle > 30 && f.idle % 25 === 0,
+        },
+        done: false,
+        lost: f.idle > 400,
+      }
+    }
+    if (speed > 25) return { cmd: { ...base, forward: 0 }, done: false, lost: false }
+    f.jt = 0
+    f.airborne = false
+    return { cmd: { ...base, yaw: edge.yaw }, done: false, lost: false }
+  }
+
+  // Ledge guard: if momentum would carry the hull off the floor and this edge is not a deliberate drop, brake.
+  if (probe && m.onGround) {
+    const sp = Math.hypot(m.vel[0], m.vel[1])
+    if (sp > 40 && tgt.pos[2] > m.pos[2] - 20) {
+      const L = Math.min(34, Math.max(10, sp * 0.16))
+      const px = m.pos[0] + (m.vel[0] / sp) * L
+      const py = m.pos[1] + (m.vel[1] / sp) * L
+      if (!probe(px, py, m.pos[2])) {
+        return {
+          cmd: { ...base, yaw: yawTo(m.vel[0], m.vel[1]), forward: -1 },
+          done: false,
+          lost: false,
+        }
+      }
+    }
+  }
+
+  // Walked edge: head for the node, advance on arrival. Edges that touch a lip are walked at walking
+  // pace with a tight arrival radius, so a corner is never cut over the drop.
+  const nextEdge =
+    f.i + 1 < f.path.length ? edgeBetween(g, tgt.id, f.path[f.i + 1] as number) : undefined
+  const careful = edge?.risky === true || nextEdge?.risky === true
+  const arrive = careful ? 5 : ARRIVE_XY
+  if (d < arrive + (f.idle > 40 ? 6 : 0) && Math.abs(dz) < ARRIVE_Z) {
+    f.i++
+    f.idle = 0
+    f.best = Number.POSITIVE_INFINITY
+    return follow(g, f, m, probe)
+  }
+  if (d < f.best - 1) {
+    f.best = d
+    f.idle = 0
+  } else f.idle++
+  // Stay on the segment prev -> tgt: aim a short lookahead past the player's projection, so a bot
+  // that landed or turned off-line is pulled back before the next ledge, not cut across it.
+  const sx = tgt.pos[0] - prev.pos[0]
+  const sy = tgt.pos[1] - prev.pos[1]
+  const sl = Math.hypot(sx, sy) || 1
+  const ux = sx / sl
+  const uy = sy / sl
+  const along = (m.pos[0] - prev.pos[0]) * ux + (m.pos[1] - prev.pos[1]) * uy
+  const lat = -(m.pos[0] - prev.pos[0]) * uy + (m.pos[1] - prev.pos[1]) * ux
+  const aheadAlong = Math.min(sl, Math.max(along, 0) + (careful ? 8 : 20))
+  const ax = prev.pos[0] + ux * aheadAlong
+  const ay = prev.pos[1] + uy * aheadAlong
+  // Stuck against a riser or a corner: aim straight at the node and hop.
+  const unstick = f.idle > 25
+  const yaw = unstick ? yawTo(dx, dy) : yawTo(ax - m.pos[0], ay - m.pos[1])
+  const speed = Math.hypot(m.vel[0], m.vel[1])
+  // Ease off when badly off the line, or when running fast into a short edge.
+  const slow =
+    Math.abs(lat) > (careful ? 4 : 10) || (d < 40 && speed > 150) || (careful && speed > 140)
+  return {
+    cmd: {
+      ...base,
+      yaw,
+      forward: slow && !unstick ? 0.3 : 1,
+      walk: careful && !unstick,
+      jump: unstick && f.idle % 20 === 0,
+    },
+    done: false,
+    lost: f.idle > 120,
+  }
+}
+
+export const nodePos = (g: NavGraph, id: number): Vec3 => (g.nodes[id] as NavNode).pos
+
+/** A bot's route to one goal node: follows the path, replans from where it actually is when lost or knocked off it. */
+export interface NavAgent {
+  goal: number
+  f: FollowState
+  replans: number
+  /** False when no route from the current spot exists. */
+  ok: boolean
+}
+
+export function newAgent(g: NavGraph, m: PlayerMove, goal: number): NavAgent {
+  const a: NavAgent = { goal, f: newFollow([]), replans: -1, ok: false }
+  replan(g, a, m)
+  return a
+}
+
+export function replan(g: NavGraph, a: NavAgent, m: PlayerMove): void {
+  a.replans++
+  const from = g.nearest(m.pos, 96)
+  const path = from >= 0 ? g.path(from, a.goal) : null
+  a.ok = path !== null
+  a.f = newFollow(path ?? [])
+  // Head for the first node first (index 0 is where we are standing).
+  a.f.i = path && path.length > 1 ? 1 : 0
+  if (path && path.length > 1) {
+    const p0 = (g.nodes[path[0] as number] as NavNode).pos
+    if (Math.hypot(p0[0] - m.pos[0], p0[1] - m.pos[1]) > ARRIVE_XY) a.f.i = 0
+  }
+}
+
+/** One tick of steering for the agent. `done` once the goal is reached. */
+export function agentStep(g: NavGraph, a: NavAgent, m: PlayerMove, probe?: FloorProbe): FollowOut {
+  const none: UserCmd = {
+    forward: 0,
+    side: 0,
+    jump: false,
+    duck: false,
+    walk: false,
+    yaw: m.yaw,
+    pitch: 0,
+  }
+  if (!a.ok) return { cmd: none, done: false, lost: true }
+  const f = a.f
+  if (f.i >= f.path.length) return { cmd: none, done: true, lost: false }
+  if (f.i === 0) {
+    // Walk to the nearest path node first, then run the path proper.
+    const n = g.nodes[f.path[0] as number] as NavNode
+    const d = Math.hypot(n.pos[0] - m.pos[0], n.pos[1] - m.pos[1])
+    if (d < ARRIVE_XY || f.idle > 60) f.i = 1
+    else {
+      f.idle++
+      return {
+        cmd: { ...none, yaw: yawTo(n.pos[0] - m.pos[0], n.pos[1] - m.pos[1]), forward: 1 },
+        done: false,
+        lost: f.idle > 120,
+      }
+    }
+    f.idle = 0
+    if (f.i >= f.path.length) return { cmd: none, done: true, lost: false }
+  }
+  const tgt = g.nodes[f.path[f.i] as number] as NavNode
+  const prev = g.nodes[f.path[f.i - 1] as number] as NavNode
+  // Knocked far off the route (fell, got pushed): replan from here.
+  if (m.onGround && f.jt < 0) {
+    const off = Math.min(Math.abs(m.pos[2] - tgt.pos[2]), Math.abs(m.pos[2] - prev.pos[2]))
+    if (off > 48) {
+      replan(g, a, m)
+      return { cmd: none, done: false, lost: false }
+    }
+  }
+  const o = follow(g, f, m, probe)
+  if (o.lost) {
+    replan(g, a, m)
+    return { cmd: none, done: false, lost: true }
+  }
+  return o
+}
