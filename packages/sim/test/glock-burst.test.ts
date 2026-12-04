@@ -2,6 +2,7 @@ import { describe, expect, it } from 'vitest'
 import { Game, type GameEvent, type Player, type PlayerInput } from '../src/game'
 import {
   type FireInput,
+  currentSpread,
   newGun,
   secondaryAttack,
   startReload,
@@ -255,5 +256,45 @@ describe('glock burst mode in the game loop', () => {
     press(a, { slot: 3 })
     g.step()
     expect(gun.burstLeft).toBe(0)
+  })
+})
+
+describe('glock burst accuracy factors (builder-reconciled rig+source k-table)', () => {
+  // Burst mode uses its own k-table: air 1.2 / move 0.185 / duck 0.095 / stand 0.3
+  // (semi is air 1.0 / move 0.165 / duck 0.075 / stand 0.1). spread = k * (1 - acc).
+  const g18 = () => {
+    const g = newGun('glock18')
+    g.acc = 0.9
+    return g
+  }
+  const at = (speed2d: number, onGround: boolean, ducked: boolean) => ({
+    speed2d,
+    onGround,
+    ducked,
+  })
+
+  it('burst standing uses k 0.3, semi standing k 0.1', () => {
+    const g = g18()
+    expect(currentSpread(weapon('glock18'), g, at(0, true, false))).toBeCloseTo(0.1 * 0.1, 6)
+    g.burstMode = true
+    expect(currentSpread(weapon('glock18'), g, at(0, true, false))).toBeCloseTo(0.3 * 0.1, 6)
+  })
+
+  it('burst moving (any 2D velocity > 0) uses k 0.185', () => {
+    const g = g18()
+    g.burstMode = true
+    expect(currentSpread(weapon('glock18'), g, at(1, true, false))).toBeCloseTo(0.185 * 0.1, 6)
+  })
+
+  it('burst ducked uses k 0.095', () => {
+    const g = g18()
+    g.burstMode = true
+    expect(currentSpread(weapon('glock18'), g, at(0, true, true))).toBeCloseTo(0.095 * 0.1, 6)
+  })
+
+  it('burst airborne uses k 1.2', () => {
+    const g = g18()
+    g.burstMode = true
+    expect(currentSpread(weapon('glock18'), g, at(0, false, false))).toBeCloseTo(1.2 * 0.1, 6)
   })
 })
