@@ -4,6 +4,7 @@ import { agentStep, newAgent } from '../src/botnav'
 import { loadArena } from '../src/maps/arena'
 import { newPlayerMove, stepPlayer } from '../src/movement'
 import { type NavNode, floorProbe, navFor } from '../src/nav'
+import { Rng } from '../src/rng'
 import type { Vec3 } from '../src/vec'
 
 const map = loadArena()
@@ -80,5 +81,32 @@ describe('nav graph (slice 1)', () => {
       expect(ok).toBe(tried)
     },
     60000,
+  )
+
+  // The review found livelocks only on interior jump edges, which spawn pairs never touch: walk random node pairs.
+  it.each([210, 230, 250])(
+    'random node pairs all arrive (run speed %i)',
+    (speed) => {
+      const rng = new Rng(Number(process.env.NAV_SEED ?? 77))
+      const failed: string[] = []
+      const N = Number(process.env.NAV_PAIRS ?? 150)
+      for (let k = 0; k < N; k++) {
+        const a = Math.floor(rng.next() * g.nodes.length)
+        const b = Math.floor(rng.next() * g.nodes.length)
+        if (a === b || !g.path(a, b)) continue
+        const m = newPlayerMove([...(g.nodes[a] as NavNode).pos], 0)
+        const ag = newAgent(g, m, b)
+        let done = false
+        for (let t = 0; t < 9000 && !done; t++) {
+          const o = agentStep(g, ag, m, probe)
+          if (o.done) done = true
+          stepPlayer(map.bsp, m, o.cmd, speed)
+          if (m.waterLevel > 0) break
+        }
+        if (!done) failed.push(`${a}->${b}`)
+      }
+      expect(failed).toEqual([])
+    },
+    120000,
   )
 })

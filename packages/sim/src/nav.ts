@@ -44,7 +44,8 @@ export interface NavGraph {
   /** Nearest node to a feet position on the same floor, or -1. */
   nearest(pos: Vec3, maxDist?: number): number
   /** Cheapest path as a node id list (start..goal inclusive), or null. */
-  path(from: number, to: number): number[] | null
+  /** `avoid(u, v)` true skips that edge (a bot that keeps failing one jump routes around it). */
+  path(from: number, to: number, avoid?: (u: number, v: number) => boolean): number[] | null
   /** Cost to every reachable node (one Dijkstra). */
   costsFrom(from: number): Float64Array
 }
@@ -90,6 +91,7 @@ function simEdge(
   jumpAt: number,
   duckAt = -1,
   runUp = false,
+  speed = NAV_SPEED,
 ): SimResult | null {
   const m = settle(map, from, 0)
   if (!m) return null
@@ -120,7 +122,7 @@ function simEdge(
       pitch: 0,
     }
     if (doJump) jumped = true
-    stepPlayer(map.bsp, m, cmd, NAV_SPEED)
+    stepPlayer(map.bsp, m, cmd, speed)
     if (m.waterLevel > 0) return null
     if (m.pos[2] < map.bounds.min[2] + 8) return null
     if (!m.onGround) airborne = true
@@ -139,6 +141,44 @@ function simEdge(
     if (t > 40 && along < 4) return null
   }
   return null
+}
+
+/** Run speeds a bot can carry: heavy rifles to knife. Jump edges have to work at every one. */
+export const NAV_SPEEDS = [210, 230, 250]
+
+/**
+ * A jump edge is only routable if it works the way a bot really takes it: launched from a standstill within a few units
+ * of the node (not the exact spot) and at any carried run speed. Returns false when any such launch misses `goal`.
+ */
+function edgeRobust(
+  map: GameMap,
+  from: Vec3,
+  dir: [number, number],
+  len: number,
+  at: number,
+  dk: number,
+  goal: Vec3,
+): boolean {
+  for (const [ox, oy] of [
+    [0, 0],
+    [-3, 0],
+    [3, 0],
+    [0, -3],
+    [0, 3],
+  ] as [number, number][]) {
+    const start: Vec3 = [from[0] + ox, from[1] + oy, from[2]]
+    if (!settle(map, start, 0) && (ox !== 0 || oy !== 0)) continue // off the floor: a bot cannot stand there
+    for (const speed of NAV_SPEEDS) {
+      const r = simEdge(map, start, dir, len, at, dk, false, speed)
+      if (!r) return false
+      if (
+        Math.hypot(r.pos[0] - goal[0], r.pos[1] - goal[1]) > 24 ||
+        Math.abs(r.pos[2] - goal[2]) > 20
+      )
+        return false
+    }
+  }
+  return true
 }
 
 /** Free-heading standing jump: face `yaw`, run, press jump at tick `jumpAt`, optionally duck in the air. Returns the landing. */
@@ -190,7 +230,7 @@ function jumpRobust(
       const start: Vec3 = [from[0] + ox, from[1] + oy, from[2]]
       if (!settle(map, start, yaw)) continue // off the floor: a bot cannot stand there
       // Weapons set the run speed (heavy rifles to knife): the jump has to land at every speed a bot can carry.
-      for (const speed of [210, 230, 250]) {
+      for (const speed of NAV_SPEEDS) {
         const land = simJump(map, start, yaw, at, dk, speed)
         if (!land) return false
         if (
@@ -232,7 +272,7 @@ function addJumpLinks(map: GameMap, nodes: NavNode[], findNear: (p: Vec3) => num
           if (direct < 40) continue
           if ((reach[bid] as number) <= direct * 2.5) continue
           if (a.edges.some((e) => e.to === bid)) continue
-          if (stairTop && !jumpRobust(map, a.pos, yaw, at, dk, b.pos)) continue
+          if (!jumpRobust(map, a.pos, yaw, at, dk, b.pos)) continue
           a.edges.push({
             to: bid,
             cost: direct * 1.6 + 40,
@@ -313,29 +353,21 @@ export function buildNav(map: GameMap): NavGraph {
       let duckAt = -1
       if (!res) {
         // Blocked on foot: try a jump taken at the start of the edge (obstacles up to the jump apex).
-        for (const at of [0, 3, 6, 10]) {
-          const j = simEdge(map, a.pos, d, len, at) ?? simEdge(map, a.pos, d, len, at, -1, true)
-          if (j) {
-            res = j
-            jump = true
-            jumpAt = at
-            break
-          }
+        // Every candidate must survive the off-node, any-speed standstill launch a real bot makes.
+        const tryJump = (at: number, dk: number): boolean => {
+          const j = simEdge(map, a.pos, d, len, at, dk)
+          if (!j || !edgeRobust(map, a.pos, d, len, at, dk, j.pos)) return false
+          res = j
+          jump = true
+          jumpAt = at
+          duckAt = dk
+          return true
         }
+        for (const at of [0, 2, 4, 6, 8, 10, 12]) if (tryJump(at, -1)) break
         // Crouch-jump: tuck the legs mid-air to clear a ledge up to ~63u.
         if (!res)
           for (const at of [0, 3, 6, 10, 16]) {
-            for (const dk of [2, 6, 10, 14, 20]) {
-              const j =
-                simEdge(map, a.pos, d, len, at, dk) ?? simEdge(map, a.pos, d, len, at, dk, true)
-              if (j) {
-                res = j
-                jump = true
-                jumpAt = at
-                duckAt = dk
-                break
-              }
-            }
+            for (const dk of [2, 6, 10, 14, 20]) if (tryJump(at, dk)) break
             if (res) break
           }
       }
@@ -438,7 +470,11 @@ export function finishGraph(nodes: NavNode[]): NavGraph {
   }
   let edgeCount = 0
   for (const n of nodes) edgeCount += n.edges.length
-  const dijkstra = (from: number, to = -1): { dist: Float64Array; prev: Int32Array } => {
+  const dijkstra = (
+    from: number,
+    to = -1,
+    avoid?: (u: number, v: number) => boolean,
+  ): { dist: Float64Array; prev: Int32Array } => {
     const dist = new Float64Array(nodes.length).fill(Number.POSITIVE_INFINITY)
     const prev = new Int32Array(nodes.length).fill(-1)
     const h = new MinHeap()
@@ -449,6 +485,7 @@ export function finishGraph(nodes: NavNode[]): NavGraph {
       if (d > (dist[u] as number)) continue
       if (u === to) break
       for (const e of (nodes[u] as NavNode).edges) {
+        if (avoid?.(u, e.to)) continue
         const nd = d + e.cost
         if (nd < (dist[e.to] as number)) {
           dist[e.to] = nd
@@ -482,8 +519,8 @@ export function finishGraph(nodes: NavNode[]): NavGraph {
           }
       return best
     },
-    path(from, to) {
-      const { dist, prev } = dijkstra(from, to)
+    path(from, to, avoid) {
+      const { dist, prev } = dijkstra(from, to, avoid)
       if (!Number.isFinite(dist[to] as number)) return null
       const out = [to]
       while (out[0] !== from) out.unshift(prev[out[0] as number] as number)

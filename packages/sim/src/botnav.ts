@@ -86,7 +86,7 @@ export function follow(g: NavGraph, f: FollowState, m: PlayerMove, probe?: Floor
     // Settle on the launch node first (jump edges were generated from a standstill there).
     const fromD = Math.hypot(prev.pos[0] - m.pos[0], prev.pos[1] - m.pos[1])
     const speed = Math.hypot(m.vel[0], m.vel[1])
-    if (fromD > (f.idle > 60 ? 8 : 4) || Math.abs(prev.pos[2] - m.pos[2]) > ARRIVE_Z) {
+    if (fromD > (f.idle > 60 ? 6 : 3) || Math.abs(prev.pos[2] - m.pos[2]) > ARRIVE_Z) {
       const yaw = yawTo(prev.pos[0] - m.pos[0], prev.pos[1] - m.pos[1])
       f.idle++
       return {
@@ -100,7 +100,7 @@ export function follow(g: NavGraph, f: FollowState, m: PlayerMove, probe?: Floor
         lost: f.idle > 400,
       }
     }
-    if (speed > 25) return { cmd: { ...base, forward: 0 }, done: false, lost: false }
+    if (speed > 12) return { cmd: { ...base, forward: 0 }, done: false, lost: false }
     f.jt = 0
     f.airborne = false
     return { cmd: { ...base, yaw: edge.yaw }, done: false, lost: false }
@@ -178,20 +178,32 @@ export interface NavAgent {
   goal: number
   f: FollowState
   replans: number
+  /** Failed attempts per jump edge (from*65536+to). Past MAX_MISSES the edge is routed around. */
+  misses: Map<number, number>
   /** False when no route from the current spot exists. */
   ok: boolean
 }
 
 export function newAgent(g: NavGraph, m: PlayerMove, goal: number): NavAgent {
-  const a: NavAgent = { goal, f: newFollow([]), replans: -1, ok: false }
+  const a: NavAgent = { goal, f: newFollow([]), replans: -1, ok: false, misses: new Map() }
   replan(g, a, m)
   return a
 }
 
+export const MAX_MISSES = 3
+
 export function replan(g: NavGraph, a: NavAgent, m: PlayerMove): void {
   a.replans++
+  // A replan while on a jump edge counts as a miss of that edge.
+  const prevId = a.f.path[a.f.i - 1]
+  const tgtId = a.f.path[a.f.i]
+  if (prevId !== undefined && tgtId !== undefined && edgeBetween(g, prevId, tgtId)?.jump) {
+    const key = prevId * 65536 + tgtId
+    a.misses.set(key, (a.misses.get(key) ?? 0) + 1)
+  }
   const from = g.nearest(m.pos, 96)
-  const path = from >= 0 ? g.path(from, a.goal) : null
+  const avoid = (u: number, v: number) => (a.misses.get(u * 65536 + v) ?? 0) >= MAX_MISSES
+  const path = from >= 0 ? (g.path(from, a.goal, avoid) ?? g.path(from, a.goal)) : null
   a.ok = path !== null
   a.f = newFollow(path ?? [])
   // Head for the first node first (index 0 is where we are standing).
