@@ -112,7 +112,9 @@ describe('attack / attack2 cycle the target over any living player', () => {
     o.think(1, 0.01, { ...none, jump: true }, ps, MY) // search at t=1 -> target 2
     o.think(1.21, 0.01, { ...none, attack: true }, ps, MY) // input ok (0.2) but follow cooldown 0.25 not over
     expect(o.target).toBe(2)
-    o.think(1.26, 0.01, { ...none, attack: true }, ps, MY)
+    o.think(1.26, 0.01, { ...none, attack: true }, ps, MY) // the 1.21 click re-armed the 0.2 s input cooldown
+    expect(o.target).toBe(2)
+    o.think(1.42, 0.01, { ...none, attack: true }, ps, MY)
     expect(o.target).toBe(3)
   })
   it('attack in roaming mode moves the observer to the target but stays roaming', () => {
