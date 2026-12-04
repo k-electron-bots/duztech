@@ -43,7 +43,7 @@ export type ShadowQuality = keyof typeof SHADOW_MAP_SIZE
 /** [B] Depth-slope acne terms, pinned (#85 r3: mutants that changed these survived
  * unguarded). bias shifts the depth compare; normalBias (~2 texels at 2048) keeps
  * sun-facing faces from self-shadowing. */
-export const SHADOW_BIAS = -0.0005
+export const SHADOW_BIAS = -0.002 // #85 r3: coplanar buried sheets (e.g. -2AzDirt at z=224 under the plateau) tie the deck in the depth pass; -0.002 resolves the ties lit, -0.001 does not
 export const SHADOW_NORMAL_BIAS = 3
 
 /** [B] Quality toggle (Karim, #81): localStorage 'duzShadowQuality' = off|low|high.
