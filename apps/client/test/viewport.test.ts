@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { horizontalFov, layoutViewport, verticalFov } from '../src/viewport'
+import { cameraZoomFovDeg, horizontalFov, layoutViewport, verticalFov } from '../src/viewport'
 
 // Spec 008. FOV numbers: Xash3D FWGS cl_view.c V_AdjustFov port (row 1.57), public stock values
 // 90 / 100.39 / 106.26 (ValveSoftware/halflife#1978). Bars: Karim, Dec 4.
@@ -67,5 +67,29 @@ describe('FOV per reference ratio, default_fov 90 (row 1.57)', () => {
       6,
     )
     expect(deg(horizontalFov(40, 4 / 3))).toBeCloseTo(40, 6)
+  })
+})
+
+describe('log-distance ratio choice (not linear)', () => {
+  it('1463x1000 is between the log midpoint 1.4606 and the linear midpoint 1.4667: 16:10', () => {
+    expect(layoutViewport(1463, 1000).name).toBe('16:10')
+    // just under the log midpoint goes to 4:3
+    expect(layoutViewport(1459, 1000).name).toBe('4:3')
+  })
+})
+
+describe('zoom FOV pins (4:3 horizontal in, vertical/horizontal out)', () => {
+  it.each([
+    [40, 30.5369, 47.188, 51.774],
+    [10, 7.5083, 11.987, 13.307],
+  ])('fov %i: vertical %f, horizontal %f at 16:10, %f at 16:9', (f, v, h1610, h169) => {
+    expect(deg(verticalFov(f))).toBeCloseTo(v, 3)
+    expect(deg(horizontalFov(f, 16 / 10))).toBeCloseTo(h1610, 3)
+    expect(deg(horizontalFov(f, 16 / 9))).toBeCloseTo(h169, 3)
+  })
+  it('the camera zoom seam feeds the 4:3 horizontal scope FOV through the vertical conversion', () => {
+    expect(cameraZoomFovDeg([40, 10], 0)).toBeCloseTo(73.7398, 3)
+    expect(cameraZoomFovDeg([40, 10], 1)).toBeCloseTo(30.5369, 3)
+    expect(cameraZoomFovDeg([40, 10], 2)).toBeCloseTo(7.5083, 3)
   })
 })

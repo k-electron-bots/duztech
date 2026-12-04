@@ -67,7 +67,7 @@ import {
 import { muzzleWorld, ThirdPersonFx, type TpShell } from './third-person-fx'
 import { newBobState, viewBob } from './viewbob'
 import { ViewModel } from './viewmodel'
-import { cameraFovDeg, layoutViewport } from './viewport'
+import { cameraFovDeg, cameraZoomFovDeg, layoutViewport } from './viewport'
 import { ViewMotionTracker } from './viewmotion'
 import { buildMap } from './world3d'
 import {
@@ -986,7 +986,7 @@ function frame() {
     // The camera kicks by the sim's punch and recovers as it decays. Input angles (yaw/pitch,
     // sent in commands) are untouched: the server already applies the punch to the fire direction.
     viewPunch = updateViewCamera(camera, me, yaw, pitch, (now - lastSnapAt) / 1000, pred.vel)
-    camera.fov = cameraFovDeg(scopedFov(weapon(me.weapon).scope, me.scoped))
+    camera.fov = cameraZoomFovDeg(weapon(me.weapon).scope, me.scoped)
     camera.updateProjectionMatrix()
   } else if (me) {
     viewPunch = { pitch: 0, yaw: 0, roll: 0 }

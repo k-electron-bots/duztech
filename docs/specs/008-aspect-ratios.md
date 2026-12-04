@@ -31,11 +31,12 @@ FOV, which was wrong: it rendered 106.26 deg horizontal at 4:3).
 - Widescreen (`r_adjust_fov` 1, the default): `V_AdjustFov` takes the vertical FOV the same `fov_x` has at
   640x480 (4:3) and keeps it, then derives horizontal: `fov_x' = 2 * atan(tan(fov_y4:3 / 2) * w / h)`.
   Vertical extent stays the 4:3 one, horizontal widens (horizontal-plus). 4:3 and 5:4 return untouched.
-- Public statement of the same behavior in the stock client: Valve's `gl_widescreen_yfov` (Nov 2023
-  update, default 1) and the 2013 request ValveSoftware/halflife#1978 listing 90 on 16:9 = 106.26,
-  16:10 = 100.39, 4:3 = 90. [R] secondary, matches the Xash numbers exactly.
-- [U] The closed stock `hw.dll` was not disassembled. The Xash port is read, the stock numbers are from
-  the public statements above.
+- Weaker corroboration: ValveSoftware/halflife#1978 is a 2013 user feature request listing the expected
+  values 90 on 16:9 = 106.26, 16:10 = 100.39, 4:3 = 90; Valve's 2024 close comment says the Dec 2023
+  update added an "Allow widescreen Field of View" option. These are not a Valve statement of the formula
+  or of a default, but the numbers match the Xash port exactly.
+- [U] The closed stock `hw.dll` was not disassembled. The Xash port is read, the stock numbers are only the
+  user-listed expectations above.
 
 Per rendered ratio at default_fov 90 (vertical = 73.7398 deg in all three):
 

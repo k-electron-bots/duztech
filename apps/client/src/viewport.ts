@@ -1,5 +1,7 @@
 // Reference aspect ratios, bars and FOV (spec 008, rows 1.57 and 1.183). Pure: no DOM.
 
+import { scopedFov } from './look'
+
 export interface RatioDef {
   name: '4:3' | '16:10' | '16:9'
   ratio: number
@@ -76,4 +78,9 @@ export function horizontalFov(fovDeg: number, aspect: number): number {
 /** Vertical FOV in degrees, the value three.js PerspectiveCamera.fov takes. */
 export function cameraFovDeg(fovDeg: number): number {
   return verticalFov(fovDeg) / RAD
+}
+
+/** Camera (vertical) FOV for a snapshot zoom level: the weapon scope list holds 4:3 horizontal FOVs. */
+export function cameraZoomFovDeg(scope: number[] | undefined, level: number): number {
+  return cameraFovDeg(scopedFov(scope, level))
 }
