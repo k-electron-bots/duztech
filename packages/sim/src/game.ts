@@ -477,10 +477,11 @@ export class Game {
   }
 
   /**
-   * Every death runs the win check at once, in processing order (row 1.167 [R]: player.cpp:3944
-   * CBasePlayer::Killed and multiplay_gamerules.cpp:4185 PlayerKilled both call CheckWinConditions).
+   * Every death runs the win check at once, in processing order (row 1.167 [R]: CBasePlayer::Killed
+   * player.cpp:2237 calls CheckWinConditions at :2571, after deadflag = DEAD_DYING :2414; the PlayerKilled call at
+   * multiplay_gamerules.cpp:4185 runs before deadflag is set and is a no-op for that death).
    * The first team emptied loses; once decided the phase leaves 'live', so the round is decided once
-   * (the :898 guard). Same-tick order across players is the sim's player step order (join order, ascending id).
+   * (the :897 / :888 guard). Same-tick order across players is the sim's player step order (join order, ascending id).
    */
   private onDeath(ev: GameEvent[]): void {
     if (this.phase === 'live') this.checkElimination(ev)
@@ -610,6 +611,9 @@ export class Game {
       // The hit-slowdown modifier also skips its PreThink recovery on a hold tick (it lives in
       // stepPlayer); whether the reference recovers on held ticks is unverified.
       if (!inp.hold && p.move.landed > 0) this.land(p, p.move.landed, ev)
+      // A landing death still fires this tick: the source runs ItemPostFrame (fire) BEFORE the fall damage in
+      // PostThink (player.cpp:5387 then :5394+); the replica applies landing damage earlier in the step.
+      const diedByLanding = !p.alive
       // Hold ticks run no movement step, so the water level is the previous tick's: do not let
       // the drown timer act on that stale reading (frozen round starts are dry, but a held tick
       // mid-swim must not start or advance the window early).
@@ -642,9 +646,9 @@ export class Game {
             surface: st.surface,
           })
       }
-      // PostThink (ItemPostFrame, fire) is skipped for a player who died this tick: drowning (PreThink) and
-      // the landing hit kill before the weapon code runs (player.cpp:5366 `if (!IsAlive()) goto pt_end`).
-      if (g && p.alive) {
+      // PostThink is skipped for a player dead BEFORE it runs (player.cpp:5366 `if (!IsAlive()) goto pt_end`):
+      // a drown death (PreThink, :4772) or an earlier-tick death. A landing death still fires (see above).
+      if (g && (p.alive || diedByLanding)) {
         tickGun(g, this.tick)
         // After the decay step, so the landing tick reads the full punch (rig: exactly fv x 0.013).
         if (!inp.hold && p.move.landed > 0) landingPunch(g, p.move.landed)

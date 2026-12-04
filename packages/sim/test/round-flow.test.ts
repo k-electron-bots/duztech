@@ -111,9 +111,9 @@ describe('round flow: win condition', () => {
     expect(g.score).toEqual({ T: 0, CT: 1 })
   })
 
-  // Row 1.167 [R]: the source runs CheckWinConditions inside EVERY death (player.cpp:3944 Killed,
-  // multiplay_gamerules.cpp:4185 PlayerKilled); the first team emptied loses and the round is decided
-  // once (guard :898). A mutual wipe is therefore decided by who died FIRST, never by a tick-end tally.
+  // Row 1.167 [R]: the source runs CheckWinConditions inside EVERY death (player.cpp:2237 Killed ->
+  // CheckWinConditions at :2571 after DEAD_DYING :2414); the first team emptied loses and the round is decided
+  // once (guard multiplay_gamerules.cpp:897 / :888). A mutual wipe is therefore decided by who died FIRST, never by a tick-end tally.
   // Cross-player order inside one tick is the engine's usercmd order (unknowable from source): the
   // sim's documented tie rule is player join order (ascending id), each death checked at once.
   const sameTickSuicides = (tId: number, ctId: number) => {
