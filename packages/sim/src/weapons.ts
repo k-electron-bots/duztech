@@ -79,8 +79,8 @@ export interface WeaponDef {
   scopeLockTicks?: number
   /** Primary-fire cycle in sim ticks (100 Hz = reference frames). Overrides the rpm-derived cycle. */
   cycleTicks?: number
-  /** Integer-division shot-count accuracy (M4A1 family): acc(n) = min(cap, floor(prior^3 / divisor) + base), prior = shots already fired in the burst. */
-  cubicAcc?: { base: number; divisor: number; cap: number }
+  /** Integer-division shot-count accuracy (M4A1 family): acc(n) = min(cap, floor(prior^3 / divisor) + base), prior = shots already fired in the burst. Shot 1 after a deploy fires at deploy instead (the source Deploy value). */
+  cubicAcc?: { base: number; divisor: number; cap: number; deploy?: number }
   /** Per-stance spread constants for a cubicAcc weapon. stand/silStand multiply acc; move/air are base + slope*acc. */
   cubicSpread?: {
     stand: number
@@ -600,8 +600,10 @@ export const WEAPONS: WeaponDef[] = [
     accCap: 1.0,
     recoil: 0.9,
     spreadStand: 0.02,
-    // VERIFIED (m4scatter2.csv, 30 shots + m_flAccuracy dumps, 2026-12-03): integer division, 0.3 flat shots 1-7, cap at shot 8.
-    cubicAcc: { base: 0.3, divisor: 220, cap: 1 },
+    // VERIFIED (m4scatter2.csv, 30 shots + m_flAccuracy dumps, 2026-12-03): integer division, 0.3 flat, cap from shot 8.
+    // VERIFIED (m4pershot per-shot series, 2026-12-03): shot 1 after a deploy fires at acc 0.2 exact (the source Deploy
+    // value); spaced shots settle at 0.3 exact, never back at the deploy value.
+    cubicAcc: { base: 0.3, divisor: 220, cap: 1, deploy: 0.2 },
     // stand/silenced-stand/move/air cones: stand VERIFIED, silenced stand VERIFIED, move and air CONSISTENT with measured draws (cones, not envelope maxima).
     cubicSpread: {
       stand: 0.02,

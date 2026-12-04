@@ -128,6 +128,10 @@ describe('game seam', () => {
       a.armor = 0
       b.armor = 0
       a.guns[2] = newGun(weaponId)
+      // The recorded 2f-positive event is mid-fight, not a deploy shot: keep the burst-base
+      // cone so this test pins the penetration path, not the deploy accuracy.
+      const gun = a.guns[2]
+      if (gun) gun.deployFresh = false
       const hits: number[] = []
       for (let i = 0; i < 60; i++) {
         const aim = aimAt(g, 1, 2)

@@ -197,9 +197,12 @@ M4A1 (silencer branch included):
   for 2.0 s (harness confirm in-slice).
 - Accuracy (SOLVED, m4scatter2.csv, 30 shots): acc(shot n) = min(1.0,
   floor((n-1)^3 / 220) + 0.3) - pre-increment counter and INTEGER division.
-  Standing spread = 0.02*acc is 0.006 rad flat for shots 1-7, jumps to 0.02 at
-  shot 8 (measured 0.00442 const shots 2-7, 0.01476 const shots 8+, ratio
-  exactly 1.0/0.3). The reverse-engineered source shows post-increment; the
+  Exception (m4pershot per-shot series, 2026-12-03): the FIRST shot after a
+  deploy fires at the deploy accuracy 0.2 exact, not the burst base; spaced
+  shots settle back at 0.3 exact, never at the deploy value. Standing spread
+  = 0.02*acc is 0.004 rad on the deploy shot, 0.006 rad flat for the rest of
+  the burst through shot 7, and jumps to 0.02 at shot 8 (measured 0.00442
+  const shots 2-7, 0.01476 const shots 8+, ratio exactly 1.0/0.3). The reverse-engineered source shows post-increment; the
   stock binary behaves pre-increment - trust measurements. Generalized form:
   acc(n) = min(cap, floor((n-1)^3 / DIVISOR) + base) per weapon.
 - Corroboration (Dec 3, direct m_flAccuracy dumps at the weapon entity):

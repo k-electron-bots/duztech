@@ -20,6 +20,9 @@ export interface GunState {
   /** Tick of the last dry-fire click (-1 = never). The game turns a click on the current tick into an event. */
   dryClickTick: number
   shots: number // consecutive-shot counter (fractional while decaying)
+  /** True from deploy until the first shot fires: the first shot uses the deploy accuracy
+   * (cubicAcc.deploy), never the 0.3 burst base the counter settles back to. */
+  deployFresh: boolean
   lastShotTick: number
   acc: number // reference accuracy value (weapons with accModel); 0 otherwise
   lastFire: number // sim seconds of the previous shot; 0 = never fired (accModel)
@@ -47,6 +50,7 @@ export function newGun(id: string): GunState {
     reloadDoneTick: 0,
     dryClickTick: -1,
     shots: 0,
+    deployFresh: true,
     lastShotTick: -1000,
     acc: w.accModel?.init ?? 0,
     lastFire: 0,
@@ -98,6 +102,7 @@ export function deployGun(g: GunState, tick: number): void {
   g.nextFireTick = Math.max(g.nextFireTick, until)
   g.scoped = 0 // deploy resets FOV/zoom to 90 on every path (switch, spawn, round restart, pickup)
   g.resumeScope = 0
+  g.deployFresh = true // VERIFIED (m4pershot 2026-12-03): the next shot fires at the deploy accuracy
   if (w.scopeLockTicks) g.nextSecondaryTick = Math.max(g.nextSecondaryTick, tick + w.scopeLockTicks)
   if (w.burst) {
     g.burstMode = false
@@ -230,7 +235,13 @@ export function currentSpread(
   if (w.cubicAcc && w.cubicSpread) {
     const c = w.cubicAcc
     const prior = Math.ceil(g.shots - 1e-9) // reference counter is an integer
-    const acc = Math.min(c.cap, Math.floor(prior ** 3 / c.divisor) + c.base)
+    // VERIFIED (m4pershot 2026-12-03): shot 1 after a deploy fires at the deploy accuracy
+    // (0.2), not the burst base; after any shot the counter formula (>= base) rules, and the
+    // counter settling back to 0 still fires at base (0.3), never the deploy value.
+    const acc =
+      prior === 0 && g.deployFresh
+        ? (c.deploy ?? c.base)
+        : Math.min(c.cap, Math.floor(prior ** 3 / c.divisor) + c.base)
     const t = w.cubicSpread
     if (!i.onGround) return t.airBase + t.airSlope * acc
     if (i.speed2d > MOVING_THRESHOLD) return t.moveBase + t.moveSlope * acc
@@ -350,6 +361,7 @@ function fireRound(g: GunState, w: WeaponDef, i: FireInput): Vec3[] {
     )
   }
   if (w.mag > 0) g.ammo--
+  g.deployFresh = false
   g.nextFireTick = i.tick + (w.cycleTicks ?? Math.max(1, Math.round((60 / w.rpm) * TICK_RATE)))
   g.lastShotTick = i.tick
   // VERIFIED (source, M4A1/AWP only): a shot blocks zoom/silencer for the whole cycle

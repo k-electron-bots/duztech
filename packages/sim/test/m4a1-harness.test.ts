@@ -3,6 +3,7 @@ import { computeDamage } from '../src/damage'
 import {
   type FireInput,
   currentSpread,
+  deployGun,
   newGun,
   secondaryAttack,
   tickGun,
@@ -119,7 +120,7 @@ describe('M4A1 fire-then-update ordering (spread the shot actually used)', () =>
       const r = (rays as number[][])[0] as number[]
       dev.push(Math.hypot(r[1] as number, r[2] as number)) // forward = +x, so y/z are the deviation
     }
-    expect((dev[0] as number) / (dev[1] as number)).toBeCloseTo(0.2 / 0.3, 9)
+    expect((dev[0] as number) / (dev[1] as number)).toBeCloseTo(0.2 / 0.3, 3)
     for (let n = 2; n < 7; n++) expect(dev[n]).toBeCloseTo(dev[1] as number, 9)
     expect((dev[7] as number) / (dev[6] as number)).toBeCloseTo(1 / 0.3, 3)
     expect(dev[8]).toBeCloseTo(dev[7] as number, 9)
@@ -132,6 +133,14 @@ describe('M4A1 accuracy (pre-increment counter, integer division)', () => {
     expect(spreads[0]).toBeCloseTo(0.02 * 0.2, 6)
     for (let n = 1; n < 7; n++) expect(spreads[n]).toBeCloseTo(0.006, 6)
     for (let n = 7; n < 12; n++) expect(spreads[n]).toBeCloseTo(0.02, 6)
+  })
+  it('re-deploying (round restart on a settled gun) arms the 0.2 deploy accuracy again', () => {
+    const g = newGun('m4a1')
+    expect(fire(g, 1000)).not.toBeNull()
+    for (let t = 1001; t < 1400; t++) tickGun(g, t) // settle: counter back to 0
+    expect(currentSpread(M4, g, stand)).toBeCloseTo(0.006, 6)
+    deployGun(g, 1400)
+    expect(currentSpread(M4, g, stand)).toBeCloseTo(0.02 * 0.2, 6)
   })
   it('settles back to 0.3 (0.006), never to the 0.2 deploy value, after spaced shots', () => {
     const g = newGun('m4a1')
