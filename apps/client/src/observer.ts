@@ -1,6 +1,7 @@
 // Observer (spectator) state machine. Rows 1.89/1.15.
 // Source: ReGameDLL observer.cpp (Observer_HandleButtons, Observer_CheckTarget, Observer_SetMode,
 // Observer_FindNextPlayer, Observer_IsValidTarget) and pm_shared.cpp PM_SpectatorMove.
+// Target validity is Observer_IsValidTarget: a corpse stays valid for mp_dying_time after death.
 // Deviations: the two map-overview modes need a client overview that does not exist here, so the jump
 // cycle skips them (roam -> chase). mp_forcecamera is 0, so any team is watchable. The movevars below are
 // shared with the player movement constants (friction 4, stopspeed 75, accelerate 5); spectatormaxspeed 500
@@ -63,8 +64,6 @@ export class Observer {
   ): void {
     this.now = t
     this.target = null
-    // Equivalent mutant if removed: a stale stamp only matters for a dead target, and a dead player is never picked.
-    this.deadSince.clear()
     this.prev = { ...held } // buttons already down at death give no press edge
     this.pos = [...pos]
     this.vel = [0, 0, 0]
@@ -79,13 +78,26 @@ export class Observer {
     return this.players.find((p) => p.id === id)
   }
 
-  private targetStillValid(): boolean {
-    if (this.target === null) return false
-    const p = this.byId(this.target)
+  /** Record who is dead since when. Call every frame, alive or not, so a player that died before
+   * this observer did is already known to be an observer when the spectating starts. */
+  track(t: number, players: ObsPlayer[]): void {
+    for (const p of players) {
+      if (p.alive) this.deadSince.delete(p.id)
+      else if (!this.deadSince.has(p.id)) this.deadSince.set(p.id, t)
+    }
+  }
+
+  /** Observer_IsValidTarget: not self, not an observer, not hidden. A player who died less than
+   * mp_dying_time ago has not run StartObserver yet, so the corpse is still a valid target. */
+  private isValidTarget(p: ObsPlayer | undefined): p is ObsPlayer {
     if (!p || p.id === this.myId) return false
     if (p.alive) return true
     const ds = this.deadSince.get(p.id)
-    return ds !== undefined && this.now - ds < DEAD_TARGET_DROP_S
+    return ds !== undefined && this.now - ds < DYING_TIME_S
+  }
+
+  private targetStillValid(): boolean {
+    return this.target !== null && this.isValidTarget(this.byId(this.target))
   }
 
   private findNext(reverse: boolean): void {
@@ -101,7 +113,7 @@ export class Observer {
       if (cur > maxId) cur = 1
       else if (cur < 1) cur = maxId
       const p = this.byId(cur)
-      if (p && p.alive && p.id !== this.myId) {
+      if (this.isValidTarget(p)) {
         this.target = p.id
         break
       }
@@ -223,10 +235,7 @@ export class Observer {
     this.now = t
     this.myId = myId
     this.players = players
-    for (const p of players) {
-      if (p.alive) this.deadSince.delete(p.id)
-      else if (!this.deadSince.has(p.id)) this.deadSince.set(p.id, t)
-    }
+    this.track(t, players)
     this.handleButtons(inp)
     this.checkTarget()
     if (this.mode === 'roam') this.roamMove(inp, dt)
