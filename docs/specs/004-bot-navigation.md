@@ -42,6 +42,12 @@ Bots obey the same movement rules as players and know nothing a player could not
   - The reference repeats the retreat after its timer while the pin holds; ours is once per fight.
 - Target switching needs no code: a bot always targets the nearest enemy it can see.
 
+## Slice 4b: safe time and camping
+- `botcamp.ts` [U numbers, shaped by the [R] rows]. Safe time: for 15 + 5 x aggression seconds after the freeze ends, a bot that sees nothing holds its knife (slot 3), then goes back to its gun.
+- Camping: once per round, a bot carrying a sniper-class primary camps with 10% chance. It picks a roam waypoint within 2000u route cost (at least 150u away) where at least half of 12 horizontal 600u sight lines are blocked, walks there, then stands still (no crouch, no stuck detection) for 10 to 30 s. Any fight ends the camp. Equivalent on the current arena: a range above 2000u, since covered waypoints jump from 1655u to 13331u.
+- A stationary hold (ambush or camp) does not run the stuck-hop, which would send a bot into the pool.
+- Jump and water guards are in slice 4a above.
+
 ## Reference rows for later slices
 All rows are [R]: relayed from a judge's read of the reference game's bot source, unverified. Port behavior and numbers only. There is no oracle for difficulty, so our own tuning decides. Not implemented yet unless the slice list says so.
 
