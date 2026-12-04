@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Nav/follower mutation check: each mutation must make test/nav.test.ts fail. Usage: python3 scripts/mutation-check-nav.py"""
+"""Nav/follower mutation check: each mutation must make the nav tests fail. Usage: python3 scripts/mutation-check-nav.py"""
 import subprocess, sys, pathlib
 root = pathlib.Path(__file__).resolve().parent.parent
 N = root / 'packages/sim/src/nav.ts'
@@ -13,7 +13,7 @@ M = [
  ('jump never pressed', B, 'jump: t === edge.jumpAt,', 'jump: false,'),
  ('crouch never pressed in the air', B, 'duck: edge.duckAt >= 0 && t >= edge.jumpAt + edge.duckAt && !m.onGround,', 'duck: false,'),
  ('wrong launch heading', B, 'yaw: edge.yaw,\n      jump: t === edge.jumpAt,', 'yaw: edge.yaw + 90,\n      jump: t === edge.jumpAt,'),
- ('nearest() ignores radius', N, 'if (d < bd) {\n        bd = d\n        best = n.id', 'if (false) {\n        bd = d\n        best = n.id'),
+ ('nearest() ignores radius', N, 'let bd = maxDist * maxDist', 'let bd = Number.POSITIVE_INFINITY'),
 ]
 fails = 0
 for name, f, a, b in M:
@@ -22,7 +22,7 @@ for name, f, a, b in M:
         print(f'SKIP (pattern gone) {name}'); fails += 1; continue
     f.write_text(src.replace(a, b, 1))
     try:
-        r = subprocess.run(['pnpm', '--filter', '@duztech/sim', 'exec', 'vitest', 'run', 'test/nav.test.ts'], cwd=root, capture_output=True, text=True)
+        r = subprocess.run(['pnpm', '--filter', '@duztech/sim', 'exec', 'vitest', 'run', 'test/nav.test.ts', 'test/botnav-unit.test.ts'], cwd=root, capture_output=True, text=True)
     finally:
         f.write_text(src)
     killed = r.returncode != 0
