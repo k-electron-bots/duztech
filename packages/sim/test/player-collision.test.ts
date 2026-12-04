@@ -126,17 +126,20 @@ const overlaps = (a: { pos: number[] }, b: { pos: number[] }) =>
   Math.abs((a.pos[2] as number) - (b.pos[2] as number)) < 71.99
 
 describe('review round (#140): robustness and wiring', () => {
-  it('the gap is measured along the face normal: a shallow 5 degree approach slides along and never gets stuck', () => {
+  it('the gap is measured along the face normal: a shallow 5 degree approach slides along the face, gap pinned, never stuck', () => {
     const m = newPlayerMove([-2300, -416, FLOOR], 5)
     const b = box(-2200)
     const cmd = { ...run, yaw: 5 }
-    let xPrev = m.pos[0]
+    let yPrev = m.pos[1]
     for (let i = 0; i < 400; i++) {
       stepPlayer(bsp, m, cmd, 250, undefined, [b])
       expect(overlaps(m, b)).toBe(false)
-      xPrev = m.pos[0]
+      if (i > 60) {
+        expect(m.pos[1]).toBeGreaterThan(yPrev) // still sliding, not frozen
+        expect(b.pos[0] - m.pos[0]).toBeCloseTo(32.03125, 4) // sits exactly at the face
+      }
+      yPrev = m.pos[1]
     }
-    expect(xPrev).toBeGreaterThan(b.pos[0]) // slid along the face and past the player
   })
   it('a ducked mover is blocked at the same x,y gap and rests on a head at its own hull height', () => {
     const m = newPlayerMove([-2300, -416, FLOOR], 0)

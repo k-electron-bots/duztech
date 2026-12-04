@@ -133,6 +133,7 @@ const hullFor = (bsp: Bsp, ducked: boolean): Hull => bsp.hulls[ducked ? 3 : 1] a
 
 const BOX_EPSILON = 0.03125 // the world trace's DIST_EPSILON: the hull stops this far off a face
 const PLAYER_HALF_XY = 16
+const INSIDE_TOL = 1e-4 // float slack: resting exactly at the epsilon face must not read as inside
 
 /**
  * Trace the mover's hull (feet-origin segment) against one player box: the Minkowski sum of the two
@@ -146,7 +147,12 @@ function boxTrace(c: Ctx, b: PlayerBox, from: Vec3, to: Vec3) {
   const hi: Vec3 = [b.pos[0] + 2 * PLAYER_HALF_XY, b.pos[1] + 2 * PLAYER_HALF_XY, b.pos[2] + otherH]
   let inside = true
   for (let i = 0; i < 3; i++)
-    if (!((from[i] as number) > (lo[i] as number) && (from[i] as number) < (hi[i] as number)))
+    if (
+      !(
+        (from[i] as number) > (lo[i] as number) + INSIDE_TOL &&
+        (from[i] as number) < (hi[i] as number) - INSIDE_TOL
+      )
+    )
       inside = false
   if (inside) return { inside: true as const }
   let tmin = Number.NEGATIVE_INFINITY
@@ -173,10 +179,12 @@ function boxTrace(c: Ctx, b: PlayerBox, from: Vec3, to: Vec3) {
     tmax = Math.min(tmax, Math.max(t1, t2))
   }
   if (axis < 0 || tmin > tmax || tmin < 0 || tmin > 1) return null
-  const len = Math.hypot(to[0] - from[0], to[1] - from[1], to[2] - from[2])
+  // Back off BOX_EPSILON along the face normal (like the world trace), not along the ray: at a
+  // shallow angle a ray-length epsilon leaves a gap short of the plane and sticks.
+  const dAxis = Math.abs((to[axis] as number) - (from[axis] as number))
   const normal: Vec3 = [0, 0, 0]
   normal[axis] = sign
-  return { inside: false as const, fraction: Math.max(0, tmin - BOX_EPSILON / len), normal }
+  return { inside: false as const, fraction: Math.max(0, tmin - BOX_EPSILON / dAxis), normal }
 }
 
 function ptrace(c: Ctx, from: Vec3, to: Vec3) {
@@ -196,6 +204,7 @@ function ptrace(c: Ctx, from: Vec3, to: Vec3) {
         endPos: [from[0], from[1], from[2]] as Vec3,
         normal: [0, 0, 0] as Vec3,
         ent: b.id,
+        inBox: true,
       })
     }
     if (h.fraction < tr.fraction) {
@@ -211,7 +220,7 @@ function ptrace(c: Ctx, from: Vec3, to: Vec3) {
       ent = b.id
     }
   }
-  return Object.assign(tr, { ent })
+  return Object.assign(tr, { ent, inBox: false })
 }
 
 function clipVelocity(inV: Vec3, n: Vec3, out: Vec3, overbounce: number): void {
@@ -255,6 +264,8 @@ export function categorize(c: Ctx): void {
     return
   }
   const tr = ptrace(c, m.pos, [m.pos[0], m.pos[1], m.pos[2] - 2])
+  // Overlapping a player: nothing resolves (rig 12-04), so the ground state is left as it was.
+  if (tr.inBox) return
   if (tr.normal[2] < WALK_THRESHOLD_NORMAL_Z || tr.fraction >= 1) {
     m.onGround = false
     m.groundEntity = null
