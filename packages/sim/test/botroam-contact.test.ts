@@ -50,15 +50,25 @@ function firstContact(seed: number): { los: number; kills: number[]; share: numb
 }
 
 describe('roam: 3v3 bots find each other without tracking through walls', () => {
-  // Measured over seeds 1 to 6: first kill at tick 329 to 743, 6 to 11 kills in 120 s. The B4c aim spot
-  // (chest at skill 0.6) ends the incidental headshots the old fixed +56 aim produced, which roughly halved
-  // the kill rate on some seeds; the floor leaves one kill of slack below the measured minimum.
-  it('every seed has a first kill within 15 simulated seconds and a steady kill rate', () => {
+  // Measured over seeds 1 to 6 with the B4c aim spot (row 1.200): first kill at tick 313 to 651, 2 to 9 kills in
+  // 120 s, total 35. Main on the same harness: 9, 13, 16, 14, 11, 9, total 72. The drop is the chest aim: at
+  // skill 0.6 the source aims a quarter of the feet offset below the origin, so the 4x head box is no longer
+  // clipped on the aim-error scatter and a kill takes about four body hits instead of one headshot. The
+  // anti-pile hold does not drag the count (same seeds without it: 2, 6, 5, 3, 6, 6). Flagged in the B4c PR.
+  it('every seed has a first kill within 13 simulated seconds and a steady kill rate', () => {
+    let total = 0
+    const firsts: number[] = []
     for (const s of [1, 2, 3, 4, 5, 6]) {
       const r = firstContact(s)
       expect(r.los).toBeGreaterThanOrEqual(0)
-      expect(r.kills.length).toBeGreaterThan(4)
-      expect(r.kills[0] as number).toBeLessThan(900)
+      expect(r.kills.length).toBeGreaterThan(1)
+      expect(r.kills[0] as number).toBeLessThan(800)
+      total += r.kills.length
+      firsts.push(r.kills[0] as number)
     }
+    // Totals and median over the same six seeds: 35 kills (main 72), first kills 313 to 651, median 464.
+    expect(total).toBeGreaterThanOrEqual(25)
+    firsts.sort((a, b) => a - b)
+    expect((firsts[2] as number) + (firsts[3] as number)).toBeLessThan(1200) // median under 600
   }, 90000)
 })

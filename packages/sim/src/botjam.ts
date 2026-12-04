@@ -51,7 +51,7 @@ export function jamStep(
   if (j.phase !== 'none') {
     if (tick < j.until)
       return j.phase === 'side'
-        ? { side: 1, forward: null, replan: false }
+        ? { side: 1, forward: 0, replan: false }
         : { side: 1, forward: -1, replan: false }
     const wasBack = j.phase === 'back'
     j.phase = 'none'
@@ -74,7 +74,7 @@ export function jamStep(
     }
     j.phase = 'side'
     j.until = tick + JAM_SIDE_TICKS
-    return { side: 1, forward: null, replan: false }
+    return { side: 1, forward: 0, replan: false }
   }
   return { side: 0, forward: null, replan: false }
 }

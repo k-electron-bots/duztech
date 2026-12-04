@@ -364,8 +364,10 @@ export function botThink(game: Game, p: Player, rng: Rng, who: number | BotProfi
   // is added to this spot (:50-56) and the aim error on top of that (:114-117).
   let spot: Vec3 | null = null
   if (target) {
-    const feetOffset = target.move.ducked ? 18 : 36
-    const originZ = target.move.pos[2] + feetOffset
+    // The feet offset is the AIMING bot's own posture (cs_bot_update.cpp:47: pev->origin.z - GetFeetZ()); the
+    // origin is the enemy's, from its posture.
+    const feetOffset = p.move.ducked ? 18 : 36
+    const originZ = target.move.pos[2] + (target.move.ducked ? 18 : 36)
     const gun = p.guns[p.slot]
     const cls = weapon(gun?.weaponId ?? 'knife').cls
     const parts = enemyParts(game.map.world, eye, target, originZ)
@@ -373,9 +375,17 @@ export function botThink(game: Game, p: Player, rng: Rng, who: number | BotProfi
     const ty = target.move.pos[1] - p.move.pos[1]
     const tl = Math.hypot(tx, ty) || 1
     const off = aimSpotOffset(
-      { pistol: cls === 'pistol', sniper: cls === 'sniper', lmg: cls === 'lmg' },
+      {
+        pistol: cls === 'pistol',
+        awp: gun?.weaponId === 'awp',
+        shotgun: cls === 'shotgun',
+        lmg: cls === 'lmg',
+        sniper: cls === 'sniper',
+      },
       skill,
-      !!gun && gun.acc > 0.4, // IsActiveWeaponRecoilHigh: m_flAccuracy > 0.4 (game_shared/bot/bot.h:352)
+      // IsActiveWeaponRecoilHigh: the active weapon's stored m_flAccuracy > 0.4 (game_shared/bot/bot.h:352).
+      // SMGs cross it after the first shot, the rifles after sustained fire.
+      !!gun && gun.acc > 0.4,
       parts,
       feetOffset,
       [tx / tl, ty / tl],
@@ -622,6 +632,23 @@ export function botThink(game: Game, p: Player, rng: Rng, who: number | BotProfi
     if (j.replan) {
       m.roam.agent = null
       m.roam.target = -1
+    }
+    // Anti-pile [U]: an engaged bot pushing the attack range band holds when a teammate at its shoulder is
+    // nearer the enemy. Without it every teammate that sees the same distant enemy pushes into one pile, and
+    // the sidestep spends the whole fight dissolving it.
+    if (engaging && cmd.forward > 0 && best) {
+      // bestD is 3D from the eye to the +48 sight point; the hold compares like with like: 2D feet distances.
+      const myD = Math.hypot(best.move.pos[0] - p.move.pos[0], best.move.pos[1] - p.move.pos[1])
+      for (const o of game.players.values()) {
+        if (o === p || !o.alive || o.team !== p.team) continue
+        const d = Math.hypot(o.move.pos[0] - p.move.pos[0], o.move.pos[1] - p.move.pos[1])
+        if (d >= JAM_RANGE || Math.abs(o.move.pos[2] - p.move.pos[2]) >= 72) continue
+        const oD = Math.hypot(best.move.pos[0] - o.move.pos[0], best.move.pos[1] - o.move.pos[1])
+        if (oD < myD) {
+          cmd = { ...cmd, forward: 0 }
+          break
+        }
+      }
     }
   }
   // Movement outside the nav follower (combat strafing, off-graph fallback) has no edge context:
