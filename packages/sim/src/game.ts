@@ -6,6 +6,7 @@ import {
   TICK_RATE,
   FREEZE_SECONDS,
   GRAVITY,
+  HULL_STAND,
 } from './constants'
 import { CONTENTS_WATER, type Hull } from './bsp'
 import { forwardOf } from './vec'
@@ -323,12 +324,36 @@ export class Game {
   /** Source spawn occupancy radius (MAX_PLAYER_USE_RADIUS, player.h:63). */
   private static SPAWN_BLOCK_RADIUS = 64
 
+  /** Player box half width for the spawn sphere test (movement hull, PLAYER_HALF_XY). */
+  private static SPAWN_HALF_XY = 16
+
+  /** Ducked entity box height for the spawn sphere test: the engine's ducked box is
+   * mins (-16,-16,-18) / maxs (16,16,32) (client.cpp:5177-5181, util.h:86-87) with the origin
+   * dropped 18u by PM_Duck (pm_shared.cpp:2176), so a ducked player on the floor spans floor to
+   * floor+50 - NOT the 36 movement hull height. */
+  private static SPAWN_DUCK_TOP = 50
+
+  /** Engine FIND_ENTITY_IN_SPHERE semantics (Xash3D sv_game.c pfnFindEntityInSphere, the open
+   * reimplementation of the closed engine): distance from the point to the entity's BOX
+   * (absmin/absmax, 0 inside), matched strictly below the radius. A standing player is +-16 x/y
+   * and 72 tall (50 ducked, SPAWN_DUCK_TOP), so on flat ground a player blocks spots up to
+   * 79.99u origin to origin; the arena's 64.0u-adjacent spots are always blocked while occupied
+   * (round-1 wedge, live spectate pass 12-04). */
+  private static spawnBoxDist(o: Player, s: Vec3): number {
+    const dx = Math.max(Math.abs(s[0] - o.move.pos[0]) - Game.SPAWN_HALF_XY, 0)
+    const dy = Math.max(Math.abs(s[1] - o.move.pos[1]) - Game.SPAWN_HALF_XY, 0)
+    const top = o.move.pos[2] + (o.move.ducked ? Game.SPAWN_DUCK_TOP : HULL_STAND)
+    const dz = s[2] < o.move.pos[2] ? o.move.pos[2] - s[2] : Math.max(0, s[2] - top)
+    return Math.hypot(dx, dy, dz)
+  }
+
   spawn(p: Player, ev: GameEvent[] = []): void {
     p.flashlight = newFlashlight() // CBasePlayer::Spawn: battery 99, light off
     const list = this.map.spawns[p.team]
     const n = list.length
     // Source SelectSpawnSpot (player.cpp): cycle FORWARD in entity order from the team's last
     // spot, skipping any spot with a living player within 64u (IsSpawnPointValid, living-only).
+    // "Within 64u" is the engine sphere test: spot-to-player-BOX distance, strictly < 64.
     // A full circle TELEFRAGS (stock default: game.cpp:138 mp_kill_filled_spawn = "1",
     // REGAMEDLL_ADD compiled in; player.cpp:5602-5622): every living player within 64u of the
     // first candidate takes world damage (200 DMG_GENERIC, no attacker) and the spawner takes
@@ -342,8 +367,7 @@ export class Game {
       let blocked = false
       for (const o of this.players.values()) {
         if (!o.alive || o.id === p.id) continue
-        const d = Math.hypot(o.move.pos[0] - s[0], o.move.pos[1] - s[1], o.move.pos[2] - s[2])
-        if (d < Game.SPAWN_BLOCK_RADIUS) {
+        if (Game.spawnBoxDist(o, s) < Game.SPAWN_BLOCK_RADIUS) {
           blocked = true
           break
         }
@@ -358,8 +382,7 @@ export class Game {
       const s = list[start] as Vec3
       for (const o of this.players.values()) {
         if (!o.alive || o.id === p.id) continue
-        const d = Math.hypot(o.move.pos[0] - s[0], o.move.pos[1] - s[1], o.move.pos[2] - s[2])
-        if (d < Game.SPAWN_BLOCK_RADIUS) {
+        if (Game.spawnBoxDist(o, s) < Game.SPAWN_BLOCK_RADIUS) {
           o.health = 0
           o.alive = false
           o.deaths++
