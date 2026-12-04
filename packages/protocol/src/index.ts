@@ -18,6 +18,7 @@ export const CmdSchema = z.object({
   firePresses: z.number().int().min(0).max(255).optional(),
   reload: z.boolean(),
   scope: z.boolean(),
+  flashlight: z.boolean().optional(), // impulse 100 (row 1.129); omitted by older clients
   drop: z.boolean().optional(), // drop the active weapon (row 1.120); omitted by older clients
   slot: z.number().int().min(0).max(3),
   viewTick: z.number().int().nonnegative(),

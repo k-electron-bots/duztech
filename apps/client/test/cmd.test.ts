@@ -29,6 +29,7 @@ describe('buildCmd (client wiring, issue #37)', () => {
         reload: true,
         scope: true,
         drop: true,
+        flashlight: true,
         slot: 2,
       },
       ctx,
@@ -45,6 +46,7 @@ describe('buildCmd (client wiring, issue #37)', () => {
       reload: true,
       scope: true,
       drop: true,
+      flashlight: true,
       slot: 2,
     })
   })

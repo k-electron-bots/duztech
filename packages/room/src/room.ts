@@ -234,6 +234,7 @@ export class Room {
             next.reload = next.reload || d.reload
             next.scope = next.scope || d.scope
             next.drop = next.drop || d.drop
+            next.flashlight = next.flashlight || d.flashlight
             next.slot = next.slot || d.slot
             next.firePresses = Math.min(255, (next.firePresses ?? 0) + (d.firePresses ?? 0))
           }
@@ -256,6 +257,7 @@ export class Room {
           reload: c.reload,
           scope: c.scope,
           drop: c.drop,
+          flashlight: c.flashlight,
           slot: c.slot,
           viewTick: c.viewTick,
           hold: fresh === undefined,

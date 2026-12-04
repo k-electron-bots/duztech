@@ -46,6 +46,13 @@ describe('InputSampler', () => {
     expect(i.sample().drop).toBe(false)
   })
 
+  it('flashlight (F) is a consume-once latch', () => {
+    const i = new InputSampler()
+    i.setFlashlight()
+    expect(i.sample().flashlight).toBe(true)
+    expect(i.sample().flashlight).toBe(false)
+  })
+
   it('reload, scope and slot are consume-once latches', () => {
     const i = new InputSampler()
     i.setReload()
