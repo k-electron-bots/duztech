@@ -44,6 +44,7 @@ import { newBobState, viewBob } from './viewbob'
 import { ViewModel } from './viewmodel'
 import { ViewMotionTracker } from './viewmotion'
 import { buildMap } from './world3d'
+import { shadowQuality } from './lighting'
 
 declare const __BUILD_SHA__: string
 const $ = <T extends HTMLElement>(id: string) => document.getElementById(id) as T
@@ -54,6 +55,11 @@ const INTERP_MS = 100
 // ---------- three setup ----------
 const renderer = new THREE.WebGLRenderer({ antialias: true, preserveDrawingBuffer: true })
 renderer.shadowMap.enabled = true // #81: real sun shadows (world and avatars)
+// #85 re-review: on low the map is static, so half-rate shadow updates are invisible;
+// re-render the shadow map every 2nd frame to save the fill cost.
+const shadowQ = shadowQuality()
+if (shadowQ === 'low') renderer.shadowMap.autoUpdate = false
+let shadowFrame = 0
 renderer.setPixelRatio(Math.min(devicePixelRatio, 2))
 renderer.setSize(innerWidth, innerHeight)
 document.body.prepend(renderer.domElement)
@@ -207,6 +213,7 @@ renderer.autoClear = false
 /** Render the world, then the held weapon on top with a cleared depth buffer. */
 function draw() {
   renderer.clear()
+  if (shadowQ === 'low') renderer.shadowMap.needsUpdate = shadowFrame++ % 2 === 0
   renderer.render(scene, camera)
   viewModel.render(renderer)
 }
