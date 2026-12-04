@@ -115,7 +115,12 @@ describe('shadow wiring pins (#85 r3)', () => {
     const sun = makeSun('low')
     expect(sun.shadow.bias).toBe(SHADOW_BIAS)
     expect(sun.shadow.normalBias).toBe(SHADOW_NORMAL_BIAS)
-    expect(SHADOW_BIAS).toBe(-0.0005) // depth-slope acne; changes reintroduce it
+    // Coplanar buried sheets (e.g. the -2AzDirt polys at exactly z=224 under the plateau
+    // deck) tie the deck in the shadow-depth pass and phantom-shadow the whole plateau at the
+    // r3 sun angle. -0.002 (about 4 world units over the shadow-camera range) resolves the
+    // ties as lit; -0.001 still leaves the plateau dark (measured top-down mean luma 69 vs
+    // 125, r3 bias sweep 2026-12-03).
+    expect(SHADOW_BIAS).toBe(-0.002)
     expect(SHADOW_NORMAL_BIAS).toBe(3) // ~2 texels at 2048; sun-facing faces must not self-shadow
   })
 
