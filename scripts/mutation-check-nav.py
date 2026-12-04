@@ -1,6 +1,9 @@
 #!/usr/bin/env python3
 """Nav/follower mutation check: each mutation must make the nav tests fail. Usage: python3 scripts/mutation-check-nav.py"""
-import os, subprocess, sys, pathlib
+import os, signal, subprocess, sys, pathlib
+# A timeout kill (SIGTERM) must not leave a mutated source behind: turn it into SystemExit so the finally below restores.
+signal.signal(signal.SIGTERM, lambda *a: sys.exit(143))
+signal.signal(signal.SIGINT, lambda *a: sys.exit(130))
 root = pathlib.Path(__file__).resolve().parent.parent
 N = root / 'packages/sim/src/nav.ts'
 B = root / 'packages/sim/src/botnav.ts'
@@ -9,6 +12,7 @@ T = root / 'packages/sim/src/bot.ts'
 S = root / 'packages/sim/src/botsense.ts'
 A = root / 'packages/sim/src/botattack.ts'
 C = root / 'packages/sim/src/botcamp.ts'
+J = root / 'packages/sim/src/botjam.ts'
 M = [
  ('graph load drops jump edges', N, 'jump: e[2] === 1,', 'jump: false,'),
  ('graph load drops risky cost', N, 'risky: e[6] === 1,', 'risky: false, cost: 1,'),
@@ -146,6 +150,21 @@ M = [
  ('ring: water ignored', T, 'if (wet(pos[0] + c * d, pos[1] + s * d, pos[2])) return false', ''),
  ('ring: floor ignored', T, 'if (d <= 120 && !floor(pos[0] + c * d, pos[1] + s * d, pos[2])) return false', ''),
  ('ring: dodge jump not gated', T, 'if (cmd.jump && !jumpRingClear(m.roam.probe, wet, p.move.pos)) cmd = { ...cmd, jump: false }', ''),
+ ('jam: speed not checked', J, 'pushing && speed < JAM_SPEED && blockerNear', 'pushing && blockerNear'),
+ ('jam: pushing not checked', J, 'pushing && speed < JAM_SPEED && blockerNear', 'speed < JAM_SPEED && blockerNear'),
+ ('jam: blocker not checked', J, 'pushing && speed < JAM_SPEED && blockerNear', 'pushing && speed < JAM_SPEED'),
+ ('jam: strike window inverted', J, 'tick - j.lastStrike < JAM_STRIKE_WINDOW', 'tick - j.lastStrike > JAM_STRIKE_WINDOW'),
+ ('jam: never backs off', J, 'if (j.strikes >= 2) {', 'if (j.strikes >= 99) {'),
+ ('jam: backs off at once', J, 'if (j.strikes >= 2) {', 'if (j.strikes >= 1) {'),
+ ('jam: no replan after backing off', J, 'return { side: 0, forward: null, replan: true }', 'return { side: 0, forward: null, replan: false }'),
+ ('jam: detect time doubled', J, 'export const JAM_DETECT_TICKS = 30', 'export const JAM_DETECT_TICKS = 60'),
+ ('jam: sidestep length doubled', J, 'export const JAM_SIDE_TICKS = 60', 'export const JAM_SIDE_TICKS = 120'),
+ ('jam: sidestep left', J, 'j.until = tick + JAM_SIDE_TICKS\n    return { side: 1,', 'j.until = tick + JAM_SIDE_TICKS\n    return { side: -1,'),
+ ('jam: bot ignores the unstick', T, 'if (routed && (j.side !== 0 || j.forward !== null))', 'if (false && (j.side !== 0 || j.forward !== null))'),
+ ('jam: bot never replans', T, 'if (j.replan) {', 'if (false) {'),
+ ('jam: applies in the air and mid jump', T, 'const routed = roamCmd !== null && !midJump && p.move.onGround', 'const routed = roamCmd !== null'),
+ ('jam: reach 10u', T, 'JAM_RANGE &&', '10 &&'),
+ ('jam: death keeps the state', T, 'dead.jam = newJam()', ''),
 ]
 lo, hi = (int(sys.argv[1]), int(sys.argv[2])) if len(sys.argv) > 2 else (0, len(M))  # optional slice, to keep a run short
 fails = 0

@@ -6,6 +6,7 @@ import { type RoamMem, newRoam, roamStep } from './botroam'
 import { clearClue, freshHeard } from './botsense'
 import { type AttackMem, FIGHT_GAP, ambushing, attackStep, loseEnemy, newAttack } from './botattack'
 import { CAMP_CHANCE, campHoldTicks, campSpot, safeTimeTicks } from './botcamp'
+import { JAM_RANGE, type JamMem, jamStep, newJam } from './botjam'
 import { navFor, waterProbe } from './nav'
 import { roamPlan } from './botroam'
 import { weapon } from './weapons'
@@ -29,6 +30,7 @@ interface BotMem {
   lastEngaged: number
   /** The enemy last fought: a kill ends the fight without an ambush. */
   lastFoe: Player | null
+  jam: JamMem
   camp: { round: number; state: 'none' | 'go' | 'hold'; node: number; until: number }
 }
 const mem = new WeakMap<Player, BotMem>()
@@ -78,6 +80,7 @@ export function botThink(game: Game, p: Player, rng: Rng, skill = 0.5): void {
       dead.attack = newAttack()
       dead.roam.agent = null
       dead.roam.target = -1
+      dead.jam = newJam()
     }
     return
   }
@@ -100,6 +103,7 @@ export function botThink(game: Game, p: Player, rng: Rng, skill = 0.5): void {
       lastEngaged: -1000,
       lastFoe: null,
       camp: { round: -1, state: 'none', node: -1, until: 0 },
+      jam: newJam(),
     }
     mem.set(p, m)
   }
@@ -297,6 +301,29 @@ export function botThink(game: Game, p: Player, rng: Rng, skill = 0.5): void {
     walk: engaging && bestD > 700 && skill > 0.4,
     yaw,
     pitch,
+  }
+  // Body-block unstick: a bot on a route that keeps pushing into another player steps right, then backs off and replans.
+  {
+    let near = false
+    for (const o of game.players.values()) {
+      if (o === p || !o.alive) continue
+      if (
+        Math.hypot(o.move.pos[0] - p.move.pos[0], o.move.pos[1] - p.move.pos[1]) < JAM_RANGE &&
+        Math.abs(o.move.pos[2] - p.move.pos[2]) < 72
+      ) {
+        near = true
+        break
+      }
+    }
+    const routed = roamCmd !== null && !midJump && p.move.onGround
+    const speed = Math.hypot(p.move.vel[0], p.move.vel[1])
+    const j = jamStep(m.jam, game.tick, routed && cmd.forward > 0, speed, near)
+    if (routed && (j.side !== 0 || j.forward !== null))
+      cmd = { ...cmd, side: j.side !== 0 ? j.side : cmd.side, forward: j.forward ?? cmd.forward }
+    if (j.replan) {
+      m.roam.agent = null
+      m.roam.target = -1
+    }
   }
   // Movement outside the nav follower (combat strafing, off-graph fallback) has no edge context:
   // brake before momentum carries the bot off a floor, the same guard the follower uses.

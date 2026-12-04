@@ -6,7 +6,7 @@ import { Rng } from '../src/rng'
 
 // Rows 1.133/1.134 follow-up (spec 006 slice 3): bots body-block each other now. Measure how often
 // a bot that is pushing forward makes no progress for 2 s with another living player touching
-// range, over simulated 6v6 play. Bots are owned elsewhere: this only measures, no bot change.
+// range, over simulated 6v6 play. The unstick lives in botjam.ts.
 function jams(seed: number, minutes: number) {
   const g = new Game(loadArena(), seed)
   g.awaitingStart = false
@@ -45,14 +45,14 @@ function jams(seed: number, minutes: number) {
 }
 
 describe('bots body-blocking each other', () => {
-  // Measured 12-04 with solid players (3 simulated minutes of 6v6 each): seed 3: 4 jam windows in
-  // 946 bot-seconds, seed 11: 37 in 982. The same seeds with players non-solid: 1 and 0. So the
-  // collision slice introduces bot-on-bot jams; the bot owner should add an unstick. Tripwire:
-  // the ceiling is 2x the measured worst share so a later regression shows, a fix can lower it.
-  it('jam windows stay under the measured ceiling (bots need an unstick, tracked in spec 006)', () => {
-    for (const s of [3, 11]) {
+  // Before the unstick (botjam.ts), measured 12-04 with solid players, 3 simulated minutes of 6v6: seed 3: 4 jam windows
+  // in 946 bot-seconds, seed 11: 37 in 982 (7.5%). With the unstick: seed 3: 2 in 956, 11: 2 in 1048, 7: 7 in 1006,
+  // 13: 11 in 1014 (worst 1.1% of bot-seconds, 2.2% of 2 s windows). The ceiling is 2x the worst window share so a
+  // regression shows. The old 16% ceiling is gone.
+  it('jam windows stay under the measured ceiling', () => {
+    for (const s of [3, 11, 7, 13]) {
       const r = jams(s, 3)
-      expect(r.jamEvents / (r.botSeconds / 2)).toBeLessThan(0.16)
+      expect(r.jamEvents / (r.botSeconds / 2)).toBeLessThan(0.045)
     }
   })
 })
