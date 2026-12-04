@@ -30,3 +30,77 @@ describe('a hiding bot only reacts to noise within 100 + 400 x aggression', () =
     expect(hidingHearsNoise(301, 0.5)).toBe(false)
   })
 })
+
+// botThink wiring (literals).
+import { botMemOf, botThink } from '../src/bot'
+import { senseOf } from '../src/botsense'
+import { Game, type Player } from '../src/game'
+import { newGun } from '../src/gun'
+import { loadArena } from '../src/maps/arena'
+import { Rng } from '../src/rng'
+
+const prof = (aggression: number) => ({
+  skill: 0.5,
+  aggression,
+  reactionTime: 0.2,
+  attackDelay: 0,
+  legacy: false,
+})
+function alone() {
+  const g = new Game(loadArena(), 5)
+  g.awaitingStart = false
+  g.addPlayer(1, 'a', 'T', true)
+  g.step()
+  g.freezeUntilTick = 0
+  g.phase = 'live'
+  g.tick = 1000
+  const a = g.players.get(1) as Player
+  a.move.pos = [-1544, -1030, 224]
+  a.move.onGround = true
+  a.guns[1] = newGun('m4a1')
+  a.slot = 1
+  return { g, a }
+}
+const clueAt = (a: Player, tick: number, dx: number, dy: number, dz = 0) => {
+  senseOf(a).heard = {
+    pos: [a.move.pos[0] + dx, a.move.pos[1] + dy, a.move.pos[2] + dz],
+    tick,
+    priority: 2,
+  }
+}
+
+describe('botThink: noise reaction time (hunt clue reached and cleared only after the bot reacted)', () => {
+  it('a clue under the bot is cleared once 20 ticks old, not at 19', () => {
+    for (const [age, cleared] of [
+      [19, false],
+      [20, true],
+    ] as const) {
+      const { g, a } = alone()
+      clueAt(a, g.tick - age, 30, 0)
+      botThink(g, a, new Rng(1), prof(0.5))
+      expect(senseOf(a).heard === null).toBe(cleared)
+    }
+  })
+})
+
+describe('botThink: a hiding bot', () => {
+  const hold = (aggr: number, dist: number, age: number) => {
+    const { g, a } = alone()
+    botThink(g, a, new Rng(1), prof(aggr))
+    const m = botMemOf(a)
+    if (!m) throw new Error('no mem')
+    m.camp = { round: g.freezeUntilTick, state: 'hold', node: -1, until: g.tick + 100000 }
+    clueAt(a, g.tick - age, dist, 0)
+    botThink(g, a, new Rng(1), prof(aggr))
+    return m.camp.state
+  }
+  it('stays at its spot for a noise beyond 100 + 400 x aggression, leaves for one inside', () => {
+    expect(hold(1, 400, 30)).toBe('none')
+    expect(hold(1, 600, 30)).toBe('hold')
+    expect(hold(0, 150, 30)).toBe('hold')
+    expect(hold(0, 90, 30)).toBe('none')
+  })
+  it('ignores a noise it has not reacted to yet', () => {
+    expect(hold(1, 300, 5)).toBe('hold')
+  })
+})
