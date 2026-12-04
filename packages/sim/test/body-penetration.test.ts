@@ -188,9 +188,13 @@ describe('chainBaseDamages (the per-hit base chain)', () => {
     const h2 = { od: 307.3 + 20 + 796, dist: 307.3 + 20 + 796 }
     const [b1, b2] = chainBaseDamages(deagle.damage, deagle.rangeMod, [h1, h2])
     expect([b1, b2]).toEqual([47, 25])
-    // The rig reads the float damage 18.75 at the leg; the health path's trunc-after-multiplier
-    // (issues #30/#32: 38.75 -> 38, 23.25 -> 23) still applies on top.
-    expect(computeDamage(deagle, 'legs', 0, victim, b2 as number, 1).flinchDamage).toBe(18.75)
+    // Rig raw D-row (builder 12-03): the Ham hook logs the damage FLOAT 18.7499 at the legs and
+    // health moved 100.0 -> 82.0 = 18 = trunc(18.75) - the health path's trunc-after-multiplier
+    // (issues #30/#32: 38.75 -> 38, 23.25 -> 23) holds on top. Body1 the same frame: float 188.0,
+    // health loss 188.
+    const leg = computeDamage(deagle, 'legs', 0, victim, b2 as number, 1)
+    expect(leg.flinchDamage).toBe(18.75)
+    expect(leg.health).toBe(18)
   })
 
   it('AK through an 8.8u concrete wall, head at 236u total: 16.0 pre-hitgroup, 64.0 head (rig 12-03, wall-then-player)', () => {
