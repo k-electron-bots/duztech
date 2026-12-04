@@ -119,7 +119,10 @@ export function startServer(port: number) {
         case 'input':
           return s.room && s.id !== undefined ? s.room.pushInput(s.id, msg.cmds) : undefined
         case 'bots':
-          return s.room && s.id === s.room.hostId ? s.room.setBots(msg.perTeam) : undefined
+          if (!s.room || s.id !== s.room.hostId) return undefined
+          s.room.setBots({ T: msg.T, CT: msg.CT })
+          if (msg.difficulty !== undefined) s.room.setBotDifficulty(msg.difficulty)
+          return undefined
         case 'team': {
           if (!s.room || s.id === undefined) return undefined
           const message = s.room.teamRefusalMessage(s.id, msg.team)

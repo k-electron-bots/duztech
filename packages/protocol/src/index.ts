@@ -38,7 +38,13 @@ export const ClientMsg = z.discriminatedUnion('t', [
   z.object({ t: z.literal('create'), name: PlayerName }),
   z.object({ t: z.literal('join'), code: RoomCode, name: PlayerName }),
   z.object({ t: z.literal('input'), cmds: z.array(CmdSchema).min(1).max(10) }),
-  z.object({ t: z.literal('bots'), perTeam: z.number().int().min(0).max(6) }),
+  /** Host only (spec 007): bots per side 0..5 (a team holds 6) and an optional difficulty 0..3 (EASY..EXPERT). */
+  z.object({
+    t: z.literal('bots'),
+    T: z.number().int().min(0).max(5),
+    CT: z.number().int().min(0).max(5),
+    difficulty: z.number().int().min(0).max(3).optional(),
+  }),
   z.object({ t: z.literal('team'), team: z.enum(['T', 'CT']) }),
   z.object({ t: z.literal('ping'), c: num }),
   /** Reply to a server 'sping': lets the server measure RTT itself (#52). */
