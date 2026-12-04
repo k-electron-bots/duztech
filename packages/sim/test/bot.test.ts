@@ -3,6 +3,7 @@ import { HIT_HOLD, botMemOf, botThink, jumpRingClear, visibleEnemy } from '../sr
 import { JUMP_FLOOR_RING, floorRingClear, newAgent } from '../src/botnav'
 import { type NavNode, navFor } from '../src/nav'
 import { botHear } from '../src/botsense'
+import { enemyDeathAware } from '../src/botnotice'
 import { Game, type Player } from '../src/game'
 import { loadArena } from '../src/maps/arena'
 import { Rng } from '../src/rng'
@@ -48,21 +49,42 @@ describe('bots seam', () => {
           botThink(g, p, rng, 0.6)
           if (!p.alive || !p.input.fire) continue
           const eye = g.eyePos(p)
-          // The corpse overshoot (row 1.199) also legitimizes a fire at the dead lastFoe's body.
-          const lastFoe = botMemOf(p)?.lastFoe
+          // Legitimate targets: the nearest live visible enemy, or the dead lastFoe's body inside its awareness
+          // window (row 1.199).
+          const m = botMemOf(p)
+          const lastFoe = m?.lastFoe
           let minErr = 1e9
+          let bestLive = 1e9
           for (const o of g.players.values()) {
-            if (o.team === p.team) continue
-            if (!o.alive && o !== lastFoe) continue
+            if (!o.alive || o.team === p.team) continue
             const dx = o.move.pos[0] - eye[0]
             const dy = o.move.pos[1] - eye[1]
             const dz = o.move.pos[2] + 48 - eye[2]
             const d = Math.hypot(dx, dy, dz)
             const seen = g.map.world.raycast(eye, [dx / d, dy / d, dz / d], d) >= d - 1
-            if (!seen) continue
-            const yawTo = (Math.atan2(dy, dx) * 180) / Math.PI
-            const err = Math.abs(((((yawTo - p.input.cmd.yaw + 180) % 360) + 360) % 360) - 180)
-            if (err < minErr) minErr = err
+            if (seen && d < bestLive) {
+              bestLive = d
+              const yawTo = (Math.atan2(dy, dx) * 180) / Math.PI
+              minErr = Math.abs(((((yawTo - p.input.cmd.yaw + 180) % 360) + 360) % 360) - 180)
+            }
+          }
+          if (
+            lastFoe &&
+            !lastFoe.alive &&
+            m &&
+            m.foeDiedAt >= 0 &&
+            !enemyDeathAware(m.foeDiedAt, g.tick, 0.6)
+          ) {
+            const dx = lastFoe.move.pos[0] - eye[0]
+            const dy = lastFoe.move.pos[1] - eye[1]
+            const dz = lastFoe.move.pos[2] + 48 - eye[2]
+            const d = Math.hypot(dx, dy, dz)
+            const seen = g.map.world.raycast(eye, [dx / d, dy / d, dz / d], d) >= d - 1
+            if (seen) {
+              const yawTo = (Math.atan2(dy, dx) * 180) / Math.PI
+              const err = Math.abs(((((yawTo - p.input.cmd.yaw + 180) % 360) + 360) % 360) - 180)
+              if (err < minErr) minErr = err
+            }
           }
           fires++
           if (minErr > 45) off++

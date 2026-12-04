@@ -306,16 +306,19 @@ export function botThink(game: Game, p: Player, rng: Rng, who: number | BotProfi
 
   // The enemy it was fighting died: it keeps shooting his body until it notices (more than 1 - skill s), unless a live enemy
   // is in view (cs_bot_update.cpp:428-465, cs_bot_attack.cpp:353). This runs before the aim target is picked below, so the
-  // aim (and the fire gate) tracks the body.
+  // aim (and the fire gate) tracks the body. The corpse stays the enemy through the whole window, as m_enemy does: a
+  // blocked line drops only the shots, not the target, and a line that returns inside the window re-acquires it. The
+  // death stamp only lands while the fight is on (engaged, or chasing within FIGHT_GAP), as m_enemy is only valid then.
   const lf = m.lastFoe
+  const fightOn = m.wasEngaging || game.tick - m.lastEngaged <= FIGHT_GAP
   if (lf && !lf.alive) {
-    if (m.foeDiedAt < 0) m.foeDiedAt = game.tick
+    if (m.foeDiedAt < 0 && fightOn) m.foeDiedAt = game.tick
   } else m.foeDiedAt = -1
   if (
     !(best && bestSeen) &&
-    m.wasEngaging &&
     lf &&
     !lf.alive &&
+    m.foeDiedAt >= 0 &&
     !enemyDeathAware(m.foeDiedAt, game.tick, skill)
   ) {
     const bx = lf.move.pos[0] - eye[0]
