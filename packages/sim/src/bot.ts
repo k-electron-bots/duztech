@@ -14,6 +14,15 @@ import { navFor, waterProbe } from './nav'
 import { roamPlan } from './botroam'
 import { weapon } from './weapons'
 import { reloadDecision, shouldRearm } from './botreload'
+import {
+  clearSurprise,
+  isSurprised,
+  newPanic,
+  panicSpot,
+  shouldPanic,
+  surpriseDelayTicks,
+  type PanicMem,
+} from './botpanic'
 import { JAM_RANGE, type JamMem, jamStep, newJam } from './botjam'
 import { type StuckMem, newStuck, resetStuck, stuckStep } from './botstuck'
 import { CLEAR_SAMPLE_TICKS, clearedFor, noteEntered } from './botcleared'
@@ -57,6 +66,7 @@ interface BotMem {
   camp: { round: number; state: 'none' | 'go' | 'hold'; node: number; until: number }
   /** Swapped to the pistol on an empty clip in a fight (botreload.ts): stays until the rearm rule fires. */
   pistolHold: boolean
+  panic: PanicMem
 }
 /**
  * Ticks after a hit during which a bot does not start a jump edge run. A hit in flight pushes the bot about 50 to 120 u/s
@@ -99,6 +109,41 @@ export const campStateOf = (p: Player): 'none' | 'go' | 'hold' => mem.get(p)?.ca
 const wrap = (a: number) => ((((a + 180) % 360) + 360) % 360) - 180
 
 /**
+ * CCSBot::IsVisible(player, CHECK_FOV) (cs_bot_vision.cpp:256-310): any of five spots on the target, each in the view
+ * cone with a clear line from the eye. Origin is the body centre, head +25, feet -34 standing or -14 ducked, sides +-13
+ * across the line to the bot. [R] No smoke or blindness test [U].
+ */
+export function attackerSeen(game: Game, eye: Vec3, yaw: number, t: Player): boolean {
+  const o = t.move.pos
+  const fz = o[2] - (t.move.ducked ? 14 : 34)
+  const l = Math.hypot(o[0] - eye[0], o[1] - eye[1])
+  const px = l > 0 ? -(o[1] - eye[1]) / l : 0
+  const py = l > 0 ? (o[0] - eye[0]) / l : 0
+  const spots: Vec3[] = [
+    [o[0], o[1], o[2]],
+    [o[0], o[1], o[2] + 25],
+    [o[0], o[1], fz],
+    [o[0] + px * 13, o[1] + py * 13, o[2]],
+    [o[0] - px * 13, o[1] - py * 13, o[2]],
+  ]
+  for (const s of spots) {
+    if (!inViewCone(yaw, eye, s)) continue
+    const d = Math.hypot(s[0] - eye[0], s[1] - eye[1], s[2] - eye[2])
+    if (d < 1e-6) return true
+    if (
+      game.map.world.raycast(
+        eye,
+        [(s[0] - eye[0]) / d, (s[1] - eye[1]) / d, (s[2] - eye[2]) / d],
+        d,
+      ) >=
+      d - 1
+    )
+      return true
+  }
+  return false
+}
+
+/**
  * Simple deterministic bot brain: sets p.input each tick. Skill 0..1 scales aim error and turn speed. A BotProfile
  * (botprofile.ts) adds reaction time, attack delay, aggression and the source aim-error model; a plain number keeps the
  * old behavior.
@@ -125,6 +170,7 @@ export function botThink(game: Game, p: Player, rng: Rng, who: number | BotProfi
       dead.around = newAround(game.tick)
       dead.hurtAt = -1000
       dead.pistolHold = false
+      dead.panic = newPanic()
     }
     return
   }
@@ -157,6 +203,7 @@ export function botThink(game: Game, p: Player, rng: Rng, who: number | BotProfi
       hurtAt: -1000,
       camp: { round: -1, state: 'none', node: -1, until: 0 },
       pistolHold: false,
+      panic: newPanic(),
     }
     mem.set(p, m)
   }
@@ -567,6 +614,38 @@ export function botThink(game: Game, p: Player, rng: Rng, who: number | BotProfi
     m.look.spot = null
     m.look.ret = false
   }
+  // Panic [R] (CCSBot::TakeDamage cs_bot.cpp:100-165, Panic :443-500, botpanic.ts): hurt by an enemy it cannot see.
+  // The hit is consumed whether or not it causes a panic. While attacking in view, the look below is dropped at once [U].
+  if (p.lastAttackedTick > m.panic.seenHit) {
+    m.panic.seenHit = p.lastAttackedTick
+    const att = game.players.get(p.lastAttackerId)
+    if (att?.alive && att.team !== p.team) {
+      const visible = attackerSeen(game, eye, p.move.yaw, att)
+      const fighting = engaging || (m.fightSince >= 0 && game.tick - m.lastEngaged <= FIGHT_GAP)
+      if (
+        shouldPanic(
+          {
+            surprised: isSurprised(m.panic, game.tick),
+            isNewHit: true,
+            attackerVisible: visible,
+            attacking: fighting,
+            enemyVisible: engaging,
+            skill,
+          },
+          rng,
+        )
+      ) {
+        const spot = panicSpot(p.move.pos, p.move.yaw, att.move.pos, skill, rng)
+        m.panic.delay = Math.round(rng.range(0.1, 0.2) * TICK_RATE)
+        m.panic.surprisedAt = game.tick
+        setLook(m.look, spot, game.tick + 2 * TICK_RATE) // duration 0: ends on arrival; the 2 s cap is ours [U]
+      }
+    }
+  }
+  // The stun: no first shot until rand(0.1, 0.2) s after the enemy was acquired (cs_bot_weapon.cpp:51).
+  const stunOk =
+    m.seenSince >= 0 && game.tick - m.seenSince >= surpriseDelayTicks(m.panic, game.tick)
+  if (engaging && reacted && stunOk) clearSurprise(m.panic)
   // Reload and rearm [R] (CCSBot::ReloadCheck, cs_bot_update.cpp:545-552): botreload.ts.
   const cur0 = p.guns[p.slot]
   const sinceSaw = game.tick - m.lastEngaged
@@ -608,6 +687,7 @@ export function botThink(game: Game, p: Player, rng: Rng, who: number | BotProfi
     fire:
       engaging &&
       reacted &&
+      stunOk &&
       burst &&
       Math.abs(wrap(aimYaw - cmd.yaw)) < 4 + (1 - skill) * 6 &&
       (p.guns[slot]?.weaponId === 'knife' ? bestD < 60 : true) &&
