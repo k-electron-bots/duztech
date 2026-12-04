@@ -59,6 +59,9 @@ export interface RadarEvent {
   pos: Vec3
 }
 
+/** The radar is shown only to a living local player (not dead, not spectating). [R] */
+export const radarVisible = (me: { alive: boolean } | undefined): boolean => !!me && me.alive
+
 export class RadarTracker {
   private last = new Map<number, Vec3>()
 

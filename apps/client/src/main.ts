@@ -12,7 +12,7 @@ import * as THREE from 'three'
 import { buildCmd } from './cmd'
 import { AimTracker } from './aim-name'
 import { crosshairGapPx, crosshairVisible } from './crosshair'
-import { RadarTracker, drawRadar } from './radar'
+import { RadarTracker, drawRadar, radarVisible } from './radar'
 import {
   newScopeTrack,
   scopedLevel,
@@ -996,8 +996,8 @@ function hud(me: PlayerSnap | undefined) {
     ? `${me.weapon.toUpperCase()}  ${me.reloading ? 'reloading' : me.ammo} / ${me.reserve}`
     : ''
   // Row 1.92: teammate radar, living players only; dead and spectating players see none.
-  radarCanvas.style.display = me.alive ? 'block' : 'none'
-  if (me.alive && radarCtx)
+  radarCanvas.style.display = radarVisible(me) ? 'block' : 'none'
+  if (radarVisible(me) && radarCtx)
     drawRadar(
       radarCtx,
       radarTracker.markers(

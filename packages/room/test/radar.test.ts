@@ -5,7 +5,6 @@ import { Room } from '../src/room'
 // Row 1.92, room seam: a radar event reaches only living seats on the subject's team, never
 // the subject itself, never an enemy seat, never a dead seat. [R] player.cpp radar block sends to
 // OTHER LIVING players of the SAME team.
-type Snap = Extract<ServerMsg, { t: 'snap' }>
 const setup = () => {
   const got = new Map<number, NetEvent[]>()
   const seat = (name: string) => {

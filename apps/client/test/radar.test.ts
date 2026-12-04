@@ -1,5 +1,11 @@
 import { describe, expect, it } from 'vitest'
-import { RADAR_MAX_RADIUS, RadarTracker, markerKind, worldToRadar } from '../src/radar'
+import {
+  RADAR_MAX_RADIUS,
+  RadarTracker,
+  markerKind,
+  radarVisible,
+  worldToRadar,
+} from '../src/radar'
 
 // Row 1.92, client seam. [R] WorldToRadar: offset = viewYaw - atan2(diff); radius = min(|diff|/32,
 // maxRadius); x = radius sin(offset); y = -radius cos(offset) (screen y down: ahead is up);
@@ -73,5 +79,13 @@ describe('RadarTracker (row 1.92)', () => {
     const t = new RadarTracker()
     t.onEvent({ t: 'radar', id: 2, team: 'T', pos: [320, 0, 0] })
     expect(t.markers({ ...me, alive: false }, 0, [p(2, 'T')])).toEqual([])
+  })
+})
+
+describe('radarVisible (row 1.92)', () => {
+  it('shown only while the local player is alive', () => {
+    expect(radarVisible({ alive: true })).toBe(true)
+    expect(radarVisible({ alive: false })).toBe(false)
+    expect(radarVisible(undefined)).toBe(false)
   })
 })

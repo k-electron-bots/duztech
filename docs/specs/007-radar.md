@@ -4,7 +4,7 @@ Status: spec. Product call: Karim said yes (Dec 4) to a 2D HUD corner radar that
 TEAMMATES only, as in the reference game. Desktop only.
 
 Labels: **[R]** read in the published reverse-engineered server sources
-(`player.cpp` PostThink radar block 7914-7955, `multiplay_gamerules.cpp` 3510) or in the open-source
+(`player.cpp` CBasePlayer::UpdateClientData radar block 7914-7955, called from PreThink at 4831, `multiplay_gamerules.cpp` 3510) or in the open-source
 reimplementation of the reference client HUD (`hud/radar.cpp`, `WorldToRadar`, `Draw`).
 Not measured on the stock reference server rig, so nothing here is VERIFIED. **[U]** our own choice:
 the reference client is closed, art and sprite sizes are not read, and no reference art or texture is used.
@@ -12,7 +12,7 @@ the reference client is closed, art and sprite sizes are not read, and no refere
 ## What the reference does
 
 Server [R]:
-1. Each living player runs a radar block every PostThink. It fires when `time > nextRadarUpdate`
+1. Each living player runs a radar block every UpdateClientData (called from PreThink). It fires when `time > nextRadarUpdate`
    (strictly greater), then sets `nextRadarUpdate = time + 1.0`. At spawn `nextRadarUpdate = time`
    and `lastOrigin = (0,0,0)`.
 2. When it fires, the player's origin is compared with `lastOrigin` (3D length). Only if the
@@ -20,7 +20,7 @@ Server [R]:
    to the current origin on every fire, whether or not a message was sent (so a player who drifts
    less than 64 u per second never updates).
 3. The message goes only to OTHER LIVING players on the SAME team. Never to enemies, never to the
-   dead. A full-state resync (a joiner, `multiplay_gamerules.cpp:3510`) sends living teammates only.
+   dead. Full-state resync (`multiplay_gamerules.cpp:3510`) is [R] build-dependent: the team filter exists only under BUILD_LATEST_FIXES, otherwise all living players' origins are sent. `ForceClientDllUpdate` (player.cpp 6761) checks that the receiver is alive and on the same team but not that the subject is alive. Our replica sends no resync at all: [U], safe (no enemy info).
 4. Teammate z is sent too (the client uses it for the above / below markers).
 
 Client [R] (`hud/radar.cpp`):
@@ -41,16 +41,16 @@ Client [R] (`hud/radar.cpp`):
 ## What we build
 
 - **[R]** server rule above, per-tick at 100 Hz: first fire is the tick AFTER spawn (strict `>`);
-  period 101 ticks (strict `>` on integer ticks; the reference float clock may make it 100, one tick
+  **[U]** period 101 ticks, unmeasured (strict `>` on integer ticks; the reference float clock may make it 100, one tick
   of difference, unmeasured). Tolerance 64 u, 3D. Recipients: living same-team seats other than the subject.
-- **[R]** client mapping, scale 32 u per radar pixel, z threshold 128, stale stored origin.
+- **[R]** client mapping, scale 32 u per radar pixel, z threshold 128, stale stored origin. Pixel sizes are [U]. Message coordinates are not rounded to 1/8 unit as the reference WRITE_COORD does (not modeled).
 - **[U]** radar size 128 x 128 px, max radius 64 px (so 2048 u shows before pinning), top-left of the
   screen with an 8 px margin (the reference draws at 0,0). The sprite size is closed-client data.
 - **[U]** look: dark green translucent square with a thin border and faint crosshair lines, a small
   triangle at the center for the local player, white 4 px dots, our own T glyph drawn with two
   rectangles. No reference sprite or texture.
 - **[U]** the existing top-left round text moves below the radar.
-- **[U]** a teammate with no radar message yet (a mid-freeze joiner before the first fire) is not drawn.
+- **Divergence:** the reference draws a teammate with no radar message yet from a stale stored origin or (0,0,0). **[U]** ours does not draw it; a teammate with no radar message yet (a mid-freeze joiner before the first fire) is not drawn.
   The reference resync sends the stored origin on join; ours waits for the first fire (at most about 1 s).
 - Event: sim `GameEvent` and protocol `NetEvent` gain `{ t: 'radar', id, team, pos }`.
   The room delivers it only to seats whose player is alive, on `team`, and not `id`. Enemy seats and
