@@ -42,9 +42,13 @@ describe('roam (slice 2)', () => {
     const plan = roamPlan(g)
     expect(plan.waypoints.length).toBeGreaterThan(100)
     const risky = new Set<number>()
-    for (const n of g.nodes) for (const e of n.edges) if (e.risky) risky.add(n.id), risky.add(e.to)
+    for (const n of g.nodes)
+      for (const e of n.edges)
+        if (e.risky) {
+          risky.add(n.id)
+          risky.add(e.to)
+        }
     for (const w of plan.waypoints) {
-      const n = g.nodes[w] as NavNode
       expect(risky.has(w)).toBe(false)
     }
     const xs = plan.waypoints.map((w) => (g.nodes[w] as NavNode).pos[0])

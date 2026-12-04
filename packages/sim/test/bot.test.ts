@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest'
 import { botThink, visibleEnemy } from '../src/bot'
-import { Game } from '../src/game'
+import { Game, type Player } from '../src/game'
 import { loadArena } from '../src/maps/arena'
 import { Rng } from '../src/rng'
 

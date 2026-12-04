@@ -3,7 +3,6 @@ import type { PlayerMove, UserCmd } from './movement'
 import { type NavGraph, type NavNode, floorProbe, navFor } from './nav'
 import type { GameMap } from './maps/arena'
 import type { Rng } from './rng'
-import type { Vec3 } from './vec'
 
 /** Spacing of roam waypoints: one per cell, so a bot's tour covers the arena instead of one corridor. */
 export const ROAM_CELL = 192
