@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { attackStep, newAttack } from '../src/botattack'
+import { ambushing, attackStep, loseEnemy, newAttack } from '../src/botattack'
 import { TICK_RATE } from '../src/constants'
 import { Rng } from '../src/rng'
 
@@ -133,5 +133,84 @@ describe('attack movement', () => {
   it('a bot at skill 0.66 or more has no forward/back band', () => {
     for (const f of fights(150, 0.7, 40)) expect(f.out.every((c) => c.forward === 0)).toBe(true)
     for (const f of fights(900, 1, 40)) expect(f.out.every((c) => c.forward === 0)).toBe(true)
+  })
+})
+
+describe('retreat and ambush', () => {
+  /** Run one continuous fight at 450u (inside the hold band, so only a retreat can make forward -1). */
+  function fight(skill: number, outnumbered: boolean, seed = 1, secs = 30) {
+    const a = newAttack()
+    const rng = new Rng(seed)
+    const back: boolean[] = []
+    for (let t = 0; t < secs * TICK_RATE; t++)
+      back.push(
+        attackStep(a, rng, t, 450, skill, false, true, true, { seenFor: t, outnumbered })
+          .forward === -1,
+      )
+    return back
+  }
+  const firstTrue = (xs: boolean[]) => xs.indexOf(true)
+  const runLen = (xs: boolean[], from: number) => {
+    let n = 0
+    while (from + n < xs.length && xs[from + n]) n++
+    return n
+  }
+
+  it('a bot pinned in one fight for 7 to 10 s falls back for 3 to 15 s', () => {
+    for (let seed = 1; seed <= 40; seed++) {
+      const back = fight(0.8, false, seed, 28)
+      const at = firstTrue(back)
+      expect(at).toBeGreaterThanOrEqual(7 * TICK_RATE)
+      expect(at).toBeLessThanOrEqual(10 * TICK_RATE + 1)
+      const len = runLen(back, at)
+      expect(len).toBeGreaterThanOrEqual(3 * TICK_RATE)
+      expect(len).toBeLessThanOrEqual(15 * TICK_RATE)
+    }
+  })
+
+  it('an outnumbered coward falls back at once; a confident bot does not', () => {
+    expect(firstTrue(fight(0.2, true))).toBeLessThanOrEqual(1)
+    expect(firstTrue(fight(0.8, true))).toBeGreaterThanOrEqual(7 * TICK_RATE)
+    expect(firstTrue(fight(0.2, false))).toBeGreaterThanOrEqual(7 * TICK_RATE)
+    // One fall-back per fight: the outnumbered trigger does not re-arm when the first one ends.
+    const back = fight(0.2, true, 3, 40)
+    let runs = 0
+    for (let t = 0; t < back.length; t++) if (back[t] && !back[t - 1]) runs++
+    expect(runs).toBe(1)
+    expect(back.filter(Boolean).length).toBeLessThanOrEqual(15 * TICK_RATE)
+  })
+
+  it('a new fight (seenFor back to 0) starts a fresh pin clock', () => {
+    const a = newAttack()
+    const rng = new Rng(3)
+    for (let t = 0; t < 12 * TICK_RATE; t++)
+      attackStep(a, rng, t, 450, 0.8, false, true, true, { seenFor: t, outnumbered: false })
+    const base = 12 * TICK_RATE
+    let early = false
+    for (let k = 0; k < 5 * TICK_RATE; k++)
+      if (
+        attackStep(a, rng, base + 20 * TICK_RATE + k, 450, 0.8, false, true, true, {
+          seenFor: k,
+          outnumbered: false,
+        }).forward === -1
+      )
+        early = true
+    expect(early).toBe(false)
+  })
+
+  it('after losing the enemy a bot ambushes about a third of the time, for 3 to 15 s', () => {
+    let n = 0
+    const trials = 600
+    for (let s = 1; s <= trials; s++) {
+      const a = newAttack()
+      const rng = new Rng(s)
+      loseEnemy(a, rng, 100)
+      if (!ambushing(a, 100)) continue
+      n++
+      expect(ambushing(a, 100 + 3 * TICK_RATE - 1)).toBe(true)
+      expect(ambushing(a, 100 + 15 * TICK_RATE + 1)).toBe(false)
+    }
+    expect(n / trials).toBeGreaterThan(0.27)
+    expect(n / trials).toBeLessThan(0.39)
   })
 })

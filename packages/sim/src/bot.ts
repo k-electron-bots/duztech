@@ -4,7 +4,7 @@ import type { Rng } from './rng'
 import { DT, TICK_RATE } from './constants'
 import { type RoamMem, newRoam, roamStep } from './botroam'
 import { clearClue, freshHeard } from './botsense'
-import { attackStep, newAttack, type AttackMem } from './botattack'
+import { type AttackMem, ambushing, attackStep, loseEnemy, newAttack } from './botattack'
 import { navFor, waterProbe } from './nav'
 import type { Vec3 } from './vec'
 
@@ -20,6 +20,7 @@ interface BotMem {
   seenSince: number // tick the current target came into view, -1 when none
   roam: RoamMem
   attack: AttackMem
+  wasEngaging: boolean
 }
 const mem = new WeakMap<Player, BotMem>()
 /** Test hook: the bot's private memory. */
@@ -70,6 +71,7 @@ export function botThink(game: Game, p: Player, rng: Rng, skill = 0.5): void {
       seenSince: -1,
       roam: newRoam(game.map),
       attack: newAttack(),
+      wasEngaging: false,
     }
     mem.set(p, m)
   }
@@ -156,8 +158,27 @@ export function botThink(game: Game, p: Player, rng: Rng, skill = 0.5): void {
     (game.tick - m.seenSince) % Math.round(0.8 * TICK_RATE) < Math.round(0.3 * TICK_RATE)
   let forward = 1
   let atk: ReturnType<typeof attackStep> | null = null
+  if (m.wasEngaging && !engaging) loseEnemy(m.attack, rng, game.tick)
+  m.wasEngaging = engaging
+  let retreating = false
   if (engaging && best) {
     const foe: Player = best
+    // Outnumbered: more enemies in view than this bot plus the teammates within 800u.
+    let foes = 0
+    let friends = 1
+    for (const o of game.players.values()) {
+      if (!o.alive || o === p) continue
+      if (o.team === p.team) {
+        if (Math.hypot(o.move.pos[0] - p.move.pos[0], o.move.pos[1] - p.move.pos[1]) < 800)
+          friends++
+        continue
+      }
+      const dx = o.move.pos[0] - eye[0]
+      const dy = o.move.pos[1] - eye[1]
+      const dz = o.move.pos[2] + 48 - eye[2]
+      const d = Math.hypot(dx, dy, dz)
+      if (game.map.world.raycast(eye, [dx / d, dy / d, dz / d], d) >= d - 1) foes++
+    }
     const toMe =
       (Math.atan2(p.move.pos[1] - foe.move.pos[1], p.move.pos[0] - foe.move.pos[0]) * 180) / Math.PI
     const facing = Math.abs(wrap(foe.move.yaw - toMe)) < 90
@@ -171,18 +192,24 @@ export function botThink(game: Game, p: Player, rng: Rng, skill = 0.5): void {
       p.guns[p.slot]?.weaponId === 'knife',
       facing,
       moving,
+      { seenFor: game.tick - m.seenSince, outnumbered: foes > friends },
     )
+    retreating = game.tick < m.attack.retreatUntil
+    if (retreating) forward = -1
     // Beyond 500u the plain forward run below still closes in; inside it the attack band decides.
     // A crouch-hold stands its ground at any range.
     if (bestD < 500 || atk.duck) forward = atk.forward
+    if (retreating) forward = -1
   }
-  const unstick = game.tick < m.unstickUntil
+  const ambushHold = !engaging && ambushing(m.attack, game.tick)
+  // A stationary hold is not stuck: the stuck-hop would send a bot at a bank into the pool.
+  const unstick = game.tick < m.unstickUntil && !ambushHold
   // No enemy in sight: an unarmed bot with a free pickup in reach routes to it over the nav graph, otherwise it roams.
   let roamCmd: UserCmd | null = null
   // A jump edge in flight is finished by the follower even when an enemy shows up: combat movement in the air
   // zeroes steering, and the run-up falls short of the far side (void falls, seeds 3 and 9 of the in-world test).
   const midJump = m.roam.agent !== null && m.roam.agent.f.jt >= 0
-  if (midJump || !engaging || (bestD > 500 && !atk?.duck)) {
+  if (midJump || (!ambushHold && !retreating && (!engaging || (bestD > 500 && !atk?.duck)))) {
     let node = -1
     const nav = navFor(game.map)
     if (pickupGoal) node = nav.nearest(pickupGoal, 96)
@@ -203,10 +230,10 @@ export function botThink(game: Game, p: Player, rng: Rng, skill = 0.5): void {
   const slot = p.slot
   m.fireToggle = !m.fireToggle
   let cmd: UserCmd = roamCmd ?? {
-    forward: unstick ? 1 : forward,
-    side: unstick ? m.strafeDir : (atk?.side ?? 0),
+    forward: unstick ? 1 : ambushHold ? 0 : forward,
+    side: unstick ? m.strafeDir : ambushHold ? 0 : (atk?.side ?? 0),
     jump: unstick ? game.tick % 20 === 0 : (atk?.jump ?? false),
-    duck: !unstick && (atk?.duck ?? false),
+    duck: !unstick && !ambushHold && (atk?.duck ?? false),
     walk: engaging && bestD > 700 && skill > 0.4,
     yaw,
     pitch,
