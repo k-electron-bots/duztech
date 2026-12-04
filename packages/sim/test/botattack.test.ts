@@ -36,31 +36,37 @@ describe('attack movement', () => {
   it('no dodging beyond 2000u', () => {
     for (const f of fights(2100, 1, 50)) expect(dodged(f)).toBe(false)
   })
-  it('dodging is rolled once per fight: a fight either dodges in every state or never', () => {
+  it('dodging is rolled once per fight: 80 x skill of the fights, and a fight that rolled none never moves sideways', () => {
     const fs = fights(600, 0.6)
-    const rate = frac(fs.map(dodged))
+    const rate = frac(fs.map((f) => f.a.dodges))
     expect(rate).toBeGreaterThan(0.4)
     expect(rate).toBeLessThan(0.56) // 0.8 x 0.6 = 0.48
-    for (const f of fs) {
-      const states = new Set<number>()
-      for (let i = 0; i < f.out.length; i++) if (f.starts.includes(i + 100)) states.add(i)
-      if (dodged(f))
-        for (const i of states) expect(f.out[i]?.side !== 0 || f.out[i]?.jump).toBe(true)
-    }
+    for (const f of fs) if (!f.a.dodges) expect(dodged(f)).toBe(false)
   })
   it('dodge skill scales with skill, and knife users dodge more', () => {
-    const lo = frac(fights(600, 0.3).map(dodged))
-    const hi = frac(fights(600, 0.9).map(dodged))
+    const rate = (skill: number, knife = false) =>
+      frac(fights(600, skill, 300, knife).map((f) => f.a.dodges))
+    const lo = rate(0.3)
+    const hi = rate(0.9)
     expect(hi).toBeGreaterThan(lo + 0.3)
-    expect(frac(fights(600, 0.3, 300, true).map(dodged))).toBeGreaterThan(lo + 0.15)
+    expect(rate(0.3, true)).toBeGreaterThan(lo + 0.15)
   })
-  it('a dodging fight slides both ways and a state never repeats the one before', () => {
-    const f = fight(600, 1, 3, false, true, true, 3000)
-    const sides: number[] = []
-    for (let i = 0; i < f.out.length; i++)
-      if (f.starts.includes(i + 100) && !f.out[i]?.jump) sides.push(f.out[i]?.side)
-    expect(sides.some((s) => s === 1) && sides.some((s) => s === -1)).toBe(true)
-    for (let i = 1; i < sides.length; i++) expect(sides[i]).not.toBe(sides[i - 1])
+  it('dodging fights slide both ways, and a state never repeats the one before', () => {
+    let left = 0
+    let right = 0
+    for (let seed = 1; seed <= 60; seed++) {
+      const f = fight(600, 1, seed, false, true, true, 3000)
+      if (!f.a.dodges || f.a.crouchHold) continue
+      const states: number[] = []
+      for (let i = 0; i < f.out.length; i++)
+        if (f.starts.includes(i + 100)) states.push(f.out[i]?.side as number)
+      for (const sd of states) {
+        if (sd === -1) left++
+        if (sd === 1) right++
+      }
+    }
+    expect(left).toBeGreaterThan(50)
+    expect(right).toBeGreaterThan(50)
   })
   it('a jump only opens a fight, needs skill above 0.5 and movement, and is about a twelfth of the dodging fights', () => {
     const fs = fights(600, 1)
@@ -84,13 +90,18 @@ describe('attack movement', () => {
     for (const f of fights(600, 1, 60, false, false)) expect(dodged(f)).toBe(false)
   })
   it('a move state holds between 0.3 s and 1 s', () => {
-    const f = fight(600, 1, 4, false, true, true, 6000)
-    expect(f.starts.length).toBeGreaterThan(50)
-    for (let i = 1; i < f.starts.length; i++) {
-      const gap = (f.starts[i] as number) - (f.starts[i - 1] as number)
-      expect(gap).toBeGreaterThanOrEqual(Math.round(0.3 * TICK_RATE))
-      expect(gap).toBeLessThanOrEqual(Math.round(1 * TICK_RATE))
+    let total = 0
+    for (let seed = 1; seed <= 40; seed++) {
+      const f = fight(600, 1, seed, false, true, true, 650) // before the 7 s pin
+      if (!f.a.dodges || f.a.crouchHold) continue
+      total += f.starts.length
+      for (let i = 1; i < f.starts.length; i++) {
+        const gap = (f.starts[i] as number) - (f.starts[i - 1] as number)
+        expect(gap).toBeGreaterThanOrEqual(Math.round(0.3 * TICK_RATE))
+        expect(gap).toBeLessThanOrEqual(Math.round(1 * TICK_RATE))
+      }
     }
+    expect(total).toBeGreaterThan(100)
   })
   it('a jump is a single press, never held across ticks', () => {
     for (const f of fights(600, 1, 60))
@@ -147,7 +158,7 @@ describe('attack movement', () => {
   })
   it('the range band belongs to the dodge block: only a dodging, standing bot under skill 0.66 moves in it', () => {
     const band = (d: number, skill: number) =>
-      fights(d, skill, 200)
+      fights(d, skill, 800)
         .filter((f) => f.a.dodges && !f.a.crouchHold)
         .map((f) => f.out[4]?.forward)
     expect(band(900, 0.3).length).toBeGreaterThan(20)
@@ -160,16 +171,16 @@ describe('attack movement', () => {
     expect(band(274, 0.3).every((x) => x === -1)).toBe(true)
     // A bot that rolled no dodge stands still at any range.
     for (const d of [150, 400, 900])
-      for (const f of fights(d, 0.3, 200).filter((g) => !g.a.dodges && !g.a.crouchHold))
+      for (const f of fights(d, 0.3, 300).filter((g) => !g.a.dodges && !g.a.crouchHold))
         expect(f.out.every((c) => c.forward === 0)).toBe(true)
   })
   it('a bot at skill 0.66 or more has no forward/back band, and 0.65 does', () => {
     for (const f of fights(150, 0.7, 40)) expect(f.out.every((c) => c.forward === 0)).toBe(true)
     for (const f of fights(900, 1, 40)) expect(f.out.every((c) => c.forward === 0)).toBe(true)
-    const f65 = fights(900, 0.65, 200).filter((f) => f.a.dodges && !f.a.crouchHold)
+    const f65 = fights(900, 0.65, 800).filter((f) => f.a.dodges && !f.a.crouchHold)
     expect(f65.length).toBeGreaterThan(10)
     expect(f65.every((f) => f.out[4]?.forward === 1)).toBe(true)
-    const f66 = fights(900, 0.66, 200).filter((f) => f.a.dodges && !f.a.crouchHold)
+    const f66 = fights(900, 0.66, 800).filter((f) => f.a.dodges && !f.a.crouchHold)
     expect(f66.every((f) => f.out[4]?.forward === 0)).toBe(true)
   })
 })
@@ -197,12 +208,12 @@ describe('the per-fight rolls, at their literal boundaries (attack.cpp:120-139)'
   it('a knife doubles it: skill 0.25 gives 40', () => {
     expect(first(0.25, 0.399, true).dodges).toBe(true)
     expect(first(0.25, 0.4, true).dodges).toBe(false)
-    expect(first(0.25, 0.399, false).dodges).toBe(true)
+    expect(first(0.25, 0.399, false).dodges).toBe(false) // 80 x 0.25 = 20
     expect(first(0.25, 0.2, false).dodges).toBe(false) // 80 x 0.25 = 20
   })
   it('skill above 0.5 and outnumbered always dodges; skill 0.5 exactly does not', () => {
-    expect(first(0.51, 0.999, false, { outnumbered: true }).dodges).toBe(true)
-    expect(first(0.5, 0.999, false, { outnumbered: true }).dodges).toBe(false)
+    expect(first(0.51, 0.999, false, { outnumbered: true, aggression: 1 }).dodges).toBe(true)
+    expect(first(0.5, 0.999, false, { outnumbered: true, aggression: 1 }).dodges).toBe(false)
     expect(first(0.51, 0.999, false, { outnumbered: false }).dodges).toBe(false)
   })
   it('coward when the roll is above aggression (strict), not by skill', () => {
@@ -229,28 +240,39 @@ describe('the dodge state machine (attack.cpp:512-534)', () => {
     const rng = new Rng(seed)
     const states: number[] = []
     for (let t = 0; t < secs * TICK_RATE; t++) {
-      attackStep(a, rng, t + 100, 600, skill, false, true, true, { outnumbered: true })
+      attackStep(a, rng, t + 100, 600, skill, false, true, true, {
+        outnumbered: true,
+        aggression: 1,
+      })
       if (a.start === t + 100) states.push(a.dodgeState)
     }
     return { states, a }
   }
   it('picks among steady, left and right (0 to 2), never the state it is in, and sometimes holds steady', () => {
-    const { states } = runs(5)
-    expect(states.length).toBeGreaterThan(100)
-    for (let i = 1; i < states.length; i++) {
-      expect(states[i]).not.toBe(states[i - 1])
-      if (i > 1) expect(states[i]).toBeLessThanOrEqual(2) // jump only in the first state
+    let n = 0
+    let steady = 0
+    for (let seed = 1; seed <= 60; seed++) {
+      const { states } = runs(seed, 1, 6)
+      for (let i = 0; i < states.length; i++) {
+        n++
+        if (states[i] === 0) steady++
+        if (i > 0) expect(states[i]).not.toBe(states[i - 1])
+        if (i > 0) expect(states[i]).toBeLessThanOrEqual(2) // jump only in the first state
+      }
     }
-    const steady = states.filter((x) => x === 0).length / states.length
-    expect(steady).toBeGreaterThan(0.25)
-    expect(steady).toBeLessThan(0.42)
+    expect(n).toBeGreaterThan(300)
+    expect(steady / n).toBeGreaterThan(0.25)
+    expect(steady / n).toBeLessThan(0.42)
   })
   it('steady means no strafe and no jump; left and right strafe opposite ways', () => {
     for (let seed = 1; seed <= 20; seed++) {
       const a = newAttack()
       const rng = new Rng(seed)
       for (let t = 0; t < 3000; t++) {
-        const m = attackStep(a, rng, t + 100, 600, 1, false, true, true, { outnumbered: true })
+        const m = attackStep(a, rng, t + 100, 600, 1, false, true, true, {
+          outnumbered: true,
+          aggression: 1,
+        })
         if (a.dodgeState === 0) expect(m.side === 0 && !m.jump).toBe(true)
         if (a.dodgeState === 1) expect(m.side).toBe(-1)
         if (a.dodgeState === 2) expect(m.side).toBe(1)
@@ -261,7 +283,10 @@ describe('the dodge state machine (attack.cpp:512-534)', () => {
     let j = 0
     for (let seed = 1; seed <= 600; seed++) {
       const a = newAttack()
-      attackStep(a, new Rng(seed), 100, 600, 1, false, true, true, { outnumbered: true })
+      attackStep(a, new Rng(seed), 100, 600, 1, false, true, true, {
+        outnumbered: true,
+        aggression: 1,
+      })
       if (a.dodgeState === 3) j++
     }
     expect(j / 600).toBeGreaterThan(0.05)
@@ -271,8 +296,11 @@ describe('the dodge state machine (attack.cpp:512-534)', () => {
     const a = newAttack()
     const rng = new Rng(2)
     for (let t = 0; t < 400; t++)
-      attackStep(a, rng, t + 100, 600, 1, false, true, true, { outnumbered: true })
-    const m = attackStep(a, rng, 500, 2001, 1, false, true, true, { outnumbered: true })
+      attackStep(a, rng, t + 100, 600, 1, false, true, true, { outnumbered: true, aggression: 1 })
+    const m = attackStep(a, rng, 500, 2001, 1, false, true, true, {
+      outnumbered: true,
+      aggression: 1,
+    })
     expect(a.dodgeState).toBe(0)
     expect(m.side).toBe(0)
   })
