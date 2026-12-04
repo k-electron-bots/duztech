@@ -154,7 +154,7 @@ export interface Player {
   drownSince: number | null
   /** Drowning damage ticks taken this submersion (ramp 3, 4, then 5 steady). */
   drownTicks: number
-  /** Frags [R]: +1 enemy kill, -1 team kill / suicide / world or fall death. Can be negative. */
+  /** Frags [R]: +1 enemy kill, -1 team kill or console kill. A world, fall or drown death leaves the victim frags unchanged (the world entity takes the frag, multiplay_gamerules.cpp:3939-4057). Can be negative. */
   kills: number
   deaths: number
   /** Team kills committed [R] (multiplay_gamerules.cpp:3928-4036). */
@@ -407,7 +407,7 @@ export class Game {
           o.health = 0
           o.alive = false
           o.deaths++
-          o.kills-- // world kill, no attacker: suicide frags -1 (house convention, as fall/drown)
+          o.kills-- // world kill, no attacker: frags -1 on the victim (house convention; source check pending, see fix PR)
           this.dropWeapon(o)
           ev.push({ t: 'kill', killer: o.id, victim: o.id, weapon: 'telefrag', headshot: false })
         }
@@ -819,7 +819,7 @@ export class Game {
       p.health = 0
       p.alive = false
       p.deaths++
-      p.kills-- // fall death is a suicide: frags -1 [R]
+      // fall death: world damage, victim frags unchanged (stock: PlayerKilled world branch penalizes the world entity) [R]
       this.dropWeapon(p)
       ev.push({ t: 'kill', killer: p.id, victim: p.id, weapon: 'fall', headshot: false })
       this.onDeath(ev)
@@ -875,7 +875,7 @@ export class Game {
     if (killed) {
       p.alive = false
       p.deaths++
-      p.kills-- // world death is a suicide: frags -1 [R]
+      // drown death: world damage, victim frags unchanged [R]
       this.dropWeapon(p)
       ev.push({ t: 'kill', killer: p.id, victim: p.id, weapon: 'drown', headshot: false })
       this.onDeath(ev)
