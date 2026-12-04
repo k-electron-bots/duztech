@@ -756,6 +756,7 @@ export class Game {
         base,
         mod,
         hits.map((h) => ({ ...h, od: odOf(h) })),
+        w.fire?.bullet === 'buckshot' ? w.fire.range : undefined,
       )
       for (let k = 0; k < hits.length; k++) {
         const hit = hits[k] as (typeof hits)[number]

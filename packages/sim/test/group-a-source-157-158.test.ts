@@ -253,13 +253,7 @@ describe('1.158 shotguns (source-derived)', () => {
   ])('%s pellet damage falls linearly: int((1 - d/range) x 20)', (id, range) => {
     const w = weapon(id)
     for (const d of [0, 300, 500, 1000, 1500, 2400, 2700, 2999]) {
-      const got = chainBaseDamages(
-        w.damage,
-        w.rangeMod,
-        [{ od: d, dist: d }],
-        w.fire?.range ?? 0,
-        true,
-      )[0]
+      const got = chainBaseDamages(w.damage, w.rangeMod, [{ od: d, dist: d }], w.fire?.range)[0]
       expect(got).toBe(Math.floor((1 - d / range) * 20))
     }
   })
