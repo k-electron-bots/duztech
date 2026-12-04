@@ -44,6 +44,13 @@ export interface WeaponDef {
     kMove: number
     kAir: number
   }
+  /** Burst-mode accuracy factors (glock): replace the accModel k-values while burstMode is on. */
+  burstAccModel?: {
+    kStand: number
+    kDuck: number
+    kMove: number
+    kAir: number
+  }
   /**
    * Attachable silencer (USP). Toggling is the secondary attack: it blocks firing for
    * toggleSeconds, swaps damage and the spread factors, and removes the muzzle flash.
@@ -203,7 +210,7 @@ export const WEAPONS: WeaponDef[] = [
     mag: 20,
     reserve: 120,
     rpm: 400, // semi cycle 0.15 s [R] (sources: 0.2 cycle less the 0.05 semi adjustment). Rig bracket (0.10, 0.17] s, precision pass queued. The earlier 0.2 s claim was retracted.
-    // VERIFIED (issue #22 rig): attack2 toggles burst, 3 rounds 10 ms apart (binary beats the sources' 0.1 s), secondary gate 0.3 s.
+    // VERIFIED (issue #22 rig): attack2 toggles burst, 3 rounds 10 ms apart (source-correct: glock ItemPostFrame weapons.cpp:990-992 calls FireRemaining with no time check; the 0.1 s shootTime is ignored), secondary gate 0.3 s.
     // Burst refire gate 0.5 s is rig-bracketed (0.43, 0.52]: blocked at 0.21 and 0.43 s, fired at 0.52 and 0.92 s.
     burst: { rounds: 3, spacingTicks: 1, gateTicks: 50, toggleTicks: 30 },
     speed: 250,
@@ -228,6 +235,13 @@ export const WEAPONS: WeaponDef[] = [
       kDuck: 0.075,
       kMove: 0.165,
       kAir: 1.0,
+    },
+    // Burst-mode k-table [R] (source-read, wpn_glock18.cpp PrimaryAttack ~114-153; no burst-spread rig measurement yet): air 1.2 / move 0.185 / duck 0.095 / stand 0.3.
+    burstAccModel: {
+      kStand: 0.3,
+      kDuck: 0.095,
+      kMove: 0.185,
+      kAir: 1.2,
     },
     recoil: 0, // VERIFIED: reference view punch stays 0.00000 under sustained fire
     recoilMax: 0,

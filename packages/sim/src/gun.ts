@@ -287,14 +287,15 @@ export function currentSpread(
   // The reference treats any velocity > 0 as moving for this weapon class.
   if (w.accModel) {
     const m = w.accModel
+    const b = g.burstMode ? w.burstAccModel : undefined
     const s = g.silenced ? w.silencer : undefined
     const k = !i.onGround
-      ? (s?.kAir ?? m.kAir)
+      ? (b?.kAir ?? s?.kAir ?? m.kAir)
       : i.speed2d > 0
-        ? (s?.kMove ?? m.kMove)
+        ? (b?.kMove ?? s?.kMove ?? m.kMove)
         : i.ducked
-          ? (s?.kDuck ?? m.kDuck)
-          : (s?.kStand ?? m.kStand)
+          ? (b?.kDuck ?? s?.kDuck ?? m.kDuck)
+          : (b?.kStand ?? s?.kStand ?? m.kStand)
     return k * (1 - g.acc)
   }
   // cubicAcc without cubicSpread (AK family, #91): the stored accuracy drives the legacy
@@ -353,8 +354,9 @@ export function tryFire(g: GunState, i: FireInput): Vec3[] | null {
 }
 
 /**
- * Next round of a burst in progress, 10 ms after the previous one (VERIFIED on the reference binary: the
- * sources' 0.1 s idle-time schedule is not what the binary does). Independent of the trigger. Stops when
+ * Next round of a burst in progress, 10 ms after the previous one (VERIFIED on the reference binary;
+ * source-correct: the glock's ItemPostFrame, weapons.cpp:990-992, calls FireRemaining with no time
+ * comparison - the 0.1 s shootTime is ignored for the glock). Independent of the trigger. Stops when
  * the magazine is empty, a reload starts, or the weapon is no longer in burst mode.
  */
 export function tryBurstFollowUp(g: GunState, i: FireInput): Vec3[] | null {
