@@ -20,6 +20,11 @@ interface BotMem {
 }
 const mem = new WeakMap<Player, BotMem>()
 
+/** The enemy a bot may aim at or walk to: only one it can see right now. A hidden enemy gives null (no tracking through walls). */
+export function visibleEnemy(best: Player | null, seen: boolean): Player | null {
+  return best && seen ? best : null
+}
+
 const wrap = (a: number) => ((((a + 180) % 360) + 360) % 360) - 180
 
 /** Simple deterministic bot brain: sets p.input each tick. Skill 0..1 scales aim error and turn speed. */
@@ -61,7 +66,8 @@ export function botThink(game: Game, p: Player, rng: Rng, skill = 0.5): void {
 
   // Goal: a free primary pickup if unarmed and one is near, else the enemy.
   // A bot only knows about an enemy it can see: no tracking through walls.
-  let goal: Vec3 | null = best && bestSeen ? best.move.pos : null
+  const target = visibleEnemy(best, bestSeen)
+  let goal: Vec3 | null = target ? target.move.pos : null
   if (!p.guns[1]) {
     let pd = 1400
     game.map.pickups.forEach((pk, i) => {
@@ -79,10 +85,10 @@ export function botThink(game: Game, p: Player, rng: Rng, skill = 0.5): void {
   const goalYaw = goal ? (Math.atan2(gy, gx) * 180) / Math.PI : p.input.cmd.yaw
   let aimYaw = goalYaw
   let aimPitch = 0
-  if (best && bestSeen) {
-    const dx = best.move.pos[0] - eye[0]
-    const dy = best.move.pos[1] - eye[1]
-    const dz = best.move.pos[2] + (best.move.ducked ? 28 : 56) - eye[2]
+  if (target) {
+    const dx = target.move.pos[0] - eye[0]
+    const dy = target.move.pos[1] - eye[1]
+    const dz = target.move.pos[2] + (target.move.ducked ? 28 : 56) - eye[2]
     aimYaw = (Math.atan2(dy, dx) * 180) / Math.PI
     aimPitch = (-Math.atan2(dz, Math.hypot(dx, dy)) * 180) / Math.PI
   }
