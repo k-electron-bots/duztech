@@ -151,6 +151,12 @@ describe('scout cone model (1.155, wpn_scout.cpp)', () => {
     expect(scopedSpread({ speed2d: 150 })).toBeCloseTo(0.007, 10)
     expect(spread('scout', { speed2d: 150 })).toBeCloseTo(0.032, 10)
   })
+  it('170 u/s edge: 170 reads the stand cone, 170.01 reads the move cone (strict > 170)', () => {
+    expect(scopedSpread({ speed2d: 170 })).toBeCloseTo(0.007, 10)
+    expect(scopedSpread({ speed2d: 170.01 })).toBeCloseTo(0.075, 10)
+    expect(spread('scout', { speed2d: 170 })).toBeCloseTo(0.032, 10)
+    expect(spread('scout', { speed2d: 170.01 })).toBeCloseTo(0.1, 10)
+  })
   it('ducked: scoped perfect 0; unscoped still carries the 0.025 penalty', () => {
     expect(scopedSpread({ ducked: true })).toBe(0)
     expect(spread('scout', { ducked: true })).toBeCloseTo(0.025, 10)
