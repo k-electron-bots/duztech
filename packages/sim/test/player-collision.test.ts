@@ -1,4 +1,5 @@
 import { describe, expect, it } from 'vitest'
+import { Game } from '../src/game'
 import { loadArena } from '../src/maps/arena'
 import { type PlayerBox, type UserCmd, newPlayerMove, stepPlayer } from '../src/movement'
 
@@ -89,5 +90,32 @@ describe('standing on a head (rig 12-04)', () => {
     expect(m.pos[0]).toBeCloseTo(x0, 3)
     expect(m.pos[2]).toBeCloseTo(FLOOR, 1)
     expect(m.groundEntity ?? null).toBeNull()
+  })
+})
+
+describe('Game wiring: who is solid', () => {
+  const setup = (bAlive: boolean) => {
+    const g = new Game(loadArena(), 5)
+    g.awaitingStart = false
+    const a = g.addPlayer(1, 'a', 'T')
+    const b = g.addPlayer(2, 'b', 'T') // a teammate: equally solid
+    g.step()
+    g.freezeUntilTick = 0
+    a.move.pos = [-2300, -416, FLOOR]
+    b.move.pos = [-2200, -416, FLOOR]
+    b.alive = bAlive
+    for (let i = 0; i < 200; i++) {
+      a.input = { ...a.input, cmd: { ...a.input.cmd, forward: 1, yaw: 0 } }
+      g.step()
+    }
+    return { a, b }
+  }
+  it('a living teammate blocks a walking player in the full game step', () => {
+    const { a, b } = setup(true)
+    expect(a.move.pos[0]).toBeLessThan(b.move.pos[0] - 31.9)
+  })
+  it('a dead player does not block', () => {
+    const { a } = setup(false)
+    expect(a.move.pos[0]).toBeGreaterThan(-2200)
   })
 })

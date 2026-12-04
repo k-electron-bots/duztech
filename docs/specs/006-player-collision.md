@@ -1,6 +1,6 @@
 # 006 - Player-vs-player collision
 
-Status: DESIGN (no code yet). Rows: 1.133 (stuck push-out), 1.134 (standing on heads),
+Status: slice 1 (player boxes in the sim move trace) ported; slice 2 (stuck table) not ported, rig shows overlaps never resolve; client prediction slice pending. Rows: 1.133 (stuck push-out), 1.134 (standing on heads),
 touches 1.135 (spawn telefrag, ported #126), 1.8 (fall damage), bots and nav.
 
 Everything below marked [R] is source-read or recalled and not measured on the reference. Rig

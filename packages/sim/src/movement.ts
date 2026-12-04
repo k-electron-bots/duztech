@@ -46,6 +46,8 @@ export interface PlayerMove {
   waterJump: number
   /** Forced horizontal velocity while the water jump runs: -50 x the wall normal. */
   waterJumpDir: Vec3
+  /** Id of the player this one stands on (ground = that player's box top), else absent or null. */
+  groundEntity?: number | null
   /** Hit-slowdown modifier (row 1.130, the reference m_flVelocityModifier): 1 normally, set by
    *  TakeDamageImpulse, recovers +0.01 per frame on the ground in PreThink. */
   velMod: number
@@ -107,8 +109,21 @@ const WATERJUMP_MAX_NORMAL_Z = 0.1
 const CL_SPEED = 400 // client forward/side speed (cl_forwardspeed / cl_sidespeed)
 const WALK_THRESHOLD_NORMAL_Z = 0.7
 
+/**
+ * Another player as a solid box (rows 1.133/1.134, spec 006 slice 1). pos is its feet centre. The
+ * reference treats players as solid hulls that hard-clip movement (rig 12-04: stop at a centre gap
+ * of 32.04 = 2 x 16 + the 0.03125 trace epsilon, no push, teammates and enemies alike) and as
+ * ground (rest at pos z + 72.02 standing). Dead players are not boxes (caller filters).
+ */
+export interface PlayerBox {
+  id: number
+  pos: Vec3
+  ducked: boolean
+}
+
 interface Ctx {
   bsp: Bsp
+  others: readonly PlayerBox[]
   m: PlayerMove
   dt: number
   hull: Hull
@@ -116,11 +131,87 @@ interface Ctx {
 
 const hullFor = (bsp: Bsp, ducked: boolean): Hull => bsp.hulls[ducked ? 3 : 1] as Hull
 
+const BOX_EPSILON = 0.03125 // the world trace's DIST_EPSILON: the hull stops this far off a face
+const PLAYER_HALF_XY = 16
+
+/**
+ * Trace the mover's hull (feet-origin segment) against one player box: the Minkowski sum of the two
+ * hulls, so a point ray against x,y +-32 and z from (other feet - mover height) to (other feet +
+ * other height). Returns the world-trace shape (fraction, normal) or null on a miss.
+ */
+function boxTrace(c: Ctx, b: PlayerBox, from: Vec3, to: Vec3) {
+  const moverH = 2 * c.hull.offsetZ
+  const otherH = b.ducked ? 36 : 72
+  const lo: Vec3 = [b.pos[0] - 2 * PLAYER_HALF_XY, b.pos[1] - 2 * PLAYER_HALF_XY, b.pos[2] - moverH]
+  const hi: Vec3 = [b.pos[0] + 2 * PLAYER_HALF_XY, b.pos[1] + 2 * PLAYER_HALF_XY, b.pos[2] + otherH]
+  let inside = true
+  for (let i = 0; i < 3; i++)
+    if (!((from[i] as number) > (lo[i] as number) && (from[i] as number) < (hi[i] as number)))
+      inside = false
+  if (inside) return { inside: true as const }
+  let tmin = Number.NEGATIVE_INFINITY
+  let tmax = Number.POSITIVE_INFINITY
+  let axis = -1
+  let sign = 0
+  for (let i = 0; i < 3; i++) {
+    const o = from[i] as number
+    const d = (to[i] as number) - o
+    const l = lo[i] as number
+    const h = hi[i] as number
+    if (d === 0) {
+      if (o < l || o > h) return null
+      continue
+    }
+    const t1 = (l - o) / d
+    const t2 = (h - o) / d
+    const tn = Math.min(t1, t2)
+    if (tn > tmin) {
+      tmin = tn
+      axis = i
+      sign = d > 0 ? -1 : 1
+    }
+    tmax = Math.min(tmax, Math.max(t1, t2))
+  }
+  if (axis < 0 || tmin > tmax || tmin < 0 || tmin > 1) return null
+  const len = Math.hypot(to[0] - from[0], to[1] - from[1], to[2] - from[2])
+  const normal: Vec3 = [0, 0, 0]
+  normal[axis] = sign
+  return { inside: false as const, fraction: Math.max(0, tmin - BOX_EPSILON / len), normal }
+}
+
 function ptrace(c: Ctx, from: Vec3, to: Vec3) {
   const o = c.hull.offsetZ
   const tr = c.bsp.trace(c.hull, [from[0], from[1], from[2] + o], [to[0], to[1], to[2] + o])
   tr.endPos = [tr.endPos[0], tr.endPos[1], tr.endPos[2] - o]
-  return tr
+  let ent: number | undefined
+  for (const b of c.others) {
+    const h = boxTrace(c, b, from, to)
+    if (!h) continue
+    if (h.inside) {
+      // Started inside a player: stuck, nothing resolves (rig: no push-out, input moves nobody).
+      return Object.assign(tr, {
+        allSolid: true,
+        startSolid: true,
+        fraction: 0,
+        endPos: [from[0], from[1], from[2]] as Vec3,
+        normal: [0, 0, 0] as Vec3,
+        ent: b.id,
+      })
+    }
+    if (h.fraction < tr.fraction) {
+      tr.fraction = h.fraction
+      tr.normal = h.normal
+      tr.allSolid = false
+      tr.startSolid = false
+      tr.endPos = [
+        from[0] + (to[0] - from[0]) * h.fraction,
+        from[1] + (to[1] - from[1]) * h.fraction,
+        from[2] + (to[2] - from[2]) * h.fraction,
+      ]
+      ent = b.id
+    }
+  }
+  return Object.assign(tr, { ent })
 }
 
 function clipVelocity(inV: Vec3, n: Vec3, out: Vec3, overbounce: number): void {
@@ -166,8 +257,10 @@ export function categorize(c: Ctx): void {
   const tr = ptrace(c, m.pos, [m.pos[0], m.pos[1], m.pos[2] - 2])
   if (tr.normal[2] < WALK_THRESHOLD_NORMAL_Z || tr.fraction >= 1) {
     m.onGround = false
+    m.groundEntity = null
   } else {
     m.onGround = true
+    m.groundEntity = tr.ent ?? null
     if (!tr.startSolid && !tr.allSolid) m.pos = tr.endPos
   }
 }
@@ -442,7 +535,14 @@ function airMove(c: Ctx, wd: Vec3, wishspeed: number): void {
 }
 
 /** One movement frame. maxSpeed comes from the held weapon. */
-export function stepPlayer(bsp: Bsp, m: PlayerMove, cmd: UserCmd, maxSpeed: number, dt = DT): void {
+export function stepPlayer(
+  bsp: Bsp,
+  m: PlayerMove,
+  cmd: UserCmd,
+  maxSpeed: number,
+  dt = DT,
+  others: readonly PlayerBox[] = [],
+): void {
   m.yaw = cmd.yaw
   m.pitch = cmd.pitch
   m.jumpSlow = Math.max(0, m.jumpSlow - dt * 1000)
@@ -459,7 +559,7 @@ export function stepPlayer(bsp: Bsp, m: PlayerMove, cmd: UserCmd, maxSpeed: numb
     if (m.velMod > 1) m.velMod = 1
   }
   // The duck collision hull applies from key press to unduck (bInDuck), not from the ducked flag.
-  const c: Ctx = { bsp, m, dt, hull: hullFor(bsp, m.ducking) }
+  const c: Ctx = { bsp, others, m, dt, hull: hullFor(bsp, m.ducking) }
   // The command scaling reads the duck state from before this frame's duck update (the reference
   // clamps the command in CheckParameters, before PM_Duck): the release frame is still scaled 0.333.
   const duckScaled = cmd.duck || m.ducking || m.ducked

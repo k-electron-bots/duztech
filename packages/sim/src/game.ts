@@ -49,7 +49,14 @@ import {
   autoReload,
 } from './gun'
 import type { GameMap } from './maps/arena'
-import { type PlayerMove, type UserCmd, eyeHeight, newPlayerMove, stepPlayer } from './movement'
+import {
+  type PlayerBox,
+  type PlayerMove,
+  type UserCmd,
+  eyeHeight,
+  newPlayerMove,
+  stepPlayer,
+} from './movement'
 import {
   type FlashlightState,
   newFlashlight,
@@ -467,6 +474,18 @@ export class Game {
     return out
   }
 
+  /**
+   * Row 1.133/1.134: every OTHER living player is a solid box in this player's movement traces, at
+   * the position they hold now (players step in map order, so later players see earlier ones moved).
+   * Teammates and enemies alike; dead players and spectators are not solid ([R] corpse unmeasured).
+   */
+  private bodiesFor(p: Player): PlayerBox[] {
+    const out: PlayerBox[] = []
+    for (const o of this.players.values())
+      if (o.alive && o.id !== p.id) out.push({ id: o.id, pos: o.move.pos, ducked: o.move.ducking })
+    return out
+  }
+
   /** Advance one tick. Returns events produced. */
   step(): GameEvent[] {
     const ev: GameEvent[] = []
@@ -521,6 +540,8 @@ export class Game {
           p.move,
           inp.cmd,
           g?.scoped ? Math.min(this.weaponSpeed(p), this.zoomSpeed(p)) : this.weaponSpeed(p),
+          undefined,
+          this.bodiesFor(p),
         )
       // A hold tick runs no movement step: a landing flagged by the previous step must not apply twice.
       // The hit-slowdown modifier also skips its PreThink recovery on a hold tick (it lives in
