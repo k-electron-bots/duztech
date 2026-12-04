@@ -11,7 +11,7 @@ it.skipIf(!process.env.NAV_GEN)(
     const data = generateNav(loadArena())
     writeFileSync(
       new URL('../src/maps/arena-nav.json', import.meta.url),
-      JSON.stringify({ packed: JSON.stringify(data) }),
+      `${JSON.stringify({ packed: JSON.stringify(data) }, null, 2)}\n`, // already in the formatter's layout, so a format run changes nothing
     )
     // The JSON stays one packed string so the formatter keeps the file under its size limit.
   },

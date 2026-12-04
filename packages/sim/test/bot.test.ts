@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest'
-import { botThink } from '../src/bot'
-import { Game } from '../src/game'
+import { botThink, visibleEnemy } from '../src/bot'
+import { Game, type Player } from '../src/game'
 import { loadArena } from '../src/maps/arena'
 import { Rng } from '../src/rng'
 
@@ -26,5 +26,15 @@ describe('bots seam', () => {
       expect(p.move.pos[0]).toBeGreaterThan(-3100)
       expect(p.move.pos[0]).toBeLessThan(-480)
     }
+  })
+
+  it('a hidden enemy gives no goal and no aim lock; a visible one does', () => {
+    const g = new Game(loadArena(), 2)
+    g.addPlayer(1, 'a', 'T', true)
+    g.step()
+    const a = g.players.get(1) as Player
+    expect(visibleEnemy(a, false)).toBeNull()
+    expect(visibleEnemy(null, true)).toBeNull()
+    expect(visibleEnemy(a, true)).toBe(a)
   })
 })
