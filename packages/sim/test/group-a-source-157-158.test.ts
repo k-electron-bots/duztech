@@ -169,9 +169,9 @@ describe('1.157 pistol cycle (Fire bodies subtract from the cycle argument)', ()
   }
   // deagle 0.3 - 0.075, p228/fiveseven 0.2 - 0.05, elite 0.2 - 0.125 (stock, wpn_elite.cpp:103-105).
   it('deagle 0.225 s = 23 frames', () => expect(gap('deagle')).toBe(23))
-  it('p228 0.15 s = 15 frames', () => expect(gap('p228')).toBeGreaterThanOrEqual(15))
-  it('fiveseven 0.15 s = 15 frames', () => expect(gap('fiveseven')).toBeGreaterThanOrEqual(15))
-  it('elite 0.075 s = 8 frames', () => expect(gap('elites')).toBeGreaterThanOrEqual(8))
+  it('p228 0.15 s = 15 frames', () => expect(gap('p228')).toBe(15))
+  it('fiveseven 0.15 s = 15 frames', () => expect(gap('fiveseven')).toBe(15))
+  it('elite 0.075 s = 8 frames', () => expect(gap('elites')).toBe(8))
 })
 
 describe('1.158 shotguns (source-derived)', () => {
@@ -252,7 +252,7 @@ describe('1.158 shotguns (source-derived)', () => {
     ['xm1014', 3048],
   ])('%s pellet damage falls linearly: int((1 - d/range) x 20)', (id, range) => {
     const w = weapon(id)
-    for (const d of [0, 300, 500, 1000, 1500, 2400]) {
+    for (const d of [0, 300, 500, 1000, 1500, 2400, 2700, 2999]) {
       const got = chainBaseDamages(w.damage, w.rangeMod, [{ od: d, dist: d }])[0]
       expect(got).toBe(Math.floor((1 - d / range) * 20))
     }
