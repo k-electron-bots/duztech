@@ -523,7 +523,7 @@ addEventListener('keydown', (e) => {
     $('diag').style.display = diagOn ? 'block' : 'none'
   }
   if (k === 'Digit1' || k === 'Digit2' || k === 'Digit3') {
-    // Rows 1.x weapon select: stock SelectSlot (hud_fastswitch on: direct; off: highlight, click confirms).
+    // Rows 1.178-1.182 weapon select: stock SelectSlot (hud_fastswitch on: direct; off: highlight, click confirms).
     const r = slotKey(wsel, Number(k.slice(5)), heldSlots(), fastSwitch)
     wsel = r.state
     if (r.send) input.setSlot(r.send)
