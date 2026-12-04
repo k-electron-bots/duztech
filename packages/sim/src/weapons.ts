@@ -654,9 +654,10 @@ export const WEAPONS: WeaponDef[] = [
     reload: 3.0,
     scope: [55],
     recoil: 0.95,
-    // #91 source-quoted deploy/reload 0.2; the whole curve (n^3/200 + 0.35, cap 1.25) is ASSUMED
-    // (quote silent, legacy default) - builder confirms on the rig.
-    cubicAcc: { base: 0.35, divisor: 200, cap: 1.25, deploy: 0.2 },
+    // RIG-VERIFIED (builder, 2026-12-03): identical to the M4 model - deploy 0.2,
+    // floor(n^3/220)+0.3, cap 1.0 (plateau shots 1-6, cap stored from shot 7). Reload 0.2
+    // source-quoted. Cones unmeasured: legacy fallback, ASSUMED.
+    cubicAcc: { base: 0.3, divisor: 220, cap: 1, deploy: 0.2 },
   }),
   W({
     id: 'aug',
