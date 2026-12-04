@@ -35,6 +35,7 @@ canvas{display:block}
 #scope .sh,#scope .sv{position:absolute;background:#000}
 #scope .sh{left:0;right:0;top:50%;height:2px;margin-top:-1px}
 #scope .sv{top:0;bottom:0;left:50%;width:2px;margin-left:-1px}
+#aimname{position:absolute;left:50%;top:56%;transform:translateX(-50%);font-size:15px;color:#7fd0ff;display:none;text-shadow:0 0 3px #000}
 #dead{position:absolute;left:50%;top:40%;transform:translateX(-50%);font-size:28px;color:#f55;display:none;text-shadow:0 0 4px #000}
 #flash{position:absolute;inset:0;background:#f00;opacity:0;transition:opacity .25s}
 #dmgdir{position:absolute;left:50%;top:50%;width:0;height:0;pointer-events:none}
@@ -53,7 +54,7 @@ canvas{display:block}
   <div id="scope"><div class="veil"></div><div class="sh"></div><div class="sv"></div></div><div id="flash"></div><div id="dmgdir"></div>
   <div id="cross"><i style="left:-12px;top:-1px;width:8px;height:2px"></i><i style="left:4px;top:-1px;width:8px;height:2px"></i><i style="left:-1px;top:-12px;width:2px;height:8px"></i><i style="left:-1px;top:4px;width:2px;height:8px"></i></div>
   <div id="hitm"><i style="left:-14px;top:-14px;transform:rotate(45deg)"></i><i style="left:8px;top:-14px;transform:rotate(-45deg)"></i><i style="left:-14px;top:8px;transform:rotate(-45deg)"></i><i style="left:8px;top:8px;transform:rotate(45deg)"></i></div>
-  <div id="top"></div><div id="feed"></div><div id="hp"></div><div id="ammo"></div><div id="dead"></div><div id="freeze"></div>
+  <div id="top"></div><div id="feed"></div><div id="hp"></div><div id="ammo"></div><div id="aimname"></div><div id="dead"></div><div id="freeze"></div>
   <div id="score"></div>
 </div>
 <div id="teams">
