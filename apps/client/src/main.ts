@@ -28,7 +28,13 @@ import { InputSampler } from './input'
 import { killConfirmActive, killFeedEntry, type FeedEntry } from './killfeed'
 import { FLASH_MS, flashDmgFor, flashOpacity } from './damage-flash'
 import { applyMouseLook, PITCH_CLAMP, scopedFov, zoomSensitivityMultiplier } from './look'
-import { MAX_SENSITIVITY, clampSensitivity, loadSensitivity, parseSensitivity, saveSensitivity } from './sensitivity'
+import {
+  MAX_SENSITIVITY,
+  clampSensitivity,
+  loadSensitivity,
+  parseSensitivity,
+  saveSensitivity,
+} from './sensitivity'
 import { connectLocal, connectWs, type Transport } from './net'
 import { updateViewCamera, type ViewPunch } from './punch'
 import { scoreRowsHtml } from './scoreboard'
