@@ -50,6 +50,13 @@ import {
 } from './gun'
 import type { GameMap } from './maps/arena'
 import { type PlayerMove, type UserCmd, eyeHeight, newPlayerMove, stepPlayer } from './movement'
+import {
+  type FlashlightState,
+  newFlashlight,
+  turnOffFlashlight,
+  turnOnFlashlight,
+  updateFlashlight,
+} from './flashlight'
 import { Rng } from './rng'
 import type { Vec3 } from './vec'
 import { DEFAULT_ZOOM_SPEED, weapon } from './weapons'
@@ -91,6 +98,7 @@ export interface PlayerInput {
   reload: boolean
   scope: boolean // toggled on edge
   drop?: boolean // drop the active weapon (edge-tracked)
+  flashlight?: boolean // impulse 100 toggle (edge-tracked; a no-op while mp_flashlight is 0)
   slot: number // 0 = no change, 1 primary, 2 pistol, 3 knife
   viewTick: number // tick the shooter was seeing (lag compensation)
   hold?: boolean // no fresh command this tick: the player does not move (keeps server and prediction in step)
@@ -135,6 +143,8 @@ export interface Player {
   prevScope: boolean
   prevReload: boolean
   prevDrop: boolean
+  prevFlashlight: boolean
+  flashlight: FlashlightState
 }
 
 export type GameEvent =
@@ -204,6 +214,8 @@ export class Game {
   /** Waiting for both teams to have at least one player before the match starts. */
   awaitingStart = true
   private pickupTaken: boolean[]
+  /** mp_flashlight (game.cpp default 0): gates turning the flashlight on. */
+  mpFlashlight = false
   /** Dropped weapons on the ground; cleared at every round restart. */
   boxes: WeaponBox[] = []
   private nextBoxId = 1
@@ -247,6 +259,8 @@ export class Game {
       prevScope: false,
       prevReload: false,
       prevDrop: false,
+      prevFlashlight: false,
+      flashlight: newFlashlight(),
     }
     this.players.set(id, p)
     return p
@@ -302,6 +316,7 @@ export class Game {
   private static SPAWN_BLOCK_RADIUS = 64
 
   spawn(p: Player, ev: GameEvent[] = []): void {
+    p.flashlight = newFlashlight() // CBasePlayer::Spawn: battery 99, light off
     const list = this.map.spawns[p.team]
     const n = list.length
     // Source SelectSpawnSpot (player.cpp): cycle FORWARD in entity order from the team's last
@@ -484,6 +499,13 @@ export class Game {
       // held key during freeze cannot re-fire every tick.
       if (inp.drop && !p.prevDrop) this.dropActive(p, ev)
       p.prevDrop = !!inp.drop
+      // Flashlight (row 1.129): impulse 100 toggles; the battery update (UpdateClientData in the reference) runs every frame for living players, frozen or not; dead players are skipped.
+      if (inp.flashlight && !p.prevFlashlight) {
+        if (p.flashlight.on) turnOffFlashlight(p.flashlight, this.tick)
+        else turnOnFlashlight(p.flashlight, this.tick, this.mpFlashlight)
+      }
+      p.prevFlashlight = !!inp.flashlight
+      updateFlashlight(p.flashlight, this.tick)
       if (frozen) {
         // Freeze [R]: aim and weapon switching work; movement, firing and reloading do not.
         // The step timer still counts down (PM_ReduceTimers runs frozen or not).

@@ -13,6 +13,7 @@ export interface SampledInput {
   reload: boolean
   scope: boolean
   drop: boolean
+  flashlight: boolean
   slot: number
 }
 
@@ -25,6 +26,7 @@ export class InputSampler {
   private reloadLatch = false
   private scopeLatch = false
   private dropLatch = false
+  private flashlightLatch = false
   private slotLatch = 0
 
   keyDown(code: string): void {
@@ -46,6 +48,10 @@ export class InputSampler {
 
   setReload(): void {
     this.reloadLatch = true
+  }
+
+  setFlashlight(): void {
+    this.flashlightLatch = true
   }
 
   setDrop(): void {
@@ -74,6 +80,7 @@ export class InputSampler {
       reload: this.reloadLatch,
       scope: this.scopeLatch,
       drop: this.dropLatch,
+      flashlight: this.flashlightLatch,
       slot: this.slotLatch,
     }
     this.latched.clear()
@@ -82,6 +89,7 @@ export class InputSampler {
     this.reloadLatch = false
     this.scopeLatch = false
     this.dropLatch = false
+    this.flashlightLatch = false
     this.slotLatch = 0
     return out
   }
