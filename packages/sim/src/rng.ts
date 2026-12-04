@@ -58,6 +58,41 @@ function uRandom(): number {
   return sharedState & 0x0fffffff
 }
 
+/** Reference UTIL_SharedRandomLong(seed, low, high): U_Srand(seed + low + high), one draw, modulo
+ * the inclusive range. The recoil punch draws for shotguns (wpn_m3.cpp, wpn_xm1014.cpp) use this;
+ * at per-shot seed 0 it reproduces the rig's frozen picks (m3 -> 5, xm1014 -> 3) exactly. The
+ * reference returns `low` without drawing when the range is 1; drawing then taking modulo 1 gives
+ * the same value. */
+export function sharedRandomLong(seed: number, low: number, high: number): number {
+  uSrand((seed + low + high) >>> 0)
+  return low + (uRandom() % (high - low + 1))
+}
+
+/**
+ * Reference UTIL_SharedRandomFloat(seed, low, high) (util.cpp). Two reference quirks are ported:
+ * - U_Srand takes (seed + bits(low) + bits(high)) as an unsigned 32-bit wrap (hence `>>> 0`), where
+ *   bits() is the raw IEEE float pattern.
+ * - `unsigned int range = high - low` TRUNCATES the span to an integer: (0.75, 1.25) has range 0
+ *   and returns exactly `low` after the two discarded draws; (-0.75, 0.75) has range 1, so its
+ *   draw covers [low, low + 1), not [low, high). Spans that are whole numbers lose nothing: the
+ *   spread draw (-0.5, 0.5) and the g3sg1 up draw (0.75, 1.75) both span exactly 1.
+ * The result is stored as a 32-bit float, hence Math.fround.
+ * The auto-sniper punch draws (wpn_sg550.cpp, wpn_g3sg1.cpp) use this.
+ */
+export function sharedRandomFloat(seed: number, low: number, high: number): number {
+  const buf = new DataView(new ArrayBuffer(4))
+  buf.setFloat32(0, low)
+  const loBits = buf.getInt32(0)
+  buf.setFloat32(0, high)
+  const hiBits = buf.getInt32(0)
+  uSrand((seed + loBits + hiBits) >>> 0)
+  const range = Math.trunc(high - low)
+  uRandom()
+  uRandom()
+  if (range === 0) return low
+  return Math.fround(low + ((uRandom() & 65535) / 65536) * range)
+}
+
 /** Reference UTIL_SharedRandomFloat(seed, -0.5, 0.5): the bullet-spread unit draw. */
 export function sharedSpreadDraw(seed: number): number {
   uSrand((seed + 0xfe000000) >>> 0) // + float bits of -0.5 and 0.5, as the reference does

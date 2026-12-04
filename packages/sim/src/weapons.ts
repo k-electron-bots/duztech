@@ -68,6 +68,15 @@ export interface WeaponDef {
   shotBlocksSecondary?: boolean
   /** Flat vertical view punch (reference KickBack(up,0,0,0,0,0,0)): +recoil pitch per shot, no lateral, no cap. */
   flatKick?: boolean
+  /** Shotgun flat random-range punch (row 1.147, wpn_m3/wpn_xm1014 #else): punch.x -=
+   * SharedRandomLong(seed+1, lo, hi) directly, boundaryless, no lateral. Branches on FL_ONGROUND
+   * (NOT duck - the row text once said duck; the air range is rig-blocked [R]). */
+  flatKickRange?: { ground: [number, number]; air: [number, number] }
+  /** Auto-sniper punch (row 1.147, wpn_sg550/wpn_g3sg1 #else): punch.x -= SharedRandomFloat(seed+4,
+   * upMin, upMax) + punch.x x 0.25 - in the reference's negative-up coordinates the 0.25 term leaks
+   * 25% of the standing punch per shot; punch.y += SharedRandomFloat(seed+5, -lat, lat),
+   * independent sign per shot, no direction memory, no clamps. */
+  autoSniperKick?: { upMin: number; upMax: number; compound: number; lat: number }
   recoil: number // view punch pitch degrees per shot [R]
   recoilMax: number
   scope?: number[] // fov list for scoped weapons
@@ -450,6 +459,9 @@ export const WEAPONS: WeaponDef[] = [
     accCap: 1,
     recoil: 6,
     recoilMax: 6,
+    // Row 1.147: flat random-range punch, grounded 4..6 rig-verified (frozen pick 5);
+    // airborne 8..11 [R] (rig-blocked). Source branches on FL_ONGROUND, not duck.
+    flatKickRange: { ground: [4, 6], air: [8, 11] },
     fire: { range: 3000, penetration: 0, bullet: 'buckshot' }, // source wpn_m3.cpp (legacy FireBullets, pen 0; the spec carries the range cap)
   }),
   W({
@@ -475,6 +487,9 @@ export const WEAPONS: WeaponDef[] = [
     accCap: 1,
     recoil: 4,
     recoilMax: 6,
+    // Row 1.147: flat random-range punch, grounded 3..5 rig-verified (frozen pick 3);
+    // airborne 7..10 [R] (rig-blocked). Source branches on FL_ONGROUND, not duck.
+    flatKickRange: { ground: [3, 5], air: [7, 10] },
     fire: { range: 3048, penetration: 0, bullet: 'buckshot' }, // source wpn_xm1014.cpp (legacy FireBullets, pen 0)
   }),
   W({
@@ -504,6 +519,11 @@ export const WEAPONS: WeaponDef[] = [
     cubicAcc: { base: 0.6, divisor: 200, cap: 1.65, deploy: 0.15, reloadAcc: 0.0 },
     recoil: 0.9,
     recoilMax: 6,
+    // Row 1.147: stand tuple rig-verified 8 shots deep (12-04 PM); move/air/duck stay [R].
+    kickAirFirst: true, // air/move/duck/stand (row 1.147, wpn_mac10.cpp)
+    kick: {
+      stand: kb(0.775, 0.425, 0.2, 0.03, 3, 2.75, 9),
+    },
     fire: { range: 8192, penetration: 1, bullet: '45acp' }, // source wpn_mac10.cpp
   }),
   W({
@@ -530,6 +550,10 @@ export const WEAPONS: WeaponDef[] = [
     cubicAcc: { base: 0.55, divisor: 200, cap: 1.4, deploy: 0.2 },
     recoil: 0.8,
     recoilMax: 6,
+    // Row 1.147: stand tuple rig-verified 8 shots deep (12-04 PM); move/air/duck stay [R].
+    kick: {
+      stand: kb(0.725, 0.375, 0.15, 0.025, 2.75, 2.25, 9),
+    },
     fire: { range: 8192, penetration: 1, bullet: '9mm' }, // source wpn_tmp.cpp
   }),
   W({
@@ -564,6 +588,10 @@ export const WEAPONS: WeaponDef[] = [
     },
     recoil: 0.8,
     recoilMax: 5,
+    // Row 1.147: stand tuple rig-verified 8 shots deep (12-04 PM); move/air/duck stay [R].
+    kick: {
+      stand: kb(0.25, 0.175, 0.125, 0.02, 2.25, 1.25, 10),
+    },
     fire: { range: 8192, penetration: 1, bullet: '9mm' }, // source wpn_mp5navy.cpp
   }),
   W({
@@ -622,6 +650,10 @@ export const WEAPONS: WeaponDef[] = [
     cubicAcc: { base: 0.45, divisor: 175, cap: 1.0, deploy: 0.2, power: 2 },
     recoil: 0.8,
     recoilMax: 6,
+    // Row 1.147: stand tuple rig-verified 8 shots deep (12-04 PM); move/air/duck stay [R].
+    kick: {
+      stand: kb(0.3, 0.225, 0.125, 0.02, 3.25, 1.25, 8),
+    },
     fire: { range: 8192, penetration: 1, bullet: '57mm' }, // source wpn_p90.cpp
   }),
   W({
@@ -934,6 +966,9 @@ export const WEAPONS: WeaponDef[] = [
     recoil: 1.5,
     recoilMax: 6,
     scope: [40, 15],
+    // Row 1.147: SharedRandomFloat punch + 0.25 leak (12-04 PM rig: constant 1.563 up under the
+    // frozen seed - reproduces exactly at per-shot seed 0).
+    autoSniperKick: { upMin: 0.75, upMax: 1.75, compound: 0.25, lat: 0.75 },
     fire: { range: 8192, penetration: 3, bullet: '762mm' }, // source wpn_g3sg1.cpp
   }),
   W({
@@ -959,6 +994,11 @@ export const WEAPONS: WeaponDef[] = [
     recoil: 1.3,
     recoilMax: 6,
     scope: [40, 15],
+    // Row 1.147: SharedRandomFloat punch + 0.25 leak (12-04 PM rig: constant 0.750 up, lateral
+    // -0.082, reproduced exactly). Up range 0.75..1.25 per source wpn_sg550.cpp #else: the
+    // reference truncates the span to an integer (0), so the draw is exactly 0.75 (the row's
+    // 0.75..1.75 would give 1.563, which the rig rules out).
+    autoSniperKick: { upMin: 0.75, upMax: 1.25, compound: 0.25, lat: 0.75 },
     fire: { range: 8192, penetration: 2, bullet: '556mm' }, // source wpn_sg550.cpp
   }),
   W({

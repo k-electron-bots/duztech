@@ -5,7 +5,7 @@ import {
   MOVING_THRESHOLD,
   TICK_RATE,
 } from './constants'
-import { type Rng, bulletSpread } from './rng'
+import { type Rng, bulletSpread, sharedRandomFloat, sharedRandomLong } from './rng'
 import { type Vec3, forwardOf, norm, rightOf, upOf } from './vec'
 import { type KickBack, type WeaponDef, weapon } from './weapons'
 
@@ -447,6 +447,20 @@ function fireRound(g: GunState, w: WeaponDef, i: FireInput, followUp = false): V
   }
   if (w.flatKick) {
     g.punchPitch += w.recoil // flat KickBack(up,0,0,0,0,0,0): no lateral, no cap
+  } else if (w.flatKickRange) {
+    // Shotguns (row 1.147, wpn_m3/wpn_xm1014 #else): punch.x -= SharedRandomLong(seed+1, lo, hi)
+    // directly - boundaryless, no lateral. Source branches on FL_ONGROUND, not duck.
+    const range = i.onGround ? w.flatKickRange.ground : w.flatKickRange.air
+    g.punchPitch += sharedRandomLong(i.seed + 1, range[0], range[1])
+  } else if (w.autoSniperKick) {
+    // Auto-snipers (row 1.147, wpn_sg550/wpn_g3sg1 #else): punch.x -= SharedRandomFloat(seed+4,
+    // upMin, upMax) + punch.x x 0.25. In the reference's negative-up coordinates the 0.25 term
+    // leaks 25% of the standing punch per shot (punch = punch x 0.75 + draw here); at the 0.25 s
+    // fire cycle decay clears the punch first, so the term is dead-but-faithful (rig 12-04).
+    // punch.y += SharedRandomFloat(seed+5, -lat, lat): independent sign per shot, no clamps.
+    const k = w.autoSniperKick
+    g.punchPitch = g.punchPitch * (1 - k.compound) + sharedRandomFloat(i.seed + 4, k.upMin, k.upMax)
+    g.punchYaw += sharedRandomFloat(i.seed + 5, -k.lat, k.lat)
   } else {
     // Reference KickBack branch order is per-weapon (row 1.147, the if/else chain in each
     // wpn_*.cpp): most check move (velocity > 0) before air (wpn_ak47.cpp:156-170); M249/UMP45/
