@@ -609,7 +609,8 @@ export const WEAPONS: WeaponDef[] = [
     // +0.35, cap 1.25, deploy/reload 0.2 source-quoted.
     cubicAcc: { base: 0.35, divisor: 200, cap: 1.25, deploy: 0.2 },
     // CONES RIG-VERIFIED (builder, 2026-12-03 PM, same +0.14u offset): stand 0.0375 x acc,
-    // move AK-identical; air slope [R]; crouch = stand (source else-branch). Row 1.109.
+    // move AK-identical; the whole air cone (base + slope) is [R] source-read (IN_JUMP dead on fake
+    // clients); crouch = stand (source else-branch). Row 1.109.
     cubicSpread: { stand: 0.0375, moveBase: 0.04, moveSlope: 0.07, airBase: 0.04, airSlope: 0.3 },
   }),
   W({
@@ -634,7 +635,8 @@ export const WEAPONS: WeaponDef[] = [
     cubicAcc: { base: 0.3, divisor: 215, cap: 1, deploy: 0.2, reloadAcc: 0 },
     // CONES RIG-VERIFIED (builder, 2026-12-03 PM): auto mode adds +0.01 to EVERY cone
     // (wpn_famas.cpp:121) - folded into standBase/moveBase/airBase here; burst-mode spread
-    // (m_fBurstSpread) stays [R], unported. Air slope [R]; crouch = stand (source else-branch).
+    // (m_fBurstSpread) stays [R], unported. The whole air cone (base + slope) is [R] source-read
+    // (IN_JUMP dead on fake clients); crouch = stand (source else-branch).
     cubicSpread: {
       stand: 0.02,
       standBase: 0.01,
@@ -665,7 +667,8 @@ export const WEAPONS: WeaponDef[] = [
     // deploy, ladder, idle-stale and (empty-clip) reload reset all confirmed.
     cubicAcc: { base: 0.35, divisor: 200, cap: 1.25, deploy: 0.2 },
     // CONES RIG-VERIFIED (builder, 2026-12-03 PM; rig = source + a constant +0.14u trace
-    // offset): stand/move measured, air slope [R] source-read; crouch = stand (source
+    // offset): stand/move measured, the whole air cone (base + slope) [R] source-read (IN_JUMP dead
+    // on fake clients); crouch = stand (source
     // else-branch, rig-blocked). Row 1.108.
     cubicSpread: { stand: 0.0275, moveBase: 0.04, moveSlope: 0.07, airBase: 0.04, airSlope: 0.4 },
   }),
@@ -738,7 +741,8 @@ export const WEAPONS: WeaponDef[] = [
     // source-quoted.
     cubicAcc: { base: 0.3, divisor: 220, cap: 1, deploy: 0.2 },
     // CONES RIG-VERIFIED (builder, 2026-12-03 PM, same +0.14u offset): stand/move measured;
-    // air slope [R]; crouch = stand (source else-branch). Zoom-state cones unmeasured (fov
+    // the whole air cone (base + slope) [R] source-read (IN_JUMP dead on fake clients); crouch =
+    // stand (source else-branch). Zoom-state cones unmeasured (fov
     // gate rig-blocked); the source applies these same cones regardless of FOV [R]. Row 1.111.
     cubicSpread: { stand: 0.02, moveBase: 0.035, moveSlope: 0.075, airBase: 0.035, airSlope: 0.45 },
   }),
@@ -897,16 +901,17 @@ export const WEAPONS: WeaponDef[] = [
     armorRatio: 0.75, // RIG-CONFIRMED 2026-12-03 (flRatio 1.5)
     rangeMod: 0.97,
     reload: 5.7,
-    accCap: 1.5,
     recoil: 1.0,
     recoilMax: 9,
-    spreadStand: 0.006,
-    // LADDER RIG-VERIFIED (builder, 2026-12-03 PM, row 1.112; supersedes the 1.154 source-read
-    // and the legacy accCap 1.5): floor(n^3/175) + 0.4, cap 0.9 (0.4 flat shots 1-5, cap stored
-    // after shot 6, FIRES from shot 7); deploy/reload 0.2.
+    // LADDER RIG-VERIFIED (builder, 2026-12-03 PM, row 1.112; supersedes the 1.154 source-read):
+    // floor(n^3/175) + 0.4, cap 0.9 (0.4 flat shots 1-5, cap stored after shot 6, FIRES from
+    // shot 7); deploy/reload 0.2. The exact divisor 175 is [R] from weapons.h - the rig pins it
+    // to (125, 216]. The legacy accCap/spreadStand entries were dead once cubicAcc wired and are
+    // removed (the W() defaults that replace them are equally dead).
     cubicAcc: { base: 0.4, divisor: 175, cap: 0.9, deploy: 0.2 },
     // CONES RIG-VERIFIED (builder, 2026-12-03 PM, same +0.14u offset): stand/move measured;
-    // air slope [R]; crouch = stand (source else-branch).
+    // the whole air cone (base + slope) [R] source-read (IN_JUMP dead on fake clients); crouch =
+    // stand (source else-branch).
     cubicSpread: { stand: 0.03, moveBase: 0.045, moveSlope: 0.095, airBase: 0.045, airSlope: 0.5 },
   }),
 ]

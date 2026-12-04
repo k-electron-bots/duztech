@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { currentSpread, deployGun, newGun, startReload, tickGun, tryFire } from '../src/gun'
+import { currentSpread, newGun, startReload, tickGun, tryFire } from '../src/gun'
 import { Rng } from '../src/rng'
 import { weapon } from '../src/weapons'
 
