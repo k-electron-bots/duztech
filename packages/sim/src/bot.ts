@@ -1,6 +1,9 @@
 import type { Game, Player } from './game'
+import type { UserCmd } from './movement'
 import type { Rng } from './rng'
 import { DT, TICK_RATE } from './constants'
+import { type RoamMem, newRoam, roamStep } from './botroam'
+import { navFor } from './nav'
 import type { Vec3 } from './vec'
 
 interface BotMem {
@@ -13,6 +16,7 @@ interface BotMem {
   yawErrNoise: number
   noiseUntil: number
   seenSince: number // tick the current target came into view, -1 when none
+  roam: RoamMem
 }
 const mem = new WeakMap<Player, BotMem>()
 
@@ -33,6 +37,7 @@ export function botThink(game: Game, p: Player, rng: Rng, skill = 0.5): void {
       yawErrNoise: 0,
       noiseUntil: 0,
       seenSince: -1,
+      roam: newRoam(game.map),
     }
     mem.set(p, m)
   }
@@ -55,7 +60,8 @@ export function botThink(game: Game, p: Player, rng: Rng, skill = 0.5): void {
   }
 
   // Goal: a free primary pickup if unarmed and one is near, else the enemy.
-  let goal: Vec3 | null = best ? best.move.pos : null
+  // A bot only knows about an enemy it can see: no tracking through walls.
+  let goal: Vec3 | null = best && bestSeen ? best.move.pos : null
   if (!p.guns[1]) {
     let pd = 1400
     game.map.pickups.forEach((pk, i) => {
@@ -67,11 +73,10 @@ export function botThink(game: Game, p: Player, rng: Rng, skill = 0.5): void {
       }
     })
   }
-  if (!goal) goal = [-1700, -300, 0]
 
-  const gx = goal[0] - p.move.pos[0]
-  const gy = goal[1] - p.move.pos[1]
-  const goalYaw = (Math.atan2(gy, gx) * 180) / Math.PI
+  const gx = goal ? goal[0] - p.move.pos[0] : 0
+  const gy = goal ? goal[1] - p.move.pos[1] : 0
+  const goalYaw = goal ? (Math.atan2(gy, gx) * 180) / Math.PI : p.input.cmd.yaw
   let aimYaw = goalYaw
   let aimPitch = 0
   if (best && bestSeen) {
@@ -118,10 +123,17 @@ export function botThink(game: Game, p: Player, rng: Rng, skill = 0.5): void {
   let forward = 1
   if (engaging && bestD < 500) forward = bestD < 250 ? -0.5 : 0
   const unstick = game.tick < m.unstickUntil
+  // Out of sight of every enemy: follow the nav graph to a pickup (when unarmed) or a roam waypoint.
+  let roamCmd: UserCmd | null = null
+  if (!engaging) {
+    let node = -1
+    if (!p.guns[1] && goal) node = navFor(game.map).nearest(goal, 96)
+    roamCmd = roamStep(game.map, p.move, m.roam, game.tick, rng, node)
+  }
   const slot = p.slot
   m.fireToggle = !m.fireToggle
   p.input = {
-    cmd: {
+    cmd: roamCmd ?? {
       forward: unstick ? 1 : forward,
       side: engaging || unstick ? m.strafeDir : 0,
       jump: unstick && game.tick % 20 === 0,

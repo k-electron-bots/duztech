@@ -1,0 +1,108 @@
+import { describe, expect, it } from 'vitest'
+import { botThink } from '../src/bot'
+import { Game, type Player } from '../src/game'
+import { newRoam, pickWaypoint, roamPlan, roamStep } from '../src/botroam'
+import { loadArena } from '../src/maps/arena'
+import { newPlayerMove, stepPlayer } from '../src/movement'
+import { type NavNode, navFor } from '../src/nav'
+import { Rng } from '../src/rng'
+
+const map = loadArena()
+const g = navFor(map)
+
+/** Roam alone for `minutes` of sim time at 60 Hz; returns visited waypoint share and the fall count. */
+function tour(seed: number, minutes: number) {
+  const plan = roamPlan(g)
+  const spawn = map.spawns.T[seed % map.spawns.T.length] as [number, number, number]
+  const m = newPlayerMove([...spawn], 0)
+  const mem = newRoam(map)
+  const rng = new Rng(seed)
+  const visited = new Set<number>()
+  let tick = 0
+  for (; tick < minutes * 3600; tick++) {
+    const cmd = roamStep(map, m, mem, tick, rng)
+    if (!cmd) break
+    stepPlayer(map.bsp, m, cmd, 230)
+    if (m.onGround)
+      for (const w of plan.waypoints) {
+        const n = g.nodes[w] as NavNode
+        if (
+          Math.hypot(n.pos[0] - m.pos[0], n.pos[1] - m.pos[1]) < 64 &&
+          Math.abs(n.pos[2] - m.pos[2]) < 24
+        )
+          visited.add(w)
+      }
+  }
+  const hit = plan.waypoints.filter((w) => visited.has(w)).length
+  return { share: hit / plan.waypoints.length, waypoints: plan.waypoints.length, hit, m, tick }
+}
+
+describe('roam (slice 2)', () => {
+  it('waypoints are spread over the arena and avoid lips ', () => {
+    const plan = roamPlan(g)
+    expect(plan.waypoints.length).toBeGreaterThan(100)
+    const risky = new Set<number>()
+    for (const n of g.nodes) for (const e of n.edges) if (e.risky) risky.add(n.id), risky.add(e.to)
+    for (const w of plan.waypoints) {
+      const n = g.nodes[w] as NavNode
+      expect(risky.has(w)).toBe(false)
+    }
+    const xs = plan.waypoints.map((w) => (g.nodes[w] as NavNode).pos[0])
+    expect(Math.min(...xs)).toBeLessThan(-2400) // reaches the far (CT) half
+    expect(Math.max(...xs)).toBeGreaterThan(-1200) // and the T half
+  })
+
+  // Measured (3 seeds, 5 sim minutes alone from a T spawn): 39%, 54%, 46% of waypoints. The floor sits below the minimum.
+  it('a lone bot tours at least 33% of the waypoints in 5 simulated minutes and never leaves the floor graph', () => {
+    for (const seed of [1, 2, 3]) {
+      const r = tour(seed, 5)
+      expect(r.tick).toBe(5 * 3600) // a route was always found
+      expect(r.share).toBeGreaterThanOrEqual(0.33)
+      expect(r.m.waterLevel).toBe(0)
+    }
+  }, 60000)
+
+  it('different seeds take different tours', () => {
+    const a = tour(1, 2).m.pos
+    const b = tour(2, 2).m.pos
+    expect(Math.hypot(a[0] - b[0], a[1] - b[1])).toBeGreaterThan(50)
+  })
+
+  it('prefers places it has not been to lately', () => {
+    const plan = roamPlan(g)
+    const mem = newRoam(map)
+    const fresh = new Set(plan.waypoints.slice(0, 12))
+    for (const w of plan.waypoints) if (!fresh.has(w)) mem.seen.set(w, 1000)
+    const rng = new Rng(9)
+    const from = g.nearest(map.spawns.T[0] as [number, number, number], 40)
+    let hits = 0
+    for (let i = 0; i < 300; i++) if (fresh.has(pickWaypoint(g, plan, from, mem, 1001, rng))) hits++
+    // 12 of ~167 waypoints are fresh: uniform picking would land there about 7% of the time.
+    expect(hits / 300).toBeGreaterThan(0.3)
+  })
+
+  it('a lone bot driven by botThink roams the arena (no enemy, no fixed goal)', () => {
+    const plan = roamPlan(g)
+    const game = new Game(map, 5)
+    game.awaitingStart = false
+    game.addPlayer(1, 't', 'T', true)
+    const p = game.players.get(1) as Player
+    const rng = new Rng(5)
+    const visited = new Set<number>()
+    for (let t = 0; t < 3 * 3600; t++) {
+      botThink(game, p, rng, 0.6)
+      game.step()
+      if (t % 6 === 0 && p.move.onGround)
+        for (const w of plan.waypoints) {
+          const n = g.nodes[w] as NavNode
+          if (
+            Math.hypot(n.pos[0] - p.move.pos[0], n.pos[1] - p.move.pos[1]) < 64 &&
+            Math.abs(n.pos[2] - p.move.pos[2]) < 24
+          )
+            visited.add(w)
+        }
+    }
+    // Measured: a lone bot visits 37% of waypoints in 3 simulated minutes; with roaming disabled 15%.
+    expect(visited.size / plan.waypoints.length).toBeGreaterThan(0.2)
+  }, 60000)
+})

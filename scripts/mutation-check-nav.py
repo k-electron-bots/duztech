@@ -4,6 +4,8 @@ import os, subprocess, sys, pathlib
 root = pathlib.Path(__file__).resolve().parent.parent
 N = root / 'packages/sim/src/nav.ts'
 B = root / 'packages/sim/src/botnav.ts'
+R = root / 'packages/sim/src/botroam.ts'
+T = root / 'packages/sim/src/bot.ts'
 M = [
  ('graph load drops jump edges', N, 'jump: e[2] === 1,', 'jump: false,'),
  ('graph load drops risky cost', N, 'risky: e[6] === 1,', 'risky: false, cost: 1,'),
@@ -42,6 +44,11 @@ M = [
  ('gen: target-column check off', N, '> 14) continue', '> 4000) continue'),
  ('gen: nodes merge at any height', N, 'pos[2] - p[2]) <= 20) return { id, fresh: false }', 'pos[2] - p[2]) <= 2000) return { id, fresh: false }'),
  ('gen: prune keeps everything', N, 'if (Number.isFinite(fwd[n.id] as number) && seen[n.id])', 'if (true)'),
+
+ ('roam: waypoints include risky nodes', R, 'if (risky.has(n.id)) continue', ''),
+ ('roam: no preference for unvisited places', R, 'const fresh = Math.min(1, age / 3600)', 'const fresh = 1'),
+ ('roam: only waypoints near the start', R, 'if (!Number.isFinite(c) || c < 250) continue', 'if (!Number.isFinite(c) || c > 600) continue'),
+ ('roam: bots never roam', T, 'if (!engaging) {\n    let node', 'if (false) {\n    let node'),
 ]
 lo, hi = (int(sys.argv[1]), int(sys.argv[2])) if len(sys.argv) > 2 else (0, len(M))  # optional slice, to keep a run short
 fails = 0
@@ -53,7 +60,7 @@ for name, f, a, b in M[lo:hi]:
     try:
         gen = name.startswith('gen:')
         env = dict(os.environ, NAV_VERIFY='1') if gen else os.environ
-        tests = ['test/nav-gen.test.ts'] if gen else ['test/nav.test.ts', 'test/botnav-unit.test.ts']
+        tests = ['test/nav-gen.test.ts'] if gen else ['test/nav.test.ts', 'test/botnav-unit.test.ts', 'test/botroam.test.ts', 'test/botroam-contact.test.ts']
         r = subprocess.run(['pnpm', '--filter', '@duztech/sim', 'exec', 'vitest', 'run', *tests], cwd=root, capture_output=True, text=True, env=env)
     finally:
         f.write_text(src)

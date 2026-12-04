@@ -1,0 +1,121 @@
+import { type FloorProbe, type NavAgent, agentStep, newAgent } from './botnav'
+import type { PlayerMove, UserCmd } from './movement'
+import { type NavGraph, type NavNode, floorProbe, navFor } from './nav'
+import type { GameMap } from './maps/arena'
+import type { Rng } from './rng'
+import type { Vec3 } from './vec'
+
+/** Spacing of roam waypoints: one per cell, so a bot's tour covers the arena instead of one corridor. */
+export const ROAM_CELL = 192
+export interface RoamPlan {
+  /** Node ids a bot may pick as a roam target: safe footing, spread over the arena. */
+  waypoints: number[]
+}
+
+const plans = new WeakMap<NavGraph, RoamPlan>()
+
+/** Waypoints: no node touching a risky (lip) edge, one per ROAM_CELL cell. */
+export function roamPlan(g: NavGraph): RoamPlan {
+  const hit = plans.get(g)
+  if (hit) return hit
+  const risky = new Set<number>()
+  for (const n of g.nodes)
+    for (const e of n.edges)
+      if (e.risky) {
+        risky.add(n.id)
+        risky.add(e.to)
+      }
+  const cells = new Map<string, number>()
+  for (const n of g.nodes as NavNode[]) {
+    if (risky.has(n.id)) continue
+    const k = `${Math.floor(n.pos[0] / ROAM_CELL)},${Math.floor(n.pos[1] / ROAM_CELL)},${Math.round(n.pos[2] / 64)}`
+    if (!cells.has(k)) cells.set(k, n.id)
+  }
+  const plan = { waypoints: [...cells.values()].sort((a, b) => a - b) }
+  plans.set(g, plan)
+  return plan
+}
+
+export interface RoamMem {
+  agent: NavAgent | null
+  target: number
+  /** Tick each waypoint was last reached (or picked), for the "go somewhere new" bias. */
+  seen: Map<number, number>
+  probe: FloorProbe
+  lastFrom: number
+}
+
+export function newRoam(map: GameMap): RoamMem {
+  return { agent: null, target: -1, seen: new Map(), probe: floorProbe(map), lastFrom: -1 }
+}
+
+/**
+ * Pick the next waypoint: a weighted draw that prefers places not visited lately and a medium walk
+ * (a tour across the arena, not a shuffle next to the current spot).
+ */
+export function pickWaypoint(
+  g: NavGraph,
+  plan: RoamPlan,
+  from: number,
+  mem: RoamMem,
+  tick: number,
+  rng: Rng,
+): number {
+  const cost = g.costsFrom(from)
+  let total = 0
+  const w: [number, number][] = []
+  for (const id of plan.waypoints) {
+    const c = cost[id] as number
+    if (!Number.isFinite(c) || c < 250) continue
+    const age = tick - (mem.seen.get(id) ?? -100000)
+    const fresh = Math.min(1, age / 3600) // fully "new" after a minute at 60 Hz
+    const near = 1 / (1 + c / 1500)
+    const weight = 0.01 + fresh * near
+    w.push([id, weight])
+    total += weight
+  }
+  if (!w.length) return -1
+  let r = rng.next() * total
+  for (const [id, wt] of w) {
+    r -= wt
+    if (r <= 0) return id
+  }
+  return (w[w.length - 1] as [number, number])[0]
+}
+
+/** One tick of roaming: returns the movement command, or null when the nav graph has no route. */
+export function roamStep(
+  map: GameMap,
+  m: PlayerMove,
+  mem: RoamMem,
+  tick: number,
+  rng: Rng,
+  goalNode = -1,
+): UserCmd | null {
+  const g = navFor(map)
+  const plan = roamPlan(g)
+  if (goalNode >= 0 && mem.target !== goalNode) {
+    mem.target = goalNode
+    mem.agent = newAgent(g, m, goalNode)
+  }
+  if (!mem.agent || mem.agent.goal !== mem.target) {
+    const from = g.nearest(m.pos, 96)
+    if (from < 0) return null
+    const t = pickWaypoint(g, plan, from, mem, tick, rng)
+    if (t < 0) return null
+    mem.target = t
+    mem.agent = newAgent(g, m, t)
+  }
+  const o = agentStep(g, mem.agent, m, mem.probe)
+  if (o.done) {
+    mem.seen.set(mem.target, tick)
+    mem.agent = null
+    mem.target = -1
+  } else if (mem.agent && !mem.agent.ok) {
+    // No route from here (stuck outside the graph): try another target next tick.
+    mem.seen.set(mem.target, tick)
+    mem.agent = null
+    mem.target = -1
+  }
+  return o.cmd
+}
