@@ -1,7 +1,6 @@
 import type { Cmd, NetEvent, PlayerSnap, ServerMsg } from '@duztech/protocol'
 import {
   eyeHeight,
-  forwardOf,
   loadArena,
   newPlayerMove,
   type PlayerMove,
@@ -38,7 +37,7 @@ import {
   shellAlpha,
   stepShell,
 } from './shell'
-import { updateDeadView } from './dead-view'
+import { deadObserverInput, updateDeadView } from './dead-view'
 import { Observer } from './observer'
 import { predictStep } from './solid-others'
 import {
@@ -539,8 +538,6 @@ addEventListener('mousemove', (e) => {
     has: (k: string) => input.held.has(k),
   },
   press: (down: boolean) => input.setFire(down),
-  // Debug (muzzle light, row 1.128): hold(true) keeps the light at peak in front of the camera;
-  // dark(true) drops the sun and ambient to 5% so the light can be judged away from daylight.
   // Debug (rows 1.89/1.15): observer state for the live spectate pass.
   observer: () => ({
     on: observerOn,
@@ -552,6 +549,8 @@ addEventListener('mousemove', (e) => {
     sinceDeath: deadAt ? (performance.now() - deadAt) / 1000 : 0,
     camera: [camera.position.x, camera.position.y, camera.position.z],
   }),
+  // Debug (muzzle light, row 1.128): hold(true) keeps the light at peak in front of the camera;
+  // dark(true) drops the sun and ambient to 5% so the light can be judged away from daylight.
   muzzleHold: (on: boolean) => {
     muzzleHeld = on
   },
@@ -913,15 +912,7 @@ function frame() {
       dtSec: dt,
       deadAtMs: deadAt,
       deathPos,
-      input: {
-        jump: si.jump,
-        attack: si.fire,
-        attack2,
-        forward: si.forward,
-        side: si.side,
-        yaw,
-        pitch, // client convention (negative = up) matches the observer
-      },
+      input: deadObserverInput(si, attack2, yaw, pitch),
       players: lastSnap.players.map((p) => ({
         id: p.id,
         alive: p.alive,
@@ -932,7 +923,12 @@ function frame() {
       targetPose: (id) => {
         const ip = interpolated(id, renderT)
         return ip
-          ? { pos: ip.pos as [number, number, number], yaw: ip.yaw, pitch: ip.s.pitch }
+          ? {
+              pos: ip.pos as [number, number, number],
+              yaw: ip.yaw,
+              pitch: ip.s.pitch,
+              ducked: ip.s.ducked,
+            }
           : null
       },
     })
