@@ -306,6 +306,26 @@ describe('the dodge state machine (attack.cpp:512-534)', () => {
   })
 })
 
+describe('dodge range boundary', () => {
+  it('at exactly 2000u a dodge state still holds; at 2001u it resets', () => {
+    const run = (d: number) => {
+      const a = newAttack()
+      const rng = new Rng(2)
+      for (let t = 0; t < 400; t++)
+        attackStep(a, rng, t + 100, 600, 1, false, true, true, { outnumbered: true, aggression: 1 })
+      // keep a non-steady state going at the boundary distance
+      let nonSteady = 0
+      for (let t = 0; t < 400; t++) {
+        attackStep(a, rng, t + 500, d, 1, false, true, true, { outnumbered: true, aggression: 1 })
+        if (a.dodgeState !== 0) nonSteady++
+      }
+      return nonSteady
+    }
+    expect(run(2000)).toBeGreaterThan(50)
+    expect(run(2001)).toBe(0)
+  })
+})
+
 describe('retreat and ambush', () => {
   const T = TICK_RATE
   type Ctx = Parameters<typeof attackStep>[8]
