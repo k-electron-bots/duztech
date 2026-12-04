@@ -110,6 +110,15 @@ describe('isRiserFace (per-triangle riser tag)', () => {
         [-2000, -84, 64],
       ]),
     ).toBe(false)
+    // sloped ramp face: z extent 16 but not vertical (y varies) - kills the
+    // "no y-facing check" mutant
+    expect(
+      isRiserFace([
+        [-2000, -100, 64],
+        [-1984, -100, 64],
+        [-2000, -84, 80],
+      ]),
+    ).toBe(false)
     // riser-shaped but outside both flights
     expect(
       isRiserFace([

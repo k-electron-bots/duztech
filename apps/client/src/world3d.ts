@@ -2,7 +2,7 @@ import renderData from '@duztech/sim/src/maps/arena-render.json'
 import type { GameMap } from '@duztech/sim'
 import * as THREE from 'three'
 import { addLights, shadowQuality } from './lighting'
-import { applyProcedural } from './texfx'
+import { applyProcedural, isRiserFace } from './texfx'
 
 // Flat color per source texture (ADR 0004: textures are not redistributed; geometry is exact).
 const COLORS: Record<string, number> = {
@@ -39,6 +39,21 @@ export function buildMap(_map: GameMap, scene: THREE.Scene): void {
     const water = tex.startsWith('!')
     const geo = new THREE.BufferGeometry()
     geo.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3))
+    // #81 PR B: tag real riser faces per triangle so the 16u step band lands on
+    // stairs only, never on tall walls inside the flight box (screenshot moire fix).
+    const step = new Float32Array(pos.length / 3)
+    for (let t = 0; t < pos.length; t += 9) {
+      if (
+        isRiserFace([
+          [pos[t], pos[t + 1], pos[t + 2]],
+          [pos[t + 3], pos[t + 4], pos[t + 5]],
+          [pos[t + 6], pos[t + 7], pos[t + 8]],
+        ])
+      ) {
+        step[t / 3] = step[t / 3 + 1] = step[t / 3 + 2] = 1
+      }
+    }
+    geo.setAttribute('aStep', new THREE.BufferAttribute(step, 1))
     geo.computeVertexNormals()
     const mat = new THREE.MeshLambertMaterial({
       color: COLORS[name] ?? 0x999999,
