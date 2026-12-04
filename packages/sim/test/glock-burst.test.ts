@@ -2,6 +2,7 @@ import { describe, expect, it } from 'vitest'
 import { Game, type GameEvent, type Player, type PlayerInput } from '../src/game'
 import {
   type FireInput,
+  burstFollowUpDamage,
   currentSpread,
   newGun,
   secondaryAttack,
@@ -11,7 +12,7 @@ import {
   tryFire,
 } from '../src/gun'
 import { loadArena } from '../src/maps/arena'
-import { Rng } from '../src/rng'
+import { Rng, bulletSpread } from '../src/rng'
 import { weapon } from '../src/weapons'
 
 // Differential acceptance for issue #22 (reference-measured, desktop only):
@@ -124,7 +125,7 @@ describe('glock burst mode: firing', () => {
     expect(tryFire(g, input(150, true))).not.toBeNull()
   })
 
-  it('every burst round is a full shot: shot counter, last-shot tick and the accuracy decay all advance', () => {
+  it('every burst round counts as a shot, but only round 1 touches accuracy (rig #107)', () => {
     const g = newGun('glock18')
     secondaryAttack(g, 0)
     const init = g.acc
@@ -133,8 +134,8 @@ describe('glock burst mode: firing', () => {
     tryBurstFollowUp(g, input(102, false))
     expect(g.shots).toBe(3)
     expect(g.lastShotTick).toBe(102)
-    // acc -= (0.325 - dt) x 0.275 per shot after the first, dt = 0.01 s between burst rounds
-    expect(g.acc).toBeCloseTo(init - 2 * (0.325 - 0.01) * 0.275, 9)
+    // FireRemaining never touches m_flAccuracy / m_flLastFire: rounds 2-3 leave acc alone
+    expect(g.acc).toBe(init)
   })
 
   it('a reload is refused while the burst gate holds (source: the reload branch sits behind the attack cycle, #90 r3); the burst finishes', () => {
@@ -303,5 +304,136 @@ describe('glock burst accuracy factors ([R] source-read k-table, wpn_glock18.cpp
     const g = g18()
     g.burstMode = true
     expect(currentSpread(weapon('glock18'), g, at(0, false, false))).toBeCloseTo(1.2 * 0.1, 6)
+  })
+})
+
+// Issue #107 (builder rig 2026-12-03, rows 1.17): rounds 2-3 go through FireRemaining,
+// NOT GLOCK18Fire. Rig-verified: flat spread 0.05 (the burst k-table on follow-ups is
+// refuted), NO m_flAccuracy / m_flLastFire touch, 10 ms cadence. GLOCK18Fire (round 1)
+// sets nextSecondaryAttack to the 0.5 s cycle, so a burst toggle within 0.5 s of a burst
+// round is eaten. Follow-up damage is rig-in-progress: 17.0 at 187u, 16.0 at 333u and
+// 392u (the source 0.9 falloff is refuted; 150/250u ladder queued) - ported flat as
+// 17 under 250u / 16 beyond, labeled rig-in-progress, not a parity claim.
+describe('burst follow-up rounds (FireRemaining path, #107)', () => {
+  const burstGun = () => {
+    const g = newGun('glock18')
+    secondaryAttack(g, 0)
+    tickGun(g, 31)
+    expect(tryFire(g, input(31, true))).not.toBeNull() // round 1 (GLOCK18Fire)
+    return g
+  }
+
+  it('follow-ups do not touch accuracy or lastFire', () => {
+    const g = burstGun()
+    g.acc = 0.77
+    g.lastFire = 12.3
+    tickGun(g, 32)
+    expect(tryBurstFollowUp(g, input(32, false))).not.toBeNull()
+    expect(g.acc).toBe(0.77)
+    expect(g.lastFire).toBe(12.3)
+  })
+
+  it('follow-up spread is flat 0.05, not the burst k-table', () => {
+    const g = burstGun()
+    g.acc = 0.6 // burst kStand 0.3 * (1 - 0.6) = 0.12 if the k-table applied
+    expect(currentSpread(weapon('glock18'), g, input(32, false))).toBeCloseTo(0.12, 9)
+    tickGun(g, 32)
+    const rays = tryBurstFollowUp(g, input(32, false))
+    if (!rays) throw new Error('no follow-up rays')
+    // exact pin: the ray is forward + (right*sx + up*sy) * 0.05, normalized, seed 0
+    const [sx, sy] = bulletSpread(0)
+    const f = [1, 0, 0]
+    const r = [0, -1, 0] // rightOf(0)
+    const u = [0, 0, 1] // upOf(0, 0)
+    const raw = [
+      f[0] + (r[0] * sx + u[0] * sy) * 0.05,
+      f[1] + (r[1] * sx + u[1] * sy) * 0.05,
+      f[2] + (r[2] * sx + u[2] * sy) * 0.05,
+    ]
+    const len = Math.hypot(raw[0], raw[1], raw[2])
+    expect(rays[0][0]).toBeCloseTo(raw[0] / len, 9)
+    expect(rays[0][1]).toBeCloseTo(raw[1] / len, 9)
+    expect(rays[0][2]).toBeCloseTo(raw[2] / len, 9)
+  })
+
+  it('a burst toggle within 0.5 s of round 1 is eaten (boundary 0.5 s source-read [R]; the rig only observed the eat at +0.1 s)', () => {
+    const g = burstGun()
+    tickGun(g, 32)
+    tryBurstFollowUp(g, input(32, false))
+    tickGun(g, 33)
+    tryBurstFollowUp(g, input(33, false))
+    expect(g.burstLeft).toBe(0)
+    expect(g.burstMode).toBe(true)
+    secondaryAttack(g, 31 + 30) // +0.30 s: inside the 0.5 s cycle -> eaten
+    expect(g.burstMode).toBe(true)
+    secondaryAttack(g, 31 + 45) // +0.45 s: still eaten (kills a gateTicks-40 mutant)
+    expect(g.burstMode).toBe(true)
+    secondaryAttack(g, 31 + 50) // +0.50 s: the gate tick itself -> toggles off
+    expect(g.burstMode).toBe(false)
+  })
+
+  it('follow-up damage is the rig-in-progress flat 17 under 250u / 16 beyond (no 0.9 falloff)', () => {
+    expect(burstFollowUpDamage(180)).toBe(17)
+    expect(burstFollowUpDamage(333)).toBe(16)
+    expect(burstFollowUpDamage(392)).toBe(16)
+  })
+})
+
+// #113 r1: the follow-up damage model must be pinned through the real game loop - three
+// game.ts mutants survived the unit pins (dropping the burstFollowUp branch, dropping the
+// rangeMod 1 override, dropping the flag at the resolveShot call).
+describe('burst follow-up damage through the real game loop (#107 r1)', () => {
+  const FLOOR = -64
+  // Proven clear-LOS ray: attacker (-2200,-300,-64) toward (-2501.5,-748,-64) (540u).
+  const AT: [number, number, number] = [-2200, -300, FLOOR]
+  const U = [-301.5 / 540, -448 / 540]
+
+  function burstDamages(dist: number): number[] {
+    const g = new Game(loadArena(), 3)
+    g.awaitingStart = false
+    const a = g.addPlayer(1, 't1', 'T')
+    const b = g.addPlayer(2, 'c1', 'CT')
+    g.startRound()
+    while (g.phase === 'freeze') g.step()
+    a.move.pos = [...AT]
+    b.move.pos = [AT[0] + U[0] * dist, AT[1] + U[1] * dist, FLOOR]
+    a.health = 100000
+    b.health = 100000
+    b.armor = 0 // CTs spawn with kevlar; the rig numbers are unarmored chest/arm x1.0
+    b.helmet = false
+    const gun = a.guns[2]
+    if (!gun) throw new Error('no glock')
+    gun.burstMode = true
+    for (let i = 0; i < 40; i++) g.step() // settle; deploy long past
+    b.move.vel = [0, 0, 0]
+    const e = g.eyePos(a)
+    const dx = b.move.pos[0] - e[0]
+    const dy = b.move.pos[1] - e[1]
+    const dz = b.move.pos[2] + 55 - e[2] // high chest: the fixed seed-0 follow-up draw lands ~7u low at 333u
+    a.input = {
+      ...a.input,
+      fire: true,
+      firePresses: 1,
+      cmd: {
+        ...a.input.cmd,
+        yaw: (Math.atan2(dy, dx) * 180) / Math.PI,
+        pitch: (-Math.atan2(dz, Math.hypot(dx, dy)) * 180) / Math.PI,
+      },
+    }
+    const dmg: number[] = []
+    for (let i = 0; i < 6; i++) {
+      const ev = g.step()
+      if (i === 0) a.input = { ...a.input, fire: false, firePresses: 0 }
+      for (const evt of ev) if (evt.t === 'hit') dmg.push(evt.dmg)
+    }
+    return dmg
+  }
+
+  it('victim at ~180u: round 1 falls off 25 x 0.75^(d/500) (22), rounds 2/3 flat 17', () => {
+    expect(burstDamages(180)).toEqual([22, 17, 17])
+  })
+
+  it('victim at ~333u: round 1 falls off (20), rounds 2/3 flat 16 (rig-in-progress)', () => {
+    expect(burstDamages(333)).toEqual([20, 16, 16])
   })
 })

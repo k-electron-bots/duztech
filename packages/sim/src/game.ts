@@ -39,6 +39,7 @@ import {
   secondaryAttack,
   startReload,
   tickGun,
+  burstFollowUpDamage,
   tryBurstFollowUp,
   tryFire,
   autoReload,
@@ -517,7 +518,7 @@ export class Game {
             rng: this.rng,
           }
           const follow = tryBurstFollowUp(g, fireIn)
-          if (follow) this.resolveShot(p, follow, ev)
+          if (follow) this.resolveShot(p, follow, ev, true)
           const rays = follow ? null : tryFire(g, fireIn)
           if (rays) this.resolveShot(p, rays, ev)
           if (g.dryClickTick === this.tick) ev.push({ t: 'dry', id: p.id })
@@ -541,7 +542,7 @@ export class Game {
     return ev
   }
 
-  private resolveShot(p: Player, rays: Vec3[], ev: GameEvent[]): void {
+  private resolveShot(p: Player, rays: Vec3[], ev: GameEvent[], burstFollowUp = false): void {
     const g = this.gun(p) as GunState
     const w = weapon(g.weaponId)
     const from = this.eyePos(p)
@@ -570,13 +571,15 @@ export class Game {
         // The victim is measured where the hit was resolved (the rewound body), not where it stands now.
         const vp = bodies.find((b) => b.id === victim.id)?.pos ?? victim.move.pos
         const od = Math.hypot(vp[0] - p.move.pos[0], vp[1] - p.move.pos[1], vp[2] - p.move.pos[2])
+        // Burst follow-ups (rig #107, RIG-IN-PROGRESS): flat 17 under 250u / 16 beyond,
+        // no range falloff - the source 0.9 falloff is refuted, real model queued.
         const r = computeDamage(
           w,
           hit.group,
           od,
           victim,
-          currentDamage(w, g),
-          currentRangeMod(w, g),
+          burstFollowUp && w.burst ? burstFollowUpDamage(od) : currentDamage(w, g),
+          burstFollowUp && w.burst ? 1 : currentRangeMod(w, g),
           hit.path,
         )
         // Kevlar and helmet state is read BEFORE this shot's armor loss (the pool-zeroing shot does not flinch).

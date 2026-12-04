@@ -247,7 +247,9 @@ export const WEAPONS: WeaponDef[] = [
       kMove: 0.165,
       kAir: 1.0,
     },
-    // Burst-mode k-table [R] (source-read, wpn_glock18.cpp PrimaryAttack ~114-153; no burst-spread rig measurement yet): air 1.2 / move 0.185 / duck 0.095 / stand 0.3.
+    // Burst-mode k-table (wpn_glock18.cpp PrimaryAttack ~114-153): stand 0.3 RIG-VERIFIED 2026-12-03
+    // (burst round-1 standing cone 0.0300 = 0.3 x (1 - 0.9), rig-exact); air 1.2 / move 0.185 /
+    // duck 0.095 stay [R] source-reads. Rounds 2-3 do NOT use this table (FireRemaining, flat 0.05, rig).
     burstAccModel: {
       kStand: 0.3,
       kDuck: 0.095,

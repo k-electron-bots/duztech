@@ -349,8 +349,22 @@ export function tryFire(g: GunState, i: FireInput): Vec3[] | null {
     g.burstLeft = w.burst.rounds - 1
     g.burstNextTick = i.tick + w.burst.spacingTicks
     g.nextFireTick = i.tick + w.burst.gateTicks
+    // Rig #107: GLOCK18Fire also sets nextSecondaryAttack to the 0.5 s cycle, so a burst
+    // toggle within 0.5 s of a burst round is eaten.
+    g.nextSecondaryTick = Math.max(g.nextSecondaryTick, i.tick + w.burst.gateTicks)
   }
   return rays
+}
+
+/**
+ * Burst follow-up damage (issue #107, RIG-IN-PROGRESS, not a parity claim): the rig reads
+ * 17.0 at 187u and 16.0 at 333u and 392u (chest and arm). The source FireRemaining 0.9
+ * falloff is REFUTED (predicts ~23.2 at 390u); a 150/250u ladder run is queued to find the
+ * real micro-model. Until then: flat 17 under 250u, 16 beyond - the 250u split is an
+ * arbitrary point between the two rig samples, and there is no data past 400u.
+ */
+export function burstFollowUpDamage(dist: number): number {
+  return dist < 250 ? 17 : 16
 }
 
 /**
@@ -369,14 +383,16 @@ export function tryBurstFollowUp(g: GunState, i: FireInput): Vec3[] | null {
   g.burstLeft--
   g.burstNextTick = i.tick + w.burst.spacingTicks
   const keepGate = g.nextFireTick
-  const rays = fireRound(g, w, i)
+  // FireRemaining path (rig #107): flat spread 0.05, no m_flAccuracy / m_flLastFire touch.
+  const rays = fireRound(g, w, i, true)
   g.nextFireTick = keepGate
   return rays
 }
 
-/** One round leaving the barrel: spread, ammo, accuracy and recoil updates. Gate checks are the caller's. */
-function fireRound(g: GunState, w: WeaponDef, i: FireInput): Vec3[] {
-  const spread = currentSpread(w, g, i)
+/** One round leaving the barrel: spread, ammo, accuracy and recoil updates. Gate checks are the caller's.
+ * `followUp` is the burst FireRemaining path (rig #107): flat spread 0.05, accuracy/lastFire untouched. */
+function fireRound(g: GunState, w: WeaponDef, i: FireInput, followUp = false): Vec3[] {
+  const spread = followUp ? 0.05 : currentSpread(w, g, i)
   const pitch = i.pitch - g.punchPitch
   const yaw = i.yaw + g.punchYaw
   const f = forwardOf(yaw, pitch)
@@ -410,7 +426,8 @@ function fireRound(g: GunState, w: WeaponDef, i: FireInput): Vec3[] {
   }
   // VERIFIED (reverse-engineered + harness): accuracy update runs AFTER the shot's
   // spread was computed, so the first two shots fire at the initial accuracy.
-  if (w.accModel) {
+  // Burst follow-ups skip it (rig #107: FireRemaining never touches m_flAccuracy/m_flLastFire).
+  if (w.accModel && !followUp) {
     const m = w.accModel
     const t = i.tick * DT
     if (g.lastFire > 0) {
