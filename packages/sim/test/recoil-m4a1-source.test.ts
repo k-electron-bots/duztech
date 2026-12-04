@@ -34,35 +34,110 @@ const fire = (g: ReturnType<typeof newGun>, tick: number, o: Partial<FireInput>)
     ...o,
   })
 
+// Fires one shot with no tickGun in between (so no punch decay), from the given pre-punch state.
+// The replica stores pitch punch positive-up (source punchangle.x is negative-up), so source
+// "punch.x -= kickUp; if (punch.x < -up_max) punch.x = -up_max" is pitch = min(pre + kickUp, upMax).
+// Lateral: source punch.y += lat * direction, clamped to +-lat_max (weapons.cpp:788-809).
+const clamp = (v: number, m: number) => Math.max(-m, Math.min(m, v))
+// An rng stub: next() returns a constant, so the direction_change roll is controlled exactly.
+const constRng = (v: number) => ({ next: () => v }) as unknown as Rng
+const shot = (
+  g: ReturnType<typeof newGun>,
+  tick: number,
+  o: Partial<FireInput>,
+  pre?: { pitch: number; yaw: number },
+) => {
+  g.nextFireTick = 0
+  if (pre) {
+    g.punchPitch = pre.pitch
+    g.punchYaw = pre.yaw
+  }
+  const ok = fire(g, tick, o)
+  expect(ok).toBeTruthy()
+}
+
 describe('m4a1 KickBack branches (row 1.147, source)', () => {
   for (const branch of Object.keys(M4A1)) {
-    it(`${branch}: first shots kick up_base + n*up_mod (shot 1: up_base)`, () => {
-      const [upBase, , upMod, , upMax] = M4A1[branch] as number[] as [
-        number,
-        number,
-        number,
-        number,
-        number,
-      ]
+    const [upBase, latBase, upMod, latMod, upMax, latMax] = M4A1[branch] as number[] as [
+      number,
+      number,
+      number,
+      number,
+      number,
+      number,
+    ]
+    it(`${branch}: every shot of a 30-shot spray follows min(acc + kick, up_max) and the lateral clamp`, () => {
       const g = newGun('m4a1')
-      const deltas: number[] = []
-      let shots = 0
-      for (let t = 1000; shots < 3 && t < 100000; t++) {
-        tickGun(g, t)
-        const pre = g.punchPitch
-        if (fire(g, t, OPTS[branch] as Partial<FireInput>)) {
-          deltas.push(g.punchPitch - pre)
-          shots++
-        }
-      }
-      // The replica stores pitch punch as positive-up (source punchangle.x is negative-up), so the
-      // delta equals +kick while the accumulated punch stays under up_max (no clamp, no decay at 1 tick).
-      let acc = 0
-      for (let n = 1; n <= 3; n++) {
+      let pitch = 0
+      let yaw = 0
+      const dir = 1 // rng 0.99 never flips (1/(dc+1) <= 0.25)
+      let sawPitchClamp = false
+      let sawYawClamp = false
+      for (let n = 1; n <= 30; n++) {
+        g.yawDir = dir
+        shot(g, 1000 + n, { ...(OPTS[branch] as Partial<FireInput>), rng: constRng(0.99) })
         const kick = n === 1 ? upBase : n * upMod + upBase
-        if (acc + kick < upMax) expect(deltas[n - 1] as number).toBeCloseTo(kick, 4)
-        acc += deltas[n - 1] as number
+        const side = n === 1 ? latBase : n * latMod + latBase
+        const wantPitch = Math.min(pitch + kick, upMax)
+        const wantYaw = clamp(yaw + side * dir, latMax)
+        if (pitch + kick > upMax) sawPitchClamp = true
+        if (Math.abs(yaw + side * dir) > latMax) sawYawClamp = true
+        expect(g.punchPitch, `shot ${n} pitch`).toBeCloseTo(wantPitch, 9)
+        expect(g.punchYaw, `shot ${n} yaw`).toBeCloseTo(wantYaw, 9)
+        expect(g.punchPitch).toBeLessThanOrEqual(upMax + 1e-12)
+        expect(Math.abs(g.punchYaw)).toBeLessThanOrEqual(latMax + 1e-12)
+        pitch = g.punchPitch
+        yaw = g.punchYaw
       }
+      // The spray is long enough to hit both clamps, so the clamps are exercised, not assumed.
+      expect(sawPitchClamp).toBe(true)
+      expect(sawYawClamp).toBe(true)
+      expect(pitch).toBeCloseTo(upMax, 9)
+      expect(Math.abs(yaw)).toBeCloseTo(latMax, 9)
+    })
+
+    it(`${branch}: direction flips exactly when the 1/(direction_change+1) roll hits`, () => {
+      const dc = (M4A1[branch] as number[])[6] as number
+      const p = 1 / (dc + 1)
+      const flip = newGun('m4a1')
+      flip.yawDir = 1
+      shot(flip, 1000, { ...(OPTS[branch] as Partial<FireInput>), rng: constRng(p - 1e-9) })
+      expect(flip.yawDir).toBe(-1)
+      const keep = newGun('m4a1')
+      keep.yawDir = 1
+      shot(keep, 1000, { ...(OPTS[branch] as Partial<FireInput>), rng: constRng(p) })
+      expect(keep.yawDir).toBe(1)
+      // A flipped direction sends the next shot's lateral kick the other way (from zero punch).
+      const g = newGun('m4a1')
+      g.yawDir = -1
+      shot(
+        g,
+        1000,
+        { ...(OPTS[branch] as Partial<FireInput>), rng: constRng(0.99) },
+        { pitch: 0, yaw: 0 },
+      )
+      expect(g.punchYaw).toBeCloseTo(-latBase, 9)
+    })
+  }
+
+  // Branch order is move (speed2d > 0), then air (not on ground), then duck, then stand
+  // (wpn_m4a1.cpp:205-227). Shot-1 up_base / lateral_base differ per branch, so they identify it.
+  const cases: [string, Partial<FireInput>, string][] = [
+    ['move + airborne -> move', { speed2d: 240, onGround: false }, 'move'],
+    ['move + ducked -> move', { speed2d: 240, ducked: true }, 'move'],
+    ['move + airborne + ducked -> move', { speed2d: 240, onGround: false, ducked: true }, 'move'],
+    ['airborne + ducked -> air', { onGround: false, ducked: true }, 'air'],
+    ['speed 0.5 (any speed > 0) -> move', { speed2d: 0.5 }, 'move'],
+    ['speed 0, ground, standing -> stand', { speed2d: 0 }, 'stand'],
+  ]
+  for (const [name, o, want] of cases) {
+    it(`branch priority: ${name}`, () => {
+      const g = newGun('m4a1')
+      g.yawDir = 1
+      shot(g, 1000, { ...o, rng: constRng(0.99) }, { pitch: 0, yaw: 0 })
+      const [upBase, latBase] = M4A1[want] as number[] as [number, number]
+      expect(g.punchPitch).toBeCloseTo(upBase, 9)
+      expect(g.punchYaw).toBeCloseTo(latBase, 9)
     })
   }
 })
