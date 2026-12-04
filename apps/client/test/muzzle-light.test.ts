@@ -2,6 +2,7 @@ import { describe, expect, it } from 'vitest'
 import {
   MUZZLE_LIGHT_DECAY,
   MUZZLE_LIGHT_MS,
+  MUZZLE_HOLD_DISTANCE,
   MUZZLE_LIGHT_PEAK,
   MuzzleLight,
 } from '../src/muzzle-light'
@@ -10,6 +11,14 @@ import {
 describe('MuzzleLight', () => {
   it('falls off with distance (decay 1) instead of washing the whole radius flat', () => {
     expect(MUZZLE_LIGHT_DECAY).toBe(1)
+  })
+  it('does not saturate a surface at the first-person muzzle distance (live check: close surfaces blew out)', () => {
+    // three 0.170 point light, decay 1: irradiance = peak / d; a Lambert surface returns albedo / PI.
+    // At the 24-unit muzzle offset a white-ish surface (albedo 0.8) must stay under 0.7.
+    const lit = ((MUZZLE_LIGHT_PEAK / MUZZLE_HOLD_DISTANCE) * 0.8) / Math.PI
+    expect(lit).toBeLessThanOrEqual(0.7)
+    // ... while a surface 100 units out still gets a visible amount (not tuned away).
+    expect(((MUZZLE_LIGHT_PEAK / 100) * 0.8) / Math.PI).toBeGreaterThan(0.1)
   })
   it('is idle before any shot', () => {
     expect(new MuzzleLight().state(0).intensity).toBe(0)
