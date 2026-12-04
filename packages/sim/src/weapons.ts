@@ -79,7 +79,10 @@ export interface WeaponDef {
   scopeLockTicks?: number
   /** Primary-fire cycle in sim ticks (100 Hz = reference frames). Overrides the rpm-derived cycle. */
   cycleTicks?: number
-  /** Integer-division shot-count accuracy (M4A1 family): acc(n) = min(cap, floor(prior^3 / divisor) + base), prior = shots already fired in the burst. Shot 1 after a deploy fires at deploy instead (the source Deploy value). */
+  /** Stored-accuracy curve (M4A1 family): m_flAccuracy is a stored value - Deploy writes `deploy`
+   * (or `base`), a successful reload start writes the same and zeroes the shot counter, and each shot
+   * replaces it AFTER firing with min(cap, floor(n^3 / divisor) + base), n the post-increment integer
+   * counter. Idle decays only the counter, never the stored value. */
   cubicAcc?: { base: number; divisor: number; cap: number; deploy?: number }
   /** Per-stance spread constants for a cubicAcc weapon. stand/silStand multiply acc; move/air are base + slope*acc. */
   cubicSpread?: {

@@ -254,8 +254,9 @@ export function currentSpread(
 ): number {
   if (w.cubicAcc && w.cubicSpread) {
     // The stored accuracy, exactly as the reference keeps it: Deploy/Reload wrote the base,
-    // each shot replaced it (see tryFire), and idle left it untouched while only the counter
-    // decayed (rig: a stale 1.0 still fires after 1.5 s idle, 2026-12-03).
+    // each shot replaced it post-fire (tryFire), trigger release clamped the counter to 15,
+    // and idle left the value untouched while only the counter decayed (rig: a stale 1.0
+    // still fires after 1.5 s idle, 2026-12-03).
     const acc = g.acc
     const t = w.cubicSpread
     if (!i.onGround) return t.airBase + t.airSlope * acc

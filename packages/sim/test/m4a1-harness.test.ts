@@ -174,7 +174,7 @@ describe('M4A1 fire-then-update ordering (spread the shot actually used)', () =>
   })
 })
 
-describe('M4A1 accuracy (pre-increment counter, integer division)', () => {
+describe('M4A1 accuracy (stored value, post-increment integer counter)', () => {
   it('standing cone is 0.02*0.2 on shot 1 (deploy accuracy), 0.006 flat for shots 2-7, 0.02 from shot 8', () => {
     const { spreads } = spray(12)
     expect(spreads[0]).toBeCloseTo(0.02 * 0.2, 6)
