@@ -261,3 +261,21 @@ describe('a live enemy in view beats the body', () => {
     expect(botMemOf(a)?.lastFoe).toBe(two)
   })
 })
+
+describe('a body is only engaged by a bot that was fighting', () => {
+  it('a bot that was not engaged does not start engaging a dead lastFoe in view', () => {
+    const { g, a, foe, hold } = duel('usp', 600)
+    const rng = new Rng(4)
+    hold()
+    botThink(g, a, rng, prof(0.5))
+    const m = botMemOf(a)
+    if (!m) throw new Error('no mem')
+    foe.alive = false
+    foe.health = 0
+    m.lastFoe = foe
+    m.foeDiedAt = -1
+    m.wasEngaging = false
+    botThink(g, a, rng, prof(0.5))
+    expect(m.wasEngaging).toBe(false)
+  })
+})
