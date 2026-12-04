@@ -606,9 +606,26 @@ describe('round flow: draw and freeze-time round end (source-derived)', () => {
     g.addPlayer(2, 'c', 'CT')
     g.startRound()
     t.input = { ...t.input, suicide: true }
-    stepN(g, 2)
+    stepN(g, 1) // same tick: the onDeath check decides, not the tick-end check
     expect(g.roundWinner).toBe('CT')
     expect(g.score).toEqual({ T: 0, CT: 1 })
     expect(g.phase).toBe('dwell')
+  })
+  it('a disconnect during the dwell leaves no stale check: the next freeze does not draw', () => {
+    const g = new Game(map, 7)
+    g.awaitingStart = false
+    const t = g.addPlayer(1, 't', 'T')
+    const c = g.addPlayer(2, 'c', 'CT')
+    g.startRound()
+    live(g)
+    kill(c)
+    g.step()
+    expect(g.roundWinner).toBe('T')
+    g.removePlayer(t.id)
+    g.removePlayer(c.id)
+    const ev = stepN(g, DWELL + FREEZE + 5)
+    expect(g.roundWinner).toBeNull()
+    expect(g.score).toEqual({ T: 1, CT: 0 })
+    expect(ev.filter((e) => e.t === 'roundEnd')).toEqual([])
   })
 })

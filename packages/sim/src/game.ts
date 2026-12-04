@@ -312,7 +312,9 @@ export class Game {
 
   removePlayer(id: number): void {
     this.players.delete(id)
-    this.winCheckEvent = true // ClientDisconnected runs CheckWinConditions (multiplay_gamerules.cpp:3686)
+    // Only while a round is undecided: with winstatus set the check returns early and nothing re-runs it later.
+    if (this.phase === 'live' || this.phase === 'freeze') this.winCheckEvent = true
+    // ClientDisconnected runs CheckWinConditions (multiplay_gamerules.cpp:3686)
   }
 
   teamCounts(): Record<TeamId, number> {
