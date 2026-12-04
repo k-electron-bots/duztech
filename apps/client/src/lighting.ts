@@ -5,20 +5,22 @@
 import * as THREE from 'three'
 
 /** [B] Direction of travel: +x (from the west, [A] entity yaw 0 and west walls ~1.8x brighter
- * than east) at 45 degrees elevation (#85 re-review ruling, Karim: shadows must read at a
- * glance). The entity's pitch is 0 and the lightmaps are consistent with 0-30 degrees, but a
- * low sun throws the boundary walls' shadows across most of the floor and reads flat; 45
- * degrees is the styling call that makes cast shadows visibly work. */
-export const SUN_DIR = new THREE.Vector3(1, 0, -1).normalize()
+ * than east) at 65 degrees elevation (#85 r3 ruling, Karim's goal: stairs easier to read).
+ * The entity's pitch is 0 and the lightmaps are consistent with 0-30 degrees, but a low sun
+ * throws the boundary walls' shadows across most of the floor and at 45 degrees the stair
+ * treads sit in wall shadow, flattening each flight into one ambient-only block. At 65
+ * degrees a wall shadow is only ~0.47x the wall height, so the treads get direct sun while
+ * the y-facing risers stay ambient-dark - the tread/riser contrast reads again. */
+export const SUN_DIR = new THREE.Vector3(1, 0, -2.14).normalize()
 
 /** [A] Average luxel RGB on directly lit west walls: (255, 255, 181). */
 export const SUN_COLOR = new THREE.Color(1, 1, 181 / 255)
 
-/** [B] 2.2 (#85 re-review ruling: up to ~2.4 so floors get enough direct sun at 45 degrees
- * for cast shadows to read; the 1.8x wall ratio yields to shadow visibility). At 45 degrees
- * the floor's sun incidence is sin(45) = 0.71, so lit floors render mid-green against the
- * ambient-only shadow floor, near the measured lit-floor 72 vs shadow 7 contrast. */
-export const SUN_INTENSITY = 2.2
+/** [B] 1.8 (#85 r3 ruling: at 65 degrees with the ambient raised, reduce global wall
+ * shading). Floor incidence at 65 degrees is sin(65) = 0.91, so 1.8 still lands lit floors
+ * well above the ambient-only shadow floor, while the lit:unlit wall ratio falls back
+ * toward the measured 1.8x instead of the 2.6x a 2.4 sun would give. */
+export const SUN_INTENSITY = 1.8
 
 /** [A] Arena bounds in world units (spec column B shadow coverage box). */
 export const ARENA_BOUNDS = {
@@ -30,13 +32,19 @@ export const ARENA_BOUNDS = {
 /** [A] Shadowed floors read flat neutral (7,7,7): the ambient terms carry no tint. [B] The
  * ground term is much brighter than the sky term so down-facing surfaces read 95-ish against the
  * ~7 shadow floor (strong bounce in the reference). */
-export const AMBIENT_SKY = new THREE.Color(0.18, 0.18, 0.18)
+export const AMBIENT_SKY = new THREE.Color(0.32, 0.32, 0.32) // #85 r3: up from 0.18 so shadowed floors stay readable
 export const AMBIENT_GROUND = new THREE.Color(0.85, 0.85, 0.85)
 
 /** [B] Shadow-map resolution per quality setting; 'off' disables shadows. The reference lightmap
  * runs 1 luxel per 16 units; 2048-4096 texels over the arena diagonal beats that density. */
 export const SHADOW_MAP_SIZE = { off: 0, low: 2048, high: 4096 } as const
 export type ShadowQuality = keyof typeof SHADOW_MAP_SIZE
+
+/** [B] Depth-slope acne terms, pinned (#85 r3: mutants that changed these survived
+ * unguarded). bias shifts the depth compare; normalBias (~2 texels at 2048) keeps
+ * sun-facing faces from self-shadowing. */
+export const SHADOW_BIAS = -0.0005
+export const SHADOW_NORMAL_BIAS = 3
 
 /** [B] Quality toggle (Karim, #81): localStorage 'duzShadowQuality' = off|low|high.
  * Default low (#85 review): 2048 already beats the reference's 16u lightmap density. */
@@ -58,13 +66,6 @@ const CENTER = new THREE.Vector3(
   (ARENA_BOUNDS.y[0] + ARENA_BOUNDS.y[1]) / 2,
   (ARENA_BOUNDS.z[0] + ARENA_BOUNDS.z[1]) / 2,
 )
-const RADIUS =
-  Math.hypot(
-    ARENA_BOUNDS.x[1] - ARENA_BOUNDS.x[0],
-    ARENA_BOUNDS.y[1] - ARENA_BOUNDS.y[0],
-    ARENA_BOUNDS.z[1] - ARENA_BOUNDS.z[0],
-  ) / 2
-
 /** The one sun, upstream of the arena along -SUN_DIR, with an orthographic shadow frustum that
  * covers the whole arena. Quality 'off' still returns the light, just without casting. */
 export function makeSun(quality: ShadowQuality = 'low'): THREE.DirectionalLight {
@@ -102,8 +103,8 @@ export function makeSun(quality: ShadowQuality = 'low'): THREE.DirectionalLight 
     cam.near = dist - Math.max(...fs) - 64
     cam.far = dist - Math.min(...fs) + 64
     cam.updateProjectionMatrix()
-    sun.shadow.bias = -0.0005 // depth-slope acne
-    sun.shadow.normalBias = 3 // ~2 texels at 2048: sun-facing faces must not self-shadow
+    sun.shadow.bias = SHADOW_BIAS
+    sun.shadow.normalBias = SHADOW_NORMAL_BIAS
   }
   return sun
 }
@@ -124,5 +125,31 @@ export function addLights(
 
 /** Neutral hemisphere ambient: brighter from below (bounce) than above, both untinted. */
 export function makeAmbient(): THREE.HemisphereLight {
-  return new THREE.HemisphereLight(AMBIENT_SKY, AMBIENT_GROUND, 1)
+  const amb = new THREE.HemisphereLight(AMBIENT_SKY, AMBIENT_GROUND, 1)
+  // #85 r3: a HemisphereLight's sky term comes from its position direction, and three
+  // defaults it to +y. The scene is z-up (camera.up is (0,0,1)), so point it at +z or the
+  // sky term lights the south wall and the bounce term the north wall.
+  amb.position.set(0, 0, 1)
+  return amb
+}
+
+/** #85 r3 SHOULD: the renderer shadow wiring as a testable function (mutants that flipped
+ * shadowMap.enabled or autoUpdate survived unguarded). 'off' is carried by the sun's
+ * castShadow, not by disabling the shadow map. */
+export function configureShadowMap(renderer: THREE.WebGLRenderer, quality: ShadowQuality): void {
+  renderer.shadowMap.enabled = true
+  renderer.shadowMap.autoUpdate = quality !== 'low'
+}
+
+/** #85 r3: on low the shadow map re-renders every 2nd frame to halve the fill cost. The
+ * map itself is static but avatars move, so this is a rate reduction, not a freeze. */
+export function shadowMapNeedsUpdate(frame: number, quality: ShadowQuality): boolean {
+  return quality !== 'low' || frame % 2 === 0
+}
+
+/** #85 r3: avatar castShadow as a testable function (main used to traverse inline). */
+export function markShadowCasters(root: THREE.Object3D): void {
+  root.traverse((o) => {
+    o.castShadow = true // #81: players cast shadows
+  })
 }
