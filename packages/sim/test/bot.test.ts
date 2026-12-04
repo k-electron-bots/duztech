@@ -71,6 +71,30 @@ describe('bots seam', () => {
     expect(off).toBe(0)
   }, 120000)
 
+  it.each([0.6, 1])(
+    '6v6 bots stay out of the water pool at skill %s: no tick wet on 8 seeds',
+    (skill) => {
+      let wet = 0
+      for (let seed = 1; seed <= 8; seed++) {
+        const g = new Game(loadArena(), seed)
+        g.awaitingStart = false
+        const rng = new Rng(seed)
+        const hr = new Rng(seed + 1000)
+        for (let i = 0; i < 6; i++) {
+          g.addPlayer(i + 1, `t${i}`, 'T', true)
+          g.addPlayer(i + 101, `ct${i}`, 'CT', true)
+        }
+        for (let t = 0; t < 40 * 60; t++) {
+          for (const p of g.players.values()) botThink(g, p, rng, skill)
+          botHear(g, g.step(), hr)
+          for (const p of g.players.values()) if (p.alive && p.move.waterLevel >= 1) wet++
+        }
+      }
+      expect(wet).toBe(0)
+    },
+    120000,
+  )
+
   it('a hidden enemy gives no goal and no aim lock; a visible one does', () => {
     const g = new Game(loadArena(), 2)
     g.addPlayer(1, 'a', 'T', true)
@@ -89,17 +113,86 @@ describe('bots seam', () => {
     g.step() // spawns everyone
     const a = g.players.get(1) as Player
     const b = g.players.get(2) as Player
-    // On the plateau, 18u from its southern lip and sliding toward it, with an enemy in plain view 250u away.
+    // On the plateau, 18u from its southern lip and sliding toward it, with an enemy in plain view 400u away (inside the hold band, so only the brake can make forward -1).
     a.move.pos = [-1544, -1030, 224]
     a.move.vel = [0, -200, 0]
     a.move.onGround = true
-    b.move.pos = [-1544, -780, 224]
+    b.move.pos = [-1544, -630, 224]
     botThink(g, a, new Rng(1), 0.6)
     expect(a.input.cmd.forward).toBe(-1)
     // The same bot moving along the lip (not toward the drop) is left alone.
     a.move.vel = [200, 0, 0]
     botThink(g, a, new Rng(1), 0.6)
     expect(a.input.cmd.forward).not.toBe(-1)
+  })
+
+  describe('water guard at the pool bank (enemy 150u west, so the bot backs off east, toward the pool)', () => {
+    // Bank west of the pool, pool toward +x. The water begins 30 to 60u past x = -1950 at this row (found with waterProbe).
+    const setup = (x: number, vel = 0, dist = -150, water = 0) => {
+      const g = new Game(loadArena(), 5)
+      g.awaitingStart = false
+      g.addPlayer(1, 'a', 'T', true)
+      g.addPlayer(2, 'b', 'CT', false)
+      g.step()
+      const a = g.players.get(1) as Player
+      const b = g.players.get(2) as Player
+      a.move.pos = [x, -980, -48]
+      a.move.vel = [vel, 0, 0]
+      a.move.onGround = true
+      a.move.waterLevel = water
+      a.input.cmd = { ...a.input.cmd, yaw: dist < 0 ? 180 : 0 }
+      b.move.pos = [x + dist, -980, -48]
+      return { g, a }
+    }
+    const backOffRuns = (x: number, vel = 0, dist = -150, water = 0) => {
+      let n = 0
+      for (let seed = 1; seed <= 30; seed++) {
+        const { g, a } = setup(x, vel, dist, water)
+        botThink(g, a, new Rng(seed), 0.6)
+        if (a.input.cmd.forward === -1) n++
+      }
+      return n
+    }
+    it('holds still with water 30u ahead', () => {
+      expect(backOffRuns(-1940)).toBe(0)
+    })
+    it('mostly holds still with water only 60u ahead (the edge is ragged, so a few seeds slip through)', () => {
+      // Without the 60u probe all 30 seeds back into the pool from here (mutation-checked); with it only the seeds whose heading skirts the edge do.
+      expect(backOffRuns(-1970)).toBeLessThanOrEqual(22)
+    })
+    it('a bot already wading is not frozen, so it can get out', () => {
+      expect(backOffRuns(-1940, 0, -150, 1)).toBeGreaterThan(15)
+    })
+    it('a bot sliding toward the water brakes', () => {
+      const { g, a } = setup(-1940, 200, 400)
+      botThink(g, a, new Rng(1), 0.6)
+      expect(a.input.cmd.forward).toBe(-1)
+    })
+  })
+
+  it('a crouch-holding bot beyond 500u stands its ground; the others close in', () => {
+    let ducks = 0
+    let runs = 0
+    for (let seed = 1; seed <= 40; seed++) {
+      const g = new Game(loadArena(), 5)
+      g.awaitingStart = false
+      g.addPlayer(1, 'a', 'T', true)
+      g.addPlayer(2, 'b', 'CT', false)
+      g.step()
+      const a = g.players.get(1) as Player
+      const b = g.players.get(2) as Player
+      a.move.pos = [-1544, -1030, 224]
+      a.move.onGround = true
+      a.input.cmd = { ...a.input.cmd, yaw: 90 }
+      b.move.pos = [-1544, -180, 224]
+      botThink(g, a, new Rng(seed), 0.6)
+      if (a.input.cmd.duck) {
+        ducks++
+        expect(a.input.cmd.forward).toBe(0)
+      } else if (a.input.cmd.forward === 1) runs++
+    }
+    expect(ducks).toBeGreaterThan(5)
+    expect(runs).toBeGreaterThan(5)
   })
 
   it('6v6 bots with hearing wired like the room stay in the world on 12 seeds', () => {

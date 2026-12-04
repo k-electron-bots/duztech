@@ -1,5 +1,5 @@
 import type { GameMap } from './maps/arena'
-import type { Hull } from './bsp'
+import { CONTENTS_WATER, type Hull } from './bsp'
 import { type PlayerMove, type UserCmd, newPlayerMove, stepPlayer } from './movement'
 import type { Vec3 } from './vec'
 import navData from './maps/arena-nav.json'
@@ -302,6 +302,17 @@ export function floorProbe(map: GameMap): (x: number, y: number, z: number) => b
     const tr = map.bsp.trace(h, [x, y, z + 24 + h.offsetZ], [x, y, z - 20 + h.offsetZ])
     return tr.startSolid || tr.fraction < 1
   }
+}
+
+/** Water probe for bot guards: is there water at (x, y) between the feet and 16u below them (a slope into a pool)? */
+export function waterProbe(map: GameMap): (x: number, y: number, z: number) => boolean {
+  const h0 = map.bsp.hulls[0] as Hull
+  return (x, y, z) =>
+    map.bsp.pointContents(h0, [x, y, z + 1]) === CONTENTS_WATER ||
+    map.bsp.pointContents(h0, [x, y, z - 3]) === CONTENTS_WATER ||
+    map.bsp.pointContents(h0, [x, y, z - 16]) === CONTENTS_WATER ||
+    map.bsp.pointContents(h0, [x, y, z - 32]) === CONTENTS_WATER ||
+    map.bsp.pointContents(h0, [x, y, z - 48]) === CONTENTS_WATER
 }
 
 export function buildNav(map: GameMap): NavGraph {

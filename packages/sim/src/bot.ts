@@ -4,7 +4,8 @@ import type { Rng } from './rng'
 import { DT, TICK_RATE } from './constants'
 import { type RoamMem, newRoam, roamStep } from './botroam'
 import { clearClue, freshHeard } from './botsense'
-import { navFor } from './nav'
+import { attackStep, newAttack, type AttackMem } from './botattack'
+import { navFor, waterProbe } from './nav'
 import type { Vec3 } from './vec'
 
 interface BotMem {
@@ -18,8 +19,10 @@ interface BotMem {
   noiseUntil: number
   seenSince: number // tick the current target came into view, -1 when none
   roam: RoamMem
+  attack: AttackMem
 }
 const mem = new WeakMap<Player, BotMem>()
+const wetProbes = new WeakMap<object, (x: number, y: number, z: number) => boolean>()
 
 /** The enemy a bot may aim at or walk to: only one it can see right now. A hidden enemy gives null (no tracking through walls). */
 export function visibleEnemy(best: Player | null, seen: boolean): Player | null {
@@ -44,6 +47,7 @@ export function botThink(game: Game, p: Player, rng: Rng, skill = 0.5): void {
       noiseUntil: 0,
       seenSince: -1,
       roam: newRoam(game.map),
+      attack: newAttack(),
     }
     mem.set(p, m)
   }
@@ -129,11 +133,31 @@ export function botThink(game: Game, p: Player, rng: Rng, skill = 0.5): void {
   const burst =
     (game.tick - m.seenSince) % Math.round(0.8 * TICK_RATE) < Math.round(0.3 * TICK_RATE)
   let forward = 1
-  if (engaging && bestD < 500) forward = bestD < 250 ? -0.5 : 0
+  let atk: ReturnType<typeof attackStep> | null = null
+  if (engaging && best) {
+    const foe: Player = best
+    const toMe =
+      (Math.atan2(p.move.pos[1] - foe.move.pos[1], p.move.pos[0] - foe.move.pos[0]) * 180) / Math.PI
+    const facing = Math.abs(wrap(foe.move.yaw - toMe)) < 90
+    const moving = Math.hypot(p.move.vel[0], p.move.vel[1]) > 40
+    atk = attackStep(
+      m.attack,
+      rng,
+      game.tick,
+      bestD,
+      skill,
+      p.guns[p.slot]?.weaponId === 'knife',
+      facing,
+      moving,
+    )
+    // Beyond 500u the plain forward run below still closes in; inside it the attack band decides.
+    // A crouch-hold stands its ground at any range.
+    if (bestD < 500 || atk.duck) forward = atk.forward
+  }
   const unstick = game.tick < m.unstickUntil
   // No enemy in sight: an unarmed bot with a free pickup in reach routes to it over the nav graph, otherwise it roams.
   let roamCmd: UserCmd | null = null
-  if (!engaging || bestD > 500) {
+  if (!engaging || (bestD > 500 && !atk?.duck)) {
     let node = -1
     const nav = navFor(game.map)
     if (pickupGoal) node = nav.nearest(pickupGoal, 96)
@@ -154,22 +178,70 @@ export function botThink(game: Game, p: Player, rng: Rng, skill = 0.5): void {
   m.fireToggle = !m.fireToggle
   let cmd: UserCmd = roamCmd ?? {
     forward: unstick ? 1 : forward,
-    side: engaging || unstick ? m.strafeDir : 0,
-    jump: unstick && game.tick % 20 === 0,
-    duck: false,
+    side: unstick ? m.strafeDir : (atk?.side ?? 0),
+    jump: unstick ? game.tick % 20 === 0 : (atk?.jump ?? false),
+    duck: !unstick && (atk?.duck ?? false),
     walk: engaging && bestD > 700 && skill > 0.4,
     yaw,
     pitch,
   }
   // Movement outside the nav follower (combat strafing, off-graph fallback) has no edge context:
   // brake before momentum carries the bot off a floor, the same guard the follower uses.
+  // Airborne outside the nav follower (after a dodge jump, or the hop when a crouch is released, issue 110): no
+  // steering. The jump or hop already carries the bot, and air steering is what walks it off a bank.
+  if (!roamCmd && !p.move.onGround && p.move.waterLevel === 0) cmd = { ...cmd, forward: 0, side: 0 }
   if (!roamCmd && p.move.onGround) {
+    let wet = wetProbes.get(game.map)
+    if (!wet) {
+      wet = waterProbe(game.map)
+      wetProbes.set(game.map, wet)
+    }
+    // A dodge jump carries its run speed through the air (about 0.8 s): do not jump unless the floor
+    // is dry and solid along that whole flight.
+    if (cmd.jump) {
+      const jy = (cmd.yaw * Math.PI) / 180
+      const jvx =
+        Math.hypot(p.move.vel[0], p.move.vel[1]) > 40
+          ? p.move.vel[0]
+          : Math.cos(jy) * cmd.forward + Math.sin(jy) * cmd.side
+      const jvy =
+        Math.hypot(p.move.vel[0], p.move.vel[1]) > 40
+          ? p.move.vel[1]
+          : Math.sin(jy) * cmd.forward - Math.cos(jy) * cmd.side
+      const jl = Math.hypot(jvx, jvy)
+      if (jl > 0.01) {
+        for (let d = 40; d <= 240; d += 40) {
+          const jx = p.move.pos[0] + (jvx / jl) * d
+          const jyy = p.move.pos[1] + (jvy / jl) * d
+          if (!m.roam.probe(jx, jyy, p.move.pos[2]) || wet(jx, jyy, p.move.pos[2])) {
+            cmd = { ...cmd, jump: false }
+            break
+          }
+        }
+      }
+    }
+    // In the air the bot can only steer a little, so a jump also needs dry ground in every direction nearby.
+    if (cmd.jump) {
+      for (let k = 0; k < 8 && cmd.jump; k++)
+        for (let d = 60; d <= 240; d += 60) {
+          const ja = (k * Math.PI) / 4
+          if (
+            wet(p.move.pos[0] + Math.cos(ja) * d, p.move.pos[1] + Math.sin(ja) * d, p.move.pos[2])
+          ) {
+            cmd = { ...cmd, jump: false }
+            break
+          }
+        }
+    }
     const sp = Math.hypot(p.move.vel[0], p.move.vel[1])
     if (sp > 40) {
       const L = Math.min(34, Math.max(10, sp * 0.16))
       const px = p.move.pos[0] + (p.move.vel[0] / sp) * L
       const py = p.move.pos[1] + (p.move.vel[1] / sp) * L
-      if (!m.roam.probe(px, py, p.move.pos[2]))
+      if (
+        !m.roam.probe(px, py, p.move.pos[2]) ||
+        (p.move.waterLevel === 0 && wet(px, py, p.move.pos[2]))
+      )
         cmd = {
           ...cmd,
           yaw: (Math.atan2(p.move.vel[1], p.move.vel[0]) * 180) / Math.PI,
@@ -184,9 +256,17 @@ export function botThink(game: Game, p: Player, rng: Rng, skill = 0.5): void {
     const wx = Math.cos(yr) * cmd.forward + Math.sin(yr) * cmd.side
     const wy = Math.sin(yr) * cmd.forward - Math.cos(yr) * cmd.side
     const wl = Math.hypot(wx, wy)
+    const ahead = (d: number): [number, number] => [
+      p.move.pos[0] + (wx / wl) * d,
+      p.move.pos[1] + (wy / wl) * d,
+    ]
+    // Hold still rather than step off a floor or into the pool (a bot already wet may move out).
     if (
       wl > 0.01 &&
-      !m.roam.probe(p.move.pos[0] + (wx / wl) * 30, p.move.pos[1] + (wy / wl) * 30, p.move.pos[2])
+      (!m.roam.probe(ahead(30)[0], ahead(30)[1], p.move.pos[2]) ||
+        (p.move.waterLevel === 0 &&
+          (wet(ahead(30)[0], ahead(30)[1], p.move.pos[2]) ||
+            wet(ahead(60)[0], ahead(60)[1], p.move.pos[2]))))
     )
       cmd = { ...cmd, forward: 0, side: 0, jump: false }
   }
