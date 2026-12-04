@@ -66,9 +66,18 @@ export function sharedRandomLong(seed: number, low: number, high: number): numbe
   return low + (uRandom() % (high - low + 1))
 }
 
-/** Reference UTIL_SharedRandomFloat(seed, low, high): U_Srand mixes in the FLOAT BITS of low and
- * high (same construction as sharedSpreadDraw below), two discarded draws, then a 16-bit draw
- * scaled over [low, high]. The auto-sniper punch draws (wpn_sg550.cpp, wpn_g3sg1.cpp) use this. */
+/**
+ * Reference UTIL_SharedRandomFloat(seed, low, high) (util.cpp). Two reference quirks are ported:
+ * - U_Srand takes (seed + bits(low) + bits(high)) as an unsigned 32-bit wrap (hence `>>> 0`), where
+ *   bits() is the raw IEEE float pattern.
+ * - `unsigned int range = high - low` TRUNCATES the span to an integer: (0.75, 1.25) has range 0
+ *   and returns exactly `low` after the two discarded draws; (-0.75, 0.75) has range 1, so its
+ *   draw covers [low, low + 1), not [low, high). Ranges of 1 or more are unaffected by the
+ *   truncation only when the span is a whole number (the spread draw (-0.5, 0.5) and the
+ *   g3sg1 up draw (0.75, 1.75) both span exactly 1).
+ * The result is stored as a 32-bit float, hence Math.fround.
+ * The auto-sniper punch draws (wpn_sg550.cpp, wpn_g3sg1.cpp) use this.
+ */
 export function sharedRandomFloat(seed: number, low: number, high: number): number {
   const buf = new DataView(new ArrayBuffer(4))
   buf.setFloat32(0, low)
@@ -76,9 +85,11 @@ export function sharedRandomFloat(seed: number, low: number, high: number): numb
   buf.setFloat32(0, high)
   const hiBits = buf.getInt32(0)
   uSrand((seed + loBits + hiBits) >>> 0)
+  const range = Math.trunc(high - low)
   uRandom()
   uRandom()
-  return low + ((uRandom() & 65535) / 65536) * (high - low)
+  if (range === 0) return low
+  return Math.fround(low + ((uRandom() & 65535) / 65536) * range)
 }
 
 /** Reference UTIL_SharedRandomFloat(seed, -0.5, 0.5): the bullet-spread unit draw. */
