@@ -79,11 +79,12 @@ export interface WeaponDef {
   scopeLockTicks?: number
   /** Primary-fire cycle in sim ticks (100 Hz = reference frames). Overrides the rpm-derived cycle. */
   cycleTicks?: number
-  /** Stored-accuracy curve (M4A1 family): m_flAccuracy is a stored value - Deploy writes `deploy`
-   * (or `base`), a successful reload start writes the same and zeroes the shot counter, and each shot
-   * replaces it AFTER firing with min(cap, floor(n^3 / divisor) + base), n the post-increment integer
-   * counter. Idle decays only the counter, never the stored value. */
-  cubicAcc?: { base: number; divisor: number; cap: number; deploy?: number }
+  /** Stored-accuracy curve (M4A1, AK family): m_flAccuracy is a stored value - Deploy writes `deploy`
+   * (or `base`), a successful reload start writes `reloadAcc` (or `deploy`, or `base`) and zeroes the shot
+   * counter, and each shot replaces it AFTER firing with min(cap, floor(n^3 / divisor) + base), n the
+   * post-increment integer counter. Idle decays only the counter, never the stored value; trigger release
+   * clamps the counter to 15 (#90 r3). */
+  cubicAcc?: { base: number; divisor: number; cap: number; deploy?: number; reloadAcc?: number }
   /** Per-stance spread constants for a cubicAcc weapon. stand/silStand multiply acc; move/air are base + slope*acc. */
   cubicSpread?: {
     stand: number
@@ -547,6 +548,8 @@ export const WEAPONS: WeaponDef[] = [
     reload: 2.5,
     accCap: 1.25,
     recoil: 1.0,
+    // #91 source-quoted (+0.35, cap 1.25, deploy/reload 0.2); divisor 200 ASSUMED (quote silent, legacy default) - builder confirms on the rig.
+    cubicAcc: { base: 0.35, divisor: 200, cap: 1.25, deploy: 0.2 },
   }),
   W({
     id: 'famas',
@@ -582,6 +585,8 @@ export const WEAPONS: WeaponDef[] = [
     reload: 2.45,
     accCap: 1.25,
     recoil: 1.0,
+    // #91 source-quoted: n^3/200 + 0.35, cap 1.25, deploy/reload 0.2.
+    cubicAcc: { base: 0.35, divisor: 200, cap: 1.25, deploy: 0.2 },
   }),
   W({
     id: 'm4a1',
@@ -647,6 +652,9 @@ export const WEAPONS: WeaponDef[] = [
     reload: 3.0,
     scope: [55],
     recoil: 0.95,
+    // #91 source-quoted deploy/reload 0.2; the whole curve (n^3/200 + 0.35, cap 1.25) is ASSUMED
+    // (quote silent, legacy default) - builder confirms on the rig.
+    cubicAcc: { base: 0.35, divisor: 200, cap: 1.25, deploy: 0.2 },
   }),
   W({
     id: 'aug',
@@ -665,6 +673,9 @@ export const WEAPONS: WeaponDef[] = [
     reload: 3.3,
     scope: [55],
     recoil: 0.9,
+    // #91 source-quoted: divisor 215, deploy acc 0.2, RELOAD acc 0 (reloadAcc). Base 0.35 and
+    // cap 1.25 ASSUMED (quote silent, legacy default) - builder confirms on the rig.
+    cubicAcc: { base: 0.35, divisor: 215, cap: 1.25, deploy: 0.2, reloadAcc: 0 },
   }),
   W({
     id: 'scout',

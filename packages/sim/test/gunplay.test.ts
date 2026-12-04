@@ -140,7 +140,7 @@ describe('gun seam', () => {
     g.scoped = 0
     expect(currentSpread(w, g, { speed2d: 0, onGround: true, ducked: false })).toBeCloseTo(0.081, 6)
   })
-  it('spread grows with consecutive shots and recovers after a pause', () => {
+  it('spread grows with consecutive shots; a pause decays only the counter, never the stored accuracy (#91)', () => {
     const g = newGun('ak47')
     const w = weapon('ak47')
     const s0 = currentSpread(w, g, { speed2d: 0, onGround: true, ducked: false })
@@ -152,7 +152,13 @@ describe('gun seam', () => {
     const s8 = currentSpread(w, g, { speed2d: 0, onGround: true, ducked: false })
     expect(s8 / s0).toBeGreaterThan(3)
     for (let k = 0; k < 120; k++) tickGun(g, t + k)
-    expect(currentSpread(w, g, { speed2d: 0, onGround: true, ducked: false })).toBeCloseTo(s0, 6)
+    // Stored model (source-led, M4A1 rig behavior 2026-12-03): the stale capped accuracy
+    // survives the pause; only the shots-fired counter decayed.
+    expect(currentSpread(w, g, { speed2d: 0, onGround: true, ducked: false })).toBeCloseTo(s8, 6)
+    // The next shot fires at the stale value, then the stored accuracy recomputes from the
+    // decayed counter (n = 1 -> the 0.35 base).
+    tryFire(g, base({ tick: t + 200 }))
+    expect(g.acc).toBe(0.35)
   })
   it('recoil kicks the view up and recovers', () => {
     const g = newGun('ak47')

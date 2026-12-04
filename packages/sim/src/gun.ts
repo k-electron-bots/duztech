@@ -170,7 +170,8 @@ export function startReload(g: GunState, tick: number): boolean {
   // M4A1 per-shot series). Applies at reload START, not when the clip refills.
   if (w.cubicAcc) {
     g.shots = 0
-    g.acc = w.cubicAcc.deploy ?? w.cubicAcc.base
+    // reloadAcc where the source Reload value differs from the Deploy value (AUG: 0, #91).
+    g.acc = w.cubicAcc.reloadAcc ?? w.cubicAcc.deploy ?? w.cubicAcc.base
   }
   if (w.accModel) g.acc = w.accModel.init
   return true
@@ -291,7 +292,10 @@ export function currentSpread(
           : (s?.kStand ?? m.kStand)
     return k * (1 - g.acc)
   }
-  let s = base * accuracyFactor(w, g.shots)
+  // cubicAcc without cubicSpread (AK family, #91): the stored accuracy drives the legacy
+  // placeholder cones (UNVERIFIED cones, source-led curve): spread = cone * acc/0.35, matching
+  // the legacy accuracyFactor normalization so cone values keep their meaning at acc 0.35.
+  let s = base * (w.cubicAcc ? g.acc / 0.35 : accuracyFactor(w, g.shots))
   if (w.cls === 'sniper' && w.scope && g.scoped === 0) s += 0.08
   return s
 }
