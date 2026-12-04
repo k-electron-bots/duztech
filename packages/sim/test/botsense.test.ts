@@ -101,6 +101,71 @@ describe('bot hearing (slice 3)', () => {
     expect(off / 5).toBeGreaterThan(20)
   })
 
+  it('hearing range is 3D: a footstep too far overhead is not heard though the ground distance is in range', () => {
+    const { g, t, ct } = duel()
+    ct.move.pos = [t.move.pos[0] + 500, t.move.pos[1], t.move.pos[2] + 700] // 860u away, range 780u
+    botHear(g, [step(2)], new Rng(1))
+    expect(senseOf(t).heard).toBeNull()
+    ct.move.pos = [t.move.pos[0] + 500, t.move.pos[1], t.move.pos[2] + 300] // 583u away
+    botHear(g, [step(2)], new Rng(1))
+    expect(senseOf(t).heard).not.toBeNull()
+  })
+
+  it('a repeat noise near the old fix keeps it; a far one, or one after the clue went stale, replaces it', () => {
+    const { g, t, ct } = duel()
+    ct.move.pos = at(t, 400)
+    botHear(g, [step(2)], new Rng(1))
+    const first = (senseOf(t).heard as { pos: Vec3 }).pos
+    botHear(g, [step(2)], new Rng(2))
+    expect((senseOf(t).heard as { pos: Vec3 }).pos).toEqual(first)
+    ct.move.pos = [ct.move.pos[0], ct.move.pos[1] + 600, ct.move.pos[2]]
+    botHear(g, [step(2)], new Rng(3))
+    expect(Math.hypot((senseOf(t).heard as { pos: Vec3 }).pos[1] - first[1], 0)).toBeGreaterThan(
+      300,
+    )
+    // Stale: a close repeat after CLUE_TTL is a new fix, not the kept one.
+    const old = (senseOf(t).heard as { pos: Vec3 }).pos
+    senseOf(t).heard = { pos: old, tick: g.tick - CLUE_TTL - 1 }
+    botHear(g, [step(2)], new Rng(9))
+    expect((senseOf(t).heard as { pos: Vec3 }).pos).not.toEqual(old)
+  })
+
+  it('the keep-fix window grows with distance (twice the placement error): far noises keep, a big move replaces', () => {
+    const { g, t, ct } = duel()
+    ct.move.pos = at(t, 1700)
+    botHear(g, [step(2, 1.5)], new Rng(1)) // error up to 204u here
+    const first = (senseOf(t).heard as { pos: Vec3 }).pos
+    ct.move.pos = at(t, 900) // the enemy closed 800u
+    botHear(g, [step(2, 1.5)], new Rng(2))
+    expect((senseOf(t).heard as { pos: Vec3 }).pos).not.toEqual(first)
+  })
+
+  it('a bot clears a clue it has reached (under 96u across, under 48u up) and keeps one it has not', () => {
+    for (const [dx, dz, cleared] of [
+      [80, 0, true],
+      [130, 0, false],
+      [0, 60, false],
+      [60, 40, true],
+    ] as const) {
+      const { g, t } = duel()
+      t.guns = { 3: t.guns[3], 2: t.guns[2], 1: t.guns[1] ?? t.guns[2] }
+      senseOf(t).heard = {
+        pos: [t.move.pos[0] + dx, t.move.pos[1], t.move.pos[2] + dz],
+        tick: g.tick,
+      }
+      botThink(g, t, new Rng(1), 0.6)
+      expect(senseOf(t).heard === null).toBe(cleared)
+    }
+  })
+
+  it('a clue is fresh through CLUE_TTL ticks and stale one tick later', () => {
+    const { g, t, ct } = duel()
+    ct.move.pos = at(t, 300)
+    botHear(g, [step(2)], new Rng(1))
+    expect(freshHeard(t, g.tick + CLUE_TTL)).not.toBeNull()
+    expect(freshHeard(t, g.tick + CLUE_TTL + 1)).toBeNull()
+  })
+
   it('a clue goes stale', () => {
     const { g, t, ct } = duel()
     ct.move.pos = at(t, 300)
