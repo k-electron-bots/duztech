@@ -55,7 +55,7 @@ describe('1.135 spawn-point selection (source cycling)', () => {
     expect(b.move.pos).toEqual(map.spawns.T[1])
   })
 
-  it('a living player within 64u of the next spot skips it (56u: blocked)', () => {
+  it('a living player 56u off the next spot blocks it and its 64u-grid neighbors', () => {
     const g = newGame()
     const blocker = g.addPlayer(1, 'x', 'CT')
     blocker.alive = true
@@ -64,8 +64,9 @@ describe('1.135 spawn-point selection (source cycling)', () => {
     const a = g.addPlayer(2, 'a', 'T')
     const b = g.addPlayer(3, 'b', 'T')
     g.spawn(a) // takes T[0]
-    g.spawn(b) // T[1] blocked at 56u -> T[2]
-    expect(b.move.pos).toEqual(map.spawns.T[2])
+    // T[1] box 40, T[2] box 48, T[3] box 62.5: all blocked; T[4] is 105/80 box: free.
+    g.spawn(b)
+    expect(b.move.pos).toEqual(map.spawns.T[4])
   })
 
   it('box reach: a living player 70u away (54u box distance) BLOCKS the spot', () => {
@@ -174,43 +175,43 @@ describe('1.135 spawn-point selection (source cycling)', () => {
       }
   })
 
-  it('box z axis: a standing player 135u above the row blocks every spot (telefrag), 136u does not', () => {
-    const g = newGame()
-    const blocker = g.addPlayer(1, 'x', 'CT')
-    blocker.alive = true
-    blocker.armor = 100
+  it('box z axis: feet 63u directly above a spot block it (dz 63), 64u do not (strict <)', () => {
     const near = map.spawns.T[1] as number[]
-    blocker.move.pos = [near[0], near[1], near[2] + 135] as typeof blocker.move.pos // dz 63 to a 72 box
-    const a = g.addPlayer(2, 'a', 'T')
-    const b = g.addPlayer(3, 'b', 'T')
-    g.spawn(a) // T[0]: 90.5 origin but dz 63 + dx 74.5 -> box hypot(74.5, 63) = 97.6, free... a blocks nothing
-    g.spawn(b) // every spot is dz 63 under the blocker: full circle, telefrag, b takes T[1]
-    expect(blocker.alive).toBe(false)
-    expect(b.move.pos).toEqual(map.spawns.T[1])
-    const g2 = newGame()
-    const high = g2.addPlayer(1, 'x', 'CT')
-    high.alive = true
-    high.move.pos = [near[0], near[1], near[2] + 136] as typeof high.move.pos // dz 64: strict < leaves free
-    const a2 = g2.addPlayer(2, 'a', 'T')
-    const b2 = g2.addPlayer(3, 'b', 'T')
-    g2.spawn(a2)
-    g2.spawn(b2)
-    expect(high.alive).toBe(true)
-    expect(b2.move.pos).toEqual(map.spawns.T[1])
+    for (const [zoff, ix] of [
+      [63, 2],
+      [64, 1],
+    ] as const) {
+      const g = newGame()
+      const blocker = g.addPlayer(1, 'x', 'CT')
+      blocker.alive = true
+      blocker.move.pos = [near[0], near[1], near[2] + zoff] as typeof blocker.move.pos
+      const a = g.addPlayer(2, 'a', 'T')
+      const b = g.addPlayer(3, 'b', 'T')
+      g.spawn(a) // T[0]: 3D box distance to the blocker is 92.6: free
+      g.spawn(b) // T[1] is directly below the box bottom by zoff; T[2] is 92.6: free
+      expect(b.move.pos).toEqual(map.spawns.T[ix])
+    }
   })
 
-  it('box z axis: a DUCKED player 100u above leaves the spot free (36 box) where standing (72) would block', () => {
-    const g = newGame()
-    const duck = g.addPlayer(1, 'x', 'CT')
-    duck.alive = true
-    duck.move.ducked = true
+  it('box z axis: 100u below, a DUCKED blocker leaves the spot free (36 box) where standing (72) blocks', () => {
     const near = map.spawns.T[1] as number[]
-    duck.move.pos = [near[0], near[1], near[2] + 100] as typeof duck.move.pos // dz 64 to a 36 box: free
-    const a = g.addPlayer(2, 'a', 'T')
-    const b = g.addPlayer(3, 'b', 'T')
-    g.spawn(a)
-    g.spawn(b)
-    expect(duck.alive).toBe(true)
-    expect(b.move.pos).toEqual(map.spawns.T[1])
+    // Standing 100u below: box top 28u under the spot -> blocked, b moves to T[2]. Ducked 101u
+    // below: box top 65u under the spot -> free (the exact 64u edge is ulp-fragile; the 63/64
+    // strict-< boundary is pinned by the z-axis test above).
+    for (const [ducked, zoff, ix] of [
+      [false, 100, 2],
+      [true, 101, 1],
+    ] as const) {
+      const g = newGame()
+      const blocker = g.addPlayer(1, 'x', 'CT')
+      blocker.alive = true
+      blocker.move.ducked = ducked
+      blocker.move.pos = [near[0], near[1], near[2] - zoff] as typeof blocker.move.pos
+      const a = g.addPlayer(2, 'a', 'T')
+      const b = g.addPlayer(3, 'b', 'T')
+      g.spawn(a)
+      g.spawn(b)
+      expect(b.move.pos).toEqual(map.spawns.T[ix])
+    }
   })
 })
