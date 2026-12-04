@@ -5,10 +5,10 @@ Labels: [R] read from ReGameDLL_CS / the stock zBot BotProfile.db (regamedll/ext
 
 ## Bot fill
 - Host setting: bots per side, T and CT, each 0 to 5 [U: the reference has one `bot_quota` and balances sides itself; two per-side numbers are Karim's ask]. Team cap stays 6 per side.
-- Bots only join once a human has picked a team [R bot_join_after_player = 1: cs_bot_manager.cpp:955]. A match never starts bots-only (the room's existing gate).
-- Bots are counted on their own (quota semantics of the default `bot_quota_mode normal` [R]: humans do not lower the bot count). A side is topped up with bots only while it has fewer bots than configured and fewer than 6 players [R: the manager adds a bot while below quota and a team is not full, cs_bot_manager.cpp:984-1000].
+- Bots only join once a human has picked a team [R bot_join_after_player = 1: cs_bot_manager.cpp:954-962]. A match never starts bots-only (the room's existing gate).
+- Bots are counted on their own (quota semantics of the default `bot_quota_mode normal` [R]: humans do not lower the bot count). A side is topped up with bots only while it has fewer bots than configured and fewer than 6 players [R: the manager adds a bot while below quota and a team is not full, cs_bot_manager.cpp:1017-1031].
 - A human who picks a full side (6) kicks one bot of that side to make room [R bot_auto_vacate = 1: client.cpp:2031, UTIL_KickBotFromTeam]. Without a bot to kick the side is full for them. The vacated slot is not refilled while the side is full; if the human leaves the side is topped up again.
-- Lowering a side's number removes bots from that side (a bot is removed, humans never). Setting 0 removes all bots of the side. [R: surplus bots are kicked to maintain quota, cs_bot_manager.cpp:1043-1080; the side choice is the host's here [U].]
+- Lowering a side's number removes bots from that side (a bot is removed, humans never). Setting 0 removes all bots of the side. [R: surplus bots are kicked to maintain quota, cs_bot_manager.cpp:1033-1075; the side choice is the host's here [U].]
 - The existing team limit rule (mp_limitteams 2, teamRefusal) is unchanged and counts bots.
 
 ## Difficulty
