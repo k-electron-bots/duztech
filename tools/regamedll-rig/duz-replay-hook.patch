@@ -1,0 +1,44 @@
+diff --git a/regamedll/dlls/bot/cs_bot_init.cpp b/regamedll/dlls/bot/cs_bot_init.cpp
+index 2db6b02..aba4724 100644
+--- a/regamedll/dlls/bot/cs_bot_init.cpp
++++ b/regamedll/dlls/bot/cs_bot_init.cpp
+@@ -28,7 +28,7 @@
+ 
+ #include "precompiled.h"
+ 
+-cvar_t cv_bot_enable                 = { "bot_enable", "0", 0, 0.0f, nullptr };
++cvar_t cv_bot_enable = { "bot_enable", "1", 0, 0.0f, nullptr };
+ cvar_t cv_bot_traceview              = { "bot_traceview", "0", FCVAR_SERVER, 0.0f, nullptr };
+ cvar_t cv_bot_stop                   = { "bot_stop", "0", FCVAR_SERVER, 0.0f, nullptr };
+ cvar_t cv_bot_show_nav               = { "bot_show_nav", "0", FCVAR_SERVER, 0.0f, nullptr };
+diff --git a/regamedll/game_shared/bot/bot.cpp b/regamedll/game_shared/bot/bot.cpp
+index 52d1f4d..193fc6b 100644
+--- a/regamedll/game_shared/bot/bot.cpp
++++ b/regamedll/game_shared/bot/bot.cpp
+@@ -277,7 +277,17 @@ void CBot::ExecuteCommand()
+ 
+ 	// Run mimic command
+ 	usercmd_t botCmd;
+-	if (!RunMimicCommand(botCmd))
++	// DUZ differential-test hook (private build only): replay scripted inputs from DUZ_IN
++	static FILE *duzIn = nullptr, *duzOut = nullptr; static bool duzInit = false; static int duzRow = 0;
++	bool duzReplay = false;
++	if (!duzInit) { duzInit = true; const char *i = getenv("DUZ_IN"), *o = getenv("DUZ_OUT"); if (i) duzIn = fopen(i, "r"); if (o) duzOut = fopen(o, "w"); if (duzOut) fprintf(duzOut, "row,time,ox,oy,oz,vx,vy,vz,pitch,yaw,health,armor,flags,msec\n"); }
++	float duzF = 0, duzS = 0, duzU = 0, duzP = 0, duzY = 0; int duzB = 0, duzM = 0;
++	static float duzT0 = getenv("DUZ_T0") ? atof(getenv("DUZ_T0")) : 0.0f;
++	if (duzIn && gpGlobals->time >= duzT0 && (pev->flags & FL_ONGROUND) && pev->deadflag == DEAD_NO && fscanf(duzIn, "%f,%f,%f,%d,%f,%f,%d", &duzF, &duzS, &duzU, &duzB, &duzP, &duzY, &duzM) == 7) duzReplay = true;
++	if (duzReplay) {
++		botCmd.forwardmove = duzF; botCmd.sidemove = duzS; botCmd.upmove = duzU; botCmd.buttons = duzB;
++		botCmd.impulse = 0; botCmd.viewangles = Vector(duzP, duzY, 0); pev->v_angle = botCmd.viewangles; adjustedMSec = (byte)duzM;
++	} else if (!RunMimicCommand(botCmd))
+ 	{
+ 		botCmd.forwardmove = m_forwardSpeed;
+ 		botCmd.sidemove    = m_strafeSpeed;
+@@ -296,6 +306,7 @@ void CBot::ExecuteCommand()
+ 
+ 	// Run the command
+ 	PLAYER_RUN_MOVE(edict(), botCmd.viewangles, botCmd.forwardmove, botCmd.sidemove, botCmd.upmove, botCmd.buttons, 0, adjustedMSec);
++	if (duzReplay && duzOut) { fprintf(duzOut, "%d,%.4f,%.4f,%.4f,%.4f,%.4f,%.4f,%.4f,%.4f,%.4f,%.0f,%.0f,%d,%d\n", duzRow++, gpGlobals->time, pev->origin.x, pev->origin.y, pev->origin.z, pev->velocity.x, pev->velocity.y, pev->velocity.z, pev->v_angle.x, pev->v_angle.y, pev->health, pev->armorvalue, pev->flags, (int)adjustedMSec); fflush(duzOut); }
+ }
+ 
+ bool CBot::RunMimicCommand(usercmd_t &botCmd)
