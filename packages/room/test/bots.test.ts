@@ -160,3 +160,50 @@ describe('bot difficulty', () => {
     expect(r.botDifficulty).toBe(1)
   })
 })
+
+// Room wiring: Room.tick must hand each bot its own drawn profile (a constant skill for every bot would fail this).
+describe('room passes the drawn profile to botThink', () => {
+  const firstBotShot = (difficulty: 0 | 1 | 2 | 3): number => {
+    const r = new Room('BCDFG', 11, () => 0)
+    r.setBotDifficulty(difficulty)
+    r.game.awaitingStart = false
+    r.setBots({ T: 1, CT: 0 })
+    const h = join(r, 'h', 'CT')
+    r.tick()
+    const bot = [...r.game.players.values()].find((p) => p.bot)
+    const human = r.game.players.get(h)
+    if (!bot || !human) throw new Error('setup')
+    bot.move.pos = [-1540.68, 35, 224.03]
+    bot.move.onGround = true
+    bot.move.yaw = 90
+    human.move.pos = [-1540.68, 335, 224.03]
+    r.game.freezeUntilTick = 0
+    r.game.phase = 'live'
+    for (let t = 1; t <= 600; t++) {
+      r.tick()
+      if (bot.input.fire) return t
+    }
+    return 600
+  }
+  it('an expert bot opens fire well before an easy one in the same spot', () => {
+    const easy = firstBotShot(0)
+    const expert = firstBotShot(3)
+    expect(expert + 50).toBeLessThan(easy)
+  })
+})
+
+describe('removing a bot drops its profile', () => {
+  it('lowering a side frees the removed bot profile', () => {
+    const r = mk()
+    r.setBots({ T: 3, CT: 0 })
+    join(r, 'h', 'CT')
+    r.tick()
+    const ids = [...r.game.players.values()].filter((p) => p.bot).map((p) => p.id)
+    expect(ids.length).toBe(3)
+    expect(ids.every((id) => r.botProfileOf(id) !== undefined)).toBe(true)
+    r.setBots({ T: 1, CT: 0 })
+    const gone = ids.filter((id) => !r.game.players.has(id))
+    expect(gone.length).toBe(2)
+    for (const id of gone) expect(r.botProfileOf(id)).toBeUndefined()
+  })
+})
