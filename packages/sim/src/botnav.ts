@@ -1,5 +1,5 @@
 import { GRAVITY } from './constants'
-import type { NavEdge, NavGraph, NavNode } from './nav'
+import type { EdgeExtra, NavEdge, NavGraph, NavNode } from './nav'
 import type { PlayerMove, UserCmd } from './movement'
 import type { Vec3 } from './vec'
 
@@ -22,6 +22,10 @@ export interface FollowState {
   /** Horizontal velocity at the previous jump tick, and whether a hit knocked the bot during this jump. */
   pv: [number, number]
   knocked: boolean
+  /** True while the bot is under fire: a jump edge run is not started (a hit in flight drifts the bot off the lip). [U] */
+  hold: boolean
+  /** Ticks this edge's launch has been held; past HOLD_MAX the hold is ignored so sustained fire cannot pin a bot forever. */
+  held: number
   /** Ticks since progress was last made (for replanning). */
   idle: number
   best: number
@@ -34,6 +38,8 @@ export const newFollow = (path: number[]): FollowState => ({
   airborne: false,
   pv: [0, 0],
   knocked: false,
+  hold: false,
+  held: 0,
   idle: 0,
   best: Number.POSITIVE_INFINITY,
 })
@@ -53,22 +59,35 @@ export interface FollowOut {
 export type FloorProbe = (x: number, y: number, z: number) => boolean
 
 /**
- * The snag hop on the way to a launch node: only when really stuck (barely moving) and with floor 60u ahead, else the hop
- * carries a moving bot off a lip (found when a heavy-rifle bot walked off the z=224 plateau and fell out of the arena).
+ * Floor needed around a hop (u). Hits in flight push a hopping bot: two long-range hits drifted one 138u (in-world seed 1
+ * of the danger-layer branch), so the ring is 180u, a step above that trace. [U]
  */
-export function hopSafe(
-  m: PlayerMove,
-  speed: number,
-  yaw: number,
-  fromD: number,
-  probe?: FloorProbe,
-): boolean {
+export const JUMP_FLOOR_RING = 180
+
+/** Floor under every 30u step out to JUMP_FLOOR_RING in 8 directions (a gap inside the ring counts, not only a lip). */
+export function floorRingClear(floor: FloorProbe, pos: Vec3): boolean {
+  for (let k = 0; k < 8; k++) {
+    const c = Math.cos((k * Math.PI) / 4)
+    const s = Math.sin((k * Math.PI) / 4)
+    for (let d = 30; d <= JUMP_FLOOR_RING; d += 30)
+      if (!floor(pos[0] + c * d, pos[1] + s * d, pos[2])) return false
+  }
+  return true
+}
+
+/**
+ * The snag hop on the way to a launch node, and the walked-edge unstick hop: only when really stuck (barely moving) and
+ * with floor all round (floorRingClear), else the hop carries a bot off a lip (found when a heavy-rifle bot walked off the
+ * z=224 plateau and fell out of the arena).
+ */
+export function hopSafe(m: PlayerMove, speed: number, probe?: FloorProbe): boolean {
   if (speed > 20) return false
   if (!probe) return true
-  const r = (yaw * Math.PI) / 180
-  const d = Math.min(60, fromD)
-  return probe(m.pos[0] + Math.cos(r) * d, m.pos[1] + Math.sin(r) * d, m.pos[2])
+  return floorRingClear(probe, m.pos)
 }
+
+/** Most ticks one jump edge launch is held for a hit (150 = 2.5 s). Then the bot launches under fire. [U] */
+export const HOLD_MAX = 150
 
 /** Horizontal speed (u/s) above which a jump edge run is not started. */
 export const LAUNCH_SPEED = 12
@@ -184,16 +203,19 @@ export function follow(g: NavGraph, f: FollowState, m: PlayerMove, probe?: Floor
           ...base,
           yaw,
           forward: fromD > 40 ? 1 : 0.4,
-          jump: f.idle > 30 && f.idle % 25 === 0 && hopSafe(m, speed, yaw, fromD, probe),
+          jump: f.idle > 30 && f.idle % 25 === 0 && hopSafe(m, speed, probe),
         },
         done: false,
         lost: f.idle > 400,
       }
     }
     // A jump edge starts on the ground: a snag hop still in the air would carry the run off the lip.
-    if (speed > LAUNCH_SPEED || !m.onGround)
+    const holding = f.hold && f.held < HOLD_MAX
+    if (holding) f.held++
+    if (holding || speed > LAUNCH_SPEED || !m.onGround)
       return { cmd: { ...base, forward: 0 }, done: false, lost: false }
     f.jt = 0
+    f.held = 0
     f.airborne = false
     f.knocked = false
     f.pv = [m.vel[0], m.vel[1]]
@@ -258,7 +280,7 @@ export function follow(g: NavGraph, f: FollowState, m: PlayerMove, probe?: Floor
       yaw,
       forward: slow && !unstick ? 0.3 : 1,
       walk: careful && !unstick,
-      jump: unstick && f.idle % 20 === 0 && hopSafe(m, speed, yaw, d, probe),
+      jump: unstick && f.idle % 20 === 0 && hopSafe(m, speed, probe),
     },
     done: false,
     lost: f.idle > 120,
@@ -278,9 +300,11 @@ export interface NavAgent {
   ok: boolean
   /** Ticks since a failed plan: a bot with no route retries from where it is now. */
   retry: number
+  /** Danger penalty added to route costs; a route that cannot avoid it still goes. */
+  extra?: EdgeExtra
 }
 
-export function newAgent(g: NavGraph, m: PlayerMove, goal: number): NavAgent {
+export function newAgent(g: NavGraph, m: PlayerMove, goal: number, extra?: EdgeExtra): NavAgent {
   const a: NavAgent = {
     goal,
     f: newFollow([]),
@@ -288,6 +312,7 @@ export function newAgent(g: NavGraph, m: PlayerMove, goal: number): NavAgent {
     ok: false,
     misses: new Map(),
     retry: 0,
+    extra,
   }
   replan(g, a, m)
   return a
@@ -310,7 +335,7 @@ export function replan(g: NavGraph, a: NavAgent, m: PlayerMove): void {
   let from = g.nearest(m.pos, 96)
   if (from < 0) from = g.nearest(m.pos, REPLAN_FAR)
   const avoid = (u: number, v: number) => (a.misses.get(u * 65536 + v) ?? 0) >= MAX_MISSES
-  const path = from >= 0 ? (g.path(from, a.goal, avoid) ?? g.path(from, a.goal)) : null
+  const path = from >= 0 ? (g.path(from, a.goal, avoid, a.extra) ?? g.path(from, a.goal)) : null
   a.ok = path !== null
   a.f = newFollow(path ?? [])
   // Head for the first node first (index 0 is where we are standing).

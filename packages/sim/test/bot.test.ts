@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest'
-import { botMemOf, botThink, jumpRingClear, visibleEnemy } from '../src/bot'
-import { newAgent } from '../src/botnav'
+import { HIT_HOLD, botMemOf, botThink, jumpRingClear, visibleEnemy } from '../src/bot'
+import { JUMP_FLOOR_RING, newAgent } from '../src/botnav'
 import { type NavNode, navFor } from '../src/nav'
 import { botHear } from '../src/botsense'
 import { Game, type Player } from '../src/game'
@@ -197,20 +197,29 @@ describe('bots seam', () => {
     expect(runs).toBeGreaterThan(5)
   })
 
-  it('a hop needs floor within 120u and dry ground within 240u in every direction', () => {
+  it('a hop needs floor within JUMP_FLOOR_RING (180u) and dry ground within 240u in every direction', () => {
     const floor = () => true
     const dry = () => false
     expect(jumpRingClear(floor, dry, [0, 0, 0])).toBe(true)
-    // A lip 100u east, 150u east: only the near one counts.
+    // A lip 100u east and 150u east both count, 190u does not: the ring is JUMP_FLOOR_RING.
+    expect(JUMP_FLOOR_RING).toBe(180)
     expect(jumpRingClear((x) => x < 100, dry, [0, 0, 0])).toBe(false)
-    expect(jumpRingClear((x) => x < 130, dry, [0, 0, 0])).toBe(true)
+    expect(jumpRingClear((x) => x < 130, dry, [0, 0, 0])).toBe(false)
+    expect(jumpRingClear((x) => x < 170, dry, [0, 0, 0])).toBe(false)
     expect(jumpRingClear((x) => x < 190, dry, [0, 0, 0])).toBe(true)
+    // A gap of 30u inside the ring counts even with floor on both sides (seed 1 of the danger-layer branch: floor at 120u
+    // and 180u, a gap between).
+    expect(jumpRingClear((x) => x < 130 || x > 170, dry, [0, 0, 0])).toBe(false)
     // A lip on a diagonal 60u out counts: all eight directions are checked, not four.
     expect(
       jumpRingClear((x, y) => !(Math.abs(x - 42.4) < 1 && Math.abs(y - 42.4) < 1), dry, [0, 0, 0]),
     ).toBe(false)
     // A lip behind (west) counts too.
     expect(jumpRingClear((x) => x > -100, dry, [0, 0, 0])).toBe(false)
+    // Water on a diagonal 60u out counts too.
+    expect(
+      jumpRingClear(floor, (x, y) => Math.abs(x - 42.4) < 1 && Math.abs(y - 42.4) < 1, [0, 0, 0]),
+    ).toBe(false)
     // Water at 240u north, not beyond.
     expect(jumpRingClear(floor, (_x, y) => y >= 240, [0, 0, 0])).toBe(false)
     expect(jumpRingClear(floor, (_x, y) => y >= 300, [0, 0, 0])).toBe(true)
@@ -395,6 +404,46 @@ describe('bots seam', () => {
     expect(m.attack.crouchHold).toBe(false)
     expect(m.roam.target).toBe(-1)
     expect(m.roam.agent).toBeNull()
+  })
+
+  it('a hit puts the roam on hold for HIT_HOLD ticks, and only a hit does', () => {
+    const g = new Game(loadArena(), 3)
+    g.awaitingStart = false
+    const me = g.addPlayer(1, 'a', 'T', true)
+    g.addPlayer(101, 'b', 'CT', true)
+    g.step()
+    const rng = new Rng(1)
+    botThink(g, me, rng, 0.6)
+    const m = botMemOf(me)
+    if (!m) throw new Error('no mem')
+    expect(m.roam.hold).toBe(false)
+    me.health -= 20
+    botThink(g, me, rng, 0.6)
+    expect(m.roam.hold).toBe(true)
+    expect(m.roam.agent?.f.hold).toBe(true) // the follower in use gets it
+    for (let i = 0; i < HIT_HOLD - 1; i++) {
+      g.step()
+      botThink(g, me, rng, 0.6)
+    }
+    expect(m.roam.hold).toBe(true)
+    g.step()
+    botThink(g, me, rng, 0.6)
+    expect(m.roam.hold).toBe(false)
+    expect(m.roam.agent?.f.hold).toBe(false)
+    me.health = 80
+    botThink(g, me, rng, 0.6)
+    me.health -= 10
+    botThink(g, me, rng, 0.6)
+    expect(m.roam.hold).toBe(true)
+    me.alive = false // a hold does not survive death into the next life
+    botThink(g, me, rng, 0.6)
+    me.alive = true
+    me.health = 100
+    botThink(g, me, rng, 0.6)
+    expect(m.roam.hold).toBe(false)
+    me.health += 20 // healing is not a hit
+    botThink(g, me, rng, 0.6)
+    expect(m.roam.hold).toBe(false)
   })
 
   it('6v6 bots with hearing wired like the room stay in the world on 40 seeds at skill 0.6 and 1', () => {

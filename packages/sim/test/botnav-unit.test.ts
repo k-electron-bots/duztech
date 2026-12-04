@@ -4,6 +4,7 @@ import {
   agentStep,
   airCorrection,
   follow,
+  HOLD_MAX,
   hopSafe,
   newAgent,
   newFollow,
@@ -163,6 +164,40 @@ describe('follower unit behavior (slice 1)', () => {
     expect(o.cmd.yaw).toBeCloseTo((Math.atan2(-30, 150) * 180) / Math.PI, 5)
   })
 
+  it('a jump edge launch waits while the bot is under fire, and goes once the hold ends', () => {
+    const g = pair({ jump: true, jumpAt: 3, yaw: 90 })
+    const f = newFollow([0, 1])
+    f.hold = true
+    const held = follow(g, f, onGround([0, 0, 0]))
+    expect(f.jt).toBe(-1)
+    expect(held.cmd.forward).toBe(0)
+    expect(held.cmd.yaw).not.toBe(90)
+    f.hold = false
+    const go = follow(g, f, onGround([0, 0, 0]))
+    expect(f.jt).toBe(0)
+    expect(go.cmd.yaw).toBe(90)
+  })
+
+  it('a hold under sustained fire delays the launch by at most HOLD_MAX ticks, then the bot launches', () => {
+    const g = pair({ jump: true, jumpAt: 3, yaw: 90 })
+    const f = newFollow([0, 1])
+    const m = onGround([0, 0, 0])
+    for (let i = 0; i < HOLD_MAX; i++) {
+      f.hold = true // re-armed every tick, as a hit every 30 ticks does
+      follow(g, f, m)
+      expect(f.jt).toBe(-1)
+    }
+    f.hold = true
+    const out = follow(g, f, m)
+    expect(f.jt).toBe(0)
+    expect(out.cmd.yaw).toBe(90)
+    // The next launch (jt reset, as after a landing and a replan onto another edge) gets a fresh allowance.
+    f.jt = -1
+    f.hold = true
+    follow(g, f, m)
+    expect(f.jt).toBe(-1)
+  })
+
   it('a jump edge is not launched from high above the launch node', () => {
     const g = pair({ jump: true, jumpAt: 3, yaw: 90 })
     // 20u above the launch node (on a slope over it): still settling, not on the recorded heading.
@@ -237,20 +272,22 @@ describe('follower unit behavior (slice 1)', () => {
     expect(follow(near, newFollow([0, 1]), onGround([0, 0, 0])).done).toBe(true)
   })
 
-  describe('hopSafe probe position', () => {
-    // Floor only within 30u of the origin along +x (yaw 0): the probe must look ahead, at min(60, fromD) along the yaw.
-    const floor = (x: number) => x < 30
-    const at = (fromD: number) => hopSafe(onGround([0, 0, 0]), 0, 0, fromD, floor)
-    it('looks 60u ahead when far from the node: no floor there, no hop', () => {
-      expect(at(100)).toBe(false)
-      expect(at(60)).toBe(false)
+  describe('hopSafe floor ring', () => {
+    const at = (floor: (x: number, y: number) => boolean) => hopSafe(onGround([0, 0, 0]), 0, floor)
+    it('hops on open floor', () => {
+      expect(at(() => true)).toBe(true)
     })
-    it('clamps the look-ahead to the distance left to the node', () => {
-      expect(at(20)).toBe(true)
+    it('needs floor all the way out to JUMP_FLOOR_RING in every direction, not only ahead', () => {
+      expect(at((x) => x < 100)).toBe(false) // lip ahead
+      expect(at((x) => x > -100)).toBe(false) // lip behind
+      expect(at((_x, y) => y < 170)).toBe(false) // lip to the side, inside the ring
+      expect(at((_x, y) => y < 190)).toBe(true) // outside the ring
     })
-    it('looks along the yaw, not at the bot own position', () => {
-      expect(hopSafe(onGround([0, 0, 0]), 0, 90, 100, (_x, y) => y < 30)).toBe(false)
-      expect(hopSafe(onGround([0, 0, 0]), 0, 90, 100, (_x, y) => y > 30)).toBe(true)
+    it('a 30u gap inside the ring blocks the hop even with floor on both sides', () => {
+      expect(at((x) => x < 130 || x > 170)).toBe(false)
+    })
+    it('a diagonal lip blocks it', () => {
+      expect(at((x, y) => !(Math.abs(x - 84.8) < 1 && Math.abs(y - 84.8) < 1))).toBe(false)
     })
   })
 

@@ -9,6 +9,7 @@ T = root / 'packages/sim/src/bot.ts'
 S = root / 'packages/sim/src/botsense.ts'
 A = root / 'packages/sim/src/botattack.ts'
 C = root / 'packages/sim/src/botcamp.ts'
+D = root / 'packages/sim/src/botdanger.ts'
 M = [
  ('graph load drops jump edges', N, 'jump: e[2] === 1,', 'jump: false,'),
  ('graph load drops risky cost', N, 'risky: e[6] === 1,', 'risky: false, cost: 1,'),
@@ -91,10 +92,11 @@ M = [
  ('attack: crouch-hold hands over to roaming', T, '(bestD > 500 && !atk?.duck)', '(bestD > 500)'),
  ('attack: crouch-hold keeps forward run', T, 'if (bestD < 500 || atk.duck) forward = atk.forward', 'if (bestD < 500) forward = atk.forward'),
  ('hop: allowed while moving', B, 'if (speed > 20) return false', ''),
- ('hop: floor ahead not checked', B, 'return probe(m.pos[0] + Math.cos(r) * d, m.pos[1] + Math.sin(r) * d, m.pos[2])', 'return true'),
+ ('hop: ring not checked', B, 'return floorRingClear(probe, m.pos)', 'return true'),
+ ('hop: ring too small', B, 'export const JUMP_FLOOR_RING = 180', 'export const JUMP_FLOOR_RING = 60'),
+ ('hop: ring misses gaps', B, 'for (let d = 30; d <= JUMP_FLOOR_RING; d += 30)', 'for (let d = 90; d <= JUMP_FLOOR_RING; d += 90)'),
  ('hop: no probe means no hop', B, 'if (!probe) return true', 'if (!probe) return false'),
- ('hop: looks at own position', B, 'const d = Math.min(60, fromD)', 'const d = 0'),
- ('hop: never hops', B, 'f.idle % 25 === 0 && hopSafe(m, speed, yaw, fromD, probe)', 'f.idle % 25 === 0 && false'),
+ ('hop: never hops', B, 'f.idle % 25 === 0 && hopSafe(m, speed, probe)', 'f.idle % 25 === 0 && false'),
  ('retreat: pinned never triggers', A, 'const pinned = !a.retreated && ctx.seenFor >= a.pinAfter && a.pinAfter > 0', 'const pinned = false'),
  ('retreat: pinned at once', A, 'ctx.seenFor >= a.pinAfter && a.pinAfter > 0', 'a.pinAfter > 0'),
  ('retreat: coward limit off', A, 'const COWARD_BELOW = 0.5', 'const COWARD_BELOW = 0'),
@@ -122,7 +124,7 @@ M = [
  ('camp: safe time off', T, 'const safe = !engaging && game.tick < game.freezeUntilTick + safeTimeTicks()', 'const safe = false'),
  ('camp: never walks to the spot', T, "if (node < 0 && m.camp.state === 'go') node = m.camp.node", ''),
  ('sight: hidden enemy is targetable', T, 'return best && seen ? best : null', 'return best ? best : null'),
- ('hop: walked-edge hop ignores speed and floor', B, "jump: unstick && f.idle % 20 === 0 && hopSafe(m, speed, yaw, d, probe)", "jump: unstick && f.idle % 20 === 0"),
+ ('hop: walked-edge hop ignores speed and floor', B, "jump: unstick && f.idle % 20 === 0 && hopSafe(m, speed, probe)", "jump: unstick && f.idle % 20 === 0"),
  ('launch: runs after a hit', B, 'if (f.jt === 0 && Math.hypot(m.vel[0], m.vel[1]) > LAUNCH_SPEED) {', 'if (false) {'),
  ('launch: guard on any tick', B, 'if (f.jt === 0 && Math.hypot', 'if (f.jt >= 0 && Math.hypot'),
  ('air: knock never detected', B, 'f.knocked = true\n', 'f.knocked = false\n'),
@@ -140,12 +142,49 @@ M = [
  ('midjump: roam retargets in flight', R, 'const midJump = mem.agent !== null && mem.agent.f.jt >= 0', 'const midJump = false'),
  ('midjump: combat takes over in flight', T, 'const midJump = m.roam.agent !== null && m.roam.agent.f.jt >= 0', 'const midJump = false'),
  ('ring: only four directions', T, 'for (let k = 0; k < 8; k++) {', 'for (let k = 0; k < 8; k += 2) {'),
- ('ring: floor to 60u only', T, 'if (d <= 120 && !floor', 'if (d <= 60 && !floor'),
- ('ring: floor needed to 240u', T, 'if (d <= 120 && !floor', 'if (d <= 240 && !floor'),
- ('ring: water to 120u only', T, 'for (let d = 60; d <= 240; d += 60) {', 'for (let d = 60; d <= 120; d += 60) {'),
+ ('hop: ring needs floor to 240u', B, 'export const JUMP_FLOOR_RING = 180', 'export const JUMP_FLOOR_RING = 240'),
+ ('ring: water to 120u only', T, 'for (let d = 60; d <= 240; d += 60)', 'for (let d = 60; d <= 120; d += 60)'),
  ('ring: water ignored', T, 'if (wet(pos[0] + c * d, pos[1] + s * d, pos[2])) return false', ''),
- ('ring: floor ignored', T, 'if (d <= 120 && !floor(pos[0] + c * d, pos[1] + s * d, pos[2])) return false', ''),
+ ('ring: floor ring ignored', T, 'if (!floorRingClear(floor, pos)) return false', ''),
  ('ring: dodge jump not gated', T, 'if (cmd.jump && !jumpRingClear(m.roam.probe, wet, p.move.pos)) cmd = { ...cmd, jump: false }', ''),
+ ('danger: penalty never applied', D, 'k * dv', 'k * 0'),
+ ('danger: aggression ignored', D, 'const k = (1 - 0.95 * aggression) * 100', 'const k = 100'),
+ ('danger: cost uses the node left, not entered', D, 'const dv = dm.v[v] as number', 'const dv = dm.v[u] as number'),
+ ('danger: never decays', D, 'const drop = (DANGER_DECAY_PER_SECOND * elapsed) / TICK_RATE', 'const drop = 0'),
+ ('danger: decay twice as fast', D, 'export const DANGER_DECAY_PER_SECOND = 1 / 120', 'export const DANGER_DECAY_PER_SECOND = 1 / 60'),
+ ('danger: decay can go negative', D, 'Math.max(0, (dm.v[i] as number) - drop)', '(dm.v[i] as number) - drop'),
+ ('danger: death area not raised', D, 'dm.v[start] = (dm.v[start] as number) + DANGER_RISE', ''),
+ ('danger: neighbours get the amount, not scaled by distance', D, '(DANGER_RISE * d) / DANGER_RADIUS', 'DANGER_RISE'),
+ ('danger: nearer is more (inverted scale)', D, '(DANGER_RISE * d) / DANGER_RADIUS', '(DANGER_RISE * (DANGER_RADIUS - d)) / DANGER_RADIUS'),
+ ('danger: radius 250', D, 'export const DANGER_RADIUS = 500', 'export const DANGER_RADIUS = 250'),
+ ('danger: search ignores the radius', D, 'if (d > DANGER_RADIUS) continue', ''),
+ ('danger: search does not go through other floors', D, '      queue.push(e.to)\n      if (Math.abs', '      if (Math.abs(n.pos[2] - pos[2]) > DANGER_FLOOR_DZ) continue\n      queue.push(e.to)\n      if (Math.abs'),
+ ('danger: other floors raised', D, 'if (Math.abs(n.pos[2] - pos[2]) > DANGER_FLOOR_DZ) continue\n      dm.v', 'dm.v'),
+ ('danger: capped at 1', D, 'dm.v[e.to] = (dm.v[e.to] as number) + (DANGER_RISE * d) / DANGER_RADIUS', 'dm.v[e.to] = Math.min(1, (dm.v[e.to] as number) + (DANGER_RISE * d) / DANGER_RADIUS)'),
+ ('danger: cost cache ignores aggression', D, 'dm.cache && dm.cache.aggression === aggression', 'dm.cache'),
+ ('danger: human deaths count too', S, 'if (v?.bot) addDeath(', 'if (v) addDeath('),
+ ('danger: death fed to the wrong team', S, 'dangerFor(game, v.team)', "dangerFor(game, v.team === 'T' ? 'CT' : 'T')"),
+ ('danger: deaths not fed', S, 'if (v?.bot) addDeath(', 'if (false) addDeath('),
+ ('danger: bot passes no penalty', T, 'dangerCost(dangerFor(game, p.team), nav, AGGRESSION, game.tick),', 'undefined,'),
+ ('danger: roam goal route ignores it', R, 'newAgent(g, m, goalNode, extra)', 'newAgent(g, m, goalNode)'),
+ ('danger: roam waypoint route ignores it', R, 'newAgent(g, m, t, extra)', 'newAgent(g, m, t)'),
+ ('danger: waypoint choice ignores it', R, 'g.costsFrom(from, extra)', 'g.costsFrom(from)'),
+ ('danger: router ignores extra', N, 'const nd = d + e.cost + (extra ? extra(u, e.to) : 0)', 'const nd = d + e.cost'),
+ ('danger: replan ignores it', B, 'g.path(from, a.goal, avoid, a.extra)', 'g.path(from, a.goal, avoid)'),
+ ('hold: launch ignores the hold', B, 'if (f.hold || speed > LAUNCH_SPEED', 'if (speed > LAUNCH_SPEED'),
+ ('hold: follower never gets it', R, 'mem.agent.f.hold = mem.hold', 'mem.agent.f.hold = false'),
+ ('hold: hit not noticed', T, 'if (p.health < m.hp) m.hurtAt = game.tick', 'if (false) m.hurtAt = game.tick'),
+ ('hold: any change counts (healing too)', T, 'if (p.health < m.hp) m.hurtAt', 'if (p.health !== m.hp) m.hurtAt'),
+ ('hold: lasts one tick longer', T, 'game.tick - m.hurtAt < HIT_HOLD', 'game.tick - m.hurtAt <= HIT_HOLD'),
+ ('hold: lasts one tick less', T, 'game.tick - m.hurtAt < HIT_HOLD', 'game.tick - m.hurtAt < HIT_HOLD - 1'),
+ ('hold: health not tracked', T, '  m.hp = p.health\n', ''),
+ ('hold: death keeps the hit', T, '      dead.hurtAt = -1000\n', ''),
+
+ ('hold: no cap', B, 'const holding = f.hold && f.held < HOLD_MAX', 'const holding = f.hold'),
+ ('hold: cap one tick long', B, 'f.held < HOLD_MAX', 'f.held <= HOLD_MAX'),
+ ('hold: cap one tick short', B, 'f.held < HOLD_MAX', 'f.held < HOLD_MAX - 1'),
+ ('hold: allowance not renewed at launch', B, '    f.jt = 0\n    f.held = 0\n', '    f.jt = 0\n'),
+ ('hold: held not counted', B, '    if (holding) f.held++\n', ''),
 ]
 lo, hi = (int(sys.argv[1]), int(sys.argv[2])) if len(sys.argv) > 2 else (0, len(M))  # optional slice, to keep a run short
 fails = 0
@@ -157,7 +196,7 @@ for name, f, a, b in M[lo:hi]:
     try:
         gen = name.startswith('gen:')
         env = dict(os.environ, NAV_VERIFY='1') if gen else os.environ
-        tests = ['test/nav-gen.test.ts'] if gen else ['test/nav.test.ts', 'test/botnav-unit.test.ts', 'test/botroam.test.ts', 'test/botroam-contact.test.ts', 'test/botsense.test.ts', 'test/bot.test.ts', 'test/botattack.test.ts', 'test/botcamp.test.ts']
+        tests = ['test/nav-gen.test.ts'] if gen else ['test/botdanger.test.ts'] if name.startswith('danger:') else ['test/botnav-unit.test.ts', 'test/bot.test.ts'] if name.startswith(('hop:', 'ring:', 'hold:')) else ['test/nav.test.ts', 'test/botnav-unit.test.ts', 'test/botroam.test.ts', 'test/botroam-contact.test.ts', 'test/botsense.test.ts', 'test/bot.test.ts', 'test/botattack.test.ts', 'test/botcamp.test.ts', 'test/botdanger.test.ts']
         r = subprocess.run(['pnpm', '--filter', '@duztech/sim', 'exec', 'vitest', 'run', *tests], cwd=root, capture_output=True, text=True, env=env)
     finally:
         f.write_text(src)

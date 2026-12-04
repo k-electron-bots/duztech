@@ -38,6 +38,9 @@ export interface NavNode {
   edges: NavEdge[]
 }
 
+/** Extra cost added to taking the edge u to v (a danger penalty). Must be >= 0. */
+export type EdgeExtra = (u: number, v: number) => number
+
 export interface NavGraph {
   nodes: NavNode[]
   edgeCount: number
@@ -45,9 +48,14 @@ export interface NavGraph {
   nearest(pos: Vec3, maxDist?: number): number
   /** Cheapest path as a node id list (start..goal inclusive), or null. */
   /** `avoid(u, v)` true skips that edge (a bot that keeps failing one jump routes around it). */
-  path(from: number, to: number, avoid?: (u: number, v: number) => boolean): number[] | null
+  path(
+    from: number,
+    to: number,
+    avoid?: (u: number, v: number) => boolean,
+    extra?: EdgeExtra,
+  ): number[] | null
   /** Cost to every reachable node (one Dijkstra). */
-  costsFrom(from: number): Float64Array
+  costsFrom(from: number, extra?: EdgeExtra): Float64Array
 }
 
 const DIRS: [number, number][] = [
@@ -479,6 +487,7 @@ export function finishGraph(nodes: NavNode[]): NavGraph {
     from: number,
     to = -1,
     avoid?: (u: number, v: number) => boolean,
+    extra?: EdgeExtra,
   ): { dist: Float64Array; prev: Int32Array } => {
     const dist = new Float64Array(nodes.length).fill(Number.POSITIVE_INFINITY)
     const prev = new Int32Array(nodes.length).fill(-1)
@@ -491,7 +500,7 @@ export function finishGraph(nodes: NavNode[]): NavGraph {
       if (u === to) break
       for (const e of (nodes[u] as NavNode).edges) {
         if (avoid?.(u, e.to)) continue
-        const nd = d + e.cost
+        const nd = d + e.cost + (extra ? extra(u, e.to) : 0)
         if (nd < (dist[e.to] as number)) {
           dist[e.to] = nd
           prev[e.to] = u
@@ -524,15 +533,15 @@ export function finishGraph(nodes: NavNode[]): NavGraph {
           }
       return best
     },
-    path(from, to, avoid) {
-      const { dist, prev } = dijkstra(from, to, avoid)
+    path(from, to, avoid, extra) {
+      const { dist, prev } = dijkstra(from, to, avoid, extra)
       if (!Number.isFinite(dist[to] as number)) return null
       const out = [to]
       while (out[0] !== from) out.unshift(prev[out[0] as number] as number)
       return out
     },
-    costsFrom(from) {
-      return dijkstra(from).dist
+    costsFrom(from, extra) {
+      return dijkstra(from, -1, undefined, extra).dist
     },
   }
 }

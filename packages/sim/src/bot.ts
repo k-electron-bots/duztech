@@ -5,7 +5,9 @@ import { DT, TICK_RATE } from './constants'
 import { type RoamMem, newRoam, roamStep } from './botroam'
 import { clearClue, freshHeard } from './botsense'
 import { type AttackMem, FIGHT_GAP, ambushing, attackStep, loseEnemy, newAttack } from './botattack'
-import { CAMP_CHANCE, campHoldTicks, campSpot, safeTimeTicks } from './botcamp'
+import { dangerCost, dangerFor } from './botdanger'
+import { AGGRESSION, CAMP_CHANCE, campHoldTicks, campSpot, safeTimeTicks } from './botcamp'
+import { floorRingClear } from './botnav'
 import { navFor, waterProbe } from './nav'
 import { roamPlan } from './botroam'
 import { weapon } from './weapons'
@@ -29,8 +31,18 @@ interface BotMem {
   lastEngaged: number
   /** The enemy last fought: a kill ends the fight without an ambush. */
   lastFoe: Player | null
+  /** Health last tick and the tick it last dropped: a hit holds jump edge launches for HIT_HOLD ticks. [U] */
+  hp: number
+  hurtAt: number
   camp: { round: number; state: 'none' | 'go' | 'hold'; node: number; until: number }
 }
+/**
+ * Ticks after a hit during which a bot does not start a jump edge run. A hit in flight pushes the bot about 50 to 120 u/s
+ * and the air brake cannot undo it (in-world seed 24 of the 40-seed test: three hits on a plateau-lip jump, then a fall).
+ * Any health loss counts, a fall or drowning too: telling them apart needs the damage events, and a 1 s wait after a
+ * landing costs nothing. The reference bot has no jump edges (it walks areas and hops over small steps), so this is our own rule. [U]
+ */
+export const HIT_HOLD = 60
 const mem = new WeakMap<Player, BotMem>()
 /** Test hook: the bot's private memory. */
 export const botMemOf = (p: Player): BotMem | undefined => mem.get(p)
@@ -42,21 +54,20 @@ export function visibleEnemy(best: Player | null, seen: boolean): Player | null 
 }
 
 /**
- * A hop is only safe with floor and dry ground in all 8 directions: floor out to 120u (a bot hopping near a lip drifts off it,
- * the void falls on the z=224 plateau), water out to 240u.
+ * A hop is only safe with floor and dry ground in all 8 directions: floor out to JUMP_FLOOR_RING (a bot hopping near a lip
+ * drifts off it, the void falls on the z=224 plateau), water out to 240u.
  */
 export function jumpRingClear(
   floor: (x: number, y: number, z: number) => boolean,
   wet: (x: number, y: number, z: number) => boolean,
   pos: Vec3,
 ): boolean {
+  if (!floorRingClear(floor, pos)) return false
   for (let k = 0; k < 8; k++) {
     const c = Math.cos((k * Math.PI) / 4)
     const s = Math.sin((k * Math.PI) / 4)
-    for (let d = 60; d <= 240; d += 60) {
+    for (let d = 60; d <= 240; d += 60)
       if (wet(pos[0] + c * d, pos[1] + s * d, pos[2])) return false
-      if (d <= 120 && !floor(pos[0] + c * d, pos[1] + s * d, pos[2])) return false
-    }
   }
   return true
 }
@@ -78,6 +89,7 @@ export function botThink(game: Game, p: Player, rng: Rng, skill = 0.5): void {
       dead.attack = newAttack()
       dead.roam.agent = null
       dead.roam.target = -1
+      dead.hurtAt = -1000
     }
     return
   }
@@ -99,10 +111,15 @@ export function botThink(game: Game, p: Player, rng: Rng, skill = 0.5): void {
       fightSince: -1,
       lastEngaged: -1000,
       lastFoe: null,
+      hp: p.health,
+      hurtAt: -1000,
       camp: { round: -1, state: 'none', node: -1, until: 0 },
     }
     mem.set(p, m)
   }
+  if (p.health < m.hp) m.hurtAt = game.tick
+  m.hp = p.health
+  m.roam.hold = game.tick - m.hurtAt < HIT_HOLD
   const eye = game.eyePos(p)
   let best: Player | null = null
   let bestD = Number.POSITIVE_INFINITY
@@ -285,7 +302,15 @@ export function botThink(game: Game, p: Player, rng: Rng, skill = 0.5): void {
     }
     // Seen but no route to them: fight straight (the plain movement below), do not wander off.
     if (midJump || !engaging || node >= 0)
-      roamCmd = roamStep(game.map, p.move, m.roam, game.tick, rng, node)
+      roamCmd = roamStep(
+        game.map,
+        p.move,
+        m.roam,
+        game.tick,
+        rng,
+        node,
+        dangerCost(dangerFor(game, p.team), nav, AGGRESSION, game.tick),
+      )
   }
   const slot = p.slot
   m.fireToggle = !m.fireToggle
