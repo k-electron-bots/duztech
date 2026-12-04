@@ -28,10 +28,9 @@ import { weapon } from '../src/weapons'
  *     deploy 0.2; reload resets to 0.0; stand cone 0.02*acc like the M4.
  *   SG552: RIG-VERIFIED 2026-12-03: identical to the M4 model - deploy 0.2,
  *     floor(n^3/220) + 0.3, cap 1.0 (plateau shots 1-6, cap stored from shot 7).
- *     Cones unmeasured: legacy fallback, ASSUMED.
  *
- * The per-stance spread CONES remain the legacy placeholders (UNVERIFIED); this slice wires
- * the stored acc into them (spread = cone * acc/0.35), it does not re-measure cones.
+ * The per-stance spread CONES for AK47/Galil/SG552 (plus famas/m249) were rig-verified
+ * 2026-12-03 PM and ported in the AK-family cone PR - see ak-family-cones.test.ts.
  */
 const stand = { speed2d: 0, onGround: true, ducked: false }
 
@@ -88,7 +87,7 @@ describe('AK-47 accuracy curve (source-quoted n^3/200 + 0.35, cap 1.25)', () => 
   it('shot 1 fires at the 0.2 deploy accuracy; the update lands after it', () => {
     const g = newGun('ak47')
     const w = weapon('ak47')
-    expect(currentSpread(w, g, stand)).toBeCloseTo((w.spreadStand * 0.2) / 0.35, 9)
+    expect(currentSpread(w, g, stand)).toBeCloseTo(0.0275 * 0.2, 9) // rig-verified cone k (1.108)
     expect(fire(g, 1000)).not.toBeNull()
     expect(g.acc).toBe(0.35) // floor(1/200) = 0 -> base
   })
@@ -110,7 +109,7 @@ describe('AK-47 accuracy curve (source-quoted n^3/200 + 0.35, cap 1.25)', () => 
     for (let t = last + 1; t <= last + 150; t++) tickGun(g, t)
     expect(g.shots).toBeLessThan(1e-6)
     const w = weapon('ak47')
-    expect(currentSpread(w, g, stand)).toBeCloseTo((w.spreadStand * 1.25) / 0.35, 9)
+    expect(currentSpread(w, g, stand)).toBeCloseTo(0.0275 * 1.25, 9) // rig-verified cone k (1.108)
     expect(fire(g, last + 151)).not.toBeNull()
     expect(g.acc).toBe(0.35) // recomputed from the decayed counter (n = 1)
   })
@@ -182,7 +181,7 @@ describe('SG552 (rig-VERIFIED 2026-12-03: identical to the M4 model)', () => {
     deployGun(g, 1000)
     expect(g.acc).toBe(0.2)
     const w = weapon('sg552')
-    expect(currentSpread(w, g, stand)).toBeCloseTo((w.spreadStand * 0.2) / 0.35, 9)
+    expect(currentSpread(w, g, stand)).toBeCloseTo(0.0275 * 0.2, 9) // rig-verified cone k (1.108)
   })
 })
 
