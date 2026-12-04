@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { botMemOf, botThink } from '../src/bot'
+import { attackerSeen, botMemOf, botThink } from '../src/bot'
 import { newPanic, panicSpot, shouldPanic, surpriseDelayTicks } from '../src/botpanic'
 import { Game, type Player } from '../src/game'
 import { loadArena } from '../src/maps/arena'
@@ -163,6 +163,100 @@ describe('panic through botThink', () => {
     a.lastAttackerId = b.id
     a.lastAttackedTick = g.tick
     botThink(g, a, rng, prof)
+    expect(mem?.panic.seenHit).toBe(g.tick) // the hit was consumed
     expect(mem?.panic.surprisedAt).toBeLessThan(0)
+    expect(mem?.look.spot).toBeNull()
+  })
+  it('a teammate hit does not stamp the victim, an enemy hit does (damage())', () => {
+    const { g, a, b } = make()
+    const dmg = (att: Player, vic: Player) =>
+      (g as unknown as { damage: (...x: unknown[]) => void }).damage(
+        att,
+        vic,
+        5,
+        0,
+        'chest',
+        'usp',
+        [],
+      )
+    b.team = a.team
+    dmg(b, a)
+    expect(a.lastAttackerId).toBe(-1)
+    expect(a.lastAttackedTick).toBe(-1)
+    b.team = a.team === 'T' ? 'CT' : 'T'
+    dmg(b, a)
+    expect(a.lastAttackerId).toBe(b.id)
+    expect(a.lastAttackedTick).toBe(g.tick)
+  })
+  it('a dead attacker is ignored: no panic', () => {
+    const { g, a, b, prof, rng } = make()
+    botThink(g, a, rng, prof)
+    a.lastAttackerId = b.id
+    a.lastAttackedTick = g.tick
+    b.alive = false
+    botThink(g, a, rng, prof)
+    expect(botMemOf(a)?.look.spot).toBeNull()
+    expect(botMemOf(a)?.panic.surprisedAt).toBeLessThan(0)
+  })
+  it('the attacker check uses the view cone: in front is seen, behind is not', () => {
+    const { g, a, b } = make()
+    b.move.pos = [a.move.pos[0], a.move.pos[1] + 300, a.move.pos[2]]
+    const eye = g.eyePos(a)
+    expect(attackerSeen(g, eye, 90, b)).toBe(true)
+    expect(attackerSeen(g, eye, -90, b)).toBe(false) // facing away: every spot is outside the cone
+  })
+})
+
+describe('the stun delays the first shot', () => {
+  function firstFire(delay: number) {
+    const { g, a, b } = make()
+    const prof = { skill: 0.6, aggression: 0.5, reactionTime: 0, attackDelay: 0, legacy: false }
+    const rng = new Rng(3)
+    b.move.pos = [a.move.pos[0], a.move.pos[1] + 300, a.move.pos[2]] // in plain view
+    botThink(g, a, rng, prof)
+    const m = botMemOf(a)
+    if (!m) throw new Error('no mem')
+    const seen = m.seenSince
+    const t0 = g.tick
+    m.panic.surprisedAt = t0
+    m.panic.delay = delay
+    let fired = -1
+    for (let i = 0; i < 200 && fired < 0; i++) {
+      g.tick++
+      botThink(g, a, rng, prof)
+      if (a.input.fire) fired = g.tick
+    }
+    return { fired, seen, m }
+  }
+  it('no shot until the delay ticks after the enemy was acquired, then it fires and the surprise clears', () => {
+    const base = firstFire(0)
+    expect(base.fired).toBeGreaterThan(0)
+    const d = 80 // a burst window opens at 80 ticks (100 Hz), so the stun is the only gate at that tick
+    const r = firstFire(d)
+    expect(r.fired).toBe(r.seen + d) // not before the delay, and on the tick it ends
+    expect(r.fired).toBeGreaterThan(base.fired) // the stun really delayed it
+    expect(r.m.panic.surprisedAt).toBeLessThan(0) // ClearSurpriseDelay
+    expect(r.m.panic.delay).toBe(0)
+  })
+})
+
+describe('the stun length roll', () => {
+  it('a panic rolls the stun from rand(0.1, 0.2) s', () => {
+    const { g, a, b, prof } = make()
+    const rng = new Rng(3)
+    const calls: [number, number][] = []
+    const real = rng.range.bind(rng)
+    rng.range = (lo: number, hi: number) => {
+      calls.push([lo, hi])
+      return real(lo, hi)
+    }
+    botThink(g, a, rng, prof)
+    a.lastAttackerId = b.id
+    a.lastAttackedTick = g.tick
+    botThink(g, a, rng, prof)
+    expect(calls).toContainEqual([0.1, 0.2])
+    const d = botMemOf(a)?.panic.delay ?? 0
+    expect(d).toBeGreaterThanOrEqual(10)
+    expect(d).toBeLessThanOrEqual(20)
   })
 })

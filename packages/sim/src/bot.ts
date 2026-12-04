@@ -109,6 +109,41 @@ export const campStateOf = (p: Player): 'none' | 'go' | 'hold' => mem.get(p)?.ca
 const wrap = (a: number) => ((((a + 180) % 360) + 360) % 360) - 180
 
 /**
+ * CCSBot::IsVisible(player, CHECK_FOV) (cs_bot_vision.cpp:256-310): any of five spots on the target, each in the view
+ * cone with a clear line from the eye. Origin is the body centre, head +25, feet -34 standing or -14 ducked, sides +-13
+ * across the line to the bot. [R] No smoke or blindness test [U].
+ */
+export function attackerSeen(game: Game, eye: Vec3, yaw: number, t: Player): boolean {
+  const o = t.move.pos
+  const fz = o[2] - (t.move.ducked ? 14 : 34)
+  const l = Math.hypot(o[0] - eye[0], o[1] - eye[1])
+  const px = l > 0 ? -(o[1] - eye[1]) / l : 0
+  const py = l > 0 ? (o[0] - eye[0]) / l : 0
+  const spots: Vec3[] = [
+    [o[0], o[1], o[2]],
+    [o[0], o[1], o[2] + 25],
+    [o[0], o[1], fz],
+    [o[0] + px * 13, o[1] + py * 13, o[2]],
+    [o[0] - px * 13, o[1] - py * 13, o[2]],
+  ]
+  for (const s of spots) {
+    if (!inViewCone(yaw, eye, s)) continue
+    const d = Math.hypot(s[0] - eye[0], s[1] - eye[1], s[2] - eye[2])
+    if (d < 1e-6) return true
+    if (
+      game.map.world.raycast(
+        eye,
+        [(s[0] - eye[0]) / d, (s[1] - eye[1]) / d, (s[2] - eye[2]) / d],
+        d,
+      ) >=
+      d - 1
+    )
+      return true
+  }
+  return false
+}
+
+/**
  * Simple deterministic bot brain: sets p.input each tick. Skill 0..1 scales aim error and turn speed. A BotProfile
  * (botprofile.ts) adds reaction time, attack delay, aggression and the source aim-error model; a plain number keeps the
  * old behavior.
@@ -585,23 +620,7 @@ export function botThink(game: Game, p: Player, rng: Rng, who: number | BotProfi
     m.panic.seenHit = p.lastAttackedTick
     const att = game.players.get(p.lastAttackerId)
     if (att?.alive && att.team !== p.team) {
-      const d = Math.hypot(
-        att.move.pos[0] - eye[0],
-        att.move.pos[1] - eye[1],
-        att.move.pos[2] + 48 - eye[2],
-      )
-      const visible =
-        inViewCone(p.move.yaw, eye, att.move.pos) &&
-        game.map.world.raycast(
-          eye,
-          [
-            (att.move.pos[0] - eye[0]) / d,
-            (att.move.pos[1] - eye[1]) / d,
-            (att.move.pos[2] + 48 - eye[2]) / d,
-          ],
-          d,
-        ) >=
-          d - 1
+      const visible = attackerSeen(game, eye, p.move.yaw, att)
       const fighting = engaging || (m.fightSince >= 0 && game.tick - m.lastEngaged <= FIGHT_GAP)
       if (
         shouldPanic(
