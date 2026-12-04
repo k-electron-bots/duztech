@@ -262,42 +262,39 @@ export function shouldDoLargeFlinch(ducked: boolean, group: HitGroup, weaponId: 
   return LARGE_FLINCH_WEAPONS.has(weaponId)
 }
 
-/** Full velocity length below which the large-flinch branch applies its impulse (player.cpp:4782). */
+/** Full velocity length below which the large-flinch branch applies its impulse (player.cpp:1245). */
 export const LARGE_FLINCH_SPEED_GATE = 300
-/** Large-flinch knockback force (u/s) along victim-minus-attacker (stock value, player.cpp:4783). */
+/** Large-flinch knockback force (u/s) along victim-minus-attacker (stock value, player.cpp:1250). */
 export const LARGE_FLINCH_KNOCKBACK = 170
 /** Large-flinch velocity modifier. */
 export const LARGE_FLINCH_VEL_MOD = 0.65
 /** Small-hit velocity modifier (no large flinch): no knockback, recovery starts at 0.5. */
 export const SMALL_HIT_VEL_MOD = 0.5
 
-interface ImpulseBody {
-  move: { pos: Vec3; vel: Vec3; velMod: number }
-}
-
 /**
- * Row 1.130: CBasePlayer::TakeDamageImpulse, verbatim. A nonzero knockback force adds
+ * Row 1.130: CBasePlayer::TakeDamageImpulse. A nonzero knockback force adds
  * normalize(victim.origin - attacker.origin) * force to the victim velocity (3D); a nonzero
- * modifier is assigned (0 means "leave the current modifier unchanged").
+ * modifier is assigned (0 means "leave the current modifier unchanged"). The reference
+ * Normalize of a zero-length vector returns (0,0,1); matched here.
  */
 export function takeDamageImpulse(
-  attacker: { move: { pos: Vec3 } },
-  victim: ImpulseBody,
+  attackerPos: Vec3,
+  victimPos: Vec3,
+  victimMove: { vel: Vec3; velMod: number },
   knockbackForce: number,
   velModifier: number,
 ): void {
   if (knockbackForce !== 0) {
-    const dx = victim.move.pos[0] - attacker.move.pos[0]
-    const dy = victim.move.pos[1] - attacker.move.pos[1]
-    const dz = victim.move.pos[2] - attacker.move.pos[2]
+    const dx = victimPos[0] - attackerPos[0]
+    const dy = victimPos[1] - attackerPos[1]
+    const dz = victimPos[2] - attackerPos[2]
     const len = Math.hypot(dx, dy, dz)
-    if (len > 0) {
-      victim.move.vel[0] += (dx / len) * knockbackForce
-      victim.move.vel[1] += (dy / len) * knockbackForce
-      victim.move.vel[2] += (dz / len) * knockbackForce
-    }
+    const dir: Vec3 = len > 0 ? [dx / len, dy / len, dz / len] : [0, 0, 1]
+    victimMove.vel[0] += dir[0] * knockbackForce
+    victimMove.vel[1] += dir[1] * knockbackForce
+    victimMove.vel[2] += dir[2] * knockbackForce
   }
-  if (velModifier !== 0) victim.move.velMod = velModifier
+  if (velModifier !== 0) victimMove.velMod = velModifier
 }
 
 /**

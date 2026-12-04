@@ -455,6 +455,8 @@ export class Game {
           g?.scoped ? Math.min(this.weaponSpeed(p), this.zoomSpeed(p)) : this.weaponSpeed(p),
         )
       // A hold tick runs no movement step: a landing flagged by the previous step must not apply twice.
+      // The hit-slowdown modifier also skips its PreThink recovery on a hold tick (it lives in
+      // stepPlayer); whether the reference recovers on held ticks is unverified.
       if (!inp.hold && p.move.landed > 0) this.land(p, p.move.landed, ev)
       // Hold ticks run no movement step, so the water level is the previous tick's: do not let
       // the drown timer act on that stale reading (frozen round starts are dry, but a held tick
@@ -586,13 +588,14 @@ export class Game {
         // with no knockback; the large branch (shouldDoLargeFlinch, no roll) knocks the victim
         // 170 u/s away from the attacker and starts recovery at 0.65, but only under 300 u/s
         // full-velocity length. The large-flinch animation plays regardless of the speed gate;
-        // the impulse does not.
+        // the impulse does not. The knockback reads the victim where the hit was resolved (the
+        // rewound body), like the range falloff above.
         if (shouldDoLargeFlinch(victim.move.ducked, hit.group, w.id)) {
           const spd = Math.hypot(victim.move.vel[0], victim.move.vel[1], victim.move.vel[2])
           if (spd < LARGE_FLINCH_SPEED_GATE)
-            takeDamageImpulse(p, victim, LARGE_FLINCH_KNOCKBACK, LARGE_FLINCH_VEL_MOD)
+            takeDamageImpulse(p.move.pos, vp, victim.move, LARGE_FLINCH_KNOCKBACK, LARGE_FLINCH_VEL_MOD)
         } else {
-          takeDamageImpulse(p, victim, 0, SMALL_HIT_VEL_MOD)
+          takeDamageImpulse(p.move.pos, vp, victim.move, 0, SMALL_HIT_VEL_MOD)
         }
         const vg = this.gun(victim)
         if (flinch && victim.alive && vg) {
@@ -666,8 +669,12 @@ export class Game {
     const hit = traceShot(this.map.world, from, dir, this.bodies(this.tick), p.id, 64)
     if (hit.kind === 'player' && hit.target !== undefined) {
       const victim = this.players.get(hit.target)
-      if (victim?.alive && victim.team !== p.team)
+      if (victim?.alive && victim.team !== p.team) {
         this.damage(p, victim, 65, 0, 'chest', 'knife', ev)
+        // Row 1.130: the knife is not a large-flinch weapon, so melee hits take the small
+        // branch: velocity modifier 0.5, no knockback.
+        takeDamageImpulse(p.move.pos, victim.move.pos, victim.move, 0, SMALL_HIT_VEL_MOD)
+      }
     }
   }
 
