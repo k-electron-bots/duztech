@@ -28,6 +28,8 @@ export interface GameMap {
   bsp: Bsp
   world: RayWorld
   spawns: { T: Vec3[]; CT: Vec3[] }
+  /** Per-spawn facing from the entity's angles ("pitch yaw roll"), index-parallel to spawns (row 1.123). */
+  spawnYaw: { T: number[]; CT: number[] }
   pickups: MapPickup[]
   bounds: { min: Vec3; max: Vec3 }
   sunColor: [number, number, number]
@@ -36,6 +38,7 @@ export interface GameMap {
 interface RawEntity {
   classname: string
   origin?: string
+  angles?: string
   item?: string
   _light?: string
 }
@@ -145,14 +148,21 @@ export function loadArena(): GameMap {
   const ents = entitiesJson as RawEntity[]
   const T: Vec3[] = []
   const CT: Vec3[] = []
+  const yawT: number[] = []
+  const yawCT: number[] = []
+  const yawOf = (e: RawEntity): number => Number(e.angles?.split(' ')[1] ?? 0)
   const pickups: MapPickup[] = []
   let sun: [number, number, number] = [1, 1, 0.5]
   for (const e of ents) {
     if (!e.origin) continue
     // Reference layout: Blue (CT) west on info_player_start, Red (T) east on info_player_deathmatch.
-    if (e.classname === 'info_player_start') CT.push(drop(bsp, parse(e.origin)))
-    else if (e.classname === 'info_player_deathmatch') T.push(drop(bsp, parse(e.origin)))
-    else if (e.classname === 'armoury_entity') {
+    if (e.classname === 'info_player_start') {
+      CT.push(drop(bsp, parse(e.origin)))
+      yawCT.push(yawOf(e))
+    } else if (e.classname === 'info_player_deathmatch') {
+      T.push(drop(bsp, parse(e.origin)))
+      yawT.push(yawOf(e))
+    } else if (e.classname === 'armoury_entity') {
       const weapon = ARMOURY_ITEMS[Number(e.item)]
       if (weapon) pickups.push({ pos: drop(bsp, parse(e.origin)), weapon })
     } else if (e.classname === 'light_environment' && e._light) {
@@ -169,6 +179,7 @@ export function loadArena(): GameMap {
     bsp,
     world,
     spawns: { T, CT },
+    spawnYaw: { T: yawT, CT: yawCT },
     pickups,
     bounds: { min: [-3088, -1344, -389], max: [-488, 1152, 449] },
     sunColor: sun,

@@ -76,6 +76,11 @@ describe('through the 8u ledge wall (M4A1, recorded positive)', () => {
     expect(computeDamage(m4, 'chest', 0, none, 32, 0.97, h.path).health).not.toBe(16)
   })
   it('the AK-47 also passes the wall (source: pen 2, 762mm; #122): chain 35 > 17 > 16, applied 16', () => {
+    // Bullet-type discriminator: the AK shoots 762mm (power 39 -> jump int(39x0.25) = 9), NOT
+    // 556mm (35 -> 8) - the chain values below cannot tell the two ammos apart on this geometry.
+    expect(weapon('ak47').fire?.bullet).toBe('762mm')
+    expect(penetrationJump(AMMO[weapon('ak47').fire?.bullet as '762mm'].power, 'concrete')).toBe(9)
+    expect(penetrationJump(AMMO['556mm'].power, 'concrete')).toBe(8) // mutant guard
     const h = shot('ak47')
     expect(h).toMatchObject({ kind: 'player', target: 2, group: 'chest' })
     const ak = weapon('ak47')

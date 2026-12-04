@@ -28,12 +28,13 @@ const aimAt = (g: Game, from: number, to: number): Pick<PlayerInput['cmd'], 'yaw
 }
 
 describe('game seam', () => {
-  it('spawns Red (T) east with a glock and Blue (CT) west with a USP, each facing the arena (reference layout)', () => {
+  it('spawns Red (T) east with a glock and Blue (CT) west with a USP, facing the entity angles (reference layout)', () => {
     const { a, b } = mk()
     expect(a.alive && b.alive).toBe(true)
-    // Red (T): info_player_deathmatch spawns, east side (mean x -1085), facing west
+    // Red (T): info_player_deathmatch spawns, east side (mean x -1085). Every arena spawn
+    // entity carries angles 0 0 0, so both teams spawn facing yaw 0 (row 1.123, map data).
     expect(a.move.pos[0]).toBeGreaterThan(-1200)
-    expect(a.move.yaw).toBe(180)
+    expect(a.move.yaw).toBe(0)
     // Blue (CT): info_player_start spawns, west side (mean x -2304), facing east
     expect(b.move.pos[0]).toBeLessThan(-2200)
     expect(b.move.yaw).toBe(0)

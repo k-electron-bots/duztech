@@ -207,7 +207,8 @@ export class Game {
   private rng: Rng
   /** Separate stream for the head-flinch roll so victim flinch never shifts the spread draws. */
   private flinchRng: Rng
-  private spawnCursor: Record<TeamId, number> = { T: 0, CT: 0 }
+  /** Index of each team's last used spawn spot; -1 = none yet (source g_pLastCTSpawn/g_pLastTerroristSpawn). */
+  private lastSpawn: Record<TeamId, number> = { T: -1, CT: -1 }
 
   constructor(
     readonly map: GameMap,
@@ -292,26 +293,38 @@ export class Game {
     return p.guns[p.slot]
   }
 
+  /** Source spawn occupancy radius (MAX_PLAYER_USE_RADIUS, player.h:63). */
+  private static SPAWN_BLOCK_RADIUS = 64
+
   spawn(p: Player): void {
     const list = this.map.spawns[p.team]
-    // Prefer the spawn farthest from living enemies, rotating to avoid stacking.
-    let best = list[this.spawnCursor[p.team] % list.length] as Vec3
-    let bestScore = -1
-    for (let k = 0; k < list.length; k++) {
-      const s = list[(this.spawnCursor[p.team] + k) % list.length] as Vec3
-      let d = 1e9
+    const n = list.length
+    // Source SelectSpawnSpot (player.cpp): cycle FORWARD in entity order from the team's last
+    // spot, skipping any spot with a living player within 64u (IsSpawnPointValid, living-only).
+    // A full circle falls back to the first candidate: a shared spot, no telefrag (the kill
+    // cvar is a ReGameDLL addon, default off).
+    const start = (this.lastSpawn[p.team] + 1) % n
+    let ix = start
+    for (let k = 0; k < n; k++) {
+      const cand = (start + k) % n
+      const s = list[cand] as Vec3
+      let blocked = false
       for (const o of this.players.values()) {
         if (!o.alive || o.id === p.id) continue
-        d = Math.min(d, Math.hypot(o.move.pos[0] - s[0], o.move.pos[1] - s[1]))
+        const d = Math.hypot(o.move.pos[0] - s[0], o.move.pos[1] - s[1], o.move.pos[2] - s[2])
+        if (d < Game.SPAWN_BLOCK_RADIUS) {
+          blocked = true
+          break
+        }
       }
-      if (d > 48 && d > bestScore) {
-        bestScore = d
-        best = s
-        if (d > 600) break
+      if (!blocked) {
+        ix = cand
+        break
       }
     }
-    this.spawnCursor[p.team]++
-    const yaw = p.team === 'T' ? 180 : 0 // Red (T) east faces west, Blue (CT) west faces east
+    this.lastSpawn[p.team] = ix
+    const best = list[ix] as Vec3
+    const yaw = this.map.spawnYaw[p.team][ix] as number // the spawn entity's angles (row 1.123)
     p.move = newPlayerMove(best, yaw)
     p.move.yaw = yaw
     p.step = newStepState() // a fresh pmove: the step timer does not carry across spawns/rounds
