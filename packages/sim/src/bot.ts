@@ -487,7 +487,8 @@ export function botThink(game: Game, p: Player, rng: Rng, who: number | BotProfi
     if (pickupGoal) node = nav.nearest(pickupGoal, 96)
     if (node < 0 && m.camp.state === 'go') node = m.camp.node
     // Hunt: go to where an enemy was last heard, then forget it. (Seen enemies are chased above.)
-    const clue = node < 0 ? reactedClue(freshHeard(p, game.tick), game.tick, prof.reactionTime) : null
+    const clue =
+      node < 0 ? reactedClue(freshHeard(p, game.tick), game.tick, prof.reactionTime) : null
     if (clue) {
       if (
         Math.hypot(clue.pos[0] - p.move.pos[0], clue.pos[1] - p.move.pos[1]) < 96 &&
