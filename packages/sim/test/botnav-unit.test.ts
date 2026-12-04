@@ -395,5 +395,12 @@ describe('follower unit behavior (slice 1)', () => {
         side: 0,
       })
     })
+    it('brakes a knocked flight predicted a few units past the node (in-world seed 35, skill 0.6)', () => {
+      // A long-range hit pushed the bot to 85 u/s over a 32 u gap. It was predicted about 6 u past the node, inside the old
+      // 10 u margin, and the next hit then carried it off the 10 u of floor behind the node. The margin is 3 u.
+      const m = air([-904, -23, 263], [85, -5, -95])
+      expect(airCorrection(m, [-892, -23, 224], 0).forward).toBe(-1)
+      expect(AIR_OVERSHOOT).toBeLessThanOrEqual(3)
+    })
   })
 })

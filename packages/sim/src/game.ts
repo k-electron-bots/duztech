@@ -207,7 +207,8 @@ export class Game {
   private rng: Rng
   /** Separate stream for the head-flinch roll so victim flinch never shifts the spread draws. */
   private flinchRng: Rng
-  private spawnCursor: Record<TeamId, number> = { T: 0, CT: 0 }
+  /** Index of each team's last used spawn spot; -1 = none yet (source g_pLastCTSpawn/g_pLastTerroristSpawn). */
+  private lastSpawn: Record<TeamId, number> = { T: -1, CT: -1 }
 
   constructor(
     readonly map: GameMap,
@@ -292,26 +293,57 @@ export class Game {
     return p.guns[p.slot]
   }
 
-  spawn(p: Player): void {
+  /** Source spawn occupancy radius (MAX_PLAYER_USE_RADIUS, player.h:63). */
+  private static SPAWN_BLOCK_RADIUS = 64
+
+  spawn(p: Player, ev: GameEvent[] = []): void {
     const list = this.map.spawns[p.team]
-    // Prefer the spawn farthest from living enemies, rotating to avoid stacking.
-    let best = list[this.spawnCursor[p.team] % list.length] as Vec3
-    let bestScore = -1
-    for (let k = 0; k < list.length; k++) {
-      const s = list[(this.spawnCursor[p.team] + k) % list.length] as Vec3
-      let d = 1e9
+    const n = list.length
+    // Source SelectSpawnSpot (player.cpp): cycle FORWARD in entity order from the team's last
+    // spot, skipping any spot with a living player within 64u (IsSpawnPointValid, living-only).
+    // A full circle TELEFRAGS (stock default: game.cpp:138 mp_kill_filled_spawn = "1",
+    // REGAMEDLL_ADD compiled in; player.cpp:5602-5622): every living player within 64u of the
+    // first candidate takes world damage (200 DMG_GENERIC, no attacker) and the spawner takes
+    // the spot.
+    const start = (this.lastSpawn[p.team] + 1) % n
+    let ix = start
+    let free = false
+    for (let k = 0; k < n; k++) {
+      const cand = (start + k) % n
+      const s = list[cand] as Vec3
+      let blocked = false
       for (const o of this.players.values()) {
         if (!o.alive || o.id === p.id) continue
-        d = Math.min(d, Math.hypot(o.move.pos[0] - s[0], o.move.pos[1] - s[1]))
+        const d = Math.hypot(o.move.pos[0] - s[0], o.move.pos[1] - s[1], o.move.pos[2] - s[2])
+        if (d < Game.SPAWN_BLOCK_RADIUS) {
+          blocked = true
+          break
+        }
       }
-      if (d > 48 && d > bestScore) {
-        bestScore = d
-        best = s
-        if (d > 600) break
+      if (!blocked) {
+        ix = cand
+        free = true
+        break
       }
     }
-    this.spawnCursor[p.team]++
-    const yaw = p.team === 'T' ? 180 : 0 // Red (T) east faces west, Blue (CT) west faces east
+    if (!free) {
+      const s = list[start] as Vec3
+      for (const o of this.players.values()) {
+        if (!o.alive || o.id === p.id) continue
+        const d = Math.hypot(o.move.pos[0] - s[0], o.move.pos[1] - s[1], o.move.pos[2] - s[2])
+        if (d < Game.SPAWN_BLOCK_RADIUS) {
+          o.health = 0
+          o.alive = false
+          o.deaths++
+          o.kills-- // world kill, no attacker: suicide frags -1 (house convention, as fall/drown)
+          this.dropWeapon(o)
+          ev.push({ t: 'kill', killer: o.id, victim: o.id, weapon: 'telefrag', headshot: false })
+        }
+      }
+    }
+    this.lastSpawn[p.team] = ix
+    const best = list[ix] as Vec3
+    const yaw = this.map.spawnYaw[p.team][ix] as number // the spawn entity's angles (row 1.123)
     p.move = newPlayerMove(best, yaw)
     p.move.yaw = yaw
     p.step = newStepState() // a fresh pmove: the step timer does not carry across spawns/rounds
@@ -343,7 +375,7 @@ export class Game {
     for (const p of this.players.values()) p.alive = false
     const ev: GameEvent[] = []
     for (const p of this.players.values()) {
-      this.spawn(p)
+      this.spawn(p, ev)
       const k = kept.get(p.id)
       if (k) {
         p.guns = {}
@@ -432,7 +464,7 @@ export class Game {
         // No mid-round respawn. Only a player who joins or switches team during freeze enters now;
         // everyone else waits for the next round (spectating on the client).
         if (this.phase === 'freeze') {
-          this.spawn(p)
+          this.spawn(p, ev)
           ev.push({ t: 'spawn', id: p.id })
         }
         continue
