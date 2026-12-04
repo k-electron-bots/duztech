@@ -53,29 +53,32 @@ describe('nav graph (slice 1)', () => {
     }
   })
 
-  it('walking a computed path with real movement reaches the goal (spawn to spawn, 24 pairs)', () => {
-    const ids = [...new Set(spawns.map((s) => g.nearest(s, 40)))]
-    let ok = 0
-    let tried = 0
-    for (let k = 0; k < 24; k++) {
-      const a = ids[(k * 7) % ids.length] as number
-      const b = ids[(k * 11 + 5) % ids.length] as number
-      if (a === b) continue
-      tried++
-      const m = newPlayerMove([...(g.nodes[a] as NavNode).pos], 0)
-      const ag = newAgent(g, m, b)
-      let done = false
-      for (let t = 0; t < 8000 && !done; t++) {
-        const o = agentStep(g, ag, m, probe)
-        if (o.done) done = true
-        stepPlayer(map.bsp, m, o.cmd, 250)
-        expect(m.waterLevel).toBe(0)
+  it.each([210, 250])(
+    'walking a computed path with real movement reaches the goal (24 spawn pairs, run speed %i)',
+    (speed) => {
+      const ids = [...new Set(spawns.map((s) => g.nearest(s, 40)))]
+      let ok = 0
+      let tried = 0
+      for (let k = 0; k < 24; k++) {
+        const a = ids[(k * 7) % ids.length] as number
+        const b = ids[(k * 11 + 5) % ids.length] as number
+        if (a === b) continue
+        tried++
+        const m = newPlayerMove([...(g.nodes[a] as NavNode).pos], 0)
+        const ag = newAgent(g, m, b)
+        let done = false
+        for (let t = 0; t < 8000 && !done; t++) {
+          const o = agentStep(g, ag, m, probe)
+          if (o.done) done = true
+          stepPlayer(map.bsp, m, o.cmd, speed)
+          expect(m.waterLevel).toBe(0)
+        }
+        if (done) ok++
       }
-      if (done) ok++
-    }
-    // WIP (slice 1): 18/24 today. Known failures are falls off stair/lip edges when a bot arrives with sideways
-    // momentum. The bar is 24/24; this floor only stops regressions while that is fixed.
-    expect(tried).toBeGreaterThan(20)
-    expect(ok).toBeGreaterThanOrEqual(18)
-  }, 60000)
+      // Bots arrive with momentum at both ends of the weapon run-speed range; every pair must complete.
+      expect(tried).toBeGreaterThan(20)
+      expect(ok).toBe(tried)
+    },
+    60000,
+  )
 })

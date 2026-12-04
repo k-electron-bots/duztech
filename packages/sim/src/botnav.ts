@@ -86,7 +86,7 @@ export function follow(g: NavGraph, f: FollowState, m: PlayerMove, probe?: Floor
     // Settle on the launch node first (jump edges were generated from a standstill there).
     const fromD = Math.hypot(prev.pos[0] - m.pos[0], prev.pos[1] - m.pos[1])
     const speed = Math.hypot(m.vel[0], m.vel[1])
-    if (fromD > (f.idle > 60 ? 16 : 10) || Math.abs(prev.pos[2] - m.pos[2]) > ARRIVE_Z) {
+    if (fromD > (f.idle > 60 ? 8 : 4) || Math.abs(prev.pos[2] - m.pos[2]) > ARRIVE_Z) {
       const yaw = yawTo(prev.pos[0] - m.pos[0], prev.pos[1] - m.pos[1])
       f.idle++
       return {

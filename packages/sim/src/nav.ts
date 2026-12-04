@@ -60,7 +60,7 @@ const DIRS: [number, number][] = [
   [1, -1],
 ]
 
-function settle(map: GameMap, pos: Vec3, yaw: number): PlayerMove | null {
+export function settle(map: GameMap, pos: Vec3, yaw: number): PlayerMove | null {
   const m = newPlayerMove(pos, yaw)
   const idle: UserCmd = {
     forward: 0,
@@ -142,12 +142,13 @@ function simEdge(
 }
 
 /** Free-heading standing jump: face `yaw`, run, press jump at tick `jumpAt`, optionally duck in the air. Returns the landing. */
-function simJump(
+export function simJump(
   map: GameMap,
   from: Vec3,
   yaw: number,
   jumpAt: number,
   duckAt: number,
+  speed = NAV_SPEED,
 ): Vec3 | null {
   const m = settle(map, from, yaw)
   if (!m) return null
@@ -162,7 +163,7 @@ function simJump(
       yaw,
       pitch: 0,
     }
-    stepPlayer(map.bsp, m, cmd, NAV_SPEED)
+    stepPlayer(map.bsp, m, cmd, speed)
     if (m.waterLevel > 0 || m.pos[2] < map.bounds.min[2] + 8 || m.landed > NAV_MAX_LAND) return null
     if (t > jumpAt && !m.onGround) air = true
     if (air && m.onGround) return [...m.pos] as Vec3
@@ -170,27 +171,68 @@ function simJump(
   return null
 }
 
+/** A bot never launches from the exact node: the jump must land on the same node from a 4u ring of start offsets. */
+const isTread = (p: Vec3) => p[2] > 150 && p[2] < 210 && Math.abs(p[1]) < 24
+/** Stair treads are narrow by design; the lip test does not apply to them. */
+const solid = (map: GameMap, p: Vec3) => isTread(p) || supported(map, p)
+
+function jumpRobust(
+  map: GameMap,
+  from: Vec3,
+  yaw: number,
+  at: number,
+  dk: number,
+  goal: Vec3,
+): boolean {
+  for (const ox of [-3, 0, 3])
+    for (const oy of [-3, 0, 3]) {
+      if (ox !== 0 && oy !== 0) continue // axis offsets only: corners of a stair tread are off the floor
+      const start: Vec3 = [from[0] + ox, from[1] + oy, from[2]]
+      if (!settle(map, start, yaw)) continue // off the floor: a bot cannot stand there
+      // Weapons set the run speed (heavy rifles to knife): the jump has to land at every speed a bot can carry.
+      for (const speed of [210, 230, 250]) {
+        const land = simJump(map, start, yaw, at, dk, speed)
+        if (!land) return false
+        if (
+          Math.hypot(land[0] - goal[0], land[1] - goal[1]) > 44 ||
+          Math.abs(land[2] - goal[2]) > 20
+        )
+          return false
+        if (!solid(map, land)) return false
+      }
+    }
+  return true
+}
+
 /** Phase 2: long jump links (gaps, ledges, crouch-jumps) between lattice nodes the walk edges leave disconnected. */
 function addJumpLinks(map: GameMap, nodes: NavNode[], findNear: (p: Vec3) => number): void {
   const live = finishGraph(nodes)
-  const heads = Array.from({ length: 16 }, (_, i) => -180 + i * 22.5)
+  const coarse = Array.from({ length: 16 }, (_, i) => -180 + i * 22.5)
+  const fine = Array.from({ length: 48 }, (_, i) => -180 + i * 7.5)
   for (const a of nodes) {
-    if (a.edges.length >= 8) continue
+    // Stair tops beside the plateau need a finer search: the only crossing between the halves is a jump from there.
+    const stairTop = a.pos[2] > 150 && a.pos[2] < 210 && Math.abs(a.pos[1]) < 24
+    if (a.edges.length >= 8 && !stairTop) continue
     const reach = live.costsFrom(a.id)
+    const heads = stairTop ? fine : coarse
+    const ats = stairTop ? [0, 4, 8, 12, 16] : [0, 8, 14]
+    const dks = stairTop ? [-1, 8] : [-1, 8]
     for (const yaw of heads)
-      for (const at of [0, 8, 14])
-        for (const dk of [-1, 8]) {
+      for (const at of ats)
+        for (const dk of dks) {
           const land = simJump(map, a.pos, yaw, at, dk)
           if (!land) continue
           const bid = findNear(land)
           if (bid < 0 || bid === a.id) continue
           const b = nodes[bid] as NavNode
           // Land only on solid footing (a jump that ends on a lip is a coin flip for a real bot).
-          if (!supported(map, land) || !supported(map, b.pos)) continue
+          if (!supported(map, land) && !solid(map, land)) continue
+          if (!supported(map, b.pos) && !solid(map, b.pos)) continue
           const direct = Math.hypot(b.pos[0] - a.pos[0], b.pos[1] - a.pos[1], b.pos[2] - a.pos[2])
           if (direct < 40) continue
           if ((reach[bid] as number) <= direct * 2.5) continue
           if (a.edges.some((e) => e.to === bid)) continue
+          if (stairTop && !jumpRobust(map, a.pos, yaw, at, dk, b.pos)) continue
           a.edges.push({
             to: bid,
             cost: direct * 1.6 + 40,
