@@ -115,7 +115,7 @@ describe('1.35 kevlar ratio vs rig (armored headshot at ~590u unless noted)', ()
     near(head('mac10').health, 42)
   })
   // Divergences found by this replay, fixed in the weapon-table PR (the pins were it.fails until then). The rig predictions use P90_DAMAGE 21 / FIVESEVEN 20 / SG552 range 0.955;
-  // the replica table has p90 26 (range 0.85), fiveseven 32, sg552 range 0.98. See row 1.35 note.
+  // the replica table had p90 26 (range 0.85), fiveseven 32, sg552 range 0.98. See row 1.35 note.
   it('P90 armored headshot 55 (rig, P90_DAMAGE 21) (fixed to source)', () => {
     near(head('p90').health, 55)
   })
