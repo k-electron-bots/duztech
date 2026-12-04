@@ -1,6 +1,6 @@
 # 010 Bot difficulty tiers: combat behaviour parity
 
-Status: draft 12-04. B1 (attack state) in row 1.196 and B2 noise reaction and hiding range in row 1.197, replica ported, independent verification pending; B4 fire delay and safe-time knife in row 1.198; B2 enemy-death awareness in row 1.199; B4 head versus chest aim in row 1.200. Spec slices still open: B3. Ledger rows 1.145, 1.146, 1.173 (and the 1.188 to 1.194 audit chain). Source: ReGameDLL_CS
+Status: draft 12-04. B1 (attack state) in row 1.196 and B2 noise reaction and hiding range in row 1.197, replica ported, independent verification pending; B4 fire delay and safe-time knife in row 1.198; B2 enemy-death awareness in row 1.199; B4 head versus chest aim in row 1.200. Spec slices: B3 checked 12-04 and closed as a ledger note (notice chance is REGAMEDLL_ADD, not stock; row 1.173), no slices open. Ledger rows 1.145, 1.146, 1.173 (and the 1.188 to 1.194 audit chain). Source: ReGameDLL_CS
 regamedll/dlls/bot (read 12-04). Labels: [R] source-read; replica ported, independent verification pending, not
 played live; nothing VERIFIED (no rig oracle for bot feel).
 
@@ -19,7 +19,7 @@ the SOURCE reads a profile value and whether our code does the same. Result of t
 | cs_bot.h:1142 IsNoiseHeard | noise counts after the reaction time | not read at the hearing call site | CHECK B2 |
 | cs_bot.h:1468 IsAwareOfEnemyDeath | enemy dead for more than 1 - skill s | not read | CHECK B2 |
 | cs_bot_listen.cpp:73 | hiding bot only reacts to noise within 100 + 400 x aggression | not read | CHECK B2 |
-| cs_bot_vision.cpp:1269 notice chance | x (0.5 + 0.5 x skill) | not ported (row 1.173 lists notice chance as not ported) | CHECK B3 |
+| cs_bot_vision.cpp:1269 notice chance | x (0.5 + 0.5 x skill) | not ported, and not a target: IsNoticable and its call site are REGAMEDLL_ADD, not stock; the reference and the replica both notice every FOV-visible enemy | done B3, ledger note 1.173 |
 | states/cs_bot_idle.cpp:72 | safe-time knife only if skill > 0.33 | not read | CHECK B4 |
 | cs_bot_weapon.cpp:132 and :149 | skill > 0.75 close pistol range; skill < 0.5 spray | not read | CHECK B4 |
 | cs_bot_update.cpp:52-63 | aim lead when skill > 0.5 (done 1.191); chest instead of head when skill < 0.8 or AWP etc. | done 1.191 and 1.200 | CHECK B4 |
@@ -34,7 +34,7 @@ preferences, hostage and bomb rules, hide-to-reload (row 1.192).
   replaces it with the source rules. Existing tests that pin the tuning are updated in the same PR with the source line
   that justifies each change.
 - B2 Hearing and awareness: noise reaction time, enemy-death awareness, hiding bot hearing range.
-- B3 Notice chance by skill, if the vision model has a place for it (check first; may be OUT OF SCOPE like 1.192).
+- B3 Notice chance by skill. CHECKED 12-04, OUT OF SCOPE like 1.192: IsNoticable (cs_bot_vision.cpp:1158) and its only call site (:773-781) are both REGAMEDLL_ADD, so stock notices every enemy that passes the FOV visibility check, which the replica already matches. Closed as a ledger note on row 1.173, no code.
 - B4 Weapon choice by skill (safe-time knife, pistol range, spray, head or chest).
 Each slice that checks out as already matching closes as a ledger note, not code.
 
