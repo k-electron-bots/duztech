@@ -81,8 +81,9 @@ describe('a bot holding a sniper rifle never dodges; a pistol bot of the same sk
       foe.move.pos = [a.move.pos[0], a.move.pos[1] + 900, a.move.pos[2]]
       const rng = new Rng(seed)
       for (let i = 0; i < 120; i++) {
+        const alive = foe.alive // once the foe is dead the bot roams, which may steer sideways
         botThink(g, a, rng, prof(1, 1))
-        if (a.input.cmd.side !== 0) n++
+        if (alive && a.input.cmd.side !== 0) n++
         g.step()
       }
     }

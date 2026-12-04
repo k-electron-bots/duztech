@@ -5,6 +5,7 @@ import { type AimMem, aimAcquire, aimUpdate, newAim } from './botaim'
 import { type BotProfile, legacyProfile } from './botprofile'
 import { DT, TICK_RATE } from './constants'
 import { type RoamMem, newRoam, roamStep } from './botroam'
+import { fireDelayTicks, knifeOutInSafeTime } from './botfire'
 import { hidingHearsNoise, reactedClue } from './botnotice'
 import { clearClue, freshHeard, senseOf } from './botsense'
 import { type AttackMem, FIGHT_GAP, ambushing, attackStep, loseEnemy, newAttack } from './botattack'
@@ -57,6 +58,8 @@ interface BotMem {
   lastPos: Vec3
   unstickUntil: number
   fireToggle: boolean
+  /** Tick the next shot is allowed (the source's m_fireWeaponTimestamp). */
+  fireAt: number
   yawErrNoise: number
   noiseUntil: number
   /** Aim error of a profile bot (botaim.ts). */
@@ -218,6 +221,7 @@ export function botThink(game: Game, p: Player, rng: Rng, who: number | BotProfi
       lastPos: [...p.move.pos] as Vec3,
       unstickUntil: 0,
       fireToggle: false,
+      fireAt: 0,
       yawErrNoise: 0,
       aim: newAim(),
       noiseUntil: 0,
@@ -386,12 +390,10 @@ export function botThink(game: Game, p: Player, rng: Rng, who: number | BotProfi
   )
   if (!engaging) m.seenSince = -1
   else if (m.seenSince < 0) m.seenSince = game.tick
-  // reaction time before the first shot, then bursts of 0.3 s with 0.5 s pauses
+  // reaction time before the first shot, then a delay after each shot by weapon, skill and range (botfire.ts)
   const reacted =
     m.seenSince >= 0 &&
     game.tick - m.seenSince > Math.round((prof.reactionTime + prof.attackDelay) * TICK_RATE)
-  const burst =
-    (game.tick - m.seenSince) % Math.round(0.8 * TICK_RATE) < Math.round(0.3 * TICK_RATE)
   let forward = 1
   let atk: ReturnType<typeof attackStep> | null = null
   // A kill ends the fight (the reference stops attacking once it is aware of the death, before its ambush branch).
@@ -818,26 +820,39 @@ export function botThink(game: Game, p: Player, rng: Rng, who: number | BotProfi
       stunOk &&
       !scopeWait &&
       (!sniper || notMoving(p.move.vel)) &&
-      burst &&
+      game.tick >= m.fireAt &&
       Math.abs(wrap(aimYaw - cmd.yaw)) < 4 + (1 - skill) * 6 &&
       (p.guns[slot]?.weaponId === 'knife' ? bestD < 60 : true) &&
       m.fireToggle,
     reload: act === 'reload',
     scope: scopeNow,
-    slot: safe
-      ? 3
-      : m.pistolHold
-        ? p.slot === 2
-          ? 0
-          : 2
-        : p.slot === 3
-          ? p.guns[1]
-            ? 1
+    slot:
+      safe && knifeOutInSafeTime(skill)
+        ? 3
+        : m.pistolHold
+          ? p.slot === 2
+            ? 0
             : 2
-          : p.guns[1] && p.slot !== 1
-            ? 1
-            : 0,
+          : p.slot === 3
+            ? p.guns[1]
+              ? 1
+              : 2
+            : p.guns[1] && p.slot !== 1
+              ? 1
+              : 0,
     viewTick: game.tick,
+  }
+  // The shot just allowed sets the wait before the next (cs_bot_weapon.cpp:119-171).
+  if (p.input.fire && best) {
+    const cls = weapon(p.guns[slot]?.weaponId ?? 'knife').cls
+    m.fireAt =
+      game.tick +
+      fireDelayTicks(
+        { pistol: cls === 'pistol', sniper: cls === 'sniper' },
+        skill,
+        Math.hypot(best.move.pos[0] - p.move.pos[0], best.move.pos[1] - p.move.pos[1]),
+        rng,
+      )
   }
 }
 
