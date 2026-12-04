@@ -3,9 +3,12 @@ import { computeDamage } from '../src/damage'
 import {
   type FireInput,
   currentSpread,
+  deployGun,
   newGun,
   secondaryAttack,
+  startReload,
   tickGun,
+  toggleSilencer,
   tryFire,
 } from '../src/gun'
 import { Rng } from '../src/rng'
@@ -18,6 +21,10 @@ import { weapon } from '../src/weapons'
  * MEASURED m4scatter2 (30 shots, standing, fake client, constant bullet draw):
  *   impact deviation 0.00442 (const) for shots 2-7, 0.01476 (const) for shots 8-30; ratio 1.0/0.3.
  *   m_flAccuracy dump: 0.3000 flat through shot 6, 1.0000 from shot 7's post-shot read.
+ * MEASURED per-shot series (m4pershot, 2026-12-03, spread read per shot): shot 1 fires at the
+ *   deploy accuracy 0.2 exact; spaced shots 2-6 at 0.3 exact (the settle value, not the deploy
+ *   value); move shot 1 = 0.035+0.07*0.2, silenced stand = 0.025*0.2, air = 0.035+0.4*0.2, all
+ *   source-exact; acc capped 1.0 at shots 7-8.
  *   The draw is constant per run, so the tests assert the cone (spread) and that the measured
  *   deviation sits inside it, never draw variety.
  * MEASURED cycle: 9 frames. Silencer: toggle blocks fire 2.0 s, silenced 33 dmg / rangeMod 0.95.
@@ -41,6 +48,51 @@ const fire = (g: ReturnType<typeof newGun>, tick: number, o: Partial<FireInput> 
     rng: new Rng(1),
     ...o,
   })
+
+/** One tick with the trigger UP (the release edge the source clamps the shot counter on). */
+const release = (g: ReturnType<typeof newGun>, tick: number) =>
+  tryFire(g, {
+    tick,
+    seed: 0,
+    speed2d: 0,
+    onGround: true,
+    ducked: false,
+    yaw: 0,
+    pitch: 0,
+    trigger: false,
+    triggerEdge: false,
+    rng: new Rng(1),
+  })
+
+/** Continue an existing gun: hold the trigger from `start`, 1 tick at a time, for n shots. */
+function sprayFrom(
+  g: ReturnType<typeof newGun>,
+  start: number,
+  n: number,
+  o: Partial<FireInput> = {},
+) {
+  const spreads: number[] = []
+  const punch: number[] = []
+  const yaw: number[] = []
+  let shots = 0
+  for (let t = start; shots < n; t++) {
+    tickGun(g, t)
+    const s = currentSpread(M4, g, { ...stand, ...o })
+    if (
+      fire(g, t, {
+        speed2d: o.speed2d ?? 0,
+        onGround: o.onGround ?? true,
+        ducked: o.ducked ?? false,
+      })
+    ) {
+      spreads.push(s)
+      punch.push(g.punchPitch)
+      yaw.push(g.punchYaw)
+      shots++
+    }
+  }
+  return { g, spreads, punch, yaw }
+}
 
 /** Hold the trigger from tick 1000, 1 tick at a time like the game loop, for n shots. Returns per-shot spread and post-shot punch. */
 function spray(n: number, o: Partial<FireInput> = {}, silenced = false) {
@@ -105,7 +157,7 @@ describe('M4A1 cycle', () => {
 })
 
 describe('M4A1 fire-then-update ordering (spread the shot actually used)', () => {
-  it('emitted rays: shots 1-7 share one deviation, shot 8 jumps by exactly 1/0.3', () => {
+  it('emitted rays: shot 1 is tighter by 0.2/0.3 (deploy accuracy), shots 2-7 share one deviation, shot 8 jumps by exactly 1/0.3', () => {
     const g = newGun('m4a1')
     const dev: number[] = []
     for (let n = 0; n < 9; n++) {
@@ -115,17 +167,62 @@ describe('M4A1 fire-then-update ordering (spread the shot actually used)', () =>
       const r = (rays as number[][])[0] as number[]
       dev.push(Math.hypot(r[1] as number, r[2] as number)) // forward = +x, so y/z are the deviation
     }
-    for (let n = 1; n < 7; n++) expect(dev[n]).toBeCloseTo(dev[0] as number, 9)
+    expect((dev[0] as number) / (dev[1] as number)).toBeCloseTo(0.2 / 0.3, 3)
+    for (let n = 2; n < 7; n++) expect(dev[n]).toBeCloseTo(dev[1] as number, 9)
     expect((dev[7] as number) / (dev[6] as number)).toBeCloseTo(1 / 0.3, 3)
     expect(dev[8]).toBeCloseTo(dev[7] as number, 9)
   })
 })
 
-describe('M4A1 accuracy (pre-increment counter, integer division)', () => {
-  it('standing cone is 0.006 flat for shots 1-7 and jumps to 0.02 at shot 8', () => {
+describe('M4A1 accuracy (stored value, post-increment integer counter)', () => {
+  it('standing cone is 0.02*0.2 on shot 1 (deploy accuracy), 0.006 flat for shots 2-7, 0.02 from shot 8', () => {
     const { spreads } = spray(12)
-    for (let n = 0; n < 7; n++) expect(spreads[n]).toBeCloseTo(0.006, 6)
+    expect(spreads[0]).toBeCloseTo(0.02 * 0.2, 6)
+    for (let n = 1; n < 7; n++) expect(spreads[n]).toBeCloseTo(0.006, 6)
     for (let n = 7; n < 12; n++) expect(spreads[n]).toBeCloseTo(0.02, 6)
+  })
+  it('a successful reload re-arms the 0.2 deploy accuracy and restarts the burst counter (source Reload)', () => {
+    const g = newGun('m4a1')
+    expect(fire(g, 1000)).not.toBeNull()
+    expect(fire(g, 1009)).not.toBeNull()
+    expect(currentSpread(M4, g, stand)).toBeCloseTo(0.006, 6)
+    expect(startReload(g, 1018)).toBe(true)
+    // the reset lands at reload START (source Reload(): counter 0, accuracy to the deploy value)
+    expect(g.shots).toBe(0)
+    expect(currentSpread(M4, g, stand)).toBeCloseTo(0.02 * 0.2, 6)
+    for (let t = 1019; t < 1330; t++) tickGun(g, t)
+    // the counter restarted: a 7-shot burst after the reload never reaches the 1.0 cap
+    const { spreads } = sprayFrom(g, 1330, 7)
+    expect(spreads[0]).toBeCloseTo(0.02 * 0.2, 6)
+    for (let n = 1; n < 7; n++) expect(spreads[n]).toBeCloseTo(0.006, 6)
+  })
+
+  it('re-deploying (round restart on a settled gun) arms the 0.2 deploy accuracy again', () => {
+    const g = newGun('m4a1')
+    expect(fire(g, 1000)).not.toBeNull()
+    for (let t = 1001; t < 1400; t++) tickGun(g, t) // settle: counter back to 0
+    expect(currentSpread(M4, g, stand)).toBeCloseTo(0.006, 6)
+    deployGun(g, 1400)
+    expect(currentSpread(M4, g, stand)).toBeCloseTo(0.02 * 0.2, 6)
+  })
+  it('idle does NOT reset a stale accuracy: after a long spray and 1.5 s idle the next shot fires at 1.0, the one after at 0.3 (rig 2026-12-03)', () => {
+    // Rig: long spray to the 1.0 cap, 1.5 s idle (the shots-fired counter decays away, the
+    // stored m_flAccuracy does not), next shot's cone 0.0203 (= acc 1.0), then 0.0063 (= 0.3).
+    const g = newGun('m4a1')
+    sprayFrom(g, 1000, 9) // 9 shots: acc capped at 1.0 from shot 8
+    const idleEnd = g.lastShotTick + 150 // 1.5 s idle
+    for (let t = g.lastShotTick + 1; t <= idleEnd; t++) tickGun(g, t) // the counter decays away
+    expect(g.shots).toBeLessThan(1e-6)
+    const after = sprayFrom(g, idleEnd + 1, 2)
+    expect(after.spreads[0]).toBeCloseTo(0.02, 6) // stale 1.0
+    expect(after.spreads[1]).toBeCloseTo(0.006, 6) // updated from the decayed counter: 0.3
+  })
+
+  it('settles back to 0.3 (0.006), never to the 0.2 deploy value, after spaced shots', () => {
+    const g = newGun('m4a1')
+    expect(fire(g, 1000)).not.toBeNull()
+    for (let t = 1001; t < 1400; t++) tickGun(g, t) // far past the decay window: shots back to 0
+    expect(currentSpread(M4, g, stand)).toBeCloseTo(0.006, 6)
   })
   it('measured deviations sit inside the cones and keep the 1.0/0.3 ratio', () => {
     const { spreads } = spray(10)
@@ -136,24 +233,25 @@ describe('M4A1 accuracy (pre-increment counter, integer division)', () => {
   })
   it('silenced standing is LESS accurate: 0.025*acc', () => {
     const { spreads } = spray(9, {}, true)
-    expect(spreads[0]).toBeCloseTo(0.0075, 6)
+    expect(spreads[0]).toBeCloseTo(0.025 * 0.2, 6) // shot 1 fires at the deploy accuracy
+    expect(spreads[1]).toBeCloseTo(0.0075, 6)
     expect(spreads[8]).toBeCloseTo(0.025, 6)
   })
   it('move (>140 u/s) and air use base + slope*acc; 140 u/s or less counts as standing', () => {
     const g = newGun('m4a1')
     expect(currentSpread(M4, g, { speed2d: 140, onGround: true, ducked: false })).toBeCloseTo(
-      0.006,
+      0.02 * 0.2,
       6,
     )
     expect(currentSpread(M4, g, { speed2d: 141, onGround: true, ducked: false })).toBeCloseTo(
-      0.035 + 0.07 * 0.3,
+      0.035 + 0.07 * 0.2,
       6,
     )
     expect(currentSpread(M4, g, { speed2d: 0, onGround: false, ducked: false })).toBeCloseTo(
-      0.035 + 0.4 * 0.3,
+      0.035 + 0.4 * 0.2,
       6,
     )
-    g.shots = 7 // acc reaches the 1.0 cap
+    g.acc = 1 // the stored accuracy at the cap (the shot counter alone no longer sets it)
     expect(currentSpread(M4, g, { speed2d: 200, onGround: true, ducked: false })).toBeCloseTo(
       0.105,
       6,
@@ -311,5 +409,59 @@ describe('M4A1 silencer toggle (SecondaryAttack, 2.0 s)', () => {
     g.reloadDoneTick = 5000
     secondaryAttack(g, 1000)
     expect(g.silenced).toBe(false)
+  })
+})
+
+describe('r3 review: reload gating, release clamp, counter rounding (source)', () => {
+  it('a manual reload is refused inside the fire cycle (source: the reload branch sits behind the attack cycle)', () => {
+    const g = newGun('m4a1')
+    expect(fire(g, 1000)).not.toBeNull() // nextFireTick 1009 (9-tick cycle)
+    expect(startReload(g, 1005)).toBe(false) // mid-cycle: no free accuracy re-arm
+    expect(g.acc).not.toBe(0.2)
+    expect(startReload(g, 1009)).toBe(true)
+  })
+
+  it('a manual reload is refused during the 2 s silencer toggle lock', () => {
+    const g = newGun('m4a1')
+    expect(fire(g, 1000)).not.toBeNull()
+    expect(toggleSilencer(g, 1009)).toBe(true) // locks firing until 1209
+    expect(startReload(g, 1100)).toBe(false)
+    expect(startReload(g, 1209)).toBe(true)
+  })
+
+  it('trigger release clamps the shots counter to 15 (source): a 30-shot spray and a 0.75 s pause fires 1.0, 0.3, 0.3', () => {
+    const g = newGun('m4a1')
+    const last = sprayFrom(g, 1000, 30).g.lastShotTick
+    release(g, last + 1)
+    expect(g.shots).toBeLessThanOrEqual(15)
+    for (let t = last + 2; t <= last + 76; t++) tickGun(g, t) // 0.75 s pause
+    g.ammo = 30 // test convenience: mag refilled; the pin is the counter/accuracy path
+    const after = sprayFrom(g, last + 77, 3)
+    expect(after.spreads[0]).toBeCloseTo(0.02, 6) // the stale 1.0 fires first
+    expect(after.spreads[1]).toBeCloseTo(0.006, 6) // then the decayed counter: 0.3
+    expect(after.spreads[2]).toBeCloseTo(0.006, 6)
+  })
+
+  it('kickBack reads the same ceil counter as the accuracy update', () => {
+    const g = newGun('m4a1')
+    sprayFrom(g, 1000, 3) // shots 3, acc 0.3
+    let t = g.lastShotTick + 1
+    while (g.shots > 2.2) tickGun(g, t++) // decay into (2, 2.2]
+    expect(g.shots).toBeGreaterThan(2)
+    g.punchPitch = 0
+    g.punchYaw = 0
+    expect(fire(g, t + 1)).not.toBeNull()
+    // Post-increment the counter is in (3, 3.2]: the accuracy update reads ceil = 4, and the
+    // kick must read the same. Stand kick upBase 0.65 + upMod 0.25*n: ceil gives 1.65,
+    // Math.round would give 1.4.
+    expect(g.punchPitch).toBeCloseTo(0.65 + 0.25 * 4, 6)
+  })
+
+  it('deploy zeroes the shot counter for the cubic family (source Deploy)', () => {
+    const g = newGun('m4a1')
+    sprayFrom(g, 1000, 3)
+    deployGun(g, 2000)
+    expect(g.shots).toBe(0)
+    expect(g.acc).toBe(0.2)
   })
 })

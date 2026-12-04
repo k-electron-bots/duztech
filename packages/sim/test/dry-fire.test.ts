@@ -168,11 +168,12 @@ describe('dry fire (#42)', () => {
     expect(autoReload(h, 520, false)).toBe(true)
   })
 
-  it('manual reload during the dry-fire lock is allowed (the lock is the weapon attack gate, not the reload gate) [interpretation, ticket wording says "once the lock has expired"]', () => {
+  it('manual reload during the dry-fire lock is refused: the reload branch sits behind the attack cycle (#90 r3, source-read; supersedes the earlier interpretation)', () => {
     const g = newGun('m4a1')
     g.ammo = 0
-    tryFire(g, fi(100))
-    expect(startReload(g, 105)).toBe(true)
+    tryFire(g, fi(100)) // dry click: 0.2 s attack lock
+    expect(startReload(g, 105)).toBe(false)
+    expect(startReload(g, 120)).toBe(true) // lock expired
   })
 
   it('held semi trigger after the last round: no auto-reload while held, reload once released [interpretation, unverified]', () => {

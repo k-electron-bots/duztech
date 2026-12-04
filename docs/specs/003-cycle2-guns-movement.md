@@ -195,13 +195,24 @@ M4A1 (silencer branch included):
   (harness confirm in-slice). Maxspeed 230 (harness confirm in-slice).
 - Silencer toggle is SecondaryAttack: GetNextAttackDelay(2.0) blocks firing
   for 2.0 s (harness confirm in-slice).
-- Accuracy (SOLVED, m4scatter2.csv, 30 shots): acc(shot n) = min(1.0,
-  floor((n-1)^3 / 220) + 0.3) - pre-increment counter and INTEGER division.
-  Standing spread = 0.02*acc is 0.006 rad flat for shots 1-7, jumps to 0.02 at
-  shot 8 (measured 0.00442 const shots 2-7, 0.01476 const shots 8+, ratio
-  exactly 1.0/0.3). The reverse-engineered source shows post-increment; the
-  stock binary behaves pre-increment - trust measurements. Generalized form:
-  acc(n) = min(cap, floor((n-1)^3 / DIVISOR) + base) per weapon.
+- Accuracy (SOLVED, m4scatter2.csv, 30 shots + m4pershot per-shot series,
+  2026-12-03): m_flAccuracy is a STORED value, not recomputed at fire time.
+  Deploy writes the deploy accuracy 0.2 (source Deploy); a successful reload
+  START re-arms it and zeroes the shot counter (source Reload); after each
+  shot it is replaced by min(1.0, floor(n^3 / 220) + 0.3) with n the
+  post-increment integer counter (source-read formula; rig-confirmed
+  ordering: a stale value fires first, the update lands after it). Standing
+  spread = 0.02*acc is 0.004 rad on the deploy shot, 0.006 rad flat for the
+  rest of the burst through shot 7, and jumps to 0.02 at shot 8 (measured
+  0.00442 const shots 2-7, 0.01476 const shots 8+, ratio exactly 1.0/0.3).
+  Idle decays ONLY the shot counter, never the stored accuracy (rig,
+  2026-12-03: after a spray to the cap and 1.5 s idle the next shot fires at
+  the stale 1.0, cone 0.0203, and the one after at 0.3, cone 0.0063). So
+  "spaced shots settle back at 0.3" holds only for the 1-shot case (fire
+  once, idle, fire again); after a real spray, idle leaves the stale value.
+  Generalized form (per weapon, source-led): stored acc, Deploy/Reload write
+  the weapon's value, post-shot replacement min(cap, floor(n^3 / DIVISOR) +
+  base).
 - Corroboration (Dec 3, direct m_flAccuracy dumps at the weapon entity):
   0.2 at construction, 0.3000 flat through shot 6, 1.0000 from shot 7's
   post-shot read - the acc update lands AFTER the shot fires, so shot n fires

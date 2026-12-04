@@ -79,8 +79,11 @@ export interface WeaponDef {
   scopeLockTicks?: number
   /** Primary-fire cycle in sim ticks (100 Hz = reference frames). Overrides the rpm-derived cycle. */
   cycleTicks?: number
-  /** Integer-division shot-count accuracy (M4A1 family): acc(n) = min(cap, floor(prior^3 / divisor) + base), prior = shots already fired in the burst. */
-  cubicAcc?: { base: number; divisor: number; cap: number }
+  /** Stored-accuracy curve (M4A1 family): m_flAccuracy is a stored value - Deploy writes `deploy`
+   * (or `base`), a successful reload start writes the same and zeroes the shot counter, and each shot
+   * replaces it AFTER firing with min(cap, floor(n^3 / divisor) + base), n the post-increment integer
+   * counter. Idle decays only the counter, never the stored value. */
+  cubicAcc?: { base: number; divisor: number; cap: number; deploy?: number }
   /** Per-stance spread constants for a cubicAcc weapon. stand/silStand multiply acc; move/air are base + slope*acc. */
   cubicSpread?: {
     stand: number
@@ -600,8 +603,12 @@ export const WEAPONS: WeaponDef[] = [
     accCap: 1.0,
     recoil: 0.9,
     spreadStand: 0.02,
-    // VERIFIED (m4scatter2.csv, 30 shots + m_flAccuracy dumps, 2026-12-03): integer division, 0.3 flat shots 1-7, cap at shot 8.
-    cubicAcc: { base: 0.3, divisor: 220, cap: 1 },
+    // VERIFIED (m4scatter2.csv, 30 shots + m_flAccuracy dumps, 2026-12-03): integer division, 0.3 flat, cap from shot 8.
+    // VERIFIED (m4pershot per-shot series, 2026-12-03): shot 1 after a deploy fires at acc 0.2 exact (the source Deploy
+    // value); a successful reload start re-arms it (source Reload). Spaced shots settle at 0.3 exact, never back at the
+    // deploy value - but only in the 1-shot case: idle decays only the shot counter, never the stored accuracy, so after
+    // a spray to the cap and 1.5 s idle the next shot still fires at the stale 1.0 (rig, 2026-12-03).
+    cubicAcc: { base: 0.3, divisor: 220, cap: 1, deploy: 0.2 },
     // stand/silenced-stand/move/air cones: stand VERIFIED, silenced stand VERIFIED, move and air CONSISTENT with measured draws (cones, not envelope maxima).
     cubicSpread: {
       stand: 0.02,

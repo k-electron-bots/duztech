@@ -5,6 +5,8 @@ import {
   currentDamage,
   currentSpread,
   newGun,
+  deployGun,
+  startReload,
   tickGun,
   toggleSilencer,
   tryFire,
@@ -48,6 +50,22 @@ describe('USP accuracy (m_flAccuracy readout)', () => {
     }
     for (const [n, a] of seen.entries()) expect(a).toBeCloseTo(MEASURED_ACC[n] as number, 2)
     expect(w.accModel?.init).toBe(0.92)
+  })
+
+  it('deploy resets a decayed accuracy to the 0.92 init (source Deploy, all pistols)', () => {
+    const g = newGun('usp')
+    for (let n = 0; n < 4; n++) fire(g, 300 + n * CADENCE)
+    expect(g.acc).toBeLessThan(0.92)
+    deployGun(g, 500)
+    expect(g.acc).toBeCloseTo(0.92, 6)
+  })
+
+  it('a successful reload resets a decayed accuracy to the 0.92 init (source Reload)', () => {
+    const g = newGun('usp')
+    for (let n = 0; n < 4; n++) fire(g, 300 + n * CADENCE)
+    expect(g.acc).toBeLessThan(0.92)
+    expect(startReload(g, 500)).toBe(true)
+    expect(g.acc).toBeCloseTo(0.92, 6)
   })
 
   it('floors at 0.60 under sustained fire and recovers toward the 0.92 cap on a pause', () => {

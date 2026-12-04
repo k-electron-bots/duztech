@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { currentSpread, newGun, tryFire } from '../src/gun'
+import { currentSpread, newGun, startReload, tryFire } from '../src/gun'
 import { bulletSpread } from '../src/rng'
 import { Rng } from '../src/rng'
 import { weapon } from '../src/weapons'
@@ -55,6 +55,31 @@ describe('glock harness parity (tick-for-tick vs reference)', () => {
       expect(dy).toBeCloseTo(MEASURED[n][0], 1)
       expect(dz).toBeCloseTo(MEASURED[n][1], 1)
     }
+  })
+
+  it('a successful reload resets a decayed accuracy to the 0.9 init (source Reload)', () => {
+    const g = newGun('glock18')
+    expect(g.acc).toBeCloseTo(0.9, 6)
+    const rng = new Rng(1)
+    for (let n = 0; n < 5; n++) {
+      expect(
+        tryFire(g, {
+          tick: 300 + n * 17,
+          seed: 0,
+          speed2d: 0,
+          onGround: true,
+          ducked: false,
+          yaw: 0,
+          pitch: 0,
+          trigger: true,
+          triggerEdge: true,
+          rng,
+        }),
+      ).not.toBeNull()
+    }
+    expect(g.acc).toBeLessThan(0.9)
+    expect(startReload(g, 500)).toBe(true)
+    expect(g.acc).toBeCloseTo(0.9, 6)
   })
 
   it('grows spread linearly after 2 free shots (measured sequence)', () => {

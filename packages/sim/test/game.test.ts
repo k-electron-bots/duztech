@@ -1,7 +1,8 @@
 import { describe, expect, it } from 'vitest'
 import { Game, type PlayerInput } from '../src/game'
 import { loadArena } from '../src/maps/arena'
-import { newGun } from '../src/gun'
+import { currentSpread, newGun } from '../src/gun'
+import { weapon } from '../src/weapons'
 
 const map = loadArena()
 const mk = () => {
@@ -118,6 +119,49 @@ describe('game seam', () => {
     expect(hits[hits.length - 1]).toBe(116)
   })
 
+  it('M4A1 first-shot deploy cone holds across switchSlot, round restart and reload (#90)', () => {
+    const { g, a } = mk()
+    const M4 = weapon('m4a1')
+    const stand = { speed2d: 0, onGround: true, ducked: false }
+    const cone = () => {
+      const gun = a.guns[1]
+      if (!gun) throw new Error('no primary')
+      return currentSpread(M4, gun, stand)
+    }
+    a.guns[1] = newGun('m4a1')
+    a.input = { ...a.input, slot: 1 }
+    for (let i = 0; i < 100; i++) g.step() // switch + deploy gate + freeze
+    expect(cone()).toBeCloseTo(0.02 * 0.2, 6) // first shot after the deploy
+    a.input = { ...a.input, slot: 0, fire: true }
+    g.step()
+    a.input = { ...a.input, fire: false }
+    g.step()
+    expect(cone()).toBeCloseTo(0.006, 6) // burst base after the first shot
+    // round restart re-arms
+    g.startRound()
+    for (let i = 0; i < 650; i++) g.step() // 6 s freeze again
+    expect(cone()).toBeCloseTo(0.02 * 0.2, 6)
+    // slot switch away and back re-arms
+    a.input = { ...a.input, slot: 2 }
+    g.step()
+    a.input = { ...a.input, slot: 1 }
+    g.step()
+    a.input = { ...a.input, slot: 0 }
+    for (let i = 0; i < 140; i++) g.step() // deploy gate outlasts 60 ticks
+    expect(cone()).toBeCloseTo(0.02 * 0.2, 6)
+    // fire once so the reload re-arm is exercised on a used gun, then reload
+    a.input = { ...a.input, fire: true }
+    g.step()
+    a.input = { ...a.input, fire: false }
+    g.step()
+    expect(cone()).toBeCloseTo(0.006, 6)
+    for (let i = 0; i < 10; i++) g.step() // the attack cycle must finish first (reload gate, #90 r3)
+    a.input = { ...a.input, reload: true }
+    g.step()
+    a.input = { ...a.input, reload: false }
+    expect(cone()).toBeCloseTo(0.02 * 0.2, 6)
+  })
+
   it('wall penetration through the game: an M4A1 lands exactly the recorded 14 through the 8u ledge wall, a USP and glock do nothing', () => {
     // Recorded 2f positive (issue #5 comment 7376842580): 14 applied through this wall, chest. Open air at this range would be 32.
     // Unwiring the pen spec or the path in game.ts gives no hit or a different value, so this fails.
@@ -129,6 +173,12 @@ describe('game seam', () => {
       b.armor = 0
       a.guns[2] = newGun(weaponId)
       const hits: number[] = []
+      // The recorded 2f-positive event is mid-fight, not a deploy shot. Fire one priming shot
+      // into the west void (spawn yaw 180) so the measured shots use the burst-base cone like
+      // the recording did; the deploy shot's tighter cone would land the same aim in the head.
+      a.input = { ...a.input, fire: true }
+      g.step()
+      a.input = { ...a.input, fire: false }
       for (let i = 0; i < 60; i++) {
         const aim = aimAt(g, 1, 2)
         a.input = { ...a.input, fire: i % 20 === 0, cmd: { ...a.input.cmd, ...aim } }

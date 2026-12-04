@@ -85,11 +85,11 @@ describe('deployGun (pure)', () => {
     expect([g.burstMode, g.burstLeft, g.burstNextTick, g.acc]).toEqual([false, 0, 0, 0.9])
   })
 
-  it('USP deploy does not touch its accuracy', () => {
+  it('USP deploy resets its accuracy to the 0.92 init (source Deploy, all modeled pistols; #90 review)', () => {
     const g = newGun('usp')
     g.acc = 0.7
     deployGun(g, 1000)
-    expect(g.acc).toBe(0.7)
+    expect(g.acc).toBe(0.92)
   })
 })
 
