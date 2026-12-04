@@ -2,7 +2,7 @@ import { ACCELERATE, FRICTION, STOP_SPEED } from '@duztech/sim'
 import { describe, expect, it } from 'vitest'
 import { type ObsPlayer, Observer, type Vec3 } from '../src/observer'
 
-// Row 1.15, source-derived. ReGameDLL_CS regamedll/pm_shared/pm_shared.cpp PM_SpectatorMove (stock build,
+// Row 1.15, source-derived. ReGameDLL_CS regamedll/pm_shared/pm_shared.cpp:1829-1983 PM_SpectatorMove (stock build,
 // no REGAMEDLL_ADD / REGAMEDLL_FIXES): OBS_ROAMING branch = friction x1.5 on max(speed, stopspeed), accelerate
 // with the command wish clamped to spectatormaxspeed, early return when addspeed <= 0 (origin not advanced),
 // else origin += frametime x velocity; every other mode copies the target origin and zeroes velocity.
@@ -72,7 +72,8 @@ describe('PM_SpectatorMove roaming (row 1.15, source)', () => {
         script.push({ forward, side, yaw: (n * 37) % 360, pitch: ((n * 13) % 170) - 85 })
         n++
       }
-  for (const dt of [0.01, 1 / 60, 0.0083]) {
+  // 0.2 and 0.5 are far past a real frame: accelspeed > addspeed (the accel cap) and newspeed < 0 (friction floor) both bite.
+  for (const dt of [0.01, 1 / 60, 0.0083, 0.2, 0.5]) {
     it(`matches the source recomputation step by step at frametime ${dt}`, () => {
       const o = new Observer()
       o.start(0, [10, -20, 30])
@@ -123,6 +124,24 @@ describe('PM_SpectatorMove roaming (row 1.15, source)', () => {
     expect(o.mode).toBe('chase')
     o.think(7.02, 0.01, none, [dead(MY), alive(2, [310, 5, 7])], MY)
     expect(o.pos).toEqual([310, 5, 7])
+    expect(o.vel).toEqual([0, 0, 0])
+  })
+
+  it('in-eye mode also zeroes the velocity and copies the target origin', () => {
+    const o = new Observer()
+    o.start(0, [0, 0, 0])
+    const ps = (pos: Vec3) => [dead(MY), alive(2, pos)]
+    for (let i = 0; i < 100; i++)
+      o.think(5 + i * 0.01, 0.01, { ...none, forward: 1 }, ps([300, 0, 0]), MY)
+    expect(Math.hypot(...o.vel)).toBeGreaterThan(100)
+    // two jump presses past the 0.2 s cooldown: roam -> chase -> in-eye
+    for (const t of [7, 7.5]) {
+      o.think(t - 0.01, 0.01, none, ps([300, 0, 0]), MY)
+      o.think(t, 0.01, { ...none, jump: true }, ps([300, 0, 0]), MY)
+    }
+    expect(o.mode).toBe('ineye')
+    o.think(8, 0.01, none, ps([320, 9, 11]), MY)
+    expect(o.pos).toEqual([320, 9, 11])
     expect(o.vel).toEqual([0, 0, 0])
   })
 })
