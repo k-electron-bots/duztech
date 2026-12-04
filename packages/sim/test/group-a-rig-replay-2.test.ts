@@ -84,7 +84,7 @@ describe('1.12 drowning vs rig', () => {
     expect(ticks[0]?.t).toBeGreaterThanOrEqual(1168)
     expect(ticks[0]?.t).toBeLessThanOrEqual(1170)
   })
-  it('gaps alternate 97 then 98 frames (rig frame list; the issue-comment "96f steady" refinement conflicts, see report)', () => {
+  it('gaps alternate 97 then 98 frames (rig exact-frame list; ~97.3 frames per game-second supports it over a 96f steady refinement, reviewer call)', () => {
     expect([0, 1, 2, 3, 4].map((k) => drownTickAt(k + 1) - drownTickAt(k))).toEqual([
       97, 98, 97, 98, 97,
     ])
@@ -119,6 +119,9 @@ describe('1.35 kevlar ratio vs rig (armored headshot at ~590u unless noted)', ()
   // the replica table has p90 26 (range 0.85), fiveseven 32, sg552 range 0.98. See row 1.35 note.
   it.fails('P90 armored headshot 55 (rig, P90_DAMAGE 21): replica table gives 63', () => {
     near(head('p90').health, 55)
+  })
+  it.fails('P90 range modifier is the source 0.885 (replica table 0.85)', () => {
+    expect(weapon('p90').rangeMod).toBe(0.885)
   })
   it.fails('FIVESEVEN armored headshot 52 (rig, damage 20): replica table gives 81', () => {
     near(head('fiveseven').health, 52)
