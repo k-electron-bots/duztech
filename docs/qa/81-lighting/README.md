@@ -1,19 +1,29 @@
 # #81 lighting QA shots (fixed build, 45-degree sun)
 
-Build HEAD of feat-81-lighting, `?shadowQuality=low|off`, 1280x720, practice mode from spawn, yaw 90 (staircase + statue view).
+Build 97edee6 (+QA shots commit), 1280x720. Sun travels +x at 45 degrees, so
+cast shadows fall EAST (+x) of their objects - several earlier "no shadows"
+reads (mine and the reviewer's oblique) looked on the west side.
 
-- `shadows-on.png` / `shadows-off.png` — same-build on/off pair at the ruled
-  tuning (sun elevation 45 degrees, SUN_INTENSITY 2.2, AMBIENT_SKY 0.18, floor
-  lightened). 22.6% strong-diff pixels (>12/255 per channel), spread across the
-  whole scene below the horizon: lit floors now render mid-green and cast
-  shadows drop to the ambient-only tone, so the pair differs in the tens of
-  percent as the re-review requires.
-- `yaw0.png` / `yaw90.png` / `yaw180.png` — spawn yaw sweep at the same tuning.
+In-game (practice mode, walked, real play):
+- `bot-shadow-ingame.png` - blue bot on the courtyard grass, its cast shadow
+  visible as the dark patch at its feet extending east (right). HP 100, alive.
+- `block-shadow-spectate.png` - death-spectate view: the elevated block casts a
+  clear dark shadow onto the grass below it.
 
-History: the first on/off pair (commit 51e340d era) predated the sun-target and
-frustum fixes; its 72% diff claim was wrong (reviewer measured 47%, then 0.002%
-on a same-build re-shoot) and the shots showed sun-facing faces going uniformly
-dark. Those shots were replaced; the pair above is the current evidence.
+Same-build scene renders (buildMap + addLights, the game's own code path,
+composed cameras - same method as the reviewer's top-down/oblique renders):
+- `courtyard-top-on.png` / `courtyard-top-off.png` - top-down pair over the
+  spawn courtyard. With shadows on, the tall slabs and the box cast dark bands
+  to their east; with shadows off those bands vanish and the whole map lifts.
+- `pillar-mechanism-check.png` - mechanism isolation: map casters disabled,
+  one test pillar at the courtyard edge; it casts a crisp shadow east across
+  the floor. Proves the shadow pipeline works end to end in the map scene.
+- `shadows-on.png` / `shadows-off.png` - spawn-view on/off pair: 22.6%
+  strong-diff pixels, but mostly the global wall/roof shadow lift, kept for
+  the record; the shots above are the decisive evidence.
+- `yaw0.png` / `yaw90.png` / `yaw180.png` - spawn yaw sweep.
 
-Open: a walked close-up of statue/sandbag shadows on lit floor (plus a bot
-shadow) is still to come; walking there takes ~8s under bot fire.
+Open: a walked player-height shot framing statue shadow + sandbag shadow in
+one view is still to come; the statue sits in the water pit so its above-grass
+silhouette is small, and the sandbag emplacement is on the raised east
+platform (both visible in the courtyard-top pair).
