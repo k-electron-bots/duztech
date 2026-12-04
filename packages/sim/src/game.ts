@@ -150,6 +150,10 @@ export interface Player {
   /** Footstep timer (row 1.51). */
   guns: Partial<Record<1 | 2 | 3, GunState>>
   slot: 1 | 2 | 3
+  /** Reserve ammo the player carries per ammo type, by weapon bullet (the reference's m_rgAmmo).
+   * Held guns mirror their own type in GunState.reserve; the pool only ever holds ammo for a type
+   * whose gun the player does NOT hold (a G-dropped gun keeps its reserve here). */
+  ammoPool: Partial<Record<string, number>>
   health: number
   armor: number
   helmet: boolean
@@ -279,6 +283,7 @@ export class Game {
       step: newStepState(),
       guns: {},
       slot: 2,
+      ammoPool: {},
       health: 0,
       armor: 0,
       helmet: false,

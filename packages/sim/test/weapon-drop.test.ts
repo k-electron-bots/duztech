@@ -53,7 +53,8 @@ describe('death drop (issue #44)', () => {
     const box = g.boxes[0]
     expect(box?.weapon).toBe('awp')
     expect([box?.ammo, box?.reserve]).toEqual([7, 21])
-    expect(box?.pos).toEqual(here)
+    // the victim origin is the hull centre (pev->origin), 36u over the feet when standing
+    expect(box?.pos).toEqual([here[0], here[1], (here[2] ?? 0) + 36])
     expect(box?.vel[0]).toBeCloseTo(150, 9)
     expect(box?.vel[1]).toBeCloseTo(-75, 9)
     expect(box?.vel[2]).toBeCloseTo(30, 9)
@@ -83,6 +84,18 @@ describe('death drop (issue #44)', () => {
     ;(g as unknown as { land(p: Player, v: number, e: GameEvent[]): void }).land(a, 900, [])
     expect(a.alive).toBe(false)
     expect(g.boxes).toHaveLength(1)
+  })
+
+  it('packs the victim ammo pool of the dropped type into the box, capped at max carry (CreateWeaponBox PackAmmo)', () => {
+    const { g, a, c } = setup()
+    const m4 = newGun('m4a1')
+    m4.ammo = 30
+    m4.reserve = 21
+    a.guns[1] = m4
+    a.ammoPool['556mm'] = 40
+    kill(g, c, a)
+    expect(g.boxes[0]?.reserve).toBe(61) // 21 gun reserve + 40 pooled, cap 90
+    expect(a.ammoPool['556mm'] ?? 0).toBe(0)
   })
 })
 
@@ -180,6 +193,46 @@ describe('box physics and pickup (issue #44)', () => {
     expect(g.boxes).toHaveLength(1)
   })
 
+  it('pickup merges the pool and the box ammo into the held reserve, capped at max carry (CWeaponBox::Touch ammo dole)', () => {
+    const { g, a, b, c } = setup()
+    const awp = newGun('awp')
+    awp.ammo = 4
+    awp.reserve = 9
+    a.guns[1] = awp
+    kill(g, c, a)
+    for (let i = 0; i < 400 && !g.boxes[0]?.resting; i++) g.step()
+    const box = g.boxes[0]
+    if (!box) throw new Error('no box')
+    b.ammoPool['338mag'] = 25 // a dropped-and-lost AWP earlier
+    b.move.pos = [...box.pos] as [number, number, number]
+    g.step()
+    expect(b.guns[1]?.weaponId).toBe('awp')
+    expect(b.guns[1]?.reserve).toBe(30) // min(338 magnum max carry 30, 25 + 9)
+    expect(b.ammoPool['338mag'] ?? 0).toBe(0)
+  })
+
+  it('armoury pickup adds its give to the pool up to the carry cap (ArmouryTouch GiveAmmo)', () => {
+    const { g, b } = lone()
+    const i = g.map.pickups.findIndex((pk) => pk.weapon === 'm4a1')
+    if (i < 0) throw new Error('no m4a1 armoury item')
+    b.ammoPool['556mm'] = 10 // a dropped M4A1 earlier
+    b.move.pos = [...(g.map.pickups[i]?.pos ?? [0, 0, 0])] as [number, number, number]
+    g.step()
+    expect(b.guns[1]?.weaponId).toBe('m4a1')
+    expect(b.guns[1]?.reserve).toBe(70) // min(556nato max carry 90, 10 + 60 give)
+    expect(b.ammoPool['556mm'] ?? 0).toBe(0)
+  })
+
+  it('round restart keeps a survivor pool but resets it for the dead (CBasePlayer::Spawn)', () => {
+    const { g, a, b, c } = setup()
+    a.ammoPool['556mm'] = 90
+    b.ammoPool['9mm'] = 50
+    kill(g, c, b)
+    g.startRound()
+    expect(a.ammoPool['556mm']).toBe(90)
+    expect(b.ammoPool['9mm'] ?? 0).toBe(0)
+  })
+
   it('a survivor who carried only a pistol into the round can take a dropped primary', () => {
     const { g, a, b, c } = setup()
     const box = dropAwp(g, a, c)
@@ -238,21 +291,19 @@ describe('box physics and pickup (issue #44)', () => {
     return { g, b, at: [...b.move.pos] as [number, number, number] }
   }
 
-  it('pickup radius is pinned: 28 xy in, 28.5 out; z +48 in/out at 47.9/48.1; z -24 in/out at -23.9/-24.1 [R] unverified', () => {
+  it('pickup bounds are the point box against the player hull [R]: 16 xy, z from the feet to the hull top', () => {
     const cases: [number, number, number, boolean][] = [
-      [28, 0, 0, true],
-      [28.5, 0, 0, false],
-      [0, 28, 0, true],
-      [0, 28.5, 0, false],
-      [0, 0, 47.9, true],
-      [0, 0, 48.1, false],
-      [0, 0, -23.9, true],
-      [0, 0, -24.1, false],
+      [16, 0, 0, true],
+      [16.5, 0, 0, false],
+      [0, 16, 0, true],
+      [0, 0, 72, true],
+      [0, 0, 72.1, false],
+      [0, 0, -0.1, false],
     ]
     for (const [dx, dy, dz, expectIn] of cases) {
       const { g, b, at } = lone()
-      // player z > box z + 48 is out, so dz is how far the player is above (+) or below (-) the box
-      restingBox(g, [at[0] + dx, at[1] + dy, at[2] - dz])
+      // dz is how far the box is above (+) or below (-) the player feet; a standing hull is 72 tall
+      restingBox(g, [at[0] + dx, at[1] + dy, at[2] + dz])
       g.step()
       expect([dx, dy, dz, b.guns[1]?.weaponId === 'awp']).toEqual([dx, dy, dz, expectIn])
     }
@@ -295,11 +346,11 @@ describe('box physics and pickup (issue #44)', () => {
 
 /**
  * Row 1.120: player-initiated drop (the `drop` command). [R] source-read (DropPlayerItem):
- * the ACTIVE weapon becomes a box 10u ahead along the view with a 400 u/s throw; the knife
- * (and grenades, absent from the arena) cannot be dropped (CanDrop false). At the mp_ammodrop 1
- * default the box packs the clip only - the reference keeps the reserve in the player's ammo
- * pool, so the replica's per-gun reserve is discarded with the dropped gun (documented
- * divergence). The next best weapon deploys; there is no reload or cycle gate.
+ * the ACTIVE weapon becomes a box 10u ahead along the view at the player origin (hull centre)
+ * with a 400 u/s throw; the knife (and grenades, absent from the arena) cannot be dropped
+ * (CanDrop false). At the mp_ammodrop 1 default the box packs the clip only: the reference keeps
+ * the reserve in the player's ammo pool (m_rgAmmo), which the replica ports as Player.ammoPool.
+ * The next best weapon deploys; there is no reload or cycle gate.
  */
 describe('player-initiated drop (row 1.120) [R] source-read', () => {
   // PlayerInput has no `drop` yet (red): the helper's inferred type carries it structurally.
@@ -314,7 +365,7 @@ describe('player-initiated drop (row 1.120) [R] source-read', () => {
     p.move.vel = [0, 0, 0]
   }
 
-  it('drops the active primary: box 10u ahead at 400 u/s along the view, clip only, pistol deploys', () => {
+  it('drops the active primary: box 10u ahead at 400 u/s along the view, clip only in the box, the reserve stays with the player, pistol deploys', () => {
     const { g, a } = setup()
     const m4 = newGun('m4a1')
     m4.ammo = 24
@@ -330,10 +381,12 @@ describe('player-initiated drop (row 1.120) [R] source-read', () => {
     expect(box?.weapon).toBe('m4a1')
     expect(box?.ammo).toBe(24)
     expect(box?.reserve).toBe(0) // mp_ammodrop 1: clip only; the reserve is NOT packed
+    expect(a.ammoPool['556mm']).toBe(90) // ...it stays in the player's ammo pool (m_rgAmmo)
     expect(box?.vel[0]).toBeCloseTo(400, 9) // source: v_forward * 400
     expect(box?.vel[1]).toBeCloseTo(0, 9)
     expect(box?.pos[0]).toBeCloseTo(x0 + 10 + 400 * 0.01, 6) // 10u ahead + one physics tick
-    expect(box?.pos[2]).toBeLessThan(z0) // one gravity step, still airborne
+    // the box spawns at the player origin (hull centre, 36u over the feet), one gravity tick in
+    expect(box?.pos[2]).toBeCloseTo(z0 + 36 - 800 * 0.01 * 0.01, 6)
     expect(a.guns[1]).toBeUndefined()
     expect(a.slot).toBe(2) // GetNextBestWeapon deploys the pistol
     expect(a.guns[2]?.deployUntilTick).toBeGreaterThan(g.tick)
@@ -351,6 +404,59 @@ describe('player-initiated drop (row 1.120) [R] source-read', () => {
     expect(box?.vel[0]).toBeCloseTo(0, 6)
     expect(box?.vel[1]).toBeCloseTo(400 * Math.SQRT1_2, 4)
     expect(box?.vel[2]).toBeCloseTo(400 * Math.SQRT1_2 - 800 * 0.01, 4) // throw up, one gravity step
+  })
+
+  it('a ducked drop spawns at the ducked origin height (hull centre 18u)', () => {
+    const { g, a } = setup()
+    a.guns[1] = newGun('m4a1')
+    a.slot = 1
+    air(a)
+    a.move.ducking = true
+    const z0 = a.move.pos[2]
+    a.input = dropCmd()
+    g.step()
+    expect(g.boxes[0]?.pos[2]).toBeCloseTo(z0 + 18 - 800 * 0.01 * 0.01, 6)
+  })
+
+  it('the throw flies a ballistic arc from the centre height - it does not stop at the feet', () => {
+    const { g, a } = setup()
+    a.guns[1] = newGun('m4a1')
+    a.slot = 1
+    air(a) // feet 50u over the floor; the centre spawn falls ~86u before it can rest
+    const x0 = a.move.pos[0]
+    a.input = dropCmd() // level throw, yaw 0
+    g.step()
+    let guard = 0
+    while (g.boxes[0] && !g.boxes[0].resting && guard++ < 600) g.step()
+    const box = g.boxes[0]
+    if (!box) throw new Error('the dropped box vanished')
+    expect(box.resting).toBe(true)
+    expect(box.pos[0] - (x0 + 10)).toBeGreaterThan(100) // ballistic arc, not the old ~4u instant rest
+    expect(box.pos[2]).toBeLessThan(-60) // down on the -64 floor
+  })
+
+  it('the dropper keeps the reserve in their ammo pool: re-pickup returns clip + kept reserve', () => {
+    const { g, a } = setup()
+    const m4 = newGun('m4a1')
+    m4.ammo = 24
+    m4.reserve = 90
+    a.guns[1] = m4
+    a.slot = 1
+    air(a)
+    a.input = dropCmd()
+    g.step()
+    expect(a.ammoPool['556mm']).toBe(90)
+    let guard = 0
+    while (g.boxes[0] && !g.boxes[0].resting && guard++ < 600) g.step()
+    const box = g.boxes[0]
+    if (!box) throw new Error('the dropped box vanished')
+    a.move.pos = [...box.pos] as [number, number, number]
+    a.input = { ...emptyInput(), hold: true }
+    g.step()
+    expect(a.guns[1]?.weaponId).toBe('m4a1')
+    expect(a.guns[1]?.ammo).toBe(24)
+    expect(a.guns[1]?.reserve).toBe(90) // the kept pool, the box carried the clip only
+    expect(a.ammoPool['556mm'] ?? 0).toBe(0)
   })
 
   it('dropping the only gun (pistol) leaves the knife out', () => {
@@ -461,7 +567,7 @@ describe('player-initiated drop (row 1.120) [R] source-read', () => {
     expect(a.guns[1]).toBeUndefined()
   })
 
-  it('picked back up: the box gives the clip only (reserve 0), via the normal touch path', () => {
+  it('picked back up by another player: the box gives the clip only (no pool of that type)', () => {
     const { g, a, b } = setup()
     const m4 = newGun('m4a1')
     m4.ammo = 24
@@ -472,7 +578,7 @@ describe('player-initiated drop (row 1.120) [R] source-read', () => {
     a.input = dropCmd()
     g.step()
     let guard = 0
-    while (g.boxes[0] && !g.boxes[0].resting && guard++ < 500) g.step()
+    while (g.boxes[0] && !g.boxes[0].resting && guard++ < 600) g.step()
     const box = g.boxes[0]
     if (!box) throw new Error('the dropped box vanished')
     expect(box.resting).toBe(true)
