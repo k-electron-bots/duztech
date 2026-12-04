@@ -126,6 +126,50 @@ describe('bots seam', () => {
     expect(a.input.cmd.forward).not.toBe(-1)
   })
 
+  describe('water guard at the pool bank (enemy 150u west, so the bot backs off east, toward the pool)', () => {
+    // Bank west of the pool, pool toward +x. The water begins 30 to 60u past x = -1950 at this row (found with waterProbe).
+    const setup = (x: number, vel = 0, dist = -150, water = 0) => {
+      const g = new Game(loadArena(), 5)
+      g.awaitingStart = false
+      g.addPlayer(1, 'a', 'T', true)
+      g.addPlayer(2, 'b', 'CT', false)
+      g.step()
+      const a = g.players.get(1) as Player
+      const b = g.players.get(2) as Player
+      a.move.pos = [x, -980, -48]
+      a.move.vel = [vel, 0, 0]
+      a.move.onGround = true
+      a.move.waterLevel = water
+      a.input.cmd = { ...a.input.cmd, yaw: dist < 0 ? 180 : 0 }
+      b.move.pos = [x + dist, -980, -48]
+      return { g, a }
+    }
+    const backOffRuns = (x: number, vel = 0, dist = -150, water = 0) => {
+      let n = 0
+      for (let seed = 1; seed <= 30; seed++) {
+        const { g, a } = setup(x, vel, dist, water)
+        botThink(g, a, new Rng(seed), 0.6)
+        if (a.input.cmd.forward === -1) n++
+      }
+      return n
+    }
+    it('holds still with water 30u ahead', () => {
+      expect(backOffRuns(-1940)).toBe(0)
+    })
+    it('mostly holds still with water only 60u ahead (the edge is ragged, so a few seeds slip through)', () => {
+      // Without the 60u probe all 30 seeds back into the pool from here (mutation-checked); with it only the seeds whose heading skirts the edge do.
+      expect(backOffRuns(-1970)).toBeLessThanOrEqual(22)
+    })
+    it('a bot already wading is not frozen, so it can get out', () => {
+      expect(backOffRuns(-1940, 0, -150, 1)).toBeGreaterThan(15)
+    })
+    it('a bot sliding toward the water brakes', () => {
+      const { g, a } = setup(-1940, 200, 400)
+      botThink(g, a, new Rng(1), 0.6)
+      expect(a.input.cmd.forward).toBe(-1)
+    })
+  })
+
   it('6v6 bots with hearing wired like the room stay in the world on 12 seeds', () => {
     const bad: string[] = []
     for (let seed = 1; seed <= 12; seed++) {

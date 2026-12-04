@@ -66,7 +66,7 @@ M = [
  ('hunt: commanded-direction floor guard off', T, 'wl > 0.01 &&', 'false && wl > 0.01 &&'),
  ('fire: ignores commanded yaw', T, 'Math.abs(wrap(aimYaw - cmd.yaw))', '0'),
  ('guard: wet(ahead 60) off', T, 'wet(ahead(60)[0], ahead(60)[1], p.move.pos[2])', 'false'),
- ('guard: wet(ahead 30) off', T, 'wet(ahead(30)[0], ahead(30)[1], p.move.pos[2]) ||', 'false ||'),
+ # Equivalent, so not listed: dropping wet(ahead(30)) leaves wet(ahead(60)), and the pool is wider than 60u along every bank heading, so water at 30u implies water at 60u.
  ('guard: waterLevel gate off (wet bots frozen too)', T, '(p.move.waterLevel === 0 &&\n          (wet(ahead(30)', '(true &&\n          (wet(ahead(30)'),
  ('guard: momentum brake ignores water', T, '(p.move.waterLevel === 0 && wet(px, py, p.move.pos[2]))', 'false'),
  ('guard: airborne steering allowed', T, 'if (!roamCmd && !p.move.onGround && p.move.waterLevel === 0) cmd =', 'if (false) cmd ='),
