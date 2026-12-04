@@ -212,6 +212,7 @@ describe('game seam', () => {
   it('walking onto an armoury pickup equips it, and it stays gone until the next round (no timed respawn)', () => {
     const { g, a } = mk()
     const pk = map.pickups.find((p) => p.weapon === 'm4a1') as (typeof map.pickups)[number]
+    expect(a.guns[1]).toBeUndefined() // sidearm only: no primary yet
     a.move.pos = [...pk.pos]
     g.step()
     expect(a.guns[1]?.weaponId).toBe('m4a1')
@@ -221,5 +222,31 @@ describe('game seam', () => {
     expect(g.pickupAvailable(map.pickups.indexOf(pk))).toBe(false)
     g.startRound()
     expect(g.pickupAvailable(map.pickups.indexOf(pk))).toBe(true)
+  })
+  // Row 1.121 [R] source-read (CArmoury::ArmouryTouch, weapons.cpp): a primary armoury item is
+  // ignored while the toucher already has a primary (m_bHasPrimary), without using up the item.
+  it('an armoury primary is ignored while holding a primary: no swap, no pickup event, item stays', () => {
+    const { g, a } = mk()
+    const pk = map.pickups.find((p) => p.weapon === 'm4a1') as (typeof map.pickups)[number]
+    a.guns[1] = newGun('awp')
+    a.slot = 2
+    a.move.pos = [...pk.pos]
+    const ev = g.step()
+    expect(a.guns[1]?.weaponId).toBe('awp')
+    expect(a.slot).toBe(2) // no auto-switch either
+    expect(ev.some((e) => e.t === 'pickup')).toBe(false)
+    expect(g.pickupAvailable(map.pickups.indexOf(pk))).toBe(true)
+  })
+
+  it('the ignored item is still there once the primary is gone (dropped), and is then taken', () => {
+    const { g, a } = mk()
+    const pk = map.pickups.find((p) => p.weapon === 'm4a1') as (typeof map.pickups)[number]
+    a.guns[1] = newGun('awp')
+    a.move.pos = [...pk.pos]
+    g.step()
+    delete a.guns[1]
+    g.step()
+    expect(a.guns[1]?.weaponId).toBe('m4a1')
+    expect(g.pickupAvailable(map.pickups.indexOf(pk))).toBe(false)
   })
 })
