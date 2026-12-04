@@ -65,7 +65,7 @@ describe('1.50 frags and deaths per source', () => {
       [],
     )
   // Stock source: the victim of a fall or drowning death keeps its frags (the world is penalized).
-  it.fails('fall death: deaths +1, victim frags unchanged', () => {
+  it('fall death: deaths +1, victim frags unchanged', () => {
     const { g, a } = setup()
     a.health = 5
     fall(g, a)
@@ -79,7 +79,7 @@ describe('1.50 frags and deaths per source', () => {
     fall(g, a)
     expect(a.deaths).toBe(1)
   })
-  it.fails('drowning death: deaths +1, victim frags unchanged', () => {
+  it('drowning death: deaths +1, victim frags unchanged', () => {
     const { g, a } = setup()
     a.move.pos = [-1800, -600, -250]
     a.health = 1
