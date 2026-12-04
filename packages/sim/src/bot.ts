@@ -5,7 +5,10 @@ import { DT, TICK_RATE } from './constants'
 import { type RoamMem, newRoam, roamStep } from './botroam'
 import { clearClue, freshHeard } from './botsense'
 import { type AttackMem, ambushing, attackStep, loseEnemy, newAttack } from './botattack'
+import { CAMP_CHANCE, campHoldTicks, campSpot, safeTimeTicks } from './botcamp'
 import { navFor, waterProbe } from './nav'
+import { roamPlan } from './botroam'
+import { weapon } from './weapons'
 import type { Vec3 } from './vec'
 
 interface BotMem {
@@ -21,6 +24,7 @@ interface BotMem {
   roam: RoamMem
   attack: AttackMem
   wasEngaging: boolean
+  camp: { round: number; state: 'none' | 'go' | 'hold'; node: number; until: number }
 }
 const mem = new WeakMap<Player, BotMem>()
 const wetProbes = new WeakMap<object, (x: number, y: number, z: number) => boolean>()
@@ -29,6 +33,9 @@ const wetProbes = new WeakMap<object, (x: number, y: number, z: number) => boole
 export function visibleEnemy(best: Player | null, seen: boolean): Player | null {
   return best && seen ? best : null
 }
+
+/** Camp state of a bot, for tests: none, going to its hide spot, or holding there. */
+export const campStateOf = (p: Player): 'none' | 'go' | 'hold' => mem.get(p)?.camp.state ?? 'none'
 
 const wrap = (a: number) => ((((a + 180) % 360) + 360) % 360) - 180
 
@@ -50,6 +57,7 @@ export function botThink(game: Game, p: Player, rng: Rng, skill = 0.5): void {
       roam: newRoam(game.map),
       attack: newAttack(),
       wasEngaging: false,
+      camp: { round: -1, state: 'none', node: -1, until: 0 },
     }
     mem.set(p, m)
   }
@@ -179,7 +187,32 @@ export function botThink(game: Game, p: Player, rng: Rng, skill = 0.5): void {
     if (bestD < 500 || atk.duck) forward = atk.forward
     if (retreating) forward = -1
   }
-  const ambushHold = !engaging && ambushing(m.attack, game.tick)
+  // Round-start safe time: nothing in sight, so the bot runs with the knife out. Seeing an enemy ends it.
+  const safe = !engaging && game.tick < game.freezeUntilTick + safeTimeTicks()
+  // Camping: once per round, when safe time is over, a sniper carrier camps 10% of the time.
+  if (
+    game.tick >= game.freezeUntilTick + safeTimeTicks() &&
+    m.camp.round !== game.freezeUntilTick
+  ) {
+    m.camp = { round: game.freezeUntilTick, state: 'none', node: -1, until: 0 }
+    const prim = p.guns[1]
+    if (prim && weapon(prim.weaponId).cls === 'sniper' && rng.next() < CAMP_CHANCE) {
+      const nav = navFor(game.map)
+      const from = nav.nearest(p.move.pos, 96)
+      const spot = from >= 0 ? campSpot(game.map, nav, roamPlan(nav), from, rng) : -1
+      if (spot >= 0) m.camp = { ...m.camp, state: 'go', node: spot }
+    }
+  }
+  if (engaging && m.camp.state !== 'none') m.camp.state = 'none'
+  if (m.camp.state === 'go') {
+    const np = navFor(game.map).nodes[m.camp.node]?.pos
+    if (np && Math.hypot(np[0] - p.move.pos[0], np[1] - p.move.pos[1]) < 96) {
+      m.camp.state = 'hold'
+      m.camp.until = game.tick + campHoldTicks(rng)
+    }
+  }
+  if (m.camp.state === 'hold' && game.tick >= m.camp.until) m.camp.state = 'none'
+  const ambushHold = !engaging && (ambushing(m.attack, game.tick) || m.camp.state === 'hold')
   // A stationary hold is not stuck: the stuck-hop would send a bot at a bank into the pool.
   const unstick = game.tick < m.unstickUntil && !ambushHold
   // No enemy in sight: an unarmed bot with a free pickup in reach routes to it over the nav graph, otherwise it roams.
@@ -188,6 +221,7 @@ export function botThink(game: Game, p: Player, rng: Rng, skill = 0.5): void {
     let node = -1
     const nav = navFor(game.map)
     if (pickupGoal) node = nav.nearest(pickupGoal, 96)
+    if (node < 0 && m.camp.state === 'go') node = m.camp.node
     // Hunt: go to where an enemy was last heard, then forget it. (Seen enemies are chased above.)
     const clue = node < 0 ? freshHeard(p, game.tick) : null
     if (clue) {
@@ -308,7 +342,7 @@ export function botThink(game: Game, p: Player, rng: Rng, skill = 0.5): void {
       m.fireToggle,
     reload: (p.guns[slot]?.ammo ?? 1) === 0,
     scope: false,
-    slot: p.guns[1] && p.slot !== 1 ? 1 : 0,
+    slot: safe ? 3 : p.slot === 3 ? (p.guns[1] ? 1 : 2) : p.guns[1] && p.slot !== 1 ? 1 : 0,
     viewTick: game.tick,
   }
 }
