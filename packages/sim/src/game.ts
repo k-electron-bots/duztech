@@ -476,15 +476,33 @@ export class Game {
     return ev
   }
 
-  /** Elimination is the only win path (VERIFIED: time expiry is inert on this map). Mutual wipe = draw. [R] */
+  /**
+   * Every death runs the win check at once, in processing order (row 1.167 [R]: CBasePlayer::Killed
+   * player.cpp:2237 calls CheckWinConditions at :2571, after deadflag = DEAD_DYING :2414; the PlayerKilled call at
+   * multiplay_gamerules.cpp:4185 runs before deadflag is set and is a no-op for that death).
+   * The first team emptied loses; once decided the phase leaves 'live', so the round is decided once
+   * (the :897 / :888 guard). Same-tick order across players is the sim's player step order (join order, ascending id).
+   */
+  private onDeath(ev: GameEvent[]): void {
+    if (this.phase === 'live') this.checkElimination(ev)
+  }
+
+  /** Elimination is the only win path (VERIFIED: time expiry is inert on this map). Row 1.167 [R]
+   * (multiplay_gamerules.cpp:1396-1440 TeamExterminationCheck, evaluated per death by onDeath): T
+   * emptied with a CT alive -> CT wins; CT emptied -> T wins. Because each death is checked as it
+   * happens, the FIRST team emptied loses; a mutual wipe is not a T win by rule. The source's draw
+   * branch fires only when a team has NO members (inert: the early return covers exactly that). The
+   * tick-end call in step() only resolves out-of-band changes (a player leaving), as the source's
+   * CheckWinConditions does on disconnect; on final counts the CT-wiped branch needs no living T.
+   */
   private checkElimination(ev: GameEvent[]): void {
     const total = this.teamCounts()
     if (!total.T || !total.CT) return
     const alive = { T: 0, CT: 0 }
     for (const p of this.players.values()) if (p.alive) alive[p.team]++
     if (alive.T && alive.CT) return
-    const winner: RoundWinner = !alive.T && !alive.CT ? 'draw' : alive.T ? 'T' : 'CT'
-    if (winner !== 'draw') this.score[winner]++
+    const winner: RoundWinner = !alive.T && alive.CT ? 'CT' : 'T'
+    this.score[winner]++
     this.phase = 'dwell'
     this.roundWinner = winner
     this.dwellUntilTick = this.tick + Math.round(ROUND_END_DWELL_SECONDS * TICK_RATE)
@@ -593,6 +611,9 @@ export class Game {
       // The hit-slowdown modifier also skips its PreThink recovery on a hold tick (it lives in
       // stepPlayer); whether the reference recovers on held ticks is unverified.
       if (!inp.hold && p.move.landed > 0) this.land(p, p.move.landed, ev)
+      // A landing death still fires this tick: the source runs ItemPostFrame (fire) BEFORE the fall damage in
+      // PostThink (player.cpp:5387 then :5394+); the replica applies landing damage earlier in the step.
+      const diedByLanding = !p.alive
       // Hold ticks run no movement step, so the water level is the previous tick's: do not let
       // the drown timer act on that stale reading (frozen round starts are dry, but a held tick
       // mid-swim must not start or advance the window early).
@@ -625,7 +646,9 @@ export class Game {
             surface: st.surface,
           })
       }
-      if (g) {
+      // PostThink is skipped for a player dead BEFORE it runs (player.cpp:5366 `if (!IsAlive()) goto pt_end`):
+      // a drown death (PreThink, :4772) or an earlier-tick death. A landing death still fires (see above).
+      if (g && (p.alive || diedByLanding)) {
         tickGun(g, this.tick)
         // After the decay step, so the landing tick reads the full punch (rig: exactly fv x 0.013).
         if (!inp.hold && p.move.landed > 0) landingPunch(g, p.move.landed)
@@ -799,6 +822,7 @@ export class Game {
       p.kills-- // fall death is a suicide: frags -1 [R]
       this.dropWeapon(p)
       ev.push({ t: 'kill', killer: p.id, victim: p.id, weapon: 'fall', headshot: false })
+      this.onDeath(ev)
     }
   }
 
@@ -820,6 +844,7 @@ export class Game {
     p.kills--
     this.dropWeapon(p)
     ev.push({ t: 'kill', killer: p.id, victim: p.id, weapon: 'suicide', headshot: false })
+    this.onDeath(ev)
   }
 
   /**
@@ -853,6 +878,7 @@ export class Game {
       p.kills-- // world death is a suicide: frags -1 [R]
       this.dropWeapon(p)
       ev.push({ t: 'kill', killer: p.id, victim: p.id, weapon: 'drown', headshot: false })
+      this.onDeath(ev)
     }
   }
 
@@ -973,6 +999,7 @@ export class Game {
         weapon: weaponId,
         headshot: group === 'head',
       })
+      this.onDeath(ev)
     }
   }
 
