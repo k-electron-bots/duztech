@@ -38,7 +38,7 @@ export function roamPlan(g: NavGraph): RoamPlan {
 export interface RoamMem {
   agent: NavAgent | null
   target: number
-  /** Tick each waypoint was last reached (or picked), for the "go somewhere new" bias. */
+  /** Tick each waypoint was last reached or aborted (only those two are recorded), for the "go somewhere new" bias. */
   seen: Map<number, number>
   probe: FloorProbe
   lastFrom: number
