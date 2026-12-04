@@ -108,3 +108,29 @@ describe('the safe-time knife', () => {
     expect(slotAt(0.33)).not.toBe(3)
   })
 })
+
+describe('the wait is enforced', () => {
+  it('no shot before fireAt, a shot within two ticks of it (the trigger alternates every tick)', () => {
+    const { g, a } = duel('m4a1', 900)
+    const rng = new Rng(2)
+    let first = -1
+    for (let i = 0; i < 150 && first < 0; i++) {
+      botThink(g, a, rng, prof(0.6))
+      if (a.input.fire) first = g.tick
+      else g.step()
+    }
+    expect(first).toBeGreaterThan(0)
+    const m = botMemOf(a)
+    if (!m) throw new Error('no mem')
+    m.fireAt = g.tick + 25
+    const fired: number[] = []
+    for (let i = 0; i < 30; i++) {
+      g.step()
+      botThink(g, a, rng, prof(0.6))
+      if (a.input.fire) fired.push(g.tick - (first + 25))
+    }
+    expect(fired.length).toBeGreaterThan(0)
+    expect(Math.min(...fired)).toBeGreaterThanOrEqual(0)
+    expect(Math.min(...fired)).toBeLessThanOrEqual(1)
+  })
+})
