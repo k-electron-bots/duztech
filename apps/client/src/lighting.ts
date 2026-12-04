@@ -41,10 +41,12 @@ export const SHADOW_MAP_SIZE = { off: 0, low: 2048, high: 4096 } as const
 export type ShadowQuality = keyof typeof SHADOW_MAP_SIZE
 
 /** [B] Depth-slope acne terms, pinned (#85 r3: mutants that changed these survived
- * unguarded). bias shifts the depth compare; normalBias (~2 texels at 2048) keeps
- * sun-facing faces from self-shadowing. */
+ * unguarded). bias shifts the depth compare and carries the whole acne load; normalBias
+ * stays 0 - any positive value shifts the depth sample along the surface normal enough to
+ * self-shadow every sun-facing vertical face (#85 r4: 17.7% of pixels wrongly darkened on
+ * the live build, 3.3% after; no acne, phantom or peter-panning measured at 0). */
 export const SHADOW_BIAS = -0.002 // #85 r3: coplanar buried sheets (e.g. -2AzDirt at z=224 under the plateau) tie the deck in the depth pass; -0.002 resolves the ties lit, -0.001 does not
-export const SHADOW_NORMAL_BIAS = 3
+export const SHADOW_NORMAL_BIAS = 0 // #85 r4: >0 self-shadows sun-facing walls; the bias term carries acne
 
 /** [B] Quality toggle (Karim, #81): localStorage 'duzShadowQuality' = off|low|high.
  * Default low (#85 review): 2048 already beats the reference's 16u lightmap density. */
