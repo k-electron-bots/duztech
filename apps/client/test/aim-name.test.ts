@@ -31,7 +31,7 @@ describe('playerAtCrosshair', () => {
   })
   it('names an enemy too in the default mode (mp_playerid 0), flagged as not a mate', () => {
     expect(lookFull([mate({ team: 'T' })])).toEqual({ name: 'Ana', mate: false })
-    expect(lookFull([mate()])).toEqual({ name: 'Ana', mate: true })
+    expect(lookFull([mate()])).toEqual({ name: 'Ana', mate: true, health: 100 })
   })
   it('mp_playerid 1 names only teammates, 2 names nobody', () => {
     expect(look([mate({ team: 'T' })], { mode: 'teamonly' })).toBeNull()

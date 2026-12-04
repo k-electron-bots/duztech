@@ -37,9 +37,9 @@ describe('teammate health with the name', () => {
 
 describe('the trace hits the nearest entity, named or not', () => {
   it('in teamonly mode an enemy in front blocks the teammate behind', () => {
-    const ps = [pl({ id: 3, team: 'T', pos: [100, 0, 0] }), pl()]
+    const ps = [pl({ id: 3, name: 'Zed', team: 'T', pos: [100, 0, 0] }), pl()]
     expect(playerAtCrosshair(q(ps, { mode: 'teamonly' }))).toBeNull()
-    expect(playerAtCrosshair(q(ps))?.name).toBe('Ana') // everyone mode: the enemy is named, mate hidden behind
+    expect(playerAtCrosshair(q(ps))?.name).toBe('Zed') // everyone mode: the enemy is named, mate hidden behind
   })
 })
 
