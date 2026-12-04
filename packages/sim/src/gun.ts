@@ -400,16 +400,25 @@ export function currentSpread(
 }
 
 /**
- * Reference KickBack contract (VERIFIED on AK, M4A1 stand set): shot 1 adds (upBase, lateralBase);
- * shot n > 1 adds (upBase + upMod*n, lateralBase + lateralMod*n); each axis clamps at its max;
- * the lateral direction flips when RANDOM_LONG(0, directionChange) == 0.
+ * Reference KickBack contract (weapons.cpp:733-768, ADD branch = the stock binary; VERIFIED on AK,
+ * M4A1 stand set): shot 1 adds (upBase, lateralBase); shot n > 1 adds (upBase + upMod*n, lateralBase
+ * + lateralMod*n). A max of 0 makes the axis boundaryless; otherwise a punch already past the bound
+ * gets no kick (left, not clamped back) and the kick clamps at the max. The lateral direction flips
+ * when RANDOM_LONG(0, directionChange) == 0; direction_change 0 consumes no RNG and never flips.
+ * The past-bound state is unreachable through game play in the replica: punch is tracked per gun
+ * (clamped at the weapon's own max), while the source's punchangle is player-level, shared across
+ * weapons (ledger 1.147).
  */
 export function kickBack(g: GunState, k: KickBack, n: number, rng: Rng): void {
   const up = n <= 1 ? k.upBase : k.upBase + k.upMod * n
   const side = n <= 1 ? k.lateralBase : k.lateralBase + k.lateralMod * n
-  g.punchPitch = Math.min(g.punchPitch + up, k.upMax)
-  g.punchYaw = Math.max(-k.lateralMax, Math.min(k.lateralMax, g.punchYaw + side * g.yawDir))
-  if (rng.next() < 1 / (k.directionChange + 1)) g.yawDir = g.yawDir === 1 ? -1 : 1
+  if (k.upMax === 0) g.punchPitch += up
+  else if (g.punchPitch < k.upMax) g.punchPitch = Math.min(g.punchPitch + up, k.upMax)
+  if (k.lateralMax === 0) g.punchYaw += side * g.yawDir
+  else if (Math.abs(g.punchYaw) < k.lateralMax)
+    g.punchYaw = Math.max(-k.lateralMax, Math.min(k.lateralMax, g.punchYaw + side * g.yawDir))
+  if (k.directionChange > 0 && rng.next() < 1 / (k.directionChange + 1))
+    g.yawDir = g.yawDir === 1 ? -1 : 1
 }
 
 /**

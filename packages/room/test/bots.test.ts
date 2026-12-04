@@ -223,7 +223,8 @@ describe('bot hearing wiring', () => {
     bot.alive = true
     human.alive = true
     // The runner's velocity is re-asserted after step(): frozen pmove runs at maxspeed 0 (1.45), which clamps speed to 0.
-    human.move.pos = [bot.move.pos[0], bot.move.pos[1], bot.move.pos[2]]
+    // The 500 offset keeps the d < range gate (botaudible: step range 1100) exercised.
+    human.move.pos = [bot.move.pos[0] + 500, bot.move.pos[1], bot.move.pos[2]]
     const real = g.step.bind(g)
     g.step = () => {
       const events = real()

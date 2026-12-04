@@ -365,7 +365,7 @@ describe('M4A1 punch (KickBack, all four stance sets VERIFIED 2026-12-03)', () =
       expect(maxSide).toBeCloseTo(side, 6)
     }
   })
-  it('air clamps: x 5.5 by shot 5, y 3.5 by shot 6; landing clamps DOWN to the standing 3.5 / 2.25', () => {
+  it('air clamps: x 5.5 by shot 5, y 3.5 by shot 6; on landing a past-bound punch gets no kick until decay brings it under the stand max', () => {
     const g = newGun('m4a1')
     let t = 1000
     let n = 0
@@ -375,9 +375,24 @@ describe('M4A1 punch (KickBack, all four stance sets VERIFIED 2026-12-03)', () =
     }
     expect(g.punchPitch).toBeCloseTo(5.5, 6)
     expect(Math.abs(g.punchYaw)).toBeCloseTo(3.5, 6)
+    // ADD (weapons.cpp:745-753): already past the stand max -> no kick; the value is left, not clamped back.
+    let preFire = 0
+    let delta = 0
     for (; ; t++) {
       tickGun(g, t)
-      if (fire(g, t, { rng: noFlip })) break
+      preFire = g.punchPitch
+      if (fire(g, t, { rng: noFlip })) {
+        delta = g.punchPitch - preFire
+        break
+      }
+    }
+    expect(delta).toBeCloseTo(0, 9)
+    expect(g.punchPitch).toBeGreaterThan(3.5) // still past the stand max after one tick of decay
+    // Once decay brings it under 3.5, kicks resume and clamp at the stand max.
+    for (; ; t++) {
+      tickGun(g, t)
+      preFire = g.punchPitch
+      if (fire(g, t, { rng: noFlip }) && preFire < 3.5) break
     }
     expect(g.punchPitch).toBeCloseTo(3.5, 6)
     expect(Math.abs(g.punchYaw)).toBeLessThanOrEqual(2.25 + 1e-9)

@@ -382,7 +382,15 @@ describe('row 1.147 auto-sniper kick (rig-verified 12-04: sg550 -0.750/-0.082, g
 })
 
 describe('row 1.147 ADD guards (weapons.cpp:745-768; the ADD branch is the stock binary)', () => {
-  const k = { upBase: 1, lateralBase: 0.5, upMod: 0.1, latMod: 0.05, upMax: 2, lateralMax: 1.5, directionChange: 7 }
+  const k = {
+    upBase: 1,
+    lateralBase: 0.5,
+    upMod: 0.1,
+    lateralMod: 0.05,
+    upMax: 2,
+    lateralMax: 1.5,
+    directionChange: 7,
+  }
   it('a punch already past the bound is left, not clamped back (vertical and lateral)', () => {
     const g = newGun('m4a1')
     g.punchPitch = 5 // past upMax 2

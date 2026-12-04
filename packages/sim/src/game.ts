@@ -686,8 +686,11 @@ export class Game {
       if (frozen) {
         // Freeze: aim and weapon switching work; firing, reloading and zoom do not. Duck and
         // jump DO work at the stock cvar defaults (mp_freezetime_duck/jump = 1; pm_shared.cpp
-        // :2124/:2695 only block them when the cvar is 0) while walking is blocked (maxspeed 0).
-        // The step timer still counts down (PM_ReduceTimers runs frozen or not).
+        // :2124/:2695 gate on IsFreezePeriod + the cvar, not FL_FROZEN) while walking is
+        // blocked. Source sets maxspeed 1 during freeze (ResetMaxSpeed, player.cpp:8116-8118)
+        // and m_bCanShoot=false (multiplay_gamerules.cpp:3752), no FL_FROZEN; the replica pins
+        // maxspeed 0 (rig measured 0.0 on fake clients) - divergence flagged for the harness
+        // (ledger 1.45). The step timer still counts down (PM_ReduceTimers runs frozen or not).
         if (!inp.hold) stepPlayer(this.map.bsp, p.move, inp.cmd, 0, undefined, this.bodiesFor(p))
         stepCountdown(p.step, 1000 / TICK_RATE)
         continue
