@@ -4,6 +4,11 @@ import type { Vec3 } from './vec'
 
 const ARRIVE_XY = 14
 const ARRIVE_Z = 26
+/** Jump edges were verified from the exact node on its own floor: launching from a slope 20u above it is a different, weaker jump. */
+const LAUNCH_Z = 6
+/** A jump edge is done only when the landing is near its target: jumpRobust keeps touchdowns within 44u XY / 20u z of it. */
+const LAND_XY = 56
+const LAND_Z = 32
 const yawTo = (dx: number, dy: number) => (Math.atan2(dy, dx) * 180) / Math.PI
 
 export interface FollowState {
@@ -38,10 +43,10 @@ export interface FollowOut {
   lost: boolean
 }
 
-/** Steer along a node path with real player controls. Pure given (state, move). */
 /** True when there is floor under the point within 20u of the player's feet height (used as a ledge guard). */
 export type FloorProbe = (x: number, y: number, z: number) => boolean
 
+/** Steer along a node path with real player controls. Pure given (state, move). */
 export function follow(g: NavGraph, f: FollowState, m: PlayerMove, probe?: FloorProbe): FollowOut {
   const base: UserCmd = {
     forward: 0,
@@ -73,6 +78,13 @@ export function follow(g: NavGraph, f: FollowState, m: PlayerMove, probe?: Floor
       duck: edge.duckAt >= 0 && t >= edge.jumpAt + edge.duckAt && !m.onGround,
     }
     if (f.airborne && m.onGround) {
+      // Landing far from the target means the jump failed (banked off a wall, fell short): say so
+      // instead of silently advancing, or the next edge is walked from a spot it was never built for.
+      if (
+        Math.hypot(tgt.pos[0] - m.pos[0], tgt.pos[1] - m.pos[1]) > LAND_XY ||
+        Math.abs(tgt.pos[2] - m.pos[2]) > LAND_Z
+      )
+        return { cmd: base, done: false, lost: true }
       f.jt = -1
       f.airborne = false
       f.i++
@@ -86,7 +98,7 @@ export function follow(g: NavGraph, f: FollowState, m: PlayerMove, probe?: Floor
     // Settle on the launch node first (jump edges were generated from a standstill there).
     const fromD = Math.hypot(prev.pos[0] - m.pos[0], prev.pos[1] - m.pos[1])
     const speed = Math.hypot(m.vel[0], m.vel[1])
-    if (fromD > (f.idle > 60 ? 6 : 3) || Math.abs(prev.pos[2] - m.pos[2]) > ARRIVE_Z) {
+    if (fromD > (f.idle > 60 ? 6 : 3) || Math.abs(prev.pos[2] - m.pos[2]) > LAUNCH_Z) {
       const yaw = yawTo(prev.pos[0] - m.pos[0], prev.pos[1] - m.pos[1])
       f.idle++
       return {

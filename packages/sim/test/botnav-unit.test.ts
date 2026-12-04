@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { follow, newFollow } from '../src/botnav'
+import { agentStep, follow, newAgent, newFollow } from '../src/botnav'
 import { loadArena } from '../src/maps/arena'
 import { newPlayerMove } from '../src/movement'
 import { type NavEdge, type NavNode, finishGraph, navFor } from '../src/nav'
@@ -85,5 +85,107 @@ describe('follower unit behavior (slice 1)', () => {
     const late = newFollow([0, 1])
     late.jt = 9
     expect(follow(g, late, air).cmd.duck).toBe(true)
+  })
+
+  it('a careful (risky) edge only arrives inside its tight radius', () => {
+    const g = pair({ risky: true })
+    // 40u out on a careful edge: not arrived (a wide radius would cut the corner over the drop).
+    expect(follow(g, newFollow([0, 1]), onGround([160, 0, 0])).done).toBe(false)
+    // 4u out: arrived, path complete.
+    expect(follow(g, newFollow([0, 1]), onGround([196, 0, 0])).done).toBe(true)
+  })
+
+  it('an agent that stops making progress replans from where it is', () => {
+    const g = pair({})
+    const a = newAgent(g, onGround([0, 0, 0]), 1)
+    const before = a.replans
+    const f = newFollow([0, 1])
+    f.idle = 200 // no progress for 200 ticks
+    f.best = 50 // and not closer than the best-so-far, so idle keeps counting
+    a.f = f
+    const o = agentStep(g, a, onGround([150, 0, 0]))
+    expect(o.lost).toBe(true)
+    expect(a.replans).toBe(before + 1)
+  })
+
+  it('an agent knocked far off the route in z replans from where it landed', () => {
+    const g = pair({})
+    const a = newAgent(g, onGround([0, 0, 0]), 1)
+    const before = a.replans
+    // Fell 100u below the route: the old path no longer applies.
+    const o = agentStep(g, a, onGround([50, 0, -100]))
+    expect(a.replans).toBe(before + 1)
+    expect(o.done).toBe(false)
+  })
+
+  it('an off-line bot aims at the lookahead point on the segment, not straight at the node', () => {
+    const g = pair({})
+    // 50u off the line, 40u along it: lookahead is at along+20 = 60, so yaw points at (60,0), not (200,0).
+    const o = follow(g, newFollow([0, 1]), onGround([40, 50, 0]))
+    const lookaheadYaw = (Math.atan2(-50, 20) * 180) / Math.PI
+    const nodeYaw = (Math.atan2(-50, 160) * 180) / Math.PI
+    expect(o.cmd.yaw).toBeCloseTo(lookaheadYaw, 5)
+    expect(Math.abs(o.cmd.yaw - nodeYaw)).toBeGreaterThan(10)
+  })
+
+  it('careful edges are walked, ordinary edges are not', () => {
+    const careful = follow(pair({ risky: true }), newFollow([0, 1]), onGround([100, 0, 0]))
+    expect(careful.cmd.walk).toBe(true)
+    const plain = follow(pair({}), newFollow([0, 1]), onGround([100, 0, 0]))
+    expect(plain.cmd.walk).toBe(false)
+  })
+
+  it('a bot badly off the line eases off instead of running at full speed', () => {
+    const g = pair({})
+    const off = follow(g, newFollow([0, 1]), onGround([40, 50, 0]))
+    expect(off.cmd.forward).toBe(0.3)
+    const on = follow(g, newFollow([0, 1]), onGround([40, 0, 0]))
+    expect(on.cmd.forward).toBe(1)
+  })
+
+  it('a bot stuck against a riser aims straight at the node and hops', () => {
+    const g = pair({})
+    const f = newFollow([0, 1])
+    f.idle = 39 // becomes 40 this tick: past the stuck threshold, and a hop tick (40 % 20 === 0)
+    f.best = 50
+    const o = follow(g, f, onGround([50, 30, 0]))
+    expect(o.cmd.jump).toBe(true)
+    // Stuck steering ignores the lookahead and points straight at the target node.
+    expect(o.cmd.yaw).toBeCloseTo((Math.atan2(-30, 150) * 180) / Math.PI, 5)
+  })
+
+  it('a jump edge is not launched from high above the launch node', () => {
+    const g = pair({ jump: true, jumpAt: 3, yaw: 90 })
+    // 20u above the launch node (on a slope over it): still settling, not on the recorded heading.
+    const o = follow(g, newFollow([0, 1]), onGround([0, 0, 20]))
+    expect(o.cmd.yaw).not.toBe(90)
+    expect(o.cmd.jump).toBe(false)
+  })
+
+  it('a jump edge that lands far from its target reports lost instead of advancing', () => {
+    const g = pair({ jump: true, jumpAt: 3, yaw: 90 }, [400, 0, 0])
+    const f = newFollow([0, 1])
+    f.jt = 10
+    f.airborne = true
+    // Came down 300u short of the target node: the jump failed.
+    const o = follow(g, f, onGround([100, 0, 0]))
+    expect(o.lost).toBe(true)
+    expect(f.i).toBe(1)
+    // Came down next to the target node: the edge is done.
+    const f2 = newFollow([0, 1])
+    f2.jt = 10
+    f2.airborne = true
+    const o2 = follow(g, f2, onGround([380, 0, 0]))
+    expect(o2.lost).toBe(false)
+    expect(f2.i).toBe(2)
+  })
+
+  it('arrival requires matching the node height', () => {
+    const g = pair({}, [0, 0, 100])
+    // Directly under the target node, 100u below it: not arrived.
+    expect(follow(g, newFollow([0, 1]), onGround([0, 0, 0])).done).toBe(false)
+    const near = pair({}, [0, 0, 20])
+    // 20u above: inside the height tolerance, arrived.
+    expect(follow(near, newFollow([0, 1]), onGround([0, 0, 0])).done).toBe(true)
   })
 })
