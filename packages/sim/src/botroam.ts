@@ -93,15 +93,19 @@ export function roamStep(
 ): UserCmd | null {
   const g = navFor(map)
   const plan = roamPlan(g)
+  // A jump edge in flight is never restarted: a goal that moves (a heard clue) would reset the follower mid-air and drop
+  // the bot off the lip (seeds 2, 10 and 11 of the in-world test). The new goal is taken up once it lands.
+  const midJump = mem.agent !== null && mem.agent.f.jt >= 0
   // A goal that moves a little (a seen enemy) does not restart the route every tick.
   const moved =
+    !midJump &&
     goalNode >= 0 &&
     mem.target >= 0 &&
     Math.hypot(
       (g.nodes[goalNode] as NavNode).pos[0] - (g.nodes[mem.target] as NavNode).pos[0],
       (g.nodes[goalNode] as NavNode).pos[1] - (g.nodes[mem.target] as NavNode).pos[1],
     ) > 96
-  if (goalNode >= 0 && mem.target !== goalNode && (mem.target < 0 || moved)) {
+  if (!midJump && goalNode >= 0 && mem.target !== goalNode && (mem.target < 0 || moved)) {
     mem.target = goalNode
     mem.agent = newAgent(g, m, goalNode)
   }

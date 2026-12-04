@@ -22,11 +22,33 @@ interface BotMem {
   attack: AttackMem
 }
 const mem = new WeakMap<Player, BotMem>()
+/** Test hook: the bot's private memory. */
+export const botMemOf = (p: Player): BotMem | undefined => mem.get(p)
 const wetProbes = new WeakMap<object, (x: number, y: number, z: number) => boolean>()
 
 /** The enemy a bot may aim at or walk to: only one it can see right now. A hidden enemy gives null (no tracking through walls). */
 export function visibleEnemy(best: Player | null, seen: boolean): Player | null {
   return best && seen ? best : null
+}
+
+/**
+ * A hop is only safe with floor and dry ground in all 8 directions: floor out to 120u (a bot hopping near a lip drifts off it,
+ * the void falls on the z=224 plateau), water out to 240u.
+ */
+export function jumpRingClear(
+  floor: (x: number, y: number, z: number) => boolean,
+  wet: (x: number, y: number, z: number) => boolean,
+  pos: Vec3,
+): boolean {
+  for (let k = 0; k < 8; k++) {
+    const c = Math.cos((k * Math.PI) / 4)
+    const s = Math.sin((k * Math.PI) / 4)
+    for (let d = 60; d <= 240; d += 60) {
+      if (wet(pos[0] + c * d, pos[1] + s * d, pos[2])) return false
+      if (d <= 120 && !floor(pos[0] + c * d, pos[1] + s * d, pos[2])) return false
+    }
+  }
+  return true
 }
 
 const wrap = (a: number) => ((((a + 180) % 360) + 360) % 360) - 180
@@ -157,7 +179,10 @@ export function botThink(game: Game, p: Player, rng: Rng, skill = 0.5): void {
   const unstick = game.tick < m.unstickUntil
   // No enemy in sight: an unarmed bot with a free pickup in reach routes to it over the nav graph, otherwise it roams.
   let roamCmd: UserCmd | null = null
-  if (!engaging || (bestD > 500 && !atk?.duck)) {
+  // A jump edge in flight is finished by the follower even when an enemy shows up: combat movement in the air
+  // zeroes steering, and the run-up falls short of the far side (void falls, seeds 3 and 9 of the in-world test).
+  const midJump = m.roam.agent !== null && m.roam.agent.f.jt >= 0
+  if (midJump || !engaging || (bestD > 500 && !atk?.duck)) {
     let node = -1
     const nav = navFor(game.map)
     if (pickupGoal) node = nav.nearest(pickupGoal, 96)
@@ -172,7 +197,8 @@ export function botThink(game: Game, p: Player, rng: Rng, skill = 0.5): void {
       else node = nav.nearest(clue.pos, 160)
     }
     // Seen but no route to them: fight straight (the plain movement below), do not wander off.
-    if (!engaging || node >= 0) roamCmd = roamStep(game.map, p.move, m.roam, game.tick, rng, node)
+    if (midJump || !engaging || node >= 0)
+      roamCmd = roamStep(game.map, p.move, m.roam, game.tick, rng, node)
   }
   const slot = p.slot
   m.fireToggle = !m.fireToggle
@@ -220,19 +246,8 @@ export function botThink(game: Game, p: Player, rng: Rng, skill = 0.5): void {
         }
       }
     }
-    // In the air the bot can only steer a little, so a jump also needs dry ground in every direction nearby.
-    if (cmd.jump) {
-      for (let k = 0; k < 8 && cmd.jump; k++)
-        for (let d = 60; d <= 240; d += 60) {
-          const ja = (k * Math.PI) / 4
-          if (
-            wet(p.move.pos[0] + Math.cos(ja) * d, p.move.pos[1] + Math.sin(ja) * d, p.move.pos[2])
-          ) {
-            cmd = { ...cmd, jump: false }
-            break
-          }
-        }
-    }
+    // In the air the bot cannot steer, so it drifts the way it took off: a jump also needs floor and no water all around.
+    if (cmd.jump && !jumpRingClear(m.roam.probe, wet, p.move.pos)) cmd = { ...cmd, jump: false }
     const sp = Math.hypot(p.move.vel[0], p.move.vel[1])
     if (sp > 40) {
       const L = Math.min(34, Math.max(10, sp * 0.16))

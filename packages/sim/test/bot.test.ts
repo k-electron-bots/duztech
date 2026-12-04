@@ -1,5 +1,7 @@
 import { describe, expect, it } from 'vitest'
-import { botThink, visibleEnemy } from '../src/bot'
+import { botMemOf, botThink, jumpRingClear, visibleEnemy } from '../src/bot'
+import { newAgent } from '../src/botnav'
+import { type NavNode, navFor } from '../src/nav'
 import { botHear } from '../src/botsense'
 import { Game, type Player } from '../src/game'
 import { loadArena } from '../src/maps/arena'
@@ -193,6 +195,79 @@ describe('bots seam', () => {
     }
     expect(ducks).toBeGreaterThan(5)
     expect(runs).toBeGreaterThan(5)
+  })
+
+  it('a hop needs floor within 120u and dry ground within 240u in every direction', () => {
+    const floor = () => true
+    const dry = () => false
+    expect(jumpRingClear(floor, dry, [0, 0, 0])).toBe(true)
+    // A lip 100u east, 150u east: only the near one counts.
+    expect(jumpRingClear((x) => x < 100, dry, [0, 0, 0])).toBe(false)
+    expect(jumpRingClear((x) => x < 130, dry, [0, 0, 0])).toBe(true)
+    expect(jumpRingClear((x) => x < 190, dry, [0, 0, 0])).toBe(true)
+    // A lip on a diagonal 60u out counts: all eight directions are checked, not four.
+    expect(
+      jumpRingClear((x, y) => !(Math.abs(x - 42.4) < 1 && Math.abs(y - 42.4) < 1), dry, [0, 0, 0]),
+    ).toBe(false)
+    // A lip behind (west) counts too.
+    expect(jumpRingClear((x) => x > -100, dry, [0, 0, 0])).toBe(false)
+    // Water at 240u north, not beyond.
+    expect(jumpRingClear(floor, (_x, y) => y >= 240, [0, 0, 0])).toBe(false)
+    expect(jumpRingClear(floor, (_x, y) => y >= 300, [0, 0, 0])).toBe(true)
+  })
+
+  it('a jump edge in flight is finished by the follower even with an enemy in sight', () => {
+    const map = loadArena()
+    const nav = navFor(map)
+    // A jump edge on open floor, and an enemy in clear sight 150u away, off the edge's heading.
+    for (const n of nav.nodes as NavNode[]) {
+      const e = n.edges.find((x) => x.jump)
+      if (!e) continue
+      for (const off of [90, -90, 180]) {
+        const ay = ((e.yaw + off) * Math.PI) / 180
+        const foe: [number, number, number] = [
+          n.pos[0] + Math.cos(ay) * 150,
+          n.pos[1] + Math.sin(ay) * 150,
+          n.pos[2],
+        ]
+        const g = new Game(map, 5)
+        g.awaitingStart = false
+        const me = g.addPlayer(1, 'a', 'T', true)
+        const him = g.addPlayer(101, 'b', 'CT', true)
+        g.step()
+        me.move.pos = [...n.pos]
+        me.move.onGround = true
+        him.move.pos = foe
+        const eye = g.eyePos(me)
+        const d = Math.hypot(foe[0] - eye[0], foe[1] - eye[1], foe[2] + 48 - eye[2])
+        const clear =
+          map.world.raycast(
+            eye,
+            [(foe[0] - eye[0]) / d, (foe[1] - eye[1]) / d, (foe[2] + 48 - eye[2]) / d],
+            d,
+          ) >=
+          d - 1
+        if (!clear) continue
+        const rng = new Rng(1)
+        botThink(g, me, rng, 0.6)
+        const m = botMemOf(me)
+        if (!m) throw new Error('no mem')
+        const a = newAgent(nav, me.move, e.to)
+        a.f.path = [n.id, e.to]
+        a.f.i = 1
+        a.f.jt = 3
+        m.roam.agent = a
+        m.roam.target = e.to
+        botThink(g, me, rng, 0.6)
+        // The follower's command: run along the edge heading (combat would aim at the enemy instead).
+        const yawErr = Math.abs(((((me.input.cmd.yaw - e.yaw) % 360) + 540) % 360) - 180)
+        expect(me.input.cmd.forward).toBe(1)
+        expect(yawErr).toBeLessThan(1)
+        expect(a.f.jt).toBe(4)
+        return
+      }
+    }
+    throw new Error('no open jump edge with an enemy in sight found')
   })
 
   it('6v6 bots with hearing wired like the room stay in the world on 12 seeds', () => {
