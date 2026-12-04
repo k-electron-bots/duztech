@@ -134,11 +134,11 @@ export function botThink(game: Game, p: Player, rng: Rng, skill = 0.5): void {
     (game.tick - m.seenSince) % Math.round(0.8 * TICK_RATE) < Math.round(0.3 * TICK_RATE)
   let forward = 1
   let atk: ReturnType<typeof attackStep> | null = null
-  if (engaging) {
+  if (engaging && best) {
+    const foe: Player = best
     const toMe =
-      (Math.atan2(p.move.pos[1] - best!.move.pos[1], p.move.pos[0] - best!.move.pos[0]) * 180) /
-      Math.PI
-    const facing = Math.abs(wrap(best!.move.yaw - toMe)) < 90
+      (Math.atan2(p.move.pos[1] - foe.move.pos[1], p.move.pos[0] - foe.move.pos[0]) * 180) / Math.PI
+    const facing = Math.abs(wrap(foe.move.yaw - toMe)) < 90
     const moving = Math.hypot(p.move.vel[0], p.move.vel[1]) > 40
     atk = attackStep(
       m.attack,

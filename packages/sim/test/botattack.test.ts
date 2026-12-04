@@ -45,7 +45,7 @@ describe('attack movement', () => {
       const states = new Set<number>()
       for (let i = 0; i < f.out.length; i++) if (f.starts.includes(i + 100)) states.add(i)
       if (dodged(f))
-        for (const i of states) expect(f.out[i]!.side !== 0 || f.out[i]!.jump).toBe(true)
+        for (const i of states) expect(f.out[i]?.side !== 0 || f.out[i]?.jump).toBe(true)
     }
   })
   it('dodge skill scales with skill, and knife users dodge more', () => {
@@ -58,7 +58,7 @@ describe('attack movement', () => {
     const f = fight(600, 1, 3, false, true, true, 3000)
     const sides: number[] = []
     for (let i = 0; i < f.out.length; i++)
-      if (f.starts.includes(i + 100) && !f.out[i]!.jump) sides.push(f.out[i]!.side)
+      if (f.starts.includes(i + 100) && !f.out[i]?.jump) sides.push(f.out[i]?.side)
     expect(sides.some((s) => s === 1) && sides.some((s) => s === -1)).toBe(true)
     for (let i = 1; i < sides.length; i++) expect(sides[i]).not.toBe(sides[i - 1])
   })
@@ -87,7 +87,7 @@ describe('attack movement', () => {
     const f = fight(600, 1, 4, false, true, true, 6000)
     expect(f.starts.length).toBeGreaterThan(50)
     for (let i = 1; i < f.starts.length; i++) {
-      const gap = f.starts[i]! - f.starts[i - 1]!
+      const gap = (f.starts[i] as number) - (f.starts[i - 1] as number)
       expect(gap).toBeGreaterThanOrEqual(Math.round(0.3 * TICK_RATE))
       expect(gap).toBeLessThanOrEqual(Math.round(1 * TICK_RATE))
     }
@@ -95,15 +95,15 @@ describe('attack movement', () => {
   it('a jump is a single press, never held across ticks', () => {
     for (const f of fights(600, 1, 60))
       for (let t = 1; t < f.out.length; t++)
-        expect(f.out[t]!.jump && f.out[t - 1]!.jump).toBe(false)
+        expect(f.out[t]?.jump && f.out[t - 1]?.jump).toBe(false)
   })
   it('crouch-hold is rolled once per fight, holds the whole fight, about half the time at long range', () => {
     const far = fights(900, 0)
-    const r = frac(far.map((f) => f.out[0]!.duck))
+    const r = frac(far.map((f) => f.out[0]?.duck))
     expect(r).toBeGreaterThan(0.42)
     expect(r).toBeLessThan(0.58)
-    for (const f of far) expect(f.out.every((c) => c.duck === f.out[0]!.duck)).toBe(true)
-    const near = frac(fights(400, 0).map((f) => f.out[0]!.duck))
+    for (const f of far) expect(f.out.every((c) => c.duck === f.out[0]?.duck)).toBe(true)
+    const near = frac(fights(400, 0).map((f) => f.out[0]?.duck))
     expect(near).toBeLessThan(0.18) // 0.2 x (1 - aggression) = 0.1
     expect(near).toBeGreaterThan(0.03)
     for (const f of fights(900, 0.6))
@@ -120,8 +120,8 @@ describe('attack movement', () => {
   it('closes in when far, backs off when close, holds between, for a bot under skill 0.66', () => {
     const at = (d: number) =>
       fights(d, 0, 40)
-        .filter((f) => !f.out[0]!.duck)
-        .map((f) => f.out[4]!.forward)
+        .filter((f) => !f.out[0]?.duck)
+        .map((f) => f.out[4]?.forward)
     expect(at(900).every((x) => x === 1)).toBe(true)
     expect(at(150).every((x) => x === -1)).toBe(true)
     expect(at(400).every((x) => x === 0)).toBe(true)

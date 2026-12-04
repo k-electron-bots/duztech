@@ -170,6 +170,31 @@ describe('bots seam', () => {
     })
   })
 
+  it('a crouch-holding bot beyond 500u stands its ground; the others close in', () => {
+    let ducks = 0
+    let runs = 0
+    for (let seed = 1; seed <= 40; seed++) {
+      const g = new Game(loadArena(), 5)
+      g.awaitingStart = false
+      g.addPlayer(1, 'a', 'T', true)
+      g.addPlayer(2, 'b', 'CT', false)
+      g.step()
+      const a = g.players.get(1) as Player
+      const b = g.players.get(2) as Player
+      a.move.pos = [-1544, -1030, 224]
+      a.move.onGround = true
+      a.input.cmd = { ...a.input.cmd, yaw: 90 }
+      b.move.pos = [-1544, -180, 224]
+      botThink(g, a, new Rng(seed), 0.6)
+      if (a.input.cmd.duck) {
+        ducks++
+        expect(a.input.cmd.forward).toBe(0)
+      } else if (a.input.cmd.forward === 1) runs++
+    }
+    expect(ducks).toBeGreaterThan(5)
+    expect(runs).toBeGreaterThan(5)
+  })
+
   it('6v6 bots with hearing wired like the room stay in the world on 12 seeds', () => {
     const bad: string[] = []
     for (let seed = 1; seed <= 12; seed++) {

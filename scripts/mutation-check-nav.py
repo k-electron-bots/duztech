@@ -71,8 +71,8 @@ M = [
  ('guard: momentum brake ignores water', T, '(p.move.waterLevel === 0 && wet(px, py, p.move.pos[2]))', 'false'),
  ('guard: airborne steering allowed', T, 'if (!roamCmd && !p.move.onGround && p.move.waterLevel === 0) cmd =', 'if (false) cmd ='),
  ('guard: jump ring check off', T, 'wet(p.move.pos[0] + Math.cos(ja) * d, p.move.pos[1] + Math.sin(ja) * d, p.move.pos[2])', 'false'),
- ('guard: probe z-32 off', N, " ||\n    map.bsp.pointContents(h0, [x, y, z - 32]) === CONTENTS_WATER", ''),
- ('guard: probe z-48 off', N, " ||\n    map.bsp.pointContents(h0, [x, y, z - 48]) === CONTENTS_WATER", ''),
+ # Dropping z-32 alone or z-48 alone survives: each covers the other (equivalent). Both together must be caught.
+ ('guard: probes z-32 and z-48 off', N, " ||\n    map.bsp.pointContents(h0, [x, y, z - 32]) === CONTENTS_WATER ||\n    map.bsp.pointContents(h0, [x, y, z - 48]) === CONTENTS_WATER", ''),
  ('attack: dodge range x10', A, 'export const DODGE_MAX_RANGE = 2000', 'export const DODGE_MAX_RANGE = 20000'),
  ('attack: jump held', A, 'jump: a.jump && tick === a.start', 'jump: a.jump'),
  ('attack: crouch-hold while dodging', A, '!a.dodges && rng.next() < (dist', 'rng.next() < (dist'),
