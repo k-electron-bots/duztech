@@ -395,14 +395,14 @@ config may override these; each is UNVERIFIED until confirmed on the rig.
 
 ## Coverage summary (this pass)
 
-Rows in audit scope across all three lists (excluding DNP / OOS / n-a): 168
-(second enumeration pass 2026-12-03 PM added 1.117-1.140; implementer #92 added 1.108-1.116; judge pass 1/2 rows added 1.142-1.146)
-- VERIFIED (tier-A differential rig measurement): 30 (17.6%)
-- [R] source-read, tier B, not verified: 25
+Rows in audit scope across all three lists (excluding DNP / OOS / n-a): 169
+(second enumeration pass 2026-12-03 PM added 1.117-1.140; implementer #92 added 1.108-1.116; judge pass 1/2 rows added 1.142-1.146; SG552 ladder 1.147)
+- VERIFIED (tier-A differential rig measurement): 30 (17.8%)
+- [R] source-read, tier B, not verified: 24
 - GAP (checked, deviation found, ticketed or ruled): 17
 - UNCHECKED: 93
 
-Characterized (VERIFIED + [R] + GAP + CHECKED): 76/170 = 44.7%.
+Characterized (VERIFIED + [R] + GAP + CHECKED): 76/169 = 45.0%.
 Every UNCHECKED row is a gap by default and flows into the queue below in
 priority order. Rows marked with two tags (e.g. a cvar whose engine default is
 [R] but whose reference-server value is UNVERIFIED) count once, at the
