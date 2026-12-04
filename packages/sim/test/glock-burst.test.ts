@@ -1,6 +1,8 @@
 import { describe, expect, it } from 'vitest'
 import { Game, type GameEvent, type Player, type PlayerInput } from '../src/game'
 import {
+  BURST_FOLLOWUP_DAMAGE,
+  BURST_FOLLOWUP_RANGEMOD,
   type FireInput,
   burstFollowUpDamage,
   currentSpread,

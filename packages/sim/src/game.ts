@@ -41,7 +41,8 @@ import {
   secondaryAttack,
   startReload,
   tickGun,
-  burstFollowUpDamage,
+  BURST_FOLLOWUP_DAMAGE,
+  BURST_FOLLOWUP_RANGEMOD,
   tryBurstFollowUp,
   tryFire,
   autoReload,
@@ -587,12 +588,12 @@ export class Game {
         if (!vp) return hit.dist
         return Math.hypot(vp[0] - p.move.pos[0], vp[1] - p.move.pos[1], vp[2] - p.move.pos[2])
       }
-      // Burst follow-ups (rig #107, RIG-IN-PROGRESS): flat 17 under 250u / 16 beyond,
-      // no range falloff - the source 0.9 falloff is refuted, real model queued. The chain
-      // starts from the first victim's distance.
+      // Burst follow-ups (rig #107 amendment, VERIFIED 145-392u): 18 x 0.9^(d/500) - the
+      // deployed binary keeps the source 0.9 falloff with base 18. The chain applies the
+      // falloff per hit from the first victim's distance.
       const first = hits[0] as (typeof hits)[number]
-      const base = burstFollowUp && w.burst ? burstFollowUpDamage(odOf(first)) : currentDamage(w, g)
-      const mod = burstFollowUp && w.burst ? 1 : currentRangeMod(w, g)
+      const base = burstFollowUp && w.burst ? BURST_FOLLOWUP_DAMAGE : currentDamage(w, g)
+      const mod = burstFollowUp && w.burst ? BURST_FOLLOWUP_RANGEMOD : currentRangeMod(w, g)
       const dmgs = chainBaseDamages(
         base,
         mod,

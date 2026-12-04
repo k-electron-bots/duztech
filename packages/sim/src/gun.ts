@@ -357,14 +357,15 @@ export function tryFire(g: GunState, i: FireInput): Vec3[] | null {
 }
 
 /**
- * Burst follow-up damage (issue #107, RIG-IN-PROGRESS, not a parity claim): the rig reads
- * 17.0 at 187u and 16.0 at 333u and 392u (chest and arm). The source FireRemaining 0.9
- * falloff is REFUTED (predicts ~23.2 at 390u); a 150/250u ladder run is queued to find the
- * real micro-model. Until then: flat 17 under 250u, 16 beyond - the 250u split is an
- * arbitrary point between the two rig samples, and there is no data past 400u.
+ * Burst follow-up damage (issue #107 amendment, builder rig 2026-12-03 PM, RIG-VERIFIED
+ * 145-392u: 17.0@145, 17.0@187, 16.0@333, 16.0@392, chest and arm): the deployed binary
+ * keeps the source's 0.9 falloff with base 18, not 25. Beyond 392u: [R] source-read
+ * extrapolation of the same curve.
  */
+export const BURST_FOLLOWUP_DAMAGE = 18
+export const BURST_FOLLOWUP_RANGEMOD = 0.9
 export function burstFollowUpDamage(dist: number): number {
-  return dist < 250 ? 17 : 16
+  return Math.floor(BURST_FOLLOWUP_DAMAGE * BURST_FOLLOWUP_RANGEMOD ** (dist / 500))
 }
 
 /**
