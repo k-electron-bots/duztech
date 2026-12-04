@@ -82,7 +82,7 @@ describe('1.27 dry fire', () => {
   })
   // Stock shotguns (wpn_m3.cpp:96-104, wpn_xm1014.cpp:96-102, BUILD_LATEST_FIXES off): an empty pull calls
   // Reload(), clicks if still empty, then sets the next attack to GetNextAttackDelay(1): a 1.0 s lock, not 0.2.
-  it.fails.each(['m3', 'xm1014'])('%s empty pull locks 1.0 s (100 frames)', (id) => {
+  it.each(['m3', 'xm1014'])('%s empty pull locks 1.0 s (100 frames)', (id) => {
     const g = newGun(id)
     g.ammo = 0
     tryFire(g, fi(500))
@@ -122,7 +122,7 @@ describe('1.121 armoury pickup', () => {
     expect(g.pickupAvailable(map.pickups.indexOf(pk))).toBe(false)
   })
   // GiveNamedItem fills only the clip (default give = clip size); GiveAmmo(60, "556Nato", 90) then adds 60 reserve.
-  it.fails('the armoury M4A1 arrives with 60 reserve, not the 90 max carry', () => {
+  it('the armoury M4A1 arrives with 60 reserve, not the 90 max carry', () => {
     const { g, a } = mk()
     const pk = map.pickups.find((p) => p.weapon === 'm4a1') as (typeof map.pickups)[number]
     a.move.pos = [...pk.pos]
