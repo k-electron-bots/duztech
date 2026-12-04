@@ -10,7 +10,7 @@ canvas{display:block}
 #lobby button{cursor:pointer;background:#4c5a21}
 #lobby button:hover{background:#667a2c}
 #msg{color:#f77;min-height:20px}
-#diag{display:none;position:fixed;top:44px;left:6px;font:11px monospace;white-space:pre;color:#9f9;background:#0008;padding:4px 6px;z-index:9}
+#diag{display:none;position:fixed;top:164px;left:6px;font:11px monospace;white-space:pre;color:#9f9;background:#0008;padding:4px 6px;z-index:9}
 #credit{position:fixed;bottom:6px;left:0;right:0;text-align:center;font-size:11px;opacity:.6}
 #hud{position:fixed;inset:0;pointer-events:none;display:none}
 #teams{position:fixed;inset:0;display:none;flex-direction:column;align-items:center;justify-content:center;gap:12px;background:rgba(10,10,8,.75);z-index:4}
@@ -25,8 +25,9 @@ canvas{display:block}
 #feed{position:absolute;top:12px;right:12px;text-align:right;font-size:14px;text-shadow:0 0 3px #000}
 /* [U] kill-confirmation highlight (#53 slice 7): your own kill flashes gold briefly. */
 #feed .kc{background:rgba(255,200,64,.28);border-radius:2px}
-#radar{position:absolute;left:8px;top:8px;width:128px;height:128px;display:none}
-#top{position:absolute;top:144px;left:12px;font-size:14px;text-shadow:0 0 3px #000}
+/* Top-left HUD stack: the stats line (room, score, timer) sits above the radar, the radar below it. */
+#top{position:absolute;top:8px;left:12px;font-size:14px;line-height:20px;white-space:nowrap;text-shadow:0 0 3px #000}
+#radar{position:absolute;left:8px;top:32px;width:128px;height:128px;display:none}
 #score{position:absolute;left:50%;top:10%;transform:translateX(-50%);background:#000b;padding:12px 20px;display:none;font-size:14px;min-width:420px}
 #score td{padding:2px 10px}
 #scope{position:absolute;inset:0;display:none;pointer-events:none}

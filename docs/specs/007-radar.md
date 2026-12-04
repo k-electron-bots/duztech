@@ -45,11 +45,11 @@ Client [R] (`hud/radar.cpp`):
   of difference, unmeasured). Tolerance 64 u, 3D. Recipients: living same-team seats other than the subject.
 - **[R]** client mapping, scale 32 u per radar pixel, z threshold 128, stale stored origin. Pixel sizes are [U]. Message coordinates are not rounded to 1/8 unit as the reference WRITE_COORD does (not modeled).
 - **[U]** radar size 128 x 128 px, max radius 64 px (so 2048 u shows before pinning), top-left of the
-  screen with an 8 px margin (the reference draws at 0,0). The sprite size is closed-client data.
+  screen below the stats line, 8 px left margin (the reference draws at 0,0). The sprite size is closed-client data.
 - **[U]** look: dark green translucent square with a thin border and faint crosshair lines, a small
   triangle at the center for the local player, white 4 px dots, our own T glyph drawn with two
   rectangles. No reference sprite or texture.
-- **[U]** the existing top-left round text moves below the radar.
+- **[U]** the top-left stats line (room, score, timer) sits ABOVE the radar (Karim, Dec 4: stats on top of the radar, not under). Stats at top 8 px (20 px line height, single line, nowrap), radar at top 32 px, F3 diag overlay at top 164 px below the radar; the stats stay when the radar is hidden. Radar mapping unchanged.
 - **Divergence:** the reference draws a teammate with no radar message yet from a stale stored origin or (0,0,0). **[U]** ours does not draw it; a teammate with no radar message yet (a mid-freeze joiner before the first fire) is not drawn.
   The reference resync sends the stored origin on join; ours waits for the first fire (at most about 1 s).
 - Event: sim `GameEvent` and protocol `NetEvent` gain `{ t: 'radar', id, team, pos }`.
