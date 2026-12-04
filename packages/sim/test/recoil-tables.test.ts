@@ -161,7 +161,18 @@ describe('row 1.147 per-weapon branch order (source if/else chain, first match w
 
 describe('row 1.147 clamp table: every ported tuple saturates at exactly upMax / latMax', () => {
   // [weapon, branch, fire opts, upBase, upMod, latBase, latMod, upMax, latMax, tag]
-  const CLAMPS: [string, string, Partial<FireInput>, number, number, number, number, number, number, string][] = [
+  const CLAMPS: [
+    string,
+    string,
+    Partial<FireInput>,
+    number,
+    number,
+    number,
+    number,
+    number,
+    number,
+    string,
+  ][] = [
     ['ak47', 'stand', {}, 1.0, 0.175, 0.375, 0.0375, 5.75, 1.75, ''],
     ['ak47', 'move', { speed2d: 240 }, 1.5, 0.225, 0.45, 0.05, 6.5, 2.5, ''],
     ['galil', 'stand', {}, 0.65, 0.25, 0.35, 0.015, 3.5, 2.25, ''],
