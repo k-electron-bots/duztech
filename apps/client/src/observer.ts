@@ -63,6 +63,7 @@ export class Observer {
   ): void {
     this.now = t
     this.target = null
+    // Equivalent mutant if removed: a stale stamp only matters for a dead target, and a dead player is never picked.
     this.deadSince.clear()
     this.prev = { ...held } // buttons already down at death give no press edge
     this.pos = [...pos]
