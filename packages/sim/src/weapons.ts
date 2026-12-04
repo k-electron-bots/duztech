@@ -567,8 +567,9 @@ export const WEAPONS: WeaponDef[] = [
     // Row 1.150 [R]: acc ladder floor(n^3/200)+0.6, cap 1.65, deploy 0.15, reload 0.0 -
     // CMAC10::Reload sets m_flAccuracy = 0 (wpn_mac10.cpp ~175). The floor is integer division:
     // the divisor is a const int in the non-REGAMEDLL_FIXES branch (MP5's 220.1 is the double
-    // exception). Source cones (air 0.375*acc, ground any stance 0.03*acc, 2 branches) unmeasured
-    // on the rig - legacy placeholder cones below stay ASSUMED.
+    // exception). Cones (wpn_mac10.cpp:67-77): TWO branches only - !FL_ONGROUND 0.375*acc, else
+    // 0.03*acc; no velocity or duck branch, so the move entry mirrors the stand cone and the
+    // cubicSpread >140 gate is an equivalent mutant here.
     id: 'mac10',
     name: 'MAC-10',
     cls: 'smg',
@@ -583,10 +584,7 @@ export const WEAPONS: WeaponDef[] = [
     armorRatio: 0.475, // RIG-CONFIRMED 2026-12-03 (flRatio 0.95)
     rangeMod: 0.82,
     reload: 3.2,
-    spreadStand: 0.015,
-    spreadMove: 0.07,
-    spreadAir: 0.13,
-    accCap: 1.6,
+    cubicSpread: { stand: 0.03, moveBase: 0, moveSlope: 0.03, airBase: 0, airSlope: 0.375 },
     cubicAcc: { base: 0.6, divisor: 200, cap: 1.65, deploy: 0.15, reloadAcc: 0.0 },
     recoil: 0.9,
     recoilMax: 6,
@@ -680,12 +678,11 @@ export const WEAPONS: WeaponDef[] = [
     rpm: 571,
     speed: 250,
     armorRatio: 0.5, // [R] no flRatio case
+    // Cones (wpn_ump45.cpp:71-81): same 2-branch shape - !FL_ONGROUND 0.24*acc, else 0.04*acc;
+    // no velocity or duck branch, so the move entry mirrors the stand cone.
     rangeMod: 0.82,
     reload: 3.5,
-    spreadStand: 0.011,
-    spreadMove: 0.06,
-    spreadAir: 0.12,
-    accCap: 1.5,
+    cubicSpread: { stand: 0.04, moveBase: 0, moveSlope: 0.04, airBase: 0, airSlope: 0.24 },
     cubicAcc: { base: 0.5, divisor: 210, cap: 1.0, deploy: 0.0, reloadAcc: 0.0, power: 2 },
     recoil: 0.9,
     recoilMax: 5,
