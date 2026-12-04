@@ -1,6 +1,8 @@
 import { describe, expect, it } from 'vitest'
 import { botThink } from '../src/bot'
 import { type ReloadView, reloadDecision, shouldRearm } from '../src/botreload'
+import { botMemOf } from '../src/bot'
+import { noteSeen } from '../src/botwatch'
 import { Game, type Player } from '../src/game'
 import { newGun } from '../src/gun'
 import { loadArena } from '../src/maps/arena'
@@ -68,6 +70,41 @@ describe('shouldRearm', () => {
     expect(shouldRearm(false, false, true, 501)).toBe(false)
     expect(shouldRearm(true, true, true, 501)).toBe(false)
     expect(shouldRearm(true, false, false, 501)).toBe(false)
+  })
+})
+
+describe('hide-to-reload retreat wiring (ReloadCheck tail, cs_bot_weapon.cpp:738-757)', () => {
+  it('the hideChance roll is drawn when a reload starts with a recently-seen enemy nearby, not otherwise', () => {
+    const draws = (stamp: boolean) => {
+      const { g, a, b, prof, rifle, rng } = make(0.4)
+      hide(b, a)
+      rifle.ammo = 12
+      g.tick = 1000
+      botThink(g, a, rng, prof) // creates the bot mem
+      expect(a.input.reload).toBe(true)
+      const m = botMemOf(a)
+      if (!m) throw new Error('no bot mem')
+      if (stamp) noteSeen(m.watch, b.id, true, g.tick)
+      const fresh = newGun('m4a1')
+      fresh.reserve = 60
+      fresh.ammo = 12
+      a.guns[1] = fresh
+      g.tick = 1001
+      let n = 0
+      const counting = {
+        next: () => {
+          n++
+          return rng.next()
+        },
+        range(lo: number, hi: number) {
+          return lo + (hi - lo) * this.next()
+        },
+      } as Rng
+      botThink(g, a, counting, prof)
+      expect(a.input.reload).toBe(true)
+      return n
+    }
+    expect(draws(true)).toBe(draws(false) + 1)
   })
 })
 
