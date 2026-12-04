@@ -327,7 +327,8 @@ export function currentSpread(
     // still fires after 1.5 s idle, 2026-12-03).
     const acc = g.acc
     const t = w.cubicSpread
-    if (i.onGround && i.speed2d <= MOVING_THRESHOLD)
+    const moveAbove = t.moveAbove ?? MOVING_THRESHOLD
+    if (i.onGround && i.speed2d <= moveAbove)
       // The source else-branch covers BOTH stand and crouch (only air and >140 u/s split off),
       // so the ducked cone is this same value; rig could not reach crouch on fake clients [R].
       return (g.silenced ? (t.silStand ?? t.stand) : t.stand) * acc + (t.standBase ?? 0)

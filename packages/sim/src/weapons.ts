@@ -144,6 +144,8 @@ export interface WeaponDef {
     moveSlope?: number
     airBase?: number
     airSlope?: number
+    /** Move gate in u/s when the source's is not the generic 140 (P90: 170, wpn_p90.cpp). */
+    moveAbove?: number
   }
   /** KickBack parameter sets per stance (reference contract, see KickBack in gun.ts). Every stance
    * is optional (row 1.147): only rig-verified branches are ported; a missing stance falls back to
@@ -596,8 +598,9 @@ export const WEAPONS: WeaponDef[] = [
     fire: { range: 8192, penetration: 1, bullet: '45acp' }, // source wpn_mac10.cpp
   }),
   W({
-    // Row 1.151 [R]: acc ladder floor(n^3/200)+0.55, cap 1.4, deploy 0.2. Source cones
-    // (air 0.25*acc, ground 0.03*acc) unmeasured - legacy placeholder cones stay ASSUMED.
+    // Row 1.151 [R]: acc ladder floor(n^3/200)+0.55, cap 1.4, deploy 0.2. Cones
+    // (wpn_tmp.cpp PrimaryAttack): TWO branches only - !FL_ONGROUND 0.25*acc, else 0.03*acc;
+    // no velocity or duck branch, so the move entry mirrors the stand cone.
     id: 'tmp',
     name: 'TMP',
     cls: 'smg',
@@ -612,10 +615,7 @@ export const WEAPONS: WeaponDef[] = [
     armorRatio: 0.5, // [R] no flRatio case (default 0.5)
     rangeMod: 0.85,
     reload: 2.1,
-    spreadStand: 0.012,
-    spreadMove: 0.065,
-    spreadAir: 0.12,
-    accCap: 1.6,
+    cubicSpread: { stand: 0.03, moveBase: 0, moveSlope: 0.03, airBase: 0, airSlope: 0.25 },
     cubicAcc: { base: 0.55, divisor: 200, cap: 1.4, deploy: 0.2 },
     recoil: 0.8,
     recoilMax: 6,
@@ -694,8 +694,9 @@ export const WEAPONS: WeaponDef[] = [
     fire: { range: 8192, penetration: 1, bullet: '45acp' }, // source wpn_ump45.cpp
   }),
   W({
-    // Row 1.153 [R]: acc ladder floor(n^2/175)+0.45, cap 1.0, deploy 0.2 (QUADRATIC). Source
-    // cones (air 0.3*acc, move >170 0.115*acc, stand 0.045*acc) unmeasured - placeholders ASSUMED.
+    // Row 1.153 [R]: acc ladder floor(n^2/175)+0.45, cap 1.0, deploy 0.2 (QUADRATIC). Cones
+    // (wpn_p90.cpp PrimaryAttack): THREE branches - air 0.3*acc, velocity >170 0.115*acc, else
+    // 0.045*acc; the move gate is the P90-specific 170, not the generic 140 (moveAbove).
     id: 'p90',
     name: 'P90',
     cls: 'smg',
@@ -710,10 +711,14 @@ export const WEAPONS: WeaponDef[] = [
     armorRatio: 0.75, // RIG-CONFIRMED 2026-12-03 (flRatio 1.5; P90_DAMAGE 21)
     rangeMod: 0.85,
     reload: 3.3,
-    spreadStand: 0.012,
-    spreadMove: 0.05,
-    spreadAir: 0.11,
-    accCap: 1.5,
+    cubicSpread: {
+      stand: 0.045,
+      moveBase: 0,
+      moveSlope: 0.115,
+      airBase: 0,
+      airSlope: 0.3,
+      moveAbove: 170,
+    },
     cubicAcc: { base: 0.45, divisor: 175, cap: 1.0, deploy: 0.2, power: 2 },
     recoil: 0.8,
     recoilMax: 6,
