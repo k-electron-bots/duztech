@@ -3,6 +3,9 @@ import {
   SOUND_IDS,
   SOUND_SPECS,
   Sfx,
+  ATTN_IDLE,
+  ATTN_NONE,
+  ATTN_STATIC,
   distanceGain,
   fireSoundId,
   hitSoundId,
@@ -36,13 +39,24 @@ describe('sound table (placeholders, [U])', () => {
   })
 })
 
-describe('distance attenuation', () => {
-  it('is 1 at the listener, falls with distance, and never reaches 0 or goes above 1', () => {
+describe('distance attenuation (rows 1.96/1.97)', () => {
+  // Quake-family engine rule (recalled, the engine is closed): gain = 1 - dist * attn / 1000,
+  // clamped at 0; normal attenuation 0.8 (common/const.h:661-665). No geometry occlusion.
+  it('is linear: 1 at the listener, 1 - 0.8 * d / 1000 inside range, silent from 1250 units', () => {
     expect(distanceGain(0)).toBe(1)
-    expect(distanceGain(400)).toBeLessThan(distanceGain(100))
-    expect(distanceGain(100000)).toBeGreaterThanOrEqual(0.05)
     expect(distanceGain(-5)).toBe(1)
-    expect(distanceGain(Number.NaN)).toBe(0.05)
+    expect(distanceGain(500)).toBeCloseTo(0.6, 10)
+    expect(distanceGain(1000)).toBeCloseTo(0.2, 10)
+    expect(distanceGain(1250)).toBe(0)
+    expect(distanceGain(100000)).toBe(0)
+  })
+  it('scales with the attenuation constant (static 1.25, idle 2.0, none 0)', () => {
+    expect(distanceGain(400, ATTN_STATIC)).toBeCloseTo(0.5, 10)
+    expect(distanceGain(400, ATTN_IDLE)).toBeCloseTo(0.2, 10)
+    expect(distanceGain(100000, ATTN_NONE)).toBe(1)
+  })
+  it('an unknown position plays nothing', () => {
+    expect(distanceGain(Number.NaN)).toBe(0)
   })
 })
 
