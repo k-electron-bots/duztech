@@ -12,6 +12,7 @@ import {
 } from '@duztech/sim'
 import * as THREE from 'three'
 import { buildCmd } from './cmd'
+import { playerAtCrosshair } from './aim-name'
 import { crosshairGapPx, crosshairVisible } from './crosshair'
 import {
   newScopeTrack,
@@ -887,6 +888,50 @@ function hud(me: PlayerSnap | undefined) {
     setArm(crossArms[2], -ARM_W / 2, -gap - ARM_L, ARM_W, ARM_L)
     setArm(crossArms[3], -ARM_W / 2, gap, ARM_W, ARM_L)
   }
+  // Row 1.138: the name under the crosshair (mp_playerid 0: teammates and enemies); hidden when scoped or dead.
+  const aimName = $('aimname')
+  const aimed =
+    me.alive && !sl
+      ? playerAtCrosshair({
+          // Server ray origin: predicted position + eye height, no view bob.
+          eye: [
+            pred.pos[0] as number,
+            pred.pos[1] as number,
+            (pred.pos[2] as number) + eyeHeight(pred),
+          ],
+          dir: (() => {
+            const d = camera.getWorldDirection(new THREE.Vector3())
+            return [d.x, d.y, d.z]
+          })(),
+          myId,
+          myTeam: me.team,
+          players: lastSnap.players.map((p) => {
+            const ip = interpolated(p.id, performance.now() - INTERP_MS)
+            return {
+              id: p.id,
+              name: p.name,
+              team: p.team,
+              alive: p.alive,
+              ducked: p.ducked,
+              pos: (ip?.pos ?? p.pos) as [number, number, number],
+            }
+          }),
+          worldDist: (from, dir) => {
+            const far = 8192
+            const hull = MAP.bsp.hulls[0]
+            if (!hull) return far
+            const tr = MAP.bsp.trace(hull, from, [
+              from[0] + dir[0] * far,
+              from[1] + dir[1] * far,
+              from[2] + dir[2] * far,
+            ])
+            return tr.fraction * far
+          },
+        })
+      : null
+  aimName.textContent = aimed?.name ?? ''
+  aimName.style.color = aimed?.mate ? '#7fd0ff' : '#ff8a7f'
+  aimName.style.display = aimed ? 'block' : 'none'
   $('dead').style.display = me.alive ? 'none' : 'block'
   $('dead').textContent = 'You are dead. Spectating until the next round.'
   const left =
