@@ -31,6 +31,11 @@ describe('the aim spot in the hull (spec 010 B4c)', () => {
   it('the chest drop scales with the feet offset (crouched 18)', () => {
     expect(aimSpotOffset(rifle, 0.79, false, all, 18, [1, 0]).dz).toBe(-4.5)
   })
+  it('only the head visible: even a low-skill bot aims at it (aimBlocked needs the chest)', () => {
+    const p = { head: true, chest: false, left: false, right: false }
+    expect(aimSpotOffset(rifle, 0.5, false, p, 36, [1, 0]).dz).toBe(0)
+    expect(aimSpotOffset(rifle, 1, false, p, 36, [1, 0]).dz).toBe(0)
+  })
   it('head hidden, chest visible: half the feet offset below the origin', () => {
     const p = { head: false, chest: true, left: false, right: false }
     expect(aimSpotOffset(rifle, 1, false, p, 36, [1, 0]).dz).toBe(-18)
