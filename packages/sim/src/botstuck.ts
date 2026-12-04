@@ -3,7 +3,7 @@
  * [R] values: the bot is stuck when its average speed over the last 5 samples is under 20 u/s; it stays stuck until it
  * is more than 75u from where it got stuck; while stuck, every 0.5 to 1.5 s it picks one of left, right, forward or
  * backward at random and holds it; it tries a jump after rand(0, 0.5) s, then every rand(1, 2) s; a crouching bot just
- * resets the monitor. The source samples once per bot think; the 0.1 s sample step here is our choice [U], so the
+ * resets the monitor. The source samples once per bot think; the 0.1 s sample step is the source's bot think interval [R] (g_flBotFullThinkInterval), so the
  * stuck window is 0.5 s. Ladders are not in this game, so the ladder speed (10) is not ported.
  */
 import type { Rng } from './rng'
@@ -12,7 +12,7 @@ import type { Vec3 } from './vec'
 
 /** Speed samples averaged (MAX_VEL_SAMPLES) [R]. */
 export const STUCK_SAMPLES = 5
-/** Sample step in ticks: 0.1 s. [U] */
+/** Sample step in ticks: 0.1 s, the source's bot think interval. [R] */
 export const STUCK_SAMPLE_TICKS = 10
 /** Average speed (u/s) under which the bot is stuck [R]. */
 export const STUCK_SPEED = 20
