@@ -163,6 +163,42 @@ describe('M4A1 accuracy (pre-increment counter, integer division)', () => {
       6,
     )
   })
+  it('builder rig (2026-12-03): move cone tan 0.0361, stand 0.00295, ratio 12.24x, speed-independent >140', () => {
+    // 7 runs at 147/200/235 u/s: the move cone is flat above the 140 u/s threshold.
+    // Supersedes the m4scatter2 cone pins (0.035 + 0.07*acc), which were guessed cones
+    // checked by containing impact deviations - a category error the new rig exposes.
+    const g = newGun('m4a1')
+    expect(currentSpread(M4, g, { speed2d: 0, onGround: true, ducked: false })).toBeCloseTo(
+      0.00295,
+      6,
+    )
+    for (const v of [147, 200, 235]) {
+      expect(currentSpread(M4, g, { speed2d: v, onGround: true, ducked: false })).toBeCloseTo(
+        0.0361,
+        6,
+      )
+    }
+    expect(
+      currentSpread(M4, g, { speed2d: 200, onGround: true, ducked: false }) /
+        currentSpread(M4, g, { speed2d: 0, onGround: true, ducked: false }),
+    ).toBeCloseTo(12.24, 2)
+    // 140 u/s still counts as standing (threshold confirmed by the same rig).
+    expect(currentSpread(M4, g, { speed2d: 140, onGround: true, ducked: false })).toBeCloseTo(
+      0.00295,
+      6,
+    )
+    // acc scaling preserved: at the shot-8 cap both cones scale by 1/0.3.
+    g.shots = 7
+    expect(currentSpread(M4, g, { speed2d: 0, onGround: true, ducked: false })).toBeCloseTo(
+      0.00295 / 0.3,
+      5,
+    )
+    expect(currentSpread(M4, g, { speed2d: 200, onGround: true, ducked: false })).toBeCloseTo(
+      0.0361 / 0.3,
+      5,
+    )
+  })
+
   it('the >140 threshold applies to the spread branch only: air beats move for spread', () => {
     const g = newGun('m4a1')
     expect(currentSpread(M4, g, { speed2d: 250, onGround: false, ducked: false })).toBeGreaterThan(
