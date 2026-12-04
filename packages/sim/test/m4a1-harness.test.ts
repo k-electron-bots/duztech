@@ -183,6 +183,20 @@ describe('M4A1 accuracy (pre-increment counter, integer division)', () => {
     deployGun(g, 1400)
     expect(currentSpread(M4, g, stand)).toBeCloseTo(0.02 * 0.2, 6)
   })
+  it('idle does NOT reset a stale accuracy: after a long spray and 1.5 s idle the next shot fires at 1.0, the one after at 0.3 (rig 2026-12-03)', () => {
+    // Rig: long spray to the 1.0 cap, 1.5 s idle (the shots-fired counter decays away, the
+    // stored m_flAccuracy does not), next shot's cone 0.0203 (= acc 1.0), then 0.0063 (= 0.3).
+    const g = newGun('m4a1')
+    const { spreads } = spray(9) // 9 shots: acc capped at 1.0 from shot 8
+    expect(spreads[8]).toBeCloseTo(0.02, 6)
+    const t0 = 1000 + 9 * 20
+    for (let t = t0; t < t0 + 200; t++) tickGun(g, t) // 2 s idle: counter fully decayed
+    expect(Math.ceil(g.shots - 1e-9)).toBe(0)
+    const after = sprayFrom(g, t0 + 200, 2)
+    expect(after.spreads[0]).toBeCloseTo(0.02, 6) // stale 1.0
+    expect(after.spreads[1]).toBeCloseTo(0.006, 6) // updated from the decayed counter: 0.3
+  })
+
   it('settles back to 0.3 (0.006), never to the 0.2 deploy value, after spaced shots', () => {
     const g = newGun('m4a1')
     expect(fire(g, 1000)).not.toBeNull()

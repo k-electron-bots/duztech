@@ -108,8 +108,10 @@ export function deployGun(g: GunState, tick: number): void {
     g.burstMode = false
     g.burstLeft = 0
     g.burstNextTick = 0
-    g.acc = GLOCK_DEPLOY_ACCURACY
   }
+  // Source Deploy resets m_flAccuracy to the weapon's base for every modeled pistol
+  // (glock 0.9, usp 0.92), not just burst-mode ones (#90 review).
+  if (w.accModel) g.acc = w.accModel.init
 }
 
 /** Silencer attach/detach (secondary attack): flips the mode and blocks firing for the toggle time. */
@@ -153,6 +155,14 @@ export function startReload(g: GunState, tick: number): boolean {
   g.reloadDoneTick = tick + Math.round(w.reload * TICK_RATE)
   g.scoped = 0 // VERIFIED (AWP): reload while zoomed lands on fov 90
   g.resumeScope = 0
+  // Source Reload(): the shot counter zeroes and the accuracy returns to the weapon's base,
+  // so the next shot fires like a deploy shot (#90 review; source-read, rig-confirmed for the
+  // M4A1 per-shot series). Applies at reload START, not when the clip refills.
+  if (w.cubicAcc) {
+    g.shots = 0
+    g.deployFresh = true
+  }
+  if (w.accModel) g.acc = w.accModel.init
   return true
 }
 

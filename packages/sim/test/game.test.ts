@@ -139,7 +139,7 @@ describe('game seam', () => {
     expect(cone()).toBeCloseTo(0.006, 6) // burst base after the first shot
     // round restart re-arms
     g.startRound()
-    for (let i = 0; i < 100; i++) g.step() // freeze again
+    for (let i = 0; i < 650; i++) g.step() // 6 s freeze again
     expect(cone()).toBeCloseTo(0.02 * 0.2, 6)
     // slot switch away and back re-arms
     a.input = { ...a.input, slot: 2 }
@@ -147,7 +147,7 @@ describe('game seam', () => {
     a.input = { ...a.input, slot: 1 }
     g.step()
     a.input = { ...a.input, slot: 0 }
-    for (let i = 0; i < 60; i++) g.step() // deploy gate
+    for (let i = 0; i < 140; i++) g.step() // deploy gate outlasts 60 ticks
     expect(cone()).toBeCloseTo(0.02 * 0.2, 6)
     // fire once so the reload re-arm is exercised on a used gun, then reload
     a.input = { ...a.input, fire: true }
@@ -171,11 +171,13 @@ describe('game seam', () => {
       a.armor = 0
       b.armor = 0
       a.guns[2] = newGun(weaponId)
-      // The recorded 2f-positive event is mid-fight, not a deploy shot: keep the burst-base
-      // cone so this test pins the penetration path, not the deploy accuracy.
-      const gun = a.guns[2]
-      if (gun) gun.deployFresh = false
       const hits: number[] = []
+      // The recorded 2f-positive event is mid-fight, not a deploy shot. Fire one priming shot
+      // into the west void (spawn yaw 180) so the measured shots use the burst-base cone like
+      // the recording did; the deploy shot's tighter cone would land the same aim in the head.
+      a.input = { ...a.input, fire: true }
+      g.step()
+      a.input = { ...a.input, fire: false }
       for (let i = 0; i < 60; i++) {
         const aim = aimAt(g, 1, 2)
         a.input = { ...a.input, fire: i % 20 === 0, cmd: { ...a.input.cmd, ...aim } }
