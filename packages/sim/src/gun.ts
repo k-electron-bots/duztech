@@ -261,7 +261,9 @@ export function currentSpread(
     const acc = g.acc
     const t = w.cubicSpread
     if (i.onGround && i.speed2d <= MOVING_THRESHOLD)
-      return (g.silenced ? (t.silStand ?? t.stand) : t.stand) * acc
+      // The source else-branch covers BOTH stand and crouch (only air and >140 u/s split off),
+      // so the ducked cone is this same value; rig could not reach crouch on fake clients [R].
+      return (g.silenced ? (t.silStand ?? t.stand) : t.stand) * acc + (t.standBase ?? 0)
     if (!i.onGround && t.airBase !== undefined && t.airSlope !== undefined)
       return t.airBase + t.airSlope * acc
     if (i.onGround && t.moveBase !== undefined && t.moveSlope !== undefined)

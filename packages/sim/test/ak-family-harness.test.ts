@@ -168,7 +168,7 @@ describe('Galil (rig-VERIFIED 2026-12-03: identical to the AK model, divisor 200
 
 describe('SG552 (rig-VERIFIED 2026-12-03: identical to the M4 model)', () => {
   // Rig: deploy 0.2; post-shot acc = 0.3 + floor(n^3/220), cap 1.0 - plateau 0.30 shots 1-6,
-  // cap stored from shot 7 (floor(343/220) = 1). Cones unmeasured: legacy fallback, ASSUMED.
+  // cap stored from shot 7 (floor(343/220) = 1). Cones rig-verified 2026-12-03 PM (1.111).
   it('sg552: plateau 0.3 through shot 6, cap 1.0 stored after shot 7', () => {
     const g = newGun('sg552')
     sprayN(g, 1000, 6)
@@ -176,12 +176,12 @@ describe('SG552 (rig-VERIFIED 2026-12-03: identical to the M4 model)', () => {
     sprayN(g, 3000, 1)
     expect(g.acc).toBe(1.0)
   })
-  it('sg552: deploy writes 0.2 and the stand cone stays on the legacy normalization', () => {
+  it('sg552: deploy writes 0.2 and the stand cone is the rig-verified 0.02 x acc', () => {
     const g = newGun('sg552')
     deployGun(g, 1000)
     expect(g.acc).toBe(0.2)
     const w = weapon('sg552')
-    expect(currentSpread(w, g, stand)).toBeCloseTo(0.0275 * 0.2, 9) // rig-verified cone k (1.108)
+    expect(currentSpread(w, g, stand)).toBeCloseTo(0.02 * 0.2, 9) // rig-verified cone k (1.111)
   })
 })
 
