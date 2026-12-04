@@ -89,11 +89,11 @@ describe('bots seam', () => {
     g.step() // spawns everyone
     const a = g.players.get(1) as Player
     const b = g.players.get(2) as Player
-    // On the plateau, 18u from its southern lip and sliding toward it, with an enemy in plain view 250u away.
+    // On the plateau, 18u from its southern lip and sliding toward it, with an enemy in plain view 400u away (inside the hold band, so only the brake can make forward -1).
     a.move.pos = [-1544, -1030, 224]
     a.move.vel = [0, -200, 0]
     a.move.onGround = true
-    b.move.pos = [-1544, -780, 224]
+    b.move.pos = [-1544, -630, 224]
     botThink(g, a, new Rng(1), 0.6)
     expect(a.input.cmd.forward).toBe(-1)
     // The same bot moving along the lip (not toward the drop) is left alone.

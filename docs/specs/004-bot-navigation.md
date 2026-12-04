@@ -23,6 +23,10 @@ Bots obey the same movement rules as players and know nothing a player could not
 - `room.ts` calls `botHear` once per step with that step's events (the one line this slice touches in the room).
 - Measured: with the enemy standing still out of sight at 11 spots in the CT half, a bot that hears shots every 40 ticks sees it after a mean 868 ticks, a bot that hears nothing after 1209 (ratio 0.72); the test asserts under 0.9. Near the T spawn the effect disappears (roaming passes the enemy anyway), so the claim is only for longer routes.
 
+## Slice 4a: attack movement
+- `botattack.ts`: a bot that sees its enemy picks a move state every 0.3 to 1 s: steady, slide left, slide right or jump. Dodge chance is 0.8 x skill (doubled with a knife, capped at 1), and none beyond 2000u. A steady state may be a crouch-hold: 50% beyond 750u, else 10%. Jumps are one press. Range band: close in beyond 525u, back off inside 275u, hold between. All numbers are our own tuning [U] shaped by the [R] rows below.
+- Not yet: retreat when pinned or outnumbered, target switching, ambush after losing the enemy.
+
 ## Reference rows for later slices
 All rows are [R]: relayed from a judge's read of the reference game's bot source, unverified. Port behavior and numbers only. There is no oracle for difficulty, so our own tuning decides. Not implemented yet unless the slice list says so.
 

@@ -4,6 +4,7 @@ import type { Rng } from './rng'
 import { DT, TICK_RATE } from './constants'
 import { type RoamMem, newRoam, roamStep } from './botroam'
 import { clearClue, freshHeard } from './botsense'
+import { attackStep, newAttack, type AttackMem } from './botattack'
 import { navFor } from './nav'
 import type { Vec3 } from './vec'
 
@@ -18,6 +19,7 @@ interface BotMem {
   noiseUntil: number
   seenSince: number // tick the current target came into view, -1 when none
   roam: RoamMem
+  attack: AttackMem
 }
 const mem = new WeakMap<Player, BotMem>()
 
@@ -44,6 +46,7 @@ export function botThink(game: Game, p: Player, rng: Rng, skill = 0.5): void {
       noiseUntil: 0,
       seenSince: -1,
       roam: newRoam(game.map),
+      attack: newAttack(),
     }
     mem.set(p, m)
   }
@@ -129,7 +132,12 @@ export function botThink(game: Game, p: Player, rng: Rng, skill = 0.5): void {
   const burst =
     (game.tick - m.seenSince) % Math.round(0.8 * TICK_RATE) < Math.round(0.3 * TICK_RATE)
   let forward = 1
-  if (engaging && bestD < 500) forward = bestD < 250 ? -0.5 : 0
+  let atk: ReturnType<typeof attackStep> | null = null
+  if (engaging) {
+    atk = attackStep(m.attack, rng, game.tick, bestD, skill, p.guns[p.slot]?.weaponId === 'knife')
+    // Beyond 500u the plain forward run below still closes in; inside it the attack band decides.
+    if (bestD < 500) forward = atk.forward
+  }
   const unstick = game.tick < m.unstickUntil
   // No enemy in sight: an unarmed bot with a free pickup in reach routes to it over the nav graph, otherwise it roams.
   let roamCmd: UserCmd | null = null
@@ -154,9 +162,9 @@ export function botThink(game: Game, p: Player, rng: Rng, skill = 0.5): void {
   m.fireToggle = !m.fireToggle
   let cmd: UserCmd = roamCmd ?? {
     forward: unstick ? 1 : forward,
-    side: engaging || unstick ? m.strafeDir : 0,
-    jump: unstick && game.tick % 20 === 0,
-    duck: false,
+    side: unstick ? m.strafeDir : (atk?.side ?? 0),
+    jump: unstick ? game.tick % 20 === 0 : (atk?.jump ?? false),
+    duck: !unstick && (atk?.duck ?? false),
     walk: engaging && bestD > 700 && skill > 0.4,
     yaw,
     pitch,
