@@ -1,0 +1,207 @@
+import { describe, expect, it } from 'vitest'
+import { Game, type GameEvent, type Player, type PlayerInput } from '../src/game'
+import { loadArena } from '../src/maps/arena'
+
+// Row 1.166 [R] (wpn_knife.cpp): swing 15 dmg / 48u, stab 65 / 32u, backstab x3, timings 0.35-0.4 s
+// swing and 1.0-1.1 s stab, pitch-inclusive trace with a duck-hull fallback, hitgroup+armor pipeline.
+const FLOOR = -64
+const A: [number, number, number] = [-2350, -416, FLOOR]
+const mk = () => {
+  const g = new Game(loadArena(), 5)
+  g.awaitingStart = false
+  const a = g.addPlayer(1, 'a', 'T')
+  const b = g.addPlayer(2, 'b', 'CT')
+  g.step()
+  a.slot = 3
+  a.move.pos = [...A]
+  a.move.vel = [0, 0, 0]
+  b.armor = 0
+  b.helmet = false
+  return { g, a, b }
+}
+const place = (p: Player, x: number, y: number, z: number) => {
+  p.move.pos = [x, y, z]
+  p.move.vel = [0, 0, 0]
+}
+const input = (p: Player, yaw: number, pitch: number, fire: boolean, scope = false) => {
+  p.input = {
+    ...p.input,
+    fire,
+    firePresses: fire ? 1 : 0,
+    scope,
+    cmd: { ...p.input.cmd, yaw, pitch },
+  }
+}
+const hits = (ev: GameEvent[]) => ev.filter((e) => e.t === 'hit')
+const faceAndSwing = (g: Game, a: Player, yaw = 0, pitch = 0) => {
+  input(a, yaw, pitch, true)
+  return g.step()
+}
+
+describe('melee model (row 1.166)', () => {
+  it('swing does 15 damage (the 20 "fast" branch is dead code in the stock build)', () => {
+    const { g, a, b } = mk()
+    place(b, A[0] + 40, A[1], FLOOR)
+    faceAndSwing(g, a)
+    expect(b.health).toBe(85)
+  })
+
+  it('swing range 48 from the eye: hits a chest box at exactly 48, misses at 49', () => {
+    const { g, a, b } = mk()
+    place(b, A[0] + 62, A[1], FLOOR) // chest box near face at 62-14 = 48
+    faceAndSwing(g, a)
+    expect(b.health).toBe(85)
+    const { g: g2, a: a2, b: b2 } = mk()
+    place(b2, A[0] + 63, A[1], FLOOR)
+    faceAndSwing(g2, a2)
+    expect(b2.health).toBe(100)
+  })
+
+  it('the trace follows pitch: a swing aimed up at a raised victim hits (old model was horizontal-only)', () => {
+    const { g, a, b } = mk()
+    place(b, A[0] + 20, A[1], FLOOR + 20)
+    const eye = g.eyePos(a)
+    const dx = 20
+    const dz = b.move.pos[2] + 50 - eye[2]
+    faceAndSwing(g, a, 0, (-Math.atan2(dz, dx) * 180) / Math.PI)
+    expect(b.health).toBe(85)
+  })
+
+  it('stab does 65 within 32u and nothing at 40u (stab range 32, shorter than the swing)', () => {
+    const { g, a, b } = mk()
+    place(b, A[0] + 30, A[1], FLOOR)
+    input(a, 0, 0, false, true)
+    g.step()
+    expect(b.health).toBe(35)
+    const { g: g2, a: a2, b: b2 } = mk()
+    place(b2, A[0] + 40, A[1], FLOOR)
+    input(a2, 0, 0, false, true)
+    g2.step()
+    expect(b2.health).toBe(100)
+  })
+
+  it('backstab x3: stabbing a victim facing the SAME way kills (195); facing the attacker is 65', () => {
+    const { g, a, b } = mk()
+    place(b, A[0] + 30, A[1], FLOOR)
+    input(b, 0, 0, false) // victim faces +x, attacker behind him aiming +x
+    input(a, 0, 0, false)
+    g.step() // let the victim's body yaw settle, no attack
+    input(a, 0, 0, false, true)
+    const ev = g.step()
+    expect(b.alive).toBe(false)
+    expect(ev.some((e) => e.t === 'kill' && e.weapon === 'knife')).toBe(true)
+    const { g: g2, a: a2, b: b2 } = mk()
+    place(b2, A[0] + 30, A[1], FLOOR)
+    input(b2, 180, 0, false) // facing the attacker
+    input(a2, 0, 0, false)
+    g2.step()
+    input(a2, 0, 0, false, true)
+    g2.step()
+    expect(b2.health).toBe(35)
+  })
+
+  it('backstab dot gate: 30 deg off-axis is a backstab (dot .866 > .80), 45 deg is not (dot .707)', () => {
+    const { g, a, b } = mk()
+    place(b, A[0] + 30, A[1], FLOOR)
+    input(b, 30, 0, false)
+    input(a, 0, 0, false)
+    g.step()
+    input(a, 0, 0, false, true)
+    g.step()
+    expect(b.alive).toBe(false)
+    const { g: g2, a: a2, b: b2 } = mk()
+    place(b2, A[0] + 30, A[1], FLOOR)
+    input(b2, 45, 0, false)
+    input(a2, 0, 0, false)
+    g2.step()
+    input(a2, 0, 0, false, true)
+    g2.step()
+    expect(b2.health).toBe(35)
+  })
+
+  it('hitgroups apply: a head swing is 60 (15 x 4), a head stab kills (65 x 4 = 260)', () => {
+    const { g, a, b } = mk()
+    place(b, A[0] + 40, A[1], FLOOR)
+    const eye = g.eyePos(a)
+    const dz = b.move.pos[2] + 65 - eye[2] // head box centre
+    faceAndSwing(g, a, 0, (-Math.atan2(dz, 40) * 180) / Math.PI)
+    expect(b.health).toBe(40)
+    const { g: g2, a: a2, b: b2 } = mk()
+    place(b2, A[0] + 30, A[1], FLOOR)
+    const e2 = g2.eyePos(a2)
+    const dz2 = b2.move.pos[2] + 65 - e2[2]
+    input(a2, 0, (-Math.atan2(dz2, 30) * 180) / Math.PI, false, true)
+    g2.step()
+    expect(b2.alive).toBe(false)
+  })
+
+  it('armor absorbs melee at the knife ratio 0.85 (chest swing: 12 health, 1.125 armor float)', () => {
+    const { g, a, b } = mk()
+    b.armor = 100
+    place(b, A[0] + 40, A[1], FLOOR)
+    faceAndSwing(g, a)
+    expect(b.health).toBe(88) // trunc(15 x 0.85) = 12
+    expect(b.armor).toBeCloseTo(98.875, 9)
+  })
+
+  it('timings: swing hit locks the next swing for 40 ticks, a miss for 35', () => {
+    const { g, a, b } = mk()
+    place(b, A[0] + 40, A[1], FLOOR)
+    const t0 = g.tick + 1
+    faceAndSwing(g, a)
+    const knife = a.guns[3]
+    expect(knife?.nextFireTick).toBe(t0 + 40)
+    const { g: g2, a: a2 } = mk()
+    const t1 = g2.tick + 1
+    faceAndSwing(g2, a2) // no victim in range: a miss
+    expect(a2.guns[3]?.nextFireTick).toBe(t1 + 35)
+  })
+
+  it('timings: a stab hit locks both attacks for 110 ticks; a swing locks the stab for 50', () => {
+    const { g, a, b } = mk()
+    place(b, A[0] + 30, A[1], FLOOR)
+    const t0 = g.tick + 1
+    input(a, 0, 0, false, true)
+    g.step()
+    expect(a.guns[3]?.nextFireTick).toBe(t0 + 110)
+    expect(a.guns[3]?.nextSecondaryTick).toBe(t0 + 110)
+    const { g: g2, a: a2, b: b2 } = mk()
+    place(b2, A[0] + 40, A[1], FLOOR)
+    const t1 = g2.tick + 1
+    faceAndSwing(g2, a2)
+    expect(a2.guns[3]?.nextSecondaryTick).toBe(t1 + 50)
+  })
+
+  it('held fire auto-swings on the hit cycle: three swings over 100 ticks (0, 40, 80)', () => {
+    const { g, a, b } = mk()
+    place(b, A[0] + 40, A[1], FLOOR)
+    input(a, 0, 0, true)
+    let n = 0
+    for (let i = 0; i < 100; i++) n += hits(g.step()).length
+    expect(n).toBe(3)
+  })
+
+  it('duck-hull fallback: a victim 20u off the ray (past the 14u chest half-width) is still hit', () => {
+    const { g, a, b } = mk()
+    place(b, A[0] + 30, A[1] + 20, FLOOR) // the plain ray misses (20 > 14), the hull trace hits (20 < 14+16)
+    faceAndSwing(g, a)
+    expect(b.health).toBe(85)
+  })
+
+  it('melee is blocked during freeze (the reference gates firing on IsFreezePeriod)', () => {
+    const g = new Game(loadArena(), 5)
+    g.awaitingStart = false
+    const a = g.addPlayer(1, 'a', 'T')
+    const b = g.addPlayer(2, 'b', 'CT')
+    g.startRound()
+    g.step()
+    a.slot = 3
+    a.move.pos = [...A]
+    a.move.vel = [0, 0, 0]
+    b.armor = 0
+    place(b, A[0] + 40, A[1], FLOOR)
+    expect(g.tick).toBeLessThan(g.freezeUntilTick)
+    faceAndSwing(g, a)
+    expect(b.health).toBe(100)
+  })
+})
