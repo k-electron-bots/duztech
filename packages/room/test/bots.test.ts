@@ -222,10 +222,14 @@ describe('bot hearing wiring', () => {
     expect(senseOf(bot).heard).toBeNull()
     bot.alive = true
     human.alive = true
-    human.move.vel = [250, 0, 0]
-    human.move.pos = [bot.move.pos[0] + 500, bot.move.pos[1], bot.move.pos[2]]
+    // The runner's velocity is re-asserted after step(): frozen pmove runs at maxspeed 0 (1.45), which clamps speed to 0.
+    human.move.pos = [bot.move.pos[0], bot.move.pos[1], bot.move.pos[2]]
     const real = g.step.bind(g)
-    g.step = () => [...real(), { t: 'step', id: h, volume: 0.65, surface: 'concrete' }] as never
+    g.step = () => {
+      const events = real()
+      human.move.vel = [250, 0, 0]
+      return [...events, { t: 'step', id: h, volume: 0.65, surface: 'concrete' }] as never
+    }
     r.tick()
     expect(senseOf(bot).heard).not.toBeNull()
   })

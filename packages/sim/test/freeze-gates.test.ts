@@ -82,7 +82,7 @@ describe('freeze duck/jump (stock cvar defaults allow both during freeze)', () =
     const gun = a.guns[a.slot]
     if (!gun) throw new Error('no gun')
     const ammo = gun.ammo
-    a.input = { ...a.input, trigger: true, cmd: { ...a.input.cmd, jump: true } }
+    a.input = { ...a.input, fire: true, cmd: { ...a.input.cmd, jump: true } }
     for (let i = 0; i < 20; i++) g.step()
     expect(g.tick).toBeLessThan(g.freezeUntilTick)
     expect(gun.ammo).toBe(ammo)

@@ -684,11 +684,12 @@ export class Game {
       p.prevFlashlight = !!inp.flashlight
       updateFlashlight(p.flashlight, this.tick)
       if (frozen) {
-        // Freeze [R]: aim and weapon switching work; movement, firing and reloading do not.
+        // Freeze: aim and weapon switching work; firing, reloading and zoom do not. Duck and
+        // jump DO work at the stock cvar defaults (mp_freezetime_duck/jump = 1; pm_shared.cpp
+        // :2124/:2695 only block them when the cvar is 0) while walking is blocked (maxspeed 0).
         // The step timer still counts down (PM_ReduceTimers runs frozen or not).
+        if (!inp.hold) stepPlayer(this.map.bsp, p.move, inp.cmd, 0, undefined, this.bodiesFor(p))
         stepCountdown(p.step, 1000 / TICK_RATE)
-        p.move.yaw = inp.cmd.yaw
-        p.move.pitch = inp.cmd.pitch
         continue
       }
       const g = this.gun(p)
