@@ -48,3 +48,43 @@ describe('freeze gates (#42 review)', () => {
     expect(a.guns[1]?.scoped).toBe(0)
   })
 })
+
+// FIXES/ADD re-read (verification batch, tier A item 1): pm_shared.cpp:2124/2695 only prevent
+// duck/jump during freeze when the mp_freezetime_duck/jump cvars are 0; the stock defaults are 1,
+// so duck and jump work during freeze and only walking/fire are blocked (maxspeed 0).
+describe('freeze duck/jump (stock cvar defaults allow both during freeze)', () => {
+  it('a duck press during the freeze ducks the player', () => {
+    const { g, a } = frozenGame()
+    a.input = { ...a.input, cmd: { ...a.input.cmd, duck: true } }
+    for (let i = 0; i < 50; i++) g.step()
+    expect(g.tick).toBeLessThan(g.freezeUntilTick)
+    expect(a.move.ducked).toBe(true)
+  })
+  it('a jump during the freeze gives upward velocity', () => {
+    const { g, a } = frozenGame()
+    a.input = { ...a.input, cmd: { ...a.input.cmd, jump: true } }
+    let maxVz = 0
+    for (let i = 0; i < 15; i++) {
+      g.step()
+      maxVz = Math.max(maxVz, a.move.vel[2])
+    }
+    expect(g.tick).toBeLessThan(g.freezeUntilTick)
+    expect(maxVz).toBeGreaterThan(0)
+  })
+  it('walking during the freeze still gives no horizontal speed', () => {
+    const { g, a } = frozenGame()
+    a.input = { ...a.input, cmd: { ...a.input.cmd, forward: 400, jump: true } }
+    for (let i = 0; i < 30; i++) g.step()
+    expect(Math.hypot(a.move.vel[0], a.move.vel[1])).toBe(0)
+  })
+  it('firing during the freeze stays blocked while jumping', () => {
+    const { g, a } = frozenGame()
+    const gun = a.guns[a.slot]
+    if (!gun) throw new Error('no gun')
+    const ammo = gun.ammo
+    a.input = { ...a.input, trigger: true, cmd: { ...a.input.cmd, jump: true } }
+    for (let i = 0; i < 20; i++) g.step()
+    expect(g.tick).toBeLessThan(g.freezeUntilTick)
+    expect(gun.ammo).toBe(ammo)
+  })
+})
