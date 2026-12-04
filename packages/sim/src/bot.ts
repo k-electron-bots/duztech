@@ -127,7 +127,6 @@ export function botThink(game: Game, p: Player, rng: Rng, skill = 0.5): void {
   }
   if (p.health < m.hp) m.hurtAt = game.tick
   m.hp = p.health
-  m.roam.hold = game.tick - m.hurtAt < HIT_HOLD
   const eye = game.eyePos(p)
   let best: Player | null = null
   let bestD = Number.POSITIVE_INFINITY
@@ -146,6 +145,8 @@ export function botThink(game: Game, p: Player, rng: Rng, skill = 0.5): void {
     }
   }
 
+  // Hold jump edge launches after a hit, and while an enemy is in view (it is shooting, or about to). [U]
+  m.roam.hold = game.tick - m.hurtAt < HIT_HOLD || bestSeen
   // Goal: a free primary pickup if unarmed and one is near, else the enemy.
   // A bot only knows about an enemy it can see: no tracking through walls.
   const target = visibleEnemy(best, bestSeen)

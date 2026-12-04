@@ -227,6 +227,8 @@ M = [
  ('jam: sidestep checks 30u only', T, 'if (floor(30) && floor(60))', 'if (floor(30))'),
  # Equivalent on every lip in the arena: a lip has floor on neither probe; a gap under 30u wide that 60u clears does not occur.
  ('jam: sidestep checks 60u only', T, 'if (floor(30) && floor(60))', 'if (floor(60))'),
+ ('hold: enemy in view ignored', T, 'game.tick - m.hurtAt < HIT_HOLD || bestSeen', 'game.tick - m.hurtAt < HIT_HOLD'),
+ ('hold: any enemy counts, seen or not', T, 'game.tick - m.hurtAt < HIT_HOLD || bestSeen', 'game.tick - m.hurtAt < HIT_HOLD || best !== null'),
 ]
 lo, hi = (int(sys.argv[1]), int(sys.argv[2])) if len(sys.argv) > 2 else (0, len(M))  # optional slice, to keep a run short
 fails = 0

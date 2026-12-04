@@ -446,6 +446,27 @@ describe('bots seam', () => {
     expect(m.roam.hold).toBe(false)
   })
 
+  it('an enemy in view holds jump edge launches, and out of view or dead it does not', () => {
+    const map = loadArena()
+    const g = new Game(map, 3)
+    g.awaitingStart = false
+    const me = g.addPlayer(1, 'a', 'T', true)
+    const foe = g.addPlayer(101, 'b', 'CT', true)
+    g.step()
+    const n = (navFor(map).nodes[0] as NavNode).pos
+    me.move.pos.splice(0, 3, n[0], n[1], n[2])
+    foe.move.pos.splice(0, 3, n[0] + 80, n[1], n[2])
+    const rng = new Rng(1)
+    botThink(g, me, rng, 0.6)
+    const m = botMemOf(me)
+    if (!m) throw new Error('no mem')
+    expect(visibleEnemy(g, me)).not.toBeNull()
+    expect(m.roam.hold).toBe(true)
+    foe.alive = false
+    botThink(g, me, rng, 0.6)
+    expect(m.roam.hold).toBe(false)
+  })
+
   describe('stuck wiggle layer [R]', () => {
     /** A lone roaming bot, run until it stands on open floor (ring clear) with a route and no jump in flight. */
     function open() {
