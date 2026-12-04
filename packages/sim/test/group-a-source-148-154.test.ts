@@ -5,7 +5,7 @@ import { weapon } from '../src/weapons'
 
 /**
  * Group A verification, batch 2b: rows 1.148 (SG552), 1.149 (FAMAS), 1.150 (MAC10), 1.151 (TMP),
- * 1.152 (UMP45), 1.153 (P90). Label: reviewed (source-derived) pending, not VERIFIED.
+ * 1.152 (UMP45), 1.153 (P90), 1.154 (M249). Label: reviewed (source-derived) pending, not VERIFIED.
  * Source: ReGameDLL_CS regamedll/dlls/wpn_shared/wpn_<id>.cpp (PrimaryAttack spread calls,
  * <ID>Fire accuracy line, Deploy/Reload accuracy writes) and weapons.h constants, stock build
  * (no REGAMEDLL_FIXES: the divisors are `const int`, so the ladder is integer division).
@@ -129,6 +129,23 @@ const SPECS: Spec[] = [
     air: (a) => 0.3 * a,
     move: (a) => 0.115 * a,
     stand: (a) => 0.045 * a,
+  },
+  {
+    // wpn_m249.cpp:72-82, :94-97, :63/:177; weapons.h:1282-1289
+    id: 'm249',
+    damage: 32,
+    rangeMod: 0.97,
+    speed: 220,
+    deploy: 0.2,
+    reload: 0.2,
+    power: 3,
+    div: 175,
+    add: 0.4,
+    cap: 0.9,
+    moveAbove: 140,
+    air: (a) => 0.045 + 0.5 * a,
+    move: (a) => 0.045 + 0.095 * a,
+    stand: (a) => 0.03 * a,
   },
 ]
 
