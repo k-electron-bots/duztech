@@ -416,7 +416,7 @@ describe('enemy-death awareness pins', () => {
     expect(botMemOf(a)?.wasEngaging).toBe(true)
   })
   it('a death stamped at tick 0 stays stamped (the guard is < 0): aware at 101 at skill 0, not at 100', () => {
-    const { g, a, foe, rng } = killed(0)
+    const { g, a, rng } = killed(0)
     g.tick = 0
     botThink(g, a, rng, prof(0))
     expect(botMemOf(a)?.foeDiedAt).toBe(0)
