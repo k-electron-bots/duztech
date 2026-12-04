@@ -135,11 +135,12 @@ describe('fall damage in the game loop', () => {
     for (let i = 0; i < 300; i++) ev.push(...g.step())
     return { g, a, ev }
   }
-  it('a 200u drop costs 12.49 hp, no attacker, armor untouched', () => {
+  it('a 200u drop costs 12 hp (float 12.49 truncated to health, row 1.160), no attacker, armor untouched', () => {
     const { a, ev } = drop(200)
     const falls = ev.filter((e) => e.t === 'fall')
     expect(falls).toHaveLength(1)
-    expect(100 - a.health).toBeCloseTo(12.49, 1)
+    expect((falls[0] as { dmg: number }).dmg).toBeCloseTo(12.49, 1) // the float rides the event
+    expect(a.health).toBe(88)
     expect(a.armor).toBe(100)
     expect(ev.some((e) => e.t === 'hit')).toBe(false)
     expect(a.alive).toBe(true)
@@ -151,8 +152,8 @@ describe('fall damage in the game loop', () => {
       expect(ev.some((e) => e.t === 'fall')).toBe(false)
     }
   })
-  it('a 449u drop costs 70.83 hp; a 700u drop kills a 100 hp player as a suicide (frags -1, deaths +1)', () => {
-    expect(100 - drop(449).a.health).toBeCloseTo(70.83, 1)
+  it('a 449u drop costs 70 hp (float 70.83, row 1.160); a 700u drop kills a 100 hp player as a suicide (frags -1, deaths +1)', () => {
+    expect(drop(449).a.health).toBe(30) // float 70.83 truncates to 70 hp taken (row 1.160)
     const { a, ev } = drop(700)
     expect(a.alive).toBe(false)
     expect(a.health).toBe(0)
