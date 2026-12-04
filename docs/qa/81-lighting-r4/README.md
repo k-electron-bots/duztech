@@ -13,7 +13,10 @@ shadows off. Not a real cast shadow: normalBias shifts the shadow-depth
 sample along the surface normal, and at normalBias 3 every sun-facing face
 fails its own depth test. Reviewer-measured on the live build: 17.7% of
 pixels wrongly darkened on the A/E strip and the spawn-A pano, 3.3% after
-the fix, with no acne, no phantom floor shadow and no peter-panning.
+the fix, with no peter-panning. Faint acne remains at low on
+grazing grey faces (#85 r5 NIT), and one phantom floor band near T spawn is
+under investigation (r5 S2) - so 'no acne / no phantom' is aspirational, not
+measured-clean.
 
 Ruling: normalBias 0 with the same bias -0.002 (the bias term alone carries
 the acne load). material.shadowSide=FrontSide was the accepted alternative;
@@ -33,7 +36,8 @@ normalBias 0 is the smaller change and reproduces the reviewer's numbers.
   (SHADOW_BIAS -0.002) still holds at normalBias 0.
 - Visual (panoW pair): the west boundary wall and stair risers are lit
   identically ON/OFF; a real shadow band hugs the wall base (attached, no
-  peter-panning); no acne striping on any lit floor or wall.
+  peter-panning); acne: none measured on these shots, faint acne does show at
+  low on grazing grey faces (#85 r5 NIT).
 
 ## Honest statement for sun-facing walls
 
