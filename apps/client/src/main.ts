@@ -294,7 +294,7 @@ function onMsg(m: ServerMsg) {
     lastSnap = m
     lastSnapAt = performance.now()
     snaps.push({ t: lastSnapAt, s: m })
-    // Who is dead since when, tracked while alive too (Observer_IsValidTarget, row 1.178).
+    // Who is dead since when, tracked while alive too (Observer_IsValidTarget, row 1.185).
     observer.track(
       lastSnapAt / 1000,
       m.players.map((p) => ({

@@ -303,7 +303,7 @@ describe('start resets the previous life', () => {
   })
 })
 
-// Row 1.178, source: observer.cpp Observer_IsValidTarget. A player is a valid spectate target
+// Row 1.185, source: observer.cpp Observer_IsValidTarget. A player is a valid spectate target
 // unless it is itself an observer (GetObserverMode != OBS_NONE) or has EF_NODRAW. A freshly dead
 // player is neither until StartObserver runs mp_dying_time (3.0 s) after death, so the corpse is
 // still a valid target for Observer_FindNextPlayer and the Observer_SetMode re-check in that window.
