@@ -2,7 +2,9 @@
 <html lang="en"><head><meta charset="utf-8"><title>duztech</title>
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <style>
-html,body{margin:0;height:100%;background:#111;color:#eee;font-family:Verdana,Arial,sans-serif;overflow:hidden}
+/* Spec 008: pure black bars; --vx/--vy/--vw/--vh are the 3D rectangle, set by main.ts. */
+:root{--vx:0px;--vy:0px;--vw:100vw;--vh:100vh}
+html,body{margin:0;height:100%;background:#000;color:#eee;font-family:Verdana,Arial,sans-serif;overflow:hidden}
 canvas{display:block}
 #lobby{position:fixed;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center;background:#1b1d12;gap:10px;z-index:5}
 #lobby h1{font-size:48px;margin:0;color:#e8c14a;letter-spacing:4px}
@@ -11,9 +13,9 @@ canvas{display:block}
 #lobby button:hover{background:#667a2c}
 #msg{color:#f77;min-height:20px}
 #diag{display:none;position:fixed;top:164px;left:6px;font:11px monospace;white-space:pre;color:#9f9;background:#0008;padding:4px 6px;z-index:9}
-#credit{position:fixed;bottom:6px;left:0;right:0;text-align:center;font-size:11px;opacity:.6}
-#hud{position:fixed;inset:0;pointer-events:none;display:none}
-#teams{position:fixed;inset:0;display:none;flex-direction:column;align-items:center;justify-content:center;gap:12px;background:rgba(10,10,8,.75);z-index:4}
+#credit{position:fixed;bottom:6px;left:0;right:0;text-align:center;font-size:11px;opacity:.6;z-index:6}
+#hud{position:fixed;left:var(--vx);top:var(--vy);width:var(--vw);height:var(--vh);overflow:hidden;pointer-events:none;display:none}
+#teams{position:fixed;left:var(--vx);top:var(--vy);width:var(--vw);height:var(--vh);display:none;flex-direction:column;align-items:center;justify-content:center;gap:12px;background:rgba(10,10,8,.75);z-index:4}
 #teams button{margin-top:6px}
 #freeze{position:absolute;top:34%;left:0;right:0;text-align:center;font-size:34px;color:#ffd75e;text-shadow:0 2px 6px #000;display:none}
 #hp,#ammo{position:absolute;bottom:18px;font-size:34px;color:#ffd24a;text-shadow:0 0 4px #000}
@@ -35,7 +37,7 @@ canvas{display:block}
 #scope{position:absolute;inset:0;display:none;pointer-events:none}
 /* [U] reference scope look (closed client art): black surround outside a screen-height circle
    with a crisp edge and ring, plus fine black cross lines (row 1.62). */
-#scope .veil{position:absolute;left:50%;top:50%;width:100vmin;height:100vmin;transform:translate(-50%,-50%);border-radius:50%;border:2px solid #000;box-shadow:0 0 0 200vmax #000}
+#scope .veil{position:absolute;left:50%;top:50%;height:100%;aspect-ratio:1/1;transform:translate(-50%,-50%);border-radius:50%;border:2px solid #000;box-shadow:0 0 0 200vmax #000}
 #scope .sh,#scope .sv{position:absolute;background:#000}
 #scope .sh{left:0;right:0;top:50%;height:2px;margin-top:-1px}
 #scope .sv{top:0;bottom:0;left:50%;width:2px;margin-left:-1px}
@@ -72,7 +74,7 @@ canvas{display:block}
   <div id="hostrow" style="display:none">Bots: Red <select id="botsT"></select> Blue <select id="botsCT"></select> Difficulty <select id="botlevel"></select> <label><input type="checkbox" id="autobal"> Auto balance</label></div>
   <div id="tstatus" style="font-size:13px;opacity:.8"></div>
 </div>
-<div id="sensPanel" style="display:none;position:fixed;top:12px;left:50%;transform:translateX(-50%);background:#000c;border:1px solid #6b6a3a;padding:8px 14px;font-size:14px;z-index:8">
+<div id="sensPanel" style="display:none;position:fixed;top:calc(var(--vy) + 12px);left:calc(var(--vx) + var(--vw) / 2);transform:translateX(-50%);background:#000c;border:1px solid #6b6a3a;padding:8px 14px;font-size:14px;z-index:8">
   Mouse sensitivity <input id="sensRange" type="range" min="0.1" max="20" step="0.1" style="vertical-align:middle;width:160px"> <input id="sensNum" type="number" min="0.1" max="20" step="0.1" style="width:64px"> <span style="opacity:.6;font-size:12px">click the game to resume</span>
 </div>
 <div id="diag"></div>
