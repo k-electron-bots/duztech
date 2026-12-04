@@ -220,8 +220,10 @@ M4A1 (silencer branch included):
   the AK model, divisor 200 confirmed; AUG floor(n^3/215)+0.3 cap 1.0
   (cap flips at post-shot 6, deploy 0.2, reload resets to 0.0, stand cone
   0.02*acc like the M4) - the rig CORRECTED the source-led ASSUMED base
-  0.35 / cap 1.25. SG552 curve still ASSUMED (n^3/200+0.35 cap 1.25),
-  ladder owed. With base 0.35 and
+  0.35 / cap 1.25. SG552 RIG-VERIFIED 2026-12-03, M4-identical:
+  floor(n^3/220)+0.3 cap 1.0 (plateau 0.3 shots 1-6, cap stored from shot
+  7), deploy 0.2; reload 0.2 source-quoted; cones ASSUMED (legacy
+  fallback, NOT the source 0.02*acc - unmeasured on the rig). With base 0.35 and
   cap 1.25 the stored acc only ever reads 0.35 (shots 1-5) or the cap
   (shot 6+), so the divisor is not behaviorally distinguishable between
   /200 and /215 on those guns. M4 divisor 220 rig-confirmed 2026-12-03

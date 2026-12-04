@@ -550,7 +550,8 @@ export const WEAPONS: WeaponDef[] = [
     reload: 2.5,
     accCap: 1.25,
     recoil: 1.0,
-    // #91 source-quoted (+0.35, cap 1.25, deploy/reload 0.2); divisor 200 ASSUMED (quote silent, legacy default) - builder confirms on the rig.
+    // RIG-VERIFIED (builder, 2026-12-03): identical to the AK model, divisor 200 confirmed;
+    // +0.35, cap 1.25, deploy/reload 0.2 source-quoted.
     cubicAcc: { base: 0.35, divisor: 200, cap: 1.25, deploy: 0.2 },
   }),
   W({
@@ -587,7 +588,8 @@ export const WEAPONS: WeaponDef[] = [
     reload: 2.45,
     accCap: 1.25,
     recoil: 1.0,
-    // #91 source-quoted: n^3/200 + 0.35, cap 1.25, deploy/reload 0.2.
+    // RIG-VERIFIED (builder, 2026-12-03): n^3/200 + 0.35, cap 1.25, deploy/reload 0.2 -
+    // deploy, ladder, idle-stale and (empty-clip) reload reset all confirmed.
     cubicAcc: { base: 0.35, divisor: 200, cap: 1.25, deploy: 0.2 },
   }),
   W({
