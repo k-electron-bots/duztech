@@ -448,18 +448,23 @@ function fireRound(g: GunState, w: WeaponDef, i: FireInput, followUp = false): V
   if (w.flatKick) {
     g.punchPitch += w.recoil // flat KickBack(up,0,0,0,0,0,0): no lateral, no cap
   } else {
-    // Reference KickBack branch order: move (velocity > 0) -> air -> duck -> stand. Only
-    // rig-verified branches carry a tuple (row 1.147); an unported branch falls through to the
-    // legacy [R] heuristic below.
+    // Reference KickBack branch order is per-weapon (row 1.147, the if/else chain in each
+    // wpn_*.cpp): most check move (velocity > 0) before air (wpn_ak47.cpp:156-170); M249/UMP45/
+    // MAC10 check air before move (wpn_m249.cpp:153-167). First matching branch wins; only
+    // rig-verified branches carry a tuple, and an unported branch falls through to the legacy
+    // [R] heuristic below.
     const set = w.kick
     const k = set
-      ? i.speed2d > 0
-        ? set.move
-        : !i.onGround
-          ? set.air
-          : i.ducked
-            ? set.duck
-            : set.stand
+      ? (() => {
+          if (w.kickAirFirst) {
+            if (!i.onGround) return set.air
+            if (i.speed2d > 0) return set.move
+          } else {
+            if (i.speed2d > 0) return set.move
+            if (!i.onGround) return set.air
+          }
+          return i.ducked ? set.duck : set.stand
+        })()
       : undefined
     if (k) {
       // Same counter read as the accuracy update above: ceil of the post-increment counter

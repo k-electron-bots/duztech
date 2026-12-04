@@ -120,6 +120,11 @@ export interface WeaponDef {
    * is optional (row 1.147): only rig-verified branches are ported; a missing stance falls back to
    * the legacy [R] heuristic in tryFire until the rig verifies it. */
   kick?: { stand?: KickBack; duck?: KickBack; move?: KickBack; air?: KickBack }
+  /** Branch check order of the reference KickBack if/else chain (row 1.147): most weapons check
+   * move before air (wpn_ak47.cpp:156-170); M249/UMP45 (and MAC10 when ported) check air before
+   * move (wpn_m249.cpp:153-167). First matching branch wins, then a missing tuple falls back to
+   * the legacy [R] heuristic. */
+  kickAirFirst?: true
   /** State-based spread (AWP): no accuracy growth. */
   stateSpread?: {
     air: number
@@ -590,6 +595,7 @@ export const WEAPONS: WeaponDef[] = [
     kick: {
       stand: kb(0.275, 0.2, 0.15, 0.0225, 2.5, 1.5, 10),
     },
+    kickAirFirst: true, // air/move/duck/stand (row 1.147, wpn_ump45.cpp)
     fire: { range: 8192, penetration: 1, bullet: '45acp' }, // source wpn_ump45.cpp
   }),
   W({
@@ -990,6 +996,7 @@ export const WEAPONS: WeaponDef[] = [
       stand: kb(0.8, 0.35, 0.3, 0.03, 3.75, 3, 9),
       move: kb(1.1, 0.5, 0.3, 0.06, 4, 3, 8),
     },
+    kickAirFirst: true, // air/move/duck/stand (row 1.147, wpn_m249.cpp)
     fire: { range: 8192, penetration: 2, bullet: '556mm' }, // source wpn_m249.cpp
   }),
 ]
