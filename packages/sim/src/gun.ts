@@ -54,7 +54,12 @@ export function newGun(id: string): GunState {
     shots: 0,
     lastShotTick: -1000,
     triggerHeld: false,
-    acc: w.accModel?.init ?? w.cubicAcc?.deploy ?? w.cubicAcc?.base ?? 0,
+    acc:
+      w.accModel?.init ??
+      w.cubicAcc?.deploy ??
+      w.cubicAcc?.base ??
+      w.autoSniperSpread?.acc?.init ??
+      0,
     lastFire: 0,
     punchPitch: 0,
     punchYaw: 0,
@@ -114,6 +119,7 @@ export function deployGun(g: GunState, tick: number): void {
   // (glock 0.9, usp 0.92; #90 review), the deploy value for the cubic family (M4A1 0.2,
   // rig-confirmed by the per-shot series 2026-12-03).
   if (w.accModel) g.acc = w.accModel.init
+  if (w.autoSniperSpread?.acc) g.acc = w.autoSniperSpread.acc.init
   if (w.cubicAcc) {
     g.acc = w.cubicAcc.deploy ?? w.cubicAcc.base
     g.shots = 0 // source Deploy: counter zeroes with the accuracy write (#90 r3 nit)
@@ -174,6 +180,7 @@ export function startReload(g: GunState, tick: number): boolean {
     g.acc = w.cubicAcc.reloadAcc ?? w.cubicAcc.deploy ?? w.cubicAcc.base
   }
   if (w.accModel) g.acc = w.accModel.init
+  if (w.autoSniperSpread?.acc) g.acc = w.autoSniperSpread.acc.init
   return true
 }
 
@@ -270,6 +277,28 @@ export function currentSpread(
       return t.moveBase + t.moveSlope * acc
     // #91 AUG: states with no rig-measured constants fall through to the legacy placeholder
     // normalization below (cone * acc/0.35).
+  }
+  if (w.autoSniperSpread) {
+    const t = w.autoSniperSpread
+    let k: number
+    let flat: boolean
+    if (!i.onGround) {
+      k = t.air
+      flat = false
+    } else if (i.speed2d > 0) {
+      k = t.move
+      flat = !!t.flatMove
+    } else if (i.ducked) {
+      k = t.duck
+      flat = false
+    } else {
+      k = t.stand
+      flat = false
+    }
+    const unscoped = g.scoped === 0
+    const k2 = unscoped && t.unscopedInsideAcc ? k + t.unscopedAdd : k
+    const s = flat || !t.acc ? k2 : k2 * (1 - g.acc)
+    return unscoped && !t.unscopedInsideAcc ? s + t.unscopedAdd : s
   }
   if (w.stateSpread) {
     const t = w.stateSpread
@@ -401,6 +430,16 @@ export function tryBurstFollowUp(g: GunState, i: FireInput): Vec3[] | null {
 /** One round leaving the barrel: spread, ammo, accuracy and recoil updates. Gate checks are the caller's.
  * `followUp` is the burst FireRemaining path (rig #107): flat spread 0.05, accuracy/lastFire untouched. */
 function fireRound(g: GunState, w: WeaponDef, i: FireInput, followUp = false): Vec3[] {
+  // Auto-snipers (sg550): the source computes m_flAccuracy from the shot spacing AT the top of
+  // the Fire call, before the cone is read (g3sg1 computes it too but its cone is flat).
+  if (w.autoSniperSpread?.acc && !followUp) {
+    const m = w.autoSniperSpread.acc
+    const t = i.tick * DT
+    g.acc =
+      g.lastFire > 0
+        ? Math.min(m.cap, (t - g.lastFire) * m.slope + m.base)
+        : (m.firstShot ?? m.init)
+  }
   const spread = followUp ? 0.05 : currentSpread(w, g, i)
   const pitch = i.pitch - g.punchPitch
   const yaw = i.yaw + g.punchYaw
@@ -444,6 +483,8 @@ function fireRound(g: GunState, w: WeaponDef, i: FireInput, followUp = false): V
       g.acc = Math.min(m.max, Math.max(m.min, g.acc))
     }
     g.lastFire = t
+  } else if (w.autoSniperSpread?.acc && !followUp) {
+    g.lastFire = i.tick * DT
   }
   if (w.flatKick) {
     g.punchPitch += w.recoil // flat KickBack(up,0,0,0,0,0,0): no lateral, no cap
