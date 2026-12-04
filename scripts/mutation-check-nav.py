@@ -10,6 +10,8 @@ S = root / 'packages/sim/src/botsense.ts'
 A = root / 'packages/sim/src/botattack.ts'
 C = root / 'packages/sim/src/botcamp.ts'
 D = root / 'packages/sim/src/botdanger.ts'
+J = root / 'packages/sim/src/botjam.ts'
+K = root / 'packages/sim/src/botstuck.ts'
 M = [
  ('graph load drops jump edges', N, 'jump: e[2] === 1,', 'jump: false,'),
  ('graph load drops risky cost', N, 'risky: e[6] === 1,', 'risky: false, cost: 1,'),
@@ -185,6 +187,42 @@ M = [
  ('hold: cap one tick short', B, 'f.held < HOLD_MAX', 'f.held < HOLD_MAX - 1'),
  ('hold: allowance not renewed at launch', B, '    f.jt = 0\n    f.held = 0\n', '    f.jt = 0\n'),
  ('hold: held not counted', B, '    if (holding) f.held++\n', ''),
+ ('jam: speed not checked', J, 'pushing && speed < JAM_SPEED && blockerNear', 'pushing && blockerNear'),
+ ('jam: pushing not checked', J, 'pushing && speed < JAM_SPEED && blockerNear', 'speed < JAM_SPEED && blockerNear'),
+ ('jam: blocker not checked', J, 'pushing && speed < JAM_SPEED && blockerNear', 'pushing && speed < JAM_SPEED'),
+ ('jam: strike window inverted', J, 'tick - j.lastStrike < JAM_STRIKE_WINDOW', 'tick - j.lastStrike > JAM_STRIKE_WINDOW'),
+ ('jam: never backs off', J, 'if (j.strikes >= 2) {', 'if (j.strikes >= 99) {'),
+ ('jam: backs off at once', J, 'if (j.strikes >= 2) {', 'if (j.strikes >= 1) {'),
+ ('jam: no replan after backing off', J, 'return { side: 0, forward: null, replan: true }', 'return { side: 0, forward: null, replan: false }'),
+ ('jam: detect time doubled', J, 'export const JAM_DETECT_TICKS = 30', 'export const JAM_DETECT_TICKS = 60'),
+ ('jam: sidestep length doubled', J, 'export const JAM_SIDE_TICKS = 60', 'export const JAM_SIDE_TICKS = 120'),
+ ('jam: sidestep left', J, 'j.until = tick + JAM_SIDE_TICKS\n    return { side: 1,', 'j.until = tick + JAM_SIDE_TICKS\n    return { side: -1,'),
+ ('jam: bot ignores the unstick', T, 'if (routed && (j.side !== 0 || j.forward !== null))', 'if (false && (j.side !== 0 || j.forward !== null))'),
+ ('jam: bot never replans', T, 'if (j.replan) {', 'if (false) {'),
+ ('jam: applies in the air and mid jump', T, 'const routed = roamCmd !== null && !midJump && p.move.onGround', 'const routed = roamCmd !== null'),
+ ('jam: reach 10u', T, 'JAM_RANGE &&', '10 &&'),
+ ('jam: death keeps the state', T, 'dead.jam = newJam()', ''),
+ ('stuck: threshold 40', K, 'export const STUCK_SPEED = 20', 'export const STUCK_SPEED = 40'),
+ ('stuck: threshold 10', K, 'export const STUCK_SPEED = 20', 'export const STUCK_SPEED = 10'),
+ ('stuck: unstuck range 150', K, 'export const UNSTUCK_RANGE = 75', 'export const UNSTUCK_RANGE = 150'),
+ ('stuck: unstuck range 30', K, 'export const UNSTUCK_RANGE = 75', 'export const UNSTUCK_RANGE = 30'),
+ ('stuck: unstuck range ignores z', K, 'Math.hypot(pos[0] - s.spot[0], pos[1] - s.spot[1], pos[2] - s.spot[2])', 'Math.hypot(pos[0] - s.spot[0], pos[1] - s.spot[1])'),
+ ('stuck: height always counts', K, 'const dz = airborne ? 0 : pos[2] - s.last[2]', 'const dz = pos[2] - s.last[2]'),
+ ('stuck: height never counts', K, 'const dz = airborne ? 0 : pos[2] - s.last[2]', 'const dz = 0'),
+ ('stuck: last sample only', K, 's.vel.reduce((a, b) => a + b, 0) / s.count < STUCK_SPEED', 's.vel[(s.idx + STUCK_SAMPLES - 1) % STUCK_SAMPLES] < STUCK_SPEED'),
+ ('stuck: crouch does not reset', K, 'if (crouching) {', 'if (false) {'),
+ ('stuck: no jump', K, '    jump = true\n', ''),
+ ('stuck: jump timer not reset', K, 's.jumpAt = tick + Math.round((1 + rng.next()) * TICK_RATE)', 's.jumpAt = tick'),
+ ('stuck: jump gap 0.5 to 1.5', K, 's.jumpAt = tick + Math.round((1 + rng.next()) * TICK_RATE)', 's.jumpAt = tick + Math.round((0.5 + rng.next()) * TICK_RATE)'),
+ ('stuck: first jump up to 1 s', K, 's.jumpAt = tick + Math.round(rng.next() * 0.5 * TICK_RATE)', 's.jumpAt = tick + Math.round(rng.next() * TICK_RATE)'),
+ ('stuck: direction held 0.25 to 1.25 s', K, 's.dirUntil = tick + Math.round((0.5 + rng.next()) * TICK_RATE)', 's.dirUntil = tick + Math.round((0.25 + rng.next()) * TICK_RATE)'),
+ ('stuck: only three directions', K, 's.dir = Math.floor(rng.next() * 4)', 's.dir = Math.floor(rng.next() * 3)'),
+ ('stuck: samples not wrapped', K, 'if (s.idx === STUCK_SAMPLES) s.idx = 0', ''),
+ ('stuck: bot ignores the wiggle', T, 'if (wg && wiggling && floorRingClear', 'if (false && floorRingClear'),
+ ('stuck: wiggle also during the body-block step', T, "m.jam.phase === 'none' && !midJump", '!midJump'),
+ ('stuck: wiggle mid-jump', T, "m.jam.phase === 'none' && !midJump && ", "m.jam.phase === 'none' && "),
+ ('stuck: wiggle without floor ring', T, 'wiggling && floorRingClear(m.roam.probe, p.move.pos)', 'wiggling'),
+ ('stuck: death keeps the monitor', T, 'resetStuck(dead.stuck, p.move.pos)', ''),
 ]
 lo, hi = (int(sys.argv[1]), int(sys.argv[2])) if len(sys.argv) > 2 else (0, len(M))  # optional slice, to keep a run short
 fails = 0
@@ -196,7 +234,7 @@ for name, f, a, b in M[lo:hi]:
     try:
         gen = name.startswith('gen:')
         env = dict(os.environ, NAV_VERIFY='1') if gen else os.environ
-        tests = ['test/nav-gen.test.ts'] if gen else ['test/botdanger.test.ts'] if name.startswith('danger:') else ['test/botnav-unit.test.ts', 'test/bot.test.ts'] if name.startswith(('hop:', 'ring:', 'hold:')) else ['test/nav.test.ts', 'test/botnav-unit.test.ts', 'test/botroam.test.ts', 'test/botroam-contact.test.ts', 'test/botsense.test.ts', 'test/bot.test.ts', 'test/botattack.test.ts', 'test/botcamp.test.ts', 'test/botdanger.test.ts']
+        tests = ['test/nav-gen.test.ts'] if gen else ['test/botdanger.test.ts'] if name.startswith('danger:') else ['test/botjam.test.ts', 'test/bot-body-jam.test.ts'] if name.startswith('jam:') else ['test/botstuck.test.ts', 'test/bot.test.ts'] if name.startswith('stuck:') else ['test/botnav-unit.test.ts', 'test/bot.test.ts'] if name.startswith(('hop:', 'ring:', 'hold:')) else ['test/nav.test.ts', 'test/botnav-unit.test.ts', 'test/botroam.test.ts', 'test/botroam-contact.test.ts', 'test/botsense.test.ts', 'test/bot.test.ts', 'test/botattack.test.ts', 'test/botcamp.test.ts', 'test/botdanger.test.ts']
         r = subprocess.run(['pnpm', '--filter', '@duztech/sim', 'exec', 'vitest', 'run', *tests], cwd=root, capture_output=True, text=True, env=env)
     finally:
         f.write_text(src)
