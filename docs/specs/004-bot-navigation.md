@@ -72,6 +72,12 @@ Bots obey the same movement rules as players and know nothing a player could not
 - No enemy position is used: the cleared map holds only where teammates have been. Sight and sound rules are unchanged.
 - Measured (22 runs): ticks to find an out-of-sight enemy, silent hunter 1188 before, 732 after; noisy 794 unchanged. The gain is relative to our old behavior (a random draw among waypoints), not to the reference, which also draws at random.
 
+## Slice 4g: look-at layer (view steered apart from the walk)
+
+- [R] The reference steers a bot's view with SetLookAt (cs_bot_vision.cpp) while its feet follow the route; a look ends once the view is within the angle tolerance of the spot (5 degrees, the default and what Panic passes).
+- Ours: `botlook.ts`. Our route follower walks along the view yaw, so a look turns the yaw and re-expresses forward and side to keep the world walking direction (`keepWalk`). `lookAtSpot(bot, spot, tick, ticks)` sets one. Nothing sets a look yet: this slice is the mechanism, and the view cone, panic and noise look-at (slices 4h and 4i) build on it. With no look set, bot output is identical to before.
+- [U]: the turn speed is the bot's aim turn rate; a look also ends after a tick budget; an enemy in view wins over a look; a death clears it.
+
 ## Reference rows for later slices
 All rows are [R]: relayed from a judge's read of the reference game's bot source, unverified. Port behavior and numbers only. There is no oracle for difficulty, so our own tuning decides. Not implemented yet unless the slice list says so.
 

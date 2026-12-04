@@ -13,6 +13,7 @@ D = root / 'packages/sim/src/botdanger.ts'
 J = root / 'packages/sim/src/botjam.ts'
 K = root / 'packages/sim/src/botstuck.ts'
 X = root / 'packages/sim/src/botcleared.ts'
+L = root / 'packages/sim/src/botlook.ts'
 M = [
  ('graph load drops jump edges', N, 'jump: e[2] === 1,', 'jump: false,'),
  ('graph load drops risky cost', N, 'risky: e[6] === 1,', 'risky: false, cost: 1,'),
@@ -244,6 +245,20 @@ M = [
  ('team: roam ignores the map', T, '        clearedFor(game, p.team),\n      )', '      )'),
  ('team: roam draws, not oldest', R, 'const t = cleared\n      ? oldestWaypoint', 'const t = false\n      ? oldestWaypoint'),
  ('team: death keeps the last node', T, '      dead.lastClear.node = -1\n', ''),
+  ('look: tolerance 20', L, 'export const LOOK_TOLERANCE = 5', 'export const LOOK_TOLERANCE = 20'),
+  ('look: tolerance 0', L, 'export const LOOK_TOLERANCE = 5', 'export const LOOK_TOLERANCE = 0'),
+  ('look: never expires', L, 'if (tick >= l.until) {', 'if (false) {'),
+  ('look: expires one tick early', L, 'if (tick >= l.until) {', 'if (tick >= l.until - 1) {'),
+  ('look: long way round', L, 'const err = wrapDeg(want - prevYaw)', 'const err = want - prevYaw'),
+  ('look: no turn limit', L, 'prevYaw + Math.max(-turn, Math.min(turn, err))', 'prevYaw + err'),
+  ('look: spot kept after reaching', L, '    l.spot = null\n    return null\n  }\n  return prevYaw', '    return null\n  }\n  return prevYaw'),
+  ('look: spot aliased', L, 'l.spot = [spot[0], spot[1], spot[2]]', 'l.spot = spot'),
+  ('look: walk swaps side sign', L, 'side: wx * Math.sin(n) - wy * Math.cos(n)', 'side: wy * Math.cos(n) - wx * Math.sin(n)'),
+  ('look: walk forward drops a term', L, 'forward: wx * Math.cos(n) + wy * Math.sin(n)', 'forward: wx * Math.cos(n)'),
+  ('look: bot ignores the look', T, 'if (ly !== null) cmd = { ...cmd, ...keepWalk(cmd, ly) }', ''),
+  ('look: view turned, walk not kept', T, '{ ...cmd, ...keepWalk(cmd, ly) }', '{ ...cmd, yaw: ly }'),
+  ('look: applied while engaging', T, '  if (!engaging) {\n    const ly', '  if (true) {\n    const ly'),
+  ('look: death keeps the look', T, 'dead.look = newLook()', ''),
 ]
 lo, hi = (int(sys.argv[1]), int(sys.argv[2])) if len(sys.argv) > 2 else (0, len(M))  # optional slice, to keep a run short
 fails = 0
@@ -255,7 +270,7 @@ for name, f, a, b in M[lo:hi]:
     try:
         gen = name.startswith('gen:')
         env = dict(os.environ, NAV_VERIFY='1') if gen else os.environ
-        tests = ['test/nav-gen.test.ts'] if gen else ['test/botdanger.test.ts'] if name.startswith('danger:') else ['test/botcleared.test.ts'] if name.startswith('team:') else ['test/botjam.test.ts', 'test/bot-body-jam.test.ts'] if name.startswith('jam:') else (['test/bot.test.ts', '-t', 'wiggle layer'] if f == T else ['test/botstuck.test.ts']) if name.startswith('stuck:') else ['test/botnav-unit.test.ts', 'test/bot.test.ts'] if name.startswith(('hop:', 'ring:', 'hold:')) else ['test/nav.test.ts', 'test/botnav-unit.test.ts', 'test/botroam.test.ts', 'test/botroam-contact.test.ts', 'test/botsense.test.ts', 'test/bot.test.ts', 'test/botattack.test.ts', 'test/botcamp.test.ts', 'test/botdanger.test.ts']
+        tests = ['test/nav-gen.test.ts'] if gen else ['test/botdanger.test.ts'] if name.startswith('danger:') else ['test/botlook.test.ts', 'test/botlook-unit.test.ts'] if name.startswith('look:') else ['test/botcleared.test.ts'] if name.startswith('team:') else ['test/botjam.test.ts', 'test/bot-body-jam.test.ts'] if name.startswith('jam:') else (['test/bot.test.ts', '-t', 'wiggle layer'] if f == T else ['test/botstuck.test.ts']) if name.startswith('stuck:') else ['test/botnav-unit.test.ts', 'test/bot.test.ts'] if name.startswith(('hop:', 'ring:', 'hold:')) else ['test/nav.test.ts', 'test/botnav-unit.test.ts', 'test/botroam.test.ts', 'test/botroam-contact.test.ts', 'test/botsense.test.ts', 'test/bot.test.ts', 'test/botattack.test.ts', 'test/botcamp.test.ts', 'test/botdanger.test.ts']
         r = subprocess.run(['pnpm', '--filter', '@duztech/sim', 'exec', 'vitest', 'run', *tests], cwd=root, capture_output=True, text=True, env=env)
     finally:
         f.write_text(src)

@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { botThink, lookAtSpot } from '../src/bot'
+import { botMemOf, botThink, lookAtSpot } from '../src/bot'
 import { Game, type Player } from '../src/game'
 import { loadArena } from '../src/maps/arena'
 import { Rng } from '../src/rng'
@@ -20,13 +20,14 @@ const walkDir = (c: { yaw: number; forward: number; side: number }) => {
 }
 
 describe('look-at override keeps the way a bot walks', () => {
-  const make = () => {
+  const make = (withEnemy = false) => {
     const g = new Game(loadArena(), 5)
     g.awaitingStart = false
     g.addPlayer(1, 'a', 'T', true)
+    if (withEnemy) g.addPlayer(2, 'b', 'CT', false)
     g.step()
     const a = g.players.get(1) as Player
-    a.guns[1] = a.guns[1] ?? ({} as never) // armed, so it roams instead of fetching a pickup
+    if (!withEnemy) a.guns[1] = a.guns[1] ?? ({} as never) // armed, so it roams instead of fetching a pickup
     a.move.pos = [-1540.68, 35, 224.03]
     a.move.onGround = true
     return { g, a, rng: new Rng(3) }
@@ -71,6 +72,30 @@ describe('look-at override keeps the way a bot walks', () => {
       if (faced < 0 && Math.abs(wrap(w.a.input.cmd.yaw - want)) < 6) faced = t
     }
     expect(faced).toBeGreaterThan(0)
-    expect(faced).toBeLessThan(60)
+    expect(faced).toBeLessThan(130) // 150 degrees at about 1.3 degrees a tick
+  })
+  it('an enemy in view wins: the view stays on him, not on the spot', () => {
+    const w = make(true)
+    const b = w.g.players.get(2) as Player
+    b.move.pos = [-1540.68, 455, 224.03] // straight along +y, in sight
+    botThink(w.g, w.a, w.rng, 0.6)
+    lookAtSpot(w.a, [-1540.68, -300, 224.03], w.g.tick, 600) // the other way
+    for (let t = 0; t < 120; t++) {
+      b.health = 100000 // stays alive and in sight
+      b.move.pos = [-1540.68, 455, 224.03]
+      botThink(w.g, w.a, w.rng, 0.6)
+      w.g.step()
+    }
+    expect(b.alive).toBe(true)
+    expect(Math.abs(wrap(w.a.input.cmd.yaw - 90))).toBeLessThan(25)
+  })
+  it('a bot that dies forgets the look', () => {
+    const w = make()
+    warm(w, 5)
+    lookAtSpot(w.a, [0, 0, 0], w.g.tick, 600)
+    expect(botMemOf(w.a)?.look.spot).not.toBeNull()
+    w.a.alive = false
+    botThink(w.g, w.a, w.rng, 0.6)
+    expect(botMemOf(w.a)?.look.spot).toBeNull()
   })
 })

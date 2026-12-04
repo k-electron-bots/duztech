@@ -14,6 +14,7 @@ import { weapon } from './weapons'
 import { JAM_RANGE, type JamMem, jamStep, newJam } from './botjam'
 import { type StuckMem, newStuck, resetStuck, stuckStep } from './botstuck'
 import { CLEAR_SAMPLE_TICKS, clearedFor, noteEntered } from './botcleared'
+import { type LookMem, keepWalk, lookYaw, newLook, setLook } from './botlook'
 import type { Vec3 } from './vec'
 
 interface BotMem {
@@ -34,6 +35,8 @@ interface BotMem {
   lastEngaged: number
   /** The enemy last fought: a kill ends the fight without an ambush. */
   lastFoe: Player | null
+  /** A spot the view is turning toward while the walk goes on (botlook.ts). */
+  look: LookMem
   stuck: StuckMem
   jam: JamMem
   /** The node this bot last stamped as cleared for its team. */
@@ -99,6 +102,7 @@ export function botThink(game: Game, p: Player, rng: Rng, skill = 0.5): void {
       resetStuck(dead.stuck, p.move.pos)
       dead.jam = newJam()
       dead.lastClear.node = -1
+      dead.look = newLook()
       dead.hurtAt = -1000
     }
     return
@@ -121,6 +125,7 @@ export function botThink(game: Game, p: Player, rng: Rng, skill = 0.5): void {
       fightSince: -1,
       lastEngaged: -1000,
       lastFoe: null,
+      look: newLook(),
       stuck: newStuck(),
       jam: newJam(),
       lastClear: { node: -1 },
@@ -455,6 +460,11 @@ export function botThink(game: Game, p: Player, rng: Rng, skill = 0.5): void {
   const wiggling = wg && m.jam.phase === 'none' && !midJump && p.move.onGround
   if (wg && wiggling && floorRingClear(m.roam.probe, p.move.pos))
     cmd = { ...cmd, forward: wg.forward, side: wg.side, jump: wg.jump }
+  // A look-at (botlook.ts) turns the view toward a spot while the walk keeps its world direction. Enemies in view win.
+  if (!engaging) {
+    const ly = lookYaw(m.look, eye, p.input.cmd.yaw, turn, game.tick)
+    if (ly !== null) cmd = { ...cmd, ...keepWalk(cmd, ly) }
+  }
   p.input = {
     cmd,
     fire:
@@ -469,4 +479,10 @@ export function botThink(game: Game, p: Player, rng: Rng, skill = 0.5): void {
     slot: safe ? 3 : p.slot === 3 ? (p.guns[1] ? 1 : 2) : p.guns[1] && p.slot !== 1 ? 1 : 0,
     viewTick: game.tick,
   }
+}
+
+/** Turn a bot's view toward `spot` (for `ticks` ticks at most) while it keeps walking where it was going. */
+export function lookAtSpot(p: Player, spot: Vec3, tick: number, ticks: number): void {
+  const m = mem.get(p)
+  if (m) setLook(m.look, spot, tick + ticks)
 }
