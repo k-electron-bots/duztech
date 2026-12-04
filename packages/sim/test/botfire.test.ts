@@ -6,9 +6,10 @@ import type { Rng } from '../src/rng'
 // (states/cs_bot_idle.cpp:72). A roll of v puts a range(lo, hi) draw at lo + (hi - lo) x v.
 const roll = (v: number) =>
   ({ next: () => v, range: (lo: number, hi: number) => lo + (hi - lo) * v }) as unknown as Rng
-const pistol = { pistol: true, sniper: false }
-const rifle = { pistol: false, sniper: false }
-const awp = { pistol: false, sniper: true }
+const pistol = { pistol: true, sniper: false, lmg: false }
+const rifle = { pistol: false, sniper: false, lmg: false }
+const awp = { pistol: false, sniper: true, lmg: false }
+const m249 = { pistol: false, sniper: false, lmg: true }
 // Seconds x 100, minus the 0.1 s think interval (10 ticks), never below 0.
 
 describe('pistol: skill above 0.75 rapid fires, otherwise 0.15 to 0.4 s between shots', () => {
@@ -41,6 +42,14 @@ describe('other weapons: spray under skill 0.5 or inside 400u, slow beyond 800u,
   it('a sniper rifle is never in the slow far class', () => {
     expect(fireDelayTicks(awp, 0.6, 2000, roll(0))).toBe(5)
     expect(fireDelayTicks(awp, 0.6, 2000, roll(1))).toBe(40)
+  })
+})
+
+describe('a machine gun always sprays (IsUsingMachinegun), even at skill 0.5 and above beyond 400u', () => {
+  it('m249 at skill 0.9, 900u: no wait; the same bot with a rifle waits', () => {
+    expect(fireDelayTicks(m249, 0.9, 900, roll(1))).toBe(0)
+    expect(fireDelayTicks(m249, 0.5, 500, roll(1))).toBe(0)
+    expect(fireDelayTicks(rifle, 0.9, 900, roll(1))).toBeGreaterThan(0)
   })
 })
 

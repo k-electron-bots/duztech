@@ -820,7 +820,7 @@ export function botThink(game: Game, p: Player, rng: Rng, who: number | BotProfi
       stunOk &&
       !scopeWait &&
       (!sniper || notMoving(p.move.vel)) &&
-      game.tick >= m.fireAt &&
+      game.tick > m.fireAt && // strict, as the source (gpGlobals->time > m_fireWeaponTimestamp)
       Math.abs(wrap(aimYaw - cmd.yaw)) < 4 + (1 - skill) * 6 &&
       (p.guns[slot]?.weaponId === 'knife' ? bestD < 60 : true) &&
       m.fireToggle,
@@ -843,12 +843,13 @@ export function botThink(game: Game, p: Player, rng: Rng, who: number | BotProfi
     viewTick: game.tick,
   }
   // The shot just allowed sets the wait before the next (cs_bot_weapon.cpp:119-171).
-  if (p.input.fire && best) {
-    const cls = weapon(p.guns[slot]?.weaponId ?? 'knife').cls
+  const firing = p.guns[slot]
+  if (p.input.fire && best && firing) {
+    const cls = weapon(firing.weaponId).cls
     m.fireAt =
       game.tick +
       fireDelayTicks(
-        { pistol: cls === 'pistol', sniper: cls === 'sniper' },
+        { pistol: cls === 'pistol', sniper: cls === 'sniper', lmg: cls === 'lmg' },
         skill,
         Math.hypot(best.move.pos[0] - p.move.pos[0], best.move.pos[1] - p.move.pos[1]),
         rng,

@@ -13,7 +13,7 @@ const prof = (skill: number) => ({
   attackDelay: 0,
   legacy: false,
 })
-function duel(weapon: string, range: number) {
+function duel(weapon: string, range: number, dz = 0) {
   const g = new Game(loadArena(), 5)
   g.awaitingStart = false
   g.addPlayer(1, 'a', 'T', true)
@@ -27,26 +27,40 @@ function duel(weapon: string, range: number) {
   a.move.yaw = 90
   a.input.cmd = { ...a.input.cmd, yaw: 90 }
   const foe = g.players.get(2) as Player
-  foe.move.pos = [a.move.pos[0], a.move.pos[1] + range, a.move.pos[2]]
-  foe.move.yaw = -90
+  const hold = () => {
+    // The foe stays where it was put (no fall, no death) so the range and height are exactly as set.
+    foe.move.pos = [a.move.pos[0], a.move.pos[1] + range, a.move.pos[2] + dz]
+    foe.move.vel = [0, 0, 0]
+    foe.move.yaw = -90
+    foe.health = 100000
+  }
+  hold()
   const gun = newGun(weapon)
   gun.reserve = 90
   a.guns[1] = gun
   a.slot = 1
-  return { g, a, foe }
+  return { g, a, foe, hold }
 }
 
-/** Ticks between the first shot and the next allowed one, over seeds. */
-function delays(weapon: string, range: number, skill: number): number[] {
-  const out: number[] = []
+/** For each seed: the wait set after the first shot, and the ticks until the bot next pulls the trigger. */
+function shots(weapon: string, range: number, skill: number, dz = 0) {
+  const out: { wait: number; gap: number }[] = []
   for (let seed = 1; seed <= 8; seed++) {
-    const { g, a } = duel(weapon, range)
+    const { g, a, hold } = duel(weapon, range, dz)
     const rng = new Rng(seed)
-    for (let i = 0; i < 150; i++) {
+    let first = -1
+    let wait = -1
+    for (let i = 0; i < 260; i++) {
+      hold()
       botThink(g, a, rng, prof(skill))
       if (a.input.fire) {
-        out.push((botMemOf(a)?.fireAt ?? 0) - g.tick)
-        break
+        if (first < 0) {
+          first = g.tick
+          wait = (botMemOf(a)?.fireAt ?? 0) - g.tick
+        } else {
+          out.push({ wait, gap: g.tick - first })
+          break
+        }
       }
       g.step()
     }
@@ -54,37 +68,61 @@ function delays(weapon: string, range: number, skill: number): number[] {
   return out
 }
 
-describe('the wait after a shot (cs_bot_weapon.cpp:119-171)', () => {
-  it('a pistol at skill 0.76 rapid fires: no wait', () => {
-    const d = delays('usp', 600, 0.76)
+describe('the wait after a shot (cs_bot_weapon.cpp:119-171), observed in the trigger pulls', () => {
+  it('a pistol at skill 0.76 rapid fires: the next pull is within two ticks', () => {
+    const d = shots('usp', 600, 0.76)
     expect(d.length).toBe(8)
-    for (const x of d) expect(x).toBe(0)
+    for (const x of d) {
+      expect(x.wait).toBe(0)
+      expect(x.gap).toBeLessThanOrEqual(2)
+    }
   })
   it('a pistol at skill 0.75 waits 5 to 30 ticks', () => {
-    const d = delays('usp', 600, 0.75)
+    const d = shots('usp', 600, 0.75)
     expect(d.length).toBe(8)
     for (const x of d) {
-      expect(x).toBeGreaterThanOrEqual(5)
-      expect(x).toBeLessThanOrEqual(30)
+      expect(x.wait).toBeGreaterThanOrEqual(5)
+      expect(x.wait).toBeLessThanOrEqual(30)
+      expect(x.gap).toBeGreaterThan(x.wait)
     }
-    expect(Math.max(...d)).toBeGreaterThan(Math.min(...d))
+    expect(Math.max(...d.map((x) => x.wait))).toBeGreaterThan(Math.min(...d.map((x) => x.wait)))
   })
   it('a rifle at skill 0.6 waits 20 to 60 ticks beyond 800u, none inside 400u', () => {
-    const far = delays('m4a1', 900, 0.6)
+    const far = shots('m4a1', 900, 0.6)
     expect(far.length).toBe(8)
     for (const x of far) {
-      expect(x).toBeGreaterThanOrEqual(20)
-      expect(x).toBeLessThanOrEqual(60)
+      expect(x.wait).toBeGreaterThanOrEqual(20)
+      expect(x.wait).toBeLessThanOrEqual(60)
+      expect(x.gap).toBeGreaterThan(x.wait)
     }
-    for (const x of delays('m4a1', 300, 0.6)) expect(x).toBe(0)
+    for (const x of shots('m4a1', 300, 0.6)) {
+      expect(x.wait).toBe(0)
+      expect(x.gap).toBeLessThanOrEqual(2)
+    }
   })
   it('an AWP bot beyond 800u waits 5 to 40 ticks, not the slow-class 20 to 60', () => {
-    const d = delays('awp', 900, 0.6)
+    const d = shots('awp', 900, 0.6)
     expect(d.length).toBeGreaterThan(0)
     for (const x of d) {
-      expect(x).toBeGreaterThanOrEqual(5)
-      expect(x).toBeLessThanOrEqual(40)
+      expect(x.wait).toBeGreaterThanOrEqual(5)
+      expect(x.wait).toBeLessThanOrEqual(40)
     }
+  })
+  it('an m249 bot at skill 0.9 beyond 800u sprays: no wait', () => {
+    const d = shots('m249', 900, 0.9)
+    expect(d.length).toBe(8)
+    for (const x of d) {
+      expect(x.wait).toBe(0)
+      expect(x.gap).toBeLessThanOrEqual(2)
+    }
+  })
+  it('the range is flat: 395u across and 100u up (407u in 3D) still sprays, 405u across does not', () => {
+    for (const x of shots('m4a1', 395, 0.6, 100)) expect(x.wait).toBe(0)
+    for (const x of shots('m4a1', 405, 0.6, 100)) expect(x.wait).toBeGreaterThan(0)
+  })
+  it('800u across and 100u up (806u in 3D) is still a short burst, 801u across is the slow class', () => {
+    for (const x of shots('m4a1', 795, 0.6, 100)) expect(x.wait).toBeLessThanOrEqual(40)
+    for (const x of shots('m4a1', 805, 0.6, 100)) expect(x.wait).toBeGreaterThanOrEqual(20)
   })
 })
 
@@ -109,28 +147,33 @@ describe('the safe-time knife', () => {
   })
 })
 
-describe('the wait is enforced', () => {
-  it('no shot before fireAt, a shot within two ticks of it (the trigger alternates every tick)', () => {
-    const { g, a } = duel('m4a1', 900)
-    const rng = new Rng(2)
-    let first = -1
-    for (let i = 0; i < 150 && first < 0; i++) {
-      botThink(g, a, rng, prof(0.6))
-      if (a.input.fire) first = g.tick
-      else g.step()
-    }
-    expect(first).toBeGreaterThan(0)
-    const m = botMemOf(a)
-    if (!m) throw new Error('no mem')
-    m.fireAt = g.tick + 25
-    const fired: number[] = []
-    for (let i = 0; i < 30; i++) {
-      g.step()
-      botThink(g, a, rng, prof(0.6))
-      if (a.input.fire) fired.push(g.tick - (first + 25))
-    }
-    expect(fired.length).toBeGreaterThan(0)
-    expect(Math.min(...fired)).toBeGreaterThanOrEqual(0)
-    expect(Math.min(...fired)).toBeLessThanOrEqual(1)
-  })
+describe('the wait is enforced, strictly (time > timestamp)', () => {
+  for (const extra of [25, 26]) {
+    it(`fireAt ${extra} ticks out: no pull up to it, the first pull one or two ticks after`, () => {
+      const { g, a, hold } = duel('m4a1', 900)
+      const rng = new Rng(2)
+      let started = false
+      for (let i = 0; i < 150 && !started; i++) {
+        hold()
+        botThink(g, a, rng, prof(0.6))
+        if (a.input.fire) started = true
+        else g.step()
+      }
+      expect(started).toBe(true)
+      const m = botMemOf(a)
+      if (!m) throw new Error('no mem')
+      const at = g.tick + extra
+      m.fireAt = at
+      const pulls: number[] = []
+      for (let i = 0; i < 40; i++) {
+        g.step()
+        hold()
+        botThink(g, a, rng, prof(0.6))
+        if (a.input.fire) pulls.push(g.tick - at)
+      }
+      expect(pulls.length).toBeGreaterThan(0)
+      expect(Math.min(...pulls)).toBeGreaterThanOrEqual(1)
+      expect(Math.min(...pulls)).toBeLessThanOrEqual(2)
+    })
+  }
 })
