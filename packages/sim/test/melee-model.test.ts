@@ -1,4 +1,5 @@
 import { describe, expect, it } from 'vitest'
+import { KNIFE_HULL_XY, KNIFE_HULL_Z } from '../src/constants'
 import { Game, type GameEvent, type Player } from '../src/game'
 import { loadArena } from '../src/maps/arena'
 
@@ -209,6 +210,69 @@ describe('melee model (row 1.166)', () => {
     place(b, A[0] + 30, A[1] + 20, FLOOR) // the plain ray misses (20 > 14), the hull trace hits (20 < 14+16)
     faceAndSwing(g, a)
     expect(b.health).toBe(85)
+  })
+
+  // The west wall of the water channel (face at x=-1920): the eye is 28u from it here.
+  const CHANNEL: [number, number, number] = [-1892, -600, -250]
+
+  it('a wall hit takes the HIT timings (swing 0.4 s / secondary +0.5 s) and deals no damage', () => {
+    const { g, a, b } = mk()
+    place(a, ...CHANNEL)
+    place(b, A[0] + 500, A[1], FLOOR) // nobody near: the swing meets only the wall
+    const t0 = g.tick + 1
+    const ev = faceAndSwing(g, a, 180) // facing -x, into the channel wall
+    expect(b.health).toBe(100)
+    expect(hits(ev)).toEqual([])
+    expect(a.guns[3]?.nextFireTick).toBe(t0 + 40)
+    expect(a.guns[3]?.nextSecondaryTick).toBe(t0 + 50)
+  })
+
+  it('the duck-hull fallback is skipped on a world hit: an off-ray victim beside the wall takes no damage', () => {
+    const { g, a, b } = mk()
+    place(a, ...CHANNEL)
+    place(b, -1894, -580, -250) // 20u off the ray: the plain ray misses him, the inflated box would intersect
+    const t0 = g.tick + 1
+    const ev = faceAndSwing(g, a, 180)
+    expect(b.health).toBe(100)
+    expect(hits(ev)).toEqual([])
+    expect(a.guns[3]?.nextFireTick).toBe(t0 + 40) // still the hit branch: the wall was hit
+  })
+
+  it('a stab wall hit locks both attacks for 110; a stab miss for 100', () => {
+    const { g, a, b } = mk()
+    place(a, ...CHANNEL)
+    place(b, A[0] + 500, A[1], FLOOR)
+    const t0 = g.tick + 1
+    input(a, 180, 0, false, true)
+    g.step()
+    expect(a.guns[3]?.nextFireTick).toBe(t0 + 110)
+    expect(a.guns[3]?.nextSecondaryTick).toBe(t0 + 110)
+    const { g: g2, a: a2, b: b2 } = mk()
+    place(b2, A[0] + 500, A[1], FLOOR)
+    const t1 = g2.tick + 1
+    input(a2, 0, 0, false, true)
+    g2.step()
+    expect(a2.guns[3]?.nextFireTick).toBe(t1 + 100)
+    expect(a2.guns[3]?.nextSecondaryTick).toBe(t1 + 100)
+  })
+
+  it('the duck-hull z extent (18): a ray 17u over the head box connects, ~22u does not', () => {
+    // The trace reads the start-of-tick position snapshot, so a victim placed below the floor for
+    // one tick is traced where placed (gravity acts after). Head box top = feet + 72, eye = 53:
+    // feet at FLOOR - 36 put the head top 17u under the ray - inside the 18u z inflation (16 fails).
+    const { g, a, b } = mk()
+    place(b, A[0] + 30, A[1], FLOOR - 36)
+    faceAndSwing(g, a)
+    expect(b.health).toBe(40) // the fallback catches the inflated head box: 15 x 4
+    const { g: g2, a: a2, b: b2 } = mk()
+    place(b2, A[0] + 30, A[1], FLOOR - 36)
+    faceAndSwing(g2, a2, 0, -10) // ~22u over the head box at the victim: past the 18u z inflation
+    expect(b2.health).toBe(100)
+  })
+
+  it('the hull extents are the source VEC_DUCK_HULL half extents', () => {
+    expect(KNIFE_HULL_XY).toBe(16)
+    expect(KNIFE_HULL_Z).toBe(18)
   })
 
   it('melee is blocked during freeze (the reference gates firing on IsFreezePeriod)', () => {
