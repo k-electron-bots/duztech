@@ -420,6 +420,7 @@ describe('bots seam', () => {
     me.health -= 20
     botThink(g, me, rng, 0.6)
     expect(m.roam.hold).toBe(true)
+    expect(m.roam.agent?.f.hold).toBe(true) // the follower in use gets it
     for (let i = 0; i < HIT_HOLD - 1; i++) {
       g.step()
       botThink(g, me, rng, 0.6)
@@ -428,6 +429,7 @@ describe('bots seam', () => {
     g.step()
     botThink(g, me, rng, 0.6)
     expect(m.roam.hold).toBe(false)
+    expect(m.roam.agent?.f.hold).toBe(false)
     me.health = 80
     botThink(g, me, rng, 0.6)
     me.health -= 10
