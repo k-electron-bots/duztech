@@ -558,9 +558,10 @@ export class Game {
       w.fire && ammo ? { count: w.fire.penetration, ...ammo } : undefined
     const worldHits: { at: Vec3; dir: Vec3 }[] = []
     for (const d of rays) {
-      // Row 1.119: a bullet with penetration count left passes through an enemy and keeps tracing;
-      // every player hit resolves in order along the ray. A teammate blocks the bullet outright
-      // (FF off, row 1.88).
+      // Row 1.119: a bullet with penetration count left passes through ANY player and keeps
+      // tracing; every player hit resolves in order along the ray. With FF off a teammate takes
+      // no damage (the damage loop skips him) but the pass still costs one count and the x0.75,
+      // and the bullet continues (row 1.88, source FireBullets3/TraceAttack).
       const { hits, terminal } = traceShotMulti(
         this.map.world,
         from,
@@ -569,7 +570,6 @@ export class Game {
         p.id,
         w.fire?.range,
         pen,
-        (id) => this.players.get(id)?.team !== p.team,
       )
       const end: Vec3 = [
         from[0] + d[0] * terminal.dist,

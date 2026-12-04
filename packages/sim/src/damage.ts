@@ -64,6 +64,8 @@ export interface ShotHit {
   group?: HitGroup
   /** Present only when the shot passed through at least one wall before hitting the player. */
   path?: ShotPath
+  /** Player hits: ray distance from the shot origin to the hitbox exit (the next segment's falloff origin). */
+  exit?: number
 }
 
 export interface MultiShot {
@@ -87,10 +89,12 @@ export function traceShot(
 }
 
 /**
- * Row 1.119: like traceShot, but a bullet with penetration count left passes through a penetrable
- * player (an enemy; teammates with FF off block outright) and keeps tracing: every player hit is
- * returned in order. Each pass consumes one count, like a wall surface [R]. A passed hitbox is
- * never re-hit (convex box: one interval per ray), but the same player's OTHER boxes stay live -
+ * Row 1.119: like traceShot, but a bullet with penetration count left passes through a player
+ * and keeps tracing: every player hit is returned in order. The source loop never breaks on a
+ * player hit: with FF off a teammate takes no damage but STILL costs one count and the x0.75 and
+ * the bullet continues (row 1.88; FireBullets3 + TraceAttack null the damage only). Each pass
+ * consumes one count, like a wall surface [R]. A passed hitbox is never re-hit (convex box: one
+ * interval per ray), but the same player's OTHER boxes stay live -
  * the rig's 1.106 double-hit was legs then chest of one player.
  */
 export function traceShotMulti(
@@ -101,7 +105,6 @@ export function traceShotMulti(
   skipId: number,
   maxDist = 8192,
   pen?: PenSpec,
-  penetrable?: (id: number) => boolean,
 ): MultiShot {
   let src: Vec3 = origin
   let travelled = 0 // total distance along the ray from origin
@@ -138,7 +141,8 @@ export function traceShotMulti(
     let best: ShotHit | null = null
     let bestBox: Box | null = null
     let bestKey = ''
-    let bestT = worldDist
+    // Bodies are bounded by the same maxDist as the world trace (a weapon's range caps every hit).
+    let bestT = Math.min(worldDist, remaining)
     for (const b of bodies) {
       if (!b.alive || b.id === skipId) continue
       const boxes = hitboxes(b)
@@ -158,11 +162,12 @@ export function traceShotMulti(
     if (best) {
       if (walls.length) best.path = { walls: [...walls], finalDist: bestT }
       hits.push(best)
-      const canPass = pen && count > 1 && penetrable?.(best.target as number)
+      const canPass = pen && count > 1
       if (!canPass || !bestBox) return { hits, terminal: best }
       count-- // a player pass costs one trace, like a wall [R]; no distance-budget charge
       passed.add(bestKey)
       const exit = rayBoxExit(traceFrom, dir, bestBox) ?? 0
+      best.exit = travelled + skip + exit
       const adv = skip + exit
       travelled += adv
       if (travelled >= maxDist) return { hits, terminal: { kind: 'none', dist: maxDist } }
@@ -190,26 +195,30 @@ export function traceShotMulti(
 
 /**
  * Per-hit base damage (before hit-group and armor) along a multi-body shot, row 1.119.
- * The chain floors at every stage; a player pass multiplies the chained (floored) damage by
- * PLAYER_PASS_MULT WITHOUT its own floor - the floor lands with the next segment's falloff
- * (VERIFIED shape, 1.106: floor(seg1) 31 -> x0.75 -> floor(seg2 falloff) 22). Each hit's falloff
- * multiplies the chained damage by rangeMod^(dist-from-falloff-origin/500) - cumulative, so the
- * origin falloff is reapplied after a pass; that is the only arithmetic that reproduces the
- * recorded 31 -> 22 on the stacked double-hit [R]. Walls keep their VERIFIED per-segment travel
- * losses and reset the falloff origin to the wall exit. `od` is the origin-to-victim distance
- * (VERIFIED falloff distance for wall-free shots); trace distance takes over once a wall passed.
+ * The source keeps iCurrentDamage as an int: after each hit it does *= 0.75 (flesh pass), which
+ * TRUNCATES, and the next hit applies rangeMod^(seg/500) with seg the length of THAT segment only
+ * (FireBullets3) - per-segment, measured from the previous hit's exit point. floor(31 x 0.75) = 23
+ * then floor(23 x 0.97^(seg/500)) = 22 reproduces the rig's 31 -> 22 (row 1.106) exactly. Walls
+ * keep their VERIFIED per-segment travel losses and reset the falloff origin to the wall exit;
+ * a player hit's own exit (`exit`, the hitbox exit face) becomes the next segment's origin.
+ * `od` is the origin-to-victim distance (VERIFIED falloff distance for wall-free shots); trace
+ * distance takes over once a wall passed. Open rig question: this rule gives deagle 800/1000u
+ * 38,25 where a source-comment reading says 26 (26 needs NO truncation after the 0.75, but the
+ * AWP triple 111,82,60 at 1500/1700/1900u requires truncation) - queued for the builder's
+ * two-body rig ladder.
  */
 export function chainBaseDamages(
   base: number,
   rangeMod: number,
-  hits: { od: number; dist: number; path?: ShotPath }[],
+  hits: { od: number; dist: number; exit?: number; path?: ShotPath }[],
 ): number[] {
   let dmg = base
   let wallIx = 0
   let falloffOrigin = 0
   const out: number[] = []
   hits.forEach((h, k) => {
-    if (k > 0) dmg *= PLAYER_PASS_MULT // the pass cost itself is not floored (see above)
+    // The flesh-pass multiply truncates (int iCurrentDamage): floor lands HERE, before falloff.
+    if (k > 0) dmg = Math.floor(dmg * PLAYER_PASS_MULT)
     const walls = h.path?.walls ?? []
     for (; wallIx < walls.length; wallIx++) {
       const w = walls[wallIx] as PenWall
@@ -220,6 +229,7 @@ export function chainBaseDamages(
     const seg = (walls.length ? h.dist : h.od) - falloffOrigin
     dmg = Math.floor(dmg * rangeMod ** (seg / 500))
     out.push(dmg)
+    if (h.exit !== undefined) falloffOrigin = h.exit // next segment measures from this hit's exit
   })
   return out
 }
