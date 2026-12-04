@@ -1,6 +1,6 @@
 # 009 Lag compensation and interpolation
 
-Status: draft 12-04. Ledger rows 1.72, 1.73, 1.93 (netcode). Parity target is the stock client defaults; the
+Status: S1 to S3 implemented in #219 (12-04), replica ported, independent verification pending, not played live. Ledger rows 1.72, 1.73, 1.93 (netcode). Parity target is the stock client defaults; the
 engine side (sv_unlag, ex_interp) is closed code, so most of this is [R] public defaults and [U] interpretation, never
 VERIFIED. Labels stay "replica ported, independent verification pending, not played live".
 
@@ -20,8 +20,9 @@ VERIFIED. Labels stay "replica ported, independent verification pending, not pla
    `serverTimeMs = snap.tick * 10`, mapped to the local clock by a smoothed offset.
 2. Yaw is not interpolated (`yaw: pb.yaw`): enemies turn in 50 ms steps. Interpolate along the short arc.
 3. When the render time passes the newest snapshot (loss, stall) the avatar freezes on the last snapshot and then
-   jumps. Behaviour for this window is [U]; proposal: hold for up to 250 ms (no extrapolation, so no overshoot through
-   walls), then keep holding. Decision for the owner if he prefers extrapolation.
+   jumps. Decision (Main, 12-04: match the engine, record the row): linear extrapolation
+   for at most 25 ticks (0.25 s), then hold. The engine is closed, the 0.25 s figure is the Source
+   cl_extrapolate_amount default, so it is [U] (row 1.195).
 4. `viewTick` is derived from the newest snapshot tick, not from the tick actually drawn. It should be the server
    tick of the render time (`renderTick`), so the shot is judged against what was on screen.
 5. `interpolated` lives inside main.ts and has no tests. Extract to `apps/client/src/interp.ts`, pure and tested.
@@ -43,7 +44,7 @@ Two clients in one room, one with CDP network throttling at 100 ms latency and 3
 1. Client B strafes left and right across the arena at full speed for 10 s.
 2. Client A (throttled) watches B. Expected: B's motion looks even, no stalls then catch-up; B's turning is smooth.
 3. A fires the AWP at B's chest while B strafes. Expected: hits register where B was drawn at the click.
-4. Drop A's connection for 300 ms (offline then online). Expected: B holds in place, then resumes without a long jump.
+4. Drop A's connection for 300 ms (offline then online). Expected: B keeps gliding on its last velocity for up to a quarter second, then holds, then resumes without a long jump.
 Clip is hosted by the changelog agent and linked here by URL once recorded.
 
-Demo clip: (pending)
+Demo clip: (pending. The recorder replays the scenario above on the live build after the deploy; the changelog agent fills in the URL.)
