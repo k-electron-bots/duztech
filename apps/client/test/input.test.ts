@@ -38,6 +38,14 @@ describe('InputSampler', () => {
     expect(i.sample().fire).toBe(false)
   })
 
+  it('drop (G) is a consume-once latch', () => {
+    const i = new InputSampler()
+    expect(i.sample().drop).toBe(false)
+    i.setDrop()
+    expect(i.sample().drop).toBe(true)
+    expect(i.sample().drop).toBe(false)
+  })
+
   it('reload, scope and slot are consume-once latches', () => {
     const i = new InputSampler()
     i.setReload()

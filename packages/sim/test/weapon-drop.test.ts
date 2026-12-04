@@ -1,5 +1,11 @@
 import { describe, expect, it } from 'vitest'
-import { Game, type GameEvent, type Player, WEAPON_BOX_LIFETIME_TICKS } from '../src/game'
+import {
+  Game,
+  type GameEvent,
+  type Player,
+  WEAPON_BOX_LIFETIME_TICKS,
+  emptyInput,
+} from '../src/game'
 import { newGun } from '../src/gun'
 import { loadArena } from '../src/maps/arena'
 
@@ -284,5 +290,197 @@ describe('box physics and pickup (issue #44)', () => {
     g.step()
     expect(g.boxes).toHaveLength(0)
     expect(WEAPON_BOX_LIFETIME_TICKS).toBe(30000)
+  })
+})
+
+/**
+ * Row 1.120: player-initiated drop (the `drop` command). [R] source-read (DropPlayerItem):
+ * the ACTIVE weapon becomes a box 10u ahead along the view with a 400 u/s throw; the knife
+ * (and grenades, absent from the arena) cannot be dropped (CanDrop false). At the mp_ammodrop 1
+ * default the box packs the clip only - the reference keeps the reserve in the player's ammo
+ * pool, so the replica's per-gun reserve is discarded with the dropped gun (documented
+ * divergence). The next best weapon deploys; there is no reload or cycle gate.
+ */
+describe('player-initiated drop (row 1.120) [R] source-read', () => {
+  // PlayerInput has no `drop` yet (red): the helper's inferred type carries it structurally.
+  const dropCmd = (yaw = 0, pitch = 0) => ({
+    ...emptyInput(),
+    cmd: { ...emptyInput().cmd, yaw, pitch },
+    drop: true,
+  })
+  const air = (p: Player) => {
+    p.move.pos = [p.move.pos[0], p.move.pos[1], -14] // 50u over the -64 floor
+    p.move.onGround = false
+    p.move.vel = [0, 0, 0]
+  }
+
+  it('drops the active primary: box 10u ahead at 400 u/s along the view, clip only, pistol deploys', () => {
+    const { g, a } = setup()
+    const m4 = newGun('m4a1')
+    m4.ammo = 24
+    m4.reserve = 90
+    a.guns[1] = m4
+    a.slot = 1
+    air(a)
+    const [x0, , z0] = a.move.pos
+    a.input = dropCmd()
+    const ev = g.step()
+    expect(g.boxes).toHaveLength(1)
+    const box = g.boxes[0]
+    expect(box?.weapon).toBe('m4a1')
+    expect(box?.ammo).toBe(24)
+    expect(box?.reserve).toBe(0) // mp_ammodrop 1: clip only; the reserve is NOT packed
+    expect(box?.vel[0]).toBeCloseTo(400, 9) // source: v_forward * 400
+    expect(box?.vel[1]).toBeCloseTo(0, 9)
+    expect(box?.pos[0]).toBeCloseTo(x0 + 10 + 400 * 0.01, 6) // 10u ahead + one physics tick
+    expect(box?.pos[2]).toBeLessThan(z0) // one gravity step, still airborne
+    expect(a.guns[1]).toBeUndefined()
+    expect(a.slot).toBe(2) // GetNextBestWeapon deploys the pistol
+    expect(a.guns[2]?.deployUntilTick).toBeGreaterThan(g.tick)
+    expect(ev).toContainEqual({ t: 'drop', id: a.id, weapon: 'm4a1' })
+  })
+
+  it('throws along the 3D view: yaw 90 goes +y, pitch -45 throws up', () => {
+    const { g, a } = setup()
+    a.guns[1] = newGun('m4a1')
+    a.slot = 1
+    air(a)
+    a.input = dropCmd(90, -45)
+    g.step()
+    const box = g.boxes[0]
+    expect(box?.vel[0]).toBeCloseTo(0, 6)
+    expect(box?.vel[1]).toBeCloseTo(400 * Math.SQRT1_2, 4)
+    expect(box?.vel[2]).toBeCloseTo(400 * Math.SQRT1_2 - 800 * 0.01, 4) // throw up, one gravity step
+  })
+
+  it('dropping the only gun (pistol) leaves the knife out', () => {
+    const { g, a } = setup()
+    expect(a.slot).toBe(2)
+    a.input = dropCmd()
+    g.step()
+    expect(a.guns[2]).toBeUndefined()
+    expect(a.slot).toBe(3)
+    expect(g.boxes[0]?.weapon).toBe('glock18')
+  })
+
+  it('the knife cannot be dropped (CanDrop false)', () => {
+    const { g, a } = setup()
+    a.slot = 3
+    a.input = dropCmd()
+    g.step()
+    expect(g.boxes).toHaveLength(0)
+    expect(a.slot).toBe(3)
+    expect(a.guns[3]?.weaponId).toBe('knife')
+  })
+
+  it('drop during reload cancels the reload with the gun; the sidearm gets a fresh deploy lock', () => {
+    const { g, a } = setup()
+    const m4 = newGun('m4a1')
+    m4.ammo = 10
+    m4.reloadDoneTick = g.tick + 200 // mid-reload
+    a.guns[1] = m4
+    a.slot = 1
+    a.input = dropCmd()
+    g.step()
+    expect(a.guns[1]).toBeUndefined()
+    expect(a.slot).toBe(2)
+    expect(a.guns[2]?.reloadDoneTick).toBe(0)
+    expect(a.guns[2]?.deployUntilTick).toBeGreaterThan(g.tick)
+  })
+
+  it('works during freeze (DropPlayerItem has no freeze gate) and a key held through it drops once', () => {
+    const { g, a } = setup()
+    a.guns[1] = newGun('m4a1')
+    a.slot = 1
+    g.freezeUntilTick = g.tick + 50
+    a.input = dropCmd()
+    g.step()
+    expect(g.boxes).toHaveLength(1)
+    expect(a.guns[1]).toBeUndefined()
+    a.guns[1] = newGun('ak47')
+    a.slot = 1
+    g.step() // still held, still frozen
+    expect(g.boxes).toHaveLength(1)
+    expect(a.guns[1]?.weaponId).toBe('ak47')
+  })
+
+  it('position: box starts 10u ahead along the 3D view (yaw 90 -> +y, pitch -45 -> up)', () => {
+    const { g, a } = setup()
+    a.guns[1] = newGun('m4a1')
+    a.slot = 1
+    air(a)
+    const [x0, y0, z0] = a.move.pos
+    a.input = dropCmd(90, 0)
+    g.step()
+    const b = g.boxes[0]
+    // one physics tick of 400 u/s is applied on the drop tick (0.01 s = 4u)
+    expect(b?.pos[0]).toBeCloseTo(x0, 4)
+    expect(b?.pos[1]).toBeCloseTo(y0 + 10 + 4, 4)
+    expect(b?.pos[2]).toBeLessThan(z0)
+    const h = setup()
+    h.a.guns[1] = newGun('m4a1')
+    h.a.slot = 1
+    air(h.a)
+    const [x1, y1, z1] = h.a.move.pos
+    h.a.input = dropCmd(0, -45)
+    h.g.step()
+    const c = h.g.boxes[0]
+    expect(c?.pos[0]).toBeCloseTo(x1 + 10 * Math.SQRT1_2 + 4 * Math.SQRT1_2, 3)
+    expect(c?.pos[1]).toBeCloseTo(y1, 4)
+    // [R] pitch: the reference uses the body angles (v_angle.x / 3 for a real player); the full 3D
+    // pitch here is unverified, only the pitch-0 vector is rig-verified.
+    expect(c?.pos[2]).toBeGreaterThan(z1 + 10 * Math.SQRT1_2 - 1)
+  })
+
+  it('a silenced m4a1 / usp keeps its silencer on the box', () => {
+    for (const id of ['m4a1', 'usp']) {
+      const { g, a } = setup()
+      const gun = newGun(id)
+      gun.silenced = true
+      a.guns[id === 'usp' ? 2 : 1] = gun
+      a.slot = id === 'usp' ? 2 : 1
+      a.input = dropCmd()
+      g.step()
+      expect(g.boxes[0]?.weapon).toBe(id)
+      expect(g.boxes[0]?.silenced).toBe(true)
+    }
+  })
+
+  it('a held drop key drops once (press edge only)', () => {
+    const { g, a } = setup()
+    a.guns[1] = newGun('m4a1')
+    a.slot = 1
+    a.input = dropCmd()
+    g.step()
+    expect(g.boxes).toHaveLength(1)
+    // Step away so the resting box is not re-acquired through the touch path (the #44 box
+    // physics rest on first floor contact; the reference box keeps sliding - noted on the row).
+    a.move.pos = [a.move.pos[0] - 200, a.move.pos[1], a.move.pos[2]]
+    g.step() // still held
+    expect(g.boxes).toHaveLength(1)
+    expect(a.guns[1]).toBeUndefined()
+  })
+
+  it('picked back up: the box gives the clip only (reserve 0), via the normal touch path', () => {
+    const { g, a, b } = setup()
+    const m4 = newGun('m4a1')
+    m4.ammo = 24
+    m4.reserve = 90
+    a.guns[1] = m4
+    a.slot = 1
+    air(a)
+    a.input = dropCmd()
+    g.step()
+    let guard = 0
+    while (g.boxes[0] && !g.boxes[0].resting && guard++ < 500) g.step()
+    const box = g.boxes[0]
+    if (!box) throw new Error('the dropped box vanished')
+    expect(box.resting).toBe(true)
+    b.move.pos = [box.pos[0], box.pos[1], box.pos[2]]
+    b.input = { ...emptyInput(), hold: true }
+    const ev = g.step()
+    expect(ev).toContainEqual({ t: 'pickup', id: b.id, weapon: 'm4a1' })
+    expect(b.guns[1]?.ammo).toBe(24)
+    expect(b.guns[1]?.reserve).toBe(0)
   })
 })

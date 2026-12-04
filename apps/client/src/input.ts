@@ -12,6 +12,7 @@ export interface SampledInput {
   firePresses: number
   reload: boolean
   scope: boolean
+  drop: boolean
   slot: number
 }
 
@@ -23,6 +24,7 @@ export class InputSampler {
   private firePresses = 0
   private reloadLatch = false
   private scopeLatch = false
+  private dropLatch = false
   private slotLatch = 0
 
   keyDown(code: string): void {
@@ -46,6 +48,10 @@ export class InputSampler {
     this.reloadLatch = true
   }
 
+  setDrop(): void {
+    this.dropLatch = true
+  }
+
   setScope(): void {
     this.scopeLatch = true
   }
@@ -67,6 +73,7 @@ export class InputSampler {
       firePresses: this.firePresses,
       reload: this.reloadLatch,
       scope: this.scopeLatch,
+      drop: this.dropLatch,
       slot: this.slotLatch,
     }
     this.latched.clear()
@@ -74,6 +81,7 @@ export class InputSampler {
     this.firePresses = 0
     this.reloadLatch = false
     this.scopeLatch = false
+    this.dropLatch = false
     this.slotLatch = 0
     return out
   }

@@ -20,6 +20,7 @@ export function buildCmd(
     firePresses: inp.firePresses,
     reload: inp.reload,
     scope: inp.scope,
+    drop: inp.drop,
     slot: inp.slot,
     viewTick: ctx.viewTick,
   }
