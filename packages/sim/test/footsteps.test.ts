@@ -317,8 +317,7 @@ describe('probe discipline and wiring (row 1.51 review)', () => {
     a.health = 100000
     let seen: number | null = null
     for (let i = 0; i < 100 && !seen; i++) {
-      for (const e of g.step())
-        if (e.t === 'step' && e.id === 1) seen = e.volume
+      for (const e of g.step()) if (e.t === 'step' && e.id === 1) seen = e.volume
     }
     expect(seen).toBe(1.0)
   })
