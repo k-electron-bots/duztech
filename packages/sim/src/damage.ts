@@ -111,6 +111,8 @@ export function traceShotMulti(
   let travelled = 0 // total distance along the ray from origin
   let count = pen?.count ?? 1
   let budget = pen?.distance ?? 0
+  // Source iPenetrationPower is ONE variable, int-multiplied in place at every wall (cbase.cpp:1387-1408).
+  let power = pen?.power ?? 0
   const walls: PenWall[] = []
   const hits: ShotHit[] = []
   const passed = new Set<string>() // `${bodyId}:${boxIndex}` boxes the bullet already went through
@@ -183,7 +185,8 @@ export function traceShotMulti(
     // Pen count is the number of traces a bullet may start: a wall passes only while another trace remains.
     if (!pen || count <= 1) return { hits, terminal: { kind: 'world', dist: hitAt } }
     const mat = MATERIALS[surf.material]
-    const jump = penetrationJump(pen.power, surf.material)
+    power = penetrationJump(power, surf.material) // decays cumulatively; the forward jump is the decayed power
+    const jump = power
     // The march-out skip costs NO pen budget (literal #71 rule: the containing solid is ignored,
     // as if the segment started at the exit face). [U] unmeasured in the rig runs.
     budget -= surf.dist + jump
