@@ -3,7 +3,7 @@ import type { UserCmd } from './movement'
 import type { Rng } from './rng'
 import { DT, TICK_RATE } from './constants'
 import { type RoamMem, newRoam, roamStep } from './botroam'
-import { clearClue, freshHeard } from './botsense'
+import { clearClue, freshHeard, senseOf } from './botsense'
 import { type AttackMem, FIGHT_GAP, ambushing, attackStep, loseEnemy, newAttack } from './botattack'
 import { dangerCost, dangerFor } from './botdanger'
 import { AGGRESSION, CAMP_CHANCE, campHoldTicks, campSpot, safeTimeTicks } from './botcamp'
@@ -14,8 +14,9 @@ import { weapon } from './weapons'
 import { JAM_RANGE, type JamMem, jamStep, newJam } from './botjam'
 import { type StuckMem, newStuck, resetStuck, stuckStep } from './botstuck'
 import { CLEAR_SAMPLE_TICKS, clearedFor, noteEntered } from './botcleared'
-import { type LookMem, keepWalk, lookYaw, newLook, setLook } from './botlook'
 import { chaseGoal, chaseRound, newChase, seeEnemy, type ChaseMem } from './botchase'
+import { type AroundMem, lookAround, newAround } from './botaround'
+import { type LookMem, inViewCone, keepWalk, lookYaw, newLook, setLook } from './botlook'
 import type { Vec3 } from './vec'
 
 interface BotMem {
@@ -40,6 +41,7 @@ interface BotMem {
   look: LookMem
   /** Where this bot last saw an enemy, for the chase. */
   chase: ChaseMem
+  around: AroundMem
   stuck: StuckMem
   jam: JamMem
   /** The node this bot last stamped as cleared for its team. */
@@ -107,6 +109,7 @@ export function botThink(game: Game, p: Player, rng: Rng, skill = 0.5): void {
       dead.lastClear.node = -1
       dead.look = newLook()
       dead.chase = newChase()
+      dead.around = newAround(game.tick)
       dead.hurtAt = -1000
     }
     return
@@ -131,6 +134,7 @@ export function botThink(game: Game, p: Player, rng: Rng, skill = 0.5): void {
       lastFoe: null,
       look: newLook(),
       chase: newChase(),
+      around: newAround(game.tick),
       stuck: newStuck(),
       jam: newJam(),
       lastClear: { node: -1 },
@@ -156,7 +160,12 @@ export function botThink(game: Game, p: Player, rng: Rng, skill = 0.5): void {
     const dy = o.move.pos[1] - eye[1]
     const dz = o.move.pos[2] + 48 - eye[2]
     const d = Math.hypot(dx, dy, dz)
-    const seen = game.map.world.raycast(eye, [dx / d, dy / d, dz / d], d) >= d - 1
+    // Sight is a view cone [R]; the enemy it is already fighting stays seen while the line is clear (cs_bot_update.cpp
+    // checks only line of sight for the current enemy).
+    const current = m.wasEngaging && m.lastFoe === o
+    const seen =
+      (current || inViewCone(p.move.yaw, eye, o.move.pos)) &&
+      game.map.world.raycast(eye, [dx / d, dy / d, dz / d], d) >= d - 1
     if ((seen && !bestSeen) || (seen === bestSeen && d < bestD)) {
       best = o
       bestD = d
@@ -480,8 +489,36 @@ export function botThink(game: Game, p: Player, rng: Rng, skill = 0.5): void {
     cmd = { ...cmd, forward: wg.forward, side: wg.side, jump: wg.jump }
   // A look-at (botlook.ts) turns the view toward a spot while the walk keeps its world direction. Enemies in view win.
   if (!engaging) {
-    const ly = lookYaw(m.look, eye, p.input.cmd.yaw, turn, game.tick)
+    // Looking around (botaround.ts): noises, where an enemy just was, glances along the route.
+    lookAround(
+      m.around,
+      m.look,
+      {
+        tick: game.tick,
+        eye,
+        skill,
+        heard: senseOf(p).heard,
+        chase: m.chase,
+        graph: navFor(game.map),
+        clear: (to) => {
+          const d = Math.hypot(to[0] - eye[0], to[1] - eye[1], to[2] - eye[2])
+          return (
+            game.map.world.raycast(
+              eye,
+              [(to[0] - eye[0]) / d, (to[1] - eye[1]) / d, (to[2] - eye[2]) / d],
+              d,
+            ) >=
+            d - 1
+          )
+        },
+      },
+      rng,
+    )
+    const ly = lookYaw(m.look, eye, p.input.cmd.yaw, turn, game.tick, cmd.yaw)
     if (ly !== null) cmd = { ...cmd, ...keepWalk(cmd, ly) }
+  } else {
+    m.look.spot = null
+    m.look.ret = false
   }
   p.input = {
     cmd,
