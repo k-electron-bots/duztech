@@ -1,8 +1,16 @@
 import { describe, expect, it } from 'vitest'
-import { MUZZLE_LIGHT_MS, MUZZLE_LIGHT_PEAK, MuzzleLight } from '../src/muzzle-light'
+import {
+  MUZZLE_LIGHT_DECAY,
+  MUZZLE_LIGHT_MS,
+  MUZZLE_LIGHT_PEAK,
+  MuzzleLight,
+} from '../src/muzzle-light'
 
 // Row 1.128 [U]: a short warm local light per shot; the look is an interpretation.
 describe('MuzzleLight', () => {
+  it('uses no inverse-square decay so the light is visible at the muzzle', () => {
+    expect(MUZZLE_LIGHT_DECAY).toBe(0)
+  })
   it('is idle before any shot', () => {
     expect(new MuzzleLight().state(0).intensity).toBe(0)
   })

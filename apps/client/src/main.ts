@@ -40,7 +40,7 @@ import {
   stepShell,
 } from './shell'
 import { chaseTarget, spectateMode } from './spectate'
-import { MUZZLE_LIGHT_COLOR, MuzzleLight } from './muzzle-light'
+import { MUZZLE_LIGHT_COLOR, MUZZLE_LIGHT_DECAY, MuzzleLight } from './muzzle-light'
 import { muzzleWorld, ThirdPersonFx, type TpShell } from './third-person-fx'
 import { newBobState, viewBob } from './viewbob'
 import { ViewModel } from './viewmodel'
@@ -541,7 +541,7 @@ function playFire(weaponId: string, silenced: boolean, vol: number) {
 const viewMotion = new ViewMotionTracker()
 // Row 1.128: one pooled warm point light, always in the scene (intensity 0 idle, so no recompiles).
 const muzzleLight = new MuzzleLight()
-const muzzlePoint = new THREE.PointLight(MUZZLE_LIGHT_COLOR, 0, 256, 1)
+const muzzlePoint = new THREE.PointLight(MUZZLE_LIGHT_COLOR, 0, 256, MUZZLE_LIGHT_DECAY)
 muzzlePoint.castShadow = false
 scene.add(muzzlePoint)
 const fireFeedback = new FireFeedback({
