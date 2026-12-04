@@ -31,7 +31,16 @@ Bots obey the same movement rules as players and know nothing a player could not
 ## Slice 4a: attack movement
 - `botattack.ts`, parity with the [R] attack rows [U numbers]. A fight is a run of ticks with the enemy in sight (a gap over 20 ticks starts a new one). Rolled once per fight: dodge (chance 0.8 x skill, doubled with a knife, capped at 1) and crouch-hold (50% beyond 750u, else 10%, only if not dodging; the enemy is in sight so the clear-trace condition holds). A crouch-hold lasts the whole fight and stands still: no slide, no jump, no forward or back, at any range, and it does not hand over to roaming. A dodging fight picks a new move state every 0.3 to 1 s that never repeats the one before: slide left, slide right, or (first state only, skill above 0.5, a third of the time, bot moving) one jump press. No dodging beyond 2000u or while the enemy faces away (its view is not within 90 degrees of the bot). Range band (bots under skill 0.66 only): close in beyond 525u, back off inside 275u, hold between; a bot at skill 0.66 or more has no band. Beyond 500u the plain forward run still closes in unless crouch-holding.
 - Not ported, unverified: WANT_RANGE 400 against the reference game's combat range. Bots at skill 0.66 or more do not back away, which follows the relayed row.
-- Not yet: retreat when pinned or outnumbered, target switching, ambush after losing the enemy.
+- Not yet: target switching beyond nearest-visible.
+- Retreat [U, shaped by the [R] rows]: a bot that has kept the same enemy in view for 7 to 10 s backs away for 3 to 15 s, once per fight (the pin timer restarts when sight is lost for a full fight gap). A bot that sees more enemies than itself plus teammates within 800u, and has skill under 0.5, backs away at once for 3 to 15 s, once per fight. Backing away overrides the nav handoff for far enemies, ends a crouch-hold, and it keeps firing.
+- Ambush [U]: when the enemy slips out of sight, a third of the time the bot stands still (no crouch, no stuck-hop) for 3 to 15 s instead of roaming. Crouching there made a bot hop when it stood up at the pool edge (issue 110), so ambush stands. A kill ends the fight with no ambush roll (the reference stops attacking once it is aware of the death, before its ambush branch). Death clears the fight, retreat, ambush and route state.
+- Deviations from the reference attack code, each a deliberate [U] choice, replica ported and not independently verified:
+  - Coward: the reference rolls a per-fight aggression check; we use skill under 0.5 as a stand-in [U substitute], since bots here have no aggression value.
+  - The reference has a third retreat clause (outnumbered by 2 or more with aggression under 1); ours has the outnumbered clause above only.
+  - The reference paths to a retreat spot; ours backs straight up.
+  - The reference ambush hides at a nearby retreat spot (200u) only if one exists; ours stands in place.
+  - The reference repeats the retreat after its timer while the pin holds; ours is once per fight.
+- Target switching needs no code: a bot always targets the nearest enemy it can see.
 
 ## Reference rows for later slices
 All rows are [R]: relayed from a judge's read of the reference game's bot source, unverified. Port behavior and numbers only. There is no oracle for difficulty, so our own tuning decides. Not implemented yet unless the slice list says so.
