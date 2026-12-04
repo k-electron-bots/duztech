@@ -103,8 +103,14 @@ export class Room {
     const other: TeamId = team === 'T' ? 'CT' : 'T'
     const c = this.game.teamCounts()
     const limit = p ? 1 : 2
-    if (c[team] + 1 > c[other] + limit) return 'unbalanced'
-    if (c[team] >= 6 && this.bots(team).length === 0) return 'full'
+    // Source order (client.cpp:2018-2053): TeamFull first; a human facing a full team makes room
+    // by kicking a bot, and TeamStacked then sees the count without that bot.
+    let dest = c[team]
+    if (dest >= 6) {
+      if (this.bots(team).length === 0) return 'full'
+      dest -= 1
+    }
+    if (dest + 1 > c[other] + limit) return 'unbalanced'
     return null
   }
 
