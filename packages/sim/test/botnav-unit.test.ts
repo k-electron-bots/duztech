@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { agentStep, follow, newAgent, newFollow } from '../src/botnav'
+import { agentStep, follow, newAgent, newFollow, replan } from '../src/botnav'
 import { loadArena } from '../src/maps/arena'
 import { newPlayerMove } from '../src/movement'
 import { type NavEdge, type NavNode, finishGraph, navFor } from '../src/nav'
@@ -162,22 +162,61 @@ describe('follower unit behavior (slice 1)', () => {
     expect(o.cmd.jump).toBe(false)
   })
 
-  it('a jump edge that lands far from its target reports lost instead of advancing', () => {
+  it('a jump edge counts as done only when it touches down near its target', () => {
     const g = pair({ jump: true, jumpAt: 3, yaw: 90 }, [400, 0, 0])
-    const f = newFollow([0, 1])
-    f.jt = 10
-    f.airborne = true
-    // Came down 300u short of the target node: the jump failed.
-    const o = follow(g, f, onGround([100, 0, 0]))
-    expect(o.lost).toBe(true)
-    expect(f.i).toBe(1)
-    // Came down next to the target node: the edge is done.
-    const f2 = newFollow([0, 1])
-    f2.jt = 10
-    f2.airborne = true
-    const o2 = follow(g, f2, onGround([380, 0, 0]))
-    expect(o2.lost).toBe(false)
-    expect(f2.i).toBe(2)
+    const land = (pos: Vec3) => {
+      const f = newFollow([0, 1])
+      f.jt = 10
+      f.airborne = true
+      const o = follow(g, f, onGround(pos))
+      return { lost: o.lost, i: f.i }
+    }
+    expect(land([100, 0, 0])).toEqual({ lost: true, i: 1 }) // 300u short
+    expect(land([330, 0, 0])).toEqual({ lost: true, i: 1 }) // 70u short: past the 56u envelope
+    expect(land([400, 0, 40])).toEqual({ lost: true, i: 1 }) // 40u too high: past the 32u envelope
+    expect(land([350, 0, 0])).toEqual({ lost: false, i: 2 }) // 50u short: inside it
+    expect(land([400, 0, 28])).toEqual({ lost: false, i: 2 }) // 28u high: inside it
+  })
+
+  it('an agent routes around a jump edge it keeps missing, but not before the third miss', () => {
+    const g = finishGraph([
+      {
+        id: 0,
+        pos: [0, 0, 0],
+        edges: [edge(1, { jump: true, cost: 100 }), edge(2, { cost: 150 })],
+      },
+      { id: 1, pos: [300, 0, 0], edges: [edge(0)] },
+      { id: 2, pos: [0, 200, 0], edges: [edge(1, { cost: 150 })] },
+    ] as NavNode[])
+    const m = onGround([0, 0, 0])
+    const a = newAgent(g, m, 1)
+    expect(a.f.path).toEqual([0, 1])
+    for (let miss = 1; miss <= 3; miss++) {
+      a.f.i = 1 // standing at node 0, heading for 1 over the jump edge
+      replan(g, a, m)
+      expect(a.f.path).toEqual(miss < 3 ? [0, 1] : [0, 2, 1])
+    }
+  })
+
+  it('an agent that starts off the graph walks to the nearest node first; too far off, it has no route', () => {
+    const g = pair({})
+    const near = newAgent(g, onGround([40, 30, 0]), 1) // 50u from node 0
+    expect(near.ok).toBe(true)
+    expect(near.f.i).toBe(0)
+    expect(agentStep(g, near, onGround([40, 30, 0])).cmd.forward).toBe(1)
+    expect(newAgent(g, onGround([0, 150, 0]), 1).ok).toBe(true) // past 96u: still finds a node within 320u
+    expect(newAgent(g, onGround([0, 500, 0]), 1).ok).toBe(false) // nothing within reach
+  })
+
+  it('an agent with no route retries from where it stands instead of staying lost', () => {
+    const g = pair({})
+    const a = newAgent(g, onGround([0, 500, 0]), 1)
+    expect(a.ok).toBe(false)
+    const near = onGround([20, 0, 0]) // moved (or was moved) back onto the graph
+    for (let t = 0; t < 29; t++) expect(agentStep(g, a, near).lost).toBe(true)
+    expect(a.ok).toBe(false) // not before the retry interval
+    agentStep(g, a, near)
+    expect(a.ok).toBe(true)
   })
 
   it('arrival requires matching the node height', () => {

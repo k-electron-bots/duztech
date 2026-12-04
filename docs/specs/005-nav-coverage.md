@@ -9,7 +9,7 @@ deliberately does not cover.
 32u lattice and keeps every standable point (a player hull at rest on solid
 ground, not in a wall). For each standable point it asks two questions:
 
-1. Is it covered by the nav graph (within 48u XY and 24u z of a node)?
+1. Is it covered by the nav graph (within 48u XY and 40u z of a node)?
 2. Could a player plausibly get there? A generous flood fill from spawn that
    walks 8-connected lattice steps, drops any distance, jumps up to 80u, and
    ignores walls. If even this flood cannot reach a point, no player can stand
@@ -19,8 +19,9 @@ A missed point is acceptable only when a player can never stand there dry:
 
 - **Underwater.** The channel floor. Bots path on dry land by design: a
   swimming player is never `onGround`, so no node or edge can end in water.
-- **Sealed out of play.** Rooftops and void pockets the generous flood cannot
-  reach (about 280 points at z 320-447, plus the channel's wet south lip).
+- **Sealed out of play.** Rooftops the generous flood cannot reach (243 points at
+  z 320-447), plus 38 dry low points (z -255 to -63) that the flood also cannot
+  reach, and the channel's wet south lip.
 
 ## The one known gap
 
@@ -46,3 +47,18 @@ Two follower fixes came out of replaying bots on the graph:
   the follower reports `lost` and replans instead of advancing to an edge it
   cannot walk from that spot (`LAND_XY = 56`, `LAND_Z = 32`; the generator's
   jump robustness check keeps accepted touchdowns within 44u XY / 20u z).
+
+## Bots that end up off the graph
+
+Nine of the twelve gap-ledge points have no node within the 96u replan radius, so a bot standing there could not
+plan. Two changes cover it: `replan` falls back to the nearest node within 320u when none is within 96u (the bot
+walks to it first), and an agent with no route retries every 30 ticks from wherever it stands now, instead of
+reporting `lost` forever.
+
+## Jump edges are validated as the follower takes them
+
+The follower counts a jump edge as done at its first touchdown. Phase-1 (lattice) jump edges were validated by a
+walker that touches down and then walks on to the target, so some edges never worked for the follower. The
+generator now drops every jump edge whose recorded jump does not touch down within 44u XY / 20u z of its target
+from the whole launch ring (5 offsets, run speeds 210 to 250 in steps of 10).
+`test/nav-jump-landing.test.ts` replays every jump edge in the committed graph through the real follower.

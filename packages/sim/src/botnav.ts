@@ -194,15 +194,26 @@ export interface NavAgent {
   misses: Map<number, number>
   /** False when no route from the current spot exists. */
   ok: boolean
+  /** Ticks since a failed plan: a bot with no route retries from where it is now. */
+  retry: number
 }
 
 export function newAgent(g: NavGraph, m: PlayerMove, goal: number): NavAgent {
-  const a: NavAgent = { goal, f: newFollow([]), replans: -1, ok: false, misses: new Map() }
+  const a: NavAgent = {
+    goal,
+    f: newFollow([]),
+    replans: -1,
+    ok: false,
+    misses: new Map(),
+    retry: 0,
+  }
   replan(g, a, m)
   return a
 }
 
 export const MAX_MISSES = 3
+/** Radius for finding a node to rejoin the graph from when none is within 96u. */
+const REPLAN_FAR = 320
 
 export function replan(g: NavGraph, a: NavAgent, m: PlayerMove): void {
   a.replans++
@@ -213,7 +224,9 @@ export function replan(g: NavGraph, a: NavAgent, m: PlayerMove): void {
     const key = prevId * 65536 + tgtId
     a.misses.set(key, (a.misses.get(key) ?? 0) + 1)
   }
-  const from = g.nearest(m.pos, 96)
+  // Off the graph (a ledge no jump landing made a node for): walk to the nearest node within a wider radius.
+  let from = g.nearest(m.pos, 96)
+  if (from < 0) from = g.nearest(m.pos, REPLAN_FAR)
   const avoid = (u: number, v: number) => (a.misses.get(u * 65536 + v) ?? 0) >= MAX_MISSES
   const path = from >= 0 ? (g.path(from, a.goal, avoid) ?? g.path(from, a.goal)) : null
   a.ok = path !== null
@@ -237,7 +250,14 @@ export function agentStep(g: NavGraph, a: NavAgent, m: PlayerMove, probe?: Floor
     yaw: m.yaw,
     pitch: 0,
   }
-  if (!a.ok) return { cmd: none, done: false, lost: true }
+  if (!a.ok) {
+    // No route last time: try again from where the bot stands now (every half second) instead of staying lost forever.
+    if (++a.retry >= 30) {
+      a.retry = 0
+      replan(g, a, m)
+    }
+    if (!a.ok) return { cmd: none, done: false, lost: true }
+  }
   const f = a.f
   if (f.i >= f.path.length) return { cmd: none, done: true, lost: false }
   if (f.i === 0) {

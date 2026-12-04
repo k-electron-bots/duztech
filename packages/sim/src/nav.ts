@@ -90,7 +90,6 @@ function simEdge(
   len: number,
   jumpAt: number,
   duckAt = -1,
-  runUp = false,
   speed = NAV_SPEED,
 ): SimResult | null {
   const m = settle(map, from, 0)
@@ -98,11 +97,6 @@ function simEdge(
   const l = Math.hypot(dir[0], dir[1])
   const ux = dir[0] / l
   const uy = dir[1] / l
-  // A bot arrives at a jump edge already running along it (the previous node is behind it).
-  if (runUp) {
-    m.vel[0] = ux * NAV_SPEED
-    m.vel[1] = uy * NAV_SPEED
-  }
   const yaw = (Math.atan2(uy, ux) * 180) / Math.PI
   const sz = m.pos[2]
   const sx = m.pos[0]
@@ -169,7 +163,7 @@ function edgeRobust(
     const start: Vec3 = [from[0] + ox, from[1] + oy, from[2]]
     if (!settle(map, start, 0) && (ox !== 0 || oy !== 0)) continue // off the floor: a bot cannot stand there
     for (const speed of NAV_SPEEDS) {
-      const r = simEdge(map, start, dir, len, at, dk, false, speed)
+      const r = simEdge(map, start, dir, len, at, dk, speed)
       if (!r) return false
       if (
         Math.hypot(r.pos[0] - goal[0], r.pos[1] - goal[1]) > 24 ||
@@ -622,8 +616,40 @@ export function navFromData(d: NavData): NavGraph {
 }
 
 /** Generation entry point (offline): flood fill, jump links, then prune to the spawn core. */
+/** Run speeds the landing check covers: the follower's launch speeds, finer than the three the generator searched with. */
+const LAND_SPEEDS = [210, 220, 230, 240, 250]
+
+/**
+ * The follower calls a jump edge done at its FIRST touchdown, so a jump that lands short and walks the rest of the way
+ * (as the phase-1 walker allows) is not a working edge. True when, from the whole launch ring at every run speed, the
+ * edge's recorded jump touches down within 44u XY / 20u z of its target.
+ */
+export function landsOnFirstTouchdown(map: GameMap, from: Vec3, e: NavEdge, goal: Vec3): boolean {
+  for (const [ox, oy] of [
+    [0, 0],
+    [-3, 0],
+    [3, 0],
+    [0, -3],
+    [0, 3],
+  ] as [number, number][]) {
+    const start: Vec3 = [from[0] + ox, from[1] + oy, from[2]]
+    if (!settle(map, start, e.yaw)) continue // off the floor: a bot cannot stand there
+    for (const speed of LAND_SPEEDS) {
+      const land = simJump(map, start, e.yaw, e.jumpAt, e.duckAt, speed)
+      if (!land) return false
+      if (Math.hypot(land[0] - goal[0], land[1] - goal[1]) > 44 || Math.abs(land[2] - goal[2]) > 20)
+        return false
+    }
+  }
+  return true
+}
+
 export function generateNav(map: GameMap): NavData {
   const g = buildNav(map)
+  for (const n of g.nodes)
+    n.edges = n.edges.filter(
+      (e) => !e.jump || landsOnFirstTouchdown(map, n.pos, e, (g.nodes[e.to] as NavNode).pos),
+    )
   const seed = g.nearest(map.spawns.T[0] as Vec3, 40)
   return navToData(pruneToCore(g.nodes, seed))
 }
