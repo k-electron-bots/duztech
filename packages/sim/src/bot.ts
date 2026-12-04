@@ -3,6 +3,7 @@ import type { UserCmd } from './movement'
 import type { Rng } from './rng'
 import { DT, TICK_RATE } from './constants'
 import { type RoamMem, newRoam, roamStep } from './botroam'
+import { clearClue, freshestClue, senseOf } from './botsense'
 import { navFor } from './nav'
 import type { Vec3 } from './vec'
 
@@ -68,6 +69,7 @@ export function botThink(game: Game, p: Player, rng: Rng, skill = 0.5): void {
   // A bot only knows about an enemy it can see: no tracking through walls.
   const target = visibleEnemy(best, bestSeen)
   let goal: Vec3 | null = target ? target.move.pos : null
+  let pickupGoal: Vec3 | null = null
   if (!p.guns[1]) {
     let pd = 1400
     game.map.pickups.forEach((pk, i) => {
@@ -76,6 +78,7 @@ export function botThink(game: Game, p: Player, rng: Rng, skill = 0.5): void {
       if (d < pd) {
         pd = d
         goal = pk.pos
+        pickupGoal = pk.pos
       }
     })
   }
@@ -119,6 +122,7 @@ export function botThink(game: Game, p: Player, rng: Rng, skill = 0.5): void {
   }
 
   const engaging = best !== null && bestSeen
+  if (best && bestSeen) senseOf(p).seen = { pos: [...best.move.pos] as Vec3, tick: game.tick }
   if (!engaging) m.seenSince = -1
   else if (m.seenSince < 0) m.seenSince = game.tick
   // reaction time before the first shot, then bursts of 0.3 s with 0.5 s pauses
@@ -131,9 +135,22 @@ export function botThink(game: Game, p: Player, rng: Rng, skill = 0.5): void {
   const unstick = game.tick < m.unstickUntil
   // No enemy in sight: an unarmed bot with a free pickup in reach routes to it over the nav graph, otherwise it roams.
   let roamCmd: UserCmd | null = null
-  if (!engaging) {
+  if (!engaging || bestD > 500) {
     let node = -1
-    if (!p.guns[1] && goal) node = navFor(game.map).nearest(goal, 96)
+    const nav = navFor(game.map)
+    if (pickupGoal) node = nav.nearest(pickupGoal, 96)
+    // Seen but far: close in along the nav graph (a straight line runs into walls and the water channel).
+    if (node < 0 && engaging && best) node = nav.nearest(best.move.pos, 160)
+    // Hunt: go to where an enemy was last seen or heard (the freshest clue), then forget it.
+    const clue = node < 0 ? freshestClue(p, game.tick) : null
+    if (clue) {
+      if (
+        Math.hypot(clue.pos[0] - p.move.pos[0], clue.pos[1] - p.move.pos[1]) < 96 &&
+        Math.abs(clue.pos[2] - p.move.pos[2]) < 48
+      )
+        clearClue(p, clue)
+      else node = nav.nearest(clue.pos, 160)
+    }
     roamCmd = roamStep(game.map, p.move, m.roam, game.tick, rng, node)
   }
   const slot = p.slot

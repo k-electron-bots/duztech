@@ -93,7 +93,15 @@ export function roamStep(
 ): UserCmd | null {
   const g = navFor(map)
   const plan = roamPlan(g)
-  if (goalNode >= 0 && mem.target !== goalNode) {
+  // A goal that moves a little (a seen enemy) does not restart the route every tick.
+  const moved =
+    goalNode >= 0 &&
+    mem.target >= 0 &&
+    Math.hypot(
+      (g.nodes[goalNode] as NavNode).pos[0] - (g.nodes[mem.target] as NavNode).pos[0],
+      (g.nodes[goalNode] as NavNode).pos[1] - (g.nodes[mem.target] as NavNode).pos[1],
+    ) > 96
+  if (goalNode >= 0 && mem.target !== goalNode && (mem.target < 0 || moved)) {
     mem.target = goalNode
     mem.agent = newAgent(g, m, goalNode)
   }
