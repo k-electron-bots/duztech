@@ -371,8 +371,8 @@ export class Game {
   }
 
   /**
-   * `keepKit`: a round-start survivor keeps the armor and helmet it carries (the source skips the default-items
-   * reset for survivors). Everyone else gets the spawn kevlar.
+   * `keepKit`: a round-start survivor keeps the armor and helmet it carries
+   * (CBasePlayer::Spawn resets armor only when !m_bNotKilled, player.cpp:5806). Everyone else gets the spawn kevlar.
    */
   spawn(p: Player, ev: GameEvent[] = [], keepKit = false): void {
     p.flashlight = newFlashlight() // CBasePlayer::Spawn: battery 99, light off
@@ -448,7 +448,7 @@ export class Game {
   /**
    * New round: every player teleports to a team spawn (VERIFIED, survivors too) and goes into freeze.
    * Survivors keep their weapons with the current clip (VERIFIED for the held M4A1 clip); the rest of
-   * their inventory is INTERPRETATION (source: survivors skip the default-items reset). Dead players
+   * their inventory is INTERPRETATION (source: CBasePlayer::Spawn keeps armor when m_bNotKilled, player.cpp:5806). Dead players
    * and new joiners get the default loadout. Reserve carry-over: see carriedReserve (UNVERIFIED).
    */
   startRound(): GameEvent[] {

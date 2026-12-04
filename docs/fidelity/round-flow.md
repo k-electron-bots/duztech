@@ -162,7 +162,7 @@ Choices to revisit:
 
 - Reserve ammo carry-over: UNVERIFIED, one function (`carriedReserve`, packages/sim/src/game.ts). Currently carries.
 - Rest of a survivor's inventory (beyond the held weapon): INTERPRETATION, all weapons kept.
-- Armor/helmet: every restart gives 100/helmet (existing spawn behavior), armor lane pending.
+- Armor/helmet: RULED by Karim 2026-12-04, see row 1.171: kevlar (armor 100, no helmet) for every default loadout, survivors keep what they carry.
 - Dead-player loadout and the freeze block are source-derived [R], not rig-verified.
 - Team auto-balance and mp_friendlyfire cvars not touched.
 - Chase cam distance/height and death cam length: INTERPRETATION.
@@ -173,5 +173,5 @@ Choices to revisit:
 ## Spawn kevlar [U] (row 1.171)
 
 Reference: no armor at spawn (a player buys it). Replica: no buy phase, so every default loadout gets Kevlar, armor 100,
-no helmet. Round-start survivors keep the armor and helmet they carry (source: survivors skip the default-items reset).
+no helmet. Round-start survivors keep the armor and helmet they carry (source: CBasePlayer::Spawn resets armor and kevlar only when !m_bNotKilled, player.cpp:5806; a survivor has m_bNotKilled set).
 Earlier the replica gave armor 100 plus a helmet to everyone; the helmet is gone. Pinned in `spawn-kevlar.test.ts`.

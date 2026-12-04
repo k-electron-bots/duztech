@@ -63,3 +63,28 @@ describe('spawn kevlar [U]', () => {
     expect(late.helmet).toBe(false)
   })
 })
+
+describe('spawn kevlar through the join and team-switch paths', () => {
+  it('a bot added during freeze enters with armor 100, no helmet', () => {
+    const { g } = make()
+    g.startRound()
+    const bot = g.addPlayer(1001, 'Bot 1', 'CT', true)
+    g.step()
+    expect(bot.alive).toBe(true)
+    expect(bot.armor).toBe(100)
+    expect(bot.helmet).toBe(false)
+  })
+
+  it('a player who switches team during freeze respawns with armor 100, no helmet', () => {
+    const { g, t } = make()
+    g.startRound()
+    t.armor = 3
+    t.helmet = true
+    t.team = 'CT'
+    t.alive = false // what Room.setTeam does: re-enters at the next freeze spawn
+    g.step()
+    expect(t.alive).toBe(true)
+    expect(t.armor).toBe(100)
+    expect(t.helmet).toBe(false)
+  })
+})

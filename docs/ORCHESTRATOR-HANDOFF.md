@@ -30,7 +30,7 @@ Rig limits found so far: a fake client cannot fire after a mid-round weapon swit
 Karim:
 - "Decompile it and change one pixel if you must." He accepted the license risk for the port.
 - Match real rounds. Skip only buy/economy. Survivors keep weapons; dead players get the default loadout. Freeze time 6 s is fine (Dec 3, 1:47 PM).
-- The free armor and helmet at spawn is a deliberate interim deviation (round-flow.md): NOT approved as a stand-in; product call to Karim, recommendation none. Do not change the default until he answers.
+- Armor at spawn, RULED 2026-12-04 (Karim, via parent): everyone gets kevlar (armor 100, NO helmet) with each default loadout since there is no buy phase; survivors keep what they carry. Recorded as row 1.171 [U] in fidelity-coverage.md (PR #189). The earlier free armor + helmet interim is superseded.
 - He has NOT ruled on spectating; spectate-when-dead is [R] (source), not his ruling.
 Judge (via parent):
 - Team balance: join/switch limit ported (#41), forced autobalance spec-only until Karim says yes.
