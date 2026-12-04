@@ -17,7 +17,7 @@ function memStore(init: Record<string, string> = {}) {
   }
 }
 
-// Row 1.173: the player sensitivity setting (stock cvar default 3), persisted in localStorage.
+// Row 1.176: the player sensitivity setting (stock cvar default 3), persisted in localStorage.
 describe('player sensitivity setting', () => {
   it('stock default is 3 and the storage key is duzSensitivity', () => {
     expect(DEFAULT_SENSITIVITY).toBe(3)
@@ -44,6 +44,8 @@ describe('player sensitivity setting', () => {
   it('values clamp to the allowed range', () => {
     expect(parseSensitivity('0.0001')).toBe(MIN_SENSITIVITY)
     expect(parseSensitivity('9999')).toBe(MAX_SENSITIVITY)
+    expect(MIN_SENSITIVITY).toBe(0.1)
+    expect(MAX_SENSITIVITY).toBe(20)
     expect(MIN_SENSITIVITY).toBeLessThan(DEFAULT_SENSITIVITY)
     expect(MAX_SENSITIVITY).toBeGreaterThan(DEFAULT_SENSITIVITY)
   })

@@ -28,6 +28,7 @@ import { InputSampler } from './input'
 import { killConfirmActive, killFeedEntry, type FeedEntry } from './killfeed'
 import { FLASH_MS, flashDmgFor, flashOpacity } from './damage-flash'
 import { applyMouseLook, PITCH_CLAMP, scopedFov, zoomSensitivityMultiplier } from './look'
+import { MAX_SENSITIVITY, clampSensitivity, loadSensitivity, parseSensitivity, saveSensitivity } from './sensitivity'
 import { connectLocal, connectWs, type Transport } from './net'
 import { updateViewCamera, type ViewPunch } from './punch'
 import { scoreRowsHtml } from './scoreboard'
@@ -489,6 +490,7 @@ console.log(`duztech build ${__BUILD_SHA__}`)
 $('credit').textContent += ` Build ${__BUILD_SHA__}.`
 addEventListener('keydown', (e) => {
   if (!playing) return
+  if ((e.target as HTMLElement | null)?.tagName === 'INPUT') return // typing in the settings panel
   const k = e.code
   if (k === 'Tab') {
     e.preventDefault()
@@ -513,7 +515,8 @@ addEventListener('keyup', (e) => {
   if (e.code === 'Tab') $('score').style.display = 'none'
 })
 addEventListener('mousedown', (e) => {
-  if (!playing || (e.target as HTMLElement).closest?.('#teams,button,select,input')) return
+  if (!playing || (e.target as HTMLElement).closest?.('#teams,#sensPanel,button,select,input'))
+    return
   if (document.pointerLockElement !== renderer.domElement) renderer.domElement.requestPointerLock()
   if (e.button === 0) {
     input.setFire(true)
@@ -530,13 +533,45 @@ addEventListener('mouseup', (e) => {
   if (e.button === 2) attack2Held = false
 })
 addEventListener('contextmenu', (e) => e.preventDefault())
+// Player sensitivity (row 1.176): stock default 3, saved in localStorage. The lobby field and the
+// in-game panel (shown while the pointer is released, e.g. after Esc) edit the same value.
+let sensitivity = loadSensitivity()
+const sensInputs = ['sensLobby', 'sensRange', 'sensNum'].map((id) => $<HTMLInputElement>(id))
+function showSens() {
+  for (const el of sensInputs) if (document.activeElement !== el) el.value = String(sensitivity)
+}
+function setSens(raw: string) {
+  const v = parseSensitivity(raw)
+  sensitivity = clampSensitivity(v)
+  saveSensitivity(sensitivity)
+  showSens()
+}
+for (const el of sensInputs) {
+  el.addEventListener('input', () => {
+    if (el.value.trim() === '' || Number(el.value) <= 0) return // mid-typing
+    const over = Number(el.value) > MAX_SENSITIVITY
+    setSens(el.value)
+    if (over) el.value = String(sensitivity) // show the clamped value, not the typed 25
+  })
+  el.addEventListener('change', () => {
+    setSens(el.value)
+    el.value = String(sensitivity)
+  })
+}
+showSens()
+const syncSensPanel = () => {
+  $('sensPanel').style.display =
+    playing && document.pointerLockElement !== renderer.domElement ? 'block' : 'none'
+}
+document.addEventListener('pointerlockchange', syncSensPanel)
+setInterval(syncSensPanel, 500)
 addEventListener('mousemove', (e) => {
   if (!playing || document.pointerLockElement !== renderer.domElement) return
   const mine = lastSnap?.players.find((p) => p.id === myId)
   const zoom = mine
     ? zoomSensitivityMultiplier(scopedFov(weapon(mine.weapon).scope, mine.scoped))
     : 1
-  const next = applyMouseLook(yaw, pitch, e.movementX, e.movementY, zoom)
+  const next = applyMouseLook(yaw, pitch, e.movementX, e.movementY, zoom, sensitivity)
   yaw = next.yaw
   pitch = next.pitch
 })

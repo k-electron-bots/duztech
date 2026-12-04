@@ -50,6 +50,7 @@ canvas{display:block}
   <div><button type="button" id="practice">Practice vs bots (offline)</button> <button type="button" id="create">Create room</button></div>
   <div><input id="code" placeholder="ROOM CODE" maxlength="5" style="text-transform:uppercase;width:130px"> <button type="button" id="join">Join</button></div>
   <div id="msg"></div>
+  <div style="font-size:13px">Mouse sensitivity <input id="sensLobby" type="number" min="0.1" max="20" step="0.1" style="width:70px;font-size:14px;padding:3px 6px"> <span style="opacity:.6">(default 3)</span></div>
   <div style="font-size:12px;opacity:.7;text-align:center">WASD move &middot; mouse aim &middot; click fire &middot; R reload &middot; 1/2/3 weapon &middot; right-click scope &middot; Shift walk &middot; Ctrl duck &middot; Tab scoreboard</div>
 </div>
 <div id="hud">
@@ -67,6 +68,9 @@ canvas{display:block}
   </div>
   <div id="hostrow" style="display:none">Bots: Red <select id="botsT"></select> Blue <select id="botsCT"></select> Difficulty <select id="botlevel"></select> <label><input type="checkbox" id="autobal"> Auto balance</label></div>
   <div id="tstatus" style="font-size:13px;opacity:.8"></div>
+</div>
+<div id="sensPanel" style="display:none;position:fixed;top:12px;left:50%;transform:translateX(-50%);background:#000c;border:1px solid #6b6a3a;padding:8px 14px;font-size:14px;z-index:8">
+  Mouse sensitivity <input id="sensRange" type="range" min="0.1" max="20" step="0.1" style="vertical-align:middle;width:160px"> <input id="sensNum" type="number" min="0.1" max="20" step="0.1" style="width:64px"> <span style="opacity:.6;font-size:12px">click the game to resume</span>
 </div>
 <div id="diag"></div>
 <div id="credit">arena by Marcus Kultti (gamebanana.com/mods/94361), CC BY-NC-ND 4.0, rebuilt as blocks. duztech is an unofficial fan project, not affiliated with the original publisher.</div>

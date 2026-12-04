@@ -36,7 +36,11 @@ describe('applyMouseLook', () => {
     expect(zoomed.pitch).toBeCloseTo(100 * PITCH * 0.4, 6)
   })
 
-  // Row 1.173: stock m_yaw = m_pitch = 0.022, sensitivity default 3, so 0.066 deg per count.
+  // Row 1.176: stock m_yaw = m_pitch = 0.022, sensitivity default 3, so 0.066 deg per count.
+  it('pitch clamp is 89', () => {
+    expect(PITCH_CLAMP).toBe(89)
+  })
+
   it('stock defaults: 0.022 x 3 = 0.066 degrees per mouse count, both axes', () => {
     expect(M_YAW).toBe(0.022)
     expect(M_PITCH).toBe(0.022)
@@ -54,7 +58,7 @@ describe('applyMouseLook', () => {
   })
 
   it('zoom multiplies the player sensitivity (stock: sens x fov/90 x 1.2)', () => {
-    const r = applyMouseLook(0, 0, -100, 0, 40 / 90 * 1.2, 5)
+    const r = applyMouseLook(0, 0, -100, 0, (40 / 90) * 1.2, 5)
     expect(r.yaw).toBeCloseTo(100 * 0.022 * 5 * (40 / 90) * 1.2, 6)
   })
 })
