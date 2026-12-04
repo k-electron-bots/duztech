@@ -39,7 +39,8 @@ interface BotMem {
 /**
  * Ticks after a hit during which a bot does not start a jump edge run. A hit in flight pushes the bot about 50 to 120 u/s
  * and the air brake cannot undo it (in-world seed 24 of the 40-seed test: three hits on a plateau-lip jump, then a fall).
- * The reference bot has no jump edges (it walks areas and hops over small steps), so this is our own rule. [U]
+ * Any health loss counts, a fall or drowning too: telling them apart needs the damage events, and a 1 s wait after a
+ * landing costs nothing. The reference bot has no jump edges (it walks areas and hops over small steps), so this is our own rule. [U]
  */
 export const HIT_HOLD = 60
 const mem = new WeakMap<Player, BotMem>()

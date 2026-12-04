@@ -179,6 +179,12 @@ M = [
  ('hold: lasts one tick less', T, 'game.tick - m.hurtAt < HIT_HOLD', 'game.tick - m.hurtAt < HIT_HOLD - 1'),
  ('hold: health not tracked', T, '  m.hp = p.health\n', ''),
  ('hold: death keeps the hit', T, '      dead.hurtAt = -1000\n', ''),
+
+ ('hold: no cap', B, 'const holding = f.hold && f.held < HOLD_MAX', 'const holding = f.hold'),
+ ('hold: cap one tick long', B, 'f.held < HOLD_MAX', 'f.held <= HOLD_MAX'),
+ ('hold: cap one tick short', B, 'f.held < HOLD_MAX', 'f.held < HOLD_MAX - 1'),
+ ('hold: allowance not renewed at launch', B, '    f.jt = 0\n    f.held = 0\n', '    f.jt = 0\n'),
+ ('hold: held not counted', B, '    if (holding) f.held++\n', ''),
 ]
 lo, hi = (int(sys.argv[1]), int(sys.argv[2])) if len(sys.argv) > 2 else (0, len(M))  # optional slice, to keep a run short
 fails = 0

@@ -4,6 +4,7 @@ import {
   agentStep,
   airCorrection,
   follow,
+  HOLD_MAX,
   hopSafe,
   newAgent,
   newFollow,
@@ -175,6 +176,26 @@ describe('follower unit behavior (slice 1)', () => {
     const go = follow(g, f, onGround([0, 0, 0]))
     expect(f.jt).toBe(0)
     expect(go.cmd.yaw).toBe(90)
+  })
+
+  it('a hold under sustained fire delays the launch by at most HOLD_MAX ticks, then the bot launches', () => {
+    const g = pair({ jump: true, jumpAt: 3, yaw: 90 })
+    const f = newFollow([0, 1])
+    const m = onGround([0, 0, 0])
+    for (let i = 0; i < HOLD_MAX; i++) {
+      f.hold = true // re-armed every tick, as a hit every 30 ticks does
+      follow(g, f, m)
+      expect(f.jt).toBe(-1)
+    }
+    f.hold = true
+    const out = follow(g, f, m)
+    expect(f.jt).toBe(0)
+    expect(out.cmd.yaw).toBe(90)
+    // The next launch (jt reset, as after a landing and a replan onto another edge) gets a fresh allowance.
+    f.jt = -1
+    f.hold = true
+    follow(g, f, m)
+    expect(f.jt).toBe(-1)
   })
 
   it('a jump edge is not launched from high above the launch node', () => {

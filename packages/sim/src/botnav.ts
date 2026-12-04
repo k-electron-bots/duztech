@@ -24,6 +24,8 @@ export interface FollowState {
   knocked: boolean
   /** True while the bot is under fire: a jump edge run is not started (a hit in flight drifts the bot off the lip). [U] */
   hold: boolean
+  /** Ticks this edge's launch has been held; past HOLD_MAX the hold is ignored so sustained fire cannot pin a bot forever. */
+  held: number
   /** Ticks since progress was last made (for replanning). */
   idle: number
   best: number
@@ -37,6 +39,7 @@ export const newFollow = (path: number[]): FollowState => ({
   pv: [0, 0],
   knocked: false,
   hold: false,
+  held: 0,
   idle: 0,
   best: Number.POSITIVE_INFINITY,
 })
@@ -82,6 +85,9 @@ export function hopSafe(m: PlayerMove, speed: number, probe?: FloorProbe): boole
   if (!probe) return true
   return floorRingClear(probe, m.pos)
 }
+
+/** Most ticks one jump edge launch is held for a hit (150 = 2.5 s). Then the bot launches under fire. [U] */
+export const HOLD_MAX = 150
 
 /** Horizontal speed (u/s) above which a jump edge run is not started. */
 export const LAUNCH_SPEED = 12
@@ -204,9 +210,12 @@ export function follow(g: NavGraph, f: FollowState, m: PlayerMove, probe?: Floor
       }
     }
     // A jump edge starts on the ground: a snag hop still in the air would carry the run off the lip.
-    if (f.hold || speed > LAUNCH_SPEED || !m.onGround)
+    const holding = f.hold && f.held < HOLD_MAX
+    if (holding) f.held++
+    if (holding || speed > LAUNCH_SPEED || !m.onGround)
       return { cmd: { ...base, forward: 0 }, done: false, lost: false }
     f.jt = 0
+    f.held = 0
     f.airborne = false
     f.knocked = false
     f.pv = [m.vel[0], m.vel[1]]
