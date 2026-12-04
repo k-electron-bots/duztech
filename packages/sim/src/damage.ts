@@ -220,7 +220,13 @@ export function chainBaseDamages(
   base: number,
   rangeMod: number,
   hits: { od: number; dist: number; exit?: number; path?: ShotPath }[],
+  linearRange?: number,
 ): number[] {
+  // Buckshot (row 1.158, cbase.cpp:1117-1120 / 1236-1238): int((1 - d/range) x damage), linear to 0 at the
+  // range cap, no penetration; the hit-group multiplier and armor apply after this truncation.
+  if (linearRange !== undefined) {
+    return hits.map((h) => Math.max(0, Math.floor((1 - h.od / linearRange) * base)))
+  }
   let dmg = base
   let wallIx = 0
   let falloffOrigin = 0
