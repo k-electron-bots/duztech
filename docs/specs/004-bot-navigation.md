@@ -48,6 +48,13 @@ Bots obey the same movement rules as players and know nothing a player could not
 - A stationary hold (ambush or camp) does not run the stuck-hop, which would send a bot into the pool.
 - Jump and water guards are in slice 4a above.
 
+## Slice 4c: danger layer and route cost
+- `botdanger.ts`. Each team keeps a danger value per nav node, raised where its own players die and halved every 30 s [U]. Route cost for a bot of that team: edge length x (1 - 0.95 x aggression) x 100 x danger at the edge's far node, added to the edge cost. The cost shape is [R] (relayed from a judge pass on the reference bot's safest-route type, unverified). The radius (300u), the rise per death (0.5, cap 1), the half-life and the floor tolerance (48u) are [U] choices.
+- A route that cannot avoid the danger still goes: the penalty is extra cost, never a block. It applies to hunt routes, waypoint draws and chase routes, all through `roamStep`.
+- Knowledge: a team learns the place a teammate died (the kill event), never where an enemy stands now, so no sight or sound rule is bypassed. Deaths from falls, drowning and telefrags count too. [U]
+- Not done: drop-down cost from fall damage, and teammate crowding cost. Both are in the relayed rows and need the damage model per edge; they come with the unstick work, since both concern bots sharing a path.
+- Hop floor ring [U]: the stuck hop (launch-node snag and walked-edge) now needs floor under every 30u step out to 180u in 8 directions, not one probe 60u ahead. Two long-range hits in flight drifted one hopping bot 138u over a gap that a 3-point ring (60, 120, 180u) missed (in-world seed 1 once the danger layer changed trajectories). Measured: 0 falls in 240 runs (seeds 41 to 160, skills 0.6 and 1.0, 40 simulated seconds) and seeds 1 to 40 clean at both skills.
+
 ## Reference rows for later slices
 All rows are [R]: relayed from a judge's read of the reference game's bot source, unverified. Port behavior and numbers only. There is no oracle for difficulty, so our own tuning decides. Not implemented yet unless the slice list says so.
 

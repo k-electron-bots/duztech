@@ -1,6 +1,6 @@
 import { type FloorProbe, type NavAgent, agentStep, newAgent } from './botnav'
 import type { PlayerMove, UserCmd } from './movement'
-import { type NavGraph, type NavNode, floorProbe, navFor } from './nav'
+import { type EdgeExtra, type NavGraph, type NavNode, floorProbe, navFor } from './nav'
 import type { GameMap } from './maps/arena'
 import type { Rng } from './rng'
 
@@ -59,8 +59,9 @@ export function pickWaypoint(
   mem: RoamMem,
   tick: number,
   rng: Rng,
+  extra?: EdgeExtra,
 ): number {
-  const cost = g.costsFrom(from)
+  const cost = g.costsFrom(from, extra)
   let total = 0
   const w: [number, number][] = []
   for (const id of plan.waypoints) {
@@ -90,6 +91,7 @@ export function roamStep(
   tick: number,
   rng: Rng,
   goalNode = -1,
+  extra?: EdgeExtra,
 ): UserCmd | null {
   const g = navFor(map)
   const plan = roamPlan(g)
@@ -107,15 +109,15 @@ export function roamStep(
     ) > 96
   if (!midJump && goalNode >= 0 && mem.target !== goalNode && (mem.target < 0 || moved)) {
     mem.target = goalNode
-    mem.agent = newAgent(g, m, goalNode)
+    mem.agent = newAgent(g, m, goalNode, extra)
   }
   if (!mem.agent || mem.agent.goal !== mem.target) {
     const from = g.nearest(m.pos, 96)
     if (from < 0) return null
-    const t = pickWaypoint(g, plan, from, mem, tick, rng)
+    const t = pickWaypoint(g, plan, from, mem, tick, rng, extra)
     if (t < 0) return null
     mem.target = t
-    mem.agent = newAgent(g, m, t)
+    mem.agent = newAgent(g, m, t, extra)
   }
   const o = agentStep(g, mem.agent, m, mem.probe)
   if (o.done) {

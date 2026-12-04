@@ -1,4 +1,6 @@
+import { addDeath, dangerFor } from './botdanger'
 import type { Game, GameEvent, Player } from './game'
+import { navFor } from './nav'
 import type { Rng } from './rng'
 import type { Vec3 } from './vec'
 
@@ -38,6 +40,12 @@ export function senseOf(p: Player): SenseMem {
 /** Feed the events of one game.step() to every living bot: it hears enemy footsteps and shots in range. */
 export function botHear(game: Game, events: readonly GameEvent[], rng: Rng): void {
   for (const e of events) {
+    if (e.t === 'kill') {
+      // The victim's team marks the spot as dangerous for its routes.
+      const v = game.players.get(e.victim)
+      if (v) addDeath(dangerFor(game, v.team), navFor(game.map), v.move.pos, game.tick)
+      continue
+    }
     if (e.t !== 'step' && e.t !== 'shot') continue
     const src = game.players.get(e.id)
     if (!src || !src.alive) continue

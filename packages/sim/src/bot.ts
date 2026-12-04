@@ -5,7 +5,9 @@ import { DT, TICK_RATE } from './constants'
 import { type RoamMem, newRoam, roamStep } from './botroam'
 import { clearClue, freshHeard } from './botsense'
 import { type AttackMem, FIGHT_GAP, ambushing, attackStep, loseEnemy, newAttack } from './botattack'
-import { CAMP_CHANCE, campHoldTicks, campSpot, safeTimeTicks } from './botcamp'
+import { dangerCost, dangerFor } from './botdanger'
+import { AGGRESSION, CAMP_CHANCE, campHoldTicks, campSpot, safeTimeTicks } from './botcamp'
+import { floorRingClear } from './botnav'
 import { navFor, waterProbe } from './nav'
 import { roamPlan } from './botroam'
 import { weapon } from './weapons'
@@ -42,21 +44,20 @@ export function visibleEnemy(best: Player | null, seen: boolean): Player | null 
 }
 
 /**
- * A hop is only safe with floor and dry ground in all 8 directions: floor out to 120u (a bot hopping near a lip drifts off it,
- * the void falls on the z=224 plateau), water out to 240u.
+ * A hop is only safe with floor and dry ground in all 8 directions: floor out to JUMP_FLOOR_RING (a bot hopping near a lip
+ * drifts off it, the void falls on the z=224 plateau), water out to 240u.
  */
 export function jumpRingClear(
   floor: (x: number, y: number, z: number) => boolean,
   wet: (x: number, y: number, z: number) => boolean,
   pos: Vec3,
 ): boolean {
+  if (!floorRingClear(floor, pos)) return false
   for (let k = 0; k < 8; k++) {
     const c = Math.cos((k * Math.PI) / 4)
     const s = Math.sin((k * Math.PI) / 4)
-    for (let d = 60; d <= 240; d += 60) {
+    for (let d = 60; d <= 240; d += 60)
       if (wet(pos[0] + c * d, pos[1] + s * d, pos[2])) return false
-      if (d <= 120 && !floor(pos[0] + c * d, pos[1] + s * d, pos[2])) return false
-    }
   }
   return true
 }
@@ -285,7 +286,15 @@ export function botThink(game: Game, p: Player, rng: Rng, skill = 0.5): void {
     }
     // Seen but no route to them: fight straight (the plain movement below), do not wander off.
     if (midJump || !engaging || node >= 0)
-      roamCmd = roamStep(game.map, p.move, m.roam, game.tick, rng, node)
+      roamCmd = roamStep(
+        game.map,
+        p.move,
+        m.roam,
+        game.tick,
+        rng,
+        node,
+        dangerCost(dangerFor(game, p.team), nav, AGGRESSION, game.tick),
+      )
   }
   const slot = p.slot
   m.fireToggle = !m.fireToggle

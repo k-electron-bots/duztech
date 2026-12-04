@@ -237,20 +237,22 @@ describe('follower unit behavior (slice 1)', () => {
     expect(follow(near, newFollow([0, 1]), onGround([0, 0, 0])).done).toBe(true)
   })
 
-  describe('hopSafe probe position', () => {
-    // Floor only within 30u of the origin along +x (yaw 0): the probe must look ahead, at min(60, fromD) along the yaw.
-    const floor = (x: number) => x < 30
-    const at = (fromD: number) => hopSafe(onGround([0, 0, 0]), 0, 0, fromD, floor)
-    it('looks 60u ahead when far from the node: no floor there, no hop', () => {
-      expect(at(100)).toBe(false)
-      expect(at(60)).toBe(false)
+  describe('hopSafe floor ring', () => {
+    const at = (floor: (x: number, y: number) => boolean) => hopSafe(onGround([0, 0, 0]), 0, floor)
+    it('hops on open floor', () => {
+      expect(at(() => true)).toBe(true)
     })
-    it('clamps the look-ahead to the distance left to the node', () => {
-      expect(at(20)).toBe(true)
+    it('needs floor all the way out to JUMP_FLOOR_RING in every direction, not only ahead', () => {
+      expect(at((x) => x < 100)).toBe(false) // lip ahead
+      expect(at((x) => x > -100)).toBe(false) // lip behind
+      expect(at((_x, y) => y < 170)).toBe(false) // lip to the side, inside the ring
+      expect(at((_x, y) => y < 190)).toBe(true) // outside the ring
     })
-    it('looks along the yaw, not at the bot own position', () => {
-      expect(hopSafe(onGround([0, 0, 0]), 0, 90, 100, (_x, y) => y < 30)).toBe(false)
-      expect(hopSafe(onGround([0, 0, 0]), 0, 90, 100, (_x, y) => y > 30)).toBe(true)
+    it('a 30u gap inside the ring blocks the hop even with floor on both sides', () => {
+      expect(at((x) => x < 130 || x > 170)).toBe(false)
+    })
+    it('a diagonal lip blocks it', () => {
+      expect(at((x, y) => !(Math.abs(x - 84.8) < 1 && Math.abs(y - 84.8) < 1))).toBe(false)
     })
   })
 
