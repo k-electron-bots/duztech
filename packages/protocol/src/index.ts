@@ -111,6 +111,7 @@ export type NetEvent =
   | { t: 'step'; id: number; volume: number; surface: string }
   | { t: 'spawn'; id: number }
   | { t: 'pickup'; id: number; weapon: string }
+  | { t: 'drop'; id: number; weapon: string }
   | { t: 'dry'; id: number }
   | { t: 'roundEnd'; winner: 'T' | 'CT' | 'draw' }
 
