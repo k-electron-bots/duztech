@@ -40,7 +40,8 @@ import {
   stepShell,
 } from './shell'
 import { chaseTarget, spectateMode } from './spectate'
-import { ThirdPersonFx, type TpShell } from './third-person-fx'
+import { MUZZLE_LIGHT_COLOR, MuzzleLight } from './muzzle-light'
+import { muzzleWorld, ThirdPersonFx, type TpShell } from './third-person-fx'
 import { newBobState, viewBob } from './viewbob'
 import { ViewModel } from './viewmodel'
 import { ViewMotionTracker } from './viewmotion'
@@ -296,6 +297,12 @@ function handleEvent(e: NetEvent, m: Extract<ServerMsg, { t: 'snap' }>) {
           e.silenced ?? false,
           distanceGain(Math.hypot(e.from[0] - c.x, e.from[1] - c.y, e.from[2] - c.z)),
         )
+        muzzleLight.onShot(
+          performance.now(),
+          shooter.weapon,
+          e.silenced ?? false,
+          muzzleWorld(shooter.pos, shooter.yaw),
+        )
         // Slice 4: the shooter's muzzle flash and brass, from the same event.
         tpFx.onShot(
           performance.now(),
@@ -532,9 +539,19 @@ function playFire(weaponId: string, silenced: boolean, vol: number) {
 // Own-shot flash/kick/brass/sound wiring (predicted locally, deduped against server events) lives in a
 // tested module; main.ts only supplies the effects.
 const viewMotion = new ViewMotionTracker()
+// Row 1.128: one pooled warm point light, always in the scene (intensity 0 idle, so no recompiles).
+const muzzleLight = new MuzzleLight()
+const muzzlePoint = new THREE.PointLight(MUZZLE_LIGHT_COLOR, 0, 256, 1)
+muzzlePoint.castShadow = false
+scene.add(muzzlePoint)
 const fireFeedback = new FireFeedback({
   viewFire: (weapon, silenced, nowMs) => {
     viewModel.fire(weapon, silenced, nowMs)
+    {
+      const d = camera.getWorldDirection(new THREE.Vector3())
+      const c = camera.position
+      muzzleLight.onShot(nowMs, weapon, silenced, [c.x + d.x * 24, c.y + d.y * 24, c.z + d.z * 24])
+    }
     viewMotion.startShot(weapon, nowMs) // AWP bolt-cycle motion
   },
   eject: (weapon, feetZ) => ejectShell(weapon, feetZ),
@@ -713,6 +730,13 @@ function frame() {
     ;(sh.m.material as THREE.MeshBasicMaterial).opacity = a
   }
   tpFx.onTick(now, dt * 1000)
+  {
+    const ml = muzzleLight.state(now)
+    const mp = muzzleLight.position()
+    muzzlePoint.position.set(mp[0], mp[1], mp[2])
+    muzzlePoint.intensity = ml.intensity
+    muzzlePoint.distance = ml.distance
+  }
   for (const [sh, mesh] of tpShellMeshes)
     if (!tpFx.shells.includes(sh)) {
       scene.remove(mesh)
