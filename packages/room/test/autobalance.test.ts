@@ -35,7 +35,7 @@ describe('autobalance', () => {
     const ids = [join(r, 'T'), join(r, 'T'), join(r, 'T')]
     r.setBots({ T: 1, CT: 1 })
     r.tick()
-    restart(r) // round ends 4v1 on teams: counted unbalanced
+    // the match-start round was 4v1 on teams: counted unbalanced
     expect(count(r, 'T', false)).toBe(4)
     restart(r) // balance: diff 3 -> 1 player moves, the newest
     expect(r.game.players.get(ids[2] as number)?.team).toBe('CT')

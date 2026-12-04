@@ -1125,9 +1125,21 @@ const sendBots = () =>
       $<HTMLSelectElement>('botsT').value,
       $<HTMLSelectElement>('botsCT').value,
       $<HTMLSelectElement>('botlevel').value,
+      $<HTMLInputElement>('autobal').checked,
     ),
   )
-for (const id of ['botsT', 'botsCT', 'botlevel']) $<HTMLSelectElement>(id).onchange = sendBots
+const syncAutobal = () => {
+  const any =
+    Number($<HTMLSelectElement>('botsT').value) + Number($<HTMLSelectElement>('botsCT').value) > 0
+  $<HTMLInputElement>('autobal').disabled = !any
+  if (!any) $<HTMLInputElement>('autobal').checked = false
+}
+for (const id of ['botsT', 'botsCT', 'botlevel'])
+  $<HTMLSelectElement>(id).onchange = () => {
+    syncAutobal()
+    sendBots()
+  }
+$<HTMLInputElement>('autobal').onchange = sendBots
 
 /** Pregame overlay: team picking while waiting for both teams, switching during freeze. */
 function updateTeamsOverlay(now: number) {

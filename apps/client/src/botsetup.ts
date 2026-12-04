@@ -11,15 +11,23 @@ export interface BotsMsg {
   T: number
   CT: number
   difficulty: number
+  autobalance: boolean
 }
 
-export function botsMsg(t: unknown, ct: unknown, difficulty: unknown): BotsMsg {
-  return {
-    t: 'bots',
+export function botsMsg(
+  t: unknown,
+  ct: unknown,
+  difficulty: unknown,
+  autobalance: unknown = false,
+): BotsMsg {
+  const msg = {
+    t: 'bots' as const,
     T: clamp(Number(t), 0, 5, DEFAULT_BOTS_PER_SIDE),
     CT: clamp(Number(ct), 0, 5, DEFAULT_BOTS_PER_SIDE),
     difficulty: clamp(Number(difficulty), 0, 3, DEFAULT_BOT_LEVEL),
   }
+  // Auto balance only means something with bots in the room [U], so it is never sent on without them.
+  return { ...msg, autobalance: autobalance === true && msg.T + msg.CT > 0 }
 }
 
 /** Initial values from the page query: ?bots=N (both sides), ?botsT, ?botsCT, ?level=0..3. */
