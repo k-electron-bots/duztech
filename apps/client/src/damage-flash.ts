@@ -1,9 +1,10 @@
 /**
- * Row 1.90: damage screen flash. TRIGGER [R] (player.cpp:7790): the reference's Damage message
- * covers every damage source (bullets, falls, drowning) and the client flash strength scales
- * with damage taken. The flash color and fade curve are closed-client [U]; this curve is a
- * recorded interpretation (chosen 12-04): linear from FLASH_MIN at 0 damage to FLASH_MAX at
- * FLASH_FULL_DMG, clamped past it, fade over FLASH_MS (the pre-existing 120 ms interpretation).
+ * Row 1.90: damage screen flash. TRIGGER [R] (player.cpp:7785-7815): the reference's Damage
+ * message covers every damage source (bullets, falls, drowning) and its payload carries the
+ * damage taken. The flash SCALING and the color/fade curve are closed-client [U]; this curve
+ * is a recorded interpretation (chosen 12-04): linear from FLASH_MIN at 0 damage to FLASH_MAX
+ * at FLASH_FULL_DMG, clamped past it, fade over FLASH_MS (the pre-existing 120 ms
+ * interpretation).
  */
 export const FLASH_MIN = 0.15
 export const FLASH_MAX = 0.55

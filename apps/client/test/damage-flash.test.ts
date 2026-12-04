@@ -2,11 +2,11 @@ import { describe, expect, it } from 'vitest'
 import { FLASH_FULL_DMG, FLASH_MAX, FLASH_MIN, FLASH_MS, flashOpacity } from '../src/damage-flash'
 
 /**
- * Row 1.90: damage screen flash. TRIGGER [R] (player.cpp:7790): the reference's Damage message
- * covers every damage source (bullets, falls, drowning) and the client flash strength scales
- * with damage taken. The flash color and fade curve live in the closed client [U]; the replica
- * curve here is a recorded interpretation (chosen 12-04), linear from FLASH_MIN at 0 damage to
- * FLASH_MAX at FLASH_FULL_DMG, clamped past it.
+ * Row 1.90: damage screen flash. TRIGGER [R] (player.cpp:7785-7815): the reference's Damage
+ * message covers every damage source (bullets, falls, drowning) and its payload carries the
+ * damage taken. The flash SCALING and the color/fade curve live in the closed client [U]; the
+ * replica curve here is a recorded interpretation (chosen 12-04), linear from FLASH_MIN at 0
+ * damage to FLASH_MAX at FLASH_FULL_DMG, clamped past it.
  */
 describe('1.90 damage flash strength scales with damage', () => {
   it('zero damage reads the floor, full damage the cap, linear between', () => {
