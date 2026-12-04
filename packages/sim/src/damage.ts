@@ -236,6 +236,71 @@ export function victimFlinch(
 }
 
 /**
+ * Row 1.130: ShouldDoLargeFlinch (reference player.cpp:9372-9393, verbatim judge source-read).
+ * No random roll: a ducking victim (FL_DUCKING, the lagging `ducked` flag) never large-flinches;
+ * a leg hit (left or right) never large-flinches; otherwise the large branch requires the
+ * attacker's active weapon to be one of the listed hit-by rifles, shotguns, snipers or the Deagle.
+ */
+export const LARGE_FLINCH_WEAPONS: ReadonlySet<string> = new Set([
+  'scout',
+  'aug',
+  'sg550',
+  'galil',
+  'famas',
+  'awp',
+  'm3',
+  'm4a1',
+  'g3sg1',
+  'deagle',
+  'sg552',
+  'ak47',
+])
+
+export function shouldDoLargeFlinch(ducked: boolean, group: HitGroup, weaponId: string): boolean {
+  if (ducked) return false
+  if (group === 'legs') return false
+  return LARGE_FLINCH_WEAPONS.has(weaponId)
+}
+
+/** Full velocity length below which the large-flinch branch applies its impulse (player.cpp:4782). */
+export const LARGE_FLINCH_SPEED_GATE = 300
+/** Large-flinch knockback force (u/s) along victim-minus-attacker (stock value, player.cpp:4783). */
+export const LARGE_FLINCH_KNOCKBACK = 170
+/** Large-flinch velocity modifier. */
+export const LARGE_FLINCH_VEL_MOD = 0.65
+/** Small-hit velocity modifier (no large flinch): no knockback, recovery starts at 0.5. */
+export const SMALL_HIT_VEL_MOD = 0.5
+
+interface ImpulseBody {
+  move: { pos: Vec3; vel: Vec3; velMod: number }
+}
+
+/**
+ * Row 1.130: CBasePlayer::TakeDamageImpulse, verbatim. A nonzero knockback force adds
+ * normalize(victim.origin - attacker.origin) * force to the victim velocity (3D); a nonzero
+ * modifier is assigned (0 means "leave the current modifier unchanged").
+ */
+export function takeDamageImpulse(
+  attacker: { move: { pos: Vec3 } },
+  victim: ImpulseBody,
+  knockbackForce: number,
+  velModifier: number,
+): void {
+  if (knockbackForce !== 0) {
+    const dx = victim.move.pos[0] - attacker.move.pos[0]
+    const dy = victim.move.pos[1] - attacker.move.pos[1]
+    const dz = victim.move.pos[2] - attacker.move.pos[2]
+    const len = Math.hypot(dx, dy, dz)
+    if (len > 0) {
+      victim.move.vel[0] += (dx / len) * knockbackForce
+      victim.move.vel[1] += (dy / len) * knockbackForce
+      victim.move.vel[2] += (dz / len) * knockbackForce
+    }
+  }
+  if (velModifier !== 0) victim.move.velMod = velModifier
+}
+
+/**
  * Fall damage for a landing at `fallVelocity` u/s (positive = downward). VERIFIED (issue #21, reference server):
  * nothing at or under 500 u/s, then (v - 500) x (100/600) x 1.25. Not reduced by armor. Unrounded, as the reference.
  */

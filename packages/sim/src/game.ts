@@ -8,7 +8,19 @@ import {
   GRAVITY,
 } from './constants'
 import { CONTENTS_WATER, type Hull } from './bsp'
-import { type Body, computeDamage, fallDamage, traceShot, victimFlinch } from './damage'
+import {
+  type Body,
+  LARGE_FLINCH_KNOCKBACK,
+  LARGE_FLINCH_SPEED_GATE,
+  LARGE_FLINCH_VEL_MOD,
+  SMALL_HIT_VEL_MOD,
+  computeDamage,
+  fallDamage,
+  shouldDoLargeFlinch,
+  takeDamageImpulse,
+  traceShot,
+  victimFlinch,
+} from './damage'
 import {
   type StepState,
   type StepSurface,
@@ -570,6 +582,18 @@ export class Game {
           this.flinchRng.range(-1, 1),
         )
         this.damage(p, victim, r.health, r.armorLoss, hit.group, w.id, ev)
+        // Hit slowdown (row 1.130): the small branch starts ground-velocity recovery from 0.5
+        // with no knockback; the large branch (shouldDoLargeFlinch, no roll) knocks the victim
+        // 170 u/s away from the attacker and starts recovery at 0.65, but only under 300 u/s
+        // full-velocity length. The large-flinch animation plays regardless of the speed gate;
+        // the impulse does not.
+        if (shouldDoLargeFlinch(victim.move.ducked, hit.group, w.id)) {
+          const spd = Math.hypot(victim.move.vel[0], victim.move.vel[1], victim.move.vel[2])
+          if (spd < LARGE_FLINCH_SPEED_GATE)
+            takeDamageImpulse(p, victim, LARGE_FLINCH_KNOCKBACK, LARGE_FLINCH_VEL_MOD)
+        } else {
+          takeDamageImpulse(p, victim, 0, SMALL_HIT_VEL_MOD)
+        }
         const vg = this.gun(victim)
         if (flinch && victim.alive && vg) {
           // Assigned, not added (reference: punchangle.x, and .z for the head). Reference punch.x < 0 is up; sim punchPitch > 0 is up.
