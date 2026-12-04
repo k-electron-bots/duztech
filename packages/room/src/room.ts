@@ -235,9 +235,6 @@ export class Room {
       }
     }
   }
-  private humansOn(team: TeamId): number {
-    return [...this.game.players.values()].filter((p) => !p.bot && p.team === team).length
-  }
 
   /** One 100 Hz tick. */
   tick(): void {

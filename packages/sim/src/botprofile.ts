@@ -3,7 +3,7 @@ import type { Rng } from './rng'
 /**
  * Bot profiles by difficulty. [R] from the stock BotProfile.db (ReGameDLL regamedll/extra/zBot/bot_profiles.zip), see
  * docs/specs/007-bot-fill-difficulty.md. The reference picks a random unused profile whose Difficulty flag matches the
- * level (bot_profile.cpp:588-610); we draw a template with the weight of its profile count (names, weapon
+ * level (game_shared/bot/bot_profile.cpp ~575-610); we draw a template with the weight of its profile count (names, weapon
  * preferences, voices and skins are not ported).
  */
 export type BotDifficulty = 0 | 1 | 2 | 3
