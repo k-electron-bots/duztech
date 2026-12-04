@@ -1,6 +1,6 @@
 # 010 Bot difficulty tiers: combat behaviour parity
 
-Status: draft 12-04. B1 (attack state) in row 1.196 and B2 noise reaction and hiding range in row 1.197, replica ported, independent verification pending; B4 fire delay and safe-time knife in row 1.198; B2 enemy-death awareness in row 1.199; B4 head versus chest aim open. Ledger rows 1.145, 1.146, 1.173 (and the 1.188 to 1.194 audit chain). Source: ReGameDLL_CS
+Status: draft 12-04. B1 (attack state) in row 1.196 and B2 noise reaction and hiding range in row 1.197, replica ported, independent verification pending; B4 fire delay and safe-time knife in row 1.198; B2 enemy-death awareness in row 1.199; B4 head versus chest aim in row 1.200. Spec slices still open: B3. Ledger rows 1.145, 1.146, 1.173 (and the 1.188 to 1.194 audit chain). Source: ReGameDLL_CS
 regamedll/dlls/bot (read 12-04). Labels: [R] source-read; replica ported, independent verification pending, not
 played live; nothing VERIFIED (no rig oracle for bot feel).
 
@@ -22,7 +22,7 @@ the SOURCE reads a profile value and whether our code does the same. Result of t
 | cs_bot_vision.cpp:1269 notice chance | x (0.5 + 0.5 x skill) | not ported (row 1.173 lists notice chance as not ported) | CHECK B3 |
 | states/cs_bot_idle.cpp:72 | safe-time knife only if skill > 0.33 | not read | CHECK B4 |
 | cs_bot_weapon.cpp:132 and :149 | skill > 0.75 close pistol range; skill < 0.5 spray | not read | CHECK B4 |
-| cs_bot_update.cpp:52-63 | aim lead when skill > 0.5 (done 1.191); chest instead of head when skill < 0.8 or AWP etc. | lead done, head/chest rule to check | CHECK B4 |
+| cs_bot_update.cpp:52-63 | aim lead when skill > 0.5 (done 1.191); chest instead of head when skill < 0.8 or AWP etc. | done 1.191 and 1.200 | CHECK B4 |
 
 Out of scope (no data or not in the game): teamwork follow (cs_bot_update.cpp:683-748), radio response, buy
 preferences, hostage and bomb rules, hide-to-reload (row 1.192).
@@ -56,6 +56,7 @@ Demo clip: (pending)
 - B1 Expert dodge steps: same room with level=3, 10 s in the open at 600u. Expected: strafe left or right every 0.3 to
   1 s, pauses, never the same step twice in a row. Clip: (pending)
 - B4 fire cadence: level=0 (Easy) vs level=3 (Expert) bot with a rifle at 600u, 10 s each. Expected: Easy sprays (skill under 0.5), Expert fires spaced shots; a skill above 0.75 pistol bot fires as fast as the trigger allows. Clip: (pending)
+- B4 aim spot: an Expert rifle bot and an AWP bot engage the same enemy at 300u, 5 s each. Expected: the rifle bot's tracers ride at the enemy's origin (chest height, no head snapping), the AWP bot's sit a hand lower; an Easy rifle bot sits between the two. Clip: (pending)
 - B2 noise reaction: level=3 bot out of sight, fire one shot at 800u behind a wall. Expected: the bot turns and walks to
   the noise only after its reaction time (about 0.2 s at Expert, longer on Easy), not on the shot tick. Clip: (pending)
 - B2 hiding range: level=3 AWP bot holding a camp spot; run past at 900u, then at 300u. Expected: it holds for the far
