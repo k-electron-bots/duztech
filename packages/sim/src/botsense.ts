@@ -51,7 +51,15 @@ export function botHear(game: Game, events: readonly GameEvent[], rng: Rng): voi
     // Both events are placed at the source player's origin (OnAudibleEvent uses pPlayer->pev->origin).
     const at: Vec3 = src.move.pos
     // A footstep event needs the player running: horizontal speed over 150 (player.cpp:2915-2923).
-    if (e.t === 'step' && Math.hypot(src.move.vel[0], src.move.vel[1]) <= 150) continue
+    // and the gait is only the run gait when the player has not fired for 4 s (m_flLastFired + 4 >= time keeps the
+    // walk gait, so no step event; player.cpp:2860-2875).
+    if (e.t === 'step') {
+      if (Math.hypot(src.move.vel[0], src.move.vel[1]) <= 150) continue
+      let lastFired = -1e9
+      for (const gn of Object.values(src.guns))
+        if (gn) lastFired = Math.max(lastFired, gn.lastShotTick)
+      if (game.tick - lastFired <= 4 * TICK_RATE) continue
+    }
     const a = audible(
       e.t === 'step'
         ? e

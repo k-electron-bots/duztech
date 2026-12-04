@@ -187,3 +187,34 @@ describe('placement error and short-term memory (OnAudibleEvent)', () => {
     expect(heardAt(t).pos).toEqual(first)
   })
 })
+
+describe('review: footsteps after firing, error coefficient', () => {
+  it('no footstep event for 4 s after the player fired: 399 and 400 ticks are silent, 401 is heard', () => {
+    const { g, t, ct } = duel()
+    run(ct)
+    ct.move.pos = at(t, 500)
+    const heard = (since: number) => {
+      senseOf(t).heard = null
+      const gun = ct.guns[ct.slot]
+      if (!gun) throw new Error('no gun')
+      gun.lastShotTick = g.tick - since
+      botHear(g, [step(2)], new Rng(1))
+      return senseOf(t).heard !== null
+    }
+    expect(heard(399)).toBe(false)
+    expect(heard(400)).toBe(false)
+    expect(heard(401)).toBe(true)
+  })
+  it('the placement error is exactly 0.2 x distance: a rng at its extremes puts the fix 200u off at 1000u', () => {
+    const { g, t, ct } = duel()
+    run(ct)
+    ct.move.pos = at(t, 1000)
+    for (const pick of [(lo: number, _hi: number) => lo, (_lo: number, hi: number) => hi]) {
+      senseOf(t).heard = null
+      botHear(g, [step(2)], { range: pick } as unknown as Rng)
+      const p = (senseOf(t).heard as { pos: Vec3 }).pos
+      expect(Math.abs(p[0] - ct.move.pos[0])).toBeCloseTo(200, 6)
+      expect(Math.abs(p[1] - ct.move.pos[1])).toBeCloseTo(200, 6)
+    }
+  })
+})
