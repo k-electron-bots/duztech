@@ -18,7 +18,9 @@ import { weapon } from '../src/weapons'
  * min(cap, floor(n^3/divisor) + base), n = post-increment integer counter, and idle decays
  * only the counter.
  *
- * SOURCE-QUOTED (reference source, relayed 2026-12-03):
+ * SOURCE-QUOTED (reference source, relayed 2026-12-03) and RIG-CONFIRMED for the AK-47
+ * (builder, 2026-12-03: deploy 0.2; post-shot acc 0.35 for n=1..5, 1.25 stored after shot 6 -
+ * so shot 6 FIRES at 0.35 and shot 7+ fires at the cap; idle-stale confirmed):
  *   AK-47: n^3/200 + 0.35, cap 1.25; deploy/reload acc 0.2.
  *   Galil: +0.35, cap 1.25; deploy/reload acc 0.2.
  *   AUG: n^3/215; deploy acc 0.2, RELOAD acc 0.
@@ -90,7 +92,9 @@ describe('AK-47 accuracy curve (source-quoted n^3/200 + 0.35, cap 1.25)', () => 
     expect(g.acc).toBe(0.35) // floor(1/200) = 0 -> base
   })
 
-  it('integer division: acc holds 0.35 through shot 5, jumps to the 1.25 cap at shot 6', () => {
+  it('integer division: the stored acc holds 0.35 through shot 5 and caps after shot 6 (rig-confirmed)', () => {
+    // Rig 2026-12-03: post-shot acc 0.35 for n=1..5, 1.25 stored after shot 6 - so shot 6
+    // FIRES at 0.35 and shot 7+ fires at the cap. This pins the stored value, not a fired cone.
     const g = newGun('ak47')
     sprayN(g, 1000, 5)
     expect(g.acc).toBe(0.35) // floor(125/200) = 0
@@ -99,7 +103,7 @@ describe('AK-47 accuracy curve (source-quoted n^3/200 + 0.35, cap 1.25)', () => 
   })
 
   it('idle keeps a stale accuracy: after a spray to the cap and 1.5 s idle the next shot fires at 1.25, the one after at 0.35', () => {
-    // Same stored-value behavior the rig confirmed on the M4A1 (2026-12-03); source-led here.
+    // Rig-confirmed for the AK too (builder, 2026-12-03: stale 1.25, then 0.35).
     const g = newGun('ak47')
     const last = sprayN(g, 1000, 6) // capped at 1.25
     for (let t = last + 1; t <= last + 150; t++) tickGun(g, t)
@@ -141,4 +145,33 @@ describe('Galil and SG552 curves (divisor 200 assumed, builder confirms)', () =>
       expect(g.acc).toBe(1.25)
     })
   }
+})
+
+describe('AK-47: the #90 r3 mechanics carry over (shared cubic code)', () => {
+  it('a manual reload is refused inside the fire cycle', () => {
+    const g = newGun('ak47')
+    expect(fire(g, 1000)).not.toBeNull()
+    const refusedAt = g.nextFireTick - 1
+    expect(startReload(g, refusedAt)).toBe(false)
+    expect(startReload(g, g.nextFireTick)).toBe(true)
+  })
+
+  it('trigger release clamps the shots counter to 15', () => {
+    const g = newGun('ak47')
+    sprayN(g, 1000, 30)
+    // one tick with the trigger up: the release edge
+    tryFire(g, {
+      tick: g.lastShotTick + 1,
+      seed: 0,
+      speed2d: 0,
+      onGround: true,
+      ducked: false,
+      yaw: 0,
+      pitch: 0,
+      trigger: false,
+      triggerEdge: false,
+      rng: new Rng(1),
+    })
+    expect(g.shots).toBeLessThanOrEqual(15)
+  })
 })
