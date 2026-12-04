@@ -19,3 +19,6 @@ export const hidingHearsNoise = (dist: number, aggression: number): boolean =>
 /** The clue, once the bot has had time to react to it. */
 export const reactedClue = (clue: Clue | null, tick: number, reactionTime: number): Clue | null =>
   clue && noiseReacted(clue.tick, tick, reactionTime) ? clue : null
+
+/** STUB (red): wrong values. */
+export const enemyDeathAware = (_deathTick: number, _tick: number, _skill: number): boolean => true

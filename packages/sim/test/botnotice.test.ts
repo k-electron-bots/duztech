@@ -137,3 +137,26 @@ describe('botThink: look-around and the hold distance', () => {
     expect(run(200)).toBe('hold')
   })
 })
+
+// IsAwareOfEnemyDeath (cs_bot.h:1460-1471): the bot notices once the enemy has been dead for more than 1 - skill seconds.
+import { enemyDeathAware } from '../src/botnotice'
+describe('enemy-death awareness: dead for more than 1 - skill seconds (strict)', () => {
+  it('skill 0.5: not aware at 50 ticks, aware at 51', () => {
+    expect(enemyDeathAware(100, 150, 0.5)).toBe(false)
+    expect(enemyDeathAware(100, 151, 0.5)).toBe(true)
+    expect(enemyDeathAware(100, 100, 0.5)).toBe(false)
+  })
+  it('skill 0.75: not aware at 25 ticks, aware at 26', () => {
+    expect(enemyDeathAware(0, 25, 0.75)).toBe(false)
+    expect(enemyDeathAware(0, 26, 0.75)).toBe(true)
+  })
+  it('skill 1 notices on the next tick, skill 0 needs more than a second', () => {
+    expect(enemyDeathAware(10, 10, 1)).toBe(false)
+    expect(enemyDeathAware(10, 11, 1)).toBe(true)
+    expect(enemyDeathAware(0, 100, 0)).toBe(false)
+    expect(enemyDeathAware(0, 101, 0)).toBe(true)
+  })
+  it('no recorded death is not awareness of one', () => {
+    expect(enemyDeathAware(-1, 500, 0.5)).toBe(false)
+  })
+})
