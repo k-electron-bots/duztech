@@ -640,12 +640,11 @@ export const WEAPONS: WeaponDef[] = [
     rpm: 750,
     speed: 250,
     armorRatio: 0.5, // [R] no flRatio case (default 0.5)
+    // Cones (wpn_mp5navy.cpp:68-78): TWO branches only - !FL_ONGROUND 0.2*acc, else 0.04*acc;
+    // no velocity or duck branch, so the move entry mirrors the stand cone.
     rangeMod: 0.84,
     reload: 2.6,
-    spreadStand: 0.01,
-    spreadMove: 0.06,
-    spreadAir: 0.12,
-    accCap: 1.5,
+    cubicSpread: { stand: 0.04, moveBase: 0, moveSlope: 0.04, airBase: 0, airSlope: 0.2 },
     cubicAcc: {
       base: 0.45,
       divisor: 220.1,
