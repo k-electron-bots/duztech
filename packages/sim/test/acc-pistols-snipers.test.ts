@@ -130,3 +130,39 @@ describe('auto-sniper cones (1.156)', () => {
     expect(currentSpread(weapon('sg550'), g, base())).toBeCloseTo(0.05 * 0.02 + 0.025, 10)
   })
 })
+
+describe('scout cone model (1.155, wpn_scout.cpp)', () => {
+  // Branch order: air 0.2 -> moving (>170 u/s) 0.075 -> ducked 0 -> stand 0.007; firing UNSCOPED
+  // (fov == DEFAULT_FOV) adds 0.025. The unscoped stand 0.032 is rig-VERIFIED (12-03, 664u west
+  // wall); scoped cones are rig-blocked (fake clients never apply the fov change) and stay [R].
+  const scopedSpread = (o: Parameters<typeof base>[0] = {}): number => {
+    const g = newGun('scout')
+    g.scoped = 1
+    return currentSpread(weapon('scout'), g, base(o))
+  }
+  it('stand: scoped 0.007; unscoped 0.007+0.025 = 0.032 (rig-VERIFIED)', () => {
+    expect(scopedSpread()).toBeCloseTo(0.007, 10)
+    expect(spread('scout')).toBeCloseTo(0.032, 10)
+  })
+  it('moving: cone 0.075 only above 170 u/s (not the generic 140)', () => {
+    expect(scopedSpread({ speed2d: 250 })).toBeCloseTo(0.075, 10)
+    expect(spread('scout', { speed2d: 250 })).toBeCloseTo(0.1, 10)
+    // 140-170 u/s is the STAND cone in the source: the move branch tests > 170.
+    expect(scopedSpread({ speed2d: 150 })).toBeCloseTo(0.007, 10)
+    expect(spread('scout', { speed2d: 150 })).toBeCloseTo(0.032, 10)
+  })
+  it('170 u/s edge: 170 reads the stand cone, 170.01 reads the move cone (strict > 170)', () => {
+    expect(scopedSpread({ speed2d: 170 })).toBeCloseTo(0.007, 10)
+    expect(scopedSpread({ speed2d: 170.01 })).toBeCloseTo(0.075, 10)
+    expect(spread('scout', { speed2d: 170 })).toBeCloseTo(0.032, 10)
+    expect(spread('scout', { speed2d: 170.01 })).toBeCloseTo(0.1, 10)
+  })
+  it('ducked: scoped perfect 0; unscoped still carries the 0.025 penalty', () => {
+    expect(scopedSpread({ ducked: true })).toBe(0)
+    expect(spread('scout', { ducked: true })).toBeCloseTo(0.025, 10)
+  })
+  it('air: 0.2, unscoped 0.225', () => {
+    expect(scopedSpread({ onGround: false })).toBeCloseTo(0.2, 10)
+    expect(spread('scout', { onGround: false })).toBeCloseTo(0.225, 10)
+  })
+})
