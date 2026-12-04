@@ -31,7 +31,7 @@ const cmd = (o: Partial<UserCmd> = {}): UserCmd => ({
 
 /** One flat ground frame along a single axis, as PM_Friction then PM_Accelerate (source formulas). */
 function groundSpeed(speed: number, wish: number): number {
-  const control = speed < STOPSPEED ? STOPSPEED : speed
+  const control = Math.max(speed, STOPSPEED)
   const after = Math.max(0, speed - control * FRICTION * DT)
   const add = wish - after
   if (add <= 0) return after
