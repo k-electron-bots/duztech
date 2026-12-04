@@ -238,3 +238,15 @@ describe('UMP45 cone model (row 1.152, wpn_ump45.cpp:71-81)', () => {
     expect(spread('ump45', 0.5, { onGround: false })).toBeCloseTo(0.24 * 0.5, 10)
   })
 })
+
+describe('MP5 cone model (row 1.115, wpn_mp5navy.cpp:68-78)', () => {
+  // TWO branches only: !FL_ONGROUND -> 0.2 x acc, else 0.04 x acc (same 2-branch shape).
+  it('ground cone is 0.04 x acc in every stance and at any speed', () => {
+    expect(spread('mp5', 0.45)).toBeCloseTo(0.04 * 0.45, 10)
+    expect(spread('mp5', 0.45, { speed2d: 250 })).toBeCloseTo(0.04 * 0.45, 10)
+    expect(spread('mp5', 0.45, { ducked: true })).toBeCloseTo(0.04 * 0.45, 10)
+  })
+  it('air cone is 0.2 x acc', () => {
+    expect(spread('mp5', 0.45, { onGround: false })).toBeCloseTo(0.2 * 0.45, 10)
+  })
+})
