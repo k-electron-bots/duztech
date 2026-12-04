@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { botMemOf, botThink } from '../src/bot'
+import { botMemOf, botThink, lookAtSpot } from '../src/bot'
 import { Game, type Player } from '../src/game'
 import { loadArena } from '../src/maps/arena'
 import { Rng } from '../src/rng'
@@ -124,6 +124,8 @@ describe('a bot sees only inside its view cone', () => {
     const at = spotAt(a, 0)
     if (!at) throw new Error('no spot')
     b.move.pos = at
+    botThink(g, a, new Rng(0), 0.6)
+    lookAtSpot(a, [-1540.68, -300, 224.03], g.tick, 600) // a look is running when the fight starts
     for (let t = 0; t < 200; t++) {
       b.health = 100000
       b.move.pos = at
@@ -133,5 +135,48 @@ describe('a bot sees only inside its view cone', () => {
       expect(botMemOf(a)?.look.spot ?? null).toBeNull()
       g.step()
     }
+  })
+  it('only the enemy it is fighting is exempt: a second enemy behind is not seen', () => {
+    const g = new Game(map, 5)
+    g.awaitingStart = false
+    g.addPlayer(1, 'a', 'T', true)
+    g.addPlayer(2, 'b', 'CT', false)
+    g.addPlayer(3, 'c', 'CT', false)
+    g.step()
+    const a = g.players.get(1) as Player
+    const b = g.players.get(2) as Player
+    const c = g.players.get(3) as Player
+    a.move.pos = [-1540.68, 35, 224.03]
+    a.move.onGround = true
+    a.move.yaw = 90
+    const front = spotAt(a, 0)
+    const back = spotAt(a, 180)
+    if (!front || !back) throw new Error('no spots')
+    b.move.pos = front
+    c.move.pos = [-2900, 900, 224]
+    botThink(g, a, new Rng(1), 0.6)
+    expect(botMemOf(a)?.lastFoe).toBe(b)
+    // He steps out of the way; the view turns away, and a second enemy now stands behind.
+    b.move.pos = [-2900, 900, 224]
+    c.move.pos = back
+    a.move.yaw = 90
+    botThink(g, a, new Rng(1), 0.6)
+    expect(botMemOf(a)?.lastFoe).not.toBe(c)
+  })
+  it('an enemy it no longer fights is not exempt: after losing him, he behind is unseen', () => {
+    const { g, a, b } = make()
+    const front = spotAt(a, 0)
+    const back = spotAt(a, 180)
+    if (!front || !back) throw new Error('no spots')
+    b.move.pos = front
+    botThink(g, a, new Rng(1), 0.6)
+    expect(botMemOf(a)?.wasEngaging).toBe(true)
+    b.move.pos = [-2900, 900, 224] // out of sight: the fight ends
+    botThink(g, a, new Rng(1), 0.6)
+    expect(botMemOf(a)?.wasEngaging).toBe(false)
+    b.move.pos = back
+    a.move.yaw = 90
+    botThink(g, a, new Rng(1), 0.6)
+    expect(botMemOf(a)?.wasEngaging).toBe(false)
   })
 })

@@ -79,9 +79,9 @@ describe('look-at pieces', () => {
     const l = newLook()
     setLook(l, [100, 0, 0], 1000, 30)
     // arrives at tick 10: facing it within tolerance
-    expect(lookYaw(l, eye, 0, 2, 10)).toBeCloseTo(0)
+    expect(lookYaw(l, eye, 0, 2, 10)).toBe(0)
     expect(l.spot).not.toBeNull()
-    expect(lookYaw(l, eye, 0, 2, 39)).toBeCloseTo(0) // still held
+    expect(lookYaw(l, eye, 0, 2, 39)).toBe(0) // still held
     expect(lookYaw(l, eye, 0, 2, 40)).toBeNull() // hold over
     expect(l.spot).toBeNull()
   })
@@ -99,9 +99,9 @@ describe('look-at pieces', () => {
   it('after a look the view turns back to the walk at the turn rate, never snapping [U]', () => {
     const l = newLook()
     setLook(l, [0, 100, 0], 5)
-    expect(lookYaw(l, eye, 90, 2, 5, 0)).toBeCloseTo(88) // expired: head home from 90 toward 0
+    expect(lookYaw(l, eye, 90, 2, 5, 0)).toBe(88) // expired: head home from 90 toward 0
     expect(l.ret).toBe(true)
-    expect(lookYaw(l, eye, 88, 2, 6, 0)).toBeCloseTo(86)
+    expect(lookYaw(l, eye, 88, 2, 6, 0)).toBe(86)
     expect(lookYaw(l, eye, 2, 2, 7, 0)).toBeNull() // within tolerance of home
     expect(l.ret).toBe(false)
     expect(lookYaw(l, eye, 50, 2, 8, 0)).toBeNull() // no look, no return
