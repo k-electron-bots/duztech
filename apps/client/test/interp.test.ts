@@ -160,7 +160,7 @@ describe('viewTickAt (the tick the shot is judged against: the one on screen)', 
   it('a snapshot feed with jitter keeps the view tick within 1 tick of steady', () => {
     const c = new TickClock()
     const jitter = [0, 30, -20, 40, 0, -10, 25]
-    jitter.forEach((j, i) => c.onSnap(100 + i * 5, 5000 + i * 50 + j))
+    for (const [i, j] of jitter.entries()) c.onSnap(100 + i * 5, 5000 + i * 50 + j)
     expect(viewTickAt(c, 5000 + 6 * 50 + 25, 100)).toBeGreaterThanOrEqual(120)
     expect(viewTickAt(c, 5000 + 6 * 50 + 25, 100)).toBeLessThanOrEqual(123)
   })
