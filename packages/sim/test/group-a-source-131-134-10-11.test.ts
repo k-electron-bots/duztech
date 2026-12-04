@@ -311,19 +311,19 @@ describe('row 1.11 water-jump-out (PM_CheckWaterJump)', () => {
     expect(m.waterJump).toBe(0)
   })
 
-  // DIVERGENCE (found by this batch): the replica traces at feet + 8, the source at origin + 8
+  // Fixed (row 1.11): the replica traced at feet + 8, the source at origin + 8
   // (feet + 44 standing). With the centre just under the surface the source's first trace is above
   // the bank top and misses, so no water jump.
-  it.fails('centre 5 under the surface (bank top is below origin + 8): the source first trace misses, no water jump', () => {
+  it('centre 5 under the surface (bank top is below origin + 8): the source first trace misses, no water jump', () => {
     const m = newPlayerMove([-1684, -988, -69.5 - 36], 0)
     step(m, 1, cmd({ forward: 1 }))
     expect(m.waterLevel).toBe(2)
     expect(m.waterJump).toBe(0)
   })
 
-  // DIVERGENCE (found by this batch): the replica never runs the second, head-height trace. Against
+  // Fixed (row 1.11): the replica never ran the second, head-height trace. Against
   // a wall that continues above the head the source does not arm the jump; the replica launches.
-  it.fails('a wall that continues above head height does not arm the jump (second trace hits)', () => {
+  it('a wall that continues above head height does not arm the jump (second trace hits)', () => {
     const m = newPlayerMove([-1879, -520, -76 - 36], 0)
     m.waterLevel = 2
     let armed = false
