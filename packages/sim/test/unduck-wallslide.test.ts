@@ -19,23 +19,28 @@ const run: UserCmd = {
 const idle: UserCmd = { ...run, forward: 0 }
 const duckCmd: UserCmd = { ...idle, duck: true }
 
-// 1.131: the east-ledge header beam (1.105: solid y~537..549 band, top z=263) sits
-// 40u under the ledge roof (bottom z=304). Standing on the beam a ducked hull (36u)
-// fits; a standing hull (72u) does not, so the unduck headroom trace must refuse.
-const BEAM: [number, number, number] = [-1135, 543, 264] // beam top z=263, origin one u above
+// 1.131: the east-ledge header beam (1.105: solid y~537..549 band, top z=264.03) sits
+// ~40u under the ledge roof (bottom z=304). Resting ducked on the beam the duck hull
+// (36u) fits; a standing hull (72u) would not, so the unduck headroom trace must refuse.
+// The spawn starts ALREADY ducked: a standing spawn is startSolid against the roof and
+// would pin stuck-in-solid (row 1.133), not a blocked unduck.
+const BEAM: [number, number, number] = [-1135, 543, 265] // just over the beam top z=264.03
 
 describe('1.131 blocked unduck under a ceiling', () => {
   it('unduck on the header beam stays ducked: the roof blocks the stand hull', () => {
     const m = newPlayerMove(BEAM)
-    for (let i = 0; i < 30; i++) stepPlayer(bsp, m, idle, 250)
-    const feetZ = m.pos[2]
-    for (let i = 0; i < 50; i++) stepPlayer(bsp, m, duckCmd, 250)
+    m.ducking = true
+    m.ducked = true
+    for (let i = 0; i < 60; i++) stepPlayer(bsp, m, duckCmd, 250)
+    // Resting ducked on the beam: grounded, duck hull 264..300 clear of the 304 roof.
+    expect(m.onGround).toBe(true)
     expect(m.ducked).toBe(true)
+    const restZ = m.pos[2]
     for (let i = 0; i < 60; i++) stepPlayer(bsp, m, idle, 250)
     // Blocked: the player never stands back up and never moves.
     expect(m.ducked).toBe(true)
     expect(m.ducking).toBe(true)
-    expect(m.pos[2]).toBeCloseTo(feetZ + 18, 1) // ducked origin lift, unchanged
+    expect(m.pos[2]).toBeCloseTo(restZ, 6)
     expect(Math.hypot(m.vel[0], m.vel[1])).toBeCloseTo(0, 1)
   })
 
