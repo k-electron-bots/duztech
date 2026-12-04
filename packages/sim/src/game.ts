@@ -14,11 +14,13 @@ import {
   LARGE_FLINCH_SPEED_GATE,
   LARGE_FLINCH_VEL_MOD,
   SMALL_HIT_VEL_MOD,
+  chainBaseDamages,
   computeDamage,
   fallDamage,
   shouldDoLargeFlinch,
   takeDamageImpulse,
   traceShot,
+  traceShotMulti,
   victimFlinch,
 } from './damage'
 import {
@@ -556,32 +558,55 @@ export class Game {
       w.fire && ammo ? { count: w.fire.penetration, ...ammo } : undefined
     const worldHits: { at: Vec3; dir: Vec3 }[] = []
     for (const d of rays) {
-      const hit = traceShot(this.map.world, from, d, bodies, p.id, w.fire?.range, pen)
+      // Row 1.119: a bullet with penetration count left passes through an enemy and keeps tracing;
+      // every player hit resolves in order along the ray. A teammate blocks the bullet outright
+      // (FF off, row 1.88).
+      const { hits, terminal } = traceShotMulti(
+        this.map.world,
+        from,
+        d,
+        bodies,
+        p.id,
+        w.fire?.range,
+        pen,
+        (id) => this.players.get(id)?.team !== p.team,
+      )
       const end: Vec3 = [
-        from[0] + d[0] * hit.dist,
-        from[1] + d[1] * hit.dist,
-        from[2] + d[2] * hit.dist,
+        from[0] + d[0] * terminal.dist,
+        from[1] + d[1] * terminal.dist,
+        from[2] + d[2] * terminal.dist,
       ]
       ends.push(end)
-      if (hit.kind === 'world') worldHits.push({ at: end, dir: d })
-      if (hit.kind === 'player' && hit.target !== undefined && hit.group) {
-        const victim = this.players.get(hit.target)
-        if (!victim?.alive || victim.team === p.team) continue
-        // VERIFIED (harness, glock): range falloff uses origin-to-origin distance, not muzzle-to-hit
-        // The victim is measured where the hit was resolved (the rewound body), not where it stands now.
+      if (terminal.kind === 'world') worldHits.push({ at: end, dir: d })
+      if (!hits.length) continue
+      // VERIFIED (harness, glock): range falloff uses origin-to-origin distance, not muzzle-to-hit.
+      // The victim is measured where the hit was resolved (the rewound body), not where it stands now.
+      const odOf = (hit: (typeof hits)[number]): number => {
+        const victim = this.players.get(hit.target as number)
+        const vp = bodies.find((b) => b.id === victim?.id)?.pos ?? victim?.move.pos
+        if (!vp) return hit.dist
+        return Math.hypot(vp[0] - p.move.pos[0], vp[1] - p.move.pos[1], vp[2] - p.move.pos[2])
+      }
+      // Burst follow-ups (rig #107, RIG-IN-PROGRESS): flat 17 under 250u / 16 beyond,
+      // no range falloff - the source 0.9 falloff is refuted, real model queued. The chain
+      // starts from the first victim's distance.
+      const first = hits[0] as (typeof hits)[number]
+      const base = burstFollowUp && w.burst ? burstFollowUpDamage(odOf(first)) : currentDamage(w, g)
+      const mod = burstFollowUp && w.burst ? 1 : currentRangeMod(w, g)
+      const dmgs = chainBaseDamages(
+        base,
+        mod,
+        hits.map((h) => ({ ...h, od: odOf(h) })),
+      )
+      for (let k = 0; k < hits.length; k++) {
+        const hit = hits[k] as (typeof hits)[number]
+        const victim = this.players.get(hit.target as number)
+        if (!victim?.alive || victim.team === p.team || !hit.group) continue
+        // The chain base is pre-computed per hit (walls + player passes + falloff); rangeMod 1
+        // here means computeDamage applies only the hit-group multiplier and armor.
+        const r = computeDamage(w, hit.group, 0, victim, dmgs[k] as number, 1)
+        // The knockback reads the victim where the hit was resolved (the rewound body).
         const vp = bodies.find((b) => b.id === victim.id)?.pos ?? victim.move.pos
-        const od = Math.hypot(vp[0] - p.move.pos[0], vp[1] - p.move.pos[1], vp[2] - p.move.pos[2])
-        // Burst follow-ups (rig #107, RIG-IN-PROGRESS): flat 17 under 250u / 16 beyond,
-        // no range falloff - the source 0.9 falloff is refuted, real model queued.
-        const r = computeDamage(
-          w,
-          hit.group,
-          od,
-          victim,
-          burstFollowUp && w.burst ? burstFollowUpDamage(od) : currentDamage(w, g),
-          burstFollowUp && w.burst ? 1 : currentRangeMod(w, g),
-          hit.path,
-        )
         // Kevlar and helmet state is read BEFORE this shot's armor loss (the pool-zeroing shot does not flinch).
         const flinch = victimFlinch(hit.group, r.flinchDamage, victim, () =>
           this.flinchRng.range(-1, 1),

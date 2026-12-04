@@ -8,10 +8,11 @@ import {
   HULL_STAND,
 } from './constants'
 import type { Vec3 } from './vec'
-import { type Box, type RayWorld, rayBox } from './world'
+import { type Box, type RayWorld, rayBox, rayBoxExit } from './world'
 import {
   DEFAULT_MATERIAL,
   MATERIALS,
+  PLAYER_PASS_MULT,
   type PenSpec,
   type PenWall,
   type ShotPath,
@@ -65,6 +66,13 @@ export interface ShotHit {
   path?: ShotPath
 }
 
+export interface MultiShot {
+  /** Player hits in order along the ray (each may carry its wall prefix in `path`). */
+  hits: ShotHit[]
+  /** Where the ray stopped: the world, nothing, or a body it could not pass. */
+  terminal: ShotHit
+}
+
 export function traceShot(
   world: RayWorld,
   origin: Vec3,
@@ -74,11 +82,34 @@ export function traceShot(
   maxDist = 8192,
   pen?: PenSpec,
 ): ShotHit {
+  const r = traceShotMulti(world, origin, dir, bodies, skipId, maxDist, pen)
+  return r.hits[0] ?? r.terminal
+}
+
+/**
+ * Row 1.119: like traceShot, but a bullet with penetration count left passes through a penetrable
+ * player (an enemy; teammates with FF off block outright) and keeps tracing: every player hit is
+ * returned in order. Each pass consumes one count, like a wall surface [R]. A passed hitbox is
+ * never re-hit (convex box: one interval per ray), but the same player's OTHER boxes stay live -
+ * the rig's 1.106 double-hit was legs then chest of one player.
+ */
+export function traceShotMulti(
+  world: RayWorld,
+  origin: Vec3,
+  dir: Vec3,
+  bodies: Body[],
+  skipId: number,
+  maxDist = 8192,
+  pen?: PenSpec,
+  penetrable?: (id: number) => boolean,
+): MultiShot {
   let src: Vec3 = origin
   let travelled = 0 // total distance along the ray from origin
   let count = pen?.count ?? 1
   let budget = pen?.distance ?? 0
   const walls: PenWall[] = []
+  const hits: ShotHit[] = []
+  const passed = new Set<string>() // `${bodyId}:${boxIndex}` boxes the bullet already went through
   for (;;) {
     const remaining = maxDist - travelled
     // Rig-VERIFIED (#71, corrected 20261203): a segment starting inside solid ignores the
@@ -91,7 +122,7 @@ export function traceShot(
     let skip = 0
     if (world.inside?.(src)) {
       const out = marchOutOfSolid(world.inside.bind(world), src, dir, remaining)
-      if (out === null) return { kind: 'none', dist: maxDist } // the ray never leaves the solid
+      if (out === null) return { hits, terminal: { kind: 'none', dist: maxDist } } // never leaves the solid
       skip = out
       traceFrom = [src[0] + dir[0] * skip, src[1] + dir[1] * skip, src[2] + dir[2] * skip]
     }
@@ -105,38 +136,92 @@ export function traceShot(
         })()
     const worldDist = surf ? skip + surf.dist : Number.POSITIVE_INFINITY
     let best: ShotHit | null = null
+    let bestBox: Box | null = null
+    let bestKey = ''
     let bestT = worldDist
     for (const b of bodies) {
       if (!b.alive || b.id === skipId) continue
-      for (const hb of hitboxes(b)) {
+      const boxes = hitboxes(b)
+      for (let ix = 0; ix < boxes.length; ix++) {
+        const hb = boxes[ix] as { group: HitGroup; box: Box }
+        const key = `${b.id}:${ix}`
+        if (passed.has(key)) continue
         const t = rayBox(traceFrom, dir, hb.box)
         if (t !== null && t + skip < bestT) {
           bestT = t + skip
           best = { kind: 'player', dist: travelled + t + skip, target: b.id, group: hb.group }
+          bestBox = hb.box
+          bestKey = key
         }
       }
     }
     if (best) {
-      if (walls.length) best.path = { walls, finalDist: bestT }
-      return best
+      if (walls.length) best.path = { walls: [...walls], finalDist: bestT }
+      hits.push(best)
+      const canPass = pen && count > 1 && penetrable?.(best.target as number)
+      if (!canPass || !bestBox) return { hits, terminal: best }
+      count-- // a player pass costs one trace, like a wall [R]; no distance-budget charge
+      passed.add(bestKey)
+      const exit = rayBoxExit(traceFrom, dir, bestBox) ?? 0
+      const adv = skip + exit
+      travelled += adv
+      if (travelled >= maxDist) return { hits, terminal: { kind: 'none', dist: maxDist } }
+      src = [src[0] + dir[0] * adv, src[1] + dir[1] * adv, src[2] + dir[2] * adv]
+      continue
     }
-    if (!surf) return { kind: 'none', dist: maxDist }
+    if (!surf) return { hits, terminal: { kind: 'none', dist: maxDist } }
     const hitAt = travelled + skip + surf.dist
     // Pen count is the number of traces a bullet may start: a wall passes only while another trace remains.
-    if (!pen || count <= 1) return { kind: 'world', dist: hitAt }
+    if (!pen || count <= 1) return { hits, terminal: { kind: 'world', dist: hitAt } }
     const mat = MATERIALS[surf.material]
     const jump = penetrationJump(pen.power, surf.material)
     // The march-out skip costs NO pen budget (literal #71 rule: the containing solid is ignored,
     // as if the segment started at the exit face). [U] unmeasured in the rig runs.
     budget -= surf.dist + jump
-    if (budget <= 0) return { kind: 'world', dist: hitAt }
+    if (budget <= 0) return { hits, terminal: { kind: 'world', dist: hitAt } }
     count--
-    walls.push({ dist: skip + surf.dist, dmgMod: mat.dmgMod })
     const adv = skip + surf.dist + surf.inset + jump
+    walls.push({ dist: skip + surf.dist, dmgMod: mat.dmgMod, exitDist: travelled + adv })
     travelled += adv
-    if (travelled >= maxDist) return { kind: 'none', dist: maxDist }
+    if (travelled >= maxDist) return { hits, terminal: { kind: 'none', dist: maxDist } }
     src = [src[0] + dir[0] * adv, src[1] + dir[1] * adv, src[2] + dir[2] * adv]
   }
+}
+
+/**
+ * Per-hit base damage (before hit-group and armor) along a multi-body shot, row 1.119.
+ * The chain floors at every stage; a player pass multiplies the chained (floored) damage by
+ * PLAYER_PASS_MULT WITHOUT its own floor - the floor lands with the next segment's falloff
+ * (VERIFIED shape, 1.106: floor(seg1) 31 -> x0.75 -> floor(seg2 falloff) 22). Each hit's falloff
+ * multiplies the chained damage by rangeMod^(dist-from-falloff-origin/500) - cumulative, so the
+ * origin falloff is reapplied after a pass; that is the only arithmetic that reproduces the
+ * recorded 31 -> 22 on the stacked double-hit [R]. Walls keep their VERIFIED per-segment travel
+ * losses and reset the falloff origin to the wall exit. `od` is the origin-to-victim distance
+ * (VERIFIED falloff distance for wall-free shots); trace distance takes over once a wall passed.
+ */
+export function chainBaseDamages(
+  base: number,
+  rangeMod: number,
+  hits: { od: number; dist: number; path?: ShotPath }[],
+): number[] {
+  let dmg = base
+  let wallIx = 0
+  let falloffOrigin = 0
+  const out: number[] = []
+  hits.forEach((h, k) => {
+    if (k > 0) dmg *= PLAYER_PASS_MULT // the pass cost itself is not floored (see above)
+    const walls = h.path?.walls ?? []
+    for (; wallIx < walls.length; wallIx++) {
+      const w = walls[wallIx] as PenWall
+      dmg = Math.floor(dmg * rangeMod ** (w.dist / 500))
+      dmg = Math.floor(dmg * w.dmgMod)
+      falloffOrigin = w.exitDist
+    }
+    const seg = (walls.length ? h.dist : h.od) - falloffOrigin
+    dmg = Math.floor(dmg * rangeMod ** (seg / 500))
+    out.push(dmg)
+  })
+  return out
 }
 
 /**

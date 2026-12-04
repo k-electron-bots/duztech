@@ -41,17 +41,26 @@ const at = (d: number, id: number): Body => ({
   alive: true,
 })
 // od as resolveShot computes it: attacker feet to victim feet (both on the z=-64 floor).
-const od = (b: Body): number =>
-  Math.hypot(b.pos[0] - -2200, b.pos[1] - -300, b.pos[2] - FLOOR)
+const od = (b: Body): number => Math.hypot(b.pos[0] - -2200, b.pos[1] - -300, b.pos[2] - FLOOR)
 
 describe('traceShotMulti through players on the open diagonal', () => {
   it('M4A1 (pen 2) hits two stacked enemies: chest then chest', () => {
-    const r = traceShotMulti(arena.world, ORIGIN, DIR, [at(180, 2), at(380, 3)], 1, 8192, spec('m4a1'), () => true)
+    const r = traceShotMulti(
+      arena.world,
+      ORIGIN,
+      DIR,
+      [at(180, 2), at(380, 3)],
+      1,
+      8192,
+      spec('m4a1'),
+      () => true,
+    )
     expect(r.hits.map((h) => [h.target, h.group])).toEqual([
       [2, 'chest'],
       [3, 'chest'],
     ])
-    expect(r.terminal.kind).not.toBe('player')
+    // pen 2 = one pass: the bullet stops in the second body, which is also the terminal.
+    expect(r.terminal).toMatchObject({ kind: 'player', target: 3 })
   })
 
   it('AWP (pen 3) chains three enemies and stops: a fourth body behind them is never hit', () => {
@@ -69,7 +78,16 @@ describe('traceShotMulti through players on the open diagonal', () => {
   })
 
   it('USP (pen 1) stops at the first player: no pass, second enemy untouched', () => {
-    const r = traceShotMulti(arena.world, ORIGIN, DIR, [at(180, 2), at(380, 3)], 1, 8192, spec('usp'), () => true)
+    const r = traceShotMulti(
+      arena.world,
+      ORIGIN,
+      DIR,
+      [at(180, 2), at(380, 3)],
+      1,
+      8192,
+      spec('usp'),
+      () => true,
+    )
     expect(r.hits.map((h) => h.target)).toEqual([2])
     expect(r.terminal).toMatchObject({ kind: 'player', target: 2 })
   })
@@ -89,7 +107,7 @@ describe('traceShotMulti through players on the open diagonal', () => {
     expect(r.terminal).toMatchObject({ kind: 'player', target: 2 })
   })
 
-  it('the rig case: one player, stacked boxes - vertical ray chains head -> chest -> stomach (M4A1, pen 2)', () => {
+  it('the rig case: one player, stacked boxes - vertical ray chains head -> chest (M4A1 pen 2 = one pass)', () => {
     const b = at(0, 2)
     const r = traceShotMulti(
       arena.world,
@@ -101,7 +119,8 @@ describe('traceShotMulti through players on the open diagonal', () => {
       spec('m4a1'),
       () => true,
     )
-    expect(r.hits.map((h) => h.group)).toEqual(['head', 'chest', 'stomach'])
+    expect(r.hits.map((h) => h.group)).toEqual(['head', 'chest'])
+    expect(r.terminal).toMatchObject({ kind: 'player', target: 2, group: 'chest' })
   })
 })
 
@@ -122,7 +141,9 @@ describe('chainBaseDamages (the per-hit base chain)', () => {
   })
 
   it('AWP at 180/380/560: [114, 84, 62] - separates cumulative falloff from segment falloff at hit 2', () => {
-    expect(chainBaseDamages(awp.damage, awp.rangeMod, [hit(180), hit(380), hit(560)])).toEqual([114, 84, 62])
+    expect(chainBaseDamages(awp.damage, awp.rangeMod, [hit(180), hit(380), hit(560)])).toEqual([
+      114, 84, 62,
+    ])
     // segment-falloff mutant at hit 2: floor(114 x 0.75 x 0.99^(200/500)) = 85, not 84
     expect(Math.floor(114 * PLAYER_PASS_MULT * 0.99 ** (200 / 500))).toBe(85)
   })
@@ -154,7 +175,12 @@ describe('Game loop: one bullet, two victims', () => {
   const setInput = (g: Game, id: number, yaw: number, pitch: number, fire: boolean) => {
     const pl = g.players.get(id)
     if (!pl) throw new Error('x')
-    pl.input = { ...pl.input, fire, firePresses: fire ? 1 : 0, cmd: { ...pl.input.cmd, yaw, pitch } }
+    pl.input = {
+      ...pl.input,
+      fire,
+      firePresses: fire ? 1 : 0,
+      cmd: { ...pl.input.cmd, yaw, pitch },
+    }
   }
   const place = (g: Game, id: number, d: number) => {
     const pl = g.players.get(id)
@@ -182,7 +208,7 @@ describe('Game loop: one bullet, two victims', () => {
     const e = g.eyePos(a)
     const dx = (g.players.get(3)?.move.pos[0] as number) - e[0]
     const dy = (g.players.get(3)?.move.pos[1] as number) - e[1]
-    const dz = ((g.players.get(3)?.move.pos[2] as number) + 51) - e[2]
+    const dz = (g.players.get(3)?.move.pos[2] as number) + 51 - e[2]
     const yaw = (Math.atan2(dy, dx) * 180) / Math.PI
     const pitch = (-Math.atan2(dz, Math.hypot(dx, dy)) * 180) / Math.PI
     const hp4 = d.health
