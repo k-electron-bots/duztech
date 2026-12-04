@@ -22,7 +22,10 @@ const P = (id: number, alive = true, team: 'T' | 'CT' = 'CT'): ObsPlayer => ({
 })
 const none = { jump: false, attack: false, attack2: false, forward: 0, side: 0, yaw: 0, pitch: 0 }
 const MY = 1
-const players = (...alive: number[]) => [P(MY, false), ...alive.map((id) => P(id, true, id % 2 ? 'T' : 'CT'))]
+const players = (...alive: number[]) => [
+  P(MY, false),
+  ...alive.map((id) => P(id, true, id % 2 ? 'T' : 'CT')),
+]
 
 describe('observer start', () => {
   it('starts roaming at the death origin with no target', () => {
@@ -152,13 +155,16 @@ describe('a dead chase target', () => {
 describe('roaming movement (PM_SpectatorMove)', () => {
   const run = (frames: number, inp: Partial<typeof none>, o = new Observer()) => {
     if (o.mode !== 'roam' || o.pos.every((v) => v === 0)) o.start(0, [0, 0, 0])
-    for (let i = 0; i < frames; i++) o.think(10 + i * 0.01, 0.01, { ...none, ...inp }, players(), MY)
+    for (let i = 0; i < frames; i++)
+      o.think(10 + i * 0.01, 0.01, { ...none, ...inp }, players(), MY)
     return o
   }
   it('accelerates along the view direction up to spectatormaxspeed 500', () => {
     const o = run(300, { forward: 1 })
     expect(Math.hypot(...(o.vel as [number, number, number]))).toBeGreaterThan(300)
-    expect(Math.hypot(...(o.vel as [number, number, number]))).toBeLessThanOrEqual(SPEC_MAX_SPEED + 1e-6)
+    expect(Math.hypot(...(o.vel as [number, number, number]))).toBeLessThanOrEqual(
+      SPEC_MAX_SPEED + 1e-6,
+    )
     expect(o.pos[0]).toBeGreaterThan(100)
   })
   it('pitch steers vertically (forward is the full view vector, no collision)', () => {
@@ -171,5 +177,55 @@ describe('roaming movement (PM_SpectatorMove)', () => {
     for (let i = 0; i < 50; i++) o.think(20 + i * 0.01, 0.01, none, players(), MY)
     expect(o.pos).toEqual(p0)
     expect(Math.hypot(...(o.vel as [number, number, number]))).toBeLessThan(100)
+  })
+})
+
+describe('boundary and detail pins', () => {
+  it('drops a dead target exactly at 2.0 s, not after', () => {
+    const o = new Observer()
+    o.start(0, [0, 0, 0])
+    o.think(1, 0.01, { ...none, jump: true }, players(2, 3), MY)
+    const dead2 = [P(MY, false), P(2, false), P(3, true)]
+    o.think(5, 0.01, none, dead2, MY)
+    o.think(7, 0.01, none, dead2, MY)
+    expect(o.target).toBe(3)
+  })
+  it('a target search is allowed exactly 0.25 s after the last one', () => {
+    const o = new Observer()
+    o.start(0, [0, 0, 0])
+    const ps = players(2, 3, 4)
+    o.think(1, 0.01, { ...none, jump: true }, ps, MY)
+    o.think(1.25, 0.01, { ...none, attack: true }, ps, MY)
+    expect(o.target).toBe(3)
+  })
+  it('spectator friction is 1.5 x friction 4 on max(speed, stopspeed) per frame', () => {
+    const o = new Observer()
+    o.start(0, [0, 0, 0])
+    for (let i = 0; i < 100; i++) o.think(10 + i * 0.01, 0.01, { ...none, forward: 1 }, players(), MY)
+    const s0 = Math.hypot(...(o.vel as [number, number, number]))
+    o.think(20, 0.01, none, players(), MY)
+    const s1 = Math.hypot(...(o.vel as [number, number, number]))
+    expect(s1).toBeCloseTo(s0 - 4 * 1.5 * Math.max(s0, 100) * 0.01, 6)
+  })
+  it('returns to the remembered in-eye mode (not chase) when someone is alive again', () => {
+    const o = new Observer()
+    o.start(0, [0, 0, 0])
+    o.think(1, 0.01, { ...none, jump: true }, players(2), MY)
+    o.think(2, 0.01, { ...none, jump: true }, players(2), MY)
+    expect(o.mode).toBe('ineye')
+    const dead = [P(MY, false), P(2, false)]
+    o.think(5, 0.01, none, dead, MY)
+    o.think(7.5, 0.01, none, dead, MY)
+    expect(o.mode).toBe('roam')
+    o.think(8, 0.01, none, [P(MY, false), P(2, false), P(6, true)], MY)
+    expect(o.mode).toBe('ineye')
+  })
+  it('never picks itself even if listed alive', () => {
+    const o = new Observer()
+    o.start(0, [0, 0, 0])
+    o.think(1, 0.01, { ...none, jump: true }, [P(MY, true), P(3, true)], MY)
+    expect(o.target).toBe(3)
+    o.think(2, 0.01, { ...none, attack: true }, [P(MY, true), P(3, true)], MY)
+    expect(o.target).toBe(3)
   })
 })

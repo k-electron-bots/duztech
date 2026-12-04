@@ -177,16 +177,25 @@ export class Observer {
     const right: Vec3 = [Math.sin(y), -Math.cos(y), 0]
     const fm = inp.forward * CMD_SPEED
     const sm = inp.side * CMD_SPEED
-    const wish: Vec3 = [fwd[0] * fm + right[0] * sm, fwd[1] * fm + right[1] * sm, fwd[2] * fm + right[2] * sm]
+    const wish: Vec3 = [
+      fwd[0] * fm + right[0] * sm,
+      fwd[1] * fm + right[1] * sm,
+      fwd[2] * fm + right[2] * sm,
+    ]
     let wishspeed = Math.hypot(...wish)
-    const dir: Vec3 = wishspeed > 0 ? [wish[0] / wishspeed, wish[1] / wishspeed, wish[2] / wishspeed] : [0, 0, 0]
+    const dir: Vec3 =
+      wishspeed > 0 ? [wish[0] / wishspeed, wish[1] / wishspeed, wish[2] / wishspeed] : [0, 0, 0]
     if (wishspeed > SPEC_MAX_SPEED) wishspeed = SPEC_MAX_SPEED
     const cur = this.vel[0] * dir[0] + this.vel[1] * dir[1] + this.vel[2] * dir[2]
     const add = wishspeed - cur
     if (add <= 0) return // the original returns here: the origin does not advance
     const acc = Math.min(ACCELERATE * dt * wishspeed, add)
     this.vel = [this.vel[0] + acc * dir[0], this.vel[1] + acc * dir[1], this.vel[2] + acc * dir[2]]
-    this.pos = [this.pos[0] + dt * this.vel[0], this.pos[1] + dt * this.vel[1], this.pos[2] + dt * this.vel[2]]
+    this.pos = [
+      this.pos[0] + dt * this.vel[0],
+      this.pos[1] + dt * this.vel[1],
+      this.pos[2] + dt * this.vel[2],
+    ]
   }
 
   think(t: number, dt: number, inp: ObserverInput, players: ObsPlayer[], myId: number): void {
