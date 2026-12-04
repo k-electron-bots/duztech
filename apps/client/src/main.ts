@@ -24,6 +24,7 @@ import { FireFeedback } from './fire-feedback'
 import { ImpactDecals, decalPosition, puffAlpha, type Decal, type Puff } from './impact-decals'
 import { InputSampler } from './input'
 import { killConfirmActive, killFeedEntry, type FeedEntry } from './killfeed'
+import { FLASH_MS, flashOpacity } from './damage-flash'
 import { applyMouseLook, PITCH_CLAMP, scopedFov, zoomSensitivityMultiplier } from './look'
 import { connectLocal, connectWs, type Transport } from './net'
 import { updateViewCamera, type ViewPunch } from './punch'
@@ -353,12 +354,20 @@ function handleEvent(e: NetEvent, m: Extract<ServerMsg, { t: 'snap' }>) {
   } else if (e.t === 'dry' && e.id === myId) {
     sfx.play('dry', 1)
   } else if (e.t === 'hit' && e.target === myId) {
-    $('flash').style.opacity = '0.35'
-    setTimeout(() => ($('flash').style.opacity = '0'), 120)
+    showDamageFlash(e.dmg)
     // Row 1.41: pain compass from the attacker origin; never for self damage (falls emit no hit).
     if (showsPainDirection(e, myId) && e.from)
       painCompass.addHit(performance.now(), e.from[0], e.from[1], pred.pos[0], pred.pos[1])
+  } else if ((e.t === 'fall' || e.t === 'drown') && e.id === myId) {
+    // Row 1.90 trigger [R]: the reference's Damage message covers every damage source.
+    showDamageFlash(e.dmg)
   } else if (e.t === 'spawn' && e.id === myId) predInit = false
+}
+
+/** Row 1.90: damage flash; strength scales with damage taken (curve is a recorded interpretation). */
+function showDamageFlash(dmg: number): void {
+  $('flash').style.opacity = flashOpacity(dmg).toFixed(2)
+  setTimeout(() => ($('flash').style.opacity = '0'), FLASH_MS)
 }
 
 /** Round-end banner copy from the reference message set [R]. */
