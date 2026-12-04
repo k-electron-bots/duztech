@@ -309,7 +309,10 @@ export function waterProbe(map: GameMap): (x: number, y: number, z: number) => b
   const h0 = map.bsp.hulls[0] as Hull
   return (x, y, z) =>
     map.bsp.pointContents(h0, [x, y, z + 1]) === CONTENTS_WATER ||
-    map.bsp.pointContents(h0, [x, y, z - 16]) === CONTENTS_WATER
+    map.bsp.pointContents(h0, [x, y, z - 3]) === CONTENTS_WATER ||
+    map.bsp.pointContents(h0, [x, y, z - 16]) === CONTENTS_WATER ||
+    map.bsp.pointContents(h0, [x, y, z - 32]) === CONTENTS_WATER ||
+    map.bsp.pointContents(h0, [x, y, z - 48]) === CONTENTS_WATER
 }
 
 export function buildNav(map: GameMap): NavGraph {

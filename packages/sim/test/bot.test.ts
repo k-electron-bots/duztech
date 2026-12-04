@@ -71,25 +71,29 @@ describe('bots seam', () => {
     expect(off).toBe(0)
   }, 120000)
 
-  it('6v6 bots stay out of the water pool: no tick wet on 8 seeds', () => {
-    let wet = 0
-    for (let seed = 1; seed <= 8; seed++) {
-      const g = new Game(loadArena(), seed)
-      g.awaitingStart = false
-      const rng = new Rng(seed)
-      const hr = new Rng(seed + 1000)
-      for (let i = 0; i < 6; i++) {
-        g.addPlayer(i + 1, `t${i}`, 'T', true)
-        g.addPlayer(i + 101, `ct${i}`, 'CT', true)
+  it.each([0.6, 1])(
+    '6v6 bots stay out of the water pool at skill %s: no tick wet on 8 seeds',
+    (skill) => {
+      let wet = 0
+      for (let seed = 1; seed <= 8; seed++) {
+        const g = new Game(loadArena(), seed)
+        g.awaitingStart = false
+        const rng = new Rng(seed)
+        const hr = new Rng(seed + 1000)
+        for (let i = 0; i < 6; i++) {
+          g.addPlayer(i + 1, `t${i}`, 'T', true)
+          g.addPlayer(i + 101, `ct${i}`, 'CT', true)
+        }
+        for (let t = 0; t < 40 * 60; t++) {
+          for (const p of g.players.values()) botThink(g, p, rng, skill)
+          botHear(g, g.step(), hr)
+          for (const p of g.players.values()) if (p.alive && p.move.waterLevel >= 1) wet++
+        }
       }
-      for (let t = 0; t < 40 * 60; t++) {
-        for (const p of g.players.values()) botThink(g, p, rng, 0.6)
-        botHear(g, g.step(), hr)
-        for (const p of g.players.values()) if (p.alive && p.move.waterLevel >= 1) wet++
-      }
-    }
-    expect(wet).toBe(0)
-  }, 120000)
+      expect(wet).toBe(0)
+    },
+    120000,
+  )
 
   it('a hidden enemy gives no goal and no aim lock; a visible one does', () => {
     const g = new Game(loadArena(), 2)

@@ -7,6 +7,7 @@ B = root / 'packages/sim/src/botnav.ts'
 R = root / 'packages/sim/src/botroam.ts'
 T = root / 'packages/sim/src/bot.ts'
 S = root / 'packages/sim/src/botsense.ts'
+A = root / 'packages/sim/src/botattack.ts'
 M = [
  ('graph load drops jump edges', N, 'jump: e[2] === 1,', 'jump: false,'),
  ('graph load drops risky cost', N, 'risky: e[6] === 1,', 'risky: false, cost: 1,'),
@@ -64,6 +65,30 @@ M = [
  ('hunt: ledge brake off', T, 'if (!m.roam.probe(px, py, p.move.pos[2]))', 'if (false)'),
  ('hunt: commanded-direction floor guard off', T, 'wl > 0.01 &&', 'false && wl > 0.01 &&'),
  ('fire: ignores commanded yaw', T, 'Math.abs(wrap(aimYaw - cmd.yaw))', '0'),
+ ('guard: wet(ahead 60) off', T, 'wet(ahead(60)[0], ahead(60)[1], p.move.pos[2])', 'false'),
+ ('guard: wet(ahead 30) off', T, 'wet(ahead(30)[0], ahead(30)[1], p.move.pos[2]) ||', 'false ||'),
+ ('guard: waterLevel gate off (wet bots frozen too)', T, '(p.move.waterLevel === 0 &&\n          (wet(ahead(30)', '(true &&\n          (wet(ahead(30)'),
+ ('guard: momentum brake ignores water', T, '(p.move.waterLevel === 0 && wet(px, py, p.move.pos[2]))', 'false'),
+ ('guard: airborne steering allowed', T, 'if (!roamCmd && !p.move.onGround && p.move.waterLevel === 0) cmd =', 'if (false) cmd ='),
+ ('guard: jump ring check off', T, 'if (wet(p.move.pos[0] + Math.cos(ja) * d,', 'if (false && wet(p.move.pos[0] + Math.cos(ja) * d,'),
+ ('guard: probe z-32 off', N, " ||\n    map.bsp.pointContents(h0, [x, y, z - 32]) === CONTENTS_WATER", ''),
+ ('guard: probe z-48 off', N, " ||\n    map.bsp.pointContents(h0, [x, y, z - 48]) === CONTENTS_WATER", ''),
+ ('attack: dodge range x10', A, 'export const DODGE_MAX_RANGE = 2000', 'export const DODGE_MAX_RANGE = 20000'),
+ ('attack: jump held', A, 'jump: a.jump && tick === a.start', 'jump: a.jump'),
+ ('attack: crouch-hold while dodging', A, '!a.dodges && rng.next() < (dist', 'rng.next() < (dist'),
+ ('attack: state timer 0.1-3 s', A, 'rng.range(0.3, 1)', 'rng.range(0.1, 3)'),
+ ('attack: close-in band widened', A, 'dist > WANT_RANGE + RANGE_BAND', 'dist > WANT_RANGE + 400'),
+ ('attack: back-off band widened', A, 'dist < WANT_RANGE - RANGE_BAND', 'dist < WANT_RANGE + 100'),
+ ('attack: dodge re-rolled each state', A, 'if (tick - a.lastTick > FIGHT_GAP) {', 'if (true) {'),
+ ('attack: state may repeat', A, 'a.side = prevSide === 0 ? (rng.next() < 0.5 ? -1 : 1) : -prevSide', 'a.side = rng.next() < 0.5 ? -1 : 1'),
+ ('attack: jump any state', A, 'if (a.states === 0 && skill > JUMP_MIN_SKILL', 'if (skill > JUMP_MIN_SKILL'),
+ ('attack: jump without skill gate', A, 'skill > JUMP_MIN_SKILL && moving &&', 'moving &&'),
+ ('attack: jump while standing', A, 'skill > JUMP_MIN_SKILL && moving &&', 'skill > JUMP_MIN_SKILL &&'),
+ ('attack: dodges facing away', A, 'dist <= DODGE_MAX_RANGE && facing', 'dist <= DODGE_MAX_RANGE'),
+ ('attack: band for every skill', A, '!a.crouchHold && skill < BAND_SKILL', '!a.crouchHold'),
+ ('attack: crouch-hold walks', A, '!a.crouchHold && skill < BAND_SKILL', 'skill < BAND_SKILL'),
+ ('attack: crouch-hold hands over to roaming', T, '(bestD > 500 && !atk?.duck)', '(bestD > 500)'),
+ ('attack: crouch-hold keeps forward run', T, 'if (bestD < 500 || atk.duck) forward = atk.forward', 'if (bestD < 500) forward = atk.forward'),
  ('sight: hidden enemy is targetable', T, 'return best && seen ? best : null', 'return best ? best : null'),
 ]
 lo, hi = (int(sys.argv[1]), int(sys.argv[2])) if len(sys.argv) > 2 else (0, len(M))  # optional slice, to keep a run short
@@ -76,7 +101,7 @@ for name, f, a, b in M[lo:hi]:
     try:
         gen = name.startswith('gen:')
         env = dict(os.environ, NAV_VERIFY='1') if gen else os.environ
-        tests = ['test/nav-gen.test.ts'] if gen else ['test/nav.test.ts', 'test/botnav-unit.test.ts', 'test/botroam.test.ts', 'test/botroam-contact.test.ts', 'test/botsense.test.ts', 'test/bot.test.ts']
+        tests = ['test/nav-gen.test.ts'] if gen else ['test/nav.test.ts', 'test/botnav-unit.test.ts', 'test/botroam.test.ts', 'test/botroam-contact.test.ts', 'test/botsense.test.ts', 'test/bot.test.ts', 'test/botattack.test.ts']
         r = subprocess.run(['pnpm', '--filter', '@duztech/sim', 'exec', 'vitest', 'run', *tests], cwd=root, capture_output=True, text=True, env=env)
     finally:
         f.write_text(src)
