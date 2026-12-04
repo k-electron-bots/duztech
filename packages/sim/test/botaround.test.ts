@@ -1,0 +1,162 @@
+import { describe, expect, it } from 'vitest'
+import {
+  GLANCE_MAX_DIST,
+  GLANCE_MIN,
+  GLANCE_MIN_DIST,
+  LAST_ENEMY_FRESH,
+  LOOK_BUDGET,
+  NOISE_FRESH,
+  NOISE_HOLD,
+  NOISE_LOOK_RANGE,
+  type AroundCtx,
+  glanceGap,
+  lookAround,
+  newAround,
+} from '../src/botaround'
+import { newChase } from '../src/botchase'
+import { newLook } from '../src/botlook'
+import { TICK_RATE } from '../src/constants'
+import type { NavGraph, NavNode } from '../src/nav'
+import { Rng } from '../src/rng'
+import type { Vec3 } from '../src/vec'
+
+// Looking around [R] (cs_bot_vision.cpp UpdateLookAround): noise look, last-enemy look, glances.
+const eye: Vec3 = [0, 0, 56]
+const node = (id: number, x: number, y: number): NavNode =>
+  ({ id, pos: [x, y, 0], edges: [] }) as unknown as NavNode
+const graph = (nodes: NavNode[]): NavGraph => ({ nodes }) as unknown as NavGraph
+const ctx = (over: Partial<AroundCtx> = {}): AroundCtx => ({
+  tick: 1000,
+  eye,
+  skill: 0.6,
+  heard: null,
+  chase: newChase(),
+  graph: graph([node(0, 800, 0)]),
+  clear: () => true,
+  ...over,
+})
+
+describe('looking around', () => {
+  it('a new bot waits 0.5 s before its first glance', () => {
+    expect(newAround(200).nextGlance).toBe(200 + GLANCE_MIN)
+    expect(GLANCE_MIN).toBe(50)
+  })
+
+  it('turns toward a fresh noise within 1000u, holds 0.25 s, then inhibits looking for 2 to 4 s', () => {
+    const a = newAround(0)
+    const l = newLook()
+    lookAround(a, l, ctx({ heard: { pos: [500, 0, 0], tick: 1000 } }), new Rng(1))
+    expect(l.spot).toEqual([500, 0, 0])
+    expect(l.until).toBe(1000 + LOOK_BUDGET)
+    expect(l.hold).toBe(NOISE_HOLD)
+    expect(a.inhibitUntil).toBeGreaterThanOrEqual(1000 + 2 * TICK_RATE)
+    expect(a.inhibitUntil).toBeLessThanOrEqual(1000 + 4 * TICK_RATE)
+    // Inhibited: a second noise does nothing.
+    const l2 = newLook()
+    lookAround(a, l2, ctx({ tick: 1100, heard: { pos: [0, 500, 0], tick: 1100 } }), new Rng(1))
+    expect(l2.spot).toBeNull()
+  })
+
+  it('ignores a stale noise, a far noise, and no noise', () => {
+    for (const heard of [
+      { pos: [500, 0, 0] as Vec3, tick: 1000 - NOISE_FRESH - 1 },
+      { pos: [NOISE_LOOK_RANGE + 1, 0, 0] as Vec3, tick: 1000 },
+    ]) {
+      const a = newAround(0)
+      a.nextGlance = 1e9
+      const l = newLook()
+      lookAround(a, l, ctx({ heard }), new Rng(1))
+      expect(l.spot).toBeNull()
+    }
+    const edge = newAround(0)
+    edge.nextGlance = 1e9
+    const l = newLook()
+    lookAround(
+      edge,
+      l,
+      ctx({ heard: { pos: [NOISE_LOOK_RANGE - 1, 0, 0], tick: 1000 - NOISE_FRESH } }),
+      new Rng(1),
+    )
+    expect(l.spot).not.toBeNull() // exactly the freshness limit still counts
+  })
+
+  it('looks where it last saw an enemy, just after losing him, holding 2 to 3 s', () => {
+    const a = newAround(0)
+    a.nextGlance = 1e9
+    const l = newLook()
+    const chase = { pos: [0, 600, 0] as Vec3, seenAt: 1000 - LAST_ENEMY_FRESH, round: 0 }
+    lookAround(a, l, ctx({ chase }), new Rng(1))
+    expect(l.spot).toEqual([0, 600, 0])
+    expect(l.hold).toBeGreaterThanOrEqual(2 * TICK_RATE)
+    expect(l.hold).toBeLessThanOrEqual(3 * TICK_RATE)
+    // Too long ago: no look.
+    const l2 = newLook()
+    lookAround(a, l2, ctx({ chase: { ...chase, seenAt: 1000 - LAST_ENEMY_FRESH - 1 } }), new Rng(1))
+    expect(l2.spot).toBeNull()
+  })
+
+  it('does not start a new look while one is running or the view is returning', () => {
+    const a = newAround(0)
+    a.nextGlance = 0
+    const l = newLook()
+    l.spot = [1, 2, 3]
+    lookAround(a, l, ctx(), new Rng(1))
+    expect(l.spot).toEqual([1, 2, 3])
+    const l2 = newLook()
+    l2.ret = true
+    lookAround(a, l2, ctx(), new Rng(1))
+    expect(l2.spot).toBeNull()
+  })
+
+  it('glances at a node 300 to 1500u away in clear sight, no hold, then waits the gap', () => {
+    const a = newAround(0)
+    a.nextGlance = 0
+    const l = newLook()
+    lookAround(a, l, ctx(), new Rng(1))
+    expect(l.spot).toEqual([800, 0, 56])
+    expect(l.hold).toBe(0)
+    expect(a.nextGlance).toBeGreaterThanOrEqual(1000 + GLANCE_MIN)
+  })
+
+  it('does not glance before its time', () => {
+    const a = newAround(0)
+    a.nextGlance = 1001
+    const l = newLook()
+    lookAround(a, l, ctx(), new Rng(1))
+    expect(l.spot).toBeNull()
+  })
+
+  it('skips nodes too near, too far, on another floor, or behind a wall, and retries soon', () => {
+    const nodes = [
+      node(0, GLANCE_MIN_DIST - 1, 0),
+      node(1, GLANCE_MAX_DIST + 1, 0),
+      { ...node(2, 800, 0), pos: [800, 0, 400] as Vec3 } as NavNode,
+      node(3, 0, 800),
+    ]
+    const a = newAround(0)
+    a.nextGlance = 0
+    const l = newLook()
+    lookAround(a, l, ctx({ graph: graph(nodes), clear: () => false }), new Rng(1))
+    expect(l.spot).toBeNull()
+    expect(a.nextGlance).toBe(1000 + GLANCE_MIN)
+    // Only the walled-off node is excluded by clear: with clear, the lone eligible node is taken.
+    const only = [nodes[0], nodes[1], nodes[2], nodes[3]] as NavNode[]
+    const l2 = newLook()
+    a.nextGlance = 0
+    lookAround(a, l2, ctx({ graph: graph(only) }), new Rng(2))
+    expect(l2.spot).toEqual([0, 800, 56])
+  })
+
+  it('glance gap is (1 - skill)^4 x 10 to 30 s with a floor of 0.5 s', () => {
+    const r = new Rng(3)
+    for (let i = 0; i < 50; i++) {
+      expect(glanceGap(0, r)).toBeGreaterThanOrEqual(10 * TICK_RATE)
+      expect(glanceGap(0, r)).toBeLessThanOrEqual(30 * TICK_RATE)
+      expect(glanceGap(1, r)).toBe(GLANCE_MIN)
+      const g6 = glanceGap(0.6, r)
+      expect(g6).toBeGreaterThanOrEqual(GLANCE_MIN)
+      expect(g6).toBeLessThanOrEqual(Math.round(0.4 ** 4 * 30 * TICK_RATE))
+    }
+    expect(glanceGap(0.3, new Rng(1))).toBeGreaterThan(2 * TICK_RATE) // 0.7^4 = 0.24, so 2.4 to 7.2 s
+  })
+})

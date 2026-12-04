@@ -72,4 +72,66 @@ describe('a bot sees only inside its view cone', () => {
     }
     expect(tested).toBeGreaterThan(2)
   })
+  it('keeps seeing the enemy it already fights after turning away, while the line is clear [R]', () => {
+    const { g, a, b } = make()
+    const at = spotAt(a, 0)
+    if (!at) throw new Error('no spot')
+    b.move.pos = at
+    botThink(g, a, new Rng(1), 0.6)
+    expect(botMemOf(a)?.lastFoe).toBe(b)
+    expect(botMemOf(a)?.wasEngaging).toBe(true)
+    a.move.yaw = 270 // looking away
+    botThink(g, a, new Rng(1), 0.6)
+    expect(botMemOf(a)?.wasEngaging).toBe(true)
+  })
+  it('a glance turns the view but not the way the bot walks', () => {
+    const g = new Game(map, 5)
+    g.awaitingStart = false
+    const a = g.addPlayer(1, 'a', 'T', true)
+    g.step()
+    a.guns[1] = a.guns[1] ?? ({} as never)
+    a.move.pos = [-1540.68, 35, 224.03]
+    a.move.onGround = true
+    const rng = new Rng(3)
+    const dir = (p: Player) => {
+      const r = (p.input.cmd.yaw * Math.PI) / 180
+      const f = p.input.cmd.forward
+      const sd = p.input.cmd.side
+      return Math.atan2(Math.sin(r) * f - Math.cos(r) * sd, Math.cos(r) * f + Math.sin(r) * sd)
+    }
+    let glancing = 0
+    let apart = 0
+    for (let t = 0; t < 1500; t++) {
+      botThink(g, a, rng, 0.6)
+      const looking = botMemOf(a)?.look.spot != null
+      if (a.input.cmd.forward !== 0 || a.input.cmd.side !== 0) {
+        const d = dir(a)
+        if (looking) {
+          glancing++
+          const viewVsWalk = Math.abs(
+            (((((d * 180) / Math.PI - a.input.cmd.yaw + 540) % 360) + 360) % 360) - 180,
+          )
+          if (viewVsWalk > 20) apart++
+        }
+      }
+      g.step()
+    }
+    expect(apart).toBeGreaterThan(5) // the view really did turn away from the walk
+    expect(glancing).toBeGreaterThan(20)
+  })
+  it('does not glance while fighting: the view stays on the enemy', () => {
+    const { g, a, b } = make()
+    const at = spotAt(a, 0)
+    if (!at) throw new Error('no spot')
+    b.move.pos = at
+    for (let t = 0; t < 200; t++) {
+      b.health = 100000
+      b.move.pos = at
+      botThink(g, a, new Rng(t), 0.6)
+      const mm = botMemOf(a)
+      if (mm) mm.around.nextGlance = 0 // a glance is due every tick
+      expect(botMemOf(a)?.look.spot ?? null).toBeNull()
+      g.step()
+    }
+  })
 })
