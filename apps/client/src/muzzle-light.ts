@@ -11,7 +11,10 @@ export const MUZZLE_LIGHT_REACH = 0.375
 export const MUZZLE_LIGHT_COLOR = 0xffb060
 /** decay 1 (linear fall-off) with a reach window: decay 0 was a flat wash over the whole radius (live screenshot 12-04). */
 export const MUZZLE_LIGHT_DECAY = 1
-export const MUZZLE_LIGHT_PEAK = 120
+/** First-person muzzle offset in front of the camera (world units). */
+export const MUZZLE_HOLD_DISTANCE = 24
+/** [U] Lowered from 120 (live check 12-04: close surfaces saturated; at 24 units 120 gave irradiance 5). */
+export const MUZZLE_LIGHT_PEAK = 60
 
 export interface MuzzleLightState {
   /** 0 when idle. */

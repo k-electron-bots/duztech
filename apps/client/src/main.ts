@@ -41,6 +41,7 @@ import { deadObserverInput, updateDeadView } from './dead-view'
 import { Observer } from './observer'
 import { predictStep } from './solid-others'
 import {
+  MUZZLE_HOLD_DISTANCE,
   MUZZLE_LIGHT_COLOR,
   MUZZLE_LIGHT_DECAY,
   MUZZLE_LIGHT_PEAK,
@@ -588,7 +589,11 @@ const fireFeedback = new FireFeedback({
     {
       const d = camera.getWorldDirection(new THREE.Vector3())
       const c = camera.position
-      muzzleLight.onShot(nowMs, weapon, silenced, [c.x + d.x * 24, c.y + d.y * 24, c.z + d.z * 24])
+      muzzleLight.onShot(nowMs, weapon, silenced, [
+        c.x + d.x * MUZZLE_HOLD_DISTANCE,
+        c.y + d.y * MUZZLE_HOLD_DISTANCE,
+        c.z + d.z * MUZZLE_HOLD_DISTANCE,
+      ])
     }
     viewMotion.startShot(weapon, nowMs) // AWP bolt-cycle motion
   },
@@ -778,9 +783,9 @@ function frame() {
     if (muzzleHeld) {
       const d = camera.getWorldDirection(new THREE.Vector3())
       muzzlePoint.position.set(
-        camera.position.x + d.x * 24,
-        camera.position.y + d.y * 24,
-        camera.position.z + d.z * 24,
+        camera.position.x + d.x * MUZZLE_HOLD_DISTANCE,
+        camera.position.y + d.y * MUZZLE_HOLD_DISTANCE,
+        camera.position.z + d.z * MUZZLE_HOLD_DISTANCE,
       )
       muzzlePoint.intensity = MUZZLE_LIGHT_PEAK
       muzzlePoint.distance = 512 * MUZZLE_LIGHT_REACH
