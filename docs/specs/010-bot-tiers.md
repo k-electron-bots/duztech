@@ -1,6 +1,6 @@
 # 010 Bot difficulty tiers: combat behaviour parity
 
-Status: draft 12-04. Ledger rows 1.145, 1.146, 1.173 (and the 1.188 to 1.194 audit chain). Source: ReGameDLL_CS
+Status: draft 12-04. B1 (attack state) implemented in ledger row 1.196, replica ported, independent verification pending; B2 to B4 open. Ledger rows 1.145, 1.146, 1.173 (and the 1.188 to 1.194 audit chain). Source: ReGameDLL_CS
 regamedll/dlls/bot (read 12-04). Labels: [R] source-read; replica ported, independent verification pending, not
 played live; nothing VERIFIED (no rig oracle for bot feel).
 
