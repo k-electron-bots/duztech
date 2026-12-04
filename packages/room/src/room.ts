@@ -313,6 +313,7 @@ export class Room {
             next.suicide = next.suicide || d.suicide
             next.flashlight = next.flashlight || d.flashlight
             next.slot = next.slot || d.slot
+            next.lastinv = next.lastinv || d.lastinv
             next.firePresses = Math.min(255, (next.firePresses ?? 0) + (d.firePresses ?? 0))
           }
         }
@@ -337,6 +338,8 @@ export class Room {
           suicide: fresh === undefined ? false : c.suicide, // a command, never repeated by a hold tick
           flashlight: c.flashlight,
           slot: c.slot,
+          lastinv: fresh === undefined ? false : c.lastinv, // a command, never repeated by a hold tick
+          autoSwitch: c.autoSwitch,
           viewTick: c.viewTick,
           hold: fresh === undefined,
         }

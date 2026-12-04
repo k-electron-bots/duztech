@@ -68,6 +68,18 @@ describe('InputSampler', () => {
     expect(s2.slot).toBe(0)
   })
 
+  it('lastinv is a consume-once latch and autoSwitch rides every sample (default 1)', () => {
+    const i = new InputSampler()
+    i.setLastInv()
+    const s1 = i.sample()
+    expect(s1.lastinv).toBe(true)
+    expect(s1.autoSwitch).toBe(1)
+    expect(i.sample().lastinv).toBe(false)
+    i.setAutoSwitch(0)
+    expect(i.sample().autoSwitch).toBe(0)
+    expect(i.sample().autoSwitch).toBe(0)
+  })
+
   it('a movement tap between ticks still registers one tick of movement', () => {
     const i = new InputSampler()
     i.keyDown('KeyW')
