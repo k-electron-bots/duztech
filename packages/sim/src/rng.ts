@@ -101,6 +101,21 @@ export function sharedSpreadDraw(seed: number): number {
   return -0.5 + (uRandom() & 65535) / 65536
 }
 
+/**
+ * Shotgun pellet draw (cbase.cpp FireBuckshots / legacy FireBullets): x and y are each the sum of
+ * two uniform(-0.5, 0.5) draws from the server RNG, redrawn while x*x + y*y > 1. Player rifle and
+ * pistol shots (FireBullets3) use the shared-seed draw below with no rejection.
+ */
+export function buckshotSpread(rng: Rng): [number, number] {
+  let x: number
+  let y: number
+  do {
+    x = rng.range(-0.5, 0.5) + rng.range(-0.5, 0.5)
+    y = rng.range(-0.5, 0.5) + rng.range(-0.5, 0.5)
+  } while (x * x + y * y > 1)
+  return [x, y]
+}
+
 /** One bullet's (x, y) spread draw, exactly the reference's FireBullets3 shape. */
 export function bulletSpread(seed: number): [number, number] {
   return [
