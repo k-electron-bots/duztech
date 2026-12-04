@@ -6,7 +6,7 @@ import { type BotProfile, legacyProfile } from './botprofile'
 import { DT, TICK_RATE } from './constants'
 import { type RoamMem, newRoam, roamStep } from './botroam'
 import { fireDelayTicks, knifeOutInSafeTime } from './botfire'
-import { hidingHearsNoise, reactedClue } from './botnotice'
+import { enemyDeathAware, hidingHearsNoise, reactedClue } from './botnotice'
 import { clearClue, freshHeard, senseOf } from './botsense'
 import { type AttackMem, FIGHT_GAP, ambushing, attackStep, loseEnemy, newAttack } from './botattack'
 import {
@@ -85,6 +85,8 @@ interface BotMem {
   lastEngaged: number
   /** The enemy last fought: a kill ends the fight without an ambush. */
   lastFoe: Player | null
+  /** Tick the enemy it was fighting was first noticed dead, or -1. */
+  foeDiedAt: number
   /** A spot the view is turning toward while the walk goes on (botlook.ts). */
   look: LookMem
   /** Where this bot last saw an enemy, for the chase. */
@@ -239,6 +241,7 @@ export function botThink(game: Game, p: Player, rng: Rng, who: number | BotProfi
       watchRound: -1,
       lastEngaged: -1000,
       lastFoe: null,
+      foeDiedAt: -1,
       look: newLook(),
       chase: newChase(),
       around: newAround(game.tick),
@@ -380,6 +383,29 @@ export function botThink(game: Game, p: Player, rng: Rng, who: number | BotProfi
     m.strafeUntil = game.tick + 20 + Math.floor(rng.next() * 40)
   }
 
+  // The enemy it was fighting died: it keeps shooting his body until it notices (more than 1 - skill s), unless a live enemy
+  // is in view (cs_bot_update.cpp:428-465, cs_bot_attack.cpp:353).
+  const lf = m.lastFoe
+  if (lf && !lf.alive) {
+    if (m.foeDiedAt < 0) m.foeDiedAt = game.tick
+  } else m.foeDiedAt = -1
+  if (
+    !(best && bestSeen) &&
+    m.wasEngaging &&
+    lf &&
+    !lf.alive &&
+    !enemyDeathAware(m.foeDiedAt, game.tick, skill)
+  ) {
+    const bx = lf.move.pos[0] - eye[0]
+    const by = lf.move.pos[1] - eye[1]
+    const bz = lf.move.pos[2] + 48 - eye[2]
+    const bd = Math.hypot(bx, by, bz)
+    if (bd > 0 && game.map.world.raycast(eye, [bx / bd, by / bd, bz / bd], bd) >= bd - 1) {
+      best = lf
+      bestD = bd
+      bestSeen = true
+    }
+  }
   const engaging = best !== null && bestSeen
   acquireUpdate(
     m.acquire,

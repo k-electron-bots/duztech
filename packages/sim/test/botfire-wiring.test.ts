@@ -203,3 +203,61 @@ describe('an engaged bot pushing into a teammate steps aside (body-block unstick
     expect(stepped).toBeGreaterThan(2)
   })
 })
+
+describe('enemy-death awareness (spec 010 B2b): the bot keeps engaging the body for 1 - skill seconds', () => {
+  /** Engaged flags for the ticks after the foe dies, first think after death is tick 0. */
+  function afterDeath(skill: number, n: number) {
+    const { g, a, foe, hold } = duel('usp', 600)
+    const rng = new Rng(4)
+    for (let i = 0; i < 80; i++) {
+      hold()
+      botThink(g, a, rng, prof(skill))
+      g.step()
+    }
+    expect(botMemOf(a)?.wasEngaging).toBe(true)
+    foe.alive = false
+    foe.health = 0
+    const out: { engaged: boolean; fire: boolean }[] = []
+    for (let i = 0; i < n; i++) {
+      botThink(g, a, rng, prof(skill))
+      out.push({ engaged: botMemOf(a)?.wasEngaging === true, fire: a.input.fire })
+      g.step()
+    }
+    return out
+  }
+  it('skill 0.5: engaged through 50 ticks after the first think that sees him dead, not at 51', () => {
+    const o = afterDeath(0.5, 60)
+    for (let i = 0; i <= 50; i++) expect(o[i]?.engaged).toBe(true)
+    for (let i = 51; i < 60; i++) expect(o[i]?.engaged).toBe(false)
+  })
+  it('skill 0.75: through 25 ticks, not at 26; it fires at the body while engaged', () => {
+    const o = afterDeath(0.75, 40)
+    for (let i = 0; i <= 25; i++) expect(o[i]?.engaged).toBe(true)
+    for (let i = 26; i < 40; i++) expect(o[i]?.engaged).toBe(false)
+    expect(o.slice(0, 26).some((x) => x.fire)).toBe(true)
+    expect(o.slice(26).some((x) => x.fire)).toBe(false)
+  })
+})
+
+describe('a live enemy in view beats the body', () => {
+  it('with a second enemy in view when the first dies, the bot is fighting the second at once', () => {
+    const { g, a, foe, hold } = duel('usp', 600)
+    g.addPlayer(8, 'c', 'CT', false)
+    const two = g.players.get(8) as Player
+    two.alive = true
+    two.health = 100000
+    const rng = new Rng(4)
+    for (let i = 0; i < 80; i++) {
+      hold()
+      two.move.pos = [a.move.pos[0] + 40, a.move.pos[1] + 800, a.move.pos[2]]
+      two.move.vel = [0, 0, 0]
+      botThink(g, a, rng, prof(0.5))
+      g.step()
+    }
+    foe.alive = false
+    foe.health = 0
+    two.move.pos = [a.move.pos[0] + 40, a.move.pos[1] + 800, a.move.pos[2]]
+    botThink(g, a, rng, prof(0.5))
+    expect(botMemOf(a)?.lastFoe).toBe(two)
+  })
+})
