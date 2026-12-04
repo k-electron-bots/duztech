@@ -6,9 +6,11 @@ import {
   ROUND_TIME_SECONDS,
   TICK_RATE,
 } from '../src/constants'
-import { Game, type GameEvent, type Player, carriedReserve } from '../src/game'
+import { drownTickAt, Game, type GameEvent, type Player, carriedReserve } from '../src/game'
 import { newGun } from '../src/gun'
 import { loadArena } from '../src/maps/arena'
+import { newPlayerMove } from '../src/movement'
+import type { Vec3 } from '../src/vec'
 
 const map = loadArena()
 const FREEZE = FREEZE_SECONDS * TICK_RATE
@@ -109,13 +111,157 @@ describe('round flow: win condition', () => {
     expect(g.score).toEqual({ T: 0, CT: 1 })
   })
 
-  it('mutual wipe is a draw and scores nobody', () => {
-    const { g, t, ct } = setup()
-    live(g)
-    kill(...t, ...ct)
+  // Row 1.167 [R]: the source runs CheckWinConditions inside EVERY death (player.cpp:2237 Killed ->
+  // CheckWinConditions at :2571 after DEAD_DYING :2414); the first team emptied loses and the round is decided
+  // once (guard multiplay_gamerules.cpp:897 / :888). A mutual wipe is therefore decided by who died FIRST, never by a tick-end tally.
+  // Cross-player order inside one tick is the engine's usercmd order (unknowable from source): the
+  // sim's documented tie rule is player join order (ascending id), each death checked at once.
+  const sameTickSuicides = (tId: number, ctId: number) => {
+    const g = new Game(map, 7)
+    g.awaitingStart = false
+    // Players step in join (insertion) order, which is ascending id here.
+    const add = (id: number) => g.addPlayer(id, `p${id}`, id === tId ? 'T' : 'CT')
+    const [t, ct] = tId < ctId ? [add(tId), add(ctId)] : [add(ctId), add(tId)].reverse()
     g.step()
-    expect(g.roundWinner).toBe('draw')
-    expect(g.score).toEqual({ T: 0, CT: 0 })
+    t.input = { ...t.input, suicide: true }
+    ct.input = { ...ct.input, suicide: true }
+    const ev = g.step()
+    return { g, ev, t, ct }
+  }
+
+  it('same-tick mutual wipe: the team emptied FIRST loses (T id first -> CT wins)', () => {
+    const { g, ev, t, ct } = sameTickSuicides(1, 2)
+    expect(t.alive || ct.alive).toBe(false)
+    expect(ev.filter((e) => e.t === 'roundEnd')).toEqual([{ t: 'roundEnd', winner: 'CT' }])
+    expect(g.roundWinner).toBe('CT')
+    expect(g.score).toEqual({ T: 0, CT: 1 })
+  })
+
+  it('same-tick mutual wipe: CT id first -> CT is emptied first -> T wins', () => {
+    const { g, ev } = sameTickSuicides(2, 1)
+    expect(ev.filter((e) => e.t === 'roundEnd')).toEqual([{ t: 'roundEnd', winner: 'T' }])
+    expect(g.score).toEqual({ T: 1, CT: 0 })
+  })
+
+  it('a drowning shooter dies in PreThink before his PostThink fire: the CT target lives and CT wins', () => {
+    const g = new Game(map, 7)
+    g.awaitingStart = false
+    const a = g.addPlayer(1, 'a', 'T')
+    const b = g.addPlayer(2, 'b', 'CT')
+    g.step()
+    for (let i = 0; i < 80; i++) g.step() // let the glock deploy (0.75 s) before the shot
+    const WET: Vec3 = [-1800, -600, -250] // the water channel from the drowning tests
+    a.move.pos = [...WET]
+    a.move.vel = [0, 0, 0]
+    a.health = 3 // this tick's 3-damage drown tick kills him
+    b.move.pos = [-1760, -600, -250]
+    b.move.vel = [0, 0, 0]
+    b.armor = 0
+    b.helmet = false
+    b.health = 20 // one glock chest hit (25) would kill
+    const eye = g.eyePos(a)
+    const dz = b.move.pos[2] + 50 - eye[2]
+    a.input = {
+      ...a.input,
+      fire: true,
+      firePresses: 1,
+      cmd: { ...a.input.cmd, yaw: 0, pitch: (-Math.atan2(dz, 40) * 180) / Math.PI },
+    }
+    a.drownSince = g.tick - drownTickAt(0) + 1 // the drown tick lands on the step below
+    const ev = g.step()
+    expect(a.alive).toBe(false)
+    expect(b.alive).toBe(true)
+    expect(ev).toContainEqual({ t: 'roundEnd', winner: 'CT' })
+    expect(g.score).toEqual({ T: 0, CT: 1 })
+  })
+
+  // Each death site (bullet, drown, fall) must run the check itself: the first death of the tick
+  // decides even though another team's last player dies later in the same tick (a tick-end tally
+  // would read both teams empty).
+  const WET2: Vec3 = [-1800, -600, -250]
+  const firstDeathThenSuicide = (site: 'bullet' | 'drown' | 'fall') => {
+    const g = new Game(map, 7)
+    g.awaitingStart = false
+    const a = g.addPlayer(1, 'a', site === 'bullet' ? 'CT' : 'T')
+    const b = g.addPlayer(2, 'b', site === 'bullet' ? 'T' : 'CT')
+    const c = site === 'bullet' ? g.addPlayer(3, 'c', 'CT') : b
+    g.step()
+    for (let i = 0; i < 80; i++) g.step()
+    if (site !== 'fall') {
+      a.move.pos = [...WET2]
+      a.move.vel = [0, 0, 0]
+    }
+    if (site === 'bullet') {
+      b.move.pos = [-1760, -600, -250]
+      b.move.vel = [0, 0, 0]
+      b.armor = 0
+      b.helmet = false
+      b.health = 20
+      const eye = g.eyePos(a)
+      const dz = b.move.pos[2] + 50 - eye[2]
+      a.input = {
+        ...a.input,
+        fire: true,
+        firePresses: 1,
+        cmd: { ...a.input.cmd, yaw: 0, pitch: (-Math.atan2(dz, 40) * 180) / Math.PI },
+      }
+    } else if (site === 'drown') {
+      a.health = 3
+      a.drownSince = g.tick - drownTickAt(0) + 1
+    } else {
+      a.health = 1
+      a.move = newPlayerMove([-2300, -416, -64 + 3]) // 3u over the arena floor: lands on this step
+      a.move.fallVelocity = 900
+      a.move.vel = [0, 0, -900]
+    }
+    c.input = { ...c.input, suicide: true }
+    const ev = g.step()
+    return { g, ev, a, b, c }
+  }
+  for (const site of ['bullet', 'drown', 'fall'] as const) {
+    it(`${site} death is checked at once: it decides before a later same-tick death`, () => {
+      const { g, ev, a, b, c } = firstDeathThenSuicide(site)
+      expect(site === 'bullet' ? b.alive : a.alive).toBe(false)
+      expect(c.alive).toBe(false)
+      expect(ev.filter((e) => e.t === 'roundEnd')).toEqual([{ t: 'roundEnd', winner: 'CT' }])
+      expect(g.score).toEqual({ T: 0, CT: 1 })
+    })
+  }
+
+  it('a player killed by his OWN landing still fires that tick (source PostThink: fire :5387 runs before fall damage :5394)', () => {
+    const g = new Game(map, 7)
+    g.awaitingStart = false
+    const a = g.addPlayer(1, 'a', 'T')
+    const b = g.addPlayer(2, 'b', 'CT')
+    g.step()
+    for (let i = 0; i < 80; i++) g.step() // glock deployed
+    a.move = newPlayerMove([-2300, -416, -64 + 3]) // lands on this step
+    a.move.fallVelocity = 900
+    a.move.vel = [0, 0, -900]
+    a.health = 1 // the landing kills him
+    b.move.pos = [-2260, -416, -64]
+    b.move.vel = [0, 0, 0]
+    b.armor = 0
+    b.helmet = false
+    b.health = 20 // one glock chest hit kills
+    const eye = g.eyePos(a)
+    const dz = b.move.pos[2] + 50 - eye[2]
+    a.input = {
+      ...a.input,
+      fire: true,
+      firePresses: 1,
+      cmd: { ...a.input.cmd, yaw: 0, pitch: (-Math.atan2(dz, 40) * 180) / Math.PI },
+    }
+    g.step()
+    expect(a.alive).toBe(false)
+    expect(b.alive).toBe(false) // his shot still resolved
+    expect(g.score).toEqual({ T: 0, CT: 1 }) // the landing death decided the round first
+  })
+
+  it('the first death decides: a later same-tick death of the winner does not re-score', () => {
+    const { g } = sameTickSuicides(1, 2)
+    stepN(g, 30)
+    expect(g.score).toEqual({ T: 0, CT: 1 })
   })
 
   it('the round is decided once: later deaths in the dwell do not score again', () => {
