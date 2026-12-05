@@ -1156,3 +1156,12 @@ code quote), which split the row into extra cells: 1.107, 1.10, 1.76, 1.26, 1.84
 1.195, 1.196. Only 1.86 was misbucketed (its [R] status was read from a notes fragment and counted as REPLICA PORTED, now
 [R] source-read). The pipes in the notes are now the broken bar character so the rows keep one notes cell. Net tally
 movement: REPLICA PORTED 67 -> 66, [R] source-read 29 -> 30. Rule for ledger writers: no literal "|" inside a row.
+
+## HITBOX_SET calibration (2026-12-05)
+
+DECIDED 2026-12-05 (judge, verbatim): "HITBOX_SET calibration RULED 2026-12-05: direction (a) - calibrate from reference model (behavior/numbers, not art; model never committed). Probe must deliver full per-bone hitgroup box dims + idle pose envelope (min/max head-box z across frames) + pinned static pose convention (idle frame 0, standing and ducked). Post-calibration dims label VERIFIED (data-identity). Acceptance = the 10 parked melee pins (-15..-28 swing, -20/-42 stab) pass byte-exact; no loosening. Grazing-band exclusion per FTRACE_KNIFE ruling stands. All hitgroup calls provisional until this lands."
+
+Applied: the provisional note is on the rows that depend on hitbox geometry: 1.94 (hit geometry [U]), 1.32 (hitgroup
+multipliers), 1.17 (arms fold into the chest group), 1.166 and 1.29 (melee hitgroups). Statuses are unchanged. Rows whose
+rig numbers were measured at a fixed aim by hitgroup outcome (1.33, 1.35, 1.106, 1.119) were not edited; their measured
+values stand, but which box a ray hits in the replica depends on the same placeholder dims.
