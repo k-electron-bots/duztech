@@ -28,9 +28,12 @@ import { predictStep } from '../src/solid-others'
 
 const DEBUG = !!process.env.PRED_LATENCY_DEBUG
 const predHist = new Map<number, number[]>()
-const X0 = -2499.99
-const Y0 = -987.99
+// The run stays on the arena's verified flat rectangle (z=-64, x -2200..-2600, y -300..-900);
+// feature segments start from a corridor teleport so nothing leaves the floor (review #279.3).
+const X0 = -2400
+const Y0 = -350
 const START = -27.9688 - 36
+const TP_YAW = 270 // yaw 270 runs -Y along the corridor (yaw probe: 0=+X, 90=+Y, 180=-X, 270=-Y)
 
 /** Deterministic added-delay line (E26 test-side injector). */
 class DelayQueue<T> {
@@ -58,38 +61,55 @@ interface Seg {
   duck?: boolean
   yawRate?: number // deg per tick (airstrafe)
   slot?: number
+  /** Harness device: teleport BOTH pred and server to the corridor start, preserving horizontal
+   * speed (rotated to the corridor direction). Keeps long runs on the verified flat floor; placed
+   * only at grounded, steady segment boundaries so no scripted transition straddles one. */
+  tp?: boolean
 }
 
 /** The judge-mandated script: E2 coverage + gap exercisers + steady-state controls. */
 function script(): Seg[] {
   const hold = (ticks: number, s: Partial<Seg>): Seg => ({ ticks, ...s })
-  if (process.env.PRED_LATENCY_STEADY) return [hold(700, { forward: 1 })]
+  if (process.env.PRED_LATENCY_STEADY) {
+    const leg = (): Seg[] => [hold(180, { forward: 1 }), hold(1, { forward: 1, tp: true })]
+    return [...leg(), ...leg(), ...leg(), hold(160, { forward: 1 })]
+  }
+  const tp = (): Seg => hold(1, { forward: 1, tp: true })
   return [
     hold(100, { forward: 1 }), // accel to full speed (steady-state control)
     hold(20, { side: -1 }), // A/D reversal control: steady-state, zero corrections expected
     hold(20, { side: 1 }),
     hold(20, { side: -1 }),
     hold(20, { side: 1 }),
-    hold(50, { forward: 1 }),
+    hold(30, { forward: 1 }),
+    tp(),
+    hold(20, { forward: 1 }),
     hold(5, { forward: 1, jump: true }), // jump tap at speed
     hold(45, { forward: 1 }),
+    tp(),
+    hold(10, { forward: 1 }),
     hold(30, { forward: 1, jump: true }), // jump hold
     hold(30, { forward: 1 }),
+    tp(),
     hold(4, { forward: 1, jump: true }), // bhop-style chain
     hold(26, { forward: 1 }),
     hold(4, { forward: 1, jump: true }),
     hold(26, { forward: 1 }),
     hold(4, { forward: 1, jump: true }),
     hold(30, { forward: 1 }),
+    tp(),
     hold(60, { forward: 1, duck: true }), // duck transition mid-run at full speed + duckwalk
     hold(60, { forward: 1 }), // release at speed
+    tp(),
     hold(4, { forward: 1, jump: true }), // landing directly into a duck press (worst case)
     hold(30, { forward: 1, duck: true }),
     hold(30, { forward: 1 }),
+    tp(),
     hold(10, { forward: 1, slot: 1 }), // weapon switch knife -> m4a1 mid-run (velMod/maxSpeed gap)
     hold(60, { forward: 1 }),
     hold(10, { forward: 1, slot: 3 }), // and back to knife
     hold(60, { forward: 1 }),
+    tp(),
     hold(10, { forward: 1, jump: true, side: 1, yawRate: 2 }), // airstrafe segment
     hold(30, { forward: 1, side: 1, yawRate: 2 }),
     hold(40, {}), // decel to stop
@@ -107,6 +127,7 @@ interface RunResult {
   corrections: Correction[]
   endDivergence: number
   events: number[]
+  minZ: number
   maxPending: number
 }
 
@@ -118,24 +139,38 @@ function run(latencyMs: number): RunResult {
   const live = new InputSampler()
   const frame = new InputSampler()
   const predSt: PredState = {
-    pred: newPlayerMove([X0, Y0, START], 0),
+    pred: newPlayerMove([X0, Y0, START], TP_YAW),
     predInit: false,
     pending: [],
   }
   const outbox: Cmd[] = []
   let clientWeapon = 'knife'
-  let yaw = 0
+  let yaw = TP_YAW
   let seq = 0
   const corrections: Correction[] = []
   let maxPending = 0
   // Server state (authoritative)
-  const server: PlayerMove = newPlayerMove([X0, Y0, START], 0)
+  const server: PlayerMove = newPlayerMove([X0, Y0, START], TP_YAW)
   const serverQueue: Cmd[] = []
   let serverLast: Cmd | undefined
   let serverWeapon = 'knife'
   let serverTick = 0
   let lastSeq = 0
-  let serverDucked = false
+  let minZ = Infinity
+  let lastScriptSlot: number | undefined
+  let prevDuck = false
+  let prevCmdSlot: number | undefined
+  const tpSeqs = new Set<number>()
+  const teleportToCorridor = (m: typeof server) => {
+    // Horizontal speed preserved, rotated to the corridor direction (yaw 270 = -Y).
+    const speed = Math.hypot(m.vel[0], m.vel[1])
+    m.pos[0] = X0
+    m.pos[1] = Y0
+    m.pos[2] = START
+    m.yaw = TP_YAW
+    m.vel[0] = 0
+    m.vel[1] = -speed
+  }
   let serverOnGround = true
   const events = new Set<number>()
   const segs = script()
@@ -171,13 +206,16 @@ function run(latencyMs: number): RunResult {
             `DBG2 snapTick=${snapTickCtx} ackDiv=${hd.toFixed(2)} hdx=${(hist[0] - meP[0]).toFixed(2)} hdy=${(hist[1] - meP[1]).toFixed(2)} hdz=${(hist[2] - meP[2]).toFixed(2)}`,
           )
       }
-      if (DEBUG && err > 3)
+      if (DEBUG && err > 1)
         console.log(
           `DBG snapTick=${snapTickCtx} pend=${pending} p0seq=${(predSt.pending[0] as { seq?: number })?.seq} p0jump=${(predSt.pending[0] as { jump?: boolean })?.jump} dx=${dxyz?.[0].toFixed(2)} dy=${dxyz?.[1].toFixed(2)} dz=${dxyz?.[2].toFixed(2)}`,
         )
     },
   }
-  const totalIters = totalTicks + Math.ceil(latencyMs / 10) + 20 // drain tail
+  // Drain tail: cmd production stops at totalTicks; the server must then consume the produced
+  // backlog (up to ~maxPending) and the final snaps must make the round trip back, so the
+  // end-of-run comparison is at an equal cmd horizon on both sides.
+  const totalIters = totalTicks + 2 * Math.ceil(latencyMs / 10) + 40
   for (let i = 0; i <= totalIters; i++) {
     const t = i * 10
     // ---- client frame (100 fps: one frame per tick) ----
@@ -185,20 +223,36 @@ function run(latencyMs: number): RunResult {
     // the sampler and the frame-boundary capture run regardless, so held keys are current when
     // the first snapshot arrives - exactly like a player holding W through spawn.
     const seg: Seg = i < totalTicks ? (segs[segIdx] as Seg) : ({} as Seg)
+    // Corridor teleport (harness device, keeps the run on the verified flat floor): pred moves at
+    // the tp segment's cmd; the server moves when it CONSUMES that same cmd, so both apply the
+    // same cmd stream to the same state. The next snap's replay restarts from the teleported
+    // server state against the teleported pred state, so no correction results.
+    if (seg.tp && predSt.predInit) {
+      teleportToCorridor(predSt.pred)
+      yaw = TP_YAW
+      if (DEBUG)
+        console.log(
+          `DBG5 tp at i=${i}: pred -> x=${predSt.pred.pos[0].toFixed(1)} y=${predSt.pred.pos[1].toFixed(1)} z=${predSt.pred.pos[2].toFixed(1)}`,
+        )
+    }
     want('KeyW', (seg.forward ?? 0) > 0)
     want('KeyS', (seg.forward ?? 0) < 0)
     want('KeyD', (seg.side ?? 0) > 0)
     want('KeyA', (seg.side ?? 0) < 0)
     want('Space', seg.jump ?? false)
     want('ControlLeft', seg.duck ?? false)
-    if (seg.slot !== undefined) live.setSlot(seg.slot)
+    // slotLatch is one-shot in production: press once per scripted change, not per tick (#279.1).
+    if (seg.slot !== undefined && seg.slot !== lastScriptSlot) {
+      live.setSlot(seg.slot)
+      lastScriptSlot = seg.slot
+    }
     yaw += seg.yawRate ?? 0
     if (i < totalTicks && --segLeft <= 0 && segIdx < segs.length - 1) {
       segIdx++
       segLeft = (segs[segIdx] as Seg).ticks
     }
     live.captureFrame(frame)
-    if (predSt.predInit) {
+    if (predSt.predInit && i < totalTicks) {
       const { cmd, user } = sampleTickCmd(frame, {
         seq: ++seq,
         yaw,
@@ -207,6 +261,16 @@ function run(latencyMs: number): RunResult {
         viewTick: 0,
       })
       // main.ts simTicks: predict with the latest confirmed weapon, queue for replay, batch-send.
+      // Scripted transition events, anchored to the cmd carrying the edge (== the server tick
+      // that consumes it): duck press/release and weapon switch (#279.2). Jump LANDINGS are not
+      // scripted; they are recorded server-side below.
+      if ((cmd.duck ?? false) !== prevDuck) {
+        events.add(cmd.seq)
+        prevDuck = cmd.duck ?? false
+      }
+      if (prevCmdSlot !== undefined && cmd.slot !== prevCmdSlot) events.add(cmd.seq)
+      prevCmdSlot = cmd.slot
+      if (seg.tp) tpSeqs.add(cmd.seq)
       predictStep(bsp, predSt.pred, user, weapon(clientWeapon).speed, snapLog?.players, 1)
       predSt.pred.yaw = cmd.yaw
       predHist.set(cmd.seq, [predSt.pred.pos[0], predSt.pred.pos[1], predSt.pred.pos[2]])
@@ -215,27 +279,38 @@ function run(latencyMs: number): RunResult {
       if (predSt.pending.length > 120) predSt.pending.shift()
       outbox.push(cmd)
       if (outbox.length >= 3) toServer.push(t, outbox.splice(0, 10))
+    } else if (i >= totalTicks && outbox.length > 0) {
+      // Production stopped (script done): flush the partial batch so the server reaches the same
+      // final cmd (production never stops producing, so main.ts has no such path).
+      toServer.push(t, outbox.splice(0, 10))
     }
     // ---- server tick ----
     for (const batch of toServer.drain(t)) for (const c of batch) serverQueue.push(c)
     const fresh = serverQueue.shift()
-    const c = fresh ?? serverLast
+    // room.ts repeats the last cmd while starved; once the final produced cmd is consumed the
+    // run is over, so repeats stop (production never ends in the real room).
+    const c = fresh ?? (lastSeq < seq ? serverLast : undefined)
     // The server broadcasts a snapshot every tick from spawn (room.ts broadcast), even before the
     // first input arrives; the player is only STEPPED once a cmd exists (fresh ?? last repeat).
     if (c) {
       serverLast = c
-      if (fresh) lastSeq = Math.max(lastSeq, c.seq)
+      if (fresh) {
+        lastSeq = Math.max(lastSeq, c.seq)
+        if (tpSeqs.has(c.seq)) {
+          teleportToCorridor(server)
+          if (DEBUG)
+            console.log(
+              `DBG5 server tp consuming seq=${c.seq} at serverTick=${serverTick} -> y=${server.pos[1].toFixed(1)}`,
+            )
+        }
+      }
       if (c.slot === 1) serverWeapon = 'm4a1'
       else if (c.slot === 3) serverWeapon = 'knife'
       stepPlayer(bsp, server, toUser(c), weapon(serverWeapon).speed)
       serverTick++
-      if (server.ducked !== serverDucked) {
-        serverDucked = server.ducked
-        events.add(serverTick) // duck press/release lands server-side
-      }
       if (!serverOnGround && server.onGround) events.add(serverTick) // jump landing
       serverOnGround = server.onGround
-      if (c.slot === 1 || c.slot === 3) events.add(serverTick) // weapon switch
+      minZ = Math.min(minZ, server.pos[2], predSt.pred.pos[2])
     }
     const me = {
       id: 1,
@@ -245,6 +320,12 @@ function run(latencyMs: number): RunResult {
       yaw: server.yaw,
       pitch: server.pitch,
       ducked: server.ducked,
+      ducking: server.ducking,
+      duckTime: server.duckTime,
+      duckRise: server.duckRise,
+      onGround: server.onGround,
+      jumpHeld: server.jumpHeld,
+      jumpSlow: server.jumpSlow,
       weapon: serverWeapon,
     }
     const snap = {
@@ -263,6 +344,17 @@ function run(latencyMs: number): RunResult {
     toClient.push(t, snap)
     // ---- client reconciles arrived snaps ----
     for (const snapMsg of toClient.drain(t)) {
+      // Corridor teleport (harness device): snaps acked BEFORE a teleport cmd whose tp seq is
+      // still inside the pending window are stale across a discontinuity the cmd stream does not
+      // carry; replaying them would yank pred back to the pre-teleport path via the >64 u snap
+      // branch. Skip them: the first snap acked at or past the tp seq restarts the replay from
+      // the teleported state and resyncs exactly.
+      const firstPending = (predSt.pending[0] as { seq?: number } | undefined)?.seq
+      if (
+        firstPending !== undefined &&
+        [...tpSeqs].some((ts) => firstPending <= ts && snapMsg.ack < ts)
+      )
+        continue
       snapTickCtx = snapMsg.tick
       snapLog = snapMsg
       const me = snapMsg.players[0] as { weapon: string }
@@ -271,13 +363,17 @@ function run(latencyMs: number): RunResult {
       reconcileSnap(predSt, snapMsg, ctx)
       maxPending = Math.max(maxPending, predSt.pending.length)
     }
+    // End-of-run: stop once the server consumed the final produced cmd and the client reconciled
+    // its snap (pending empty). Beyond this point the starved server would keep stepping repeats
+    // of the last cmd past the measured horizon (faithful to room.ts, but out of scope here).
+    if (i >= totalTicks && lastSeq >= seq && predSt.pending.length === 0) break
   }
   const endDivergence = Math.hypot(
     predSt.pred.pos[0] - server.pos[0],
     predSt.pred.pos[1] - server.pos[1],
     predSt.pred.pos[2] - server.pos[2],
   )
-  return { corrections, endDivergence, events: [...events].sort((a, b) => a - b), maxPending }
+  return { corrections, endDivergence, events: [...events].sort((a, b) => a - b), maxPending, minZ }
 }
 
 function p95(xs: number[]): number {
@@ -296,7 +392,16 @@ describe('E21/E22 client prediction vs server under injected latency', () => {
       const r = run(latency)
       const snaps = r.corrections.filter((c) => c.kind === 'snap')
       const smooths = r.corrections.filter((c) => c.kind === 'smooth')
-      const offEvent = smooths.filter((c) => !r.events.some((e) => Math.abs(c.tick - e) <= 2))
+      // Placement bar counts correction ONSETS (upward crossings of 0.5 u): the decaying blend
+      // tail of an on-event correction is the same correction, not a new occurrence (judge
+      // clarification 2026-12-04).
+      const smoothTicks = new Set(smooths.map((c) => c.tick))
+      const onsets = smooths.filter((c) => !smoothTicks.has(c.tick - 1))
+      const offEvent = onsets.filter((c) => !r.events.some((e) => Math.abs(c.tick - e) <= 2))
+      console.log(
+        `E21/E22 @${latency}ms onsets: ` +
+          JSON.stringify(onsets.map((c) => [c.tick, Math.round(c.err * 100) / 100])),
+      )
       console.log(
         `E21/E22 @${latency}ms top corrections: ` +
           JSON.stringify(
@@ -309,8 +414,10 @@ describe('E21/E22 client prediction vs server under injected latency', () => {
           ` events: ${JSON.stringify(r.events)}`,
       )
       console.log(
-        `E21/E22 @${latency}ms: snaps=${snaps.length} smooth=${smooths.length} maxSmooth=${Math.max(0, ...smooths.map((c) => c.err)).toFixed(2)} p95=${p95(smooths.map((c) => c.err)).toFixed(2)} offEvent=${offEvent.length} events=${r.events.length} endDiv=${r.endDivergence.toFixed(3)} maxPending=${r.maxPending}`,
+        `E21/E22 @${latency}ms: snaps=${snaps.length} smooth=${smooths.length} maxSmooth=${Math.max(0, ...smooths.map((c) => c.err)).toFixed(2)} p95=${p95(smooths.map((c) => c.err)).toFixed(2)} onsets=${onsets.length} offEvent=${offEvent.length} events=${r.events.length} endDiv=${r.endDivergence.toFixed(3)} maxPending=${r.maxPending}`,
       )
+      // Harness invariant (review #279.3): the run never leaves the verified flat floor (z=-64).
+      expect(r.minZ, 'player stays on the flat floor').toBeGreaterThan(-66)
       // Judge bars:
       expect(snaps.length, 'zero snap corrections').toBe(0)
       expect(
