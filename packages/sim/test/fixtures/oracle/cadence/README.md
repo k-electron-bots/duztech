@@ -1,0 +1,2 @@
+Command-cadence sweep (reference = ReGameDLL on retail HLDS, aim_duztec/de_dust2 spawn as the original scenarios).
+{script}-{msec}.in/out.csv: the base scenario resampled to a per-command msec of 10 (control), 33, 16, 11, 7, 4 over the same simulated duration (buttons OR'd over each window; accel/decel/duckwalk used first-row sampling, no short presses). Server frame stays ~10.4 ms; physics uses the msec field. Compare time-aligned by cumulative msec. airstrafe: only pre-ledge rows comparable.
