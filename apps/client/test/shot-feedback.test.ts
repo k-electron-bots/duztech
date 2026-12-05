@@ -250,16 +250,33 @@ describe('Glock burst prediction (#58 review)', () => {
     expect(p.predict(t, true, true, glock(2))).toBe(true)
     expect(p.takeFollowUps()).toEqual([10]) // only one follow-up fits the magazine
   })
-  it('the burst gate blocks a re-press for 0.5 s, then allows the next burst', () => {
+  it('the burst gate blocks a re-press for 0.51 s, then allows the next burst', () => {
     const p = new FirePredictor()
     readyGlock(p)
     const t = deployMs('glock18') + 1
     expect(p.predict(t, true, true, glock())).toBe(true)
     p.takeFollowUps()
     expect(p.predict(t + 100, true, true, glock())).toBe(false) // mid-gate
-    expect(p.predict(t + 499, true, true, glock())).toBe(false) // still inside the 0.5 s burst gate
-    expect(p.predict(t + 500, true, true, glock())).toBe(true)
+    expect(p.predict(t + 509, true, true, glock())).toBe(false) // still inside the 0.51 s burst gate
+    expect(p.predict(t + 510, true, true, glock())).toBe(true)
     expect(p.takeFollowUps()).toEqual([10, 20])
+  })
+  it('a Famas burst predicts follow-ups at cumulative 50 and 150 ms and a 0.56 s gate', () => {
+    const famas = (ammo = 30) => ({
+      alive: true,
+      weapon: 'famas',
+      ammo,
+      reloading: false,
+      burst: true,
+    })
+    const p = new FirePredictor()
+    p.predict(0, false, false, famas())
+    const t = deployMs('famas') + 1
+    expect(p.predict(t, true, true, famas())).toBe(true)
+    expect(p.takeFollowUps()).toEqual([50, 150]) // P+5 and P+15 on the 100 Hz tick clock
+    expect(p.predict(t + 559, true, true, famas())).toBe(false) // inside the burst gate
+    expect(p.predict(t + 560, true, true, famas())).toBe(true)
+    expect(p.takeFollowUps()).toEqual([50, 150])
   })
   it('a Glock not in burst mode predicts a single round with no follow-ups', () => {
     const p = new FirePredictor()
