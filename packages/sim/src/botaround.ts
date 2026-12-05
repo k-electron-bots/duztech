@@ -9,6 +9,9 @@
  * The reference reads encounter spots from the nav file's hiding spot data, which the arena does not have, so a glance
  * here goes to a random node 300 to 1500u away with a clear line of sight [U].  Glances are at least 0.5 s apart [U], and
  * the last-enemy look holds 2 to 3 s after arrival and a noise look 0.25 s [R]; a glance holds nothing [U].
+ * Looks carry the source's priorities (bot_util.h:37-40): noise HIGH (:421), last-enemy MEDIUM (:439), glance LOW.
+ * The last-enemy look is skipped only while a medium-or-higher look holds and takes over a glance (:429), and a
+ * glance arrives within 10 degrees, not the 5 degree default (:580). [R]
  */
 import type { ChaseMem } from './botchase'
 import type { Clue } from './botsense'

@@ -4,12 +4,13 @@
  * view yaw (forward along the yaw, side to its right), so looking elsewhere means turning the yaw and re-expressing
  * forward and side so the world walking direction stays what it was.
  *
- * [R] The angle tolerance is 5 degrees (SetLookAt default): in the reference it only moves a look from turning toward the
- * spot to holding on it, and the view stays on the spot for the look's duration after arrival (cs_bot_update.cpp,
- * SetLookAt in cs_bot_vision.cpp).
+ * [R] Each look carries its angle tolerance (SetLookAt's angleTolerance, default 5 degrees, cs_bot.h:603; an
+ * encounter-spot glance passes 10, cs_bot_vision.cpp:580): it only moves a look from turning toward the spot to holding
+ * on it, and the view stays on the spot for the look's duration after arrival. Looks also carry their priority
+ * (bot_util.h:37-40); the last-enemy look uses it (cs_bot_vision.cpp:429).
  * [U] Ours drops a look on arrival, and the tick budget counts from when the look is set. The turn speed is the bot's own
- * aim turn rate. Not ported yet: hold-after-arrival (next slice), a pitch test (ours is yaw only), the look priority rule,
- * re-requesting the same spot, clearIfClose, and view drift.
+ * aim turn rate. Not ported yet: a pitch test (ours is yaw only), the general SetLookAt preemption rule, re-requesting
+ * the same spot, clearIfClose, and view drift.
  */
 import type { Vec3 } from './vec'
 
