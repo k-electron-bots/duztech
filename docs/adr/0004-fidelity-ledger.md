@@ -739,3 +739,14 @@ Context: extends the confirmed 1.169 port (#301, in review) beyond wall passes t
 passes; the replica previously let a bullet through a second player past the per-segment
 distance gate where the source stops it. This is a PRE-EXISTING divergence found by the
 port's review, not a regression from the port.
+
+## Lighting r4 human review: shadows-off preferred (2026-12-05)
+
+Karim reviewed the 16 r4 shots (docs/qa/81-lighting-r4, 8 same-camera on/off pairs, replica,
+headless CPU render). Judgment: the shadows-OFF shot looks better in every pair. Recorded as
+his visual judgment of the replica at the r4 commit only.
+
+Not yet decided: whether shadows-off becomes the locked default and shadow work (r5 items:
+acne on grazing grey faces, phantom floor band near T spawn) is parked. That awaits Karim's
+confirmation; nothing here changes code or the E33 rows. This is a replica-vs-replica
+preference, not a reference capture, and says nothing about reference lighting.
