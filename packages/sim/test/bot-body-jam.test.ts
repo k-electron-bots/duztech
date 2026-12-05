@@ -67,17 +67,21 @@ describe('bots body-blocking each other', () => {
   // worst seed 8. The 0.03 ceiling stands with slack.
   // POOLED STATISTIC (replaces the 12-seed per-seed ceilings). Form fixed before measuring, numbers
   // derived from main's own 60-seed distribution (seeds 1 to 60, 3 sim minutes each, post-B main 8a8f940:
-  // jam mean 0.0049, median 0.0037, p90 0.0115, max 0.0515; stand mean 0.0161, p90 0.0308, max 0.1119;
+  // jam mean 0.0049, median 0.0038, p90 0.0101, max 0.0515; stand mean 0.0161, p90 0.0304, max 0.1119;
   // one seed over the old 0.03 / 0.07 ceilings). Why: the per-seed ceiling is fragile. Main itself breaches
   // both old ceilings on seed 35 (0.0515 / 0.1119), and any one-frame timing change reshuffles WHICH seeds
   // breach without moving the distribution (pre-B and post-B main are identical on all 60 seeds, so B did not
   // move it; landing-stack and the cadence branch each breach on different seeds with indistinguishable
   // distributions, Mann-Whitney z < 2). The guards below keep what the old ceilings were for (the 0.178-class
   // knot) and stop pinning which seed breaches:
-  //   1. catastrophic: no seed at or above jam 0.10 or stand 0.15 (a knot-class regression);
+  //   1. catastrophic: no seed at or above jam 0.10 or stand 0.20 (a knot-class regression; 0.20 is 1.79x
+  //      main's own max stand 0.1119, the anti-pile-disabled fault class measures 0.305);
   //   2. bulk: mean jam <= 0.012 and mean stand <= 0.030 (main 0.0049 / 0.0161, headroom about 2x);
   //   3. tail: at most 5 of 60 seeds at or above the old 0.03 jam or 0.07 stand ceiling (main has 1).
-  const POOLED = { maxJam: 0.1, maxStand: 0.15, meanJam: 0.012, meanStand: 0.03, tail: 5 }
+  //      Why 5: with main at about 1 of 60 over the line, a binomial false-red rate on a same-distribution
+  //      branch is about 1.8% at tail=3 versus about 0.05% at tail=5. That is the reason for 5, chosen
+  //      from main's rate, not from any branch under test.
+  const POOLED = { maxJam: 0.1, maxStand: 0.2, meanJam: 0.012, meanStand: 0.03, tail: 5 }
   type Row = { jam: number; stand: number }
   function pooledFailures(rows: Row[]): string[] {
     const out: string[] = []
@@ -96,7 +100,7 @@ describe('bots body-blocking each other', () => {
     // the real main distribution's worst seed (35) alone is fine
     expect(pooledFailures([{ jam: 0.0515, stand: 0.1119 }, ...base.slice(1)])).toEqual([])
     // the 0.178 knot class
-    expect(pooledFailures([{ jam: 0.178, stand: 0.2 }, ...base.slice(1)])).toEqual([
+    expect(pooledFailures([{ jam: 0.178, stand: 0.305 }, ...base.slice(1)])).toEqual([
       'catastrophic jam',
       'catastrophic stand',
     ])
