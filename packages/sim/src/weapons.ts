@@ -268,7 +268,7 @@ export const WEAPONS: WeaponDef[] = [
     rpm: 400, // semi cycle 0.15 s [R] (sources: 0.2 cycle less the 0.05 semi adjustment; the gate is 16 frames, see cycleTicks). Rig bracket (0.10, 0.17] s, precision pass queued. The earlier 0.2 s claim was retracted.
     // VERIFIED (issue #22 rig): attack2 toggles burst, 3 rounds 10 ms apart (source-correct: glock ItemPostFrame weapons.cpp:990-992 calls FireRemaining with no time check; the 0.1 s shootTime is ignored), secondary gate 0.3 s.
     // Burst refire gate 0.5 s is rig-bracketed (0.43, 0.52]: blocked at 0.21 and 0.43 s, fired at 0.52 and 0.92 s.
-    burst: { rounds: 3, spacingTicks: 1, gateTicks: 50, toggleTicks: 30 },
+    burst: { rounds: 3, spacingTicks: 1, gateTicks: 51, toggleTicks: 30 }, // gate 51: oracle 12-04 tap-pair weapons-burst-glock (0.5f float32 countdown crosses one frame past 50)
     speed: 250,
     armorRatio: 0.525, // [R] flRatio 1.05 (source switch; the rig's 0.5 mark also fit the old int-truncated harness pin - source value wins)
     rangeMod: 0.75, // VERIFIED (harness: corrected fit, 0.725 was a mis-fit that agreed at 128/512/1024u only without the floor step)
