@@ -403,7 +403,7 @@ export const WEAPONS: WeaponDef[] = [
     damage: 54,
     mag: 7,
     reserve: 35,
-    cycleTicks: 24, // oracle 12-04: 24 frames between shots (source 0.225 s, wpn_deagle.cpp:104; float32 countdown floors 23-24, oracle pins 24); rpm 267 kept for display
+    cycleTicks: 23, // first tick at/after 0.225 s (0.22 < 0.225 < 0.23); oracle 12-04 confirms: nextattack opens at shot+23, the 24-frame shot gaps in that capture are an even-press artifact; rpm 267 kept for display
     rpm: 267, // source: 0.3 - 0.075 = 0.225 s (wpn_deagle.cpp:104); see cycleTicks
     speed: 250,
     armorRatio: 0.75, // RIG-CONFIRMED 2026-12-03 (flRatio 1.5)
