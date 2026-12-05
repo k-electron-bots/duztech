@@ -196,20 +196,24 @@ describe('thick walls (budget by jump)', () => {
     expect(h.kind).toBe('world')
     expect(h.dist).toBeCloseTo(150, 5)
   })
-  it('the march-out costs NO pen budget: a 3800u block plus a far second slab still passes the AWP (literal #71 rule, [U] unmeasured)', () => {
-    // 338mag budget 8000. Entry wall costs 100 + jump 11 = 111 -> 7889 left. From the post-jump
-    // point at 111 the skip (3789u through the block) plus the flight to the far slab (4150u)
-    // plus its jump totals 7950: if the skip were charged the budget would bust and the bullet
-    // would stop at the slab. Uncharged, the AWP (pen 3) passes both and hits. (An M4A1 cannot
-    // pin this: pen 2 passes only one wall.)
-    const w = new World([
+  it('the march-out costs no gate distance, but the segment reach halves per wall (1.169 per-segment model)', () => {
+    // AWP pen 3, reach 8192. The entry wall at 100 halves the reach to (8192 - 100) x 0.5 = 4046 from
+    // the post-jump point. The 3789u skip through the block plus the 4150u flight to the far slab is
+    // beyond that reach, so the bullet stops before the slab and never reaches the body. A second wall
+    // 100u past the block exit is within the reach and passes.
+    const far = new World([
       [100, -50, 0, 3900, 50, 200],
       [8050, -50, 0, 8066, 50, 200],
     ])
-    const h = traceShot(w, [0, 0, 53], [1, 0, 0], [body(8150, 0, 0)], 1, 8192, spec('awp'))
+    const stop = traceShot(far, [0, 0, 53], [1, 0, 0], [body(8150, 0, 0)], 1, 8192, spec('awp'))
+    expect(stop.kind).not.toBe('player')
+    const near = new World([
+      [100, -50, 0, 3900, 50, 200],
+      [4000, -50, 0, 4016, 50, 200],
+    ])
+    const h = traceShot(near, [0, 0, 53], [1, 0, 0], [body(4040, 0, 0)], 1, 8192, spec('awp'))
     expect(h.kind).toBe('player')
-    const path = h.path as NonNullable<typeof h.path>
-    expect(path.walls.length).toBe(2)
+    expect((h.path as NonNullable<typeof h.path>).walls.length).toBe(2)
   })
   it('a segment that never leaves the solid within range hits nothing', () => {
     // Post-jump at 108 inside a 9000u block: the exit (8892u away) is past the remaining 8084u.
@@ -240,21 +244,25 @@ describe('thick walls (budget by jump)', () => {
   })
 })
 
-describe('penetration distance budget ([R] rule: travel to the wall plus the jump is charged)', () => {
+describe('penetration distance gate (1.169: ONE segment length, strictly greater than the gate stops)', () => {
   const w = new World([[100, -50, 0, 107.9, 50, 200]])
   const t = [body(140, 0, 0)]
   const m4 = spec('m4a1')
-  it('a budget above travel + jump (100 + 8 = 108) passes; a budget spent exactly stops the shot', () => {
-    expect(traceShot(w, [0, 0, 64], [1, 0, 0], t, 1, 8192, { ...m4, distance: 109 }).kind).toBe(
+  it('a wall 100u from the segment start passes a gate of 100 and stops at a gate of 99', () => {
+    expect(traceShot(w, [0, 0, 64], [1, 0, 0], t, 1, 8192, { ...m4, distance: 100 }).kind).toBe(
       'player',
     )
-    expect(traceShot(w, [0, 0, 64], [1, 0, 0], t, 1, 8192, { ...m4, distance: 108 }).kind).toBe(
+    expect(traceShot(w, [0, 0, 64], [1, 0, 0], t, 1, 8192, { ...m4, distance: 99 }).kind).toBe(
       'world',
     )
   })
-  it('the 5.56mm 4000u budget means a wall hit after ~3992u of travel is not penetrated', () => {
-    const far = new World([[4000, -50, 0, 4007.9, 50, 200]])
-    expect(traceShot(far, [0, 0, 64], [1, 0, 0], [body(4040, 0, 0)], 1, 8192, m4).kind).toBe(
+  it('the 5.56mm 4000u gate: a wall 4000u away is penetrated, one 4001u away is not', () => {
+    const at4000 = new World([[4000, -50, 0, 4007.9, 50, 200]])
+    expect(traceShot(at4000, [0, 0, 64], [1, 0, 0], [body(4040, 0, 0)], 1, 8192, m4).kind).toBe(
+      'player',
+    )
+    const at4001 = new World([[4001, -50, 0, 4008.9, 50, 200]])
+    expect(traceShot(at4001, [0, 0, 64], [1, 0, 0], [body(4040, 0, 0)], 1, 8192, m4).kind).toBe(
       'world',
     )
   })
