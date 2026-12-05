@@ -37,6 +37,10 @@ canvas{display:block}
 #credit{position:fixed;bottom:6px;left:0;right:0;text-align:center;font-size:11px;opacity:.6;z-index:6}
 #hud{position:fixed;left:var(--vx);top:var(--vy);width:var(--vw);height:var(--vh);overflow:hidden;pointer-events:none;display:none}
 #teams{position:fixed;left:var(--vx);top:var(--vy);width:var(--vw);height:var(--vh);display:none;flex-direction:column;align-items:center;justify-content:center;gap:12px;background:rgba(10,12,8,.78);z-index:4}
+#appearance{position:fixed;left:var(--vx);top:var(--vy);width:var(--vw);height:var(--vh);display:none;flex-direction:column;align-items:center;justify-content:center;gap:12px;background:rgba(10,12,8,.78);z-index:5}
+#appearance .panel{min-width:min(360px,90%)}
+#appearance button{display:block;width:100%;margin:4px 0;font:bold 14px Verdana,Arial,sans-serif;padding:9px 14px;color:var(--amber);background:var(--panel);border:1px solid var(--edge-d);box-shadow:inset 1px 1px 0 var(--edge-l),inset -1px -1px 0 #2c3427;cursor:pointer;text-align:left;letter-spacing:1px}
+#appearance button:hover{background:#5a6a50;color:#ffd060}
 #teams .panel{min-width:min(560px,90%)}
 .teamcols{display:grid;grid-template-columns:1fr 1fr;gap:12px}
 .team{background:#2f3829;border:1px solid var(--edge-d);box-shadow:inset 1px 1px 2px #0007;padding:8px 10px;min-height:150px;display:flex;flex-direction:column;gap:8px}
@@ -117,6 +121,12 @@ canvas{display:block}
   <canvas id="radar" width="128" height="128"></canvas><div id="top"></div><div id="feed"></div><div id="hp"></div><div id="ammo"></div><div id="wsel"></div><div id="aimname"></div><div id="dead"></div><div id="freeze"></div>
   <div id="score"></div>
 </div>
+<div id="appearance">
+  <div class="panel">
+    <h2>Choose appearance <span id="apteam"></span></h2>
+    <div class="body" id="apbody"></div>
+  </div>
+</div>
 <div id="teams">
   <div class="panel">
     <h2>Room <span id="tcode"></span> &middot; pick a team</h2>
@@ -133,6 +143,7 @@ canvas{display:block}
 <div id="sensPanel" style="display:none;position:fixed;top:calc(var(--vy) + 12px);left:calc(var(--vx) + var(--vw) / 2);transform:translateX(-50%);background:#000c;border:1px solid #6b6a3a;padding:8px 14px;font-size:14px;z-index:8">
   Mouse sensitivity <input id="sensRange" type="range" min="0.1" max="20" step="0.1" style="vertical-align:middle;width:160px"> <input id="sensNum" type="number" min="0.1" max="20" step="0.1" style="width:64px"> <span style="opacity:.6;font-size:12px">click the game to resume</span>
 </div>
+<div id="lockhint" style="display:none;position:fixed;top:calc(var(--vy) + var(--vh) * 0.62);left:calc(var(--vx) + var(--vw) / 2);transform:translateX(-50%);background:#000b;border:1px solid #6b6a3a;padding:10px 20px;font-size:18px;z-index:7;pointer-events:none">Click to capture the mouse</div>
 <div id="diag"></div>
 <div id="credit">arena geometry by Marcus Kultti, CC BY-NC-ND 4.0.</div>
 <script type="module" src="/src/main.ts"></script>

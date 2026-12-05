@@ -944,3 +944,142 @@ of scope. Rows left alone on purpose because they cover in-scope guns or no spec
 off-map guns). Existing PORTED/VERIFIED work stays as is; this changes what gets further work,
 not what is already merged. Sidearms (USP/Glock-18) are in scope pending Karim's override
 (Main's call, 2026-12-05).
+
+### Probe candidate 1 (backstab cone vs victim pitch): MEASURED 2026-12-05
+
+Measured on retail HLDS, 18 runs (relayed by Main): gate is cos(victim_pitch/3) x cos(yawDiff) >
+0.80, no renormalization; boundary 22.9-23.0 degrees at pitch 89. The replica's normalized 2D
+forward keeps the cone at 36.9 degrees, so it diverges; fix port in progress (combat lane).
+Stab hit timing nextattack 1.1 confirmed. This resolves candidate 1 above; candidate 2
+(hull-only hit hitgroup) is still unmeasured.
+
+## E33 own bake (#336): judge rulings a priori (2026-12-05)
+
+DECIDED 2026-12-05 (judge, verbatim): "E33 own-bake (#336), judge-ruled a priori 2026-12-05: (1)
+bake sun = horizontal, pitch 0 per the map entity; measured reference facts (floors no direct sun
+avg 72, west walls 128, shadow floors ~7) fit only a horizontal sun. r3's 65-degree elevation
+stays scoped to the real-time styling layer (Karim's standing r3 ruling); stair readability via
+procedural step bands. (2) Freezing order confirmed: ambient/bounce/sun constants derived from
+lighting-spec column A, frozen, and recorded in the ledger as exact numbers with derivation
+BEFORE E33 reference probe values arrive; pass/fail runs against the frozen bake, no iteration
+after results."
+
+Consequences recorded here:
+- Two sun models now coexist on purpose: the bake uses the horizontal reference sun (pitch 0);
+  the real-time layer (parked by Karim's shadows-off lock) keeps the r3 65-degree styling sun.
+- The frozen constants (ambient, bounce, sun) are NOT recorded yet. They go in this ADR as exact
+  numbers with their derivation from docs/lighting-spec.md column A before any E33 reference
+  probe value is derived or received. Until that entry exists, no probe values are to be read.
+- Pass/fail runs once against the frozen bake. No retuning after results.
+
+### E33 own bake (#336): frozen constants (2026-12-05, recorded BEFORE any E33 reference probe value)
+
+Recorded as given by the client-features lane via Main. Per the judge's ordering, these are
+frozen as of this entry; no E33 reference probe value had been derived or received when it was
+written. Pass/fail runs against exactly these numbers; no retuning after results.
+
+| Constant | Value | Derivation (docs/lighting-spec.md column A, luxel-weighted averages 0-255) |
+|---|---|---|
+| AMBIENT_SIDE_UP | 72 | floors (+z) average 72.3, rounded, ALONE: floors are the surface class the E33 victim probes stand on and the largest luxel class (corrected 2026-12-05, see note) |
+| AMBIENT_DOWN | 95 | down-facing (-z) average 95.2 |
+| LIT_PEAK | 230 | brightest west-wall luxel 230 |
+| SUN_DIRECT | 158 | LIT_PEAK - AMBIENT_SIDE_UP, so an unoccluded -x luxel reads the peak |
+| Sun direction (toward the sun) | (-1, 0, 0) | light travels +x, pitch 0 (light_environment, judge ruling above) |
+
+Derivation correction (2026-12-05, same day, values unchanged): the first wording said 72 was the
+rounded mean of the side orientations (+z 72.3, +y 74.6, -y 75.7, +x 68.8). That mean is 72.85,
+which rounds to 73, so the wording was wrong. The lane corrected it: 72 is pinned by the floor
+value 72.3 (+z) alone. The frozen values stand: AMBIENT_SIDE_UP 72, SUN_DIRECT 158 (230 - 72).
+
+Known limits (stated up front): a flat ambient does not model the reference's 7 in deep floor
+shade or the 101 floor maximum near lit walls. If E33 shows that matters, it is a recorded FAIL
+or accepted-as-unknown, not a retune.
+
+## E33 route (a) derivation: judge sign-off (2026-12-05)
+
+DECIDED 2026-12-05 (judge, verbatim): "E33 route (a) derivation SIGNED OFF by the judge 2026-12-05:
+R_LightPoint model (down-trace, first face, luxel mean RGB), 318 keys (294 bare grid + 24 pair),
+3x3 at 8u per the pinned sampling definition, numbers-only handling compliant. Sampler validated
+a priori vs 12-03 published aggregates (floors/shadow-floor/peak exact, rest within 1.2/128).
+West-blocker proxy categories overlap in derived values (A 63.6-86.7, B 68.8-98.3 vs bare median
+85.2): pinned 5-step verification pass now runs; fill rule expected to fire; final human subset
+returns to the judge before the (b) screenshot ask. Threshold 4 will need fine along-line
+sampling when exercised; this file is NOT threshold-4 coverage."
+
+Consequences recorded here:
+- The pinned verification pass (5 steps, above) now runs. The judge expects the fill rule to fire
+  because the west-blocker geometry proxy does not separate the categories in derived values.
+- The pair positions already pinned stay immutable; only the fill rule can add pairs, and
+  confirmed pairs never move.
+- The FINAL human subset goes back to the judge BEFORE the (b) screenshot ask to Karim. No
+  shots are requested before that.
+- The derived-values file covers 318 points (294 standable-grid keys + 24 pair keys) and is
+  NOT coverage for threshold 4, which needs fine along-line sampling when it is exercised.
+- The derivation is signed off after the frozen bake constants entry (df7179a / c386937), so
+  those constants stay frozen: the bake was frozen before these values were visible.
+
+## E33 verification pass: ACCEPTED by the judge (2026-12-05)
+
+DECIDED 2026-12-05 (judge, verbatim): "E33 verification pass ACCEPTED by the judge 2026-12-05.
+Pinned tie rule: quartile boundaries inclusive for extreme bands (>= q3 top, <= q1 bottom), mid
+band strictly interior. Final pair set 22 (A6 B6 C4 D6): A confirmed 1,2 + 4 fills; B confirmed
+7 (tie at q3, inclusive), 11, 12 + 3 fills; C confirmed 14, 15, 17, 18 (13, 16 read top-band at
+exactly q3, dropped); D unchanged. Unconfirmed pairs leave the set. Human subset FINAL {1, 2, 7,
+15, 17, 24} by the pinned geometric rule (B tie 7-vs-11 at wb 112 broken by deterministic script
+order); subset rule stays geometric because a light-derived pick would be circular against the
+derivation it validates. Proxy-loses rule reaffirmed for the (b) captures. B victim-z all 224
+accepted (no-quota ruling). Recorded observation: grid min 10.1 vs deepest pair victim 63.6;
+near-dark shade outside the probe set; read (b) captures with this in mind."
+
+Recorded facts (from the judge's text; the pass's full per-pair table is not in this repo):
+- Final set: 22 pairs (A 6, B 6, C 4, D 6). The 24-pair pin is superseded by this set: pairs that
+  did not confirm left the set; confirmed pairs did not move; fills came from the same
+  deterministic script with the measured-band condition.
+- Human subset FINAL: {1, 2, 7, 15, 17, 24}. This replaces the earlier {1, 4, 9, 15, 16, 24}.
+  Pairs 4, 9 and 16 are no longer in the human subset. By the judge's text, 4 (A) and 9 (B) were
+  not among the confirmed pairs (A confirmed 1 and 2, B confirmed 7, 11, 12) and 16 was not
+  confirmed in C, so all three left the set.
+- Tie rule (pinned): inclusive extreme bands (>= q3 top, <= q1 bottom); mid band strictly interior.
+- The (b) screenshot ask to Karim uses the FINAL subset only, once the judge releases it.
+- Limits (recorded observation): the grid minimum is 10.1 while the deepest pair victim is 63.6,
+  so near-dark shade lies outside the probe set. Read the (b) captures with that in mind.
+- The proxy-loses rule stands: if a human capture disagrees with the derived proxy on any of the
+  6, the test waits on human captures for all pairs.
+
+### E33 final pair list: single source of truth
+
+The final 22-pair list (coordinates, origin pinned-or-fill, human-subset flags, fill rule) is
+docs/e33-final-pairs.md (commit ab63732). It supersedes the 24-pair coordinate table in the
+"E33 probe pairs" entry above, which stays as history for the pinned selection of PR #310. Pairs
+3, 4, 5, 6, 8, 9, 10, 13 and 16 failed the verification pass and are not in the final set. The
+final human subset is {1, 2, 7, 15, 17, 24}. Derived light values stay private and uncommitted.
+
+## Weapon-select auto-close (2026-12-05)
+
+DECIDED 2026-12-05 (judge, verbatim): "Weapon-select auto-close (2026-12-05, judge ruling, verbatim): Karim's AWP playtest bug resolved as stock behavior (wheel highlight + click-confirm swallow [U]) plus two replica divergences, both ported: missing auto-close and missing highlight-clear-on-respawn. fastSwitch default OFF = stock [R cs16-client ammo.cpp:281]. Auto-close value INFERRED 3 s, pinned band 2-5 s (below ~1.5 s unreadable, above ~5 s obstructive; band is perceptually equivalent); exact stock value unverifiable from available sources (client.dll closed; ReGameDLL server-side; cs16-client uses a divergent 3-frame highlight, ammo.cpp:399/hud_redraw.cpp:47). Re-pin to [R-empirical] on any stock-client timing of the close."
+
+Recorded as coverage row 1.206. The 3 s value is INFERRED, not source-read.
+
+## Weapon-select fastSwitch default: Karim deviation (2026-12-05)
+
+DECIDED 2026-12-05 (judge, verbatim, recording Karim's WhatsApp call): "Weapon-select fastSwitch (2026-12-05): KARIM DEVIATION - fastSwitch defaults ON (his product call, WhatsApp Dec 5: 'yes fast switch should be default on'), overriding the stock hud_fastswitch default of 0 [R cs16-client ammo.cpp:281]. Class: user-approved product deviation; number keys switch instantly with no confirm click. Scope note: covers the slot-key path only; the wheel highlight + click-confirm remains stock, so the auto-close timeout (INFERRED 3 s, band 2-5) and respawn highlight clear ports are still required. The client setting must default ON for new/cleared profiles; an explicit user toggle to OFF stays honored."
+
+Note: this is a deliberate departure from stock and supersedes the "fastSwitch default OFF = stock" wording in the auto-close ruling above for the default value only. It sits under Karim's standing source-faithful default as a user-approved exception he made explicitly. Row 1.206.
+
+## Label convention: three tiers (2026-12-05)
+
+DECIDED 2026-12-05 (judge, verbatim): "Label convention ruled 2026-12-05: three tiers. [R] source-read
+(traced, ported, no executable check) - never VERIFIED. TESTED source-formula (executable tests vs
+source-derived oracle; e.g. E2 differential, 1.86 recomputation) - still not VERIFIED. VERIFIED
+reserved for measurement against live reference behavior (rig, in-engine, or human capture like
+E33(b)). Row 1.145 (bot hunt draw/give-up/safe-time/aim-offset/acquire-penalty/hearing) recorded
+[R] source-read; upgrade path is tier-2 executable tests of the ported parameters. 'VERIFIED
+against source' is retired as a phrase; it conflated tiers 1 and 3."
+
+Applied 2026-12-05: "re-verified against source" (row 1.147) became "re-read against source ([R]
+tier 1)"; "Mechanism source-verified" (row 1.45 note) became "source-read [R]"; row 1.145
+reworded to tier 1 with the tier-2 upgrade path. Left as written on purpose: the judge's own
+verbatim rulings that contain the word "source-verified" (row 1.86 addendum, the glock burst shots
+counter) and "not source-verified" in a [U] note, because verbatim judge text is not edited.
+Status cells that start with VERIFIED were not re-audited here for whether the evidence is a live
+measurement; that audit is a separate pass and is NOT done.
