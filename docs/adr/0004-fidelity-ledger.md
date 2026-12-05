@@ -1065,3 +1065,21 @@ Recorded as coverage row 1.206. The 3 s value is INFERRED, not source-read.
 DECIDED 2026-12-05 (judge, verbatim, recording Karim's WhatsApp call): "Weapon-select fastSwitch (2026-12-05): KARIM DEVIATION - fastSwitch defaults ON (his product call, WhatsApp Dec 5: 'yes fast switch should be default on'), overriding the stock hud_fastswitch default of 0 [R cs16-client ammo.cpp:281]. Class: user-approved product deviation; number keys switch instantly with no confirm click. Scope note: covers the slot-key path only; the wheel highlight + click-confirm remains stock, so the auto-close timeout (INFERRED 3 s, band 2-5) and respawn highlight clear ports are still required. The client setting must default ON for new/cleared profiles; an explicit user toggle to OFF stays honored."
 
 Note: this is a deliberate departure from stock and supersedes the "fastSwitch default OFF = stock" wording in the auto-close ruling above for the default value only. It sits under Karim's standing source-faithful default as a user-approved exception he made explicitly. Row 1.206.
+
+## Label convention: three tiers (2026-12-05)
+
+DECIDED 2026-12-05 (judge, verbatim): "Label convention ruled 2026-12-05: three tiers. [R] source-read
+(traced, ported, no executable check) - never VERIFIED. TESTED source-formula (executable tests vs
+source-derived oracle; e.g. E2 differential, 1.86 recomputation) - still not VERIFIED. VERIFIED
+reserved for measurement against live reference behavior (rig, in-engine, or human capture like
+E33(b)). Row 1.145 (bot hunt draw/give-up/safe-time/aim-offset/acquire-penalty/hearing) recorded
+[R] source-read; upgrade path is tier-2 executable tests of the ported parameters. 'VERIFIED
+against source' is retired as a phrase; it conflated tiers 1 and 3."
+
+Applied 2026-12-05: "re-verified against source" (row 1.147) became "re-read against source ([R]
+tier 1)"; "Mechanism source-verified" (row 1.45 note) became "source-read [R]"; row 1.145
+reworded to tier 1 with the tier-2 upgrade path. Left as written on purpose: the judge's own
+verbatim rulings that contain the word "source-verified" (row 1.86 addendum, the glock burst shots
+counter) and "not source-verified" in a [U] note, because verbatim judge text is not edited.
+Status cells that start with VERIFIED were not re-audited here for whether the evidence is a live
+measurement; that audit is a separate pass and is NOT done.
