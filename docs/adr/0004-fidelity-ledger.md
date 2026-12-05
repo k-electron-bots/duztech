@@ -1126,3 +1126,10 @@ DECIDED 2026-12-05 (judge, verbatim): "Ruling 2026-12-05 (1.201 provisional): ti
 
 Applied: row 1.201 marked PROVISIONAL tier 3; this supersedes the earlier "confirmed" wording on that row. Row 1.142
 is unchanged. The final label waits for the judge's inspection of the fixture PR.
+
+## Row 1.44 final (2026-12-05)
+
+DECIDED 2026-12-05 (judge, verbatim): "1.44 VERIFIED (data-identity), origins AND angles, full row. Evidence: independent tokenizer parse of reference zip lump 0 (GameBanana 94361, MD5 per ADR 0003, BSP sha256 4e949f6f...c2fc), 38/38 spawns classname+origin+angles, 87/88 entities identical, sole diff worldspawn wad blanked (no gameplay effect). All-zero angles genuine reference data. Durable verification record required before label lands; row cites it. Spawn-facing semantics stay with 1.123. arena.bsp byte-identity check tracked under map-geometry lineage (1.105), does not gate 1.44."
+
+Applied: row 1.44 is VERIFIED (data-identity) and cites docs/fidelity/spawn-data-verification.md (8f6b66f). This
+supersedes the "1.44 revised" entry above. The data-identity bucket holds 1.105 and 1.44.
