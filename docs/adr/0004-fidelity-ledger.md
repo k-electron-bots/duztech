@@ -1241,3 +1241,13 @@ Relayed by Main, from the successor agent: the rig was rebuilt per rig/harness-r
 committed zoomfire and zoomreload out-CSVs in every column except absolute time. The reference map is GameBanana 94361
 (aim_duztec_bbd06.zip, md5 82d3367a524a86ff01a9c204650784bf), which matches ADR 0003. It serves the rig, and the
 predecessor's coordinates work unchanged. No row labels change. The map file is not committed.
+
+## HITBOX calibration sequencing and named divergence labels (2026-12-05)
+
+DECIDED 2026-12-05 (judge, verbatim): "HITBOX calibration sequencing ruled 2026-12-05: commit frame-0 table + stomach z0 29.2 with 5 parked pins - 4 stabs under 'systematic knife-line-path divergence (deterministic whiff band)' (characterization probe queued, H2 confirmed, H1 refuted byte-identical frame-0), swing38 under 'union-envelope approximation divergence' (fix queued: per-bone rotated bone-space traces per #386 mechanism notes; no hand-tuning). Per-bone PR acceptance: 34/34 current passes hold + swing38 back to 18; if still failing, aim-blend residual and knife-path hypotheses reopen. Gate re-scoped: named-label parks with queued follow-ups count toward acceptance."
+
+Two new named divergence labels, for use on the hitbox rows when the calibration PR ships:
+- systematic knife-line-path divergence (deterministic whiff band): 4 stab pins parked. The characterization probe goes to the measurement queue.
+- union-envelope approximation divergence: swing38 parked. The per-bone fix stays with the implementer.
+
+Relayed by Main: the calibration PR comes from the implementer with the 5 labeled parks. No row labels change until it merges.
