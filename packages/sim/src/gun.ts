@@ -634,16 +634,18 @@ function fireRound(g: GunState, w: WeaponDef, i: FireInput, followUp = false): V
   g.lastShotTick = i.tick
   // VERIFIED (source, M4A1/AWP only): a shot blocks zoom/silencer for the whole cycle
   if (w.shotBlocksSecondary) g.nextSecondaryTick = Math.max(g.nextSecondaryTick, g.nextFireTick)
-  // The two burst captures disagree on the shots counter, and the sim keeps each weapon's own
-  // measurement: rig #107 (glock) has every burst round counting as a shot; the 12-04 famas
-  // tap-pair capture has shots staying 1 through the burst (FireRemaining, weapons.cpp:813-876,
-  // writes no m_iShotsFired for either - so the glock read waits on a re-check). The famas path
-  // is the one with round1Spread (m_fBurstSpread).
-  if (!followUp || !w.burst?.round1Spread) g.shots += 1
+  // m_iShotsFired in a burst (judge ruling 12-04, source-verified): the glock burst counts ZERO
+  // (wpn_glock18.cpp:161-172 increments only in the non-burst branch; FireRemaining bumps the
+  // per-burst m_iGlock18ShotsFired, never m_iShotsFired); the famas burst counts exactly ONE, the
+  // initiating round (wpn_famas.cpp:125); follow-ups of both leave it alone. The old rig #107 pin
+  // (every glock round counts) read the per-burst counter.
+  const glockBurst = !!w.burst && g.burstMode && !w.burst.round1Spread
+  const countsShot = !followUp && !glockBurst
+  if (countsShot) g.shots += 1
   // cubic family (M4A1): AFTER the shot, replace the stored accuracy from the integer
   // counter including this shot (source-read formula; rig-confirmed ordering: a stale value
   // fires first, the update lands after it, 2026-12-03).
-  if (w.cubicAcc && (!followUp || !w.burst?.round1Spread)) {
+  if (w.cubicAcc && countsShot) {
     const c = w.cubicAcc
     const n = Math.ceil(g.shots - 1e-9) // counter already includes this shot
     const raw = (c.power ?? 3) === 2 ? (n * n) / c.divisor : n ** 3 / c.divisor
