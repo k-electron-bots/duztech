@@ -135,14 +135,15 @@ describe('glock burst mode: firing', () => {
     expect(tryFire(g, input(151, true))).not.toBeNull()
   })
 
-  it('every burst round counts as a shot, but only round 1 touches accuracy (rig #107)', () => {
+  it('a burst counts nothing into the shots counter and only round 1 touches accuracy (source: wpn_glock18.cpp:161-172, FireRemaining)', () => {
     const g = newGun('glock18')
     secondaryAttack(g, 0)
     const init = g.acc
     tryFire(g, input(100, true))
     tryBurstFollowUp(g, input(101, false))
     tryBurstFollowUp(g, input(102, false))
-    expect(g.shots).toBe(3)
+    // Superseded: the old rig #107 pin read the per-burst counter (m_iGlock18ShotsFired 1..3).
+    expect(g.shots).toBe(0)
     expect(g.lastShotTick).toBe(102)
     // FireRemaining never touches m_flAccuracy / m_flLastFire: rounds 2-3 leave acc alone
     expect(g.acc).toBe(init)
