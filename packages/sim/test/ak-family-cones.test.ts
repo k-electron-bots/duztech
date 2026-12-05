@@ -50,17 +50,18 @@ function sprayN(g: ReturnType<typeof newGun>, start: number, n: number) {
 const FAMILY = [
   {
     id: 'ak47',
-    acc: [0.2, 0.35],
-    stand_: [0.0275 * 0.2, 0.0275 * 0.35],
-    move_: [0.054, 0.0645],
-    air_: [0.12, 0.18],
+    // FIXES ladder (weapons.h:706 float divisor): post-shot-1 acc is 0.355, not retail 0.35.
+    acc: [0.2, 0.355],
+    stand_: [0.0275 * 0.2, 0.0275 * 0.355],
+    move_: [0.054, 0.06485],
+    air_: [0.12, 0.182],
   },
   {
     id: 'galil',
-    acc: [0.2, 0.35],
-    stand_: [0.0375 * 0.2, 0.0375 * 0.35],
-    move_: [0.054, 0.0645],
-    air_: [0.1, 0.145],
+    acc: [0.2, 0.355],
+    stand_: [0.0375 * 0.2, 0.0375 * 0.355],
+    move_: [0.054, 0.06485],
+    air_: [0.1, 0.1465],
   },
   {
     id: 'famas',
