@@ -412,12 +412,17 @@ Brush content and texture census (all 20 textures):
 | `AzStatA` | 1 | statue = SOLID 96x96x96 concrete block (bullets clip at render faces all sides; interior solid; players collide). Pen factor 0.5 (concrete-type) | pen + clip shape VERIFIED (2026-12-03 rig scan + 96u through-shots + player-collision probe); sounds UNCHECKED |
 | `AzGrass`, `AzGrnd` | 2 | grass/dirt ground: footstep material | UNCHECKED |
 | `AzDirt` (-0/-1/-2/-3) | 4 | dirt ground: footstep material | UNCHECKED |
-| `AzWll` (-0/-1) | 2 | wall material: pen + footstep/impact | pen accept-as-unknown [R] (judge, Dec 3): rests on the materials.txt default (concrete) plus two verified concrete textures; no playable shot line exists through AzWll (16u boundary walls, void behind); re-open if a boundary wall ever becomes shootable; sounds UNCHECKED |
+| `AzWll` (-0/-1) | 2 | wall material: pen + footstep/impact | pen [R] (DECIDED 2026-12-05, judge): resolved by the materials.txt default-class rule (concrete; pm_shared.cpp:136-166), superseding the Dec 3 accept-as-unknown; plus two verified concrete textures; no playable shot line exists through AzWll (16u boundary walls, void behind); re-open if a boundary wall ever becomes shootable; sounds UNCHECKED |
 | `out_rk5` (-0/-1/-2/-3) | 4 | rock: footstep/impact material | UNCHECKED |
 | `out_snbag2` | 1 | sandbags: dirt-class pen (dmgMod 0.5, no power decay) + sounds | pen VERIFIED (#68, rig chain 32>31>15>14 through a 16u bag) and ported (#68; wallpen-harness pins the classification, the full-power entry jump, and the one-hop pass through a box-world slab; the exclusion of concrete's 11-chain rests on the rig, independent verification pending; USP+glock pen-1 negatives VERIFIED: 3 shots each, 0 damage events); sounds UNCHECKED |
 | `AzTrim` | 1 | trim material | UNCHECKED |
 
 The `-N` prefixes are random-tile variant selectors, not separate materials.
+
+Material CLASS of every census row is DECIDED 2026-12-05 (judge, ADR 0004): the
+default-class rule, not accept-as-unknown - names absent from materials.txt
+(Az*/game_fj2dk/out_rk5) are concrete, out_snbag2 is dirt; sound-sample cells above are
+unaffected.
 
 Geometry: full collision survey VERIFIED (boxes derived from map data);
 trench water volume surveyed (surface z=-64 over x -1920..-1664, floor z=-320,

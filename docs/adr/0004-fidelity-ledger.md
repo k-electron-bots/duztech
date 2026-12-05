@@ -603,3 +603,11 @@ DECIDED 2026-12-05 (judge): cl_bob = 0.01 (SDK view.cpp:1720-1722 default [R]). 
 value is rejected as unsourced. Retail-client confirmation stays [U] under the closed-client
 caveat; the optional reference-footage A/B may revisit, non-blocking. Row label unchanged
 ([R] source-read, replica ported, independent verification pending).
+
+## Texture-material rows: the default-class rule (judge ruling, 2026-12-05)
+
+DECIDED 2026-12-05 (judge): texture-material rows resolved by the default-class rule, not
+accepted-as-unknown. PM_FindTextureType returns CHAR_TEX_CONCRETE for names absent from
+materials.txt (pm_shared.cpp:136-166); the 12-03 census recorded Az*/game_fj2dk/out_rk5 absent
+and OUT_SNBAG2 = dirt. Port maps the listed names to concrete, snbag to dirt. [R] source-read,
+independent verification pending.
