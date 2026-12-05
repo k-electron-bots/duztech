@@ -1053,3 +1053,9 @@ docs/e33-final-pairs.md (commit ab63732). It supersedes the 24-pair coordinate t
 "E33 probe pairs" entry above, which stays as history for the pinned selection of PR #310. Pairs
 3, 4, 5, 6, 8, 9, 10, 13 and 16 failed the verification pass and are not in the final set. The
 final human subset is {1, 2, 7, 15, 17, 24}. Derived light values stay private and uncommitted.
+
+## Weapon-select auto-close (2026-12-05)
+
+DECIDED 2026-12-05 (judge, verbatim): "Weapon-select auto-close (2026-12-05, judge ruling, verbatim): Karim's AWP playtest bug resolved as stock behavior (wheel highlight + click-confirm swallow [U]) plus two replica divergences, both ported: missing auto-close and missing highlight-clear-on-respawn. fastSwitch default OFF = stock [R cs16-client ammo.cpp:281]. Auto-close value INFERRED 3 s, pinned band 2-5 s (below ~1.5 s unreadable, above ~5 s obstructive; band is perceptually equivalent); exact stock value unverifiable from available sources (client.dll closed; ReGameDLL server-side; cs16-client uses a divergent 3-frame highlight, ammo.cpp:399/hud_redraw.cpp:47). Re-pin to [R-empirical] on any stock-client timing of the close."
+
+Recorded as coverage row 1.206. The 3 s value is INFERRED, not source-read.
