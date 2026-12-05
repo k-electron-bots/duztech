@@ -9,7 +9,7 @@ import {
   weapon,
 } from '@duztech/sim'
 import * as THREE from 'three'
-import { buildCmd } from './cmd'
+import { buildCmd, keepaliveCmd } from './cmd'
 import { ammoText } from './hud-ammo'
 import { AimTracker } from './aim-name'
 import { crosshairGapPx, crosshairVisible } from './crosshair'
@@ -757,49 +757,58 @@ const frameInput = new InputSampler()
 // respawn; held state is untouched and resumes.
 const fireGate = new FireLatchGate()
 let prevT = performance.now()
+const keepaliveAcc = new TickAccumulator()
 function simTicks(dt: number) {
-  if (!playing || !predSt.predInit) return
   const me = lastSnap?.players.find((p) => p.id === myId)
-  if (!me?.alive) {
-    fireGate.onFrame(frameInput, false)
-    fireFeedback.onTick(performance.now(), false, false, me, false) // death cancels burst follow-ups
-    return
-  }
-  fireGate.onFrame(frameInput, true) // respawn transition: edge presses made while dead do not fire
-  tickAcc.advance(dt, () => {
-    const serverTick = lastSnap
-      ? lastSnap.tick + ((performance.now() - lastSnapAt) / 1000) * 100
-      : 0
-    const frozen = lastSnap ? serverTick < lastSnap.freezeUntil : false
-    const { inp, cmd, user } = sampleTickCmd(frameInput, {
-      seq: ++seq,
-      yaw,
-      pitch,
-      seed: Math.floor(Math.random() * 256),
-      viewTick: viewTickAt(tickClock, performance.now(), INTERP_MS),
+  if (!playing || !predSt.predInit || !me?.alive) {
+    // Row E34: keep talking while dead or in the lobby - the server drops a seat after 30 s
+    // without cmds, and the reference streams usercmds in all states. Keepalives are neutral
+    // (zero movement, no buttons, current view) and never enter predSt.pending. A hidden tab
+    // stops rAF, so no keepalives flow and the seat drops at 30 s (ratified default).
+    keepaliveAcc.advance(dt, () => {
+      outbox.push(keepaliveCmd({ seq: ++seq, yaw, pitch }))
     })
-    // Own-shot flash and kick start now, on the local click (the server event confirms it later, never doubles it).
-    fireFeedback.onTick(performance.now(), inp.fire, inp.firePresses > 0, me, frozen)
-    // Empty slots fall back to the confirmed weapon, like the server's p.guns[...] check.
-    if (cmd.slot >= 1 && cmd.slot <= 3) {
-      const w = me.inv?.[(cmd.slot - 1) as 0 | 1 | 2]
-      if (w) pendingWeapon = { id: w, seq: cmd.seq }
+    if (playing && predSt.predInit) {
+      fireGate.onFrame(frameInput, false)
+      fireFeedback.onTick(performance.now(), false, false, me, false) // death cancels burst follow-ups
     }
-    if (!frozen)
-      predictStep(
-        MAP.bsp,
-        predSt.pred,
-        user,
-        maxSpeedFor(pendingWeapon?.id ?? me.weapon),
-        lastSnap?.players,
-        myId,
-      )
-    predSt.pred.yaw = cmd.yaw
-    predSt.pred.pitch = cmd.pitch
-    predSt.pending.push(cmd)
-    if (predSt.pending.length > 120) predSt.pending.shift()
-    outbox.push(cmd)
-  })
+  } else {
+    fireGate.onFrame(frameInput, true) // respawn transition: edge presses made while dead do not fire
+    tickAcc.advance(dt, () => {
+      const serverTick = lastSnap
+        ? lastSnap.tick + ((performance.now() - lastSnapAt) / 1000) * 100
+        : 0
+      const frozen = lastSnap ? serverTick < lastSnap.freezeUntil : false
+      const { inp, cmd, user } = sampleTickCmd(frameInput, {
+        seq: ++seq,
+        yaw,
+        pitch,
+        seed: Math.floor(Math.random() * 256),
+        viewTick: viewTickAt(tickClock, performance.now(), INTERP_MS),
+      })
+      // Own-shot flash and kick start now, on the local click (the server event confirms it later, never doubles it).
+      fireFeedback.onTick(performance.now(), inp.fire, inp.firePresses > 0, me, frozen)
+      // Empty slots fall back to the confirmed weapon, like the server's p.guns[...] check.
+      if (cmd.slot >= 1 && cmd.slot <= 3) {
+        const w = me.inv?.[(cmd.slot - 1) as 0 | 1 | 2]
+        if (w) pendingWeapon = { id: w, seq: cmd.seq }
+      }
+      if (!frozen)
+        predictStep(
+          MAP.bsp,
+          predSt.pred,
+          user,
+          maxSpeedFor(pendingWeapon?.id ?? me.weapon),
+          lastSnap?.players,
+          myId,
+        )
+      predSt.pred.yaw = cmd.yaw
+      predSt.pred.pitch = cmd.pitch
+      predSt.pending.push(cmd)
+      if (predSt.pending.length > 120) predSt.pending.shift()
+      outbox.push(cmd)
+    })
+  }
   if (outbox.length >= 3) {
     net?.send({ t: 'input', cmds: outbox.splice(0, 10) })
   }

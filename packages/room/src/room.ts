@@ -38,6 +38,8 @@ interface Seat {
   queue: Cmd[]
   lastSeq: number
   last?: Cmd
+  /** Wall time the last cmd arrived (client-timeout row E34): 30 s without a cmd drops the seat. */
+  lastCmdAt: number
   pingNonce?: number
   pingSentAt?: number
   rttMs?: number
@@ -87,7 +89,7 @@ export class Room {
     if (this.seats.size >= 12) return null
     const id = this.nextId++
     // No auto-balance: the player sits unteamed until they pick T or CT (setTeam).
-    this.seats.set(id, { id, name, conn, queue: [], lastSeq: 0 })
+    this.seats.set(id, { id, name, conn, queue: [], lastSeq: 0, lastCmdAt: this.now() })
     if (!this.hostId) this.hostId = id
     this.idleSince = 0
     return id
@@ -185,7 +187,13 @@ export class Room {
   pushInput(id: number, cmds: Cmd[]): void {
     const s = this.seats.get(id)
     if (!s) return
-    for (const c of cmds) if (c.seq > s.lastSeq && s.queue.length < 60) s.queue.push(c)
+    let accepted = false
+    for (const c of cmds)
+      if (c.seq > s.lastSeq && s.queue.length < 60) {
+        s.queue.push(c)
+        accepted = true
+      }
+    if (accepted) s.lastCmdAt = this.now()
   }
 
   /** Bots per side (0..5 each; a plain number sets both). Spec 007. */
@@ -282,6 +290,14 @@ export class Room {
   /** One 100 Hz tick. */
   tick(): void {
     const g = this.game
+    // Client-timeout parity (row E34, judge ruling 2026-12-05, ADR 0004): the reference times
+    // out unresponsive clients; silence = no cmds arriving (a healthy dead/lobby client streams
+    // neutral keepalive cmds). 30 s [U: value, closed engine, rig stopped] of silence drops and
+    // frees the seat; leave() runs the room rules (bot backfill, empty-room idle, host migration).
+    const now = this.now()
+    const drops: number[] = []
+    for (const s of this.seats.values()) if (now - s.lastCmdAt > 30_000) drops.push(s.id)
+    for (const id of drops) this.leave(id)
     if (g.awaitingStart) {
       // Bots fill in only once at least one human has picked a team, so a match never
       // starts bots-only. The gate: both teams need at least one player (bots count).
@@ -299,7 +315,36 @@ export class Room {
       if (!p) continue
       const fresh = s.queue.shift()
       const c = fresh ?? s.last
-      if (c) {
+      if (c && !fresh) {
+        // Starved: stand still and stay killable - stale-input ghost movement is a defect
+        // (row E34, judge ruling 2026-12-05). No movement, no buttons, no one-shots; the view
+        // stays frozen at the last real cmd's angles. The entity is untouched: only the 30 s
+        // silence drop above removes it.
+        p.input = {
+          cmd: {
+            forward: 0,
+            side: 0,
+            jump: false,
+            duck: false,
+            walk: false,
+            yaw: c.yaw,
+            pitch: c.pitch,
+            seed: c.seed,
+          },
+          fire: false,
+          firePresses: 0,
+          reload: false,
+          scope: false,
+          drop: false,
+          suicide: false,
+          flashlight: false,
+          slot: 0,
+          lastinv: false,
+          autoSwitch: c.autoSwitch,
+          viewTick: c.viewTick,
+          hold: true,
+        }
+      } else if (c) {
         if (s.queue.length > 40) {
           // catch up after a long stall without losing one-shot button presses: reload/scope/slot are OR-ed and
           // firePresses are SUMMED into the first kept cmd, so a click inside the dropped span still fires once
@@ -331,17 +376,17 @@ export class Room {
             seed: c.seed,
           },
           fire: c.fire,
-          firePresses: fresh === undefined ? 0 : (c.firePresses ?? 0), // a hold tick repeats the button state, never the press
+          firePresses: c.firePresses ?? 0,
           reload: c.reload,
           scope: c.scope,
           drop: c.drop,
-          suicide: fresh === undefined ? false : c.suicide, // a command, never repeated by a hold tick
+          suicide: c.suicide,
           flashlight: c.flashlight,
-          slot: fresh === undefined ? 0 : c.slot, // a command, never repeated by a hold tick
-          lastinv: fresh === undefined ? false : c.lastinv, // a command, never repeated by a hold tick
+          slot: c.slot,
+          lastinv: c.lastinv,
           autoSwitch: c.autoSwitch,
           viewTick: c.viewTick,
-          hold: fresh === undefined,
+          hold: false,
         }
       }
     }

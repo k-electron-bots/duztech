@@ -643,3 +643,25 @@ simulating the seat with the starvation rule (fresh ?? last), so the player ghos
 last cmd; snaps keep flowing at 20 Hz; on resume, fresh cmds are consumed (ack advances).
 DIVERGENCE FLAGGED for the judge: the reference engine times out unresponsive clients; the
 replica never does.
+
+## Row E34: client-timeout parity (ruled 2026-12-05)
+
+DECIDED 2026-12-05 (judge): client-timeout parity row added. Reference times out unresponsive
+clients; replica must not run permanent ghosts. Spec: unresponsive = stand still and stay
+killable (stale-input ghost movement is a defect, fixed under this row); drop and free the seat
+at 30 s of silence (value [U], closed engine, rig stopped); room rules (bot backfill,
+empty-room idle rule) take over. Hidden-tab policy resolved by default as drop-after-timeout,
+flagged to Karim for ratification.
+
+Liveness refinement (recorded with the ruling so the spec wording is exact): silence = no cmds
+arriving. The client emits neutral keepalive cmds (seq'd, zero movement, frozen yaw/pitch, no
+buttons, never entering the prediction pending list) while dead or in the lobby, so a hidden
+tab drops at 30 s and healthy dead/lobby players do not. That matches the reference behavior
+of streaming usercmds in all states. Reconnect/rejoin flows are out of scope.
+
+Mechanism note (verified during implementation): the sim runs no movement step on a hold tick
+(game.ts:697), so a starved player's position was already frozen; the ghost defect the row
+fixes is the repeated BUTTON state (a held trigger kept firing into the silence). The 30 s
+drop is unit-pinned with a fake clock (packages/room/test/silence-timeout.test.ts); the real
+transport pins stand-still, seat persistence below the timeout, snap flow and resume
+(apps/server/test/silent-client.test.ts).
