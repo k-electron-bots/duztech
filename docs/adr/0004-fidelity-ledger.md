@@ -1165,3 +1165,6 @@ Applied: the provisional note is on the rows that depend on hitbox geometry: 1.9
 multipliers), 1.17 (arms fold into the chest group), 1.166 and 1.29 (melee hitgroups). Statuses are unchanged. Rows whose
 rig numbers were measured at a fixed aim by hitgroup outcome (1.33, 1.35, 1.106, 1.119) were not edited; their measured
 values stand, but which box a ray hits in the replica depends on the same placeholder dims.
+
+Follow-up 2026-12-05 (judge via Main): rows 1.33, 1.35, 1.106 and 1.119 carry a HITBOX_SET dependency note, statuses
+unchanged, so the post-calibration re-check is visible on each.
