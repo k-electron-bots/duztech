@@ -77,11 +77,25 @@ describe('bots body-blocking each other', () => {
   //   1. catastrophic: no seed at or above jam 0.10 or stand 0.20 (a knot-class regression; 0.20 is 1.79x
   //      main's own max stand 0.1119, the anti-pile-disabled fault class measures 0.305);
   //   2. bulk: mean jam <= 0.012 and mean stand <= 0.030 (main 0.0049 / 0.0161, headroom about 2x);
-  //   3. tail: at most 5 of 60 seeds at or above the old 0.03 jam or 0.07 stand ceiling (main has 1).
-  //      Why 5: with main at about 1 of 60 over the line, a binomial false-red rate on a same-distribution
-  //      branch is about 1.8% at tail=3 versus about 0.05% at tail=5. That is the reason for 5, chosen
-  //      from main's rate, not from any branch under test.
-  const POOLED = { maxJam: 0.1, maxStand: 0.2, meanJam: 0.012, meanStand: 0.03, tail: 5 }
+  //   3. tail: at most 10 of 60 seeds at or above the old 0.03 jam or 0.07 stand ceiling.
+  //      RE-BASELINE 2026-12-05 (judge ruling, ADR 0004): the distribution moved when a295a66
+  //      regenerated the nav graph under the corrected lip friction (d7880c5) - an intended
+  //      fidelity change, so the re-baseline was accepted (option a). Old main (post-B 8a8f940):
+  //      jam mean 0.0049 / stand mean 0.0161, 1 of 60 seeds over the old ceilings. New main
+  //      (re-measured on this branch, exact match): jam mean 0.0080 / stand mean 0.0209,
+  //      5 of 60 over (seeds 17, 28, 37, 42, 54). Tail limit, judge's verbatim text:
+  //      "Measured baseline rate 9/120 = 0.075 (120-seed run, the larger sample, as the
+  //      baseline dataset); prior run 5/60 = 0.0833; the two consistent under sampling noise.
+  //      Tail limit pinned at 10 against the HIGHER observed rate (0.0833) so it stays under
+  //      the ~1/60 design budget across the measurement uncertainty (1.00% at 0.0833, 0.47% at
+  //      0.075). Means bars 0.012/0.030 unmoved; re-baseline event, cause a295a66 graph regen
+  //      under corrected lip friction d7880c5." Superseded: the old tail=5 pin ("Why 5: with main at about 1 of 60 over the
+  //      line, a binomial false-red rate on a same-distribution branch is about 1.8% at tail=3
+  //      versus about 0.05% at tail=5. That is the reason for 5, chosen from main's rate, not
+  //      from any branch under test."). Follow-up queued (option b): persistent pile seeds
+  //      28/37 are a reproducible lane artifact; done-when = no seed persistently over ceiling
+  //      across a repeated 60-seed run.
+  const POOLED = { maxJam: 0.1, maxStand: 0.2, meanJam: 0.012, meanStand: 0.03, tail: 10 }
   type Row = { jam: number; stand: number }
   function pooledFailures(rows: Row[]): string[] {
     const out: string[] = []
@@ -109,10 +123,10 @@ describe('bots body-blocking each other', () => {
       'bulk jam',
       'bulk stand',
     ])
-    // a fat tail: 6 seeds over the old ceilings, mean still low
-    const tail = base.map((r, k) => (k < 6 ? { jam: 0.04, stand: 0.015 } : r))
+    // a fat tail: 11 seeds over the old ceilings fires, 10 do not (re-baselined limit 2026-12-05)
+    const tail = base.map((r, k) => (k < 11 ? { jam: 0.04, stand: 0.015 } : r))
     expect(pooledFailures(tail)).toEqual(['tail'])
-    expect(pooledFailures(tail.map((r, k) => (k < 5 ? r : (base[0] as Row))))).toEqual([])
+    expect(pooledFailures(tail.map((r, k) => (k < 10 ? r : (base[0] as Row))))).toEqual([])
   })
 
   it('60 seeds of 6v6 pass the pooled guards', () => {
