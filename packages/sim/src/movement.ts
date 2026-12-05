@@ -309,10 +309,10 @@ function friction(c: Ctx): void {
   if (speed < 0.1) return
   let fr = FRICTION
   if (m.onGround) {
-    // Edge friction (reference PM_Friction): when the player hull placed 16 units ahead along the
-    // velocity finds no floor within 34 units below the feet, friction is multiplied by sv_edgefriction. VERIFIED only for a
-    // standing 250 u/s run straight at the lip (2g edge recording); the 34 depth is [R]; other speeds,
-    // angles and ducked are UNVERIFIED (ADR 0004).
+    // Edge friction (reference PM_Friction): when the hull probe 16u ahead along the velocity finds
+    // no floor below the feet, friction is multiplied by sv_edgefriction. The multiplier is VERIFIED
+    // for a standing 250 u/s run straight at a lip (2g edge recording); the probe semantics are
+    // oracle-pinned (session f1547, below).
     const s2 = Math.hypot(m.vel[0], m.vel[1])
     if (s2 > 0) {
       const sx = m.pos[0] + (m.vel[0] / s2) * 16
