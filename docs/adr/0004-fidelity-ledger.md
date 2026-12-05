@@ -746,7 +746,21 @@ Karim reviewed the 16 r4 shots (docs/qa/81-lighting-r4, 8 same-camera on/off pai
 headless CPU render). Judgment: the shadows-OFF shot looks better in every pair. Recorded as
 his visual judgment of the replica at the r4 commit only.
 
-Not yet decided: whether shadows-off becomes the locked default and shadow work (r5 items:
-acne on grazing grey faces, phantom floor band near T spawn) is parked. That awaits Karim's
-confirmation; nothing here changes code or the E33 rows. This is a replica-vs-replica
+DECIDED 2026-12-05 (Karim, confirmed "Yes" to "ship shadows-off as the default look and park
+the shadow work"): shadows OFF is the locked default look; shadow work is parked (r5 items:
+acne on grazing grey faces, phantom floor band near T spawn). This ADR entry records the
+decision; the code default change is the implementer's lane and is not made here. This is a replica-vs-replica
 preference, not a reference capture, and says nothing about reference lighting.
+
+### Impact of the shadows-off lock on E33 / row 1.65 (flagged, not ruled)
+
+- E33(b) is unaffected: the 6 human screenshots are of the reference game, and the proxy
+  cross-check concerns reference light values and victim visibility, not the replica's
+  real-time shadow toggle.
+- Row 1.65 threshold 4 (cast-shadow edges within 2% of screen width at the fixed cameras) is
+  OPEN. With real-time shadows off, the replica casts no shadow edges, so the threshold would
+  fail by construction unless the replica's own light bake supplies shade and edges. Needs a
+  judge ruling: drop threshold 4, or require the own bake to supply the edges.
+- Thresholds 1-3 (binary visibility flips, shade luminance ratio, rater detection rate) depend
+  on the own bake's shade, not on the shadow-map toggle, and stand as written.
+- The sampling-definition fields below stay TBD; this lock changes none of them.
