@@ -226,7 +226,7 @@ function ptrace(c: Ctx, from: Vec3, to: Vec3) {
   return Object.assign(tr, { ent, inBox: false })
 }
 
-function clipVelocity(inV: Vec3, n: Vec3, out: Vec3, overbounce: number): void {
+export function clipVelocity(inV: Vec3, n: Vec3, out: Vec3, overbounce: number): void {
   const backoff = (inV[0] * n[0] + inV[1] * n[1] + inV[2] * n[2]) * overbounce
   for (let i = 0; i < 3; i++) {
     const v = (inV[i] as number) - (n[i] as number) * backoff
