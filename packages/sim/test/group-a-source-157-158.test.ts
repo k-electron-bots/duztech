@@ -171,7 +171,8 @@ describe('1.157 pistol cycle (Fire bodies subtract from the cycle argument)', ()
   // Oracle 12-04: the deagle capture presses attack only on even frames, so the observed 24-frame
   // shot gaps are a press-timing artifact; the nextattack countdown opens at shot+23 (capture row
   // 76 -> open at 99, weapons-intervals fixture 1576 -> 1599) and countdownFrames(0.225) = 23.
-  it('deagle 0.225 s = 23 frames (oracle nextattack opens at +23)', () => expect(gap('deagle')).toBe(23))
+  it('deagle 0.225 s = 23 frames (oracle nextattack opens at +23)', () =>
+    expect(gap('deagle')).toBe(23))
   it('p228 0.15 s = 15 frames', () => expect(gap('p228')).toBe(15))
   it('fiveseven 0.15 s = 15 frames', () => expect(gap('fiveseven')).toBe(15))
   it('elite 0.075 s = 8 frames', () => expect(gap('elites')).toBe(8))
