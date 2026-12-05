@@ -902,3 +902,18 @@ supports the pinned standing-only scope. Caveat: the sim's hitboxes are [U] anat
 the model's real hitboxes, so this confirms the replica hull only, not the reference binary. The
 probe point stays as drafted in the sampling definition (the "to confirm against the hull" note
 is now answered for the replica).
+
+## Rig probe candidates from the knife second-read (2026-12-05, queued, NOT measured)
+
+Source: implementer's knife second-read (#320). Both are engine-side, so they need a binary
+measurement on the rig. Queued pending rig bandwidth. Nothing here is verified; the replica is
+not to change for either until a probe lands.
+
+1. Backstab cone vs victim pitch. CORRECTS an earlier note that called the normalization
+   difference "boundary-only": the backstab dot uses the victim's v_forward.Make2D() from
+   pev->angles, whose length is cos(pitch), and the victim's pitch is cleared on death. The
+   stock engine is BELIEVED to scale pitch by 1/3 (unverified). Probe: victim pitch 0 and +/-89,
+   stab from 25-35 degrees off the back, record hit vs miss of the backstab bonus.
+2. Hull-only hits (the line trace missed, the hull trace hit). Probably return no studio hitgroup
+   in the engine, so generic damage with no head x4. The replica returns the inflated box's
+   group. INFERRED, unmeasured. Probe needed before any replica change.
