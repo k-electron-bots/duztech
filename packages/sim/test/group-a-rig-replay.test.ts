@@ -61,7 +61,9 @@ describe('1.108 AK-47 vs rig', () => {
     expect(newGun('ak47').acc).toBe(0.2)
     const l = ladder('ak47', 8)
     const expected = [0.355, 0.39, 0.485, 0.67, 0.975]
-    l.slice(0, 5).forEach((v, i) => { expect(v).toBeCloseTo(expected[i], 4) })
+    l.slice(0, 5).forEach((v, i) => {
+      expect(v).toBeCloseTo(expected[i], 4)
+    })
     expect(l[5]).toBeCloseTo(1.25, 4)
     expect(l[7]).toBeCloseTo(1.25, 4)
   })
@@ -78,7 +80,9 @@ describe('1.109 Galil vs rig', () => {
     expect(newGun('galil').acc).toBe(0.2)
     const l = ladder('galil', 7)
     const expected = [0.355, 0.39, 0.485, 0.67, 0.975]
-    l.slice(0, 5).forEach((v, i) => { expect(v).toBeCloseTo(expected[i], 4) })
+    l.slice(0, 5).forEach((v, i) => {
+      expect(v).toBeCloseTo(expected[i], 4)
+    })
     expect(l[5]).toBeCloseTo(1.25, 4)
   })
   it('stand 0.0078 @0.2, 0.0134 @0.35; move 0.0545 @0.2, 0.0650 @0.35', () => {
@@ -96,7 +100,9 @@ describe('1.111 SG552 vs rig', () => {
     expect(newGun('sg552').acc).toBe(0.2)
     const l = ladder('sg552', 9)
     const expected = [0.304545, 0.336364, 0.422727, 0.590909, 0.868182]
-    l.slice(0, 5).forEach((v, i) => { expect(v).toBeCloseTo(expected[i], 4) })
+    l.slice(0, 5).forEach((v, i) => {
+      expect(v).toBeCloseTo(expected[i], 4)
+    })
     expect(l[5]).toBeCloseTo(1.0, 4)
     expect(l[8]).toBeCloseTo(1.0, 4)
   })
@@ -115,7 +121,9 @@ describe('1.112 M249 vs rig', () => {
     expect(newGun('m249').acc).toBe(0.2)
     const l = ladder('m249', 8)
     const expected = [0.405714, 0.445714, 0.554286, 0.765714]
-    l.slice(0, 4).forEach((v, i) => { expect(v).toBeCloseTo(expected[i], 4) })
+    l.slice(0, 4).forEach((v, i) => {
+      expect(v).toBeCloseTo(expected[i], 4)
+    })
     expect(l[4]).toBeCloseTo(0.9, 4)
     expect(l[7]).toBeCloseTo(0.9, 4)
   })

@@ -30,7 +30,8 @@ export interface GunState {
   /** Trigger state on the previous tryFire tick: the release edge clamps the shot counter (source, #90 r3). */
   triggerHeld: boolean
   /** Secondary-attack button state (IN_ATTACK2): the decay branch requires BOTH buttons up
-   * (weapons.cpp:1113 `!(usableButtons & (IN_ATTACK | IN_ATTACK2))`). */
+   * (weapons.cpp:1113 `!(usableButtons & (IN_ATTACK | IN_ATTACK2))`). UNWIRED 12-04: no input path
+   * sets FireInput.trigger2 yet, so the gate reduces to !trigger in practice (ledger 1.142 follow-up). */
   secondaryHeld: boolean
   /** Stored reference accuracy (m_flAccuracy). Set by Deploy/Reload to the weapon's base and
    * REPLACED after each shot; never recomputed from the counter, so a stale value survives
@@ -98,7 +99,7 @@ export interface FireInput {
   pitch: number
   trigger: boolean // held
   triggerEdge: boolean // pressed this tick
-  trigger2?: boolean // secondary-attack button held (IN_ATTACK2); gates idle decay with trigger
+  trigger2?: boolean // secondary-attack button held (IN_ATTACK2); gates idle decay with trigger. UNWIRED: game.ts never sets it yet (ledger 1.142 follow-up)
   rng: Rng
 }
 
