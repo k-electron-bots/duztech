@@ -1204,3 +1204,12 @@ DECIDED 2026-12-05 (judge, verbatim): "1.175 ruled 2026-12-05: humans-only filte
 
 Applied: humans-only movers on row 1.175 are labelled [R] source-read + accepted-model-consequence. The room-setting
 [U] items are unchanged. Condition 1 (pick-order confirmation) is pending from the implementer.
+
+## Sweep cluster 6 and 1.175 conditions (2026-12-05, relayed by Main)
+
+Map-gun sweep converged. Row moves: 1.159 -> part VERIFIED (in scope M4A1 9 and AWP 146, USP/Glock/knife via 1.194, rest
+off-map OOS); 1.147 -> VERIFIED in scope (stale "stand+move only" text superseded); 1.121 -> part VERIFIED (rig 12-04
+occupied slot, described in the row without a named artifact); 1.142 -> VERIFIED, stale pending wording dropped.
+1.27 source-CONFIRMED (held semi trigger, reload during the click lock), port still not VERIFIED. 1.168, 1.24, 1.26,
+1.84, 1.120, 1.178-1.181: residuals recorded as rig-blocked or live-play probe candidates. 1.175 condition 1 confirmed by
+the implementer (descending-id sort, cap trunc(diff/2)); both judge conditions are satisfied.
