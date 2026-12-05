@@ -110,11 +110,12 @@ export class Room {
    * a new player is refused if dest + 1 > other + 2; a switching player if dest + 1 > other + 2 - 1
    * (the mover leaves their old team). Same team is always allowed. Counts include bots.
    * Autobalance between rounds is an opt-in room setting (setAutoBalance, balanceTeams); off by default.
+   * An own-team pick is the model-change path (client.cpp:2063); only the once-per-death limit can refuse it.
    */
   teamRefusal(id: number, team: TeamId): 'changed' | 'unbalanced' | 'full' | null {
     const p = this.game.players.get(id)
-    if (p && p.team === team) return null
     if (p && this.game.teamChangeDenied(p)) return 'changed'
+    if (p && p.team === team) return null
     const other: TeamId = team === 'T' ? 'CT' : 'T'
     const c = this.game.teamCounts()
     const limit = p ? 1 : 2
@@ -141,23 +142,35 @@ export class Room {
     return null
   }
 
-  setTeam(id: number, team: TeamId): boolean {
+  /**
+   * `menu`: the real chooseteam command path (HandleMenu_ChooseTeam opens Menu_ChooseAppearance after every
+   * successful pick). The server and the practice transport pass true; direct callers (fixtures) get the
+   * team change without the model step.
+   */
+  setTeam(id: number, team: TeamId, menu = false): boolean {
     const s = this.seats.get(id)
     if (!s) return false
     const p = this.game.players.get(id)
-    if (p && p.team === team) return true
     const why = this.teamRefusal(id, team)
     if (why === 'unbalanced' || why === 'changed') return false
+    const same = !!p && p.team === team // own-team pick: model change only, no count change
     // Humans take priority over bots: drop a bot on the team if it would overfill.
-    if (this.game.teamCounts()[team] >= 6) this.removeOneBot(team)
-    if (this.game.teamCounts()[team] >= 6) return false
+    if (!same && this.game.teamCounts()[team] >= 6) this.removeOneBot(team)
+    if (!same && this.game.teamCounts()[team] >= 6) return false
     if (!p) {
       this.game.addPlayer(id, s.name, team)
     } else {
       if (!this.game.switchTeam(id, team)) return false
     }
+    if (menu) this.game.openAppearanceMenu(id)
     if (!this.game.awaitingStart) this.fillBots()
     return true
+  }
+
+  /** joinclass: the Choose Appearance pick. False when no menu is open (#Command_Not_Available). */
+  setAppearance(id: number, slot: number): boolean {
+    if (!this.seats.has(id)) return false
+    return this.game.chooseAppearance(id, slot)
   }
 
   private nextNonce = 1
@@ -308,7 +321,7 @@ export class Room {
       // starts bots-only. The gate: both teams need at least one player (bots count).
       if ([...g.players.values()].some((p) => !p.bot)) {
         this.fillBots()
-        const c = g.teamCounts()
+        const c = g.spawnableCounts() // NeededPlayersCheck counts m_iNumSpawnable*: a menu sitter is not ready
         if (c.T >= 1 && c.CT >= 1) {
           g.awaitingStart = false
           this.pending.push(...g.startRound().map(toNet))
@@ -432,6 +445,8 @@ export class Room {
         jumpHeld: p.move.jumpHeld,
         jumpSlow: p.move.jumpSlow,
         alive: p.alive,
+        appearance: p.appearance,
+        menu: p.appearanceMenu,
         health: Math.round(p.health),
         armor: Math.floor(p.armor + 1e-6),
         weapon: gun?.weaponId ?? 'knife',

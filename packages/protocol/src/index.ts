@@ -51,6 +51,8 @@ export const ClientMsg = z.discriminatedUnion('t', [
     autobalance: z.boolean().optional(),
   }),
   z.object({ t: z.literal('team'), team: z.enum(['T', 'CT']) }),
+  /** joinclass <slot>: the Choose Appearance menu pick, 1..4; any other value is the menu's Auto-select (random). */
+  z.object({ t: z.literal('appearance'), slot: z.number().int().min(0).max(9) }),
   z.object({ t: z.literal('ping'), c: num }),
   /** Reply to a server 'sping': lets the server measure RTT itself (#52). */
   z.object({ t: z.literal('spong'), n: z.number().int().nonnegative() }),
@@ -87,6 +89,10 @@ export interface PlayerSnap {
   jumpHeld: boolean
   jumpSlow: number
   alive: boolean
+  /** Appearance slot 1..4 within the team (0 = none chosen yet). Cosmetic. */
+  appearance?: number
+  /** Choose Appearance menu open: the player has picked a team and waits to pick a model. */
+  menu?: boolean
   health: number
   armor: number
   weapon: string

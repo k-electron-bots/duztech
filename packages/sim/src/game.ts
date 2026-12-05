@@ -189,6 +189,13 @@ export interface Player {
   suicided: boolean
   /** m_bTeamChanged (client.cpp:1982/2174): set by every team switch, cleared at round restart; a DEAD player with it set is denied another change. */
   teamChanged: boolean
+  /**
+   * m_iModelName slot, 1..4 per team (HandleMenu_ChooseAppearance, client.cpp:1656-1790): T 1 terror, 2 leet, 3 arctic,
+   * 4 guerilla; CT 1 urban, 2 gsg9, 3 sas, 4 gign. 0 = none chosen yet. Cosmetic: no sim rule reads it.
+   */
+  appearance: number
+  /** m_iMenu == Menu_ChooseAppearance: set when a team is picked, cleared by joinclass. A dead player in it cannot respawn. */
+  appearanceMenu: boolean
   /** m_iNumSpawns: spawns this round (reset at the round restart). Above 0, FPlayerCanRespawn refuses (row 1.187). */
   numSpawns: number
   /** GetIntoGame asks FPlayerCanRespawn once, at entry; a refused joiner is not retried until the next round. */
@@ -284,6 +291,8 @@ export class Game {
   private rng: Rng
   /** Separate stream for the head-flinch roll so victim flinch never shifts the spread draws. */
   private flinchRng: Rng
+  /** Separate stream for random appearance slots, so skin draws never shift the combat RNG. */
+  private appearanceRng: Rng
   /** Index of each team's last used spawn spot; -1 = none yet (source g_pLastCTSpawn/g_pLastTerroristSpawn). */
   private lastSpawn: Record<TeamId, number> = { T: -1, CT: -1 }
 
@@ -293,6 +302,7 @@ export class Game {
   ) {
     this.rng = new Rng(seed)
     this.flinchRng = new Rng(seed ^ 0x5f3759df)
+    this.appearanceRng = new Rng(seed ^ 0x0a99ea2e)
     this.pickupTaken = map.pickups.map(() => false)
   }
 
@@ -327,6 +337,8 @@ export class Game {
       teamChanged: !bot, // every human pick sets m_bTeamChanged (client.cpp:1982); a round restart clears it
       numSpawns: 0,
       joinTried: false,
+      appearance: bot ? 1 + Math.floor(this.appearanceRng.next() * Game.NUM_SKINS) : 0,
+      appearanceMenu: false,
       nextSuicideTick: 0,
       prevFlashlight: false,
       flashlight: newFlashlight(),
@@ -348,6 +360,13 @@ export class Game {
   teamCounts(): Record<TeamId, number> {
     const c = { T: 0, CT: 0 }
     for (const p of this.players.values()) c[p.team]++
+    return c
+  }
+
+  /** m_iNumSpawnableCT/T (multiplay_gamerules.cpp:970-990): team members not sitting in the Choose Appearance menu. */
+  spawnableCounts(): Record<TeamId, number> {
+    const c = { T: 0, CT: 0 }
+    for (const p of this.players.values()) if (!p.appearanceMenu) c[p.team]++
     return c
   }
 
@@ -515,6 +534,8 @@ export class Game {
     }
     const ev: GameEvent[] = []
     for (const p of this.players.values()) {
+      // RoundRespawn skips a player in the Choose Appearance menu (player.cpp:4095-4112): no spawn this round.
+      if (p.appearanceMenu) continue
       this.spawn(p, ev, kept.has(p.id))
       const k = kept.get(p.id)
       if (k) {
@@ -569,9 +590,11 @@ export class Game {
    */
   private checkElimination(ev: GameEvent[], event = false): void {
     const total = this.teamCounts()
+    const spawnable = this.spawnableCounts()
     const alive = { T: 0, CT: 0 }
     for (const p of this.players.values()) if (p.alive) alive[p.team]++
-    if (!total.T || !total.CT) {
+    // TeamExterminationCheck gate (multiplay_gamerules.cpp:1398): both teams need a member AND a spawnable member.
+    if (!total.T || !total.CT || !spawnable.T || !spawnable.CT) {
       // TeamExterminationCheck else branch (multiplay_gamerules.cpp:1431-1434): a team has no members and
       // nobody is alive -> ROUND_END_DRAW, no score (Round_Draw :1388). Only on a CheckWinConditions
       // event (a death or a disconnect), so an empty room does not draw every tick.
@@ -659,10 +682,43 @@ export class Game {
     return !p.alive && p.teamChanged && (p.numSpawns > 0 || p.joinTried)
   }
 
+  /** CS_NUM_SKIN (client.cpp:1658): four appearances per team in 1.6. */
+  static readonly NUM_SKINS = 4
+
+  /**
+   * HandleMenu_ChooseTeam tail: `m_iMenu = Menu_ChooseAppearance` after a successful team pick (client.cpp:2144).
+   * The player cannot (re)spawn until chooseAppearance runs (m_iJoiningState stays PICKINGTEAM, and the
+   * ReGameDLL PlayerDeathThink/respawn gate refuses while the menu is open; the replica applies it to the first
+   * join too, since GetIntoGame only runs after the joinclass step, client.cpp:1781-1790).
+   */
+  openAppearanceMenu(id: number): void {
+    const p = this.players.get(id)
+    if (p) p.appearanceMenu = true
+  }
+
+  /**
+   * `joinclass <slot>` (client.cpp:3434-3444 command; HandleMenu_ChooseAppearance client.cpp:1656). Refused unless the
+   * menu is open (#Command_Not_Available). A slot outside 1..4 picks random(1, 4) (the menu's "Auto-select", key 5).
+   * No team-change check applies here (m_bTeamChanged is read only in ChooseTeam), so the picker is exempt from the
+   * once-per-death team-change limit (judge 12-05). An already-joined player triggers CheckWinConditions.
+   */
+  chooseAppearance(id: number, slot: number): boolean {
+    const p = this.players.get(id)
+    if (!p || !p.appearanceMenu) return false
+    let s = Math.trunc(slot)
+    if (!(s >= 1 && s <= Game.NUM_SKINS))
+      s = 1 + Math.floor(this.appearanceRng.next() * Game.NUM_SKINS)
+    p.appearance = s
+    p.appearanceMenu = false
+    if (this.phase === 'live' || this.phase === 'freeze') this.winCheckEvent = true
+    return true
+  }
+
   switchTeam(id: number, team: TeamId): boolean {
     const p = this.players.get(id)
     if (!p) return false
-    if (p.team === team) return true
+    // A pick of the player's own team is allowed "so they can just change their model" (client.cpp:2063): it runs the
+    // whole path below, including the Kill() of a living player.
     if (this.teamChangeDenied(p)) return false
     if (!p.alive && p.numSpawns === 0 && !p.joinTried) {
       p.team = team // still waiting for the first step: nothing has been refused yet
@@ -704,6 +760,8 @@ export class Game {
     for (const p of this.players.values()) {
       this.suicideCommand(p, ev)
       if (!p.alive) {
+        // Choose Appearance menu open: no respawn and no GetIntoGame yet (joinTried stays unset).
+        if (p.appearanceMenu) continue
         // No mid-round respawn. Only a player who joins or switches team during freeze enters now;
         // everyone else waits for the next round (spectating on the client).
         if (this.phase === 'freeze' && !p.suicided) {

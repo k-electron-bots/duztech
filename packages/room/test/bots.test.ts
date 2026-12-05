@@ -251,3 +251,19 @@ describe('one team change per death message', () => {
     expect(r.setTeam(id, 'T')).toBe(false)
   })
 })
+
+describe('chooseteam opens the appearance menu (real command path)', () => {
+  it('setTeam with menu=true leaves the player unspawned until setAppearance', () => {
+    const r = new Room('APPRN', 3, () => 0)
+    r.game.awaitingStart = false
+    const a = r.join('a', { send: () => {} }) as number
+    const b = r.join('b', { send: () => {} }) as number
+    r.setTeam(a, 'T', true)
+    r.setTeam(b, 'CT', true)
+    for (let i = 0; i < 400; i++) r.tick()
+    expect(r.game.players.get(a)?.alive).toBe(false)
+    expect(r.setAppearance(a, 2)).toBe(true)
+    expect(r.setAppearance(a, 2)).toBe(false) // menu closed
+    expect(r.game.players.get(a)?.appearance).toBe(2)
+  })
+})

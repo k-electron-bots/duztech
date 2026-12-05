@@ -92,6 +92,7 @@ describe('E29: 12-client soak (6v6 full room)', () => {
       const c = await connect(i)
       clients.push(c)
       c.ws.send(JSON.stringify({ t: 'team', team: i % 2 === 0 ? 'T' : 'CT' }))
+      c.ws.send(JSON.stringify({ t: 'appearance', slot: 0 })) // joinclass: auto-select
     }
     expect(code).not.toBe('')
 
