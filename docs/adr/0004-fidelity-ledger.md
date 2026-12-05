@@ -706,3 +706,20 @@ ruling's "current main 0.0080/0.0209/5". All four pooled guards pass.
 
 The code/test re-baseline itself (POOLED.tail 5 -> 10, synthetic guard rows, file comment)
 lands via the implementer's #297.
+
+## Row 1.169: penetration distance model - divergence CONFIRMED, port ruled (2026-12-05)
+
+DECIDED 2026-12-05 (judge, verbatim): "1.169: differential found 7 real deagle reach flips
+(first wall 994-999u, inside the 1000u per-segment gate; source ~14-15 dmg on 1182-1384u
+lines; AK/M4A1/FAMAS/AWP zero). Earlier AWP/shrink flips confirmed oracle artifacts
+(solid-exit march mismatch), gone under same-march. Step-2 ruling confirmed: divergence
+closes in its own PR porting the per-segment model; single-wall chains re-pinned unchanged;
+the 7 lines become new pins; acceptance = zero real flips on full differential re-run.
+Status: port in progress."
+
+Context: the step-1 grid run recorded zero flips (accepted-divergence candidate); the jitter
+extension (10 fixed seeds x 6000 random lines within 200u of the spawn/pickup points, 22421
+walled lines per weapon over 5 weapons) found the 7 real deagle flips, all 'budget' class -
+full detail in coverage row 1.169 and pen-distance-differential.test.ts on the implementer's
+pen-distance-differential branch. This supersedes the step-1 "ACCEPTED DIVERGENCE, no port"
+outcome recorded there earlier the same day: the divergence is NOT inert and NOT accepted.
