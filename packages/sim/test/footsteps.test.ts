@@ -383,13 +383,15 @@ describe('footstep wiring: water and surface whitelist on the arena (row 1.51 re
     a.move.pos = [-1790, -988, -256] // trench floor; surface z -64, so knee and feet are wet
     a.step.timer = 0
     const steps: { volume: number; surface: string }[] = []
-    for (let i = 0; i < 50 && steps.length === 0; i++) {
+    // The first wade call is skipped (iSkipStep), so give the runner two timer expiries; hold it
+    // mid-trench since the trench is short.
+    for (let i = 0; i < 100; i++) {
+      a.move.pos = [-1790, -988, -256]
+      a.move.vel = [200, 0, 0]
       a.input = { ...a.input, cmd: { ...a.input.cmd, forward: 1, yaw: 0 } }
       for (const e of g.step())
         if (e.t === 'step' && e.id === 1) steps.push({ volume: e.volume, surface: e.surface })
     }
-    // PM_PlayStepSound STEP_WADE (pm_shared.cpp iSkipStep): the first wade call is skipped, so the first
-    // audible step is the second timer expiry.
     expect(steps).toEqual([{ volume: 0.65, surface: 'water' }])
     expect(a.move.waterLevel).toBeGreaterThanOrEqual(1)
   })
@@ -530,6 +532,7 @@ describe('jump step (row 1.51, PM_Jump)', () => {
   it('the speed gate reads the 3D velocity at the jump: exactly at the boundary plays, just under does not', () => {
     for (const [speed, plays] of [
       [151, true],
+      [149.99, true], // xy under 150 but the 3D length (vz -4 from the half gravity step) is over: fvel is Length(velocity)
       [140, false],
     ] as const) {
       const { g, a } = mk()

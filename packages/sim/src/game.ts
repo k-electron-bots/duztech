@@ -42,6 +42,7 @@ import {
   newStepState,
   stepCountdown,
   stepTick,
+  wadeAudible,
   landingVolume,
   unduckDrain,
 } from './footsteps'
@@ -270,6 +271,8 @@ export class Game {
   /** Waiting for both teams to have at least one player before the match starts. */
   awaitingStart = true
   private pickupTaken: boolean[]
+  /** Shared PM_PlayStepSound iSkipStep (a function-static in the reference: one counter for the whole server). */
+  private wadeSkip = { n: 0 }
   /** mp_flashlight (game.cpp default 0): gates turning the flashlight on. */
   mpFlashlight = false
   /** Dropped weapons on the ground; cleared at every round restart. */
@@ -757,7 +760,7 @@ export class Game {
           frozen: false, // frozen players never reach here (the freeze branch continues)
           surface: () => this.surfaceUnder(p),
         })
-        if (st)
+        if (st && (!st.wade || wadeAudible(this.wadeSkip)))
           ev.push({
             t: 'step',
             id: p.id,
