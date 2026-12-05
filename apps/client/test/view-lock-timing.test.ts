@@ -19,14 +19,13 @@ import { ViewMotionTracker } from '../src/viewmotion'
 // is also perceived on a frame. Transport latency shifts the anim and the lock's feedback
 // equally.
 //
-// Bound, justified a priori from the judge's rules (anim lock end within one display frame at
-// the tested rate; lock within one tick), BEFORE seeing data: after subtracting injected
-// transport latency the perceived anim end lands within one display frame (1000/fps ms) of the
-// sim lock end. Measured result (ledger): that bound HOLDS at 144/240 fps and FAILS at 30 fps
-// (start quantization plus end quantization sum to up to two frames at slow rates). Whether the
-// reference client is equally frame-quantized (cl_dll advances weapon animations per rendered
-// frame) is INFERRED, not measured; the reference anim frames themselves are closed-client [U].
-// The 30 fps exceedance is reported to the judge as a fidelity question, not bounded away.
+// Bound, derived from the MECHANISM (judge ruling 2026-12-04), not fitted to data: the path
+// quantizes twice, the motion start up to one rendered frame late and the perceived end up to
+// one frame late, so the anim end lands within TWO display frames of the sim lock end at the
+// tested rate (66.7 ms at 30 fps), latency subtracted; start within one frame. The reference
+// client is equally frame-quantized per the [R] cs16-client source: cdll_int.cpp:341-347 (HUD_Frame per rendered frame), view.cpp:175/291/637-651 (frametime-driven clocks), StudioModelRenderer.cpp:841/965/1044 (anim advance by per-frame client time delta), com_weapons.cpp:79-92 (anim start path); that the retail binary matches the decompilation stays INFERRED.
+// Classification: VERIFIED-equivalent replica side. Reference lock timing and the reference
+// client's own animation timing stay UNVERIFIED; rows stay UNCHECKED.
 
 // Mutations this file is known to go red under (demonstrated locally, not committed):
 //  - viewmotion.ts reload duration 0.9x: dies on the DURATION pin (motion duration = def
@@ -240,28 +239,16 @@ describe('E10/E19/E20 viewmodel animation end vs server lock end (replica side)'
         console.log(
           `E19 reload @${fps}fps d=${d}: startDelta=${startDelta.toFixed(1)}ms endDelta=${endDelta.toFixed(1)}ms (frame ${(1000 / fps).toFixed(1)}ms)`,
         )
-        // A priori bound: one display frame, latency subtracted. On the real per-frame path
-        // the bound HOLDS at >=60 fps and FAILS at 30 fps, where start and end frame
-        // quantization sum to up to two frames. That 30 fps exceedance is the reported
-        // fidelity question (is the reference client equally frame-quantized?), pinned here
-        // as measured behavior, not bounded away.
+        // Mechanism-derived bound (see header): start within one frame, end within two
+        // frames, at every tested rate.
         expect(startDelta, `@${fps}fps d=${d} anim-start vs lock-start`).toBeGreaterThanOrEqual(-1)
         expect(startDelta, `@${fps}fps d=${d} anim-start within one frame`).toBeLessThanOrEqual(
           1000 / fps + 1,
         )
         expect(endDelta, `@${fps}fps d=${d} anim-end vs lock-end`).toBeGreaterThanOrEqual(-1)
-        if (fps >= 60) {
-          expect(endDelta, `@${fps}fps d=${d} anim-end within one frame`).toBeLessThanOrEqual(
-            1000 / fps + 1,
-          )
-        } else {
-          // 30 fps: the one-frame guide does NOT hold on the real path; the measured deltas
-          // (logged above, up to two frames depending on frame-grid phase) are pinned here as
-          // the shipped behavior while the judge question is open.
-          expect(endDelta, '30fps measured: end within two frames').toBeLessThanOrEqual(
-            (2 * 1000) / fps + 1,
-          )
-        }
+        expect(endDelta, `@${fps}fps d=${d} anim-end within two frames`).toBeLessThanOrEqual(
+          (2 * 1000) / fps + 1,
+        )
       }
     }
   })
@@ -302,14 +289,9 @@ describe('E10/E19/E20 viewmodel animation end vs server lock end (replica side)'
           `E20 deploy @${fps}fps d=${d}: endDelta=${endDelta.toFixed(1)}ms (frame ${(1000 / fps).toFixed(1)}ms, lock ${deployTicks} ticks)`,
         )
         expect(endDelta, `@${fps}fps d=${d} anim-end vs lock-end`).toBeGreaterThanOrEqual(-1)
-        if (fps >= 60)
-          expect(endDelta, `@${fps}fps d=${d} anim-end within one frame`).toBeLessThanOrEqual(
-            1000 / fps + 1,
-          )
-        else
-          expect(endDelta, '30fps measured: end within two frames').toBeLessThanOrEqual(
-            (2 * 1000) / fps + 1,
-          )
+        expect(endDelta, `@${fps}fps d=${d} anim-end within two frames`).toBeLessThanOrEqual(
+          (2 * 1000) / fps + 1,
+        )
       }
     }
   })

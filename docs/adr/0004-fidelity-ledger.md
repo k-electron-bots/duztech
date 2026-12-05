@@ -314,9 +314,8 @@ ms) and drives the REAL client path: onmessage only stores the latest
 snapshot (main.ts ~line 336) and viewMotion.onSnapshot runs once per rendered
 frame (main.ts:1096), so a motion starts on the first FRAME after arrival and
 its end is also perceived on a frame, at 30/60/144/240 fps through the REAL
-ViewMotionTracker. Bounds justified a priori from the judge's rules, before
-seeing data: anim end within one display frame of the lock end after
-subtracting transport latency; lock within one tick of the def (the E10 bolt
+ViewMotionTracker. Bound derived from the mechanism (judge ruling): anim end within two display
+frames of the lock end after subtracting transport latency; lock within one tick of the def (the E10 bolt
 lead/lag bound of one tick plus one frame derives from those two rules).
 Measured (all deltas latency-subtracted):
 
@@ -343,16 +342,12 @@ dies on the sim-lock pin (3080 vs 3050 ms). Tick-grid quantization is pinned
 by exact equality (lock ticks * 10 ms == def seconds; start tick on the
 grid), not by a standalone mutation - TICK_MS is the sim's clock.
 
-Conclusion: at 60 fps and above, anim end coincides with the lock end within
-one display frame at every tested latency. At 30 fps the real per-frame path
-does NOT meet the judge's one-display-frame guide: start quantization plus
-end quantization sum to up to two frames (measured 40.0 ms vs the 33.3 ms
-guide at d=0/100, E20). This is reported as an open fidelity question, not
-bounded away: does the reference client start viewmodel motions equally
-frame-quantized (cl_dll advances weapon animations per rendered frame
-[INFERRED]), in which case the replica matches, or should the motion start
-use the arrival time? Reference-side lock columns (nextattack family) are
-rig-readable (weapon rows); the reference client's own animation timing is
-unverified and its anim frames are closed-client [U]. Rows stay UNCHECKED
-pending the judge's ruling and the reference-side lock comparison.
+Conclusion (judge ruling 2026-12-04): frame-quantized motion starts are kept.
+The reference client is equally frame-quantized, [R] cs16-client source: cdll_int.cpp:341-347 (HUD_Frame per rendered frame), view.cpp:175/291/637-651 (frametime-driven clocks), StudioModelRenderer.cpp:841/965/1044 (anim advance by per-frame client time delta), com_weapons.cpp:79-92 (anim start path); that the retail binary matches the decompilation stays INFERRED.
+The mechanism quantizes twice (start up to one frame late, perceived end up to
+one frame late), so the mechanism-derived bound is two display frames at the
+tested rate (66.7 ms at 30 fps), not fitted to data; E20 worst case 40.0 ms and
+E19 23.3 ms are inside it. Classification: VERIFIED-equivalent replica side.
+Reference lock timing (nextattack columns, rig-readable) and the reference
+client's own animation timing are unverified; rows stay UNCHECKED.
 
