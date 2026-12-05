@@ -89,11 +89,15 @@ export class InputSampler {
   /** Snapshot the current input and consume the latches. Call once per sim tick. */
   sample(): SampledInput {
     const h = (c: string) => this.held.has(c) || this.latched.has(c)
+    const strafe = this.held.has('AltLeft') || this.held.has('AltRight')
     const out: SampledInput = {
-      forward: (h('KeyW') ? 1 : 0) - (h('KeyS') ? 1 : 0),
-      side: (h('KeyD') ? 1 : 0) - (h('KeyA') ? 1 : 0),
+      forward: (h('KeyW') || h('ArrowUp') ? 1 : 0) - (h('KeyS') || h('ArrowDown') ? 1 : 0),
+      // ALT is +strafe: the arrows then step sideways instead of turning (stock default config).
+      side:
+        (h('KeyD') || (strafe && h('ArrowRight')) ? 1 : 0) -
+        (h('KeyA') || (strafe && h('ArrowLeft')) ? 1 : 0),
       jump: h('Space'),
-      duck: h('ControlLeft') || h('KeyC'),
+      duck: h('ControlLeft'), // stock +duck is CTRL; C is radio3 (out of scope), not a duck key
       walk: h('ShiftLeft'),
       fire: this.fireHeld || this.fireLatch,
       firePresses: this.firePresses,

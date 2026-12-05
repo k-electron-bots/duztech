@@ -42,6 +42,7 @@ import {
 import {
   applyMouseLook,
   DEFAULT_FOV,
+  keyLook,
   PITCH_CLAMP,
   scopedFov,
   zoomSensitivityMultiplier,
@@ -526,11 +527,20 @@ addEventListener('keydown', (e) => {
   }
   if (k === 'KeyQ') input.setLastInv() // bind q "lastinv" (stock CS default)
   if (k === 'Escape') wsel = closeSelect(wsel)
+  // Stock default binds: [ invprev, ] invnext (same highlight move as the wheel), ENTER +attack, END centerview.
+  if ((k === 'BracketLeft' || k === 'BracketRight') && !e.repeat && mySnap()?.alive)
+    wsel =
+      k === 'BracketLeft'
+        ? wheelPrev(wsel, activeSlot(), heldSlots())
+        : wheelNext(wsel, activeSlot(), heldSlots())
+  if (k === 'Enter' && !e.repeat) pressAttack()
+  if (k === 'AltLeft' || k === 'AltRight') e.preventDefault() // +strafe: keep the browser menu bar out
   if (['Space', 'ControlLeft'].includes(k)) e.preventDefault()
   input.keyDown(k)
 })
 addEventListener('keyup', (e) => {
   input.keyUp(e.code)
+  if (e.code === 'Enter') input.setFire(false)
   if (e.code === 'Tab') $('score').style.display = 'none'
 })
 // ---------- weapon selection (wheel / slot keys / confirm), see weaponselect.ts ----------
@@ -594,17 +604,18 @@ addEventListener(
   },
   { passive: false },
 )
+/** +attack press (MOUSE1 or ENTER). Think(): the attack press confirms an open selection and is swallowed (it does not fire). */
+function pressAttack() {
+  const c = confirmSelect(wsel)
+  wsel = c.state
+  if (c.send) input.setSlot(c.send)
+  if (!c.swallowed) input.setFire(true)
+}
 addEventListener('mousedown', (e) => {
   if (!playing || (e.target as HTMLElement).closest?.('#teams,#sensPanel,button,select,input'))
     return
   if (document.pointerLockElement !== renderer.domElement) renderer.domElement.requestPointerLock()
-  if (e.button === 0) {
-    // Think(): the attack press confirms an open selection and is swallowed (it does not fire).
-    const c = confirmSelect(wsel)
-    wsel = c.state
-    if (c.send) input.setSlot(c.send)
-    if (!c.swallowed) input.setFire(true)
-  }
+  if (e.button === 0) pressAttack()
   if (e.button === 2) {
     obsAttack2 = true // dead: previous target (the observer reads and clears it)
     attack2Held = true
@@ -828,6 +839,11 @@ function frame() {
   requestAnimationFrame(frame)
   const now = performance.now()
   const dt = Math.min((now - prevT) / 1000, MAX_FRAME_DT)
+  if (playing) {
+    const kl = keyLook(yaw, pitch, input.held, dt)
+    yaw = kl.yaw
+    pitch = kl.pitch
+  }
   if (now - prevT > 0) diag.fps = diag.fps * 0.9 + (1000 / (now - prevT)) * 0.1
   diag.worstFrameMs = Math.max(diag.worstFrameMs * 0.995, now - prevT)
   if (diagOn) {
