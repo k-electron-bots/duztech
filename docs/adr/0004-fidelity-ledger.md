@@ -371,3 +371,52 @@ intentionally empty; nothing here is decided yet.
   rig and is never committed.
 - Rule: if the proxy disagrees with a human capture on any of the 6 pairs, the
   proxy loses and the test waits on human captures for all 24.
+
+## Row E2, reference side: replica vs rig at command cadences 10/33/16/11/7/4 ms (2026-12-04)
+
+Test: packages/sim/test/cadence-oracle.test.ts, fixtures packages/sim/test/fixtures/oracle/cadence
+(rig traces from the harness agent, commit 76af9ea on test/oracle-weapon-times, copied here
+unchanged). Reference = ReGameDLL on retail HLDS, per-command msec 33/16/11/7/4 against a
+msec-10 control, same simulated duration, time-aligned by cumulative msec. The replica always
+steps 10 ms ticks. Each reference row (state after command i, at cumulative T_i) is compared to
+the replica state at T_i, linearly interpolated between the two bracketing ticks. Tick k takes the
+steering of the command in force at 10*(k-1) ms and the OR of buttons over the tick window (the
+client's press latch, #257). Stretches that meet map geometry the arena lacks are excluded (accel
+2990 ms, airstrafe 990 ms, as in oracle-differential.test.ts).
+
+A priori bounds (judge pass-bar rules, set before looking at these numbers): end-of-run position
+within 1 unit, jump apex within 1 unit, speed ~1% (2.5 u/s of 250).
+
+Measured (VERIFIED against the reference rig, replica side vs reference traces):
+- Control msec 10: exact (max delta 0.00 in velocity, position, height; duck flag identical).
+  This also validates the alignment method.
+- Jump apex: replica 44.99, reference 44.99-45.00 at every cadence (|delta| <= 0.01). Within bound.
+- End height: <= 0.73 u everywhere. Within bound.
+- End speed: 0 on accel/decel/duckwalk/jumpduck. Airstrafe (end state still airborne, turning):
+  1.2 u/s at 4 ms, 3.9-4.8 at 7/11/16 ms (exceeds 2.5), 11.1 at 33 ms.
+- End position: within 1 u at jumpduck (all cadences), accel 7 ms (0.52), duckwalk 11 and 7 ms.
+  EXCEEDS 1 u elsewhere: accel 33/16/4 ms = 5.97/2.95/1.47; decel 33/16/11/7/4 =
+  7.00/3.62/1.22/1.43/1.67; duckwalk 33/16/4 = 6.64/1.37/1.25; airstrafe 33/16/11/7/4 =
+  12.24/3.77/1.65/2.32/1.89. The harness summary quoted a worst drift of 17.4 u (airstrafe, 33 ms) from
+  its own comparison; this test's end-of-run figure for that cell is 12.24 u (different
+  alignment and metric, not reconciled here).
+- Duck flag timing (transient): reference duck flag flips up to 33 ms off the replica's at
+  coarse cadences (duckwalk 33 ms: 33 ms at 660 ms into the run; jumpduck: 22-66 ms total
+  mismatch). These are quantization of the reference's own duck state at command granularity;
+  the replica flips on its tick grid.
+- Transient maxima (informational, not bounded): velocity deltas up to 130-230 u/s and height
+  deltas up to ~19 u occur for one or two samples around jump start (the jump impulse is a step)
+  when the press lands in a different 10 ms tick than the reference's command; the end state
+  recovers to 0.
+
+Interpretation: because the replica matches the control exactly and ignores command cadence,
+each exceedance is the reference's OWN cadence dependence (different frame sizes integrate friction
+and acceleration slightly differently), not a replica bug. The replica reproduces the reference at
+10 ms (a 100 fps client) and a different player trajectory at other cadences by up to ~12 u over
+2-3 s of motion. Which reference cadence a real player generates depends on their frame rate
+(msec = frame time); that mapping is INFERRED, not measured here. Open judge question: does the
+replica need to reproduce per-cadence reference drift (it would have to step variable dt, against
+the fixed-100 Hz authoritative design), or is 10 ms the accepted reference condition? The
+exceedances are pinned in the test (PINNED_EXCEEDANCES) as measured divergences, not tolerances.
+Not covered: fall damage, stop distance at other cadences beyond decel, and frame rates whose
+cmd msec differs from the frame time (rate caps).
