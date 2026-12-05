@@ -764,3 +764,39 @@ preference, not a reference capture, and says nothing about reference lighting.
 - Thresholds 1-3 (binary visibility flips, shade luminance ratio, rater detection rate) depend
   on the own bake's shade, not on the shadow-map toggle, and stand as written.
 - The sampling-definition fields below stay TBD; this lock changes none of them.
+
+### Judge ruling on 1.65 threshold 4 (2026-12-05, relayed via Main)
+
+DECIDED: threshold 4 STANDS, unchanged. The reference has no real-time shadow mapping; its cast
+shadows are baked lightmap shade, so threshold 4 has only ever been a baked-shade-edge test.
+Karim's shadows-off lock parks the real-time r4 layer (an enhancement), not a parity target.
+The option-3 own bake supplies the replica's shade edges. Reference edges are derived from map
+light-value gradients per route (a), validated by the (b) screenshot subset.
+
+Scope check, answered: the r4 pairs reviewed by Karim were the REAL-TIME toggle (shadow map at
+low quality vs shadows disabled, scene renders via buildMap + addLights; no baked lighting
+exists in the replica yet). They were not bake comparisons, so the lock does not touch the
+own-bake work.
+
+### E33 sampling definition: DRAFT v0 (2026-12-05, awaiting judge review; nothing sampled)
+
+Status: PROPOSED values below are my draft, not decided. The pair list needs the arena geometry
+and the rig's private light data to choose a priori; it is not filled here and no sampling runs
+until the judge pins this section.
+
+- Proposed attacker eye: victim-independent, feet z + 53 (the same eye height used in the r3/r4
+  QA renders), view direction = straight at the victim probe point (pitch free).
+- Proposed victim probe point: torso center, victim feet z + 36 (to be confirmed against the
+  hull the sim uses for hit tests).
+- Proposed victim light value: small-area average, not a point sample: mean of the light value
+  over a 3x3 grid of points at 8u spacing in the plane facing the attacker, centered on the
+  probe point. Reason: a point sample flips on a single lightmap texel at shade boundaries.
+- Threshold 4 (cast-shadow edges): reference edge position per probe camera = where the derived
+  light-value gradient along the screen-space ground line through the victim crosses the midpoint
+  between the lit and shaded plateau values, projected at the fixed camera; compared to the
+  replica bake's edge on the same line, tolerance 2% of screen width. The (b) screenshots
+  validate this edge on the 6-pair subset: a human-captured edge more than 2% of screen width
+  from the derived edge means the proxy loses for threshold 4 too.
+- Probe set (24 pairs) and human-check subset (6 pairs, including deepest shade and boundary
+  cases): TBD, to be chosen a priori from map geometry before any bake tuning.
+- Data handling and the proxy-loses rule: unchanged from the stub above.
