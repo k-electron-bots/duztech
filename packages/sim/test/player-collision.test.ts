@@ -69,7 +69,9 @@ describe('flail unstick from a player overlap (pm_shared.cpp:1794-1824)', () => 
     expect(overlaps(m, b)).toBe(false)
     expect(m.pos[0]).toBeCloseTo(-2308, 1)
     expect(m.pos[1]).toBeCloseTo(-424, 1)
-    expect(m.pos[2]).toBeCloseTo(FLOOR + 72, 0)
+    // The frame continues after the teleport (as the reference's PM_PlayerMove does): standing on
+    // the head is ground, so the same frame's IN_JUMP fires one jump frame (+2.643) off it.
+    expect(m.pos[2]).toBeCloseTo(FLOOR + 72 + 2.643, 1)
   })
   it('duck while overlapped escapes the same way', () => {
     const m = newPlayerMove([-2300, -416, FLOOR], 0)
@@ -88,7 +90,8 @@ describe('flail unstick from a player overlap (pm_shared.cpp:1794-1824)', () => 
     const b = box(-2300 + 24)
     stepPlayer(bsp, m, { ...idle, jump: true }, 250, undefined, [b])
     expect(overlaps(m, b)).toBe(false)
-    expect(m.pos[2]).toBeCloseTo(FLOOR, 1)
+    // Same-frame jump off the floor after the ground-level escape (+2.643, see the head test).
+    expect(m.pos[2]).toBeCloseTo(FLOOR + 2.643, 1)
   })
   it('movement keys alone still never resolve an overlap (the rig result stands)', () => {
     const m = newPlayerMove([-2300, -416, FLOOR], 0)
