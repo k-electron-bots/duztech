@@ -138,6 +138,10 @@ export function traceShot(
   return r.hits[0] ?? r.terminal
 }
 
+/** Share of a segment's remaining reach kept after a wall / after a player pass (1.169 per-segment model). */
+const WALL_REACH_KEEP = 0.5
+const PLAYER_REACH_KEEP = 0.75
+
 /**
  * Row 1.119: like traceShot, but a bullet with penetration count left passes through an ENEMY
  * player and keeps tracing: every player hit is returned in order. Rig-VERIFIED (builder FF-off
@@ -160,7 +164,9 @@ export function traceShotMulti(
   let src: Vec3 = origin
   let travelled = 0 // total distance along the ray from origin
   let count = pen?.count ?? 1
-  let budget = pen?.distance ?? 0
+  // Per-segment model: the segment's reach shrinks after every hit (x0.5 wall, x0.75 player) and the
+  // penetration-distance gate looks at ONE segment's length, not a running total.
+  let reach = maxDist
   // Source iPenetrationPower is ONE variable, int-multiplied in place at every wall (cbase.cpp:1387-1408).
   let power = pen?.power ?? 0
   // flDamageModifier is one stateful variable (cbase.cpp:1330 init 0.5): only metal, grate, vent, tile,
@@ -170,7 +176,7 @@ export function traceShotMulti(
   const hits: ShotHit[] = []
   const passed = new Set<string>() // `${bodyId}:${boxIndex}` boxes the bullet already went through
   for (;;) {
-    const remaining = maxDist - travelled
+    const remaining = reach
     // Rig-VERIFIED (#71, corrected 20261203): a segment starting inside solid ignores the
     // containing solid - no second hit, no second dmgMod, no pen cost - and keeps tracing to its
     // endpoint, so entities beyond take the chained damage. March out of the solid explicitly and
@@ -223,6 +229,7 @@ export function traceShotMulti(
       const canPass = pen && count > 1
       if (!canPass) return { hits, terminal: best }
       count-- // a player pass costs one trace, like a wall [R]; no distance-budget charge
+      reach = (reach - (best.dist - travelled)) * PLAYER_REACH_KEEP
       // Non-BSP entity hit: iPenetrationPower = 42, flDamageModifier = 0.75, kept for later walls (row 1.168).
       power = PLAYER_PASS_POWER
       dmgModifier = PLAYER_PASS_MULT
@@ -233,7 +240,7 @@ export function traceShotMulti(
       const adv = best.dist - travelled + PLAYER_PASS_JUMP
       best.exit = travelled + adv
       travelled += adv
-      if (travelled >= maxDist) return { hits, terminal: { kind: 'none', dist: maxDist } }
+      if (reach <= 0) return { hits, terminal: { kind: 'none', dist: maxDist } }
       src = [src[0] + dir[0] * adv, src[1] + dir[1] * adv, src[2] + dir[2] * adv]
       continue
     }
@@ -247,13 +254,14 @@ export function traceShotMulti(
     const jump = power
     // The march-out skip costs NO pen budget (literal #71 rule: the containing solid is ignored,
     // as if the segment started at the exit face). [U] unmeasured in the rig runs.
-    budget -= surf.dist + jump
-    if (budget <= 0) return { hits, terminal: { kind: 'world', dist: hitAt } }
+    if (skip + surf.dist > (pen.distance ?? 0))
+      return { hits, terminal: { kind: 'world', dist: hitAt } }
+    reach = (reach - (skip + surf.dist)) * WALL_REACH_KEEP
     count--
     const adv = skip + surf.dist + surf.inset + jump
     walls.push({ dist: skip + surf.dist, dmgMod: dmgModifier, exitDist: travelled + adv })
     travelled += adv
-    if (travelled >= maxDist) return { hits, terminal: { kind: 'none', dist: maxDist } }
+    if (reach <= 0) return { hits, terminal: { kind: 'none', dist: maxDist } }
     src = [src[0] + dir[0] * adv, src[1] + dir[1] * adv, src[2] + dir[2] * adv]
   }
 }
