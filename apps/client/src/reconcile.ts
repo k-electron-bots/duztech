@@ -60,13 +60,18 @@ export function reconcileSnap(s: PredState, m: SnapMsg, ctx: ReconcileCtx): void
     vel: [...me.vel] as [number, number, number],
     yaw: me.yaw,
     pitch: me.pitch,
-    onGround: false,
+    // Exact restart from the server's transition state at the acked cmd (E21/E22 fix): ducking,
+    // duckTime, duckRise, onGround, jumpHeld and jumpSlow all come from the snapshot. Restarting
+    // them from the predictor's CURRENT values instead replayed jumps with the slowdown timer
+    // already running (25% lower jumps + ground slowdown -> up to 39 u phantom corrections) and
+    // restarted duck transitions mid-flight (+-18 u vertical bounce).
+    onGround: me.onGround,
     ducked: me.ducked,
-    ducking: s.pred.ducking,
-    duckTime: s.pred.duckTime,
-    duckRise: s.pred.duckRise,
-    jumpHeld: s.pending[0]?.jump ?? false,
-    jumpSlow: s.pred.jumpSlow,
+    ducking: me.ducking,
+    duckTime: me.duckTime,
+    duckRise: me.duckRise,
+    jumpHeld: me.jumpHeld,
+    jumpSlow: me.jumpSlow,
     // Recomputed by checkWater inside the first replayed step; carried for continuity like duckTime.
     waterLevel: s.pred.waterLevel,
     waterJump: s.pred.waterJump,

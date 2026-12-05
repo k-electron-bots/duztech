@@ -74,6 +74,17 @@ export interface PlayerSnap {
   yaw: number
   pitch: number
   ducked: boolean
+  /** Replay-restart movement state (E21/E22): the client's reconciliation replay must resume from
+   * the server's exact transition state at the acked cmd, not from the predictor's current values.
+   * ducking/duckTime/duckRise: mid ground-duck transition (flDuckTime/bInDuck); onGround and
+   * jumpHeld: airborne + oldbuttons state at the acked cmd; jumpSlow: post-jump slowdown timer in
+   * ms (scales jump height and ground speed while it runs). */
+  ducking: boolean
+  duckTime: number
+  duckRise: boolean
+  onGround: boolean
+  jumpHeld: boolean
+  jumpSlow: number
   alive: boolean
   health: number
   armor: number
