@@ -1,0 +1,81 @@
+# Differential rig recipe
+
+How to rebuild the retail-HLDS differential-testing rig used for the oracle captures
+(rows referencing "the rig", "oracle captures", fixture CSVs). Retail binaries are
+re-downloadable; nothing here is retail content.
+
+## Components
+
+1. **HLDS (retail dedicated server)**: install via steamcmd, app 90, Counter-Strike mod
+   (`./steamcmd.sh +login anonymous +app_update 90 validate +quit`; the mod content is
+   under `hlds/cstrike/`). Runs headless on 1 vCPU, no GPU.
+2. **Source-built ReGameDLL** replaces the retail game DLL:
+   - Clone ReGameDLL_CS, check out upstream commit `1f16a7f25c14225931f8df1abc51f68d18ded839`.
+   - Apply `regamedll-rig.patch` (5 files: `game_shared/bot/bot.cpp/.h`,
+     `dlls/bot/cs_bot_init.cpp`, `cs_bot_manager.cpp`, `dlls/wpn_shared/wpn_knife.cpp`).
+     The patch adds the DUZ_* replay/observation hooks; it changes no gameplay behavior.
+   - Build 32-bit: `cmake -S . -B b` with the flags in `m32-flags.txt` (a 32-bit
+     sysroot rooted at `~/m32`; an i386 debootstrap tree or extracted
+     libc6-dev/libgcc-11-dev/libstdc++-11-dev :i386 packages work), then
+     `make -C b -j8 regamedll`. Built with `-m32 -O3 -msse3`, no -ffast-math.
+   - Install: `cp b/regamedll/cs.so ~/rig/hlds/cstrike/dlls/cs.so`.
+3. **run.sh / run2.sh**: `run.sh IN.csv OUT.csv [map] [seconds]` boots hlds headless,
+   adds bot(s), feeds the input CSV, records the output CSV to `DUZ_OUT`.
+   `env.sh` exports the 32-bit library path used by both scripts.
+
+## Input CSV (DUZ_IN), one row per engine frame
+
+`fwd,side,up,btn,pitch,yaw,msec[,sel[,seed]]` - button bits are passed straight to
+`botCmd.buttons` (IN_ATTACK=1, IN_ATTACK2=2048, IN_RELOAD=8192). Optional `sel`:
+1/2/3 = knife/AK/AWP; >=10 indexes the DUZ_GIVE comma list. Engine frame is ~10.4 ms
+regardless of host_framerate; cadence variation goes through the msec field.
+
+## Output CSV (DUZ_OUT) columns (1-based)
+
+1 row, 2 ent, 3 time, 4-6 origin, 7-9 velocity, 10 pitch, 11 yaw, 12 health,
+13 armor, 14 flags, 15 msec, 16 accuracy, 17 shots, 18 clip, 19-20 punchangle,
+21 weapon-id (29 knife, 17 glock, 18 awp), 22 nextattack, 23 buttons,
+24 canshoot, 25 nextattack-player, 26 ammo.
+
+## DUZ_* environment variables (bot.cpp hooks)
+
+- `DUZ_IN` / `DUZ_OUT` / `DUZ_T0`: input/output CSV, replay start time.
+- `DUZ_GIVE`: loadout. Single bare name needs the full entity name (`weapon_glock18`)
+  and gets 762nato reserve only (AWP reload needs the comma form!). Comma form
+  (`weapon_awp,`) also loads all ammo types. `session` = knife+AK+AWP loadout.
+- `DUZ_SETPOS=x,y,z`: teleport the replay bot once at start.
+- `DUZ_SETPOS_REL=dx,dy,dz`: place relative to the second bot.
+- `DUZ_2BOTS=1`: add a second (passive) bot.
+- `DUZ_V2_POS/DUZ_V2_YAW/DUZ_V2_PITCH`: pin the passive bot's origin/view every frame
+  (uses UTIL_SetOrigin - direct pev->origin writes do not relink absmin/absmax and the
+  victim becomes untraceable).
+- `DUZ_V2_HP=n`: keep the passive bot's health at n (prevents round-end on kills, so
+  damage runs can keep measuring after a kill).
+- `DUZ_BOTSTOP=1`: bot_stop 1 (required for weapon captures; movement stays 0).
+- `DUZ_KILL`, `DUZ_RESTART`: bot_kill / sv_restartround after spawn.
+- `DUZ_FREEZE`, `DUZ_HFR`, `DUZ_AIR`: mp_freezetime, host_framerate, air-latch override.
+- `DUZ_TRACE=1`: on attack frames prints to srv.log:
+  - `DUZTRACE`/`DUZTRACEK`: 64u diagnostic line trace (plain / with FTRACE_KNIFE),
+  - `DUZKNIFE <Swing|Stab> LINE/FINAL frac hg ent`: the knife's own line trace and
+    final (post-hull-fallback) trace,
+  - `DUZFOV t ent pevfov m_iFOV maxspeed`: on every fov change.
+- `DUZ_NEEDS2` is BROKEN (replay never latches) - do not use.
+
+## Ops gotchas
+
+- `pkill -9 -f hlds_linux; sleep 2` before every run: a wedged hlds holds port 27015
+  and silently kills later runs.
+- A run is ~35-47 s wall. Drivers are resumable (grep result file, skip done names).
+- Determinism: traces bit-identical across runs EXCEPT passive-bot idle-animation pose
+  (RNG-chosen idle variants move the head box run to run; hull-band damage verdicts
+  are pose-independent, grazing head hits are not).
+- HL positive pitch = look DOWN. pev->angles = v_angle with x /= -3 on bots.
+- Damage reads: victim hp column shows overkill negatives on death (e.g. -13 for a
+  113-damage shot on a 100-hp victim).
+- A knife swing's line trace runs with FTRACE_KNIFE and can miss grazing hits a plain
+  trace catches; hull-fallback hits always pay generic (hg=0, x1).
+
+## Drivers
+
+`drivers/`: input generators (`awpgen.py`, `meleegen.py`) and resumable capture
+drivers (`awp-drive2.sh`, `melee-drive4.sh`) used for the December 2026 oracle sets.
