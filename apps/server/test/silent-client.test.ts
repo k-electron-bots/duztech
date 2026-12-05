@@ -3,16 +3,19 @@ import WebSocket from 'ws'
 import type { ServerMsg } from '@duztech/protocol'
 import { startServer } from '../src/server'
 
-// Row E31, server interplay side: the hidden-tab client keeps its socket open but goes silent
-// (rAF stopped => no new cmds). Measured on the real transport:
-// - NO per-seat timeout exists (code-verified: room.ts has no seat timeout path; the 30 s idle
-//   rule deletes only EMPTY rooms). A silent-but-connected seat persists.
-// - The server keeps simulating the seat with the starvation rule (fresh ?? last, the same
-//   repeat the E21/E22 harness mirrors): the player keeps executing its last cmd.
+// Row E34 (client-timeout parity, judge ruling 2026-12-05), real-transport side: the
+// hidden-tab client keeps its socket open but goes silent (rAF stopped => no new cmds).
+// Measured on the real transport:
+// - The player STOPS once its queue drains: stand-still starvation, no stale-input ghost
+//   movement (the ruled defect). The sim runs no movement step on a hold tick (game.ts:697).
+// - The seat persists below the timeout (3 s << 30 s), still in the player list, still alive.
 // - Snaps keep flowing to the silent client.
 // - On resume, fresh cmds are consumed (ack advances).
-// NOTE (reported to the judge): the reference engine DOES time out unresponsive clients; the
-// replica currently never does - a hidden-tab player ghost-runs its last cmd indefinitely.
+// The 30 s drop itself is unit-pinned with a fake clock (packages/room/test/silence-timeout.test.ts:
+// 29.999 s persists, 30.001 s drops, clock resets per cmd, lobby seats included) - no 30 s
+// real-time test here.
+// Supersedes the E31-era pins in this file (seat persisted forever, last cmd repeated), which
+// the ruling replaced.
 
 const PORT = 18161
 type Snap = Extract<ServerMsg, { t: 'snap' }>
@@ -50,11 +53,13 @@ function client(port: number): Promise<{
   })
 }
 
-describe('E31 server interplay: silent-but-connected client (hidden tab)', () => {
+const dist = (a: number[], b: number[]) => Math.hypot(a[0] - b[0], a[1] - b[1], a[2] - b[2])
+
+describe('E34 server interplay: silent-but-connected client (hidden tab)', () => {
   const srv = startServer(PORT)
   afterAll(() => srv.stop())
 
-  it('seat persists with no timeout, last cmd keeps running, snaps continue, resume works', async () => {
+  it('player stops after queue drain, seat persists below the timeout, snaps continue, resume works', async () => {
     const a = await client(PORT)
     const welcomeP = new Promise<number>((resolve, reject) => {
       a.ws.on('message', (d) => {
@@ -88,6 +93,9 @@ describe('E31 server interplay: silent-but-connected client (hidden tab)', () =>
       setTimeout(() => reject(new Error('never went live')), 30000)
     })
 
+    const posOf = (s: Snap | undefined, id: number) => s?.players.find((p) => p.id === id)?.pos
+    const beforePump = posOf(b.snaps[b.snaps.length - 1] as Snap, welcomeA)
+
     // A runs forward ~0.5 s, then goes silent (the hidden tab).
     let seq = 1
     const pump = setInterval(
@@ -105,28 +113,27 @@ describe('E31 server interplay: silent-but-connected client (hidden tab)', () =>
     await new Promise((r) => setTimeout(r, 500))
     clearInterval(pump)
 
-    const posOf = (s: Snap | undefined, id: number) => s?.players.find((p) => p.id === id)?.pos
-    const atSilence = b.snaps[b.snaps.length - 1] as Snap
-    const p0 = posOf(atSilence, welcomeA)
     const snapsBefore = a.snaps.length
 
-    // 3 s of silence, socket open.
-    await new Promise((r) => setTimeout(r, 3000))
-
-    // (a) The server kept simulating the repeated last cmd: A kept moving during silence.
+    // 1.5 s of silence: any queued cmds drain (60-cap queue = 0.6 s at most), then the
+    // stand-still rule holds the player frozen.
+    await new Promise((r) => setTimeout(r, 1500))
+    const settled = posOf(b.snaps[b.snaps.length - 1] as Snap, welcomeA)
+    // 1.5 s more of silence.
+    await new Promise((r) => setTimeout(r, 1500))
     const during = b.snaps[b.snaps.length - 1] as Snap
     const p1 = posOf(during, welcomeA)
-    expect(p0).toBeDefined()
-    expect(p1).toBeDefined()
-    const moved = Math.hypot(
-      (p1?.[0] ?? 0) - (p0?.[0] ?? 0),
-      (p1?.[1] ?? 0) - (p0?.[1] ?? 0),
-      (p1?.[2] ?? 0) - (p0?.[2] ?? 0),
-    )
-    expect(moved, 'silent client keeps running its last cmd').toBeGreaterThan(1)
 
-    // (b) The seat persisted: still in the player list, still alive, no timeout.
-    expect(during.players.some((p) => p.id === welcomeA)).toBe(true)
+    // (a) The run really moved the player (precondition) ...
+    expect(beforePump).toBeDefined()
+    expect(settled).toBeDefined()
+    expect(dist(settled as number[], beforePump as number[])).toBeGreaterThan(1)
+    // ... and once the queue was drained the player STOPPED: no ghost movement (defect fix).
+    expect(p1).toBeDefined()
+    expect(dist(p1 as number[], settled as number[]), 'silent client stands still').toBeLessThan(1)
+
+    // (b) The seat persisted below the timeout: still in the player list, still alive.
+    expect(during.players.some((p) => p.id === welcomeA && p.alive)).toBe(true)
 
     // (c) Snaps kept flowing to the silent client (20 Hz x 3 s = ~60; bar 40).
     const arrived = a.snaps.length - snapsBefore
