@@ -101,13 +101,8 @@ describe('bots body-blocking each other', () => {
   // mean 0.0150, max jam 0.0230, max stand 0.0669, tail 0 of 59. Distribution is at or better than the 12-05 baseline
   // (0.0080 / 0.0209 / 5 of 60), so the means (0.012 / 0.030), the catastrophic lines (0.10 / 0.20) and the tail limit
   // (10, pinned against the baseline rate 5/60, not against this better run) are UNMOVED: no guard is loosened.
-  // QUARANTINE seed 12 (judge ruling 12-05): jam 0.1224 / stand 0.195 is a real, pre-existing teammate deadlock, not
-  // noise. Two T bots (2 and 4) freeze at about (-1249,-591) and (-1230,-560) from t=18 s to the end of the run, each
-  // still pushing forward against the other (52 of the 54 jam windows; the same 54 at 3 and 6 minutes, so one knot that
-  // never resolves). The calibration only changed fight timing enough to walk these two into it. Seed 12 is skipped by the
-  // pooled run so the catastrophic assertion stays live for the other 59 seeds. Fix: bots-lane PR (deterministic 2-bot
-  // red test, id-tiebreak yield, no RNG). EXPIRY: remove the quarantine when that fix lands and its repro passes.
-  const QUARANTINE = new Set([12])
+  // Seed 12 (judge ruling 12-05) was quarantined here for a teammate overlap pile (bots 2 and 4 frozen from 18 s). The
+  // fix lands in bot.ts (the lower id jumps out of the overlap, botpile-tiebreak.test.ts) and seed 12 is back in the pool.
   const POOLED = { maxJam: 0.1, maxStand: 0.2, meanJam: 0.012, meanStand: 0.03, tail: 10 }
   type Row = { jam: number; stand: number }
   function pooledFailures(rows: Row[]): string[] {
@@ -142,10 +137,9 @@ describe('bots body-blocking each other', () => {
     expect(pooledFailures(tail.map((r, k) => (k < 10 ? r : (base[0] as Row))))).toEqual([])
   })
 
-  it('60 seeds of 6v6 (59 after the seed-12 quarantine) pass the pooled guards', () => {
+  it('60 seeds of 6v6 pass the pooled guards', () => {
     const rows: Row[] = []
     for (let s = 1; s <= 60; s++) {
-      if (QUARANTINE.has(s)) continue
       const r = jams(s, 3)
       rows.push({
         jam: r.jamEvents / (r.botSeconds / 2),
