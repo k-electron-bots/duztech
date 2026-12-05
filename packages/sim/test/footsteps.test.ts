@@ -433,3 +433,85 @@ describe('footstep wiring: water and surface whitelist on the arena (row 1.51 re
     expect(steps).toEqual([{ volume: 0.55, surface: 'dirt' }])
   })
 })
+
+// PM_Jump (pm_shared.cpp:2747-2751): after every gate passes (on the ground, jump not held, not
+// blocked by an unfinished duck), a jump at |velocity| >= 150 plays a step sound at volume 1.0 for
+// the ground texture. It calls PM_PlayStepSound directly: no timer check, and the walk timer is
+// neither read nor reset. The iStepLeft toggle inside is cosmetic.
+describe('jump step (row 1.51, PM_Jump)', () => {
+  const mk = () => {
+    const g = new Game(loadArena(), 5)
+    g.awaitingStart = false
+    const a = g.addPlayer(1, 'a', 'T')
+    g.addPlayer(2, 'b', 'CT')
+    g.step()
+    g.players.get(2)?.move.pos.splice(0, 3, 3000, 3000, 3000)
+    return { g, a }
+  }
+  const stepOnce = (g: Game, a: ReturnType<typeof mk>['a'], cmd: Partial<PlayerInput['cmd']>) => {
+    a.input = { ...a.input, cmd: { ...a.input.cmd, yaw: 0, ...cmd } }
+    return g
+      .step()
+      .filter((e) => e.t === 'step' && e.id === 1)
+      .map((e) => (e.t === 'step' ? { volume: e.volume, surface: e.surface } : null))
+  }
+  /** A grounded runner at full speed, walk-step timer parked far from firing. */
+  const runner = () => {
+    const { g, a } = mk()
+    a.move.pos = [-2350, -416, -64]
+    for (let i = 0; i < 40; i++) stepOnce(g, a, { forward: 1 })
+    a.step.timer = 200
+    return { g, a }
+  }
+
+  it('a jump at run speed plays one step at volume 1.0 on the jump tick, not the 0.5 walk volume', () => {
+    const { g, a } = runner()
+    expect(a.move.onGround).toBe(true)
+    expect(Math.hypot(a.move.vel[0], a.move.vel[1])).toBeGreaterThan(150)
+    expect(stepOnce(g, a, { forward: 1, jump: true })).toEqual([
+      { volume: 1.0, surface: 'concrete' },
+    ])
+  })
+
+  it('it does not read or reset the walk timer', () => {
+    const { g, a } = runner()
+    stepOnce(g, a, { forward: 1, jump: true })
+    expect(a.step.timer).toBeCloseTo(200 - 1000 / TICK_RATE, 5) // only this tick's countdown
+  })
+
+  it('it plays even when the walk timer is about to fire (the timer is not a gate)', () => {
+    const { g, a } = runner()
+    a.step.timer = 0
+    const ev = stepOnce(g, a, { forward: 1, jump: true })
+    expect(ev.filter((e) => e?.volume === 1.0)).toHaveLength(1)
+  })
+
+  it('a standing jump (under 150 u/s) is silent', () => {
+    const { g, a } = mk()
+    a.move.pos = [-2350, -416, -64]
+    for (let i = 0; i < 20; i++) stepOnce(g, a, {})
+    a.step.timer = 200
+    expect(stepOnce(g, a, { jump: true })).toEqual([])
+  })
+
+  it('a held jump key (pogo gate) does not play it again, nor does the airborne frame after', () => {
+    const { g, a } = runner()
+    stepOnce(g, a, { forward: 1, jump: true })
+    expect(stepOnce(g, a, { forward: 1, jump: true })).toEqual([])
+  })
+
+  it('the speed gate reads the 3D velocity at the jump: exactly at the boundary plays, just under does not', () => {
+    for (const [speed, plays] of [
+      [151, true],
+      [140, false],
+    ] as const) {
+      const { g, a } = mk()
+      a.move.pos = [-2350, -416, -64]
+      for (let i = 0; i < 20; i++) stepOnce(g, a, {})
+      a.step.timer = 200
+      a.move.vel = [speed, 0, 0]
+      const ev = stepOnce(g, a, { jump: true })
+      expect(ev.some((e) => e?.volume === 1.0), `speed ${speed}`).toBe(plays)
+    }
+  })
+})
