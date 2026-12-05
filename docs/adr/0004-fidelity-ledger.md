@@ -1036,8 +1036,9 @@ Recorded facts (from the judge's text; the pass's full per-pair table is not in 
   did not confirm left the set; confirmed pairs did not move; fills came from the same
   deterministic script with the measured-band condition.
 - Human subset FINAL: {1, 2, 7, 15, 17, 24}. This replaces the earlier {1, 4, 9, 15, 16, 24}.
-  Pairs 4, 9 and 16 are no longer in the human subset (16 was dropped from the set; 4 and 9
-  were not the geometric picks once the confirmed set changed).
+  Pairs 4, 9 and 16 are no longer in the human subset. By the judge's text, 4 (A) and 9 (B) were
+  not among the confirmed pairs (A confirmed 1 and 2, B confirmed 7, 11, 12) and 16 was not
+  confirmed in C, so all three left the set.
 - Tie rule (pinned): inclusive extreme bands (>= q3 top, <= q1 bottom); mid band strictly interior.
 - The (b) screenshot ask to Karim uses the FINAL subset only, once the judge releases it.
 - Limits (recorded observation): the grid minimum is 10.1 while the deepest pair victim is 63.6,
