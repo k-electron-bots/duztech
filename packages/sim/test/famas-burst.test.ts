@@ -98,6 +98,11 @@ describe('famas burst mode (oracle tap-pair weapons-burst-famas)', () => {
     secondaryAttack(g, 0)
     tryFire(g, input(100, true))
     expect(g.nextFireTick).toBe(156)
+    for (let t = 101; t <= 120; t++) {
+      tickGun(g, t)
+      tryBurstFollowUp(g, input(t, false)) // the burst completes at +15, long before the gate
+    }
+    expect(g.burstLeft).toBe(0)
     // FamasFire sets m_flNextPrimaryAttack = m_flNextSecondaryAttack = GetNextAttackDelay(0.55):
     // a toggle at +55 is eaten, at +56 it goes through.
     secondaryAttack(g, 155)

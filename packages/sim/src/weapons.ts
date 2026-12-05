@@ -103,10 +103,27 @@ export interface WeaponDef {
   /** Max run speed while zoomed. Weapons without it fall back to DEFAULT_ZOOM_SPEED ([R], parked weapons). */
   zoomSpeed?: number
   /**
-   * Burst-fire mode toggled by the secondary attack (Glock-18, issue #22). One press fires `rounds` rounds
-   * `spacingTicks` apart; `gateTicks` is the primary gate after a burst starts; `toggleTicks` blocks the toggle.
+   * Burst-fire mode toggled by the secondary attack (Glock-18 issue #22, FAMAS 12-04 oracle). One press fires
+   * `rounds` rounds; `spacingTicks` is the gap before each follow-up - a single value (glock: every follow-up
+   * 1 tick, the source checks no time) or a per-follow-up list (famas: [5, 10] from m_flFamasShoot +0.05 then
+   * FireRemaining's nexttime 0.1f, strict time >). `gateTicks` is the primary gate after a burst starts (and
+   * the secondary gate, both set to the cycle); `toggleTicks` blocks the toggle. Optional famas fields:
+   * `round1Damage` (FAMAS_DAMAGE_BURST 34 on the burst press), `followUpDamage`/`followUpRangeMod` override the
+   * glock-locked 18 / 0.9 FireRemaining model, `round1Spread` flies follow-ups with the spread captured at
+   * round 1 (m_fBurstSpread) instead of flat 0.05, `spreadAdjust` applies to the round-1 cone (the burst
+   * branch skips the auto mode's +0.01, wpn_famas.cpp:121).
    */
-  burst?: { rounds: number; spacingTicks: number; gateTicks: number; toggleTicks: number }
+  burst?: {
+    rounds: number
+    spacingTicks: number | readonly number[]
+    gateTicks: number
+    toggleTicks: number
+    round1Damage?: number
+    followUpDamage?: number
+    followUpRangeMod?: number
+    round1Spread?: boolean
+    spreadAdjust?: number
+  }
   /**
    * Deploy (switch, spawn, round restart): the weapon cannot fire for `deployTicks` (default DEFAULT_DEPLOY_TICKS) and,
    * when `scopeLockTicks` is set, cannot zoom for that long. [R] source-read, rig-blocked (issue #39, row 1.25).
@@ -795,6 +812,19 @@ export const WEAPONS: WeaponDef[] = [
   W({
     id: 'famas',
     cycleTicks: 9, // source cycle time (wpn_famas.cpp FamasFire 0.0825 auto) = 8.25 frames; the next<=time gate lands the second shot on frame 9 (row 1.159)
+    // Oracle 12-04 tap-pair (weapons-burst-famas): rounds at P/P+5/P+15, gate 56 from the press
+    // (0.55f float32 countdown, the 1.201 shift class). weapons.cpp:813-876 FireRemaining.
+    burst: {
+      rounds: 3,
+      spacingTicks: [5, 10],
+      gateTicks: 56,
+      toggleTicks: 30, // wpn_famas.cpp SecondaryAttack: m_flNextSecondaryAttack + 0.3
+      round1Damage: 34, // weapons.h FAMAS_DAMAGE_BURST
+      followUpDamage: 30, // weapons.h FAMAS_DAMAGE (FireRemaining)
+      followUpRangeMod: 0.96, // FAMAS_RANGE_MODIFER
+      round1Spread: true, // m_fBurstSpread captured at round 1
+      spreadAdjust: -0.01, // the burst branch skips the auto +0.01 cone (wpn_famas.cpp:121)
+    },
     name: 'FAMAS',
     cls: 'rifle',
     team: 'CT',
