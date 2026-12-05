@@ -181,7 +181,13 @@ describe('cubicAcc constants pinned via exports', () => {
       reloadAcc: 0.0,
       resetAcc: 0.15,
     })
-    expect(weapon('tmp').cubicAcc).toEqual({ base: 0.55, divisor: 200, cap: 1.4, deploy: 0.2, resetAcc: 0.2 })
+    expect(weapon('tmp').cubicAcc).toEqual({
+      base: 0.55,
+      divisor: 200,
+      cap: 1.4,
+      deploy: 0.2,
+      resetAcc: 0.2,
+    })
     expect(weapon('ump45').cubicAcc).toEqual({
       base: 0.5,
       divisor: 210,
