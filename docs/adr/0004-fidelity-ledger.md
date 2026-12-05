@@ -801,7 +801,7 @@ until the judge pins this section.
   cases): TBD, to be chosen a priori from map geometry before any bake tuning.
 - Data handling and the proxy-loses rule: unchanged from the stub above.
 
-### E33 probe pairs: DRAFT v0 selection (2026-12-05, awaiting judge review; nothing sampled)
+### E33 probe pairs: PINNED 2026-12-05 (judge); nothing sampled
 
 Selection is GEOMETRY ONLY, by script `tools/e33/select_pairs.py` (deterministic, re-runnable;
 inputs arena-boxes.json and arena-entities.json). No lightmap or light value was read, and the
@@ -854,3 +854,29 @@ Human-check subset (6) by rule, not by eye: the 2 category-A pairs with the smal
 west-blocker (deepest shade), the category-B pair with the smallest attacker west-blocker, the
 category-C pairs with the smallest and largest victim west-blocker (boundary extremes), and the
 longest category-D sightline. Result: pairs 1, 4, 9, 15, 16, 24.
+
+DECIDED 2026-12-05 (judge, verbatim): "E33 probe pairs PINNED 2026-12-05 (judge): 24 pairs + human
+subset {1,4,9,15,16,24} as in PR #310, geometry-only selection, positions immutable. Category
+labels subject to pinned verification pass after route-(a) derivation: A/B/C confirmed by
+bottom/top/mid quartile bands of derived standable-grid distribution (3x3 average), fill by
+deterministic re-run if a category keeps < 4 of 6, human subset re-derived by rule, Karim shots
+on final subset. No floor-height quota; verification report includes per-category victim-z
+distribution. Probe heights source-verified: eye feet+53 standing, +30 ducked; probes
+standing-only by pinned scope."
+
+#### Pinned verification pass (runs only after route-(a) derivation; not before)
+
+1. Compute the derived reference light value (3x3 small-area average, per the sampling
+   definition above) at every victim probe AND at every point of the script's standable grid.
+2. Category bands come from the grid distribution: A confirms in the bottom quartile, B in the
+   top quartile, C in the middle band. D is distance-only and exempt.
+3. Fill rule: if a category keeps fewer than 4 of 6 confirmed pairs, top up by re-running the same
+   deterministic script with the geometric condition replaced by the measured-band condition
+   (same sha256 ordering, distinct victims). Confirmed pairs never move.
+4. Human subset: re-derived by the same rule if membership changes. Karim's 6 shots use the FINAL
+   subset only.
+5. No floor-height quota. The verification report must include the per-category victim-z
+   distribution so a real hole is visible before sampling.
+
+Scope (pinned): probes are standing-only. Eye height is feet+53 standing (feet+30 ducked, not
+probed). Positions of the 24 pairs are immutable from here.
