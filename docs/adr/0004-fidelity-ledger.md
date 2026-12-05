@@ -351,3 +351,23 @@ E19 23.3 ms are inside it. Classification: replica-side measured, not reference-
 Reference lock timing (nextattack columns, rig-readable) and the reference
 client's own animation timing are unverified; rows stay UNCHECKED.
 
+
+## E33 sampling definition (lighting match test, row 1.65) - TO BE PINNED BEFORE ANY SAMPLING
+
+Judge ruling 2026-12-04: the working oracle derives visibility from line-of-sight
+traces plus map light values, gated by a 6-pair human-screenshot subset. The
+fields below must be filled in and reviewed before any sampling runs. They are
+intentionally empty; nothing here is decided yet.
+
+- Probe set: 24 attacker-victim pairs, chosen a priori before bake tuning
+  (categories: victim in deep shade from lit ground, victim lit from shade,
+  shade boundary, long sightline). Pair list: TBD.
+- Human-check subset: 6 pairs, chosen a priori spanning the proxy's range,
+  including the deepest shade and boundary cases. List: TBD.
+- Exact probe point on the victim: TBD.
+- Eye height and view direction for the attacker: TBD.
+- Victim light value: point sample vs small-area average, and the area: TBD.
+- Data handling: derived numbers only; raw map light data stays private in the
+  rig and is never committed.
+- Rule: if the proxy disagrees with a human capture on any of the 6 pairs, the
+  proxy loses and the test waits on human captures for all 24.
