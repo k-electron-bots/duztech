@@ -120,7 +120,7 @@ describe('E31 server interplay: silent-but-connected client (hidden tab)', () =>
     expect(p1).toBeDefined()
     const moved = Math.hypot(
       (p1?.[0] ?? 0) - (p0?.[0] ?? 0),
-      (p1?.[1] ?? 0) - (p0?.[1] ?? 1),
+      (p1?.[1] ?? 0) - (p0?.[1] ?? 0),
       (p1?.[2] ?? 0) - (p0?.[2] ?? 0),
     )
     expect(moved, 'silent client keeps running its last cmd').toBeGreaterThan(1)

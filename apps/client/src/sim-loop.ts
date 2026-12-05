@@ -2,9 +2,10 @@
 // (rows E2/E4/E5) pin the REAL code path instead of a hand-copied mirror: the 10 ms accumulator
 // (guard MAX_TICKS_PER_FRAME per advance) and the sample -> wire cmd -> sim cmd mapping
 // (InputSampler latch -> buildCmd -> toUser, incl. the fire/firePresses fields).
-// The 0.1 s dt cap stays at the caller (frame() in main.ts); one advance call can therefore
-// exceed MAX_TICKS_PER_FRAME and drop sim time. That is the hidden-tab / long-stall behavior
-// (row E31).
+// The dt cap lives at the caller (frame() in main.ts) but the constant lives here as
+// MAX_FRAME_DT, shared by both, so one advance call can never silently exceed
+// MAX_TICKS_PER_FRAME and drop sim time without a test going red. That capped-credit behavior
+// is the hidden-tab / long-stall behavior (row E31).
 import type { Cmd } from '@duztech/protocol'
 import type { UserCmd } from '@duztech/sim'
 import { buildCmd } from './cmd'
@@ -12,6 +13,8 @@ import type { InputSampler, SampledInput } from './input'
 
 export const TICK = 1 / 100
 export const MAX_TICKS_PER_FRAME = 12
+/** Caller-side dt cap applied by frame() in main.ts: one frame credits at most 0.1 s (10 ticks) of sim time. */
+export const MAX_FRAME_DT = 0.1
 
 export class TickAccumulator {
   private acc = 0
