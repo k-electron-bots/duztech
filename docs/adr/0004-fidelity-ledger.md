@@ -1112,3 +1112,10 @@ DECIDED 2026-12-05 (judge, verbatim): "Ruling 2026-12-05 (provenance resolution)
 Applied: 1.21 tier 2 (pointer wording updated); 1.23 back to VERIFIED with the issue #3 values copied into the row
 (I fetched the comment and confirmed the values); 1.16 core parts, 1.80 and 1.32 at TESTED tier 2; 1.201 note carries
 the confirmation. Note: the 1.16 core parts moved from VERIFIED to tier 2, which supersedes the 1.16 split in the earlier entry.
+
+## Row 1.44 revised (2026-12-05)
+
+DECIDED 2026-12-05 (judge, verbatim): "Ruling 2026-12-05 (1.44 revised): origin comparison was circular (dump vs own derivative); [R](data) stands for origins and angles. Upgrade requires independent second-source extraction of the reference entity lump (code path other than parse.py/ec543ef), origins AND angles, 38/38 exact. First resolve whether arena.bsp is the reference map file; if not, the reference BSP is required. All-zero angles must be explained: extraction bug (spawn-facing divergence, fix from reference then verify) or genuine reference zeros."
+
+Applied: row 1.44 is [R](data). This supersedes the origins-only VERIFIED (data-identity) wording in the
+earlier VERIFIED-audit entry. 1.105 stays VERIFIED (data-identity); the bucket now has one row.
