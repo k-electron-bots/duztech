@@ -1059,3 +1059,9 @@ final human subset is {1, 2, 7, 15, 17, 24}. Derived light values stay private a
 DECIDED 2026-12-05 (judge, verbatim): "Weapon-select auto-close (2026-12-05, judge ruling, verbatim): Karim's AWP playtest bug resolved as stock behavior (wheel highlight + click-confirm swallow [U]) plus two replica divergences, both ported: missing auto-close and missing highlight-clear-on-respawn. fastSwitch default OFF = stock [R cs16-client ammo.cpp:281]. Auto-close value INFERRED 3 s, pinned band 2-5 s (below ~1.5 s unreadable, above ~5 s obstructive; band is perceptually equivalent); exact stock value unverifiable from available sources (client.dll closed; ReGameDLL server-side; cs16-client uses a divergent 3-frame highlight, ammo.cpp:399/hud_redraw.cpp:47). Re-pin to [R-empirical] on any stock-client timing of the close."
 
 Recorded as coverage row 1.206. The 3 s value is INFERRED, not source-read.
+
+## Weapon-select fastSwitch default: Karim deviation (2026-12-05)
+
+DECIDED 2026-12-05 (judge, verbatim, recording Karim's WhatsApp call): "Weapon-select fastSwitch (2026-12-05): KARIM DEVIATION - fastSwitch defaults ON (his product call, WhatsApp Dec 5: 'yes fast switch should be default on'), overriding the stock hud_fastswitch default of 0 [R cs16-client ammo.cpp:281]. Class: user-approved product deviation; number keys switch instantly with no confirm click. Scope note: covers the slot-key path only; the wheel highlight + click-confirm remains stock, so the auto-close timeout (INFERRED 3 s, band 2-5) and respawn highlight clear ports are still required. The client setting must default ON for new/cleared profiles; an explicit user toggle to OFF stays honored."
+
+Note: this is a deliberate departure from stock and supersedes the "fastSwitch default OFF = stock" wording in the auto-close ruling above for the default value only. It sits under Karim's standing source-faithful default as a user-approved exception he made explicitly. Row 1.206.
