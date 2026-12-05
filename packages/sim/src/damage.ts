@@ -101,6 +101,12 @@ export function toBodyFrame(b: Pick<Body, 'pos' | 'yaw'>, o: Vec3, d: Vec3): { o
 /** Distance the bullet jumps past a flesh hit before retracing (FireBullets3 vecSrc = hit + dir x 42). [R] */
 const PLAYER_PASS_JUMP = 42
 
+/** iPenetrationPower after a non-BSP entity hit (cbase.cpp: iPenetrationPower = 42). */
+const PLAYER_PASS_POWER = 42
+
+/** Materials whose FireBullets3 switch case does not assign flDamageModifier (concrete, dirt = default case). */
+const KEEPS_MODIFIER: ReadonlySet<string> = new Set(['concrete', 'dirt'])
+
 export interface ShotHit {
   kind: 'none' | 'world' | 'player'
   dist: number
@@ -157,6 +163,9 @@ export function traceShotMulti(
   let budget = pen?.distance ?? 0
   // Source iPenetrationPower is ONE variable, int-multiplied in place at every wall (cbase.cpp:1387-1408).
   let power = pen?.power ?? 0
+  // flDamageModifier is one stateful variable (cbase.cpp:1330 init 0.5): only metal, grate, vent, tile,
+  // computer and wood assign it; concrete, dirt and the default case keep the last value (row 1.168).
+  let dmgModifier = 0.5
   const walls: PenWall[] = []
   const hits: ShotHit[] = []
   const passed = new Set<string>() // `${bodyId}:${boxIndex}` boxes the bullet already went through
@@ -214,6 +223,9 @@ export function traceShotMulti(
       const canPass = pen && count > 1
       if (!canPass) return { hits, terminal: best }
       count-- // a player pass costs one trace, like a wall [R]; no distance-budget charge
+      // Non-BSP entity hit: iPenetrationPower = 42, flDamageModifier = 0.75, kept for later walls (row 1.168).
+      power = PLAYER_PASS_POWER
+      dmgModifier = PLAYER_PASS_MULT
       passed.add(bestKey)
       // Source FireBullets3 (cbase.cpp): after a non-BSP entity hit the next segment starts at the hit
       // point + 42 along the ray (never the box exit), so a ray cannot re-hit the same body from the
@@ -231,6 +243,7 @@ export function traceShotMulti(
     if (!pen || count <= 1) return { hits, terminal: { kind: 'world', dist: hitAt } }
     const mat = MATERIALS[surf.material]
     power = penetrationJump(power, surf.material) // decays cumulatively; the forward jump is the decayed power
+    if (!KEEPS_MODIFIER.has(surf.material)) dmgModifier = mat.dmgMod
     const jump = power
     // The march-out skip costs NO pen budget (literal #71 rule: the containing solid is ignored,
     // as if the segment started at the exit face). [U] unmeasured in the rig runs.
@@ -238,7 +251,7 @@ export function traceShotMulti(
     if (budget <= 0) return { hits, terminal: { kind: 'world', dist: hitAt } }
     count--
     const adv = skip + surf.dist + surf.inset + jump
-    walls.push({ dist: skip + surf.dist, dmgMod: mat.dmgMod, exitDist: travelled + adv })
+    walls.push({ dist: skip + surf.dist, dmgMod: dmgModifier, exitDist: travelled + adv })
     travelled += adv
     if (travelled >= maxDist) return { hits, terminal: { kind: 'none', dist: maxDist } }
     src = [src[0] + dir[0] * adv, src[1] + dir[1] * adv, src[2] + dir[2] * adv]
