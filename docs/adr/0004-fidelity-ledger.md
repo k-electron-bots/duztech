@@ -445,3 +445,57 @@ PINNED_EXCEEDANCES in the test are labeled accepted divergence, not tolerances.
 Precision notes: jump apex differs by at most 0.03 u (airstrafe 16 ms: 0.024); accel 11 ms end
 position is 0.9973 u, essentially at the 1 u bound (inside it).
 Not covered: fall damage, rate-capped clients, stop distance beyond decel.
+
+## Row E2, production-shaped cadence replay (2026-12-04)
+
+CORRECTION (same day, before merge): the replay described first below applies each command's state to
+its own window, i.e. candidate B (sample at the frame boundary, apply forward). The current loop
+(candidate A) samples at the frame callback and applies backward, one frame early, and measures worse
+at every cadence except airstrafe 33 ms and jumpduck. Candidate A, endXY vs authentic end drift:
+accel 33/16/11/7/4 = 3.93/4.55/4.00/4.48/3.97 vs 0.97/0.45/1.50/1.98/1.47; decel 5.50/2.38/6.22/1.57/4.17
+vs 2.00/1.38/3.72/1.07/1.67; duckwalk 5.86/3.63/4.71/4.04/3.75 vs 1.70/0.54/2.21/1.54/1.25; airstrafe
+5.54/3.26/3.37/2.92/3.64 vs 5.62/1.65/1.89/1.28/1.99 (end speed 28/12.8/12.8/11.2/8.0 u/s). So today's
+production exceeds the authentic envelope at nearly every non-control cadence; candidate B closes
+16/11/7/4 ms and jumpduck but NOT the four 33 ms cells. Valid only under the assumption that the
+physical key timeline is consistent with the reference's window-start sampling (each state change
+happened before the sample that first shows it); the fixtures carry no physical event times.
+The KNOWN_DEFECT numbers below are candidate-B numbers.
+
+Test: apps/client/test/cadence-production-path.test.ts. Judge ruling: the production client emits one
+wire Cmd per 10 ms tick (main.ts simTicks, sim-loop.ts; [R] replica code-read), so coverage weights
+do not apply and the replay must drive the real path. It does: the same cadence fixtures, key and
+yaw state set as the event handlers do (InputSampler.keyDown/keyUp), one rAF-style frame of msec ms
+per reference command window through the real TickAccumulator.advance, real sampleTickCmd, stepPlayer.
+At 33/16/11/7/4 ms that is 30.3/62.5/90.9/142.9/250 fps; several ticks of a frame share its input
+state. Same pre-ledge/test windows and time alignment as cadence-oracle.test.ts. Pass bar (judge, set
+before the result): replica-vs-reference(M) within the authentic reference(M)-vs-reference(10 ms) drift
+for the same cell and window.
+
+Measured (L-inf end-of-run, units; replica vs authentic ref-vs-ref10):
+- Control msec 10: exact everywhere.
+- 16/11/7/4 ms: every cell within the authentic drift (replica equals it to 0.01 in most cells;
+  e.g. accel 0.45/1.50/1.98/1.47, decel 0.12 vs 1.38 at 16 ms, airstrafe 0.26-1.99 vs 1.28-1.99).
+- jumpduck: 0.00 at every cadence, same as the authentic drift.
+- 33 ms (30.3 fps) EXCEEDS the authentic drift in four cells: accel 3.47 vs 0.97, decel 4.50 vs
+  2.00, duckwalk 4.14 vs 1.70, airstrafe 8.58 vs 5.62 (Euclid 8.59 vs 6.96). Airstrafe end speed
+  delta 15.0 u/s at 33 ms (4.8, 5.6, 3.2, 1.9 at 16/11/7/4 ms; bound 2.5 u/s; the authentic speed
+  envelope was not computed).
+- Jump apex within 0.02 u and end height within 0.73 u everywhere.
+Versus the coverage-less harness replay (cadence-oracle.test.ts): the production path is better at 33 ms
+(accel 5.97 to 3.47, decel 7.00 to 4.50, duckwalk 6.64 to 4.14, airstrafe 12.24 to 8.58) and at 16 ms,
+and equal at 11/7/4 ms. Remaining cause (INFERRED, consistent with the numbers): a command's input
+state applies to the ticks whose end falls in that frame's window, up to one 10 ms tick off the
+reference's per-command boundary; at 33 ms frames that is up to 4 ticks sharing one state.
+Per the judge's conditional ruling, REDUCE stands for the four 33 ms cells (KNOWN_DEFECT in the test, measured
+values pinned, not tolerances); the fix must align the production path itself, not coverage weights, and
+is not designed here. 16/11/7/4 ms and jumpduck close as authentic-drift-only under the 10 ms ruling.
+
+Caveats recorded at merge (reviewer): (a) the 16/11/7/4 ms "within envelope" cells under candidate B are
+mostly tautological: the replica matches reference(10) exactly, so replica-vs-reference(M) equals
+reference(10)-vs-reference(M) wherever tick and input alignment do not differ; only the 33 ms cells plus
+decel-16 and airstrafe-16 carry information. Close those rows as "authentic-drift-only", never "passes
+the production path". (b) There is no velocity bar: end speed is printed, never asserted, and no
+authentic speed envelope is computed; airstrafe end speed is 14.99 u/s at 33 ms, 4.80 at 16, 5.60 at 11
+against the earlier 2.5 u/s bound, so velocity for those cells is unjudged. (c) The four 33 ms
+KNOWN_DEFECT pins go red when a fix lands; flip them to the post-fix re-measure. (d) The test calls
+stepPlayer directly (maxSpeed 250, no solids) rather than main.ts predictStep.
