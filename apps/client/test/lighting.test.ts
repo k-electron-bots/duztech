@@ -211,7 +211,7 @@ describe('sun scene wiring and shadow fit (#85 review)', () => {
       expect(shadowQuality({ getItem: () => 'high' })).toBe('off')
       g.location = { search: '' } as Location
       expect(shadowQuality({ getItem: () => 'high' })).toBe('high')
-      expect(shadowQuality({ getItem: () => null })).toBe('low')
+      expect(shadowQuality({ getItem: () => null })).toBe('off')
     } finally {
       if (prev === undefined) delete g.location
       else g.location = prev
@@ -226,10 +226,10 @@ describe('sun scene wiring and shadow fit (#85 review)', () => {
     expect(makeSun('high').shadow.normalBias).toBe(0)
   })
 
-  it('shadowQuality defaults to low and only parses known values', () => {
+  it('shadowQuality defaults to off (Karim 12-05) and only parses known values', () => {
     const store = (v: string | null) => ({ getItem: () => v })
-    expect(shadowQuality(store(null))).toBe('low')
-    expect(shadowQuality(store('ULTRA'))).toBe('low')
+    expect(shadowQuality(store(null))).toBe('off')
+    expect(shadowQuality(store('ULTRA'))).toBe('off')
     expect(shadowQuality(store('off'))).toBe('off')
     expect(shadowQuality(store('low'))).toBe('low')
     expect(shadowQuality(store('high'))).toBe('high')
