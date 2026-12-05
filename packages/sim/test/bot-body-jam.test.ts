@@ -77,7 +77,7 @@ describe('bots body-blocking each other', () => {
   //   1. catastrophic: no seed at or above jam 0.10 or stand 0.20 (a knot-class regression; 0.20 is 1.79x
   //      main's own max stand 0.1119, the anti-pile-disabled fault class measures 0.305);
   //   2. bulk: mean jam <= 0.012 and mean stand <= 0.030 (main 0.0049 / 0.0161, headroom about 2x);
-  //   3. tail: at most 9 of 60 seeds at or above the old 0.03 jam or 0.07 stand ceiling (main has 5, see RE-BASELINE).
+  //   3. tail: at most 10 of 60 seeds at or above the old 0.03 jam or 0.07 stand ceiling (main has 5, see RE-BASELINE).
   //      Why 5: with main at about 1 of 60 over the line, a binomial false-red rate on a same-distribution
   //      branch is about 1.8% at tail=3 versus about 0.05% at tail=5. That was the reason for the original 5, chosen
   //      from main's rate, not from any branch under test.
@@ -88,12 +88,13 @@ describe('bots body-blocking each other', () => {
   // main at the time of this reset measures 0.0080 / 0.0209 / 5 (seeds 17, 28, 37, 42, 54; seeds 28 and 37
   // recur across commits). New baseline: jam mean 0.0080, stand mean 0.0209, 5 of 60 over the line.
   // The MEAN limits (0.012 / 0.030) do not move: they are the standing experiential bars. Only the tail
-  // tripwire is re-derived, at the same false-red budget (about 1 in 60 runs): with the over-ceiling rate now
-  // about 9 of 120 (two measurements, 4 and 5 of 60), P(more than 9 of 60) is about 1.3%, versus about 1.7% at
-  // tail=3 under the old 1-in-60 rate; 9 is a re-derived tripwire, not a relaxed one.
+  // tripwire is re-derived, at the same false-red budget (about 1 in 60 runs). Governing rate: 5 of 60 seeds over
+  // the line (current main); P(more than 9 of 60) = 2.58% is over budget, P(more than 10 of 60) = 1.00% is compliant,
+  // so the limit is 10. (The 4 of 60 at a295a66 is the same 60 seeds at an earlier commit, not an independent sample;
+  // pooling the two as 9/120 gives 0.5% at 10, also compliant.) A re-derived tripwire, not a relaxed one.
   // Follow-up (not blocking): seeds 28 and 37 are a reproducible lane artifact; done when no seed is persistently
   // over its per-seed ceiling across a repeated 60-seed run, fixing the graph generator if the piles come from lane costs.
-  const POOLED = { maxJam: 0.1, maxStand: 0.2, meanJam: 0.012, meanStand: 0.03, tail: 9 }
+  const POOLED = { maxJam: 0.1, maxStand: 0.2, meanJam: 0.012, meanStand: 0.03, tail: 10 }
   type Row = { jam: number; stand: number }
   function pooledFailures(rows: Row[]): string[] {
     const out: string[] = []
@@ -121,10 +122,10 @@ describe('bots body-blocking each other', () => {
       'bulk jam',
       'bulk stand',
     ])
-    // a fat tail: 10 seeds over the old ceilings, mean still low
-    const tail = base.map((r, k) => (k < 10 ? { jam: 0.04, stand: 0.015 } : r))
+    // a fat tail: 11 seeds over the old ceilings, mean still low
+    const tail = base.map((r, k) => (k < 11 ? { jam: 0.04, stand: 0.015 } : r))
     expect(pooledFailures(tail)).toEqual(['tail'])
-    expect(pooledFailures(tail.map((r, k) => (k < 9 ? r : (base[0] as Row))))).toEqual([])
+    expect(pooledFailures(tail.map((r, k) => (k < 10 ? r : (base[0] as Row))))).toEqual([])
   })
 
   it('60 seeds of 6v6 pass the pooled guards', () => {
