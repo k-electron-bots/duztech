@@ -92,13 +92,23 @@ interface Metrics {
 }
 
 // Replica through the real client path at frame time = msec of each command window.
-function replicaStates(script: string, msec: number, untilMs: number, phase: 'A' | 'B' = 'B') {
+// Phase C (sub-tick-on-B, judge ruling 2026-12-04): B sampling (one state latched at the frame
+// boundary, applied forward), but each command's state applied for its EXACT duration on the 10 ms
+// grid - a 33 ms window steps 3 full ticks plus one 3 ms partial tick with the same state, matching
+// the reference's frametime = cmd.msec application [judge R].
+function replicaStates(
+  script: string,
+  msec: number,
+  untilMs: number,
+  phase: 'A' | 'B' | 'C' = 'B',
+) {
   const { inp, cum } = loadRef(script, msec)
   const bsp = loadArena().bsp
   const sampler = new InputSampler()
   const m = newPlayerMove([X0, Y0, START], 0)
   const acc = new TickAccumulator()
-  const st: { p: number[]; v: number[] }[] = [{ p: [...m.pos], v: [...m.vel] }]
+  const st: { t: number; p: number[]; v: number[] }[] = [{ t: 0, p: [...m.pos], v: [...m.vel] }]
+  let tNow = 0
   let yaw = 0
   let tick = 0
   const down = new Set<string>()
@@ -127,12 +137,28 @@ function replicaStates(script: string, msec: number, untilMs: number, phase: 'A'
     want('Space', (b & IN_JUMP) !== 0)
     want('ControlLeft', (b & IN_DUCK) !== 0)
     yaw = c[5] as number
+    if (phase === 'C') {
+      // Exact-duration application: whole 10 ms ticks plus one partial tick for the remainder,
+      // all carrying this window's latched state.
+      let rem = msec
+      while (rem > 1e-9) {
+        const dt = Math.min(10, rem)
+        tick++
+        const { user } = sampleTickCmd(sampler, { seq: tick, yaw, pitch: 0, seed: 0, viewTick: 0 })
+        stepPlayer(bsp, m, user, 250, dt / 1000)
+        tNow += dt
+        st.push({ t: tNow, p: [...m.pos], v: [...m.vel] })
+        rem -= dt
+      }
+      continue
+    }
     // One rAF frame of msec ms: the real accumulator, the real sampler, the real wiring.
     acc.advance(msec / 1000, () => {
       tick++
       const { user } = sampleTickCmd(sampler, { seq: tick, yaw, pitch: 0, seed: 0, viewTick: 0 })
       stepPlayer(bsp, m, user, 250)
-      st.push({ p: [...m.pos], v: [...m.vel] })
+      tNow += 10
+      st.push({ t: tNow, p: [...m.pos], v: [...m.vel] })
     })
   }
   return st
@@ -142,16 +168,18 @@ function measure(
   script: string,
   msec: number,
   untilMs: number,
-  phase: 'A' | 'B' = 'B',
+  phase: 'A' | 'B' | 'C' = 'B',
 ): Metrics & { refVsRef: Metrics } {
   const { ref, cum } = loadRef(script, msec)
   const ctl = loadRef(script, 10)
   const st = replicaStates(script, msec, untilMs, phase)
   const lerpSt = (T: number) => {
-    const k0 = Math.floor(T / 10)
-    const f = (T - k0 * 10) / 10
-    const a = st[Math.min(k0, st.length - 1)] as (typeof st)[number]
+    let k0 = 0
+    while (k0 < st.length - 2 && (st[k0 + 1] as (typeof st)[number]).t <= T) k0++
+    const a = st[k0] as (typeof st)[number]
     const b = (st[Math.min(k0 + 1, st.length - 1)] ?? a) as (typeof st)[number]
+    const span = b.t - a.t
+    const f = span > 1e-9 ? Math.min(1, Math.max(0, (T - a.t) / span)) : 0
     const l = (x: number, y: number) => x + (y - x) * f
     return {
       p: [0, 1, 2].map((q) => l(a.p[q] as number, b.p[q] as number)),
@@ -163,7 +191,14 @@ function measure(
     const k0 = Math.max(0, Math.min(ctl.ref.T.length - 2, Math.floor(T / 10) - 1))
     const f = (T - (ctl.ref.T[k0] as number)) / 10
     const l = (a: number[]) => (a[k0] as number) + ((a[k0 + 1] as number) - (a[k0] as number)) * f
-    return { ox: l(ctl.ref.ox), oy: l(ctl.ref.oy), oz: l(ctl.ref.oz) }
+    return {
+      ox: l(ctl.ref.ox),
+      oy: l(ctl.ref.oy),
+      oz: l(ctl.ref.oz),
+      vx: l(ctl.ref.vx),
+      vy: l(ctl.ref.vy),
+      vz: l(ctl.ref.vz),
+    }
   }
   const o0x = ref.ox[0] as number
   const o0y = ref.oy[0] as number
@@ -213,6 +248,13 @@ function measure(
     authentic.maxEuclid = Math.max(authentic.maxEuclid, Math.hypot(ax, ay))
     authentic.endXY = Math.max(ax, ay)
     authentic.endEuclid = Math.hypot(ax, ay)
+    // Authentic speed envelope (judge ruling): reference(M) vs reference(10) end-of-run
+    // velocity, same time-aligned window and same L-inf-over-components metric as mine.endV.
+    authentic.endV = Math.max(
+      Math.abs((ref.vx[i] as number) - cc.vx),
+      Math.abs((ref.vy[i] as number) - cc.vy),
+      Math.abs((ref.vz[i] as number) - cc.vz),
+    )
   }
   void cum
   mine.apexDelta = Math.abs(apexRef - apexSim)
@@ -243,7 +285,7 @@ describe('E2 production-shaped cadence replay (real TickAccumulator + InputSampl
         const r = measure(script, msec, until)
         const a = r.refVsRef
         console.log(
-          `E2prod ${script} msec=${msec} replica: endXY=${r.endXY.toFixed(2)} maxXY=${r.maxXY.toFixed(2)} endEuc=${r.endEuclid.toFixed(2)} maxEuc=${r.maxEuclid.toFixed(2)} endV=${r.endV.toFixed(2)} endZ=${r.endZ.toFixed(2)} apexD=${r.apexDelta.toFixed(2)} | authentic ref-vs-ref10: endXY=${a.endXY.toFixed(2)} maxXY=${a.maxXY.toFixed(2)} endEuc=${a.endEuclid.toFixed(2)} maxEuc=${a.maxEuclid.toFixed(2)}`,
+          `E2prod ${script} msec=${msec} replica: endXY=${r.endXY.toFixed(2)} maxXY=${r.maxXY.toFixed(2)} endEuc=${r.endEuclid.toFixed(2)} maxEuc=${r.maxEuclid.toFixed(2)} endV=${r.endV.toFixed(2)} endZ=${r.endZ.toFixed(2)} apexD=${r.apexDelta.toFixed(2)} | authentic ref-vs-ref10: endXY=${a.endXY.toFixed(2)} maxXY=${a.maxXY.toFixed(2)} endEuc=${a.endEuclid.toFixed(2)} maxEuc=${a.maxEuclid.toFixed(2)} endV=${a.endV.toFixed(2)}`,
         )
         expect(r.rows).toBeGreaterThan(20)
         if (msec === 10) {
@@ -268,6 +310,33 @@ describe('E2 production-shaped cadence replay (real TickAccumulator + InputSampl
   }
 })
 
+describe('E2 candidate C (sub-tick-on-B: exact-duration application) experiment', () => {
+  // Judge's decision rule: adopt C if it brings all four 33 ms cells inside BOTH authentic
+  // envelopes, regresses no other cell (every cell inside both bars under B stays inside under C),
+  // and keeps prediction consistent (identical consumption in predictStep - assessed at merge).
+  it('measures all cells under C against both envelopes', () => {
+    let all33Inside = true
+    let regressions = 0
+    for (const [script, until] of SCRIPTS) {
+      for (const msec of CADENCES) {
+        const c = measure(script, msec, until, 'C')
+        const b = measure(script, msec, until, 'B')
+        const a = c.refVsRef
+        const cPos = c.endXY <= a.endXY + 0.05 && c.maxXY <= a.maxXY + 0.05
+        const cVel = c.endV <= a.endV + 0.05
+        const bPos = b.endXY <= a.endXY + 0.05 && b.maxXY <= a.maxXY + 0.05
+        const bVel = b.endV <= a.endV + 0.05
+        if (msec === 33 && script !== 'jumpduck' && !(cPos && cVel)) all33Inside = false
+        if ((bPos && !cPos) || (bVel && !cVel)) regressions++
+        console.log(
+          `E2candC ${script} msec=${msec} endXY=${c.endXY.toFixed(2)} maxXY=${c.maxXY.toFixed(2)} endV=${c.endV.toFixed(2)} endZ=${c.endZ.toFixed(2)} apexD=${c.apexDelta.toFixed(2)} | env pos=${a.endXY.toFixed(2)}/${a.maxXY.toFixed(2)} vel=${a.endV.toFixed(2)} | pos ${cPos ? 'IN' : 'OUT'} vel ${cVel ? 'IN' : 'OUT'} (B: pos ${bPos ? 'IN' : 'OUT'} vel ${bVel ? 'IN' : 'OUT'})`,
+        )
+      }
+    }
+    console.log(`E2candC VERDICT all33Inside=${all33Inside} regressions=${regressions}`)
+  })
+})
+
 describe('E2 candidate A (current backward apply) for comparison', () => {
   it('is worse than B at 16/11/7/4 ms and the 33 ms accel/decel/duckwalk cells', () => {
     for (const [script, until] of SCRIPTS)
@@ -277,7 +346,7 @@ describe('E2 candidate A (current backward apply) for comparison', () => {
         if (script !== 'jumpduck' && !(script === 'airstrafe' && msec === 33))
           expect(r.endXY, `A not better than B at ${script}-${msec}`).toBeGreaterThan(b.endXY)
         console.log(
-          `E2candA ${script} msec=${msec} endXY=${r.endXY.toFixed(2)} maxXY=${r.maxXY.toFixed(2)} endEuc=${r.endEuclid.toFixed(2)} endV=${r.endV.toFixed(2)} authEnd=${r.refVsRef.endXY.toFixed(2)} authEuc=${r.refVsRef.endEuclid.toFixed(2)}`,
+          `E2candA ${script} msec=${msec} endXY=${r.endXY.toFixed(2)} maxXY=${r.maxXY.toFixed(2)} endEuc=${r.endEuclid.toFixed(2)} endV=${r.endV.toFixed(2)} authEnd=${r.refVsRef.endXY.toFixed(2)} authEuc=${r.refVsRef.endEuclid.toFixed(2)} authEndV=${r.refVsRef.endV.toFixed(2)}`,
         )
       }
   })
