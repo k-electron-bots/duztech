@@ -4,7 +4,6 @@ import {
   eyeHeight,
   loadArena,
   newPlayerMove,
-  type PlayerMove,
   ROUND_TIME_SECONDS,
   type UserCmd,
   weapon,
