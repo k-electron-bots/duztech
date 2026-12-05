@@ -128,3 +128,75 @@ describe('InputSampler press counter (issue #37)', () => {
     expect(i.sample()).toMatchObject({ fire: true, firePresses: 2 })
   })
 })
+
+describe('captureFrame (apply-forward sampling, row E2)', () => {
+  it('a key pressed mid-window applies to the NEXT window, not the current one', () => {
+    const live = new InputSampler()
+    const frame = new InputSampler()
+    live.captureFrame(frame) // frame boundary: state at window start
+    live.keyDown('KeyW') // arrives mid-window
+    expect(frame.sample().forward).toBe(0) // current window still uses the boundary state
+    live.captureFrame(frame) // next boundary
+    expect(frame.sample().forward).toBe(1) // next window applies it
+  })
+
+  it('a key released mid-window stays held for the current window', () => {
+    const live = new InputSampler()
+    const frame = new InputSampler()
+    live.keyDown('KeyW')
+    live.captureFrame(frame)
+    live.keyUp('KeyW') // released mid-window
+    expect(frame.sample().forward).toBe(1) // boundary state still held
+    expect(frame.sample().forward).toBe(1) // held keys persist across the window's ticks
+    live.captureFrame(frame)
+    expect(frame.sample().forward).toBe(0)
+  })
+
+  it('a tap between boundaries yields exactly one held tick in the next window', () => {
+    const live = new InputSampler()
+    const frame = new InputSampler()
+    live.captureFrame(frame)
+    live.keyDown('Space')
+    live.keyUp('Space') // tap shorter than a frame
+    live.captureFrame(frame)
+    expect(frame.sample().jump).toBe(true)
+    expect(frame.sample().jump).toBe(false)
+    expect(frame.sample().jump).toBe(false)
+  })
+
+  it('a frame that runs no tick does not drop edge latches', () => {
+    const live = new InputSampler()
+    const frame = new InputSampler()
+    live.setFire(true)
+    live.setFire(false)
+    live.captureFrame(frame) // boundary 1; suppose the window runs no tick (sub-10 ms frame)
+    live.setFire(true)
+    live.setFire(false)
+    live.captureFrame(frame) // boundary 2: presses must accumulate, not be overwritten
+    expect(frame.sample()).toMatchObject({ fire: true, firePresses: 2 })
+    expect(frame.sample()).toMatchObject({ fire: false, firePresses: 0 })
+  })
+
+  it('capture moves latches out of the live sampler', () => {
+    const live = new InputSampler()
+    const frame = new InputSampler()
+    live.setFire(true)
+    live.setFire(false)
+    live.keyDown('Space')
+    live.keyUp('Space')
+    live.captureFrame(frame)
+    expect(live.sample()).toMatchObject({ fire: false, firePresses: 0, jump: false })
+    expect(frame.sample()).toMatchObject({ fire: true, firePresses: 1, jump: true })
+  })
+
+  it('a tap in a tickless window still yields its one held tick later (matches the old loop)', () => {
+    const live = new InputSampler()
+    const frame = new InputSampler()
+    live.keyDown('KeyW')
+    live.captureFrame(frame) // boundary 1: W genuinely held
+    live.keyUp('KeyW')
+    live.captureFrame(frame) // boundary 2: no tick ran in between; the tap must not be dropped
+    expect(frame.sample().forward).toBe(1) // exactly one held tick, same as the old live-sampler tap rule
+    expect(frame.sample().forward).toBe(0)
+  })
+})

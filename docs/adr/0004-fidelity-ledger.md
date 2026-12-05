@@ -544,3 +544,27 @@ endV comes inside the envelope at all cadences (33: 5.99 vs 13.75; 16: 1.66 vs 3
 4.80; 7 and 4 exact), where B failed at 16/11/33. C position is better than B at 11/7/4 (near zero)
 and worse at 16/33. Per the judge's ruling, the four 33 ms cells go back to the judge for a final
 accepted-divergence call with both measurements on record (this table plus the B table above).
+
+### Row E2, final classification (judge, 2026-12-04) - cadence work closed
+
+MERGED B (apply-forward, tick-snapped durations): main.ts sim ticks sample a frame-boundary
+snapshot of the input (InputSampler.captureFrame into a dedicated sampler) instead of the live
+sampler at the frame callback; prediction and the wire stream consume the identical sample, so the
+prediction suite is unaffected. C (sub-tick) rejected: it fails position at 16 ms, the most common
+cadence, and is worse at 33 ms; variable-dt-per-frame stays ruled out (contradicts the fixed-tick
+design, reintroduces per-cadence physics). Final classifications:
+
+- 10 ms control: VERIFIED (exact).
+- 16/11/7/4 position and jumpduck: closed inside the authentic envelopes.
+- Airstrafe end speed at 16/11: ACCEPTED DIVERGENCE, measured (B residual 4.80/5.60 vs envelopes
+  3.70/4.80; under 2% of typical airstrafe speed). Closing it (C) costs a position regression at
+  the same cadences.
+- The four 33 ms position cells and airstrafe-33 speed: ACCEPTED DIVERGENCE, measured (B:
+  3.47/4.50/4.14/8.58 vs 0.97/2.00/1.70/5.62; speed 14.99 vs 13.75). 30 fps is the tail of desktop
+  play; closing requires variable-dt-per-frame, ruled out. These cells will never verify.
+
+The dual closure rule is encoded in CI: cadence-production-path.test.ts pins the accepted-divergence
+residuals (position AND speed) and asserts every other cell inside both envelopes, so a further
+regression goes red. E21/E22 released in full on this merge, 33 ms conditions included.
+
+USER RATIFICATION 2026-12-04 (Karim, via main): the E2 cadence final classification is ratified as the product call - optimize for 60 fps and above (most monitors are 60/75/90/120). Closed at 16/11/7/4 ms inside the authentic envelopes; the four 33 ms position cells and airstrafe end speed at 16/11/33 stand as ACCEPTED DIVERGENCE with the measured residuals (B: accel 3.47, decel 4.50, duckwalk 4.14, airstrafe 8.58 u and 14.99 u/s at 33 ms; airstrafe speed 4.80/5.60 u/s at 16/11). The 10 ms single-reference-condition ruling and the rejection of variable-dt-per-frame are ratified with it.

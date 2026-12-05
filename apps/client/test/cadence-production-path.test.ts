@@ -4,13 +4,12 @@ import { loadArena, newPlayerMove, stepPlayer } from '@duztech/sim'
 import { InputSampler } from '../src/input'
 import { TickAccumulator, sampleTickCmd } from '../src/sim-loop'
 
-// Row E2, production-shaped measurement (judge conditional ruling 2026-12-04). CORRECTION: the
-// default replay below applies each command's state to the ticks of ITS OWN window (candidate B:
-// sample at the frame boundary, apply forward). The current production loop (candidate A) samples
-// at the frame callback and applies backward over the elapsed window, one frame early; it is
-// measured in the 'candidate A' block at the end of this file and is WORSE at every cadence. The
-// numbers pinned in KNOWN_DEFECT are therefore candidate-B numbers, not today's production. The cadence
-// fixtures (packages/sim/test/fixtures/oracle/cadence, rig traces at command msec
+// Row E2, production-shaped measurement (judge conditional ruling 2026-12-04). The default replay
+// below applies each command's state to the ticks of ITS OWN window (candidate B: sample at the
+// frame boundary, apply forward) - MERGED as the production loop 2026-12-04 (judge final call).
+// The pre-fix loop (candidate A: sample at the frame callback, apply backward over the elapsed
+// window, one frame early) is measured in the 'candidate A' block at the end of this file and is
+// WORSE at every cadence. The cadence fixtures (packages/sim/test/fixtures/oracle/cadence, rig traces at command msec
 // 10/33/16/11/7/4) are replayed through the REAL client path: key/mouse state is set the way the
 // browser event handlers do (InputSampler.keyDown/keyUp, yaw state), then one rAF-style frame
 // per reference command window calls the real TickAccumulator.advance(), whose tick callback
@@ -19,8 +18,9 @@ import { TickAccumulator, sampleTickCmd } from '../src/sim-loop'
 // frame's input state, exactly as in main.ts. Nothing here carries a coverage interval.
 // Compared against the reference rows time-aligned by cumulative msec on the same windows as
 // packages/sim/test/cadence-oracle.test.ts (replica pos/vel interpolated between ticks).
-// Pass bar (judge, set before the result): replica-vs-reference(M) within the authentic
-// reference-vs-reference(10 ms control) drift for the same cell and window.
+// Pass bar (judge, dual closure rule 2026-12-04): a cell closes only when BOTH the position
+// residual and the end-speed residual sit inside their authentic reference-vs-reference(10 ms
+// control) envelopes for that cadence and window; apex and end height stay asserted as today.
 const FL_DUCKING = 16384
 const START = -27.9688 - 36
 const X0 = -2499.99
@@ -269,13 +269,23 @@ const SCRIPTS: [string, number][] = [
   ['jumpduck', 5020],
 ]
 const CADENCES = [10, 33, 16, 11, 7, 4]
-// Cells where the production-shaped replica exceeds the authentic reference-vs-reference(10 ms)
-// drift (end-of-run L-inf units, measured). Not tolerances.
-const KNOWN_DEFECT: Record<string, number> = {
+// FINAL CLASSIFICATION (judge, 2026-12-04), closing E2's cadence work with the apply-forward (B)
+// loop merged: 10 ms control VERIFIED (exact); 16/11/7/4 position and jumpduck closed inside the
+// authentic envelopes; airstrafe end speed at 16/11 ACCEPTED DIVERGENCE, measured (closing it via
+// sub-tick costs a position regression at the same cadences); the four 33 ms position cells and
+// airstrafe-33 speed ACCEPTED DIVERGENCE, measured (30 fps is the tail of desktop play; closing
+// requires variable-dt-per-frame, ruled out). Pinned cells assert their measured residual so a
+// further regression goes red; every other cell must sit inside BOTH envelopes.
+const ACCEPTED_DIVERGENCE_POS: Record<string, number> = {
   'accel-33': 3.47,
   'decel-33': 4.5,
   'duckwalk-33': 4.14,
   'airstrafe-33': 8.58,
+}
+const ACCEPTED_DIVERGENCE_VEL: Record<string, number> = {
+  'airstrafe-33': 14.99,
+  'airstrafe-16': 4.8,
+  'airstrafe-11': 5.6,
 }
 
 describe('E2 production-shaped cadence replay (real TickAccumulator + InputSampler + sampleTickCmd)', () => {
@@ -294,16 +304,24 @@ describe('E2 production-shaped cadence replay (real TickAccumulator + InputSampl
         }
         expect(r.apexDelta, 'apex within 1 unit').toBeLessThanOrEqual(1)
         expect(r.endZ, 'end height within 1 unit').toBeLessThanOrEqual(1)
-        const known = KNOWN_DEFECT[`${script}-${msec}`]
+        const key = `${script}-${msec}`
+        const known = ACCEPTED_DIVERGENCE_POS[key]
         if (known === undefined) {
           // Pass bar: within the authentic reference-vs-reference(10 ms) drift for the cell.
           expect(r.maxXY, 'within authentic drift').toBeLessThanOrEqual(a.maxXY + 0.05)
           expect(r.endXY, 'within authentic end drift').toBeLessThanOrEqual(a.endXY + 0.05)
         } else {
-          // Above the authentic envelope: KNOWN DEFECT (judge ruling: REDUCE stands for these
-          // cells, fix in flight). Measured values pinned so a change is noticed.
+          // ACCEPTED DIVERGENCE, measured (judge final classification). Pinned so a further
+          // regression goes red.
           expect(r.endXY).toBeCloseTo(known, 1)
           expect(r.endXY, 'really above the envelope').toBeGreaterThan(a.endXY + 0.05)
+        }
+        const knownV = ACCEPTED_DIVERGENCE_VEL[key]
+        if (knownV === undefined) {
+          expect(r.endV, 'within authentic speed envelope').toBeLessThanOrEqual(a.endV + 0.05)
+        } else {
+          expect(r.endV).toBeCloseTo(knownV, 1)
+          expect(r.endV, 'really above the speed envelope').toBeGreaterThan(a.endV + 0.05)
         }
       })
     }
@@ -314,6 +332,8 @@ describe('E2 candidate C (sub-tick-on-B: exact-duration application) experiment'
   // Judge's decision rule: adopt C if it brings all four 33 ms cells inside BOTH authentic
   // envelopes, regresses no other cell (every cell inside both bars under B stays inside under C),
   // and keeps prediction consistent (identical consumption in predictStep - assessed at merge).
+  // RESULT 2026-12-04: FAILED the rule (33 ms cells stay out on position, four 16 ms cells
+  // regress) and the judge's final call rejected C in favor of B; kept as the record.
   it('measures all cells under C against both envelopes', () => {
     let all33Inside = true
     let regressions = 0
