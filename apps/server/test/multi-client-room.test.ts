@@ -155,8 +155,17 @@ describe('E32: multi-client room flow (real websockets)', () => {
 
     // --- round-state consistency: the same tick's snap is identical on two clients
     // --- (players, score, round phase). Events are per-seat, so they are excluded.
+    const room = [...srv.rooms.values()].find((r) => r.code === wa.code)
+    if (!room) throw new Error('room missing')
     const tickA = afterShot.tick
     const sameOnC = (await c.next((m) => m.t === 'snap' && m.tick === tickA, 5000)) as Snap
+    // snap.tick must be a real game tick: at or below the in-process game tick, on the
+    // broadcast cadence boundary, and within cadence + event-loop lag of it (kills a
+    // broadcast tick+1 mutation).
+    const gTick = room.game.tick
+    expect(sameOnC.tick).toBeLessThanOrEqual(gTick)
+    expect(gTick - sameOnC.tick).toBeLessThanOrEqual(7)
+    expect(sameOnC.tick % 5).toBe(0) // SNAP_EVERY cadence boundary
     const strip = (s: Snap) => ({
       players: s.players.map((p) => ({ ...p })),
       score: s.score,
@@ -168,8 +177,6 @@ describe('E32: multi-client room flow (real websockets)', () => {
 
     // --- round restart flow: the only T goes down (in-process handle, like an
     // --- admin action); every client sees the decision, the dwell, and the new round.
-    const room = [...srv.rooms.values()].find((r) => r.code === wa.code)
-    if (!room) throw new Error('room missing')
     const hostPlayer = room.game.players.get(wa.id)
     if (!hostPlayer) throw new Error('host player missing')
     hostPlayer.alive = false
@@ -212,13 +219,15 @@ describe('E32: multi-client room flow (real websockets)', () => {
       () => a.send({ t: 'input', cmds: [cmd(seqA++, { forward: 1, yaw: aYaw })] }),
       50,
     )
-    await c.next(
-      liveSnap((s) => {
-        const p = s.players.find((x) => x.id === wa.id)?.pos
-        return p !== undefined && dist(p, aPos0) > 20
-      }),
-      20000,
-    )
+    for (const watcher of [b, c]) {
+      await watcher.next(
+        liveSnap((s) => {
+          const p = s.players.find((x) => x.id === wa.id)?.pos
+          return p !== undefined && dist(p, aPos0) > 20
+        }),
+        20000,
+      )
+    }
     clearInterval(ivA)
 
     a.ws.close()
