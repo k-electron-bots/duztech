@@ -220,7 +220,9 @@ describe('row 1.169 jittered lines (seeded, off the spawn/pickup grid)', () => {
   // target hull clear of solid. Flips are classified: 'budget' = the replica stops (cumulative budget incl. the
   // jump) where the source continues; 'shrink' = the replica reaches where the source's flDistance x0.5 per wall
   // reach limit stops the bullet.
-  it('finds a small, real set of flips (deagle cumulative budget only)', () => {
+  it('finds no flips after the per-segment port (deagle gate lines reach with oracle damage)', () => {
+    let gateLines = 0 // deagle lines whose first wall sits within the jump of the 1000u gate
+    const gateMismatch: string[] = []
     const flips: { id: string; kind: 'budget' | 'shrink'; first: number; len: number }[] = []
     let walled = 0
     for (const sd of [12345, 777, 424242, 99, 2024, 5, 6, 7, 8, 9]) {
@@ -252,6 +254,13 @@ describe('row 1.169 jittered lines (seeded, off the spawn/pickup grid)', () => {
         for (const id of ['awp', 'ak47', 'm4a1', 'deagle', 'famas']) {
           const rep = replica(id, org, dir, tgt, dt)
           const o = oracle(id, org, dir, rep?.dist ?? dt)
+          if (id === 'deagle' && rep && o !== null) {
+            const first = arena.world.raycast(org, dir, 8192)
+            if (first >= 990 && first <= 1000) {
+              gateLines++
+              if (rep.dmg !== o) gateMismatch.push(`${first.toFixed(1)}:${rep.dmg}/${o}`)
+            }
+          }
           if ((o === null) !== (rep === null))
             flips.push({
               id,
@@ -264,13 +273,11 @@ describe('row 1.169 jittered lines (seeded, off the spawn/pickup grid)', () => {
     }
     expect(walled).toBeGreaterThan(20000)
     const by = (id: string, kind: string) => flips.filter((f) => f.id === id && f.kind === kind)
-    // pen-2 rifles and the AWP's cumulative budget never bind here; the deagle's 1000u gate does.
-    expect(flips.filter((f) => f.id !== 'deagle' && f.kind === 'budget')).toEqual([])
-    expect(flips.filter((f) => ['ak47', 'm4a1', 'famas'].includes(f.id))).toEqual([])
-    // budget flips: the first wall sits within the jump of the 1000u deagle gate (about 993-1000u).
-    expect(by('deagle', 'budget').length).toBe(7)
-    for (const f of by('deagle', 'budget')) expect(f.first).toBeGreaterThanOrEqual(990)
-    // no shrink flips (replica reaches, source x0.5 reach stops) and no AWP flips once the oracle uses the same exit march as the sim.
-    expect(flips.filter((f) => f.kind === 'shrink')).toEqual([])
+    // After the per-segment port there are no flips of either class.
+    expect(flips).toEqual([])
+    // The 7 pre-port deagle flip lines (first wall 994-999u, inside the jump of the 1000u gate) are
+    // now reached and deal the oracle's damage; 7 or more such lines exist in this seed set.
+    expect(gateLines).toBeGreaterThanOrEqual(7)
+    expect(gateMismatch).toEqual([])
   })
 })
