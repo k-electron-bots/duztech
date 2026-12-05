@@ -1168,3 +1168,7 @@ values stand, but which box a ray hits in the replica depends on the same placeh
 
 Follow-up 2026-12-05 (judge via Main): rows 1.33, 1.35, 1.106 and 1.119 carry a HITBOX_SET dependency note, statuses
 unchanged, so the post-calibration re-check is visible on each.
+
+Row 1.88 (2026-12-05, judge via Main): the VERIFIED audit confirmed tier 3 (rig, the binary overrides the source read).
+The stale "REPLICA PORTED, independent verification pending" wording was dropped from the status cell. Bucket move:
+REPLICA PORTED -> VERIFIED.
