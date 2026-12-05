@@ -76,7 +76,7 @@ import { deadObserverInput, updateDeadView } from './dead-view'
 import { Observer } from './observer'
 import { predictStep } from './solid-others'
 import { type PredState, reconcileSnap } from './reconcile'
-import { FireLatchGate, TickAccumulator, sampleTickCmd, toUser } from './sim-loop'
+import { FireLatchGate, TickAccumulator, sampleTickCmd } from './sim-loop'
 import {
   MUZZLE_HOLD_DISTANCE,
   MUZZLE_LIGHT_COLOR,
