@@ -25,6 +25,7 @@ const graph = (nodes: NavNode[]): NavGraph => ({ nodes }) as unknown as NavGraph
 const ctx = (over: Partial<AroundCtx> = {}): AroundCtx => ({
   tick: 1000,
   eye,
+  pos: [0, 0, 0],
   skill: 0.6,
   heard: null,
   chase: newChase(),
@@ -41,6 +42,7 @@ describe('looking around', () => {
 
   it('turns toward a fresh gunshot within 1000u at +36 z, holds 0.25 s, then inhibits looking for 2 to 4 s', () => {
     const a = newAround(0)
+    a.nextGlance = 1e9
     const l = newLook()
     lookAround(a, l, ctx({ heard: { pos: [500, 0, 0], tick: 1000, priority: 2 } }), new Rng(1))
     expect(l.spot).toEqual([500, 0, 36])
@@ -57,6 +59,19 @@ describe('looking around', () => {
       new Rng(1),
     )
     expect(l2.spot).toBeNull()
+  })
+
+  it('the freshness window is 0.5 s: a 50-tick-old gunshot turns the view, a 51-tick-old one does not', () => {
+    const fresh = newAround(0)
+    fresh.nextGlance = 1e9
+    const lf = newLook()
+    lookAround(fresh, lf, ctx({ heard: { pos: [500, 0, 0], tick: 950, priority: 2 } }), new Rng(1))
+    expect(lf.spot).toEqual([500, 0, 36])
+    const stale = newAround(0)
+    stale.nextGlance = 1e9
+    const ls = newLook()
+    lookAround(stale, ls, ctx({ heard: { pos: [500, 0, 0], tick: 949, priority: 2 } }), new Rng(1))
+    expect(ls.spot).toBeNull()
   })
 
   it('ignores a stale noise, a far noise, and no noise', () => {
@@ -88,20 +103,15 @@ describe('looking around', () => {
     const l = newLook()
     let draws = 0
     const rng = new Rng(1)
-    lookAround(
-      a,
-      l,
-      ctx({ heard: { pos: [500, 0, 0], tick: 1000, priority: 0 } }),
-      {
-        next: () => {
-          draws++
-          return rng.next()
-        },
-        range(lo: number, hi: number) {
-          return lo + (hi - lo) * this.next()
-        },
-      } as Rng,
-    )
+    lookAround(a, l, ctx({ heard: { pos: [500, 0, 0], tick: 1000, priority: 0 } }), {
+      next: () => {
+        draws++
+        return rng.next()
+      },
+      range(lo: number, hi: number) {
+        return lo + (hi - lo) * this.next()
+      },
+    } as Rng)
     expect(l.spot).toBeNull()
     expect(a.inhibitUntil).toBe(-1)
     expect(draws).toBe(0)
@@ -109,9 +119,15 @@ describe('looking around', () => {
 
   it('the noise range is 3D from the feet: 1000u counts, beyond does not, even when flat-near', () => {
     const within = newAround(0)
+    within.nextGlance = 1e9
     const lw = newLook()
-    lookAround(within, lw, ctx({ heard: { pos: [600, 0, 800], tick: 1000, priority: 2 } }), new Rng(1))
-    expect(lw.spot).not.toBeNull() // hypot(600, 0, 800) = 1000 exactly
+    lookAround(
+      within,
+      lw,
+      ctx({ heard: { pos: [600, 0, 800], tick: 1000, priority: 2 } }),
+      new Rng(1),
+    )
+    expect(lw.spot).toEqual([600, 0, 836]) // hypot(600, 0, 800) = 1000 exactly, look at +36 z
     const beyond = newAround(0)
     beyond.nextGlance = 1e9
     const lb = newLook()

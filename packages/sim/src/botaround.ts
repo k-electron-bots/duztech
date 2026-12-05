@@ -34,12 +34,16 @@ export const newAround = (tick = 0): AroundMem => ({
 })
 
 export const NOISE_LOOK_RANGE = 1000
+/** Only enemy gunfire (PRIORITY_HIGH) turns the view (CanHearNearbyEnemyGunfire). [R] */
+export const NOISE_GUNFIRE_PRIORITY = 2
+/** The look and the line check aim at the noise + HalfHumanHeight (nav.h:38). [R] */
+export const NOISE_SPOT_Z = 36
 /**
- * A noise this fresh turns the view (ticks, 0.25 s). [U] The reference uses 0.5 s (cs_bot_listen.cpp), reacts only to
- * PRIORITY_HIGH noise (gunfire, not footsteps), needs a clear line to the noise, and measures range in 3D. Ours takes any
- * noise in the sense layer, 2D range, no line check: not ported.
+ * A noise this fresh turns the view (ticks, 0.5 s; the source forgets a noise strictly older than 0.5 s here).
+ * [R] cs_bot_listen.cpp:107-108, cs_bot_vision.cpp:413-424. The replica's sense layer keeps a clue 3 s; the look gates
+ * on this freshness window. Only PRIORITY_HIGH noise (gunfire) in 3D range with a clear line counts.
  */
-export const NOISE_FRESH = Math.round(0.25 * TICK_RATE)
+export const NOISE_FRESH = Math.round(0.5 * TICK_RATE)
 export const LAST_ENEMY_FRESH = Math.round(0.25 * TICK_RATE)
 /** A noise look holds the view 0.25 s after arrival (recentThreatTime). [R] */
 export const NOISE_HOLD = Math.round(0.25 * TICK_RATE)
@@ -57,6 +61,8 @@ export function glanceGap(skill: number, rng: Rng): number {
 export interface AroundCtx {
   tick: number
   eye: Vec3
+  /** The bot's feet (the source measures the noise range from pev->origin, 3D). */
+  pos: Vec3
   skill: number
   heard: Clue | null
   /** Where this bot last saw an enemy, and when. */
@@ -70,14 +76,18 @@ export interface AroundCtx {
 export function lookAround(a: AroundMem, look: LookMem, ctx: AroundCtx, rng: Rng): void {
   if (ctx.tick < a.inhibitUntil) return
   const { heard, eye } = ctx
-  if (
-    heard &&
-    ctx.tick - heard.tick <= NOISE_FRESH &&
-    Math.hypot(heard.pos[0] - eye[0], heard.pos[1] - eye[1]) < NOISE_LOOK_RANGE
-  ) {
-    setLook(look, heard.pos, ctx.tick + LOOK_BUDGET, NOISE_HOLD)
-    a.inhibitUntil = ctx.tick + Math.round(rng.range(2, 4) * TICK_RATE)
-    return
+  if (heard && ctx.tick - heard.tick <= NOISE_FRESH && heard.priority >= NOISE_GUNFIRE_PRIORITY) {
+    const spot: Vec3 = [heard.pos[0], heard.pos[1], heard.pos[2] + NOISE_SPOT_Z]
+    const d = Math.hypot(
+      heard.pos[0] - ctx.pos[0],
+      heard.pos[1] - ctx.pos[1],
+      heard.pos[2] - ctx.pos[2],
+    )
+    if (d <= NOISE_LOOK_RANGE && ctx.clear(spot)) {
+      setLook(look, spot, ctx.tick + LOOK_BUDGET, NOISE_HOLD)
+      a.inhibitUntil = ctx.tick + Math.round(rng.range(2, 4) * TICK_RATE)
+      return
+    }
   }
   const c = ctx.chase
   if (!look.spot && c.pos && ctx.tick - c.seenAt <= LAST_ENEMY_FRESH) {

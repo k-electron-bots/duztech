@@ -752,6 +752,7 @@ export function botThink(game: Game, p: Player, rng: Rng, who: number | BotProfi
       {
         tick: game.tick,
         eye,
+        pos: p.move.pos,
         skill,
         heard: reactedClue(senseOf(p).heard, game.tick, prof.reactionTime),
         chase: m.chase,
