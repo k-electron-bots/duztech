@@ -594,6 +594,11 @@ export function botThink(game: Game, p: Player, rng: Rng, who: number | BotProfi
         dangerCost(dangerFor(game, p.team), nav, prof.aggression, game.tick),
         clearedFor(game, p.team),
       )
+    // Fighting is its own state: the hunt give-up timer (cs_bot_hunt.cpp:49-58) only runs while roaming.
+    else m.roam.huntSince = -1
+  } else {
+    // Camping, retreating and fighting are their own states in the source: not hunting.
+    m.roam.huntSince = -1
   }
   const slot = p.slot
   m.fireToggle = !m.fireToggle
