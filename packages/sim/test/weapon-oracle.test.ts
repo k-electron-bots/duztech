@@ -10,10 +10,10 @@ import { Rng } from '../src/rng'
 // akfire: stand, fire held 100 rows (~7 shots), release, 250 idle rows (counter decay, accuracy reset).
 // kick: stand / moving / ducked / airborne fire phases (6 shots each) for the KickBack stance branches.
 //
-// Time-base: the oracle fires its first shot one rig row after the sim's first shot (weapon timers run
-// at exactly 0.01 s per frame; the ~10.3 ms frame wall time is a pure time-base artifact). Row-wise
-// comparisons therefore align the two traces by their first-shot rows before applying any per-row
-// bound; per-shot sequences are compared by shot index, not by row.
+// Time-base: the oracle's shots land within one rig row of the sim's (weapon timers run at
+// exactly 0.01 s per frame; the ~10.3 ms frame wall time is a pure time-base artifact). The
+// offset is per phase (stand: 1 row; move/duck/air: 0), so row-wise comparisons align each
+// phase by its own first-shot rows; per-shot sequences are compared by shot index, not by row.
 //
 // RNG: the oracle's KickBack lateral direction flips come from the ENGINE RNG (RANDOM_LONG =
 // g_engfuncs.pfnRandomLong, weapons.cpp:765), a global boot-seeded stream shared with physics/AI (in
@@ -36,8 +36,8 @@ function load(name: string) {
 }
 
 // Shot indices at which the oracle's recorded lateral delta changes sign (a KickBack
-// direction_change flip). The delta at a shot row is exact: punchangle does not decay between
-// shots, so punchy[r] - punchy[r-1] is the kick applied at that shot.
+// direction_change flip). punchangle decays between shots, but the kick applied at the shot row
+// dominates the one-row decay, so the sign of punchy[r] - punchy[r-1] is the kick direction.
 function oracleFlips(out: number[][], shotRows: number[]): Set<number> {
   const flips = new Set<number>()
   let prevSign = 0
@@ -168,22 +168,22 @@ describe('sim gun vs ReGameDLL oracle, AK-47 (recorded traces)', () => {
     for (const p of [0, 6]) {
       expect(phaseMax(r.simShots, p)).toBeCloseTo(phaseMax(r.oraShots, p), 1)
     }
-    // Time-base alignment: offset = oracle first-shot row - sim first-shot row = 1.
-    const offset = r.oraShotRows[0] - r.simShotRows[0]
-    expect(offset).toBe(1)
-    // Lateral, per shot, signed: matches with the oracle's flip events injected (no RNG stream
-    // matching claimed).
+    // Lateral, per shot, signed, aligned by shot index (handles the per-phase time-base
+    // offset): matches with the oracle's flip events injected (no RNG stream matching claimed).
     for (let s = 0; s < 12; s++) {
-      const sr = r.oraShotRows[s]
-      expect(r.simLatByRow[sr - offset]).toBeCloseTo(r.oraLatByRow[sr], 2)
+      expect(r.simLatByRow[r.simShotRows[s]]).toBeCloseTo(r.oraLatByRow[r.oraShotRows[s]], 2)
     }
-    // Row-wise pitch and lateral trajectories over the stand+move span.
-    const end = r.oraShotRows[11] - offset // last move-phase shot, in sim rows
+    // Row-wise pitch and lateral trajectories over the stand+move span. The rig time-base
+    // offset is per phase (stand: oracle 1 row behind the sim; move: 0), so each phase is
+    // aligned by its own first-shot rows before the per-row bound.
     let worstPitch = 0
     let worstLat = 0
-    for (let i = 0; i <= end; i++) {
-      worstPitch = Math.max(worstPitch, Math.abs(r.simPunchByRow[i] - r.oraPunchByRow[i + offset]))
-      worstLat = Math.max(worstLat, Math.abs(r.simLatByRow[i] - r.oraLatByRow[i + offset]))
+    for (const p of [0, 6]) {
+      const offset = r.oraShotRows[p] - r.simShotRows[p]
+      for (let i = r.simShotRows[p]; i <= r.simShotRows[p + 5]; i++) {
+        worstPitch = Math.max(worstPitch, Math.abs(r.simPunchByRow[i] - r.oraPunchByRow[i + offset]))
+        worstLat = Math.max(worstLat, Math.abs(r.simLatByRow[i] - r.oraLatByRow[i + offset]))
+      }
     }
     expect(worstPitch).toBeLessThan(0.3)
     expect(worstLat).toBeLessThan(0.3)
