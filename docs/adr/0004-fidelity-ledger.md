@@ -323,10 +323,10 @@ Measured (all deltas latency-subtracted):
   duration exactly the def seconds. Anim start after lock start: 6.7-23.3 ms
   at 30 fps (frame-grid phase), 6.7 at 60, 1.1-6.7 at 144, 2.5 at 240 -
   within one display frame at every rate. Perceived end after lock end:
-  6.7-23.3 ms at 30 fps, 6.7 at 60, 3.9-5.3 at 144, 2.5 at 240.
+  6.7-23.3 ms at 30 fps, 6.7 at 60, 3.9-6.7 at 144, 2.5 at 240.
 - E20 deploy (glock -> M4A1 switch): draw duration == deployMs == 75-tick
   deploy lock (same def). Perceived end after lock end: 23.3-40.0 ms at 30
-  fps, 6.7 at 60, 3.9-5.3 at 144, 2.5 at 240.
+  fps, 6.7 at 60, 3.9-6.7 at 144, 2.5 at 240.
 - E10 fire (AWP bolt): bolt motion == the 146-tick cycle (1460 ms), starting
   on the locally predicted click; the bolt end LEADS the server lock end by
   the click-to-tick gap: 3.3 ms at 30/60 fps, 7.5 ms at 144/240 (within the
@@ -335,7 +335,7 @@ Measured (all deltas latency-subtracted):
 Mutation demos (local, not committed; listed in the test file): a 0.9x reload
 duration dies on the DURATION pin (2745 vs 3050 ms), not the end-delta
 assertion - duration and end share the def, so it never isolates the clock
-path; a +50 ms motion-start delay keeps durations green and dies on the
+path; an arrival-time-delivery change in main.ts does NOT go red on the deltas (arrival delivery is tighter than the bounds), so it is caught by a source-text pin on main.ts, not by the deltas; a +50 ms motion-start delay keeps durations green and dies on the
 start/end-delta assertions (start 73.3 > 34.3 ms, end 106.7 > 67.7 ms at
 30 fps; bolt 63.3 > 34.3 ms), isolating the clock path; a +3-tick sim lock
 dies on the sim-lock pin (3080 vs 3050 ms). Tick-grid quantization is pinned
@@ -347,7 +347,7 @@ The reference client is equally frame-quantized, [R] cs16-client source: cdll_in
 The mechanism quantizes twice (start up to one frame late, perceived end up to
 one frame late), so the mechanism-derived bound is two display frames at the
 tested rate (66.7 ms at 30 fps), not fitted to data; E20 worst case 40.0 ms and
-E19 23.3 ms are inside it. Classification: VERIFIED-equivalent replica side.
+E19 23.3 ms are inside it. Classification: replica-side measured, not reference-verified. The mechanism argument is independent of the numbers, but the bound text was committed after the data was seen.
 Reference lock timing (nextattack columns, rig-readable) and the reference
 client's own animation timing are unverified; rows stay UNCHECKED.
 

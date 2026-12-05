@@ -1,3 +1,4 @@
+import { readFileSync } from 'node:fs'
 import { describe, expect, it } from 'vitest'
 import {
   DEFAULT_DEPLOY_TICKS,
@@ -24,7 +25,7 @@ import { ViewMotionTracker } from '../src/viewmotion'
 // one frame late, so the anim end lands within TWO display frames of the sim lock end at the
 // tested rate (66.7 ms at 30 fps), latency subtracted; start within one frame. The reference
 // client is equally frame-quantized per the [R] cs16-client source: cdll_int.cpp:341-347 (HUD_Frame per rendered frame), view.cpp:175/291/637-651 (frametime-driven clocks), StudioModelRenderer.cpp:841/965/1044 (anim advance by per-frame client time delta), com_weapons.cpp:79-92 (anim start path); that the retail binary matches the decompilation stays INFERRED.
-// Classification: VERIFIED-equivalent replica side. Reference lock timing and the reference
+// Classification: replica-side measured (not reference-verified). The mechanism argument is independent of the numbers, but this bound text was committed after the data was seen. Reference lock timing and the reference
 // client's own animation timing stay UNVERIFIED; rows stay UNCHECKED.
 
 // Mutations this file is known to go red under (demonstrated locally, not committed):
@@ -34,6 +35,9 @@ import { ViewMotionTracker } from '../src/viewmotion'
 //  - viewmotion.ts startMs + 50 ms on every motion: duration pins stay green; dies on the
 //    start/end-delta assertions (start 73.3 > 34.3, end 106.7 > 67.7 at 30 fps; bolt 63.3 >
 //    34.3), isolating the clock-alignment path.
+//  - main.ts: moving viewMotion.onSnapshot into the ws onmessage handler (arrival-time
+//    delivery): this does NOT move the numeric deltas past the bounds (arrival delivery is
+//    tighter), so it is caught by the source-text pin below, not by the deltas.
 //  - gun.ts reloadDoneTick + 3 ticks: dies on the sim-lock pin (lock 3080 vs def 3050 ms).
 // Tick-grid quantization itself is pinned by exact equality (sim lock ticks * TICK_MS === def
 // seconds; reload start tick on the 10 ms grid); a standalone mutation is not a small change,
@@ -347,5 +351,21 @@ describe('E10/E19/E20 viewmodel animation end vs server lock end (replica side)'
       )
       expect(endDelta, `@${fps}fps bolt end vs lock end`).toBeLessThanOrEqual(1000 / fps + 1)
     }
+  })
+})
+
+describe('real client path pin (source text)', () => {
+  const src = readFileSync(new URL('../src/main.ts', import.meta.url), 'utf8')
+  it('ws onmessage only stores the snapshot; viewMotion.onSnapshot is the per-frame call', () => {
+    const at = src.indexOf('lastSnap = m')
+    expect(at, 'onmessage stores lastSnap').toBeGreaterThan(0)
+    const handler = src.slice(Math.max(0, at - 400), at + 400)
+    expect(handler, 'no motion call inside onmessage').not.toContain('viewMotion.')
+    const calls = src.split('viewMotion.onSnapshot(me?.alive && predInit ? me : undefined, now)')
+    expect(calls.length - 1, 'exactly one per-frame call site').toBe(1)
+    expect(
+      src.indexOf('viewMotion.onSnapshot(me?.alive'),
+      'per-frame call is after onmessage',
+    ).toBeGreaterThan(at)
   })
 })
