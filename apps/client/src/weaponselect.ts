@@ -25,6 +25,18 @@ export function slotKey(
   return { state: fastSwitch ? null : 'menu' }
 }
 
+/** [ = invprev, ] = invnext (stock default binds): the same highlight move as the wheel. */
+export function bracketKey(
+  code: string,
+  state: SelectState,
+  active: Slot,
+  held: readonly Slot[],
+): SelectState {
+  if (code === 'BracketLeft') return wheelPrev(state, active, held)
+  if (code === 'BracketRight') return wheelNext(state, active, held)
+  return state
+}
+
 function from(state: SelectState, active: Slot): Slot {
   return typeof state === 'number' ? state : active
 }

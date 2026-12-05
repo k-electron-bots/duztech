@@ -54,3 +54,17 @@ describe('InputSampler movement keys', () => {
     expect(sample('ControlLeft').duck).toBe(true)
   })
 })
+
+import { bracketKey } from '../src/weaponselect'
+
+describe('[ and ] weapon cycle', () => {
+  it('[ is invprev and ] is invnext, wrapping over the held slots like the wheel', () => {
+    expect(bracketKey('BracketRight', null, 1, [1, 2, 3])).toBe(2)
+    expect(bracketKey('BracketLeft', null, 2, [1, 2, 3])).toBe(1)
+    expect(bracketKey('BracketRight', 3, 3, [1, 2, 3])).toBe(1)
+    expect(bracketKey('BracketLeft', 1, 1, [1, 2, 3])).toBe(3)
+  })
+  it('other keys leave the selection alone', () => {
+    expect(bracketKey('KeyQ', 2, 1, [1, 2, 3])).toBe(2)
+  })
+})

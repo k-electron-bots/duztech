@@ -36,6 +36,7 @@ import {
   saveAutoSwitch,
   saveFastSwitch,
   slotKey,
+  bracketKey,
   wheelNext,
   wheelPrev,
 } from './weaponselect'
@@ -528,19 +529,24 @@ addEventListener('keydown', (e) => {
   if (k === 'KeyQ') input.setLastInv() // bind q "lastinv" (stock CS default)
   if (k === 'Escape') wsel = closeSelect(wsel)
   // Stock default binds: [ invprev, ] invnext (same highlight move as the wheel), ENTER +attack, END centerview.
-  if ((k === 'BracketLeft' || k === 'BracketRight') && !e.repeat && mySnap()?.alive)
-    wsel =
-      k === 'BracketLeft'
-        ? wheelPrev(wsel, activeSlot(), heldSlots())
-        : wheelNext(wsel, activeSlot(), heldSlots())
-  if (k === 'Enter' && !e.repeat) pressAttack()
+  // A focused team-overlay button or select owns Enter, the arrows and the brackets (same exclusion as MOUSE1).
+  const inForm = !!(e.target as HTMLElement | null)?.closest?.('#teams,#sensPanel,button,select')
+  if (!inForm && !e.repeat && mySnap()?.alive) wsel = bracketKey(k, wsel, activeSlot(), heldSlots())
+  if (k === 'Enter' && !e.repeat && !inForm) {
+    enterHeld = true
+    pressAttack()
+  }
   if (k === 'AltLeft' || k === 'AltRight') e.preventDefault() // +strafe: keep the browser menu bar out
   if (['Space', 'ControlLeft'].includes(k)) e.preventDefault()
+  if (inForm && k.startsWith('Arrow')) return
   input.keyDown(k)
 })
 addEventListener('keyup', (e) => {
   input.keyUp(e.code)
-  if (e.code === 'Enter') input.setFire(false)
+  if (e.code === 'Enter' && enterHeld) {
+    enterHeld = false
+    if (!mouse1Held) input.setFire(false)
+  }
   if (e.code === 'Tab') $('score').style.display = 'none'
 })
 // ---------- weapon selection (wheel / slot keys / confirm), see weaponselect.ts ----------
@@ -605,6 +611,8 @@ addEventListener(
   { passive: false },
 )
 /** +attack press (MOUSE1 or ENTER). Think(): the attack press confirms an open selection and is swallowed (it does not fire). */
+let enterHeld = false
+let mouse1Held = false
 function pressAttack() {
   const c = confirmSelect(wsel)
   wsel = c.state
@@ -615,7 +623,10 @@ addEventListener('mousedown', (e) => {
   if (!playing || (e.target as HTMLElement).closest?.('#teams,#sensPanel,button,select,input'))
     return
   if (document.pointerLockElement !== renderer.domElement) renderer.domElement.requestPointerLock()
-  if (e.button === 0) pressAttack()
+  if (e.button === 0) {
+    mouse1Held = true
+    pressAttack()
+  }
   if (e.button === 2) {
     obsAttack2 = true // dead: previous target (the observer reads and clears it)
     attack2Held = true
@@ -624,7 +635,10 @@ addEventListener('mousedown', (e) => {
   }
 })
 addEventListener('mouseup', (e) => {
-  if (e.button === 0) input.setFire(false)
+  if (e.button === 0) {
+    mouse1Held = false
+    if (!enterHeld) input.setFire(false)
+  }
   if (e.button === 2) attack2Held = false
 })
 addEventListener('contextmenu', (e) => e.preventDefault())

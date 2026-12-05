@@ -46,7 +46,7 @@ export function applyMouseLook(
 }
 
 /** Stock arrow / page-key look speeds, degrees per second (cl_yawspeed 210, cl_pitchspeed 225) and the
- * +speed angle scale (cl_anglespeedkey 0.67). [R] default key config of the stock client (keyboard audit 12-05, no ledger row yet). */
+ * +speed angle scale (cl_anglespeedkey 0.67). [R] default key config of the stock client (keyboard audit 12-05, row 1.202). */
 export const CL_YAWSPEED = 210
 export const CL_PITCHSPEED = 225
 export const CL_ANGLESPEEDKEY = 0.67
@@ -63,7 +63,7 @@ export function keyLook(
   held: ReadonlySet<string>,
   dt: number,
 ): { yaw: number; pitch: number } {
-  const scale = held.has('ShiftLeft') || held.has('ShiftRight') ? CL_ANGLESPEEDKEY : 1
+  const scale = held.has('ShiftLeft') ? CL_ANGLESPEEDKEY : 1
   const strafe = held.has('AltLeft') || held.has('AltRight')
   let y = yaw
   let p = pitch
