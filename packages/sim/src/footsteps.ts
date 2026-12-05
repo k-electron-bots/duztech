@@ -42,6 +42,8 @@ export interface FootstepInput {
 export interface Step {
   volume: number
   surface: StepSurface
+  /** Knee-deep water step (STEP_WADE): subject to the shared every-fourth-call skip. */
+  wade: boolean
 }
 
 /** Concrete/metal/grate/tile/slosh 0.5, dirt 0.55, vent 0.7 [R]. */
@@ -97,6 +99,7 @@ export function stepTick(s: StepState, i: FootstepInput): Step | null {
   let volume: number
   let interval: number
   let surface: StepSurface
+  let wade = false
   if (i.onLadder) {
     volume = 0.35
     interval = 350
@@ -105,6 +108,7 @@ export function stepTick(s: StepState, i: FootstepInput): Step | null {
     volume = 0.65
     interval = 600
     surface = 'water'
+    wade = true
   } else if (i.feetWater) {
     volume = 0.5
     interval = 300
@@ -117,5 +121,19 @@ export function stepTick(s: StepState, i: FootstepInput): Step | null {
   if (i.ducked || i.onLadder) interval += 100
   if (i.ducked && i.duckTime < 950) volume *= 0.35
   s.timer = interval
-  return { volume, surface }
+  return { volume, surface, wade }
+}
+
+/**
+ * PM_PlayStepSound's function-static iSkipStep (pm_shared.cpp): shared by every player on the server. A wade
+ * step call at 0 is skipped (counter 1); at 1 and 2 it plays; at 3 it plays and resets to 0. The step timer is
+ * set before the call, so a skipped call still burns its 600 ms. Returns whether this call is audible.
+ */
+export function wadeAudible(skip: { n: number }): boolean {
+  if (skip.n === 0) {
+    skip.n = 1
+    return false
+  }
+  if (skip.n++ === 3) skip.n = 0
+  return true
 }
