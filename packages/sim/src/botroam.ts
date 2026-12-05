@@ -7,8 +7,8 @@ import type { Rng } from './rng'
 
 /** Spacing of roam waypoints: one per cell, so a bot's tour covers the arena instead of one corridor. */
 export const ROAM_CELL = 192
-/** Hunting this long drops the bot to Idle in the source (cs_bot_hunt.cpp:49-58). [R] Red: the constant and
- * the field exist so the pins compile; the give-up itself lands in the fix commit. */
+/** Hunting this long drops the bot to Idle in the source, which in the arena lands back on a fresh
+ * hunt pick: the target is dropped and re-drawn, and the timer restarts (cs_bot_hunt.cpp:49-58). [R] */
 export const HUNT_GIVE_UP_TICKS = 30 * 100
 export interface RoamPlan {
   /** Node ids a bot may pick as a roam target: safe footing, spread over the arena. */
@@ -112,6 +112,19 @@ export function roamStep(
 ): UserCmd | null {
   const g = navFor(map)
   const plan = roamPlan(g)
+  // The give-up timer only runs while hunting (roaming with no goal): a chase, heard clue, pickup or
+  // camp walk is its own state in the source and resets it (cs_bot_hunt.cpp:49-58).
+  if (goalNode >= 0) mem.huntSince = -1
+  else {
+    if (mem.huntSince < 0) mem.huntSince = tick
+    // Strict: the source gives up only past 30.0 s (cs_bot_hunt.cpp:53, gpGlobals->time - stamp > 30.0f),
+    // so a hunt exactly 3000 ticks old keeps going.
+    if (tick - mem.huntSince > HUNT_GIVE_UP_TICKS) {
+      mem.huntSince = tick
+      mem.agent = null
+      mem.target = -1
+    }
+  }
   // A jump edge in flight is never restarted: a goal that moves (a heard clue) would reset the follower mid-air and drop
   // the bot off the lip (seeds 2, 10 and 11 of the in-world test). The new goal is taken up once it lands.
   const midJump = mem.agent !== null && mem.agent.f.jt >= 0
@@ -131,9 +144,7 @@ export function roamStep(
   if (!mem.agent || mem.agent.goal !== mem.target) {
     const from = g.nearest(m.pos, 96)
     if (from < 0) return null
-    const t = cleared
-      ? huntTarget(plan, rng, cleared, g, from, tick, extra)
-      : pickWaypoint(g, plan, from, mem, tick, rng, extra)
+    const t = cleared ? huntTarget(plan, rng) : pickWaypoint(g, plan, from, mem, tick, rng, extra)
     if (t < 0) return null
     mem.target = t
     mem.agent = newAgent(g, m, t, extra)

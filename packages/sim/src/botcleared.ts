@@ -1,13 +1,16 @@
 /**
  * Team map sense, ported from the reference bot [R]. Each team keeps, per nav area, when a teammate last "cleared" it:
  * a bot clears the area it enters (cs_bot_update.cpp: "assume that we clear an area of enemies when we enter it").
- * Hunting (states/cs_bot_hunt.cpp) first picks the area of size 150 or more whose cleared time is oldest, but a second
- * unguarded loop there overwrites it with a random area, so the reference hunts at random. Picking the stalest area is our
- * deliberate choice [U] (intent [R], behavior [U]); it paths to it, and
- * picks again on reaching it or when the path fails. Because the stamps are shared, a team spreads out over the places
- * nobody has been to lately. Our nodes stand for the reference's areas, and our waypoints (spread, safe footing) for its
- * areas of size 150 or more [U]. A pick among equally old nodes is a random draw [U] (the source takes the first in its
- * list, which would send a whole fresh team to one spot). Where a node is checked is sampled every 0.1 s, the source bot think interval [R].
+ * Hunting (states/cs_bot_hunt.cpp:171-211) first picks the area of size 150 or more whose cleared time is oldest, but a
+ * second unguarded loop there overwrites the pick with RANDOM_LONG(0, areaCount - 1), so the reference hunts at RANDOM:
+ * the stalest-first intent is in its source, its behavior is not. The binary is the oracle, so our pick is the uniform
+ * draw too [R binary] (1.145; the earlier stalest-first deviation measured faster finds but loses to the 1:1 rule).
+ * The stamps are still kept, as the source keeps them; they just do not steer the pick. Our nodes stand for the
+ * reference's areas, and our waypoints (spread, safe footing) for its areas [U mapping]: the source's random loop
+ * includes small areas, ours draws over the waypoint set. A bot's own node is not excluded: the source re-picks next
+ * update when the pick is where it stands, our follower completes instantly and re-picks next tick. A failed path is
+ * dropped and re-picked, as ComputePath failure re-picks in the source. Where a node is checked is sampled every
+ * 0.1 s, the source bot think interval [R].
  */
 import type { Game, TeamId } from './game'
 import { type NavGraph, navFor } from './nav'
@@ -49,45 +52,9 @@ export function noteEntered(
   cleared[here] = tick
 }
 
-/** The reachable waypoint cleared longest ago (not the bot's own node); equally old ones are drawn at random. -1 when none. */
-export function oldestWaypoint(
-  g: NavGraph,
-  plan: RoamPlan,
-  from: number,
-  cleared: Int32Array,
-  tick: number,
-  rng: Rng,
-  extra?: EdgeExtra,
-): number {
-  const cost = g.costsFrom(from, extra)
-  let oldest = Number.NEGATIVE_INFINITY
-  let tied: number[] = []
-  for (const id of plan.waypoints) {
-    if (id === from || !Number.isFinite(cost[id] as number)) continue
-    const age = tick - (cleared[id] as number)
-    if (age > oldest) {
-      oldest = age
-      tied = [id]
-    } else if (age === oldest) tied.push(id)
-  }
-  if (!tied.length) return -1
-  return tied[Math.floor(rng.next() * tied.length)] as number
-}
-
-/** Red stub: the old stalest-first pick under the new name, so the new tests fail on behavior, not on a
- * missing API. Behaviour-identical to the old roam pick (own node excluded, unreachable skipped, ties
- * drawn at random). The real port (uniform draw, cs_bot_hunt.cpp:197-211) lands in the fix commit. */
-export function huntTarget(
-  plan: RoamPlan,
-  rng: Rng,
-  cleared?: Int32Array,
-  g?: NavGraph,
-  from?: number,
-  tick?: number,
-  extra?: EdgeExtra,
-): number {
-  if (!plan.waypoints.length) return -1
-  if (cleared && g && from !== undefined && tick !== undefined)
-    return oldestWaypoint(g, plan, from, cleared, tick, rng, extra)
-  return plan.waypoints[0] as number
+/** The hunt target: a uniform draw over the waypoints (cs_bot_hunt.cpp:197-211). -1 when there are none. */
+export function huntTarget(plan: RoamPlan, rng: Rng): number {
+  const w = plan.waypoints
+  if (!w.length) return -1
+  return w[Math.floor(rng.next() * w.length)] as number
 }
