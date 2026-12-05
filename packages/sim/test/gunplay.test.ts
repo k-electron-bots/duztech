@@ -28,6 +28,11 @@ const base = (o: Partial<FireInput> = {}): FireInput => ({
 })
 
 describe('weapon table', () => {
+  it('the knife is WEAPON_NOCLIP: clip and reserve read -1 like the oracle (session fixture f1089)', () => {
+    const k = newGun('knife')
+    expect(k.ammo).toBe(-1)
+    expect(k.reserve).toBe(-1)
+  })
   it('has all 24 reference game firearms plus the knife (grenades are phase 3) with verified AK numbers', () => {
     expect(WEAPONS.filter((w) => w.id !== 'knife')).toHaveLength(24)
     const ak = weapon('ak47')

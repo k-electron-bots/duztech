@@ -184,7 +184,7 @@ const ticksOf = (sec: number) => Math.round(sec * TICK_RATE)
 
 /**
  * Frames for a source countdown timer (m_flNextAttack class): the timer starts at the float32 value
- * and loses float32 0.01 each frame, the check fires once it reads <= 0 (player.cpp:5510,
+ * and loses gpGlobals->frametime (float32 0.01) each frame, the check fires once it reads <= 0 (player.cpp:5510,
  * UTIL_WeaponTimeBase() = 0 under CLIENT_WEAPONS). Values whose float32 accumulation stays positive
  * at sec x 100 frames need one more frame: 2.45 takes 246, not 245 (oracle: AK reload pressed f828
  * refills f1074, session fixture). [R binary]
