@@ -1172,3 +1172,15 @@ unchanged, so the post-calibration re-check is visible on each.
 Row 1.88 (2026-12-05, judge via Main): the VERIFIED audit confirmed tier 3 (rig, the binary overrides the source read).
 The stale "REPLICA PORTED, independent verification pending" wording was dropped from the status cell. Bucket move:
 REPLICA PORTED -> VERIFIED.
+
+## Melee pins landed, pointer sweep (2026-12-05)
+
+Row 1.166: fixture pins landed in #367 (af794fc), 29 live and 10 parked. Both sim fixes merged in #367, so the "fix in
+flight" markings are removed from 1.166 and 1.29. Reviewer caveats recorded on the row: the generic-x1 fix is pinned
+red-first by a unit test and not by fixtures (only stab n50/n60 fixtures fail on old code); the skip-whole-body rule
+is broader than the evidence.
+
+Standing-rule sweep of bare "#N" citations: 1.39 legs-no-flinch now cites issue #32, which quotes the values (legs
+punch 0, stomach flinch -3.874). 1.33 start-in-solid cites issue #71 correction comment 7393480139, with the values
+already quoted in the row; the original #71 body measurement was invalidated by the orchestrator (target fell out of
+the world) and the row already says so. The #68 sandbag chain (32>31>15>14) is quoted in issue #68.
