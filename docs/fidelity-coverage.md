@@ -455,6 +455,126 @@ config may override these; each is UNVERIFIED until confirmed on the rig.
 
 ---
 
+## List 4 - experience parity (owner ruling 2026-12-04)
+
+Owner ruling 2026-12-04, 9:09 PM EST (via parent): parity has two parts that
+must both align - (1) match code and config, (2) match the experience of
+executing the code. The framework differs, so (2) is critical. Refined 9:12
+PM: "The code doesn't have to physically match, it has to experientially
+match." Lists 1-3 are part (1). This list is part (2) and is the acceptance
+test: the same scripted inputs go through the reference build and through the
+real browser client, the perceived signals are compared frame by frame, and
+the earliest divergence points at the code to fix. Exempt (owner):
+art/textures, buy phase, kevlar for all, chat/voting/kick, aspect ratios,
+browser transport, desktop only. Grenades,
+bomb and hostage are out of scope (owner ruling 2026-12-04, 9:22 PM EST via
+parent): no work on them, mark exempt in the feature list and ledger.
+
+The 2026-12-04 rig-queue stop above applied to the 1.N campaign. The owner's
+experience-parity ruling reopens rig measurement for this list, via the
+harness agent. Oracle: the source-built ReGameDLL FIXES+ADD build on the
+private rig (recipe: tools/regamedll-rig).
+
+Method classes:
+
+- **V**: verified against reference traces. One reference trace per input
+  script, produced on the rig and stored; the replica is replayed against it.
+- **C**: captured on our browser client (screen / audio / input timing).
+  Signals the rig cannot produce (rendered pixels, audio output) are marked
+  "derived reference": done never claims an unsupported pixel match.
+- **U**: unmeasurable. Accept-as-unknown with the reason and the chosen value
+  recorded. Never silent.
+
+Judge constraints (2026-12-04):
+
+1. Input scripts are timestamped in game time and replayed on our side at
+   60/90/144 fps; the reference trace is produced once per script and stored.
+2. Perceived signals carry explicit per-signal tolerances (view angles incl.
+   punch in degrees, position/velocity in units, crosshair gap px, viewmodel
+   anim frame vs time, sound event ms, HUD values, hit/damage events). Every
+   tolerance is justified in the ledger; an unjustified tolerance is a gap.
+3. Report only the earliest divergent frame per script per signal, naming the
+   signal; later divergences list as downstream.
+4. Rendered-pixel and audio-output signals have no direct reference: mark
+   those rows "derived reference".
+5. "Done" states which scripts pass at which frame rates and latency settings
+   (0/50/100 ms, 1% loss).
+
+Pass bar (judge classification rule, 2026-12-04): VERIFIED-equivalent when the
+measured difference is below the stated perception threshold. Starting
+tolerances, all INFERRED estimates to justify or replace in the ledger (never
+set a tolerance after seeing data just to pass): action timing (sound vs
+action, anim lock end) within one display frame at the tested rate; audio
+output latency <~50 ms; fire cadence and reload/deploy locks within one tick;
+aim-affecting values 0.05 deg punch/aim, 1% spread; movement within 1 unit at
+end of scripted runs, speed ~1%, jump apex within 1 unit; damage/armor
+integer-exact; netcode-visible timing vs reference interp with jitter
+allowance. Internals invisible by this rule are "equivalent by perception,
+internals not mirrored" and need no more work. RNG-driven behavior (spread
+scatter, kickback flips) is tested as a distribution (mean, spread, flip
+frequency over a few hundred shots), not per-seed. Fixes already merged purely
+for source fidelity with no perceptible effect stand; do not expand them.
+
+Honesty labels in Notes: VERIFIED = measured on the rig (see the 1.N row
+cited); [R] = read in the published reverse-engineered server sources or the
+public engine SDK client sources (cl_dll); INFERRED = inferred from memory,
+not yet source-checked or measured. Claims about replica code were read in
+this repo on 2026-12-04. E-rows are the experience axis, tallied separately
+from the `| 1.N |` rows above (31 rows, all UNCHECKED at creation).
+
+| # | Experience | Class | Status | Notes |
+| --- | --- | --- | --- | --- |
+| E1 | Input cadence (event -> command packing) | V/C | UNCHECKED | Reference client builds one usercmd per rendered frame, msec-quantized ([R] engine behavior, INFERRED detail pending cl_dll read). Replica latches key/button events and samples once per fixed 100 Hz sim tick (apps/client/src/input.ts; main.ts TICK = 1/100), so a tap shorter than a frame still yields one held tick. Cadence coupling to display rate differs by construction; measure command spacing on the rig vs the replica cmd stream. |
+| E2 | Frame-rate independence of the movement sim | V | UNCHECKED | Same game-time-timestamped input script replayed at 30/60/90/144/240 fps must produce the same trajectory: jump apex, stop distance, air-strafe gain, fall damage. Replica steps the sim at a fixed 100 Hz from a rAF accumulator (main.ts; guard 12 ticks/frame, dt clamp 0.1 s), so per-tick dt is constant by construction; the sweep tests that claim and quantifies reference-side rate coupling (fps-dependence of reference jump outcomes is INFERRED from community knowledge, not rig-measured). First row in the work order. |
+| E3 | Mouse feel (sensitivity, yaw/pitch mapping, zoom ratio) | C | UNCHECKED | Constants [R]: sensitivity default 3, m_yaw/m_pitch 0.022, zoom_sensitivity_ratio 1.2 (List 3, row 1.63). Replica: sensitivity.ts, look.ts. Browser Pointer Lock movementX quantization and OS-level acceleration have no reference oracle; derived reference. |
+| E4 | View punch / recoil as rendered | V/C | UNCHECKED | Punch values rig-VERIFIED (landing roll 1.77; weapon recoil in the weapon rows). Client recovers between snapshots with the same PM_DropPunchAngle decay and applies pitch/yaw/roll to the camera so the view points where shots go (punch.ts). Compare per-frame view angles incl. punch over sprays at several frame rates; rendered pixels are derived reference. |
+| E5 | Shot direction per frame over sprays | V | UNCHECKED | Per-shot direction = cone x accuracy + accumulated view punch; the rig logs per-shot traces, so direction is directly comparable over 30-round sprays at several frame rates. RNG-driven scatter is tested as a distribution (judge rule); the replica cmd seed is Math.random() per command (main.ts), so per-frame compares must pin the seed stream. |
+| E6 | Crosshair spread display | C | UNCHECKED | Replica draws gap = atan(sim currentSpread) x px-per-radian of vertical FOV, 4 px minimum (crosshair.ts). The reference pixel curve is closed-client [U] (issue #53); derived reference. Source pass on cl_dll crosshair math is in the work order. |
+| E7 | FOV and zoom | C/V | UNCHECKED | default_fov 90 horizontal at 4:3, vertical kept at wider ratios (row 1.57, V_AdjustFov [R] port, spec 008). Zoom state engages and scoped cones are rig-VERIFIED, but zoom FOV numbers stay [R] (rig fov gate blocked, row 1.107). Scope overlay and transitions are C-capture, derived reference. |
+| E8 | View bob | C | UNCHECKED | V_CalcBob ported from the public SDK cl_dll/view.cpp (row 1.59): cl_bobcycle 0.8, cl_bobup 0.5 SDK defaults [R]; cl_bob 0.01 is an interim [U] (retail client closed). Render-only, never feeds the sim. Derived reference. |
+| E9 | Eye height and crouch/landing view smoothing | V/C | UNCHECKED | Eye heights [R]; crouch view-drop and origin shift observed on the rig (row 1.75 walkduck capture). View smoothing on duck/land is closed-client [U]; replica smoothing is C-capture, derived reference. |
+| E10 | Viewmodel animation timing vs server locks (fire/draw) | V/C | UNCHECKED | Server locks (nextattack family) are rig-readable (rig trace logs nextattack columns); viewmodel anim frames vs time are C-capture, derived reference. Tolerance guide: anim lock end within one display frame at the tested rate. |
+| E11 | Hit feedback (hitmarker, damage direction, flash) | C | UNCHECKED | Event timing server-side is V-comparable; the visual presentation and its latency from shot to feedback are C-capture, derived reference. Hit/kill confirmation samples are placeholders (issue #53, row 1.42). |
+| E12 | Death and round-end feedback flow | C | UNCHECKED | Death-cam transition, round banner, restart feel. Death cam behavior [R] (row 1.89); presentation timing is C-capture, derived reference. |
+| E13 | Sound event timing and Web Audio output latency | C | UNCHECKED | Event-to-schedule timing on ctx.currentTime (sfx.ts) plus AudioContext baseLatency/outputLatency; tolerance guide <~50 ms output latency. The reference sample set and its timing are closed-client [U]; placeholders in use (issue #53). Derived reference. |
+| E14 | Input-to-photon latency | C | UNCHECKED | Key press to rendered response. The replica predicts locally so the response is same-frame by construction (main.ts predictStep); the reference client also predicts ([R] engine client-side prediction). C-capture both ends; derived reference for the reference side. |
+| E15 | Jump feel (press -> liftoff response) | V/C | UNCHECKED | Liftoff response and apex as experienced. Jump arc VERIFIED (row 1.3); the press-edge-to-airborne latency under prediction is C-capture vs the rig trace. |
+| E16 | Stop feel (release -> full stop) | V | UNCHECKED | Stopping distance/time against the rig ground set (VERIFIED, row 1.1; sv_stopspeed 75). Trajectory compare per E2 tolerances. |
+| E17 | Duck feel (press -> hull/view transition) | V/C | UNCHECKED | Duck/unduck timing VERIFIED (row 1.4); hull transition [R] (row 1.75); view transition is C-capture, derived reference. |
+| E18 | Landing feel | V/C | UNCHECKED | Landing punch roll VERIFIED (row 1.77, fv x 0.013, gate fv >= 296); view settle and landing sound timing are C-capture, derived reference. |
+| E19 | Reload feel (anim end vs server lock) | V/C | UNCHECKED | Reload lock end is rig-readable; reload-cancel behavior per row 1.27 (residue [R]). Anim duration vs lock end is C-capture; tolerance guide: lock within one tick, anim end within one display frame. |
+| E20 | Weapon switch feel (deploy anim end vs server lock) | V/C | UNCHECKED | Deploy timing [R]; a fake client cannot fire after a mid-round weapon switch (rig limitation, ORCHESTRATOR-HANDOFF), so lock-end measurement may need a real client or source read. Anim vs lock is C-capture. |
+| E21 | Client prediction vs server under injected latency | V/C | UNCHECKED | Predicted trajectory vs confirmed snapshots at 0/50/100 ms injected latency; judge tolerance set applies per signal. Harness: E26-E28 injectors. |
+| E22 | Mispredict counter and correction size | C | UNCHECKED | Correction frequency and magnitude distribution at each latency setting (diag counters: pending/err/corrections/snaps in main.ts). No reference oracle; derived reference, pass bar = corrections stay imperceptible under the judge tolerance set. |
+| E23 | Interpolation of other players | C | UNCHECKED | sampleAt lerp on the server tick timeline (interp.ts); INTERP_MS 0.1 s accepted-as-unknown (judge, #49); extrapolation cap 25 ticks [U] (Source-engine default; the reference client is closed). Derived reference. |
+| E24 | Lag compensation as experienced | V/C | UNCHECKED | Hit registration vs crosshair-on-model at 0/50/100 ms with 1% loss. Rewind uses the same 0.1 s value as interp (judge, #49; spec 009). Server-side rewind is V-observable; the felt result is C-capture. |
+| E25 | Tick and update rates | V/C | UNCHECKED | Replica: 100 Hz server tick (server.ts), client cmds batched >= 3 per send, max 10 (main.ts). Reference updaterate defaults [R] (row 1.71). Netcode rows stay INTERPRETATION: architectures differ. |
+| E26 | Latency injector (0/50/100 ms) | C | UNCHECKED | Deterministic added delay on the transport for test runs; tooling, no reference. Prerequisite for E21/E22/E24. |
+| E27 | Packet-loss injector (1%) | C | UNCHECKED | 1% loss on cmd/snapshot streams per the judge's done definition; tooling. |
+| E28 | Jitter injector | C | UNCHECKED | Variable delay distribution on the transport; tooling. Jitter allowance folds into the netcode-visible timing tolerance. |
+| E29 | 12-client soak (6v6 full room) | C | UNCHECKED | Server tick budget, snapshot size, client fps under a full 6v6 room. No reference equivalent (the reference caps at its own maxplayers); pass bar = the E-row tolerances still hold. |
+| E30 | Authoritative-sim location for room-code play | C/V | UNCHECKED | Practice runs the same Room class in-page (net.ts connectLocal, 100 Hz setInterval accumulator) while hosted rooms run it on the server; browser transport is exempt (owner). Parity target: identical sim outcomes between placements for the same script. |
+| E31 | Hidden-tab and frame-stall behavior | C | UNCHECKED | rAF stops in a hidden tab; the accumulator guard (12 ticks/frame) and the 0.1 s dt clamp drop time below ~8 fps sustained, so a hidden tab or a 200 ms stall changes catch-up behavior; server timeout/disconnect interplay unmeasured. INFERRED from code read; measure. |
+
+### Work order (ranked 2026-12-04, judge, cheapest first)
+
+1. E2 frame-rate independence sweep vs the rig on a scripted input set (jump,
+   duck-jump, strafe, stop, fall).
+2. E4/E5 punch and shot direction per frame over 30-round sprays at several
+   frame rates.
+3. E13 sound event timing and Web Audio output latency.
+4. E10/E19/E20 animation end vs server lock times.
+5. E21/E22 client prediction vs server with injected latency 0/50/100 ms,
+   mispredict counter.
+6. E26-E29 latency/loss/jitter injector plus 12-client soak.
+7. E31 hidden tab and 200 ms frame stall.
+8. E3/E6/E7 crosshair/FOV/mouse math from the cl_dll source.
+9. E8/E9/E11/E12/E14-E18 view smoothing and feedback flows.
+10. Reference-only rows (E1, E23-E25, E30 and anything left): close by source
+    read plus recorded accept-as-unknown where no oracle exists.
+
+---
+
 ## Coverage summary (this pass)
 
 Rows in audit scope across all three lists (excluding DNP / OOS / n-a): 179
