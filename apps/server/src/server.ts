@@ -20,7 +20,7 @@ const MIME: Record<string, string> = {
   '.wasm': 'application/wasm',
 }
 
-export function startServer(port: number, opts: LagOpts = {}) {
+export function startServer(port: number, opts: LagOpts & { collectTickTimes?: boolean } = {}) {
   const rooms = new Map<string, Room>()
   let seed = 1
   // E26-E28 transport injectors (tooling; coverage rows E26-E28): deterministic added delay
@@ -35,6 +35,8 @@ export function startServer(port: number, opts: LagOpts = {}) {
     seed: opts.seed ?? Number(process.env.DUZ_LAG_SEED ?? 1),
   }
   let connSeq = 0
+  // E29 soak tooling: per-tick wall times, collected only when a test asks for them.
+  const tickTimes: number[] = []
 
   const http = createServer((req, res) => {
     const url = new URL(req.url ?? '/', 'http://x')
@@ -173,7 +175,13 @@ export function startServer(port: number, opts: LagOpts = {}) {
     last = now
     while (acc >= STEP) {
       acc -= STEP
-      for (const r of rooms.values()) r.tick()
+      for (const r of rooms.values()) {
+        if (opts.collectTickTimes) {
+          const t0 = performance.now()
+          r.tick()
+          tickTimes.push(performance.now() - t0)
+        } else r.tick()
+      }
     }
     for (const [code, r] of rooms)
       if (r.humans === 0 && r.idleSince && now - r.idleSince > 30_000) rooms.delete(code)
@@ -184,6 +192,7 @@ export function startServer(port: number, opts: LagOpts = {}) {
     http,
     wss,
     rooms,
+    tickTimes,
     stop: () => {
       clearInterval(loop)
       wss.close()

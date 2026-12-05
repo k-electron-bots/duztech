@@ -13,8 +13,9 @@ export interface LagOpts {
   seed?: number
 }
 
-/** mulberry32: tiny deterministic PRNG so scripted test runs reproduce exactly. */
-function mulberry32(seed: number): () => number {
+/** mulberry32: tiny deterministic PRNG so scripted test runs reproduce exactly.
+ * Exported for the frozen-sequence pin in lag.test.ts. */
+export function mulberry32(seed: number): () => number {
   let a = seed >>> 0
   return () => {
     a |= 0
