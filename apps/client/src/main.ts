@@ -1112,8 +1112,12 @@ function hud(me: PlayerSnap | undefined) {
   if (!me || !lastSnap) return
   // Dead: no HP/ammo readout while spectating.
   $('hp').textContent = me.alive ? `HP ${me.health}  AP ${Math.floor(me.armor)}` : ''
+  // Source: the ammo element hides for no-clip weapons (knife); nades are one-per-hand here too. [R]
+  const magless = me.weapon === 'knife'
   $('ammo').textContent = me.alive
-    ? `${me.weapon.toUpperCase()}  ${me.reloading ? 'reloading' : me.ammo} / ${me.reserve}`
+    ? magless
+      ? me.weapon.toUpperCase()
+      : `${me.weapon.toUpperCase()}  ${me.reloading ? 'reloading' : me.ammo} / ${me.reserve}`
     : ''
   drawWsel(me)
   // Row 1.92: teammate radar, living players only; dead and spectating players see none.
