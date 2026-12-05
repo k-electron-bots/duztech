@@ -361,7 +361,9 @@ describe('real client path pin (source text)', () => {
     expect(at, 'onmessage stores lastSnap').toBeGreaterThan(0)
     const handler = src.slice(Math.max(0, at - 400), at + 400)
     expect(handler, 'no motion call inside onmessage').not.toContain('viewMotion.')
-    const calls = src.split('viewMotion.onSnapshot(me?.alive && predInit ? me : undefined, now)')
+    const calls = src.split(
+      'viewMotion.onSnapshot(me?.alive && predSt.predInit ? me : undefined, now)',
+    )
     expect(calls.length - 1, 'exactly one per-frame call site').toBe(1)
     expect(
       src.indexOf('viewMotion.onSnapshot(me?.alive'),
