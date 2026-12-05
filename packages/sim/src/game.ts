@@ -745,6 +745,8 @@ export class Game {
         // (ledger 1.45). The step timer still counts down (PM_ReduceTimers runs frozen or not).
         if (!inp.hold) stepPlayer(this.map.bsp, p.move, inp.cmd, 0, undefined, this.bodiesFor(p))
         stepCountdown(p.step, 1000 / TICK_RATE)
+        // CWeaponBox::Touch has no freeze gate (weapons.cpp:2012-2036): a frozen player standing on a resting box takes it.
+        this.touchBoxes(p, ev)
         continue
       }
       const g = this.gun(p)
