@@ -292,7 +292,13 @@ export function tickGun(g: GunState, tick: number): void {
   // Source ItemPostFrame (weapons.cpp:1143-1156, FIXES): while no fire button is down, once the
   // 0.4 s post-release hold lapses, the INTEGER shots counter steps down one per 0.0225 s, and the
   // step that reaches 0 resets the accuracy to GetBaseAccuracy (the legacy build let it go stale).
-  if (w.cubicAcc && g.shots > 0 && !g.triggerHeld && !g.secondaryHeld && tick >= g.shotsDecreaseTick) {
+  if (
+    w.cubicAcc &&
+    g.shots > 0 &&
+    !g.triggerHeld &&
+    !g.secondaryHeld &&
+    tick >= g.shotsDecreaseTick
+  ) {
     g.shotsDecreaseTick = tick + DECAY_STEP_TICKS
     g.shots = Math.max(0, Math.ceil(g.shots - 1e-9) - 1)
     if (g.shots === 0) g.acc = w.cubicAcc.resetAcc ?? w.cubicAcc.deploy ?? w.cubicAcc.base

@@ -84,52 +84,50 @@ describe('MP5 accuracy ladder (row 1.115, RIG-VERIFIED constants)', () => {
 })
 
 describe('MAC10 accuracy ladder (row 1.150, [R])', () => {
-  it('deploy 0.15, reload 0.0; floor(n^3/200)+0.6; cap 1.65 stored from shot 8', () => {
+  it('deploy 0.15, reload 0.0; FIXES float n^3/200+0.6 (weapons.h:1451); cap 1.65 stored from shot 6', () => {
     const g = mk('mac10')
     expect(g.acc).toBe(0.15)
     sprayN(g, 1, 5)
-    expect(g.acc).toBe(0.6) // floor(n^3/200)=0 for n<=5
-    sprayN(g, g.lastShotTick + 1, 2)
-    expect(g.acc).toBeCloseTo(1.6, 6) // n=7: floor(343/200)=1
+    expect(g.acc).toBeCloseTo(0.6 + 125 / 200, 9) // unfloored: 1.225, not retail 0.6
     sprayN(g, g.lastShotTick + 1, 1)
-    expect(g.acc).toBe(1.65) // n=8: floor(512/200)=2 -> capped
+    expect(g.acc).toBe(1.65) // n=6: 0.6 + 216/200 = 1.68 -> capped
     expect(startReload(g, g.lastShotTick + 20)).toBe(true)
     expect(g.acc).toBe(0) // source: CMAC10::Reload sets m_flAccuracy = 0 (wpn_mac10.cpp ~175)
   })
 })
 
 describe('TMP accuracy ladder (row 1.151, [R])', () => {
-  it('deploy 0.2; floor(n^3/200)+0.55; cap 1.4 stored from shot 6', () => {
+  it('deploy 0.2; FIXES float n^3/200+0.55 (weapons.h:1715); cap 1.4 stored from shot 6', () => {
     const g = mk('tmp')
     expect(g.acc).toBe(0.2)
     sprayN(g, 1, 5)
-    expect(g.acc).toBe(0.55)
+    expect(g.acc).toBeCloseTo(0.55 + 125 / 200, 9) // unfloored: 1.175, not retail 0.55
     sprayN(g, g.lastShotTick + 1, 1)
-    expect(g.acc).toBe(1.4) // n=6: floor(216/200)=1 -> 1.55 capped
+    expect(g.acc).toBe(1.4) // n=6: 0.55 + 216/200 = 1.63 -> capped
   })
 })
 
 describe('UMP45 accuracy ladder (row 1.152, [R], quadratic)', () => {
-  it('deploy 0.0; floor(n^2/210)+0.5; cap 1.0 stored from shot 15', () => {
+  it('deploy 0.0; FIXES float n^2/210+0.5 (weapons.h:1935); cap 1.0 stored from shot 11', () => {
     const g = mk('ump45')
     expect(g.acc).toBe(0)
-    sprayN(g, 1, 14)
-    expect(g.acc).toBe(0.5) // floor(196/210)=0
+    sprayN(g, 1, 10)
+    expect(g.acc).toBeCloseTo(0.5 + 100 / 210, 9) // unfloored: 0.976, not retail 0.5
     sprayN(g, g.lastShotTick + 1, 1)
-    expect(g.acc).toBe(1.0) // n=15: floor(225/210)=1 -> 1.5 capped
+    expect(g.acc).toBe(1.0) // n=11: 0.5 + 121/210 = 1.076 -> capped
     expect(startReload(g, g.lastShotTick + 20)).toBe(true)
     expect(g.acc).toBe(0) // reload start re-arms 0.0 and zeroes the counter
   })
 })
 
 describe('P90 accuracy ladder (row 1.153, [R], quadratic)', () => {
-  it('deploy 0.2; floor(n^2/175)+0.45; cap 1.0 stored from shot 14', () => {
+  it('deploy 0.2; FIXES float n^2/175+0.45 (weapons.h:1568); cap 1.0 stored from shot 10', () => {
     const g = mk('p90')
     expect(g.acc).toBe(0.2)
-    sprayN(g, 1, 13)
-    expect(g.acc).toBe(0.45) // floor(169/175)=0
+    sprayN(g, 1, 9)
+    expect(g.acc).toBeCloseTo(0.45 + 81 / 175, 9) // unfloored: 0.9129, not retail 0.45
     sprayN(g, g.lastShotTick + 1, 1)
-    expect(g.acc).toBe(1.0) // n=14: floor(196/175)=1 -> 1.45 capped
+    expect(g.acc).toBe(1.0) // n=10: 0.45 + 100/175 = 1.021 -> capped
   })
 })
 
@@ -180,6 +178,7 @@ describe('cubicAcc constants pinned via exports', () => {
       deploy: 0.15,
       reloadAcc: 0.0,
       resetAcc: 0.15,
+      floor: false,
     })
     expect(weapon('tmp').cubicAcc).toEqual({
       base: 0.55,
@@ -187,6 +186,7 @@ describe('cubicAcc constants pinned via exports', () => {
       cap: 1.4,
       deploy: 0.2,
       resetAcc: 0.2,
+      floor: false,
     })
     expect(weapon('ump45').cubicAcc).toEqual({
       base: 0.5,
@@ -196,6 +196,7 @@ describe('cubicAcc constants pinned via exports', () => {
       reloadAcc: 0.0,
       power: 2,
       resetAcc: 0.0,
+      floor: false,
     })
     expect(weapon('p90').cubicAcc).toEqual({
       base: 0.45,
@@ -204,6 +205,7 @@ describe('cubicAcc constants pinned via exports', () => {
       deploy: 0.2,
       power: 2,
       resetAcc: 0.2,
+      floor: false,
     })
   })
 })
