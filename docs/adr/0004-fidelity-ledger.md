@@ -310,27 +310,49 @@ replica-side measurement closes it.
 Test: apps/client/test/view-lock-timing.test.ts. Two passes: the sim runs on
 its own 100 Hz grid (rate-independent) producing one snapshot per tick; a
 client replay delivers snapshots after injected transport latency (0/50/100
-ms), handles them on receipt (as the real ws onmessage does), and perceives
-motions on rendered frames at 30/60/144/240 fps through the REAL
-ViewMotionTracker. Bounds justified a priori (judge): anim end within one
-display frame of the lock end after subtracting transport latency; lock
-within one tick of the def. Measured:
+ms) and drives the REAL client path: onmessage only stores the latest
+snapshot (main.ts ~line 336) and viewMotion.onSnapshot runs once per rendered
+frame (main.ts:1096), so a motion starts on the first FRAME after arrival and
+its end is also perceived on a frame, at 30/60/144/240 fps through the REAL
+ViewMotionTracker. Bounds justified a priori from the judge's rules, before
+seeing data: anim end within one display frame of the lock end after
+subtracting transport latency; lock within one tick of the def (the E10 bolt
+lead/lag bound of one tick plus one frame derives from those two rules).
+Measured (all deltas latency-subtracted):
 
 - E19 reload (M4A1, 3.05 s): sim lock exactly 305 ticks (def-exact); motion
-  duration exactly the def seconds; anim start == lock start (0 ms) at every
-  latency; perceived end after lock end: 6.7 ms at 30/60/144 fps, 2.5 ms at
-  240 - within one display frame everywhere. Mutation demo: reload motion at
-  0.9x duration turns the row red (~305 ms end delta).
+  duration exactly the def seconds. Anim start after lock start: 6.7-23.3 ms
+  at 30 fps (frame-grid phase), 6.7 at 60, 1.1-6.7 at 144, 2.5 at 240 -
+  within one display frame at every rate. Perceived end after lock end:
+  6.7-23.3 ms at 30 fps, 6.7 at 60, 3.9-5.3 at 144, 2.5 at 240.
 - E20 deploy (glock -> M4A1 switch): draw duration == deployMs == 75-tick
-  deploy lock (same def); perceived end after lock end 6.7 ms at 30 fps down
-  to 2.5 ms at 240.
+  deploy lock (same def). Perceived end after lock end: 23.3-40.0 ms at 30
+  fps, 6.7 at 60, 3.9-5.3 at 144, 2.5 at 240.
 - E10 fire (AWP bolt): bolt motion == the 146-tick cycle (1460 ms), starting
   on the locally predicted click; the bolt end LEADS the server lock end by
-  the click-to-tick gap: 3.3 ms at 30/60 fps, 7.5 ms at 144/240 (bounded by
-  one tick plus one frame, a priori).
+  the click-to-tick gap: 3.3 ms at 30/60 fps, 7.5 ms at 144/240 (within the
+  a priori one-tick-plus-one-frame bound).
 
-Conclusion: on the replica, anim end and lock end coincide within one display
-frame at every tested rate and latency; no code change needed. Reference
-side: the nextattack lock columns are rig-readable (weapon rows); the
-reference viewmodel anim frames are closed-client [U] (derived reference).
-Rows stay UNCHECKED pending the reference-side lock comparison.
+Mutation demos (local, not committed; listed in the test file): a 0.9x reload
+duration dies on the DURATION pin (2745 vs 3050 ms), not the end-delta
+assertion - duration and end share the def, so it never isolates the clock
+path; a +50 ms motion-start delay keeps durations green and dies on the
+start/end-delta assertions (start 73.3 > 34.3 ms, end 106.7 > 67.7 ms at
+30 fps; bolt 63.3 > 34.3 ms), isolating the clock path; a +3-tick sim lock
+dies on the sim-lock pin (3080 vs 3050 ms). Tick-grid quantization is pinned
+by exact equality (lock ticks * 10 ms == def seconds; start tick on the
+grid), not by a standalone mutation - TICK_MS is the sim's clock.
+
+Conclusion: at 60 fps and above, anim end coincides with the lock end within
+one display frame at every tested latency. At 30 fps the real per-frame path
+does NOT meet the judge's one-display-frame guide: start quantization plus
+end quantization sum to up to two frames (measured 40.0 ms vs the 33.3 ms
+guide at d=0/100, E20). This is reported as an open fidelity question, not
+bounded away: does the reference client start viewmodel motions equally
+frame-quantized (cl_dll advances weapon animations per rendered frame
+[INFERRED]), in which case the replica matches, or should the motion start
+use the arrival time? Reference-side lock columns (nextattack family) are
+rig-readable (weapon rows); the reference client's own animation timing is
+unverified and its anim frames are closed-client [U]. Rows stay UNCHECKED
+pending the judge's ruling and the reference-side lock comparison.
+
