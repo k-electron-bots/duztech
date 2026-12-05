@@ -980,20 +980,16 @@ written. Pass/fail runs against exactly these numbers; no retuning after results
 
 | Constant | Value | Derivation (docs/lighting-spec.md column A, luxel-weighted averages 0-255) |
 |---|---|---|
-| AMBIENT_SIDE_UP | 72 | floors (+z) 72.3, +y 74.6, -y 75.7, +x 68.8 (the non-sun, non-down set) |
+| AMBIENT_SIDE_UP | 72 | floors (+z) average 72.3, rounded, ALONE: floors are the surface class the E33 victim probes stand on and the largest luxel class (corrected 2026-12-05, see note) |
 | AMBIENT_DOWN | 95 | down-facing (-z) average 95.2 |
 | LIT_PEAK | 230 | brightest west-wall luxel 230 |
 | SUN_DIRECT | 158 | LIT_PEAK - AMBIENT_SIDE_UP, so an unoccluded -x luxel reads the peak |
 | Sun direction (toward the sun) | (-1, 0, 0) | light travels +x, pitch 0 (light_environment, judge ruling above) |
 
-Arithmetic check by me (verified): the simple mean of the four values listed for AMBIENT_SIDE_UP
-is (72.3 + 74.6 + 75.7 + 68.8) / 4 = 72.85, which rounds to 73, not 72. 72 equals the floors
-value 72.3 rounded (floors are the surface class that matters most for the probes), and the
-column-A averages are luxel-weighted, not equal-weighted, so a luxel-weighted mean could also
-land near 72. The derivation text "rounded mean of the set" therefore does not by itself justify
-72. The value is frozen as 72 as instructed; the derivation wording should be read as "floors
-72.3, rounded", pending the lane or judge confirming which they meant. A 1-unit ambient change
-moves SUN_DIRECT by 1 as well (it is derived).
+Derivation correction (2026-12-05, same day, values unchanged): the first wording said 72 was the
+rounded mean of the side orientations (+z 72.3, +y 74.6, -y 75.7, +x 68.8). That mean is 72.85,
+which rounds to 73, so the wording was wrong. The lane corrected it: 72 is pinned by the floor
+value 72.3 (+z) alone. The frozen values stand: AMBIENT_SIDE_UP 72, SUN_DIRECT 158 (230 - 72).
 
 Known limits (stated up front): a flat ambient does not model the reference's 7 in deep floor
 shade or the 101 floor maximum near lit walls. If E33 shows that matters, it is a recorded FAIL
