@@ -60,9 +60,16 @@ describe('shotguns (1.158)', () => {
   })
 })
 
-// DefaultShotgunReload + WeaponIdle (weapons.cpp:1576, wpn_m3.cpp:195): start delay 0.55 (also the
-// next-attack lock), then per shell: a begin step (idle timer strictly past), the insert delay,
-// an add step, and the next begin step on the following tick. The pump delay follows the last shell.
+// Oracle 1.201 (fixtures weapons-deagle-m3shells / weapons-xm1014shells, PR #253; the binary beats
+// the source-gate reading): the reload starts the tick the fire-cycle gate opens (m3 last shot +
+// 88, xm1014 + 25). The FIRST shell lands at start + countdownFrames(0.55) + 1 = +57 (oracle m3
+// reload start ~1508 -> shell in 1565; xm1014 345 -> 402): the start-delay countdown expires and
+// the insert lands on the next WeaponIdle tick, with NO extra per-shell wait. Shell 2 takes a
+// doubled insert, +2*countdownFrames(perShell) - 1 (m3 +91 -> 1656, xm1014 +61 -> 463; the capture
+// reads it as insert+pump stacked). Later shells land every countdownFrames(perShell) + 1 (m3 +47
+// -> 1703+47k, xm1014 +32 -> 495+32k; the full 8-shell tube 1565->1938 spans 373 ticks). The pump
+// follows the last shell after one more per-shell wait. [R binary: weapons.cpp:1576-1635 cannot
+// put shell 1 at the insert-anim start; the ladder is ported empirically.]
 const runReload = (id: string, from: number, ammo: number, until = 2000) => {
   const g = newGun(id)
   g.ammo = ammo
@@ -81,25 +88,21 @@ const runReload = (id: string, from: number, ammo: number, until = 2000) => {
   return { g, adds, pumpTick }
 }
 
-describe('shotgun shell-by-shell reload (1.158)', () => {
-  it('m3: shells land at 0.55 + 0.45 + 1 tick, then every 0.45 + 2 ticks; pump follows the last', () => {
+describe('shotgun shell-by-shell reload (1.158, cadence oracle 1.201)', () => {
+  it('m3: shells at +57, +91, then every +47; the pump follows one per-shell wait after the last', () => {
     const { g, adds, pumpTick } = runReload('m3', 100, 0)
-    expect(adds).toHaveLength(8)
-    expect(adds[0]).toBe(100 + 55 + 1 + 45 + 1)
-    for (let k = 1; k < 8; k++) expect(adds[k] - adds[k - 1]).toBe(47)
+    expect(adds).toEqual([157, 248, 295, 342, 389, 436, 483, 530]) // oracle 1565/1656/1703+47k, span 373
     expect(g.ammo).toBe(8)
     expect(g.reserve).toBe(32 - 8)
-    expect(pumpTick).toBe(adds[7] + 1)
+    expect(pumpTick).toBe(530 + 47)
     expect(g.shellIdleTick).toBe(pumpTick + 150)
   })
-  it('xm1014: per-shell insert delay is 0.3 s', () => {
+  it('xm1014: shells at +57, +61, then every +32', () => {
     const { adds } = runReload('xm1014', 100, 0)
-    expect(adds).toHaveLength(7)
-    expect(adds[0]).toBe(100 + 55 + 1 + 30 + 1)
-    expect(adds[1] - adds[0]).toBe(32)
+    expect(adds).toEqual([157, 218, 250, 282, 314, 346, 378]) // oracle 402/463/495+32k off start 345
   })
   it('a partial magazine adds only the missing shells; reserve runs out cleanly', () => {
-    expect(runReload('m3', 100, 6).adds).toHaveLength(2)
+    expect(runReload('m3', 100, 6).adds).toEqual([157, 248])
     const g = newGun('m3')
     g.ammo = 0
     g.reserve = 2
@@ -114,7 +117,7 @@ describe('shotgun shell-by-shell reload (1.158)', () => {
     expect(isReloading(g)).toBe(true)
     expect(tryFire(g, base({ tick: 154 }))).toBeNull()
     for (let t = 101; t < 260; t++) shotgunIdle(g, t)
-    expect(g.ammo).toBe(5) // shells landed at ticks 202 and 249
+    expect(g.ammo).toBe(5) // shells landed at ticks 157 and 248
     expect(tryFire(g, base({ tick: 260 }))).toHaveLength(9)
     expect(g.ammo).toBe(4)
     expect(g.shellState).toBe(0)
@@ -123,14 +126,13 @@ describe('shotgun shell-by-shell reload (1.158)', () => {
     for (let t = 261; t < 600; t++) shotgunIdle(g, t)
     expect(g.ammo).toBe(4) // idle does not reload by itself while the magazine is not empty
   })
-  it('a reload press mid-start waits for the idle timer, then begins the insert (state 1 -> 2)', () => {
+  it('a reload press during the start delay waits for the idle timer, then inserts at once', () => {
     const g = newGun('m3')
     g.ammo = 0
-    startReload(g, 100) // idle timer at 155
-    expect(startReload(g, 150)).toBe(false) // next-attack lock still on
-    expect(startReload(g, 155)).toBe(true) // lock over; idle timer not strictly past is still allowed here
-    expect(g.shellState).toBe(2)
-    expect(g.shellIdleTick).toBe(155 + 45)
+    startReload(g, 100) // idle timer at 156 (countdownFrames(0.55)); the idle path inserts at 157
+    expect(startReload(g, 155)).toBe(false) // next-attack lock still on
+    expect(startReload(g, 156)).toBe(true) // Reload() reads the timer at equality, one tick ahead of WeaponIdle
+    expect([g.ammo, g.shellState, g.shellIdleTick]).toEqual([1, 1, 156 + 2 * 46 - 2]) // doubled wait for shell 2
   })
   it('a full magazine or empty reserve refuses to start', () => {
     expect(startReload(newGun('xm1014'), 100)).toBe(false)
