@@ -87,11 +87,12 @@ describe('bots body-blocking each other', () => {
   // bug B). d7880c5 alone measures 0.0035 / 0.0118 / 0 tail (old graph); a295a66 measures 0.0077 / 0.0226 / 4;
   // main at the time of this reset measures 0.0080 / 0.0209 / 5 (seeds 17, 28, 37, 42, 54; seeds 28 and 37
   // recur across commits). New baseline: jam mean 0.0080, stand mean 0.0209, 5 of 60 over the line.
-  // The MEAN limits (0.012 / 0.030) do not move: they are the standing experiential bars. Only the tail
-  // tripwire is re-derived, at the same false-red budget (about 1 in 60 runs). Governing rate: 5 of 60 seeds over
-  // the line (current main); P(more than 9 of 60) = 2.58% is over budget, P(more than 10 of 60) = 1.00% is compliant,
-  // so the limit is 10. (The 4 of 60 at a295a66 is the same 60 seeds at an earlier commit, not an independent sample;
-  // pooling the two as 9/120 gives 0.5% at 10, also compliant.) A re-derived tripwire, not a relaxed one.
+  // Judge ruling 12-05: measured baseline rate 9/120 = 0.075 (the same 60 seeds measured at two commits, a295a66 with 4
+  // and main with 5 over the line, pooled as the baseline dataset; NOT 120 independent seeds); the single run on
+  // main alone is 5/60 = 0.0833; the two are consistent under sampling noise. Tail limit pinned at 10 against the
+  // HIGHER observed rate (0.0833) so it stays under the ~1/60 design budget across the measurement uncertainty
+  // (1.00% at 0.0833, 0.47% at 0.075; limit 9 would be 2.58% / 1.33%). Means bars 0.012 / 0.030 unmoved; re-baseline
+  // event, cause a295a66 graph regen under corrected lip friction d7880c5.
   // Follow-up (not blocking): seeds 28 and 37 are a reproducible lane artifact; done when no seed is persistently
   // over its per-seed ceiling across a repeated 60-seed run, fixing the graph generator if the piles come from lane costs.
   const POOLED = { maxJam: 0.1, maxStand: 0.2, meanJam: 0.012, meanStand: 0.03, tail: 10 }
