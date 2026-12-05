@@ -67,3 +67,10 @@ PR (#88) or a material orientation rule.
   Shadow-map performance on real hardware is unverified.
 - No bot/player avatar in these renders; avatar shadow wiring is pinned by
   test, not shown here.
+
+## Status: PARKED (2026-12-05)
+
+Karim reviewed these pairs and preferred shadows-off in all 8; shadows-off is the locked
+default look and shadow work is parked (see docs/adr/0004-fidelity-ledger.md, "Lighting r4
+human review"). The r5 items above (acne on grazing grey faces, phantom floor band near T
+spawn) are parked, not fixed.
