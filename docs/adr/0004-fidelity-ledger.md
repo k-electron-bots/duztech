@@ -994,3 +994,26 @@ value 72.3 (+z) alone. The frozen values stand: AMBIENT_SIDE_UP 72, SUN_DIRECT 1
 Known limits (stated up front): a flat ambient does not model the reference's 7 in deep floor
 shade or the 101 floor maximum near lit walls. If E33 shows that matters, it is a recorded FAIL
 or accepted-as-unknown, not a retune.
+
+## E33 route (a) derivation: judge sign-off (2026-12-05)
+
+DECIDED 2026-12-05 (judge, verbatim): "E33 route (a) derivation SIGNED OFF by the judge 2026-12-05:
+R_LightPoint model (down-trace, first face, luxel mean RGB), 318 keys (294 bare grid + 24 pair),
+3x3 at 8u per the pinned sampling definition, numbers-only handling compliant. Sampler validated
+a priori vs 12-03 published aggregates (floors/shadow-floor/peak exact, rest within 1.2/128).
+West-blocker proxy categories overlap in derived values (A 63.6-86.7, B 68.8-98.3 vs bare median
+85.2): pinned 5-step verification pass now runs; fill rule expected to fire; final human subset
+returns to the judge before the (b) screenshot ask. Threshold 4 will need fine along-line
+sampling when exercised; this file is NOT threshold-4 coverage."
+
+Consequences recorded here:
+- The pinned verification pass (5 steps, above) now runs. The judge expects the fill rule to fire
+  because the west-blocker geometry proxy does not separate the categories in derived values.
+- The pair positions already pinned stay immutable; only the fill rule can add pairs, and
+  confirmed pairs never move.
+- The FINAL human subset goes back to the judge BEFORE the (b) screenshot ask to Karim. No
+  shots are requested before that.
+- The derived-values file covers 318 points (294 standable-grid keys + 24 pair keys) and is
+  NOT coverage for threshold 4, which needs fine along-line sampling when it is exercised.
+- The derivation is signed off after the frozen bake constants entry (df7179a / c386937), so
+  those constants stay frozen: the bake was frozen before these values were visible.
