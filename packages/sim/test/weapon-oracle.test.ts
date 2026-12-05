@@ -188,8 +188,10 @@ describe('sim gun vs ReGameDLL oracle, AK-47 (recorded traces)', () => {
         worstLat = Math.max(worstLat, Math.abs(r.simLatByRow[i] - r.oraLatByRow[i + offset]))
       }
     }
-    expect(worstPitch).toBeLessThan(0.3)
-    expect(worstLat).toBeLessThan(0.3)
+    // Post-alignment the trajectories are effectively exact (worst observed diff 0.0001, all
+    // four phases); the bound stays two orders of magnitude above that.
+    expect(worstPitch).toBeLessThan(0.05)
+    expect(worstLat).toBeLessThan(0.05)
   })
 
   it('KickBack duck/air: first-shot kick and sustained-fire caps', () => {
