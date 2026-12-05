@@ -17,10 +17,12 @@ export interface GunState {
   /** Player-level next-attack gate set by deploy: while tick < this, fire, reload, zoom and burst/silencer toggles are all refused. */
   deployUntilTick: number
   reloadDoneTick: number // 0 = not reloading
-  /** Shotgun shell-by-shell reload (m_fInSpecialReload): 0 idle, 1 waiting to insert, 2 inserting. */
-  shellState: 0 | 1 | 2
+  /** Shotgun shell-by-shell reload (m_fInSpecialReload): 0 idle, 1 reloading (shells land on the idle timer). */
+  shellState: 0 | 1
   /** m_flTimeWeaponIdle in ticks (shotguns). */
   shellIdleTick: number
+  /** Shells inserted since this reload started: the first insert charges a doubled wait (oracle 1.201). */
+  shellsLoaded: number
   /** Tick of the last dry-fire click (-1 = never). The game turns a click on the current tick into an event. */
   dryClickTick: number
   shots: number // consecutive-shot counter (integer; steps down one per 0.0225 s after the 0.4 s hold)
@@ -64,6 +66,7 @@ export function newGun(id: string): GunState {
     reloadDoneTick: 0,
     shellState: 0,
     shellIdleTick: 0,
+    shellsLoaded: 0,
     dryClickTick: -1,
     shots: 0,
     shotsDecreaseTick: 0,
@@ -205,9 +208,17 @@ export function isReloading(g: GunState): boolean {
 }
 
 /**
- * DefaultShotgunReload (weapons.cpp:1576). State 0 starts the reload (start delay locks the
- * next attack); state 1 waits out the idle timer, then begins an insert; state 2 adds one shell.
- * The caller has already applied the deploy and next-attack gates.
+ * DefaultShotgunReload (weapons.cpp:1576) as the BINARY plays it (oracle 1.201, fixtures
+ * weapons-deagle-m3shells / weapons-xm1014shells): state 0 starts the reload (the start delay is
+ * also the next-attack lock); the first shell lands one tick after the start-delay countdown
+ * expires, with NO extra per-shell wait (oracle m3 reload start ~1508 -> shell in 1565 = +57,
+ * xm1014 345 -> 402); shell 2 lands after a doubled insert, +2*countdownFrames(perShell) - 1
+ * (m3 +91 -> 1656, xm1014 +61 -> 463; the capture reads it as insert+pump stacked); later shells
+ * land every countdownFrames(perShell) + 1 (m3 +47 -> 1703+47k, xm1014 +32 -> 495+32k; the full
+ * 8-shell tube spans 373 ticks). [R binary: the source state machine (state 1->2 anim, insert on
+ * the gated state-2 branch) cannot put shell 1 at the insert-anim start; the ladder is ported
+ * empirically per the oracle-is-truth ruling.] The caller has already applied the deploy and
+ * next-attack gates.
  */
 function shotgunReloadStep(g: GunState, w: WeaponDef, tick: number): boolean {
   const sh = w.shell
@@ -216,17 +227,19 @@ function shotgunReloadStep(g: GunState, w: WeaponDef, tick: number): boolean {
     g.shellState = 1
     g.scoped = 0
     g.resumeScope = 0
-    g.shellIdleTick = tick + ticksOf(sh.start)
+    g.shellsLoaded = 0
+    g.shellIdleTick = tick + countdownFrames(sh.start)
     g.nextSecondaryTick = g.shellIdleTick
     g.nextFireTick = g.shellIdleTick
-  } else if (g.shellState === 1) {
-    if (g.shellIdleTick > tick) return false
-    g.shellState = 2
-    g.shellIdleTick = tick + ticksOf(sh.perShell)
   } else {
+    // The Reload() call reads the idle timer at equality (WeaponIdle needs it strictly past).
+    if (g.shellIdleTick > tick) return false
     g.ammo++
     g.reserve--
-    g.shellState = 1
+    g.shellsLoaded++
+    g.shellIdleTick =
+      tick +
+      (g.shellsLoaded === 1 ? 2 * countdownFrames(sh.perShell) - 2 : countdownFrames(sh.perShell))
   }
   return true
 }
