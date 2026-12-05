@@ -1223,3 +1223,14 @@ DECIDED 2026-12-05 (judge, verbatim): "HITBOX acceptance gate STANDS (2026-12-05
 
 Recorded on row 1.166. The calibration PR has not shipped. Hitbox rows keep their current labels until the gate passes
 or the judge accepts the H2 outcome.
+
+## AWP 1.21 restored, HITBOX_SET derivation accepted, 1.133 caveats (2026-12-05)
+
+DECIDED 2026-12-05 (judge, verbatim): "1.21 VERIFIED tier 3 restored 2026-12-05 (#385 fixtures, judge-inspected): 113@512 scoped, 114@24, bolt 146f, clip 10, reload +251f all fixture-demonstrated; zoom chain/rezoom via awprezoom-20261203 artifact (1.23); maxspeed 210/150 labeled [R] source constants; reload-unzooms-to-90 needs session-record citation else [R]; unscoped spread 0.081 stays [R]. HITBOX_SET derivation accepted (#386): dims VERIFIED (data-identity) via committed parser + record; pose pin idle1 frame 0 standing; ducked pose engine-side, rig probe queued; stomach 2.3u residual and right-arm envelope recorded open; acceptance gate = 10 parked melee pins byte-exact post-calibration."
+
+Judge's verification notes: bolt 146f confirmed by clip drops at frames 299/445; reload input at 459/460, refill at 710 = exactly 251; 114@24u is formula-consistent (floor(115 x 0.99^0.047)), no conflict with the harness's 115 at distance 0. Pose-dependent verdicts stay gated on the 10 parked melee pins passing byte-exact post-calibration.
+
+Applied after #385 (09d33c8) and #386 (b2fdc9a) merged: row 1.21 is VERIFIED tier 3 and cites the committed fixtures;
+row 1.94 carries the derivation note and keeps its status. Row 1.133: #379 merged (1952499a), two reviewer caveats
+recorded (world-first overlap gate; up to about 5 frames of MINTIME delay on the first flail), status unchanged.
+1.23 and 1.83 were cross-checked below.
