@@ -317,7 +317,14 @@ function friction(c: Ctx): void {
     if (s2 > 0) {
       const sx = m.pos[0] + (m.vel[0] / s2) * 16
       const sy = m.pos[1] + (m.vel[1] / s2) * 16
-      const tr = ptrace(c, [sx, sy, m.pos[2]], [sx, sy, m.pos[2] - EDGE_FRICTION_DROP])
+      // Engine PM_Friction (pm_shared.cpp:1280-1288): the probe START is the feet point (origin +
+      // player_mins[usehull].z), 16u ahead and 34 down, swept with the FULL hull box - so the box
+      // bottom reaches feet-70 standing (feet-52 ducked), and edge friction fires only when the
+      // sweep finds nothing (fraction 1). Anchoring the box top at the feet reaches only feet-34:
+      // over a floor 34 to 70 down it fires edge friction forever (oracle session f1547: floor 64
+      // below the probe, engine fraction 0.8235, speed holds 221.0; the sim decayed x0.972/frame).
+      const o = c.hull.offsetZ
+      const tr = ptrace(c, [sx, sy, m.pos[2] - o], [sx, sy, m.pos[2] - o - EDGE_FRICTION_DROP])
       if (tr.fraction === 1) fr *= EDGE_FRICTION
     }
     const control = Math.max(speed, STOP_SPEED)

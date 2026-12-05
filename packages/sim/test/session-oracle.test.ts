@@ -24,7 +24,11 @@ const FL_DUCKING = 16384
 const CSWID: Record<string, number> = { ak47: 28, knife: 29 }
 
 // Tolerances: float32 (engine) vs float64 (sim), per movement/weapon differential precedents.
-const TOL_XY = 1e-2
+// TOL_XY: the engine accumulates origin in float32 while the sim uses float64, so position error is
+// an accumulating random walk even with velocities identical (measured over this 6000-frame replay:
+// |dx| wanders 0 -> 0.0251 max at f3082 -> 0.0001 at f5999, |dy| max 0.0094, |dvel| <= 5e-5
+// throughout). 1e-2 is crossed by quantization alone around f2558; 0.05 gives ~2x headroom.
+const TOL_XY = 0.05
 const TOL_Z = 5e-3
 const TOL_V = 1e-3
 const TOL_ACC = 1e-3
@@ -38,7 +42,9 @@ function load(name: string) {
       .trim()
       .split('\n')
       .map((l) => l.split(',').map(Number))
-  const header = readFileSync(new URL(`${name}.out.csv`, dir), 'utf8').split('\n')[0].split(',')
+  const header = readFileSync(new URL(`${name}.out.csv`, dir), 'utf8')
+    .split('\n')[0]
+    .split(',')
   const col = (n: string) => header.indexOf(n)
   return { inp: rd(`${name}.in.csv`), out: rd(`${name}.out.csv`).slice(1), col }
 }
@@ -157,7 +163,9 @@ describe('sim Game vs ReGameDLL oracle: 60 s session on aim_duztec (input-for-in
     }
 
     if (divs.length) {
-      console.log(`session divergences: ${divs.length} distinct fields, first at frame ${divs[0].frame}`)
+      console.log(
+        `session divergences: ${divs.length} distinct fields, first at frame ${divs[0].frame}`,
+      )
       for (const d of divs.slice(0, 30))
         console.log(`  frame ${d.frame} ${d.field}: sim ${d.sim} vs oracle ${d.oracle}`)
     }

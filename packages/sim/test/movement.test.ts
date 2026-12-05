@@ -20,6 +20,33 @@ const run: UserCmd = {
 const idle: UserCmd = { ...run, forward: 0 }
 
 describe('movement seam', () => {
+  it('edge friction sweeps the full hull box from the feet: a 64u lip holds speed standing, fires ducked', () => {
+    // Engine PM_Friction (pm_shared.cpp:1280-1288): probe start = the feet point (origin +
+    // player_mins[usehull].z) 16u ahead along the velocity, 34 down, swept with the FULL hull box -
+    // the box bottom reaches feet-70 standing, feet-52 ducked, and edge friction fires only when the
+    // sweep finds nothing (fraction 1.0). The session-oracle lip near (-2063,-931) drops 64u to the
+    // pit floor: standing the sweep hits (engine fraction 0.8235) and a 221 u/s run holds speed
+    // (oracle holds 221.0 across it, session fixture f1547); ducked the 52u sweep misses and edge
+    // friction x2 fires. A top-anchored probe (reach feet-34) fires in both cases.
+    const lip: [number, number, number] = [-2062.94, -930.52, 0.03]
+    const vel: [number, number, number] = [-75.5852, -207.6725, 0] // 221 u/s toward the pit
+    const yaw = (Math.atan2(vel[1], vel[0]) * 180) / Math.PI
+    const w = world()
+    const m = newPlayerMove([...lip])
+    for (let i = 0; i < 2; i++) stepPlayer(w, m, idle, 221) // settle on the floor
+    m.vel = [...vel]
+    for (let i = 0; i < 8; i++) {
+      stepPlayer(w, m, { ...run, yaw }, 221)
+      expect(Math.hypot(m.vel[0], m.vel[1])).toBeGreaterThan(219.5)
+    }
+    const d = newPlayerMove([...lip])
+    for (let i = 0; i < 2; i++) stepPlayer(w, d, idle, 221)
+    d.ducked = true
+    d.vel = [...vel]
+    for (let i = 0; i < 3; i++) stepPlayer(w, d, { ...run, yaw, duck: true }, 221)
+    expect(Math.hypot(d.vel[0], d.vel[1])).toBeLessThan(200)
+  })
+
   it('lands on the floor from a drop and stays grounded', () => {
     const w = world()
     const m = newPlayerMove([...START.slice(0, 2), FLOOR + 40] as [number, number, number])
