@@ -1267,3 +1267,9 @@ DECIDED 2026-12-05 (judge, verbatim): "1.80 part-VERIFIED tier 3 (#395 ladder, j
 Relayed by Main: the judge re-derived the fit independently (all 8 points exact; base 34 on six rows, 30 silenced on the 64/128/512 rows). The missing .fov.log and .trace.log files were caused by the repo .gitignore ignoring *.log. The fix is #397, which commits all 10 as .txt (judge inspecting, not merged at this entry). The raw-log conditions on 1.80 and 1.21 stay open until it merges.
 
 Applied after #395 merged (cea9721): row 1.80 is part VERIFIED. Checked by me: sim damage.ts already uses traveled/500. No /512 falloff constant found in sim code or docs.
+
+## #397 raw trace logs committed, 1.80 and 1.21 conditions closed (2026-12-05)
+
+DECIDED 2026-12-05 (judge, verbatim): "#397 merged-approved 2026-12-05: 10 raw trace files committed as .txt (gitignore *.log root cause). 1.80 and 1.21 evidence upgraded to committed-fixture tier: 8 DUZBULLET ladder traces match usp-ladder.md verbatim; AWP fov traces carry 90/40 sequences + maxspeed 210/150 measured lines. 1.21's 150-zoomed maxspeed note closed."
+
+Applied after #397 merged (4cdd6a3): the raw-log conditions on rows 1.80 and 1.21 are closed. Checked by me: 10 .txt files present (8 usp-ladder trace, 2 awp fov). The fov files show 90/40 sequences with maxspeed 210 and 150. The silencer-state probe and the harness m_iWeaponState rule on 1.80 stay open. Statuses unchanged.
