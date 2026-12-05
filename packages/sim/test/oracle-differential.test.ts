@@ -1,7 +1,7 @@
 import { readFileSync } from 'node:fs'
 import { describe, expect, it } from 'vitest'
 import { loadArena } from '../src/maps/arena'
-import { type UserCmd, newPlayerMove, stepPlayer } from '../src/movement'
+import { newPlayerMove, stepPlayer, type UserCmd } from '../src/movement'
 
 // Differential test against a source-built ReGameDLL (REGAMEDLL_FIXES + REGAMEDLL_ADD, 5.30.0.1-dev)
 // running on the retail HLDS engine, driven by scripted usercmds. See fixtures/oracle/README.md for how
