@@ -19,9 +19,15 @@ const MIME: Record<string, string> = {
   '.wasm': 'application/wasm',
 }
 
-export function startServer(port: number) {
+export function startServer(port: number, opts: { latencyMs?: number } = {}) {
   const rooms = new Map<string, Room>()
   let seed = 1
+  // E26 latency injector (tooling; coverage row E26): deterministic ADDED one-way delay on the
+  // real transport, applied symmetrically - inbound client messages dispatch LATENCY_MS after
+  // arrival, outbound server messages send LATENCY_MS late. Equal delays keep each stream FIFO.
+  // Env fallback lets a deployed test build run delayed for human multiplayer sessions.
+  const LATENCY_MS = opts.latencyMs ?? Number(process.env.DUZ_LATENCY_MS ?? 0)
+  const delay = (run: () => void) => (LATENCY_MS > 0 ? setTimeout(run, LATENCY_MS) : run())
 
   const http = createServer((req, res) => {
     const url = new URL(req.url ?? '/', 'http://x')
@@ -67,7 +73,10 @@ export function startServer(port: number) {
     const s: Session = { msgs: 0, windowStart: Date.now() }
     sessions.set(ws, s)
     const conn: Conn = {
-      send: (m: ServerMsg) => ws.readyState === ws.OPEN && ws.send(JSON.stringify(m)),
+      send: (m: ServerMsg) =>
+        delay(() => {
+          if (ws.readyState === ws.OPEN) ws.send(JSON.stringify(m))
+        }),
     }
     ws.on('message', (data) => {
       const now = Date.now()
@@ -78,6 +87,11 @@ export function startServer(port: number) {
       if (++s.msgs > 60) return // flood guard
       const msg = parseClientMsg(data.toString())
       if (!msg) return conn.send({ t: 'error', message: 'bad message' })
+      delay(() => dispatch(msg))
+    })
+    // Inbound dispatch, delayed by the injector (E26) the way a network would deliver it.
+    const dispatch = (msg: ReturnType<typeof parseClientMsg>) => {
+      if (!msg) return
       switch (msg.t) {
         case 'spong':
           return s.room && s.id !== undefined ? s.room.pong(s.id, msg.n) : undefined
@@ -128,14 +142,11 @@ export function startServer(port: number) {
           if (!s.room || s.id === undefined) return undefined
           const message = s.room.teamRefusalMessage(s.id, msg.team)
           const ok = s.room.setTeam(s.id, msg.team)
-          if (!ok)
-            ws.send(
-              JSON.stringify({ t: 'error', message: message ?? 'That team is full (6 players)' }),
-            )
+          if (!ok) conn.send({ t: 'error', message: message ?? 'That team is full (6 players)' })
           return undefined
         }
       }
-    })
+    }
     ws.on('close', () => {
       if (s.room && s.id !== undefined) s.room.leave(s.id)
     })
