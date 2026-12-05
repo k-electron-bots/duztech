@@ -596,3 +596,10 @@ captureFrame). Pins in sim-loop.test.ts: (1) a fire latch captured in the window
 produces no shot on any tick through respawn; (2) a jump tap in the window before death never pops
 on respawn (duck/reload/slot share the same latch path, so the two pins cover the class); (3) the
 dead-view ordering consumes live-sampler clicks while dead; (4) held-through-death fire resumes.
+
+## Row 1.59 (E8 view bob): the cl_bob value (judge ruling, 2026-12-05)
+
+DECIDED 2026-12-05 (judge): cl_bob = 0.01 (SDK view.cpp:1720-1722 default [R]). The 0.002 table
+value is rejected as unsourced. Retail-client confirmation stays [U] under the closed-client
+caveat; the optional reference-footage A/B may revisit, non-blocking. Row label unchanged
+([R] source-read, replica ported, independent verification pending).
