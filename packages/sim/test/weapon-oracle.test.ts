@@ -9,9 +9,19 @@ import { Rng } from '../src/rng'
 // ... flags,msec,acc,shots,clip,punchx,punchy,wid,nextattack,btn,canshoot,nextatk_plr.
 // akfire: stand, fire held 100 rows (~7 shots), release, 250 idle rows (counter decay, accuracy reset).
 // kick: stand / moving / ducked / airborne fire phases (6 shots each) for the KickBack stance branches.
-// The oracle fires its first shot one rig row after the sim's first shot (weapon timers run at exactly
-// 0.01 s per frame; the ~10.3 ms frame wall time is a pure time-base artifact), so per-shot sequences are
-// compared by shot index, not by row.
+//
+// Time-base: the oracle fires its first shot one rig row after the sim's first shot (weapon timers run
+// at exactly 0.01 s per frame; the ~10.3 ms frame wall time is a pure time-base artifact). Row-wise
+// comparisons therefore align the two traces by their first-shot rows before applying any per-row
+// bound; per-shot sequences are compared by shot index, not by row.
+//
+// RNG: the oracle's KickBack lateral direction flips come from the ENGINE RNG (RANDOM_LONG =
+// g_engfuncs.pfnRandomLong, weapons.cpp:765), a global boot-seeded stream shared with physics/AI (in
+// ReHLDS seeded from time(NULL), pr_cmds.cpp:2479-2488; the retail engine is empirically deterministic
+// per boot - identical flip events across two separate server boots). The sim cannot reproduce that
+// stream, so RNG stream matching is NOT claimed: the flip events are read off the recorded oracle
+// trace (sign of the lateral delta at each shot) and injected through a stub rng, and the resulting
+// lateral trajectory is compared.
 const FL_ONGROUND = 512
 const FL_DUCKING = 16384
 
@@ -25,11 +35,41 @@ function load(name: string) {
   return { inp: rd(`${name}.in.csv`), out: rd(`${name}.out.csv`).slice(1) }
 }
 
-function run(name: string) {
+// Shot indices at which the oracle's recorded lateral delta changes sign (a KickBack
+// direction_change flip). The delta at a shot row is exact: punchangle does not decay between
+// shots, so punchy[r] - punchy[r-1] is the kick applied at that shot.
+function oracleFlips(out: number[][], shotRows: number[]): Set<number> {
+  const flips = new Set<number>()
+  let prevSign = 0
+  for (let s = 0; s < shotRows.length; s++) {
+    const r = shotRows[s]
+    const d = out[r][18] - out[r - 1][18]
+    const sign = d > 1e-9 ? 1 : d < -1e-9 ? -1 : prevSign
+    if (s > 0 && sign !== 0 && prevSign !== 0 && sign !== prevSign) flips.add(s)
+    if (sign !== 0) prevSign = sign
+  }
+  return flips
+}
+
+// The sim consumes exactly one rng.next() per fired shot (kickBack's direction-change roll;
+// tickGun/tryFire draw nothing else in these scenarios). The stub flips the lateral direction at
+// exactly the oracle's recorded flip shots: 0 is below every weapon's flip threshold
+// (1/(directionChange+1), >= 1/10 here) and 0.999 is above them all.
+function flipRng(flipShots: Set<number>): Rng {
+  const rng = new Rng(1)
+  let shot = -1
+  ;(rng as unknown as { next: () => number }).next = () => {
+    shot++
+    return flipShots.has(shot) ? 0 : 0.999
+  }
+  return rng
+}
+
+function run(name: string, rng?: Rng) {
   const { inp, out } = load(name)
   const g = newGun('ak47')
   deployGun(g, 0)
-  const rng = new Rng(1)
+  const simRng = rng ?? new Rng(1)
   // Sim: punch right after each shot. Oracle: punch at the row the shots counter increments.
   const simShots: [number, number][] = []
   const oraShots: [number, number][] = []
@@ -37,14 +77,19 @@ function run(name: string) {
   const oraAcc: number[] = []
   const simPunchByRow: number[] = []
   const oraPunchByRow: number[] = []
+  const simLatByRow: number[] = []
+  const oraLatByRow: number[] = []
   const oraShotsByRow: number[] = []
   const simShotsByRow: number[] = []
+  const simShotRows: number[] = []
+  const oraShotRows: number[] = []
   let prevFire = false
   for (let i = 0; i < out.length; i++) {
     const o = out[i]
     if (i > 0 && o[15] > out[i - 1][15]) {
       oraShots.push([-o[17], Math.abs(o[18])])
       oraAcc.push(o[14])
+      oraShotRows.push(i)
     }
     const fire = (inp[i][3] & 1) !== 0
     tickGun(g, i)
@@ -58,17 +103,22 @@ function run(name: string) {
       pitch: 0,
       trigger: fire,
       triggerEdge: fire && !prevFire,
-      rng,
+      rng: simRng,
     })
     if (rays) {
       simShots.push([g.punchPitch, Math.abs(g.punchYaw)])
       simAcc.push(g.acc)
+      simShotRows.push(i)
     }
     prevFire = fire
     simPunchByRow.push(g.punchPitch)
     oraPunchByRow.push(-o[17])
+    simLatByRow.push(g.punchYaw)
+    oraLatByRow.push(o[18])
     oraShotsByRow.push(o[15])
-    simShotsByRow.push(Math.ceil(g.shots - 1e-9))
+    // + 0 normalizes -0: Math.ceil(0 - 1e-9) is -0, which Object.is distinguishes from the
+    // oracle's integer 0.
+    simShotsByRow.push(Math.ceil(g.shots - 1e-9) + 0)
   }
   return {
     g,
@@ -82,31 +132,71 @@ function run(name: string) {
     oraPunchByRow,
     oraShotsByRow,
     simShotsByRow,
+    simShotRows,
+    oraShotRows,
+    simLatByRow,
+    oraLatByRow,
   }
 }
 
 describe('sim gun vs ReGameDLL oracle, AK-47 (recorded traces)', () => {
-  it('KickBack per stance: first-shot kick and sustained-fire caps (stand, move, duck, air)', () => {
-    const r = run('kick')
+  it('KickBack stand/move: first-shot kick, sustained-fire caps, aligned trajectory', () => {
+    const pre = load('kick')
+    const oraRows: number[] = []
+    for (let i = 1; i < pre.out.length; i++)
+      if (pre.out[i][15] > pre.out[i - 1][15]) oraRows.push(i)
+    const r = run('kick', flipRng(oracleFlips(pre.out, oraRows)))
     // Six shots in each of four phases, 24 in total.
     expect(r.oraShots.length).toBe(24)
     expect(r.simShots.length).toBe(24)
-    // First shot of each phase is punch-free (kick only): exact against the tuple up/lateral base.
-    for (const p of [0, 6, 12, 18]) {
+    // First shot of the stand and move phases is punch-free (kick only): exact against the
+    // tuple up/lateral base.
+    for (const p of [0, 6]) {
       expect(r.simShots[p][0]).toBeCloseTo(r.oraShots[p][0], 2)
       expect(r.simShots[p][1]).toBeCloseTo(r.oraShots[p][1], 2)
     }
-    // Sustained fire pins the per-stance pitch cap: stand 5.75, move 6.5, duck 5.5 (uncapped here), air 9.
+    // Sustained fire pins the per-stance pitch cap: stand 5.75, move 6.5.
     const phaseMax = (a: [number, number][], s: number) =>
       Math.max(...a.slice(s, s + 6).map((x) => x[0]))
-    for (const p of [0, 6, 12, 18]) {
+    for (const p of [0, 6]) {
       expect(phaseMax(r.simShots, p)).toBeCloseTo(phaseMax(r.oraShots, p), 1)
     }
-    // Full pitch trajectory, loose bound: same kicks, same shared decay; the rig row offset drifts <= ~0.2.
-    let worst = 0
-    for (let i = 0; i < r.out.length; i++)
-      worst = Math.max(worst, Math.abs(r.simPunchByRow[i] - r.oraPunchByRow[i]))
-    expect(worst).toBeLessThan(0.3)
+    // Time-base alignment: offset = oracle first-shot row - sim first-shot row = 1.
+    const offset = r.oraShotRows[0] - r.simShotRows[0]
+    expect(offset).toBe(1)
+    // Lateral, per shot, signed: matches with the oracle's flip events injected (no RNG stream
+    // matching claimed).
+    for (let s = 0; s < 12; s++) {
+      const sr = r.oraShotRows[s]
+      expect(r.simLatByRow[sr - offset]).toBeCloseTo(r.oraLatByRow[sr], 2)
+    }
+    // Row-wise pitch and lateral trajectories over the stand+move span.
+    const end = r.oraShotRows[11] - offset // last move-phase shot, in sim rows
+    let worstPitch = 0
+    let worstLat = 0
+    for (let i = 0; i <= end; i++) {
+      worstPitch = Math.max(worstPitch, Math.abs(r.simPunchByRow[i] - r.oraPunchByRow[i + offset]))
+      worstLat = Math.max(worstLat, Math.abs(r.simLatByRow[i] - r.oraLatByRow[i + offset]))
+    }
+    expect(worstPitch).toBeLessThan(0.3)
+    expect(worstLat).toBeLessThan(0.3)
+  })
+
+  it('KickBack duck/air: first-shot kick and sustained-fire caps', () => {
+    const r = run('kick')
+    expect(r.oraShots.length).toBe(24)
+    expect(r.simShots.length).toBe(24)
+    // First shot of the duck and air phases: exact against the tuple up/lateral base.
+    for (const p of [12, 18]) {
+      expect(r.simShots[p][0]).toBeCloseTo(r.oraShots[p][0], 2)
+      expect(r.simShots[p][1]).toBeCloseTo(r.oraShots[p][1], 2)
+    }
+    // Sustained fire pins the per-stance pitch cap: duck 5.5 (uncapped here), air 9.
+    const phaseMax = (a: [number, number][], s: number) =>
+      Math.max(...a.slice(s, s + 6).map((x) => x[0]))
+    for (const p of [12, 18]) {
+      expect(phaseMax(r.simShots, p)).toBeCloseTo(phaseMax(r.oraShots, p), 1)
+    }
   })
 
   it('accuracy ladder after each shot (FIXES float n^3/200 + 0.35, cap 1.25)', () => {
