@@ -1,5 +1,11 @@
 import { describe, expect, it } from 'vitest'
-import { DEFAULT_DEPLOY_TICKS, newGun, startReload, toggleSilencer } from '../src/gun'
+import {
+  DEFAULT_DEPLOY_TICKS,
+  countdownFrames,
+  newGun,
+  startReload,
+  toggleSilencer,
+} from '../src/gun'
 import { weapon } from '../src/weapons'
 
 // Gameplay-feel timing audit (12-04): the timers that gate actions for the five in-game weapons, against the
@@ -17,13 +23,43 @@ describe('action timers vs source (wpn_shared/wpn_<id>.cpp)', () => {
     expect(weapon('glock18').reload).toBe(2.2)
     expect(weapon('m4a1').reload).toBe(3.05)
     expect(weapon('awp').reload).toBe(2.5)
+    // The reload runs the source countdown (m_flNextAttack decremented by gpGlobals->frametime,
+    // float32 0.01, each frame, fires at <= 0): 3.05 needs 306 frames, not ticksOf 305 (AK 2.45 ->
+    // 246 in the session oracle, f828->f1074). The old harness frame counts (USP 270, M4A1 tap 323
+    // -> refill 629) counted the frames BETWEEN press and refill exclusive; the countdown lands the
+    // refill one frame later inclusive, so the two conventions differ by exactly one.
     const g = newGun('m4a1')
     g.ammo = 10
     g.reserve = 90
     expect(startReload(g, 1000)).toBe(true)
-    // The reload runs the source countdown (m_flNextAttack decremented float32 0.01/frame, fires at
-    // <= 0): 3.05 needs 306 frames, not ticksOf 305 (AK 2.45 -> 246 in the session oracle, f828->f1074).
     expect(g.reloadDoneTick).toBe(1306)
+    const u = newGun('usp')
+    u.ammo = 5
+    expect(startReload(u, 1000)).toBe(true)
+    expect(u.reloadDoneTick).toBe(1271) // 2.7 s -> 271, not 270
+    const gl = newGun('glock18')
+    gl.ammo = 5
+    expect(startReload(gl, 1000)).toBe(true)
+    expect(gl.reloadDoneTick).toBe(1221) // 2.2 s -> 221, not 220
+  })
+  it('countdownFrames: the float32 chain for every stock reload time (one frame past ticksOf)', () => {
+    // Same chain as the AK 2.45 -> 246 oracle pin, computed for the other source reload constants:
+    // the float32 accumulation of sec - n x frametime(0.01) is still positive at n = sec x 100, so
+    // the timer fires one frame later than ticksOf.
+    const table: [number, number][] = [
+      [2.2, 221], // glock18 (weapons.h GLOCK18_RELOAD_TIME)
+      [2.45, 246], // ak47 - oracle-pinned (session fixture f828 -> f1074)
+      [2.5, 251], // awp
+      [2.6, 261],
+      [2.7, 271], // usp
+      [3.0, 301],
+      [3.05, 306], // m4a1
+      [3.2, 321],
+      [3.3, 331],
+      [3.35, 336],
+      [3.5, 351],
+    ]
+    for (const [sec, frames] of table) expect(countdownFrames(sec)).toBe(frames)
   })
   it('silencer toggle: USP 3.0 s (USP_ADJUST_SIL_TIME), M4A1 2.0 s; both block firing for that long', () => {
     expect(weapon('usp').silencer?.toggleSeconds).toBe(3)

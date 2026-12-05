@@ -318,7 +318,7 @@ export const WEAPONS: WeaponDef[] = [
     speed: 250, // [R] source-extracted; not measurable on fake clients
     armorRatio: 0.5, // VERIFIED (issue #26, rig: raw 31.99 -> 16 hp, 8 armor)
     rangeMod: 0.79, // VERIFIED, both modes
-    reload: 2.7, // VERIFIED (harness, Dec 3 2026: 270 frames exact, issue #4)
+    reload: 2.7, // VERIFIED (harness, Dec 3 2026: 270 frames between press and refill, issue #4) = 271 frames inclusive under the float32 countdown (pinned in weapon-timing-source)
     auto: false,
     spreadStand: 0.008,
     spreadMove: 0.06,
@@ -892,7 +892,7 @@ export const WEAPONS: WeaponDef[] = [
     speed: 230, // [R] maxspeed, not harness-measurable
     armorRatio: 0.7, // VERIFIED (issue #30, rig float log: raw 30.99 -> int(21.693) = 21 hp, armor consumed 4.6485 float). Supersedes the 0.6775 fit of #26
     rangeMod: 0.97, // consistent with the 512u spot check (one floored point only brackets it); silenced 0.95 VERIFIED
-    reload: 3.05, // VERIFIED (m4rel2: tap frame 323, refill 629 = 305 frames)
+    reload: 3.05, // VERIFIED (m4rel2: tap frame 323, refill 629: 305 frames between, 306 inclusive under the float32 countdown)
     accCap: 1.0,
     recoil: 0.9,
     spreadStand: 0.02,
@@ -1058,7 +1058,7 @@ export const WEAPONS: WeaponDef[] = [
     zoomSpeed: 150, // VERIFIED
     armorRatio: 0.975, // VERIFIED (issue #30, rig float log: raw 113.99 -> int(111.14) = 111 hp, armor consumed 1.4249 float)
     rangeMod: 0.99, // VERIFIED
-    reload: 2.5, // VERIFIED
+    reload: 2.5, // VERIFIED (harness: 250 frames press-to-refill exclusive) = 251 frames inclusive under the float32 countdown (awp-harness)
     auto: false,
     spreadStand: 0.001,
     spreadMove: 0.25,

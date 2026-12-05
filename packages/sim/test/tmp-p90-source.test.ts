@@ -18,7 +18,7 @@ describe('TMP and P90 constants per weapons.h', () => {
     expect(w.reload).toBe(3.4)
   })
   it('a started reload completes after the source reload time (213 / 341 float32-countdown frames)', () => {
-    // Source m_flNextAttack countdown loses float32 0.01 per frame and fires at <= 0, so both land
+    // Source m_flNextAttack countdown loses gpGlobals->frametime (float32 0.01) per frame and fires at <= 0, so both land
     // one frame past ticksOf (AK 2.45 -> 246 in the oracle session fixture).
     for (const [id, frames] of [
       ['tmp', 213],
