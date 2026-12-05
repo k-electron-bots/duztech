@@ -774,6 +774,9 @@ const tpFx = new ThirdPersonFx()
 const tpShellMeshes = new Map<TpShell, THREE.Mesh>()
 const tpFlashPool: THREE.Sprite[] = []
 const tickAcc = new TickAccumulator()
+// Apply-forward input (row E2, judge ruling 2026-12-04): sim ticks sample this frame-boundary
+// snapshot, not the live sampler - the window's ticks use the state latched at the window's START.
+const frameInput = new InputSampler()
 let prevT = performance.now()
 function simTicks(dt: number) {
   if (!playing || !predInit) return
@@ -787,7 +790,7 @@ function simTicks(dt: number) {
       ? lastSnap.tick + ((performance.now() - lastSnapAt) / 1000) * 100
       : 0
     const frozen = lastSnap ? serverTick < lastSnap.freezeUntil : false
-    const { inp, cmd, user } = sampleTickCmd(input, {
+    const { inp, cmd, user } = sampleTickCmd(frameInput, {
       seq: ++seq,
       yaw,
       pitch,
@@ -851,6 +854,7 @@ function frame() {
   if (!playing || !lastSnap) {
     viewModel.update(undefined)
     viewMotion.onSnapshot(undefined, now) // not playing / no snap: reset so the next alive snapshot draws
+    input.captureFrame(frameInput)
     draw()
     return
   }
@@ -1096,6 +1100,9 @@ function frame() {
   viewMotion.onSnapshot(me?.alive && predInit ? me : undefined, now)
   viewModel.animate(performance.now(), me?.alive && predInit ? bob : 0, viewMotion.offset(now))
   fireFeedback.onGunState(me?.alive ? me : undefined)
+  // Capture the frame-boundary input AFTER the dead-view sample above (line ~1058): while dead the
+  // observer controls own the live sampler's latches, exactly as before this change.
+  input.captureFrame(frameInput)
   draw()
   hud(me)
 }

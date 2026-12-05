@@ -106,6 +106,11 @@ export class InputSampler {
       lastinv: this.lastInvLatch,
       autoSwitch: this.autoSwitch,
     }
+    this.resetLatches()
+    return out
+  }
+
+  private resetLatches(): void {
     this.latched.clear()
     this.fireLatch = false
     this.firePresses = 0
@@ -116,6 +121,33 @@ export class InputSampler {
     this.flashlightLatch = false
     this.slotLatch = 0
     this.lastInvLatch = false
-    return out
+  }
+
+  /**
+   * Frame-boundary snapshot for apply-forward sampling (row E2, judge ruling 2026-12-04): the
+   * ticks of the window that just elapsed consume the input state latched at the window's START,
+   * matching the reference's frame-quantized sampling, instead of the state at the frame callback
+   * applied backward. main.ts keeps a dedicated `dst` sampler, captures into it once per rendered
+   * frame, and has the sim ticks sample from it. Held state is replaced; edge latches MOVE into
+   * `dst` and accumulate there until a tick consumes them, so a frame that runs no tick (sub-10 ms
+   * frame) does not drop a tap. Edge timing therefore shifts one window forward vs the old loop,
+   * the same shift the held keys get.
+   */
+  captureFrame(dst: InputSampler): void {
+    dst.held.clear()
+    for (const c of this.held) dst.held.add(c)
+    dst.fireHeld = this.fireHeld
+    dst.autoSwitch = this.autoSwitch
+    for (const c of this.latched) dst.latched.add(c)
+    dst.fireLatch = dst.fireLatch || this.fireLatch
+    dst.firePresses = Math.min(255, dst.firePresses + this.firePresses)
+    dst.reloadLatch = dst.reloadLatch || this.reloadLatch
+    dst.scopeLatch = dst.scopeLatch || this.scopeLatch
+    dst.dropLatch = dst.dropLatch || this.dropLatch
+    dst.suicideLatch = dst.suicideLatch || this.suicideLatch
+    dst.flashlightLatch = dst.flashlightLatch || this.flashlightLatch
+    dst.slotLatch = dst.slotLatch || this.slotLatch
+    dst.lastInvLatch = dst.lastInvLatch || this.lastInvLatch
+    this.resetLatches()
   }
 }
