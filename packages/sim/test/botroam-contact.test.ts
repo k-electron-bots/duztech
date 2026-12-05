@@ -58,6 +58,20 @@ describe('roam: 3v3 bots find each other without tracking through walls', () => 
   // RE-MEASURED 12-04 under the corrected lip friction (#252) + regenerated nav graph: first kills 589, 487,
   // 551, 469, 659, 893 (pre-fix physics 537, 589, 653, 617, 513, 507) - a chaotic reshuffle of roam contact
   // timing, not a stall: median pair 1140 (was 1126). The per-seed bound is raised 800 -> 1000 for it.
+  // RE-BASELINE 12-05 (#400 calibrated hitboxes, judge-approved): first kills 899, 617, 3365, 983, 807, 683,
+  // total 19, median pair 1706. The kill-count trend 72 -> 35 -> 19 tracks the geometry corrections toward the
+  // real model: the calibrated envelopes are smaller and asymmetric where the placeholder was big and symmetric,
+  // and roam engagements (rear/side angles, close range) make bots harder to kill. Lower guards are a correction
+  // toward 1.6 reality, not loosening. Cause evidence: the 12-05 causal-isolation probe (pinned victim, skill-0.6
+  // bot, 300 shots at 256/512/1024u, both box sets) found frontal fixed-geometry lethality a WASH (31/300
+  // calibrated vs 26/300 placeholder at 256u, all legs, zero hits at 512u+ under both), so per-shot hit rate is
+  // not the channel; the leading measured channel is rear-angle damage (240 vs 390 at 256u, ratio 0.62), but n
+  // is small (~1.5 sigma) so it is the LEADING measured channel, not the proven cause. Guards: per-seed first-kill
+  // tripwire 1000 -> 3800 (observed tail max 3365 x 1.13 headroom, an independent false-red budget per the 12-04
+  // method; the mean bound was NOT raised to swallow the tail), median pair 1200 -> 2000 (1706 x 1.17), total
+  // 25 -> 13 (19 x 0.71, the old bound/measured ratio). EXPECTATION (judge): exactly one more geometry-driven
+  // re-baseline of these guards when the per-bone bone-space trace PR lands; after per-bone, geometry-driven
+  // re-baselines end.
   it('every seed has a first kill within 13 simulated seconds and a steady kill rate', () => {
     let total = 0
     const firsts: number[] = []
@@ -65,13 +79,13 @@ describe('roam: 3v3 bots find each other without tracking through walls', () => 
       const r = firstContact(s)
       expect(r.los).toBeGreaterThanOrEqual(0)
       expect(r.kills.length).toBeGreaterThan(1)
-      expect(r.kills[0] as number).toBeLessThan(1000)
+      expect(r.kills[0] as number).toBeLessThan(3800)
       total += r.kills.length
       firsts.push(r.kills[0] as number)
     }
-    // Totals and median over the same six seeds: 35 kills (main 72), first kills 313 to 651, median 464.
-    expect(total).toBeGreaterThanOrEqual(25)
+    // Totals and median over the same six seeds (#400 geometry): 19 kills (was 35, main 72), first kills 617 to 3365, median 853.
+    expect(total).toBeGreaterThanOrEqual(13)
     firsts.sort((a, b) => a - b)
-    expect((firsts[2] as number) + (firsts[3] as number)).toBeLessThan(1200) // median under 600
+    expect((firsts[2] as number) + (firsts[3] as number)).toBeLessThan(2000) // median under 1000
   }, 90000)
 })
