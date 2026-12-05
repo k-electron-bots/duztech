@@ -1083,3 +1083,22 @@ verbatim rulings that contain the word "source-verified" (row 1.86 addendum, the
 counter) and "not source-verified" in a [U] note, because verbatim judge text is not edited.
 Status cells that start with VERIFIED were not re-audited here for whether the evidence is a live
 measurement; that audit is a separate pass and is NOT done.
+
+## VERIFIED audit applied (2026-12-05)
+
+DECIDED 2026-12-05 (judge, verbatim): "VERIFIED audit ruled 2026-12-05: standing rule - VERIFIED stands only with a measurement pointer that resolves in run records; unresolved or unnamed pointers downgrade (tier 2 if pinned, else tier 1). New bucket VERIFIED (data-identity) for static-data equivalence measured against the reference artifact (1.105; 1.44 pending coordinate diff). Kept tier 3: Group A as scoped, 1.1-1.6/1.80/1.32 (named capture sets, pending pointer resolution), 1.7 (f1547), 1.142 (12-04 oracle), 1.16 core parts, 1.62 zoom chain. Downgraded pending evidence: 1.18, 1.21, 1.23, 1.40, 1.49-elimination (no measurement named). Provenance checks attached: 1.201 fixtures, awp-harness pins, all Group-B named sets."
+
+Applied by the ledger writer. Limit of the pointer check: the repo holds no raw rig run records, only the
+oracle fixtures under packages/sim/test/fixtures/oracle and values quoted in test headers. "Resolves" below
+means resolves to a repo artifact; the run-level date or session is not recorded in the repo.
+
+- Downgraded to TESTED tier 2 (pins exist): 1.18, 1.21, 1.23, 1.40, 1.49 (elimination), plus 1.80 and 1.32
+  (their "cycle-2 cores" and "2g set" pointers name no resolvable capture).
+- 1.16 split: VERIFIED for damage, accuracy, rate; Glock reload is [R] plus test pin.
+- 1.1-1.5 resolve to oracle fixtures (accel, decel, duckwalk, airstrafe, jumpduck, stepup). 1.6 resolves by an
+  INFERRED mapping to the vz traces of airstrafe and jumpduck.
+- 1.105 is VERIFIED (data-identity). 1.44 is VERIFIED (data-identity) for spawn coordinates, on a dump-vs-dump
+  comparison (spawn arrays equal the info_player_start and info_player_deathmatch origins in
+  arena-entities-full.json); the BSP was not available, so this is not a fresh lump read.
+- 1.201: the tap-pair captures are live oracle captures per tests (#253), but the tap-pair files are not in the repo.
+- 1.62: zoom chain points at 1.83; the scoped movement penalty is a source constant, not measured.
