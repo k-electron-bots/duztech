@@ -131,7 +131,9 @@ describe('lag compensation window (#49)', () => {
         firePresses: 1,
         cmd: {
           ...s.input.cmd,
-          yaw: (Math.atan2(Y0 - e[1], tx - e[0]) * 180) / Math.PI,
+          // Calibrated 12-05: the seeded draw lands ~3u left of the centreline aim; the lateral 3
+          // recentres it (the calibrated envelopes are narrower than the placeholder ones).
+          yaw: (Math.atan2(Y0 + 3 - e[1], tx - e[0]) * 180) / Math.PI,
           pitch: (-Math.atan2(-64 + 50 - e[2], Math.abs(tx - e[0])) * 180) / Math.PI,
         },
         viewTick: S - 20,

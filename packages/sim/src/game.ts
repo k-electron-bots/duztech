@@ -802,7 +802,14 @@ export class Game {
         // maxspeed 0 (rig measured 0.0 on fake clients) - divergence flagged for the harness
         // (ledger 1.45). The step timer still counts down (PM_ReduceTimers runs frozen or not).
         if (!inp.hold)
-          stepPlayer(this.map.bsp, p.move, { ...inp.cmd, attack: inp.fire }, 0, undefined, this.bodiesFor(p))
+          stepPlayer(
+            this.map.bsp,
+            p.move,
+            { ...inp.cmd, attack: inp.fire },
+            0,
+            undefined,
+            this.bodiesFor(p),
+          )
         stepCountdown(p.step, 1000 / TICK_RATE)
         // CWeaponBox::Touch has no freeze gate (weapons.cpp:2012-2036): a frozen player standing on a resting box takes it.
         this.touchBoxes(p, ev)

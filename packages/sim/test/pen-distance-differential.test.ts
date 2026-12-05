@@ -202,16 +202,18 @@ describe('row 1.169 differential (cumulative budget vs per-segment source model)
     // Quantified 12-05: 4794 lines per weapon, 3226 cross a wall; no difference on any reached line.
     // Non-vacuous: the AWP reaches 2289 targets through walls, 2207 of them through two or more; the pen-2 guns
     // reach 82 through one wall (their second wall never lets a bullet reach a target on these lines).
-    // Longest reached line 2126u (AWP) against a source reach of (8192 - d) x 0.5 per wall, so the x0.5 shrink never binds.
+    // Longest reached line 2131u (AWP) against a source reach of (8192 - d) x 0.5 per wall, so the x0.5 shrink never binds.
+    // (Calibrated 12-05: maxLen moved 2126 -> 2131 / 499 -> 503 with the idle1-frame0 envelopes; the
+    // reach census - 2289/2207/82 - is unchanged.)
     expect(row('awp')).toMatchObject({
       lines: 4794,
       walled: 3226,
       reached: 2289,
       multiWall: 2207,
-      maxLen: 2126,
+      maxLen: 2131,
     })
     for (const id of ['ak47', 'm4a1', 'deagle', 'famas'])
-      expect(row(id)).toMatchObject({ walled: 3226, reached: 82, multiWall: 0, maxLen: 499 })
+      expect(row(id)).toMatchObject({ walled: 3226, reached: 82, multiWall: 0, maxLen: 503 })
   })
 })
 

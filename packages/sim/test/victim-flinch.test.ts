@@ -147,7 +147,7 @@ describe('victim flinch wired into the game (issue #18)', () => {
   })
 
   it('legs: no flinch, and existing punch is left alone', () => {
-    const { gun, shoot } = setup(14, 50, 8) // lateral 8: a leg box (the legs leave a gap at the centreline)
+    const { gun, shoot } = setup(14, 50, -8) // lateral -8: a leg box (calibrated 12-05: both leg envelopes sit left of the centreline, y to -9.52)
     gun.punchPitch = 2
     const hits = shoot()
     expect(hits[0]?.group).toBe('legs')
@@ -155,7 +155,7 @@ describe('victim flinch wired into the game (issue #18)', () => {
   })
 
   it('flinch reads the FLOAT damage: USP stomach at 160u does 31 x 1.25 = 38.75 (38 hp), flinch -3.875 not -3.8', () => {
-    const { gun, shoot } = setup(36, 160)
+    const { gun, shoot } = setup(38.5, 160, 3) // aims at the calibrated stomach centre; the lateral 3 compensates the seeded draw's leftward deviation (calibrated stomach y [-6.51,4.55]; window probed: lateral 1..5 x z 38.5..41)
     const hits = shoot()
     expect(hits).toEqual([{ group: 'stomach', dmg: 38 }])
     expect(gun.punchPitch).toBeCloseTo(3.875, 9)

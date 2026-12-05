@@ -431,7 +431,7 @@ describe('burst follow-up damage through the real game loop (#107 r1)', () => {
     const e = g.eyePos(a)
     const dx = b.move.pos[0] - e[0]
     const dy = b.move.pos[1] - e[1]
-    const dz = b.move.pos[2] + 55 - e[2] // high chest: the fixed seed-0 follow-up draw lands ~7u low at 333u
+    const dz = b.move.pos[2] + 57 - e[2] // high chest: the fixed seed-0 follow-up draw lands low at 333u (calibrated 12-05: chest z 47..57.76; aim window probed 57..61)
     a.input = {
       ...a.input,
       fire: true,
