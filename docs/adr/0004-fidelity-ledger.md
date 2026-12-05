@@ -723,3 +723,19 @@ walled lines per weapon over 5 weapons) found the 7 real deagle flips, all 'budg
 full detail in coverage row 1.169 and pen-distance-differential.test.ts on the implementer's
 pen-distance-differential branch. This supersedes the step-1 "ACCEPTED DIVERGENCE, no port"
 outcome recorded there earlier the same day: the divergence is NOT inert and NOT accepted.
+
+## Row 1.169 update: the source pen gate also gates player hits (2026-12-05)
+
+DECIDED 2026-12-05 (judge, verbatim): "1.169 update: review of #301 found the source pen
+gate also gates PLAYER hits [judge-verified, cbase.cpp:1434 - segment length >
+flPenetrationDistance zeroes penetration on any hit; exceeding hit still damages, travel
+stops; strict >]. Pre-existing replica divergence (deagle 1100u and m4a1 4100u probes:
+replica hits 2 players, source 1). Ruled: folded into #301 with player-pass boundary pins
+(900/1000/1100 and 3900/4000/4100 plus one wall-then-players mixed case, oracle-derived
+damage); #301 acceptance extended accordingly. Differential oracle blind to player passes;
+oracle extension queued as non-blocking follow-up."
+
+Context: extends the confirmed 1.169 port (#301, in review) beyond wall passes to player
+passes; the replica previously let a bullet through a second player past the per-segment
+distance gate where the source stops it. This is a PRE-EXISTING divergence found by the
+port's review, not a regression from the port.
