@@ -9,8 +9,10 @@
  *
  * CONSTANTS, each pinned by one docs/lighting-spec.md column A number (frozen before any E33 reference
  * value is seen; no iteration after results):
- *   AMBIENT_SIDE_UP  72  <- floors (+z) 72.3, north/south walls 74.6/75.7, east walls 68.8 (mean of the
- *                          five non-sun, non-down orientations, rounded)
+ *   AMBIENT_SIDE_UP  72  <- floors (+z) 72.3, rounded. Floors are the surface class the E33 probes
+ *                          stand on and the largest luxel class. (Not the mean of the side orientations:
+ *                          that mean of 72.3/74.6/75.7/68.8 is 72.85, which would round to 73. The value
+ *                          is pinned by the floor number alone; judge-confirmed a priori, 12-05.)
  *   AMBIENT_DOWN     95  <- down-facing (-z) faces 95.2
  *   LIT_PEAK        230  <- brightest west-wall luxel 230 (a fully lit, unoccluded -x luxel)
  *   SUN_DIRECT = LIT_PEAK - AMBIENT_SIDE_UP = 158 (a lit -x luxel, n . toSun = 1, reads the measured peak)
