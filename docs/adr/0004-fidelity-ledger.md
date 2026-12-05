@@ -176,6 +176,49 @@ Note (reviewer, 2026-12-04; recorded, not fixed here): server room.ts hold
 ticks repeat the last cmd's seed, and the queue>40 catch-up drop path is
 untested (network-driven). Candidates for the E21/E22 latency-injector work.
 
+## Rows E4/E5: spray punch and shot direction across frame rates (replica side, 2026-12-04)
+
+Test: apps/client/test/spray-frame-rate.test.ts. Held-fire sprays and semi-auto
+tap scripts are driven through the real client input wiring (InputSampler
+latch -> buildCmd via sampleTickCmd, the same sim-loop module main.ts uses)
+and stepped directly into the authoritative Game (no network/room layer). E4
+here is the SIM punch only: punchPitch/punchYaw on the gun state; the client
+view-punch layer (punch.ts) is not exercised by this test. Measured (replica
+only; no rig involved):
+
+- Held M4A1 spray, 2 s (22 shots, below the 30-round magazine so the count
+  itself is rate-sensitive): identical shot count at every rate. Bound,
+  justified a priori: shot ticks within one display frame at the tested rate
+  (max(1 tick, 100/fps ticks), the judge's fire-cadence guide, same bound as
+  E2). Measured max: 1 tick at 30/60 fps, 0 at 90/144/240 - under the bound.
+  Per-shot direction delta 0.0000 deg and sim-punch delta 0.0000 deg at every
+  rate (guide: 0.05 deg), with cmd.seed pinned constant so the game rng
+  stream draws identically at any rate.
+- Semi-auto latch, case A (glock, 10 ms taps pressed AND released inside one
+  frame at 15/20 fps, before any tick of that frame samples): exactly one
+  shot per tap, 10/10. Goes red if InputSampler.setFire stops latching
+  (mutation demonstrated on the real file: 0 shots).
+- Semi-auto re-edge, case B (glock held, then released and re-pressed inside
+  one 50 ms frame at 20 fps after the 0.2 s cycle cooled): the re-press
+  arrives while fire reads continuously true, and only firePresses > 0
+  signals the new edge; exactly 2 shots. Goes red under each of two mutations
+  demonstrated on the real files: firePresses forced to 0 in
+  InputSampler.sample (1 shot), and the firePresses clause dropped from
+  game.ts triggerEdge (1 shot).
+- Distribution (judge RNG rule): 40 sprays per rate, each with its own
+  mulberry32 cmd-seed stream, per-shot cone radius vs the aim forward
+  compared to the 240 fps baseline. Bounds, justified a priori: mean within
+  max(1% of baseline mean [judge spread guide], 3 SEM of the mean
+  difference); std within 3/sqrt(2n) relative. Measured: 30/60 fps mean
+  2.09743 deg vs 2.07463 at 240 (tol 0.17928), std 1.09923 vs 1.10191 (tol
+  0.08964); 144 fps identical to 240. The small 30/60 fps mean shift is the
+  one-tick input-quantization shift of shot timing against the
+  accuracy/recovery curve, within the a priori bound.
+
+Reference side pending: 30-round spray rig traces with per-shot trace-forward
+vectors at several cmd cadences, requested from the harness agent. Rows E4/E5
+stay UNCHECKED until that comparison lands.
+
 ## List 4 (E-rows) to master feature list mapping (recorded 2026-12-04)
 
 The master feature list (155 features in 11 areas, rebuilt from the
