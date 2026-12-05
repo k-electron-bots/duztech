@@ -76,7 +76,7 @@ import {
 import { deadObserverInput, updateDeadView } from './dead-view'
 import { Observer } from './observer'
 import { predictStep } from './solid-others'
-import { TickAccumulator, sampleTickCmd, toUser } from './sim-loop'
+import { FireLatchGate, TickAccumulator, sampleTickCmd, toUser } from './sim-loop'
 import {
   MUZZLE_HOLD_DISTANCE,
   MUZZLE_LIGHT_COLOR,
@@ -777,14 +777,19 @@ const tickAcc = new TickAccumulator()
 // Apply-forward input (row E2, judge ruling 2026-12-04): sim ticks sample this frame-boundary
 // snapshot, not the live sampler - the window's ticks use the state latched at the window's START.
 const frameInput = new InputSampler()
+// Edge presses while dead are eaten (reference observer.cpp HandleButtons [R]), never replayed on
+// respawn; held state is untouched and resumes.
+const fireGate = new FireLatchGate()
 let prevT = performance.now()
 function simTicks(dt: number) {
   if (!playing || !predInit) return
   const me = lastSnap?.players.find((p) => p.id === myId)
   if (!me?.alive) {
+    fireGate.onFrame(frameInput, false)
     fireFeedback.onTick(performance.now(), false, false, me, false) // death cancels burst follow-ups
     return
   }
+  fireGate.onFrame(frameInput, true) // respawn transition: edge presses made while dead do not fire
   tickAcc.advance(dt, () => {
     const serverTick = lastSnap
       ? lastSnap.tick + ((performance.now() - lastSnapAt) / 1000) * 100
