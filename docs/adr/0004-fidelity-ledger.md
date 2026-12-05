@@ -971,3 +971,30 @@ Consequences recorded here:
   numbers with their derivation from docs/lighting-spec.md column A before any E33 reference
   probe value is derived or received. Until that entry exists, no probe values are to be read.
 - Pass/fail runs once against the frozen bake. No retuning after results.
+
+### E33 own bake (#336): frozen constants (2026-12-05, recorded BEFORE any E33 reference probe value)
+
+Recorded as given by the client-features lane via Main. Per the judge's ordering, these are
+frozen as of this entry; no E33 reference probe value had been derived or received when it was
+written. Pass/fail runs against exactly these numbers; no retuning after results.
+
+| Constant | Value | Derivation (docs/lighting-spec.md column A, luxel-weighted averages 0-255) |
+|---|---|---|
+| AMBIENT_SIDE_UP | 72 | floors (+z) 72.3, +y 74.6, -y 75.7, +x 68.8 (the non-sun, non-down set) |
+| AMBIENT_DOWN | 95 | down-facing (-z) average 95.2 |
+| LIT_PEAK | 230 | brightest west-wall luxel 230 |
+| SUN_DIRECT | 158 | LIT_PEAK - AMBIENT_SIDE_UP, so an unoccluded -x luxel reads the peak |
+| Sun direction (toward the sun) | (-1, 0, 0) | light travels +x, pitch 0 (light_environment, judge ruling above) |
+
+Arithmetic check by me (verified): the simple mean of the four values listed for AMBIENT_SIDE_UP
+is (72.3 + 74.6 + 75.7 + 68.8) / 4 = 72.85, which rounds to 73, not 72. 72 equals the floors
+value 72.3 rounded (floors are the surface class that matters most for the probes), and the
+column-A averages are luxel-weighted, not equal-weighted, so a luxel-weighted mean could also
+land near 72. The derivation text "rounded mean of the set" therefore does not by itself justify
+72. The value is frozen as 72 as instructed; the derivation wording should be read as "floors
+72.3, rounded", pending the lane or judge confirming which they meant. A 1-unit ambient change
+moves SUN_DIRECT by 1 as well (it is derived).
+
+Known limits (stated up front): a flat ambient does not model the reference's 7 in deep floor
+shade or the 101 floor maximum near lit walls. If E33 shows that matters, it is a recorded FAIL
+or accepted-as-unknown, not a retune.
