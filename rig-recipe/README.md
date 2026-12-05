@@ -74,6 +74,13 @@ regardless of host_framerate; cadence variation goes through the msec field.
   113-damage shot on a 100-hp victim).
 - A knife swing's line trace runs with FTRACE_KNIFE and can miss grazing hits a plain
   trace catches; hull-fallback hits always pay generic (hg=0, x1).
+- Give/deploy latch can land late (~2-4 s after replay start, varies run to run with
+  server load). Fire presses before DefaultDeploy's 0.75 s gate clears are SILENTLY
+  refused (btn column shows the press, shots stay 0, clip full, nextattack col still
+  positive). Watch the nextattack column: press only after it goes negative, press at
+  input row 340+ for safety, or hold attack through the gate-open window (semi-auto
+  fires once per press, so a held stretch of btn=1 fires one shot the frame the gate
+  opens). Observed 12-05 on the USP hitgroup/falloff captures (#388).
 
 ## Drivers
 
