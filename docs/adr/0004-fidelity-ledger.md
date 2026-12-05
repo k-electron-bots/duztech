@@ -1140,3 +1140,11 @@ DECIDED 2026-12-05 (judge, verbatim): "1.201 VERIFIED tier 3 CONFIRMED 2026-12-0
 
 Applied after #364 merged (30e1b96): the PROVISIONAL marking is removed from row 1.201 and the four labels are tier 3.
 This supersedes the "1.201 provisional" entry above.
+
+## Knife hull probe rulings (2026-12-05)
+
+DECIDED 2026-12-05 (judge, verbatim): "Knife hull probe ruled 2026-12-05 (#365 fixtures, tier 3): (1) hull-fallback hits pay generic x1 only - 14-file up-aim band all 15.0; sim fix approved (meleeHullTrace drops hitgroup assignment); backstab angle multiplier unaffected. (2) starts-overlapping hull (frac>=1, pHit set) is a MISS - ported quirk, sim replicates the whiff per compliance rule. (3) hitgroup multipliers confirmed on knife line hits only (stomach 15x1.25=18). (4) FTRACE_KNIFE grazing divergence documented, not replicated - grazing band excluded from byte-exact verdicts (non-reproducible in the original); hull-band damage verdicts are the pins. (5) melee rows restored to fixture-backed VERIFIED; backstab boundary pinned at y36.8/36.9 and c22.9/c23 (195 vs 65), stab base 65 fixture-confirmed."
+
+Applied after #365 merged (5110d7a): rows 1.166 and 1.29 are VERIFIED (tier 3) with "fix in flight" notes for items 1 and 2
+until the implementer's PR merges. Item 4 is documented, not replicated. I relayed the ruling and did not re-derive it from
+the fixtures.
