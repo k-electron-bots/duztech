@@ -9,6 +9,9 @@ services:
     startCommand: pnpm start
     healthCheckPath: /health
     autoDeploy: true
+    buildFilter:
+      ignoredPaths:
+        - "docs/**"
     envVars:
       - key: NODE_VERSION
         value: 22
