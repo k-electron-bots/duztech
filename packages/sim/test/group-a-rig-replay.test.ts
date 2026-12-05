@@ -52,10 +52,16 @@ const rigCone = (replica: number, rig: number) => {
 }
 
 describe('1.108 AK-47 vs rig', () => {
-  it('deploy 0.2; post-shot 0.35 for n=1..5, 1.25 stored after shot 6 (shot 6 fires at 0.35)', () => {
+  it('deploy 0.2; FIXES float ladder 0.355/0.39/0.485/0.67/0.975, 1.25 stored after shot 6', () => {
+    // The rig's flat 0.35 for n=1..5 was the retail INTEGER ladder (weapons.h AK47 int divisor).
+    // The FIXES build compiles the float divisor (weapons.h:706), so accuracy grows every shot:
+    // 0.355 / 0.39 / 0.485 / 0.67 / 0.975, capping at 1.25 after shot 6. The oracle-differential
+    // fixture (test/oracle-weapons) records the same float values; the cone rows below remain
+    // rig comparisons at a forced accuracy point.
     expect(newGun('ak47').acc).toBe(0.2)
     const l = ladder('ak47', 8)
-    for (const v of l.slice(0, 5)) expect(v).toBeCloseTo(0.35, 4)
+    const expected = [0.355, 0.39, 0.485, 0.67, 0.975]
+    l.slice(0, 5).forEach((v, i) => expect(v).toBeCloseTo(expected[i], 4))
     expect(l[5]).toBeCloseTo(1.25, 4)
     expect(l[7]).toBeCloseTo(1.25, 4)
   })
@@ -68,11 +74,12 @@ describe('1.108 AK-47 vs rig', () => {
 })
 
 describe('1.109 Galil vs rig', () => {
-  it('deploy 0.2; post-shot 0.3499 for n=1..5, 1.2499 after shot 6 (AK-identical ladder)', () => {
+  it('deploy 0.2; FIXES float ladder, AK-identical (weapons.h:2033 float divisor)', () => {
     expect(newGun('galil').acc).toBe(0.2)
     const l = ladder('galil', 7)
-    for (const v of l.slice(0, 5)) expect(v).toBeCloseTo(0.35, 3)
-    expect(l[5]).toBeCloseTo(1.25, 3)
+    const expected = [0.355, 0.39, 0.485, 0.67, 0.975]
+    l.slice(0, 5).forEach((v, i) => expect(v).toBeCloseTo(expected[i], 4))
+    expect(l[5]).toBeCloseTo(1.25, 4)
   })
   it('stand 0.0078 @0.2, 0.0134 @0.35; move 0.0545 @0.2, 0.0650 @0.35', () => {
     rigCone(coneAt('galil', 0.2, stand), 0.0078)
