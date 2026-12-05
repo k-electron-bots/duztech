@@ -37,12 +37,15 @@ describe('TickAccumulator', () => {
   })
 })
 
-// Row E2 follow-up (judge ruling 2026-12-04): clicks while dead are eaten, never fired on respawn.
-// The reference has no accumulate-until-consumed latch: its dead-view path eats IN_ATTACK while
-// dead (observer.cpp HandleButtons, spectator target cycling) and on respawn only currently-held
-// buttons count [R]. Two mechanisms, both pinned against the real modules with the production
-// frame sequence (simTicks with the gate, then captureFrame at the frame boundary):
-describe('FireLatchGate (clicks while dead do not fire on respawn)', () => {
+// Row E2 follow-up (judge ruling 2026-12-04): edge presses while dead are eaten, never replayed
+// on respawn. The reference has no accumulate-until-consumed latch: while dead, observer.cpp
+// HandleButtons consumes IN_JUMP/IN_ATTACK/IN_ATTACK2 as spectator controls, reload/slot presses
+// reach no weapon code at all, and on respawn only currently-held buttons count [R]. Two
+// mechanisms, both pinned against the real modules with the production frame sequence (simTicks
+// with the gate, then captureFrame at the frame boundary). Fire and jump are the pinned cases;
+// duck, reload and slot share the same latch path (InputSampler.consumeEdges), so the two pins
+// cover the class. Held state is not latched and is never eaten.
+describe('FireLatchGate (edge presses while dead do not fire on respawn)', () => {
   it('a fire latch captured in the window before death produces no shot on any tick through respawn', () => {
     const live = new InputSampler()
     const frame = new InputSampler()
@@ -92,6 +95,19 @@ describe('FireLatchGate (clicks while dead do not fire on respawn)', () => {
     expect(gate.onFrame(frame, true)).toBe(true)
     expect(frame.sample()).toMatchObject({ fire: false, firePresses: 0 })
     expect(frame.sample()).toMatchObject({ fire: false, firePresses: 0 })
+    // A jump tap in the window before death likewise never pops on respawn (the most visible
+    // non-fire case; duck/reload/slot share the same latch path).
+    const jLive = new InputSampler()
+    const jFrame = new InputSampler()
+    const jGate = new FireLatchGate()
+    expect(jGate.onFrame(jFrame, true)).toBe(true)
+    jLive.keyDown('Space')
+    jLive.keyUp('Space')
+    jLive.captureFrame(jFrame)
+    expect(jGate.onFrame(jFrame, false)).toBe(false) // dies before the tap's tick
+    expect(jGate.onFrame(jFrame, true)).toBe(true) // respawn transition
+    expect(jFrame.sample().jump).toBe(false)
+    expect(jFrame.sample().jump).toBe(false)
     // But a button HELD through death and respawn resumes fire, as in the reference: fireHeld is
     // never eaten, only the latches are.
     const live2 = new InputSampler()

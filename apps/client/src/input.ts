@@ -111,15 +111,17 @@ export class InputSampler {
   }
 
   /**
-   * Consume the fire latches without effect (row E2, judge ruling 2026-12-04): while the player is
-   * dead the reference's dead-view path eats IN_ATTACK (observer.cpp HandleButtons cycles spectator
-   * targets), and on respawn only currently-held buttons count - an already-released click is gone
-   * [R]. The apply-forward snapshot would otherwise carry such a latch to the first post-respawn
-   * tick. fireHeld is NOT touched: held auto fire resumes on respawn, as in the reference.
+   * Consume every buffered edge latch without effect (row E2, judge ruling 2026-12-04): while the
+   * player is dead the reference eats edge presses - observer.cpp HandleButtons consumes IN_JUMP,
+   * IN_ATTACK and IN_ATTACK2 as spectator controls, and reload/slot presses reach no weapon code
+   * because weapon code never runs for a dead player - and on respawn only currently-held buttons
+   * count [R]. The apply-forward snapshot would otherwise carry such latches to the first
+   * post-respawn tick. HELD state (the held set, fireHeld) is NOT touched: a player holding a
+   * movement key, duck or fire at the respawn tick acts on it, which is also the reference
+   * behavior.
    */
-  consumeFire(): void {
-    this.fireLatch = false
-    this.firePresses = 0
+  consumeEdges(): void {
+    this.resetLatches()
   }
 
   private resetLatches(): void {

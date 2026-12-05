@@ -583,12 +583,15 @@ Known defect (found by the #274 reviewer, ruled a fidelity defect): the apply-fo
 snapshot accumulates latches until a tick consumes them, and no ticks run while dead, so a fire
 latch captured before or during death could fire once on the first post-respawn tick. The reference
 has no accumulate-until-consumed latch: its dead-view path eats IN_ATTACK while dead (observer.cpp
-HandleButtons, spectator target cycling) and on respawn only currently-held buttons count [R]. Fix:
-FireLatchGate (sim-loop.ts) consumes the frame snapshot's fire latches on every dead frame and on
-the respawn transition frame; fireHeld is untouched so held auto fire resumes on respawn, as in the
-reference. main.ts keeps the old loop's dead-view ordering (the observer sample reads the live
-sampler before captureFrame). Pins in sim-loop.test.ts: (1) a fire latch captured in the window
-before death produces no shot on any tick through respawn; (2) while dead, live-sampler clicks are
-consumed by the dead-view ordering and nothing carries into post-respawn ticks; held-through-death
-fire resumes. Scope note: the gate covers FIRE latches as ruled; other edge latches (jump, duck,
-reload, slot) also survive death under accumulate-until-consumed - flagged to the judge.
+HandleButtons, spectator target cycling) and on respawn only currently-held buttons count [R]. Fix (generalized per
+the judge's scope call): FireLatchGate (sim-loop.ts) consumes ALL of the frame snapshot's edge
+latches on every dead frame and on the respawn transition frame (InputSampler.consumeEdges);
+observer.cpp HandleButtons consumes IN_JUMP (line 219), IN_ATTACK (247) and IN_ATTACK2 (254) as
+spectator controls, and reload/slot presses reach no weapon code at all because weapon code never
+runs for a dead player [R]. Continuously HELD state is not latched and is untouched: a player
+holding a movement key, duck or fire at the respawn tick acts on it, also the reference behavior.
+main.ts keeps the old loop's dead-view ordering (the observer sample reads the live sampler before
+captureFrame). Pins in sim-loop.test.ts: (1) a fire latch captured in the window before death
+produces no shot on any tick through respawn; (2) a jump tap in the window before death never pops
+on respawn (duck/reload/slot share the same latch path, so the two pins cover the class); (3) the
+dead-view ordering consumes live-sampler clicks while dead; (4) held-through-death fire resumes.
