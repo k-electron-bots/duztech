@@ -1,5 +1,11 @@
 import { describe, expect, it } from 'vitest'
-import { type Body, computeDamage, traceShot } from '../src/damage'
+import {
+  type Body,
+  chainBaseDamages,
+  computeDamage,
+  traceShot,
+  traceShotMulti,
+} from '../src/damage'
 import { loadArena, surfaceTexture } from '../src/maps/arena'
 import {
   AMMO,
@@ -241,6 +247,120 @@ describe('thick walls (budget by jump)', () => {
     const t = [body(200, 0, 0)]
     expect(traceShot(w, [0, 0, 64], [1, 0, 0], t, 1, 8192, spec('awp')).kind).toBe('player')
     expect(traceShot(w, [0, 0, 64], [1, 0, 0], t, 1, 8192, spec('m4a1')).kind).toBe('world')
+  })
+})
+
+describe('1.169 segment reach: factors and the jump (boundary pins on synthetic worlds)', () => {
+  const awp = spec('awp')
+  const reaches = (w2: number, max: number) =>
+    traceShot(
+      new World([
+        [100, -50, 0, 107.9, 50, 200],
+        [w2, -50, 0, w2 + 8, 50, 200],
+      ]),
+      [0, 0, 53],
+      [1, 0, 0],
+      [body(w2 + 28, 0, 0)],
+      1,
+      max,
+      awp,
+    ).kind === 'player'
+  it('after a wall the reach is (reach - segment) x 0.5 measured from the post-jump point; the jump is not subtracted', () => {
+    // Range 2000, entry wall 100u out: reach 950 from the post-jump point (111.03). A second wall whose
+    // face is 926u further on (x 1037) leaves reach 12 for the body behind it. Boundary measured at
+    // x 1037.0; 4u either side. Subtracting the jump moves it to about 1026, a 0.6 factor to about 1500.
+    expect(reaches(1033, 2000)).toBe(true)
+    expect(reaches(1041, 2000)).toBe(false)
+  })
+  it('the same boundary scales with the range (8192: 4133)', () => {
+    expect(reaches(4129, 8192)).toBe(true)
+    expect(reaches(4137, 8192)).toBe(false)
+  })
+  it('after a player pass the reach is (reach - segment) x 0.75 and the 42u jump is not subtracted', () => {
+    // Range 2000, a player hit 136u out leaves (2000 - 136) x 0.75 = 1398 from the pass point (hit + 42).
+    // A wall whose face sits at x 1568 is the measured edge for a body right behind it; 4u either side.
+    // A factor of 0.5 or 1.0, or subtracting the jump, each move this edge by 30u or more.
+    const behind = (w: number) =>
+      traceShotMulti(
+        new World([[w, -50, 0, w + 8, 50, 200]]),
+        [0, 0, 53],
+        [1, 0, 0],
+        [body(150, 0, 0), { ...body(w + 28, 0, 0), id: 3 }],
+        1,
+        2000,
+        awp,
+      ).hits.some((h) => h.target === 3)
+    expect(behind(1564)).toBe(true)
+    expect(behind(1572)).toBe(false)
+  })
+})
+
+describe('1.169 player-pass gate: a segment longer than the gate (strictly) ends the bullet AFTER its hit lands', () => {
+  // The first player's chest front sits 14u short of its origin x, so x = D + 14 puts the hit at D.
+  const shoot = (id: string, d1: number, w?: World) => {
+    const range = (weapon(id).fire as { range: number }).range
+    const hits = traceShotMulti(
+      w ?? new World([]),
+      [0, 0, 53],
+      [1, 0, 0],
+      [body(d1 + 14, 0, 0), { ...body(d1 + 114, 0, 0), id: 3 }],
+      1,
+      range,
+      spec(id),
+    ).hits
+    return hits
+  }
+  for (const [id, gate] of [
+    ['deagle', 1000],
+    ['m4a1', 4000],
+  ] as const) {
+    it(`${id} (gate ${gate}): 100u under goes through, exactly ${gate} goes through, 100u over stops after player 1`, () => {
+      expect(shoot(id, gate - 100).map((h) => h.target)).toEqual([2, 3])
+      const exact = shoot(id, gate)
+      expect(exact[0]?.dist).toBe(gate)
+      expect(exact.map((h) => h.target)).toEqual([2, 3])
+      const over = shoot(id, gate + 100)
+      expect(over.map((h) => h.target)).toEqual([2])
+      expect(over[0]?.dist).toBe(gate + 100)
+    })
+  }
+  it('wall then players: the gate counts the segment since the wall, not the whole line (oracle-derived damage)', () => {
+    // AWP with a 1000u gate and pen 3. Wall at x 100 (7.9 thick). Segment lengths are measured from the
+    // post-jump point, so a first player 1100u beyond the wall end stops the bullet and one 900u
+    // beyond lets it reach the second.
+    const awp = { ...spec('awp'), distance: 1000 }
+    const w = weapon('awp')
+    const run = (x1: number) =>
+      traceShotMulti(
+        new World([[100, -50, 0, 107.9, 50, 200]]),
+        [0, 0, 53],
+        [1, 0, 0],
+        [body(x1, 0, 0), { ...body(x1 + 100, 0, 0), id: 3 }],
+        1,
+        8192,
+        awp,
+      ).hits
+    const through = run(1000)
+    expect(through.map((h) => h.target)).toEqual([2, 3])
+    const stopped = run(1200)
+    expect(stopped.map((h) => h.target)).toEqual([2])
+    const rm = w.rangeMod
+    for (const hs of [through, stopped]) {
+      const h = hs[0] as NonNullable<(typeof hs)[0]>
+      const wall = (h.path as NonNullable<typeof h.path>).walls[0] as {
+        dist: number
+        exitDist: number
+      }
+      const expected = Math.floor(
+        Math.floor(Math.floor(w.damage * rm ** (wall.dist / 500)) * 0.5) *
+          rm ** ((h.dist - wall.exitDist) / 500),
+      )
+      expect(
+        chainBaseDamages(w.damage, rm, [
+          { od: h.dist, dist: h.dist, exit: h.exit, path: h.path },
+        ])[0],
+      ).toBe(expected)
+    }
   })
 })
 
