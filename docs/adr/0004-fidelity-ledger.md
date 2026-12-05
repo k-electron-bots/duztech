@@ -1213,3 +1213,6 @@ occupied slot, described in the row without a named artifact); 1.142 -> VERIFIED
 1.27 source-CONFIRMED (held semi trigger, reload during the click lock), port still not VERIFIED. 1.168, 1.24, 1.26,
 1.84, 1.120, 1.178-1.181: residuals recorded as rig-blocked or live-play probe candidates. 1.175 condition 1 confirmed by
 the implementer (descending-id sort, cap trunc(diff/2)); both judge conditions are satisfied.
+
+Judge 2026-12-05 (via Main): the conservative calls on 1.159 and 1.121 stand as part VERIFIED. 1.121 upgrade path: a
+session record or re-run of the occupied-slot test from the measurement agent, then that part earns tier 3.
