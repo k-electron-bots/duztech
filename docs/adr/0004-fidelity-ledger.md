@@ -1184,3 +1184,9 @@ Standing-rule sweep of bare "#N" citations: 1.39 legs-no-flinch now cites issue 
 punch 0, stomach flinch -3.874). 1.33 start-in-solid cites issue #71 correction comment 7393480139, with the values
 already quoted in the row; the original #71 body measurement was invalidated by the orchestrator (target fell out of
 the world) and the row already says so. The #68 sandbag chain (32>31>15>14) is quoted in issue #68.
+
+## Sweep cluster 4 (2026-12-05, relayed by Main)
+
+Row 1.133: the unstick open is closed by source read, with the port in PR #379, in review and not merged when recorded.
+Update the row when it merges. Row 1.134: no source-readable opens left, all remaining opens are rig-blocked probe
+candidates. Statuses unchanged on both rows.
