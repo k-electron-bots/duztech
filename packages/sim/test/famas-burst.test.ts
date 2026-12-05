@@ -14,7 +14,7 @@ import { loadArena } from '../src/maps/arena'
 import { Rng } from '../src/rng'
 import { weapon } from '../src/weapons'
 
-// Famas burst mode, oracle tap-pair capture 12-04 (#253, weapons-burst-famas): one press
+// Famas burst mode, oracle tap-pair capture 12-04 (#364, weapons-burst-famas): one press
 // fires 3 rounds at P, P+5, P+15 and the primary gate reopens at P+56. Source mechanism
 // (wpn_famas.cpp FamasFire + weapons.cpp:813-876 FireRemaining): burst cycletime 0.55f
 // (float32 countdown crosses at 56, the ledger 1.201 shift class), round 2 scheduled at
