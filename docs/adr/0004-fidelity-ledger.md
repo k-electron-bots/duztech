@@ -880,3 +880,15 @@ standing-only by pinned scope."
 
 Scope (pinned): probes are standing-only. Eye height is feet+53 standing (feet+30 ducked, not
 probed). Positions of the 24 pairs are immutable from here.
+
+## Karim's standing default: source-faithful on product-feel edges (2026-12-05)
+
+DECIDED 2026-12-05 (Karim, WhatsApp, verbatim): "Stay compliant with how 1.6 does it."
+
+Meaning as relayed by Main (not Karim's own elaboration): where a ruling has a product-feel
+edge, the source-faithful behavior is the default, and Karim's word is the tiebreaker going
+forward. Karim's words were a reply in the thread where the 1.187 freeze-time team-switcher
+sit-out had been surfaced to him as an FYI with override welcome. Effect on that item: row
+1.187 closure stands as final, with no override (the switcher sits out the round per source).
+Scope: this is a tiebreaker for judging fidelity rulings, not a waiver of the judge's evidence
+rules or of the labels used here ([R] vs rig-verified vs [U]).
