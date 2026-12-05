@@ -944,3 +944,11 @@ of scope. Rows left alone on purpose because they cover in-scope guns or no spec
 off-map guns). Existing PORTED/VERIFIED work stays as is; this changes what gets further work,
 not what is already merged. Sidearms (USP/Glock-18) are in scope pending Karim's override
 (Main's call, 2026-12-05).
+
+### Probe candidate 1 (backstab cone vs victim pitch): MEASURED 2026-12-05
+
+Measured on retail HLDS, 18 runs (relayed by Main): gate is cos(victim_pitch/3) x cos(yawDiff) >
+0.80, no renormalization; boundary 22.9-23.0 degrees at pitch 89. The replica's normalized 2D
+forward keeps the cone at 36.9 degrees, so it diverges; fix port in progress (combat lane).
+Stab hit timing nextattack 1.1 confirmed. This resolves candidate 1 above; candidate 2
+(hull-only hit hitgroup) is still unmeasured.
