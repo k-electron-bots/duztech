@@ -1197,3 +1197,10 @@ Row 1.160: stale "independent verification pending" wording dropped (rig-VERIFIE
 bucket move REPLICA PORTED -> VERIFIED. Row 1.171: no change (Karim-ruled DEVIATION, pinned). Row 1.175: source-read
 facts and the humans-only reasoning recorded on the row; the upgrade of the [U] to recorded reasoning is the
 implementer's recommendation, not yet a ruling, so the label is unchanged.
+
+## Row 1.175 ruled (2026-12-05)
+
+DECIDED 2026-12-05 (judge, verbatim): "1.175 ruled 2026-12-05: humans-only filter ACCEPTED as recorded-reasoning [R] (accepted-model consequence). Source BalanceTeams has no bot/human filter (highest USERID moves, VIP excluded); under config-managed fillBots per-side pins, totals cannot diverge, only humans create real imbalance, and a moved bot is re-leveled by refill (no-op). Conditions recorded: pick order within humans stays highest-USERID/latest-joiner; equivalence depends on per-side bot pins - unpinned bots reopen the row. No code change."
+
+Applied: humans-only movers on row 1.175 are labelled [R] source-read + accepted-model-consequence. The room-setting
+[U] items are unchanged. Condition 1 (pick-order confirmation) is pending from the implementer.
