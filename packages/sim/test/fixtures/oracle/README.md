@@ -8,7 +8,7 @@ files are the expected values for `../../oracle-differential.test.ts`.
 - `<name>.out.csv`: the oracle's state after each move,
   `row,time,ox,oy,oz,vx,vy,vz,pitch,yaw,health,armor,flags,msec`. Origin is the hull centre.
 
-Scenarios: `accel` (forward from rest), `jumpduck` (jump, land, duck, unduck, jump+duck), `duckwalk`
+Scenarios: `akfire` (AK-47 held fire standing, then release: accuracy ladder, shots-fired decay, accuracy reset, punch), `kick` (AK-47 fire phases stand / moving / ducked / airborne for the KickBack stance branches; needs DUZ_GIVE=weapon_ak47 and bot_stop 1), `accel` (forward from rest), `jumpduck` (jump, land, duck, unduck, jump+duck), `duckwalk`
 (crouched walk, then unduck), `decel` (friction stop, then accelerate), `airstrafe` (jump with strafe and
 yaw turn; the oracle lands on a 32-unit ledge at row 100, so only rows 0-99 are compared).
 
@@ -19,4 +19,4 @@ after the bot runs ahead of wall clock, which freezes movement mid-trace. Game t
 trace (about 10.4 ms to 41.7 ms between rows); movement uses the msec field, so it does not matter here.
 Timer scenarios (freeze time, fire cadence) will need the per-row `time` column.
 
-Not covered: nothing about weapons, damage, or fall damage yet.
+Not covered: damage and fall damage yet.
