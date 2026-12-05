@@ -235,3 +235,19 @@ describe('bot hearing wiring', () => {
     expect(senseOf(bot).heard).not.toBeNull()
   })
 })
+
+describe('one team change per death message', () => {
+  it('names the once-per-death rule, not "team is full"', () => {
+    const r = new Room('X', 1)
+    const id = r.join('a', { send: () => {} }) as number
+    r.setTeam(id, 'T')
+    r.setTeam(id, 'CT')
+    const p = r.game.players.get(id)
+    if (!p) throw new Error('no player')
+    p.alive = false
+    p.numSpawns = 1
+    p.teamChanged = true
+    expect(r.teamRefusalMessage(id, 'T')).toBe('You can only change teams once per death.')
+    expect(r.setTeam(id, 'T')).toBe(false)
+  })
+})
