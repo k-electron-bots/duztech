@@ -936,7 +936,11 @@ Open for confirmation (my inference, not Karim's words): that the default-loadou
 as "in the map". They exist in every round, so I treated them as in. If Karim means armoury-only,
 the sidearm rows (1.16, 1.17, 1.107's pistol parts) would also go out of scope.
 
-Not yet done: tagging each affected weapon row individually. Rows that cover off-map guns will be
-marked OUT OF SCOPE (reason above) in a follow-up pass once the implementer's sweep list is
-agreed, so nothing is marked on a guess. Existing PORTED/VERIFIED work stays as is; this changes
-what gets further work, not what is already merged.
+Row tagging: the implementer's 4414704 tagged the accuracy rows (1.108-1.117, 1.148-1.158). The
+follow-up sweep (2026-12-05) tagged the rest: 1.170 (shotguns, fully off-map) and the mixed rows
+1.147, 1.118, 1.119, 1.159, 1.201, 1.194, 1.26, 1.198, where only the off-map-gun parts are out
+of scope. Rows left alone on purpose because they cover in-scope guns or no specific gun: 1.84,
+1.122, 1.121, 1.107, 1.168, 1.169 (merged work stays; the 1.169 differential is not extended to
+off-map guns). Existing PORTED/VERIFIED work stays as is; this changes what gets further work,
+not what is already merged. Sidearms (USP/Glock-18) are in scope pending Karim's override
+(Main's call, 2026-12-05).
