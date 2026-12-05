@@ -69,8 +69,8 @@ describe('sim Game vs ReGameDLL oracle: 60 s session on aim_duztec (input-for-in
     g.freezeUntilTick = 0
     g.phase = 'live'
     // Mirror the hook loadout (DUZ_GIVE=weapon_ak47): strip spawn items, knife + AK, 90 reserve.
-    p.guns = { 1: newGun('ak47'), 3: newGun('knife') }
-    const ak = p.guns[1]!
+    const ak = newGun('ak47')
+    p.guns = { 1: ak, 3: newGun('knife') }
     ak.reserve = 90
     ak.yawDir = -1 // source m_iDirection zero-inits, so the first lateral KickBack is negative
     p.slot = 1

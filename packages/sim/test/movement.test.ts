@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest'
 import { ACCELERATE, DT, JUMP_SPEED } from '../src/constants'
 import { type UserCmd, newPlayerMove, stepPlayer } from '../src/movement'
 import { loadArena } from '../src/maps/arena'
-import { Bsp, CONTENTS_EMPTY, type Hull, type Trace } from '../src/bsp'
+import { type Bsp, CONTENTS_EMPTY, type Hull, type Trace } from '../src/bsp'
 import type { Vec3 } from '../src/vec'
 
 // Real map collision: flat pit floor at z=-64 around the west spawns; stairs rise at x -2150..-2000.
