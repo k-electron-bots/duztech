@@ -77,7 +77,7 @@ import { deadObserverInput, updateDeadView } from './dead-view'
 import { Observer } from './observer'
 import { predictStep } from './solid-others'
 import { type PredState, reconcileSnap } from './reconcile'
-import { FireLatchGate, TickAccumulator, sampleTickCmd } from './sim-loop'
+import { FireLatchGate, MAX_FRAME_DT, TickAccumulator, sampleTickCmd } from './sim-loop'
 import {
   MUZZLE_HOLD_DISTANCE,
   MUZZLE_LIGHT_COLOR,
@@ -818,7 +818,7 @@ function interpolated(
 function frame() {
   requestAnimationFrame(frame)
   const now = performance.now()
-  const dt = Math.min((now - prevT) / 1000, 0.1)
+  const dt = Math.min((now - prevT) / 1000, MAX_FRAME_DT)
   if (now - prevT > 0) diag.fps = diag.fps * 0.9 + (1000 / (now - prevT)) * 0.1
   diag.worstFrameMs = Math.max(diag.worstFrameMs * 0.995, now - prevT)
   if (diagOn) {

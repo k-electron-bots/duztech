@@ -619,3 +619,27 @@ link-budget ceiling - max 10 KB/snap at 20 Hz/12 clients (200 KB/s per client, a
 broadband-safe, ~2.5x the measured 7.47 KB max); no optimization work until client count or rate
 changes. Tick budget: judged on distribution, not max - mean <= 1 ms, p99 <= 5 ms, absolute
 ceiling 50 ms; single sub-11 ms process-noise ticks are imperceptible and do not fail the soak.
+
+Reviewer notes (#291, 2026-12-05): the max-tick figure is machine-dependent - the reviewer's
+slower box measured 12.6-13.6 ms max (mean 0.49-0.60, p99 2.3-4.9), still inside the ruled
+bars; delivery of exactly 100/100 to every client is the measurement, the gate is >= 95% of
+best-served with best >= 90; the shared-state deep-equal is 2-way (two clients, up to 50
+same-tick pairs), not 12-way.
+
+## Row E31: hidden-tab and frame-stall behavior (measured 2026-12-05; was INFERRED)
+
+Client timing pinned against the real TickAccumulator with main.ts:821's clamp applied
+(apps/client/test/hidden-tab-stall.test.ts): a hidden tab credits exactly one clamped frame
+(0.1 s) on resume however long the absence (60 s measured); a 200 ms stall credits 0.1 s and
+drops 0.1 s; sustained 8 fps runs the sim at 80% speed, 12 fps at full speed (float residue
+< 1 tick in 5 s). CORRECTIONS to the row's inferred claims: the slow-motion threshold is 10 fps
+(the 0.1 s clamp), not ~8 fps, and the 12-tick accumulator guard never binds under the caller
+clamp (at most 10 ticks of credit per frame; the guard is reachable only if the clamp changes).
+
+Server interplay measured on the real transport (apps/server/test/silent-client.test.ts): a
+silent-but-connected seat (the hidden tab keeps its socket) PERSISTS - no per-seat timeout
+exists (code-verified; the 30 s idle rule deletes only empty rooms); the server keeps
+simulating the seat with the starvation rule (fresh ?? last), so the player ghost-runs its
+last cmd; snaps keep flowing at 20 Hz; on resume, fresh cmds are consumed (ack advances).
+DIVERGENCE FLAGGED for the judge: the reference engine times out unresponsive clients; the
+replica never does.

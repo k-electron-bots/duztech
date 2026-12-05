@@ -16,7 +16,12 @@ import { startServer } from '../src/server'
 //   4096 B bar; no optimization work until client count or rate changes).
 // - Delivery: snaps broadcast at 20 Hz (SNAP_EVERY=5, room.ts:47 - the bar premise, corrected
 //   from an initial 100 Hz misread): every client receives >= 95% as many snaps as the
-//   best-served client, and that maximum is >= 90 over the 5 s window.
+//   best-served client, and that maximum is >= 90 over the 5 s window. (The exact 100/100
+//   per-client delivery seen in every run so far is the measurement, not the gate.)
+// Reviewer notes (#291): the max-tick figure is host-dependent (a slower box measured
+// 12.6-13.6 ms, still far under the 50 ms ceiling; the distribution bars are the gate). The
+// shared-state check is 2-way (clients 1-2, up to 50 same-tick pairs), not 12-way; tick-count
+// gate is 490-510.
 // - Shared state: same-tick snaps deep-equal across clients (players/score/round/boxes/pickups;
 //   ack and events excluded as per-seat), plus all 12 sockets still open at the end.
 
