@@ -91,12 +91,15 @@ function script(): Seg[] {
     hold(30, { forward: 1, jump: true }), // jump hold
     hold(30, { forward: 1 }),
     tp(),
-    hold(4, { forward: 1, jump: true }), // bhop-style chain
-    hold(26, { forward: 1 }),
+    // bhop chain: 3 real takeoffs, 3 landings (#279 review nit - the old 30-tick cycle fired
+    // jumps 2 and 3 mid-air; jump airtime is ~67 ticks, so each cycle leaves 70 ticks between
+    // presses and the tail lets the last jump land before the teleport).
     hold(4, { forward: 1, jump: true }),
-    hold(26, { forward: 1 }),
+    hold(66, { forward: 1 }),
     hold(4, { forward: 1, jump: true }),
-    hold(30, { forward: 1 }),
+    hold(66, { forward: 1 }),
+    hold(4, { forward: 1, jump: true }),
+    hold(70, { forward: 1 }),
     tp(),
     hold(60, { forward: 1, duck: true }), // duck transition mid-run at full speed + duckwalk
     hold(60, { forward: 1 }), // release at speed
