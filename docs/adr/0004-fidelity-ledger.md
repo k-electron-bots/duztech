@@ -1017,3 +1017,30 @@ Consequences recorded here:
   NOT coverage for threshold 4, which needs fine along-line sampling when it is exercised.
 - The derivation is signed off after the frozen bake constants entry (df7179a / c386937), so
   those constants stay frozen: the bake was frozen before these values were visible.
+
+## E33 verification pass: ACCEPTED by the judge (2026-12-05)
+
+DECIDED 2026-12-05 (judge, verbatim): "E33 verification pass ACCEPTED by the judge 2026-12-05.
+Pinned tie rule: quartile boundaries inclusive for extreme bands (>= q3 top, <= q1 bottom), mid
+band strictly interior. Final pair set 22 (A6 B6 C4 D6): A confirmed 1,2 + 4 fills; B confirmed
+7 (tie at q3, inclusive), 11, 12 + 3 fills; C confirmed 14, 15, 17, 18 (13, 16 read top-band at
+exactly q3, dropped); D unchanged. Unconfirmed pairs leave the set. Human subset FINAL {1, 2, 7,
+15, 17, 24} by the pinned geometric rule (B tie 7-vs-11 at wb 112 broken by deterministic script
+order); subset rule stays geometric because a light-derived pick would be circular against the
+derivation it validates. Proxy-loses rule reaffirmed for the (b) captures. B victim-z all 224
+accepted (no-quota ruling). Recorded observation: grid min 10.1 vs deepest pair victim 63.6;
+near-dark shade outside the probe set; read (b) captures with this in mind."
+
+Recorded facts (from the judge's text; the pass's full per-pair table is not in this repo):
+- Final set: 22 pairs (A 6, B 6, C 4, D 6). The 24-pair pin is superseded by this set: pairs that
+  did not confirm left the set; confirmed pairs did not move; fills came from the same
+  deterministic script with the measured-band condition.
+- Human subset FINAL: {1, 2, 7, 15, 17, 24}. This replaces the earlier {1, 4, 9, 15, 16, 24}.
+  Pairs 4, 9 and 16 are no longer in the human subset (16 was dropped from the set; 4 and 9
+  were not the geometric picks once the confirmed set changed).
+- Tie rule (pinned): inclusive extreme bands (>= q3 top, <= q1 bottom); mid band strictly interior.
+- The (b) screenshot ask to Karim uses the FINAL subset only, once the judge releases it.
+- Limits (recorded observation): the grid minimum is 10.1 while the deepest pair victim is 63.6,
+  so near-dark shade lies outside the probe set. Read the (b) captures with that in mind.
+- The proxy-loses rule stands: if a human capture disagrees with the derived proxy on any of the
+  6, the test waits on human captures for all pairs.
