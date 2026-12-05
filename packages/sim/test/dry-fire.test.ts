@@ -87,7 +87,7 @@ describe('dry fire (#42)', () => {
     autoReload(g, 120, true) // lock over but trigger held
     expect(g.reloadDoneTick).toBe(0)
     autoReload(g, 120, false)
-    expect(g.reloadDoneTick).toBe(120 + Math.round(3.05 * 100))
+    expect(g.reloadDoneTick).toBe(120 + 306) // float32 countdown: 3.05 s is 306 frames, not 305
   })
 
   it('auto-reload does nothing with a non-empty magazine or no reserve', () => {

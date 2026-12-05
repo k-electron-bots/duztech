@@ -184,7 +184,7 @@ describe('gun seam', () => {
     expect(g.reloadDoneTick).toBe(0)
     expect(g.nextFireTick).toBe(30)
     expect(autoReload(g, 30, false)).toBe(true)
-    expect(g.reloadDoneTick).toBe(30 + Math.round(2.45 * 100))
+    expect(g.reloadDoneTick).toBe(30 + 246) // float32 countdown: 2.45 s is 246 frames (oracle session f828->f1074)
     tickGun(g, g.reloadDoneTick)
     expect([g.ammo, g.reserve]).toEqual([30, 60])
     const h = newGun('ak47')
