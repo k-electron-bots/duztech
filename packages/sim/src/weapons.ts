@@ -874,7 +874,9 @@ export const WEAPONS: WeaponDef[] = [
     // VERIFIED (m4pershot per-shot series, 2026-12-03): shot 1 after a deploy fires at acc 0.2 exact (the source Deploy
     // value); a successful reload start re-arms it (source Reload). Spaced shots settle at 0.3 exact, never back at the
     // deploy value - but only in the 1-shot case: idle decays only the shot counter, never the stored accuracy, so after
-    // a spray to the cap and 1.5 s idle the next shot still fires at the stale 1.0 (rig, 2026-12-03).
+    // a spray to the cap and 1.5 s idle the FIXES build resets the stored accuracy to GetBaseAccuracy
+    // (weapons.cpp:1145-1156, decayed counter hits 0), so the next shot fires at 0.2. The retail rig
+    // (2026-12-03) kept the stale 1.0; FIXES supersedes.
     cubicAcc: { base: 0.3, divisor: 220, cap: 1, deploy: 0.2, resetAcc: 0.2 },
     // stand/silenced-stand/move/air cones: stand VERIFIED, silenced stand VERIFIED, move and air CONSISTENT with measured draws (cones, not envelope maxima).
     cubicSpread: {

@@ -140,7 +140,7 @@ describe('gun seam', () => {
     g.scoped = 0
     expect(currentSpread(w, g, { speed2d: 0, onGround: true, ducked: false })).toBeCloseTo(0.081, 6)
   })
-  it('spread grows with consecutive shots; a pause decays only the counter, never the stored accuracy (#91)', () => {
+  it('spread grows with consecutive shots; a long idle decays the counter to 0 and resets accuracy (#91, FIXES)', () => {
     const g = newGun('ak47')
     const w = weapon('ak47')
     const s0 = currentSpread(w, g, { speed2d: 0, onGround: true, ducked: false })
@@ -151,14 +151,18 @@ describe('gun seam', () => {
     }
     const s8 = currentSpread(w, g, { speed2d: 0, onGround: true, ducked: false })
     expect(s8 / s0).toBeGreaterThan(3)
-    for (let k = 0; k < 120; k++) tickGun(g, t + k)
-    // Stored model (source-led, M4A1 rig behavior 2026-12-03): the stale capped accuracy
-    // survives the pause; only the shots-fired counter decayed.
-    expect(currentSpread(w, g, { speed2d: 0, onGround: true, ducked: false })).toBeCloseTo(s8, 6)
-    // The next shot fires at the stale value, then the stored accuracy recomputes from the
-    // decayed counter (n = 1 -> the 0.35 base).
+    // FIXES (weapons.cpp:1120-1156): the counter decays only while the button is NOT held, so the
+    // pause needs an explicit release edge. Release clamps the counter to 15 and arms the 0.4 s
+    // hold; steps then re-anchor from the current frame and land every third 0.01 s tick, so 15
+    // steps need ~0.85 s - the 1.2 s idle drains the counter to 0 and the stored accuracy resets
+    // to GetBaseAccuracy (0.2). Retail kept the stale capped value (M4A1 rig 2026-12-03); FIXES
+    // supersedes.
+    tryFire(g, base({ tick: t, trigger: false, triggerEdge: false }))
+    for (let k = 1; k <= 120; k++) tickGun(g, t + k)
+    expect(currentSpread(w, g, { speed2d: 0, onGround: true, ducked: false })).toBeCloseTo(s0, 6)
+    // The next shot fires at the reset 0.2, then the float ladder stores n = 1 -> 0.355.
     tryFire(g, base({ tick: t + 200 }))
-    expect(g.acc).toBe(0.35)
+    expect(g.acc).toBe(0.355)
   })
   it('recoil kicks the view up and recovers', () => {
     const g = newGun('ak47')
