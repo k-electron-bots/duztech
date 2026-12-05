@@ -152,7 +152,7 @@ describe('USP gun core', () => {
     expect(g.punchYaw).toBe(0)
   })
 
-  it('reload takes 2.7 s (VERIFIED: 270 frames exact, Dec 3 2026)', () => {
+  it('reload takes 2.7 s (VERIFIED: 270 frames between press and refill, Dec 3 2026; 271 inclusive under the float32 countdown)', () => {
     expect(weapon('usp').reload).toBe(2.7)
   })
 })

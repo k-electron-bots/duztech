@@ -11,6 +11,7 @@ import {
 } from '@duztech/sim'
 import * as THREE from 'three'
 import { buildCmd } from './cmd'
+import { ammoText } from './hud-ammo'
 import { AimTracker } from './aim-name'
 import { crosshairGapPx, crosshairVisible } from './crosshair'
 import { RadarTracker, drawRadar, radarVisible } from './radar'
@@ -1126,13 +1127,7 @@ function hud(me: PlayerSnap | undefined) {
   if (!me || !lastSnap) return
   // Dead: no HP/ammo readout while spectating.
   $('hp').textContent = me.alive ? `HP ${me.health}  AP ${Math.floor(me.armor)}` : ''
-  // Source: the ammo element hides for no-clip weapons (knife); nades are one-per-hand here too. [R]
-  const magless = me.weapon === 'knife'
-  $('ammo').textContent = me.alive
-    ? magless
-      ? me.weapon.toUpperCase()
-      : `${me.weapon.toUpperCase()}  ${me.reloading ? 'reloading' : me.ammo} / ${me.reserve}`
-    : ''
+  $('ammo').textContent = me.alive ? ammoText(me) : ''
   drawWsel(me)
   // Row 1.92: teammate radar, living players only; dead and spectating players see none.
   radarCanvas.style.display = radarVisible(me) ? 'block' : 'none'
