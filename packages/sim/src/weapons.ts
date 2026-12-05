@@ -264,7 +264,8 @@ export const WEAPONS: WeaponDef[] = [
     fire: { range: 8192, penetration: 1, bullet: '9mm' }, // penetration 1 VERIFIED (slice 2f harness: 0 damage events through the 8u arena wall, 4 taps)
     mag: 20,
     reserve: 120,
-    rpm: 400, // semi cycle 0.15 s [R] (sources: 0.2 cycle less the 0.05 semi adjustment). Rig bracket (0.10, 0.17] s, precision pass queued. The earlier 0.2 s claim was retracted.
+    cycleTicks: 16, // oracle 12-04 tap-pair (weapons-pair-glock): +14/+15 refused, +16 fires. The source float32 countdown of 0.2f - 0.05f = 0.15000000596 crosses zero one frame past the float64 floor of 15 (wpn_glock18.cpp:143-153; ledger 1.201).
+    rpm: 400, // semi cycle 0.15 s [R] (sources: 0.2 cycle less the 0.05 semi adjustment; the gate is 16 frames, see cycleTicks). Rig bracket (0.10, 0.17] s, precision pass queued. The earlier 0.2 s claim was retracted.
     // VERIFIED (issue #22 rig): attack2 toggles burst, 3 rounds 10 ms apart (source-correct: glock ItemPostFrame weapons.cpp:990-992 calls FireRemaining with no time check; the 0.1 s shootTime is ignored), secondary gate 0.3 s.
     // Burst refire gate 0.5 s is rig-bracketed (0.43, 0.52]: blocked at 0.21 and 0.43 s, fired at 0.52 and 0.92 s.
     burst: { rounds: 3, spacingTicks: 1, gateTicks: 50, toggleTicks: 30 },
