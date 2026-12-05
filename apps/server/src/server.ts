@@ -5,6 +5,7 @@ import { fileURLToPath } from 'node:url'
 import { WebSocketServer, type WebSocket } from 'ws'
 import { parseClientMsg, type ServerMsg } from '@duztech/protocol'
 import { type Conn, Room, makeCode } from '@duztech/room'
+import { type LagOpts, makeLag } from './lag'
 
 const MAX_ROOMS = Number(process.env.MAX_ROOMS ?? 3)
 const here = fileURLToPath(new URL('.', import.meta.url))
@@ -19,15 +20,21 @@ const MIME: Record<string, string> = {
   '.wasm': 'application/wasm',
 }
 
-export function startServer(port: number, opts: { latencyMs?: number } = {}) {
+export function startServer(port: number, opts: LagOpts = {}) {
   const rooms = new Map<string, Room>()
   let seed = 1
-  // E26 latency injector (tooling; coverage row E26): deterministic ADDED one-way delay on the
-  // real transport, applied symmetrically - inbound client messages dispatch LATENCY_MS after
-  // arrival, outbound server messages send LATENCY_MS late. Equal delays keep each stream FIFO.
-  // Env fallback lets a deployed test build run delayed for human multiplayer sessions.
-  const LATENCY_MS = opts.latencyMs ?? Number(process.env.DUZ_LATENCY_MS ?? 0)
-  const delay = (run: () => void) => (LATENCY_MS > 0 ? setTimeout(run, LATENCY_MS) : run())
+  // E26-E28 transport injectors (tooling; coverage rows E26-E28): deterministic added delay
+  // (E26), loss (E27) and jitter (E28) on the real transport, applied to BOTH streams - inbound
+  // client messages dispatch late or drop, outbound server messages (snaps included) send late
+  // or drop. Fixed delay alone keeps each stream FIFO; jitter can reorder, like a real network.
+  // Env fallbacks let a deployed test build run impaired for human multiplayer sessions.
+  const lagOpts = {
+    latencyMs: opts.latencyMs ?? Number(process.env.DUZ_LATENCY_MS ?? 0),
+    lossRate: opts.lossRate ?? Number(process.env.DUZ_LOSS_RATE ?? 0),
+    jitterMs: opts.jitterMs ?? Number(process.env.DUZ_JITTER_MS ?? 0),
+    seed: opts.seed ?? Number(process.env.DUZ_LAG_SEED ?? 1),
+  }
+  let connSeq = 0
 
   const http = createServer((req, res) => {
     const url = new URL(req.url ?? '/', 'http://x')
@@ -72,9 +79,11 @@ export function startServer(port: number, opts: { latencyMs?: number } = {}) {
   wss.on('connection', (ws) => {
     const s: Session = { msgs: 0, windowStart: Date.now() }
     sessions.set(ws, s)
+    // One injector per connection so each connection's loss/jitter streams are deterministic.
+    const lag = makeLag({ ...lagOpts, seed: lagOpts.seed + connSeq++ })
     const conn: Conn = {
       send: (m: ServerMsg) =>
-        delay(() => {
+        lag.outbound(() => {
           if (ws.readyState === ws.OPEN) ws.send(JSON.stringify(m))
         }),
     }
@@ -87,11 +96,13 @@ export function startServer(port: number, opts: { latencyMs?: number } = {}) {
       if (++s.msgs > 60) return // flood guard
       const msg = parseClientMsg(data.toString())
       if (!msg) return conn.send({ t: 'error', message: 'bad message' })
-      delay(() => dispatch(msg))
+      lag.inbound(() => dispatch(msg))
     })
-    // Inbound dispatch, delayed by the injector (E26) the way a network would deliver it.
+    // Inbound dispatch, delayed or dropped by the injector the way a network would deliver it.
     const dispatch = (msg: ReturnType<typeof parseClientMsg>) => {
       if (!msg) return
+      // #283 review: a create/join dispatched after the socket closed must not seat a dead conn.
+      if (ws.readyState !== ws.OPEN) return
       switch (msg.t) {
         case 'spong':
           return s.room && s.id !== undefined ? s.room.pong(s.id, msg.n) : undefined
