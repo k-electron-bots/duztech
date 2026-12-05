@@ -566,3 +566,5 @@ design, reintroduces per-cadence physics). Final classifications:
 The dual closure rule is encoded in CI: cadence-production-path.test.ts pins the accepted-divergence
 residuals (position AND speed) and asserts every other cell inside both envelopes, so a further
 regression goes red. E21/E22 released in full on this merge, 33 ms conditions included.
+
+USER RATIFICATION 2026-12-04 (Karim, via main): the E2 cadence final classification is ratified as the product call - optimize for 60 fps and above (most monitors are 60/75/90/120). Closed at 16/11/7/4 ms inside the authentic envelopes; the four 33 ms position cells and airstrafe end speed at 16/11/33 stand as ACCEPTED DIVERGENCE with the measured residuals (B: accel 3.47, decel 4.50, duckwalk 4.14, airstrafe 8.58 u and 14.99 u/s at 33 ms; airstrafe speed 4.80/5.60 u/s at 16/11). The 10 ms single-reference-condition ruling and the rejection of variable-dt-per-frame are ratified with it.
