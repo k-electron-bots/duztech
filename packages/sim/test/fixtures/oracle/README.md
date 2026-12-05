@@ -9,7 +9,9 @@ files are the expected values for `../../oracle-differential.test.ts`.
   `row,time,ox,oy,oz,vx,vy,vz,pitch,yaw,health,armor,flags,msec`. Origin is the hull centre.
 
 Scenarios: `accel` (forward from rest), `jumpduck` (jump, land, duck, unduck, jump+duck), `duckwalk`
-(crouched walk, then unduck), `decel` (friction stop, then accelerate), `airstrafe` (jump with strafe and
+(crouched walk, then unduck), `decel` (friction stop, then accelerate), `freeze` (bot respawned inside a
+6 s freeze: forward blocked, jump and duck work; needs sv_restartround, bot_kill so the bot respawns in
+the freeze, and DUZ_T0 to latch after the respawn), `airstrafe` (jump with strafe and
 yaw turn; the oracle lands on a 32-unit ledge at row 100, so only rows 0-99 are compared).
 
 How they were made: the rig recipe is in PR #237 (build ReGameDLL on the stock HLDS, private replay hook in

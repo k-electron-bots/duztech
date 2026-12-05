@@ -26,20 +26,37 @@ function load(name: string) {
       .trim()
       .split('\n')
       .map((l) => l.split(',').map(Number))
-  return { inp: rd(`${name}.in.csv`), out: rd(`${name}.out.csv`).slice(1) }
+  // Newer traces add an ent column and weapon state; locate the movement columns by header name.
+  const header = readFileSync(new URL(`${name}.out.csv`, dir), 'utf8')
+    .split('\n')[0]
+    .split(',')
+  const col = (n: string) => header.indexOf(n)
+  return { inp: rd(`${name}.in.csv`), out: rd(`${name}.out.csv`).slice(1), col }
 }
 
-function run(name: string, frames: number) {
+function run(name: string, frames: number, maxspeed = 250, skipToGrounded = false) {
   const bsp = loadArena().bsp
-  const { inp, out } = load(name)
+  const { inp, out, col } = load(name)
+  const [OX, OY, OZ, VX, VY, VZ, FL] = [
+    col('ox'),
+    col('oy'),
+    col('oz'),
+    col('vx'),
+    col('vy'),
+    col('vz'),
+    col('flags'),
+  ]
+  // Traces that start with a respawn drop: skip the airborne prefix (and its input rows) in both engines.
+  let k = 0
+  if (skipToGrounded) while (k < out.length && !(out[k][FL] & 512)) k++
   const m = newPlayerMove([X0, Y0, START], 0)
-  const o0 = out[0]
+  const o0 = out[k]
   let maxV = 0
   let maxXY = 0
   let maxZ = 0
   let duckMismatch = 0
   const n = Math.min(inp.length, out.length, frames)
-  for (let i = 0; i < n; i++) {
+  for (let i = k; i < n; i++) {
     const b = inp[i][3]
     const cmd: UserCmd = {
       forward: Math.max(-1, Math.min(1, inp[i][0] / 400)),
@@ -50,24 +67,27 @@ function run(name: string, frames: number) {
       yaw: inp[i][5],
       pitch: 0,
     }
-    stepPlayer(bsp, m, cmd, 250)
+    stepPlayer(bsp, m, cmd, maxspeed)
     const o = out[i]
-    const refDuck = (o[12] & FL_DUCKING) !== 0
+    const refDuck = (o[FL] & FL_DUCKING) !== 0
     maxV = Math.max(
       maxV,
-      Math.abs(m.vel[0] - o[5]),
-      Math.abs(m.vel[1] - o[6]),
-      Math.abs(m.vel[2] - o[7]),
+      Math.abs(m.vel[0] - o[VX]),
+      Math.abs(m.vel[1] - o[VY]),
+      Math.abs(m.vel[2] - o[VZ]),
     )
     maxXY = Math.max(
       maxXY,
-      Math.abs(m.pos[0] - X0 - (o[2] - o0[2])),
-      Math.abs(m.pos[1] - Y0 - (o[3] - o0[3])),
+      Math.abs(m.pos[0] - X0 - (o[OX] - o0[OX])),
+      Math.abs(m.pos[1] - Y0 - (o[OY] - o0[OY])),
     )
-    maxZ = Math.max(maxZ, Math.abs(m.pos[2] - START - (o[4] - (refDuck ? 18 : 36) - (o0[4] - 36))))
+    maxZ = Math.max(
+      maxZ,
+      Math.abs(m.pos[2] - START - (o[OZ] - (refDuck ? 18 : 36) - (o0[OZ] - 36))),
+    )
     if (refDuck !== m.ducked) duckMismatch++
   }
-  return { n, maxV, maxXY, maxZ, duckMismatch }
+  return { n: n - k, maxV, maxXY, maxZ, duckMismatch }
 }
 
 describe('sim vs ReGameDLL oracle (recorded traces)', () => {
@@ -99,6 +119,18 @@ describe('sim vs ReGameDLL oracle (recorded traces)', () => {
     expect(r.n).toBe(290)
     expect(r.maxV).toBeLessThan(1e-3)
     expect(r.maxXY).toBeLessThan(5e-3)
+  })
+
+  it('freeze period (maxspeed 0/1): forward blocked, jump and duck work', () => {
+    // Bot respawned inside a 6 s freeze (sv_restartround); the whole trace is frozen. The sim side is
+    // the Game freeze branch: stepPlayer with maxspeed 0 (the reference uses maxspeed 1; with stopspeed
+    // friction both net exactly 0, ledger 1.45). Row 0 tolerance: the first grounded row keeps 0.7 u/s
+    // of spawn-drop drift for one frame.
+    const r = run('freeze', 9999, 0, true)
+    expect(r.n).toBe(304)
+    expect(r.maxV).toBeLessThan(1)
+    expect(r.maxZ).toBeLessThan(5e-3)
+    expect(r.duckMismatch).toBe(0)
   })
 
   it('air strafe (AIR_ACCELERATE): jump with strafe and yaw turning, 99 frames', () => {
