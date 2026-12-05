@@ -388,8 +388,35 @@ describe('footstep wiring: water and surface whitelist on the arena (row 1.51 re
       for (const e of g.step())
         if (e.t === 'step' && e.id === 1) steps.push({ volume: e.volume, surface: e.surface })
     }
+    // PM_PlayStepSound STEP_WADE (pm_shared.cpp iSkipStep): the first wade call is skipped, so the first
+    // audible step is the second timer expiry.
     expect(steps).toEqual([{ volume: 0.65, surface: 'water' }])
     expect(a.move.waterLevel).toBeGreaterThanOrEqual(1)
+  })
+
+  // iSkipStep is a function-static in PM_PlayStepSound: 0 -> skip (becomes 1); 1, 2 -> play; 3 -> play and
+  // reset to 0. So every fourth wade call is silent, starting with the first. The timer (600 ms) is set
+  // before the call, so a skipped wade step still burns its interval. Feet-only water (STEP_SLOSH) never skips.
+  it('wade steps drop every fourth call, first one included: gaps 600, 600, 1200 ms', () => {
+    const { g, a } = mk()
+    a.move.pos = [-1790, -988, -256]
+    a.step.timer = 0
+    const ticks: number[] = []
+    for (let i = 0; i < 420; i++) {
+      // The trench is short: hold the runner mid-trench at wade speed so only the step timer paces it.
+      a.move.pos = [-1790, -988, -256]
+      a.move.vel = [200, 0, 0]
+      a.input = { ...a.input, cmd: { ...a.input.cmd, forward: 1, yaw: 0 } }
+      for (const e of g.step()) if (e.t === 'step' && e.id === 1) ticks.push(i)
+    }
+    const gaps = ticks.slice(1, 4).map((t, k) => t - (ticks[k] as number))
+    expect(gaps.length).toBe(3)
+    expect(gaps[0]).toBeGreaterThanOrEqual(59)
+    expect(gaps[0]).toBeLessThanOrEqual(61)
+    expect(gaps[1]).toBeGreaterThanOrEqual(59)
+    expect(gaps[1]).toBeLessThanOrEqual(61)
+    expect(gaps[2]).toBeGreaterThanOrEqual(119)
+    expect(gaps[2]).toBeLessThanOrEqual(121)
   })
 
   it('the surface whitelist passes metal/grate/tile/vent/dirt through and defaults the rest to concrete', () => {
@@ -511,7 +538,10 @@ describe('jump step (row 1.51, PM_Jump)', () => {
       a.step.timer = 200
       a.move.vel = [speed, 0, 0]
       const ev = stepOnce(g, a, { jump: true })
-      expect(ev.some((e) => e?.volume === 1.0), `speed ${speed}`).toBe(plays)
+      expect(
+        ev.some((e) => e?.volume === 1.0),
+        `speed ${speed}`,
+      ).toBe(plays)
     }
   })
 })
