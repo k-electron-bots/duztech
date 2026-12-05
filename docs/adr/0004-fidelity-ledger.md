@@ -1234,3 +1234,10 @@ Applied after #385 (09d33c8) and #386 (b2fdc9a) merged: row 1.21 is VERIFIED tie
 row 1.94 carries the derivation note and keeps its status. Row 1.133: #379 merged (1952499a), two reviewer caveats
 recorded (world-first overlap gate; up to about 5 frames of MINTIME delay on the first flail), status unchanged.
 1.23 and 1.83 were cross-checked below.
+
+## Measurement rig rebuilt and validated (2026-12-05)
+
+Relayed by Main, from the successor agent: the rig was rebuilt per rig/harness-recipe. It was validated by reproducing the
+committed zoomfire and zoomreload out-CSVs in every column except absolute time. The reference map is GameBanana 94361
+(aim_duztec_bbd06.zip, md5 82d3367a524a86ff01a9c204650784bf), which matches ADR 0003. It serves the rig, and the
+predecessor's coordinates work unchanged. No row labels change. The map file is not committed.
