@@ -7,6 +7,7 @@ export const CmdSchema = z.object({
   seq: z.number().int().nonnegative(),
   forward: z.number().min(-1).max(1),
   side: z.number().min(-1).max(1),
+  up: z.number().min(-1).max(1).optional(), // swim up/down (+moveup / +movedown); omitted by older clients
   jump: z.boolean(),
   duck: z.boolean(),
   walk: z.boolean(),

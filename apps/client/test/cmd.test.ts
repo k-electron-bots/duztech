@@ -21,6 +21,7 @@ describe('buildCmd (client wiring, issue #37)', () => {
       {
         forward: 1,
         side: -1,
+        up: -1,
         jump: true,
         duck: true,
         walk: true,
@@ -41,6 +42,7 @@ describe('buildCmd (client wiring, issue #37)', () => {
       ...ctx,
       forward: 1,
       side: -1,
+      up: -1,
       jump: true,
       duck: true,
       walk: true,
@@ -55,5 +57,18 @@ describe('buildCmd (client wiring, issue #37)', () => {
       lastinv: true,
       autoSwitch: 0,
     })
+  })
+})
+
+describe('swim keys', () => {
+  it("' is +moveup, / is +movedown, both cancel", () => {
+    const i = new InputSampler()
+    i.keyDown('Quote')
+    expect(i.sample().up).toBe(1)
+    i.keyUp('Quote')
+    i.keyDown('Slash')
+    expect(i.sample().up).toBe(-1)
+    i.keyDown('Quote')
+    expect(i.sample().up).toBe(0)
   })
 })

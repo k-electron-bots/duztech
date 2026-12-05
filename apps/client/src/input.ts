@@ -5,6 +5,7 @@
 export interface SampledInput {
   forward: number
   side: number
+  up: number // +moveup (') minus +movedown (/)
   jump: boolean
   duck: boolean
   walk: boolean
@@ -96,6 +97,7 @@ export class InputSampler {
       side:
         (h('KeyD') || (strafe && h('ArrowRight')) ? 1 : 0) -
         (h('KeyA') || (strafe && h('ArrowLeft')) ? 1 : 0),
+      up: (h('Quote') ? 1 : 0) - (h('Slash') ? 1 : 0),
       jump: h('Space'),
       duck: h('ControlLeft'), // stock +duck is CTRL; C is radio3 (out of scope), not a duck key
       walk: h('ShiftLeft'),

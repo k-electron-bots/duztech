@@ -12,7 +12,12 @@ const UP = 320
 const ACCEL = 5
 const DT = 0.01
 const MAXSPEED = 250
-const oracle = (fwd: number, side: number, up: number, pitchDeg: number): [number, number, number] => {
+const oracle = (
+  fwd: number,
+  side: number,
+  up: number,
+  pitchDeg: number,
+): [number, number, number] => {
   let fm = fwd * CL
   let sm = side * CL
   let um = up * UP
@@ -45,21 +50,30 @@ const oracle = (fwd: number, side: number, up: number, pitchDeg: number): [numbe
   return [(acc * w[0]) / n, (acc * w[1]) / n, (acc * w[2]) / n]
 }
 const cmd = (o: Partial<UserCmd> & { up?: number }): UserCmd =>
-  ({ forward: 0, side: 0, jump: false, duck: false, walk: false, yaw: 0, pitch: 0, ...o }) as UserCmd
+  ({
+    forward: 0,
+    side: 0,
+    jump: false,
+    duck: false,
+    walk: false,
+    yaw: 0,
+    pitch: 0,
+    ...o,
+  }) as UserCmd
 
 describe('swim up/down (source-formula differential, first tick from rest)', () => {
   const map = loadArena()
   const cases: [number, number, number, number][] = []
   for (const f of [0, 0.625, 1, -1])
     for (const s of [0, 1, -0.5])
-      for (const u of [0, 1, -1])
-        for (const p of [0, 45, -30]) cases.push([f, s, u, p])
+      for (const u of [0, 1, -1]) for (const p of [0, 45, -30]) cases.push([f, s, u, p])
   for (const [f, s, u, p] of cases) {
     it(`forward ${f} side ${s} up ${u} pitch ${p}`, () => {
       const m = newPlayerMove([-1800, -988, -150 - 36], 0)
       stepPlayer(map.bsp, m, cmd({ forward: f, side: s, up: u, pitch: p }), MAXSPEED)
       const o = oracle(f, s, u, p)
-      for (let i = 0; i < 3; i++) expect(Math.abs((m.vel[i] as number) - (o[i] as number))).toBeLessThan(0.02)
+      for (let i = 0; i < 3; i++)
+        expect(Math.abs((m.vel[i] as number) - (o[i] as number))).toBeLessThan(0.02)
     })
   }
   it('up alone rises: vz = 0.8 x 250 x 0.05 = 10 on the first tick, no sink (upmove makes the cmd non-zero)', () => {

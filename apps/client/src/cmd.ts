@@ -41,6 +41,7 @@ export function buildCmd(
     seq: ctx.seq,
     forward: inp.forward,
     side: inp.side,
+    up: inp.up,
     jump: inp.jump,
     duck: inp.duck,
     walk: inp.walk,

@@ -58,6 +58,7 @@ export interface PlayerMove {
 export interface UserCmd {
   forward: number // -1..1
   side: number // -1..1 (+1 = right)
+  up?: number // -1..1 swim up/down (+moveup / +movedown, x cl_upspeed); only read while swimming
   jump: boolean
   duck: boolean
   walk: boolean
@@ -109,6 +110,7 @@ const WATERJUMP_SPEED = 50
 const WATERJUMP_MAX_MS = 2000
 const WATERJUMP_MIN_VZ = -180
 const WATERJUMP_MAX_NORMAL_Z = 0.1
+const UP_SPEED = 320 // cl_upspeed stock default (the client binds +moveup / +movedown to ' and /)
 const CL_SPEED = 400 // client forward/side speed (cl_forwardspeed / cl_sidespeed)
 const WALK_THRESHOLD_NORMAL_Z = 0.7
 
@@ -534,7 +536,14 @@ function tryWaterJump(c: Ctx, cmd: UserCmd): boolean {
 }
 
 /** PM_WaterMove: 3D wish along the view (pitch matters), sink 60 with no input, x0.8 speed, 4% friction, accelerate. */
-function waterMove(c: Ctx, cmd: UserCmd, fmove: number, smove: number, maxSpeed: number): void {
+function waterMove(
+  c: Ctx,
+  cmd: UserCmd,
+  fmove: number,
+  smove: number,
+  umove: number,
+  maxSpeed: number,
+): void {
   const m = c.m
   const f = forwardOf(cmd.yaw, cmd.pitch)
   const r = rightOf(cmd.yaw)
@@ -543,7 +552,9 @@ function waterMove(c: Ctx, cmd: UserCmd, fmove: number, smove: number, maxSpeed:
     f[1] * fmove + r[1] * smove,
     f[2] * fmove + r[2] * smove,
   ]
-  if (fmove === 0 && smove === 0) w[2] -= WATER_SINK
+  // Sink only when forward, side AND upmove are all zero; otherwise wishvel z += upmove (pm_shared.cpp:1395-1403).
+  if (fmove === 0 && smove === 0 && umove === 0) w[2] -= WATER_SINK
+  else w[2] += umove
   let wishspeed = Math.hypot(w[0], w[1], w[2])
   if (wishspeed > maxSpeed) {
     const k = maxSpeed / wishspeed
@@ -650,16 +661,20 @@ export function stepPlayer(
   // Order and constants VERIFIED for a forward walk command and a diagonal run command (ADR 0004, 2g).
   let fmove = cmd.forward * CL_SPEED
   let smove = cmd.side * CL_SPEED
-  const spd = Math.hypot(fmove, smove)
+  let umove = (cmd.up ?? 0) * UP_SPEED
+  // PM_CheckParameters (pm_shared.cpp:3025-3047): the clamp is over all three axes.
+  const spd = Math.hypot(fmove, smove, umove)
   if (spd > maxSpeed && spd !== 0) {
     const r0 = maxSpeed / spd
     fmove *= r0
     smove *= r0
+    umove *= r0
   }
   // Duck scales the command from key press (buttons & IN_DUCK || bInDuck || FL_DUCKING) of the prior state.
   const mult = (cmd.walk ? WALK_MULT : 1) * (duckScaled ? DUCK_MULT : 1)
   fmove *= mult
   smove *= mult
+  umove *= mult
   const f = forwardOf(cmd.yaw, 0)
   const r = rightOf(cmd.yaw)
   let wx = f[0] * fmove + r[0] * smove
@@ -704,7 +719,7 @@ export function stepPlayer(
       waterFriction(c)
       flyMove(c)
     } else {
-      waterMove(c, cmd, fmove, smove, maxSpeed)
+      waterMove(c, cmd, fmove, smove, umove, maxSpeed)
     }
     m.onGround = false
     checkVelocity(m)
