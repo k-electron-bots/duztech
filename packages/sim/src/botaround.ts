@@ -14,7 +14,7 @@ import type { ChaseMem } from './botchase'
 import type { Clue } from './botsense'
 import { TICK_RATE } from './constants'
 import type { LookMem } from './botlook'
-import { setLook } from './botlook'
+import { LOOK_PRI_HIGH, LOOK_PRI_LOW, LOOK_PRI_MED, setLook } from './botlook'
 import type { NavGraph } from './nav'
 import type { Rng } from './rng'
 import type { Vec3 } from './vec'
@@ -53,6 +53,8 @@ export const LOOK_BUDGET = 3 * TICK_RATE
 export const GLANCE_MIN_DIST = 300
 export const GLANCE_MAX_DIST = 1500
 export const GLANCE_TRIES = 8
+/** The encounter-spot glance arrives within 10 degrees, not the 5 degree default (cs_bot_vision.cpp:580). [R] */
+export const GLANCE_TOLERANCE = 10
 
 /** Pause between glances: (1 - skill)^4 x rand(10, 30) s, never under GLANCE_MIN. */
 export function glanceGap(skill: number, rng: Rng): number {
@@ -99,14 +101,20 @@ export function lookAround(a: AroundMem, look: LookMem, ctx: AroundCtx, rng: Rng
             NOISE_MUCH_CLOSER * NOISE_MUCH_CLOSER
         : true
     if (d <= NOISE_LOOK_RANGE && closer && ctx.clear(spot)) {
-      setLook(look, spot, ctx.tick + LOOK_BUDGET, NOISE_HOLD)
+      setLook(look, spot, ctx.tick + LOOK_BUDGET, NOISE_HOLD, LOOK_PRI_HIGH)
       a.inhibitUntil = ctx.tick + Math.round(rng.range(2, 4) * TICK_RATE)
       return
     }
   }
   const c = ctx.chase
   if (!look.spot && c.pos && ctx.tick - c.seenAt <= LAST_ENEMY_FRESH) {
-    setLook(look, c.pos, ctx.tick + LOOK_BUDGET, Math.round(rng.range(2, 3) * TICK_RATE))
+    setLook(
+      look,
+      c.pos,
+      ctx.tick + LOOK_BUDGET,
+      Math.round(rng.range(2, 3) * TICK_RATE),
+      LOOK_PRI_MED,
+    )
     return
   }
   if (look.spot || look.ret || ctx.tick < a.nextGlance) return
@@ -119,7 +127,7 @@ export function lookAround(a: AroundMem, look: LookMem, ctx: AroundCtx, rng: Rng
       continue
     const spot: Vec3 = [n.pos[0], n.pos[1], n.pos[2] + 56]
     if (!ctx.clear(spot)) continue
-    setLook(look, spot, ctx.tick + LOOK_BUDGET)
+    setLook(look, spot, ctx.tick + LOOK_BUDGET, 0, LOOK_PRI_LOW, GLANCE_TOLERANCE)
     a.nextGlance = ctx.tick + glanceGap(ctx.skill, rng)
     return
   }

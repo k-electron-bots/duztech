@@ -23,6 +23,10 @@ export interface LookMem {
   heldUntil: number
   /** The look just ended and the view is turning back to where the walk faces (never snaps, [U]). */
   ret: boolean
+  /** Priority of the active look (bot_util.h:37-40), -1 when there is none. [R] */
+  pri: number
+  /** Degrees within which the view counts as facing the spot (SetLookAt's angleTolerance). [R] */
+  tolerance: number
 }
 export const newLook = (): LookMem => ({
   spot: null,
@@ -30,15 +34,31 @@ export const newLook = (): LookMem => ({
   hold: 0,
   heldUntil: -1,
   ret: false,
+  pri: -1,
+  tolerance: LOOK_TOLERANCE,
 })
 
-/** Degrees within which the view counts as facing the spot. [R] */
+/** Degrees within which the view counts as facing the spot (SetLookAt's default, cs_bot.h:603). [R] */
 export const LOOK_TOLERANCE = 5
+/** Look priorities (bot_util.h:37-40). [R] */
+export const LOOK_PRI_LOW = 0
+export const LOOK_PRI_MED = 1
+export const LOOK_PRI_HIGH = 2
 
-export function setLook(l: LookMem, spot: Vec3, until: number, hold = 0): void {
+export function setLook(
+  l: LookMem,
+  spot: Vec3,
+  until: number,
+  hold = 0,
+  pri = LOOK_PRI_LOW,
+  _tolerance = LOOK_TOLERANCE,
+): void {
   l.spot = [spot[0], spot[1], spot[2]]
   l.until = until
   l.hold = hold
+  l.pri = pri
+  // Red stub: the per-look tolerance is forced to the 5 degree default here; the fix commit stores it.
+  l.tolerance = LOOK_TOLERANCE
   l.heldUntil = -1
   l.ret = false
 }
@@ -65,7 +85,7 @@ export function lookYaw(
     } else {
       const want = (Math.atan2(l.spot[1] - eye[1], l.spot[0] - eye[0]) * 180) / Math.PI
       const err = wrapDeg(want - prevYaw)
-      const arrived = Math.abs(err) < LOOK_TOLERANCE
+      const arrived = Math.abs(err) < l.tolerance
       if (arrived && l.hold > 0 && l.heldUntil < 0) l.heldUntil = tick + l.hold
       const holdOver = l.heldUntil >= 0 && tick >= l.heldUntil
       if (!holdOver && (!arrived || l.heldUntil >= 0))
