@@ -73,3 +73,21 @@ export function oldestWaypoint(
   if (!tied.length) return -1
   return tied[Math.floor(rng.next() * tied.length)] as number
 }
+
+/** Red stub: the old stalest-first pick under the new name, so the new tests fail on behavior, not on a
+ * missing API. Behaviour-identical to the old roam pick (own node excluded, unreachable skipped, ties
+ * drawn at random). The real port (uniform draw, cs_bot_hunt.cpp:197-211) lands in the fix commit. */
+export function huntTarget(
+  plan: RoamPlan,
+  rng: Rng,
+  cleared?: Int32Array,
+  g?: NavGraph,
+  from?: number,
+  tick?: number,
+  extra?: EdgeExtra,
+): number {
+  if (!plan.waypoints.length) return -1
+  if (cleared && g && from !== undefined && tick !== undefined)
+    return oldestWaypoint(g, plan, from, cleared, tick, rng, extra)
+  return plan.waypoints[0] as number
+}

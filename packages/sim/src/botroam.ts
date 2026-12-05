@@ -1,4 +1,4 @@
-import { oldestWaypoint } from './botcleared'
+import { huntTarget } from './botcleared'
 import { type FloorProbe, type NavAgent, agentStep, newAgent } from './botnav'
 import type { PlayerMove, UserCmd } from './movement'
 import { type EdgeExtra, type NavGraph, type NavNode, floorProbe, navFor } from './nav'
@@ -7,6 +7,9 @@ import type { Rng } from './rng'
 
 /** Spacing of roam waypoints: one per cell, so a bot's tour covers the arena instead of one corridor. */
 export const ROAM_CELL = 192
+/** Hunting this long drops the bot to Idle in the source (cs_bot_hunt.cpp:49-58). [R] Red: the constant and
+ * the field exist so the pins compile; the give-up itself lands in the fix commit. */
+export const HUNT_GIVE_UP_TICKS = 30 * 100
 export interface RoamPlan {
   /** Node ids a bot may pick as a roam target: safe footing, spread over the arena. */
   waypoints: number[]
@@ -45,6 +48,8 @@ export interface RoamMem {
   lastFrom: number
   /** True while the bot is under fire: its follower does not start a jump edge run. [U] */
   hold: boolean
+  /** Tick the current hunt episode began, -1 when not hunting. [R] cs_bot_hunt.cpp:49-58. */
+  huntSince: number
 }
 
 export function newRoam(map: GameMap): RoamMem {
@@ -55,6 +60,7 @@ export function newRoam(map: GameMap): RoamMem {
     probe: floorProbe(map),
     lastFrom: -1,
     hold: false,
+    huntSince: -1,
   }
 }
 
@@ -126,7 +132,7 @@ export function roamStep(
     const from = g.nearest(m.pos, 96)
     if (from < 0) return null
     const t = cleared
-      ? oldestWaypoint(g, plan, from, cleared, tick, rng, extra)
+      ? huntTarget(plan, rng, cleared, g, from, tick, extra)
       : pickWaypoint(g, plan, from, mem, tick, rng, extra)
     if (t < 0) return null
     mem.target = t
