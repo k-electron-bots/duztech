@@ -163,7 +163,14 @@ function measure(
     const k0 = Math.max(0, Math.min(ctl.ref.T.length - 2, Math.floor(T / 10) - 1))
     const f = (T - (ctl.ref.T[k0] as number)) / 10
     const l = (a: number[]) => (a[k0] as number) + ((a[k0 + 1] as number) - (a[k0] as number)) * f
-    return { ox: l(ctl.ref.ox), oy: l(ctl.ref.oy), oz: l(ctl.ref.oz) }
+    return {
+      ox: l(ctl.ref.ox),
+      oy: l(ctl.ref.oy),
+      oz: l(ctl.ref.oz),
+      vx: l(ctl.ref.vx),
+      vy: l(ctl.ref.vy),
+      vz: l(ctl.ref.vz),
+    }
   }
   const o0x = ref.ox[0] as number
   const o0y = ref.oy[0] as number
@@ -213,6 +220,13 @@ function measure(
     authentic.maxEuclid = Math.max(authentic.maxEuclid, Math.hypot(ax, ay))
     authentic.endXY = Math.max(ax, ay)
     authentic.endEuclid = Math.hypot(ax, ay)
+    // Authentic speed envelope (judge ruling): reference(M) vs reference(10) end-of-run
+    // velocity, same time-aligned window and same L-inf-over-components metric as mine.endV.
+    authentic.endV = Math.max(
+      Math.abs((ref.vx[i] as number) - cc.vx),
+      Math.abs((ref.vy[i] as number) - cc.vy),
+      Math.abs((ref.vz[i] as number) - cc.vz),
+    )
   }
   void cum
   mine.apexDelta = Math.abs(apexRef - apexSim)
@@ -243,7 +257,7 @@ describe('E2 production-shaped cadence replay (real TickAccumulator + InputSampl
         const r = measure(script, msec, until)
         const a = r.refVsRef
         console.log(
-          `E2prod ${script} msec=${msec} replica: endXY=${r.endXY.toFixed(2)} maxXY=${r.maxXY.toFixed(2)} endEuc=${r.endEuclid.toFixed(2)} maxEuc=${r.maxEuclid.toFixed(2)} endV=${r.endV.toFixed(2)} endZ=${r.endZ.toFixed(2)} apexD=${r.apexDelta.toFixed(2)} | authentic ref-vs-ref10: endXY=${a.endXY.toFixed(2)} maxXY=${a.maxXY.toFixed(2)} endEuc=${a.endEuclid.toFixed(2)} maxEuc=${a.maxEuclid.toFixed(2)}`,
+          `E2prod ${script} msec=${msec} replica: endXY=${r.endXY.toFixed(2)} maxXY=${r.maxXY.toFixed(2)} endEuc=${r.endEuclid.toFixed(2)} maxEuc=${r.maxEuclid.toFixed(2)} endV=${r.endV.toFixed(2)} endZ=${r.endZ.toFixed(2)} apexD=${r.apexDelta.toFixed(2)} | authentic ref-vs-ref10: endXY=${a.endXY.toFixed(2)} maxXY=${a.maxXY.toFixed(2)} endEuc=${a.endEuclid.toFixed(2)} maxEuc=${a.maxEuclid.toFixed(2)} endV=${a.endV.toFixed(2)}`,
         )
         expect(r.rows).toBeGreaterThan(20)
         if (msec === 10) {
@@ -277,7 +291,7 @@ describe('E2 candidate A (current backward apply) for comparison', () => {
         if (script !== 'jumpduck' && !(script === 'airstrafe' && msec === 33))
           expect(r.endXY, `A not better than B at ${script}-${msec}`).toBeGreaterThan(b.endXY)
         console.log(
-          `E2candA ${script} msec=${msec} endXY=${r.endXY.toFixed(2)} maxXY=${r.maxXY.toFixed(2)} endEuc=${r.endEuclid.toFixed(2)} endV=${r.endV.toFixed(2)} authEnd=${r.refVsRef.endXY.toFixed(2)} authEuc=${r.refVsRef.endEuclid.toFixed(2)}`,
+          `E2candA ${script} msec=${msec} endXY=${r.endXY.toFixed(2)} maxXY=${r.maxXY.toFixed(2)} endEuc=${r.endEuclid.toFixed(2)} endV=${r.endV.toFixed(2)} authEnd=${r.refVsRef.endXY.toFixed(2)} authEuc=${r.refVsRef.endEuclid.toFixed(2)} authEndV=${r.refVsRef.endV.toFixed(2)}`,
         )
       }
   })

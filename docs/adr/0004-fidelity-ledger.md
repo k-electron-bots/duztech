@@ -499,3 +499,24 @@ authentic speed envelope is computed; airstrafe end speed is 14.99 u/s at 33 ms,
 against the earlier 2.5 u/s bound, so velocity for those cells is unjudged. (c) The four 33 ms
 KNOWN_DEFECT pins go red when a fix lands; flip them to the post-fix re-measure. (d) The test calls
 stepPlayer directly (maxSpeed 250, no solids) rather than main.ts predictStep.
+
+### Row E2, authentic speed envelope (2026-12-04)
+
+Judge ruling: compute the authentic end-of-run speed envelope in-test, reference(M) vs reference(10 ms
+control) on the same time-aligned windows, from the reference fixtures only, same L-inf-over-components
+metric as the replica's endV. Measured (`apps/client/test/cadence-production-path.test.ts`, this branch):
+
+| script | 33 ms | 16 ms | 11 ms | 7 ms | 4 ms |
+|---|---|---|---|---|---|
+| accel, decel, duckwalk, jumpduck | 0.00 | 0.00 | 0.00 | 0.00 | 0.00 |
+| airstrafe | 13.75 | 3.70 | 4.80 | 3.20 | 1.86 |
+
+Only airstrafe ends with nonzero speed; the other scripts end at rest and the two reference runs agree
+exactly there. Uniformity re-check of the position-closed cells against this envelope (candidate B
+replica endV vs envelope): airstrafe-16 is 4.80 vs 3.70 and airstrafe-11 is 5.60 vs 4.80, so both
+REOPEN on speed and join the fix scope; airstrafe-7 (3.20 vs 3.20) and airstrafe-4 (1.86 vs 1.86) sit
+on the envelope edge and stay closed. Airstrafe-33 was already open on position (8.58 vs 5.62) and also
+exceeds on speed (14.99 vs 13.75). Under candidate A (current production), airstrafe endV is
+28.00/12.80/12.80/11.20/8.00 at 33/16/11/7/4 ms, above the envelope at every cadence. Closure rule
+going forward (judge): a cell closes only when BOTH the position residual and the end-speed residual
+sit inside their authentic envelopes for that cadence; apex and end height stay asserted as today.
