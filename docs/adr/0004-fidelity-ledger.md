@@ -445,3 +445,34 @@ PINNED_EXCEEDANCES in the test are labeled accepted divergence, not tolerances.
 Precision notes: jump apex differs by at most 0.03 u (airstrafe 16 ms: 0.024); accel 11 ms end
 position is 0.9973 u, essentially at the 1 u bound (inside it).
 Not covered: fall damage, rate-capped clients, stop distance beyond decel.
+
+## Row E2, production-shaped cadence replay (2026-12-04)
+
+Test: apps/client/test/cadence-production-path.test.ts. Judge ruling: the production client emits one
+wire Cmd per 10 ms tick (main.ts simTicks, sim-loop.ts; [R] replica code-read), so coverage weights
+do not apply and the replay must drive the real path. It does: the same cadence fixtures, key and
+yaw state set as the event handlers do (InputSampler.keyDown/keyUp), one rAF-style frame of msec ms
+per reference command window through the real TickAccumulator.advance, real sampleTickCmd, stepPlayer.
+At 33/16/11/7/4 ms that is 30.3/62.5/90.9/142.9/250 fps; several ticks of a frame share its input
+state. Same pre-ledge/test windows and time alignment as cadence-oracle.test.ts. Pass bar (judge, set
+before the result): replica-vs-reference(M) within the authentic reference(M)-vs-reference(10 ms) drift
+for the same cell and window.
+
+Measured (L-inf end-of-run, units; replica vs authentic ref-vs-ref10):
+- Control msec 10: exact everywhere.
+- 16/11/7/4 ms: every cell within the authentic drift (replica equals it to 0.01 in most cells;
+  e.g. accel 0.45/1.50/1.98/1.47, decel 0.12 vs 1.38 at 16 ms, airstrafe 0.26-1.99 vs 1.28-1.99).
+- jumpduck: 0.00 at every cadence, same as the authentic drift.
+- 33 ms (30.3 fps) EXCEEDS the authentic drift in four cells: accel 3.47 vs 0.97, decel 4.50 vs
+  2.00, duckwalk 4.14 vs 1.70, airstrafe 8.58 vs 5.62 (Euclid 8.59 vs 6.96). Airstrafe end speed
+  delta 15.0 u/s at 33 ms (4.8, 5.6, 3.2, 1.9 at 16/11/7/4 ms; bound 2.5 u/s; the authentic speed
+  envelope was not computed).
+- Jump apex within 0.02 u and end height within 0.73 u everywhere.
+Versus the coverage-less harness replay (cadence-oracle.test.ts): the production path is better at 33 ms
+(accel 5.97 to 3.47, decel 7.00 to 4.50, duckwalk 6.64 to 4.14, airstrafe 12.24 to 8.58) and at 16 ms,
+and equal at 11/7/4 ms. Remaining cause (INFERRED, consistent with the numbers): a command's input
+state applies to the ticks whose end falls in that frame's window, up to one 10 ms tick off the
+reference's per-command boundary; at 33 ms frames that is up to 4 ticks sharing one state.
+Per the judge's conditional ruling, REDUCE stands for the four 33 ms cells (KNOWN_DEFECT in the test, measured
+values pinned, not tolerances); the fix must align the production path itself, not coverage weights, and
+is not designed here. 16/11/7/4 ms and jumpduck close as authentic-drift-only under the 10 ms ruling.
