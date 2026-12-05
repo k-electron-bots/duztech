@@ -1,7 +1,7 @@
 """Generate session v1: ~60 s of scripted play for the ReGameDLL-vs-sim session differential.
 Row format: forward,side,up,buttons,pitch,yaw,msec,select,seed
 buttons: 1 attack, 2 jump, 4 duck, 2048 attack2 (scope), 8192 reload
-select: 0 none, 1 knife, 2 ak47, 3 awp (hook SelectItem by name)
+select: 0 none, 1 knife, 2 ak47 (hook SelectItem by name). Loadout: DUZ_GIVE=weapon_ak47.
 The bot starts teleported to (-2368,-416,300): the session opens with a 328-unit fall (fall damage),
 then lands on the spawnsA plateau and plays there.
 """
@@ -35,17 +35,16 @@ add(50, s=-400, y=-60)         # strafe left
 for _ in range(3):             # more hops with turning
     add(1, f=400, b=2, y=-60)
     add(25, f=400, y=-45)
-add(1, sel=3)                  # AWP
-add(160)                       # deploy (measured ~1.45 s)
-add(1, b=2048)                 # scope
-add(40)
-add(1, b=1)                    # scoped shot
-add(160)                       # bolt cycle
-add(1, b=1)                    # second shot (auto-rezoom fires scoped)
-add(160)
-add(1, b=2048)                 # unscope
-add(1, sel=2)                  # AK
-add(110)
+# (AWP moved to a separate fixture: the sim keys guns by slot, one primary per slot, like stock CS.)
+add(200, f=400, y=250)         # long run, sweeping
+for _ in range(5):             # jump string
+    add(1, f=400, b=2, y=250)
+    add(19, f=400, y=250)
+for _ in range(4):             # more bursts
+    add(6, b=1)
+    add(14)
+add(1, b=8192)                 # reload
+add(255)
 # 15 s of varied exploration: yaw sweeps, jumps, duck-jumps, direction changes
 yaw = 0
 for seg in range(15):
