@@ -1190,3 +1190,10 @@ the world) and the row already says so. The #68 sandbag chain (32>31>15>14) is q
 Row 1.133: the unstick open is closed by source read, with the port in PR #379, in review and not merged when recorded.
 Update the row when it merges. Row 1.134: no source-readable opens left, all remaining opens are rig-blocked probe
 candidates. Statuses unchanged on both rows.
+
+## Sweep cluster 5 (2026-12-05, relayed by Main)
+
+Row 1.160: stale "independent verification pending" wording dropped (rig-VERIFIED with exact floats and replay pins);
+bucket move REPLICA PORTED -> VERIFIED. Row 1.171: no change (Karim-ruled DEVIATION, pinned). Row 1.175: source-read
+facts and the humans-only reasoning recorded on the row; the upgrade of the [U] to recorded reasoning is the
+implementer's recommendation, not yet a ruling, so the label is unchanged.
