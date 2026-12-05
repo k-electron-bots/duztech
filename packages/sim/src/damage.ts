@@ -1,9 +1,4 @@
-import {
-  FALL_DAMAGE_SCALE,
-  FALL_SAFE_VELOCITY,
-  HULL_DUCK,
-  HULL_STAND,
-} from './constants'
+import { FALL_DAMAGE_SCALE, FALL_SAFE_VELOCITY, HULL_DUCK, HULL_STAND } from './constants'
 import type { Vec3 } from './vec'
 import { type Box, type RayWorld, rayBox } from './world'
 import {
