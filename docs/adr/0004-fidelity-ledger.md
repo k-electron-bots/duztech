@@ -304,3 +304,33 @@ Reference side: the reference sample set and its timing are closed-client
 [U] (issue #53 placeholders); event-to-sample mapping stays accepted as
 unknown. Row E13 stays UNCHECKED pending judge confirmation that the C-class
 replica-side measurement closes it.
+
+## Rows E10/E19/E20: viewmodel animation end vs server lock end (replica side, 2026-12-04)
+
+Test: apps/client/test/view-lock-timing.test.ts. Two passes: the sim runs on
+its own 100 Hz grid (rate-independent) producing one snapshot per tick; a
+client replay delivers snapshots after injected transport latency (0/50/100
+ms), handles them on receipt (as the real ws onmessage does), and perceives
+motions on rendered frames at 30/60/144/240 fps through the REAL
+ViewMotionTracker. Bounds justified a priori (judge): anim end within one
+display frame of the lock end after subtracting transport latency; lock
+within one tick of the def. Measured:
+
+- E19 reload (M4A1, 3.05 s): sim lock exactly 305 ticks (def-exact); motion
+  duration exactly the def seconds; anim start == lock start (0 ms) at every
+  latency; perceived end after lock end: 6.7 ms at 30/60/144 fps, 2.5 ms at
+  240 - within one display frame everywhere. Mutation demo: reload motion at
+  0.9x duration turns the row red (~305 ms end delta).
+- E20 deploy (glock -> M4A1 switch): draw duration == deployMs == 75-tick
+  deploy lock (same def); perceived end after lock end 6.7 ms at 30 fps down
+  to 2.5 ms at 240.
+- E10 fire (AWP bolt): bolt motion == the 146-tick cycle (1460 ms), starting
+  on the locally predicted click; the bolt end LEADS the server lock end by
+  the click-to-tick gap: 3.3 ms at 30/60 fps, 7.5 ms at 144/240 (bounded by
+  one tick plus one frame, a priori).
+
+Conclusion: on the replica, anim end and lock end coincide within one display
+frame at every tested rate and latency; no code change needed. Reference
+side: the nextattack lock columns are rig-readable (weapon rows); the
+reference viewmodel anim frames are closed-client [U] (derived reference).
+Rows stay UNCHECKED pending the reference-side lock comparison.
