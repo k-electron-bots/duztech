@@ -671,3 +671,38 @@ fixes is the repeated BUTTON state (a held trigger kept firing into the silence)
 drop is unit-pinned with a fake clock (packages/room/test/silence-timeout.test.ts); the real
 transport pins stand-still, seat persistence below the timeout, snap flow and resume
 (apps/server/test/silent-client.test.ts).
+
+## Bot-body-jam drift: re-baseline ruled 2026-12-05
+
+DECIDED 2026-12-05 (judge, verbatim): "Bot-body-jam drift ruled: re-baseline accepted
+(option a). Cause: a295a66 nav-graph regen under corrected lip friction (d7880c5), an
+intended fidelity change. Current main 0.0080/0.0209/5 stays under the standing experiential
+bars 0.012/0.030, which DO NOT MOVE. Tail tripwire re-pinned from the new per-seed rate at
+the same ~1/60 false-red budget (limit ~9); re-baseline event recorded in the file comment
+with old/new numbers and cause. Follow-up queued (option b): persistent pile seeds 28/37 are
+a reproducible lane artifact; done-when = no seed persistently over ceiling across a repeated
+60-seed run."
+
+DECIDED 2026-12-05 (judge, final word): the tail limit is 10. At the stated ~1/60 design
+false-red budget, n=60: limit 10 gives P(false red) = 1.00% (compliant); limit 9 gives 2.58%
+(over budget, rejected). The old config achieved 0.05% against the same design budget;
+matching the achieved rate was considered and not adopted.
+
+Corrected rate accounting (implementer's correction, carried in #297's file comment): the
+baseline dataset is the SAME 60 seeds measured at two commits and pooled - a295a66 with 4
+over the line and current main with 5, i.e. 9/120 = 0.075 pooled (NOT 120 independent seeds;
+an earlier wording of the ruling described it as a "120-seed run" and was corrected). The
+governing single-run rate is 5/60 = 0.0833 on current main; the tail limit is pinned against
+the HIGHER observed rate so it stays under the ~1/60 design budget across the measurement
+uncertainty (1.00% at 0.0833, 0.47% at 0.075; limit 9 would be 2.58% / 1.33%). Per-commit
+distributions recorded in #297: d7880c5 alone 0.0035 / 0.0118 / 0 over (old graph); a295a66
+0.0077 / 0.0226 / 4; main 0.0080 / 0.0209 / 5.
+
+Verification of the arithmetic (task agent): n=60, P(false red at limit 10) = 1.00% at
+p=5/60 and 0.47% at p=0.075, both exact binomials, matching the ruling's figures. The 60-seed
+distribution re-measured independently on current main (verbatim copy of the test's jams()
+loop): meanJam 0.0080, meanStand 0.0209, tail seeds 17/28/37/42/54 (5 of 60) - exactly the
+ruling's "current main 0.0080/0.0209/5". All four pooled guards pass.
+
+The code/test re-baseline itself (POOLED.tail 5 -> 10, synthetic guard rows, file comment)
+lands via the implementer's #297.
