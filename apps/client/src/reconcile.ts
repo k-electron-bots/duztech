@@ -42,7 +42,6 @@ export function reconcileSnap(s: PredState, m: SnapMsg, ctx: ReconcileCtx): void
     s.pending.length = 0
     return
   }
-  const speed = ctx.maxSpeedFor(me.weapon)
   if (!s.predInit) {
     s.pred = newPlayerMove([...me.pos] as [number, number, number], me.yaw)
     s.pred.vel = [...me.vel] as [number, number, number]
@@ -83,7 +82,19 @@ export function reconcileSnap(s: PredState, m: SnapMsg, ctx: ReconcileCtx): void
     // unslowed player and the server correction absorbs the difference. Follow-up: sync velMod.
     velMod: 1,
   }
-  for (const c of s.pending) predictStep(ctx.bsp, p, toUser(c), speed, ctx.players, ctx.myId)
+  // Weapon switches are predicted locally (judge 2026-12-05 [R]: the reference's SelectItem
+  // calls Deploy + ResetMaxSpeed in the same call, so the new weapon's speed applies the tick the
+  // switch is processed - player.cpp:6397-6401, 8106-8138): the replay applies each pending
+  // switch cmd's speed from that cmd on, exactly like the server (game.ts). Empty slots are
+  // rejected on both sides (the server's p.guns[...] check; the inv lookup here).
+  let w = me.weapon
+  for (const c of s.pending) {
+    if (c.slot >= 1 && c.slot <= 3) {
+      const cw = me.inv?.[(c.slot - 1) as 0 | 1 | 2]
+      if (cw) w = cw
+    }
+    predictStep(ctx.bsp, p, toUser(c), ctx.maxSpeedFor(w), ctx.players, ctx.myId)
+  }
   const err = Math.hypot(
     p.pos[0] - s.pred.pos[0],
     p.pos[1] - s.pred.pos[1],

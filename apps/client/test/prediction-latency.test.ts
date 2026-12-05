@@ -23,8 +23,10 @@ import { predictStep } from '../src/solid-others'
 // 10 ms tick from its queue (repeating the last cmd on starvation, like room.ts), broadcasting a
 // snapshot every tick with ack = last consumed seq, exactly like packages/room. Delay queues are
 // the E26 test-side latency injector (deterministic added delay; judge: sufficient for these
-// rows). Weapon switch is modeled as instant on the cmd (no deploy time) - the prediction-error
-// window it opens is the point; documented simplification.
+// rows). Weapon switch is modeled as instant on the cmd (no deploy time) AND predicted locally
+// like main.ts (judge 2026-12-05 [R]: the reference's SelectItem applies the new weapon's
+// maxspeed the same tick the switch is processed, and the reference client predicts weapon
+// switches locally - so a switch to a valid slot produces ZERO onsets at every latency).
 
 const DEBUG = !!process.env.PRED_LATENCY_DEBUG
 const predHist = new Map<number, number[]>()
@@ -68,13 +70,13 @@ interface Seg {
 }
 
 /** The judge-mandated script: E2 coverage + gap exercisers + steady-state controls. */
+const hold = (ticks: number, s: Partial<Seg>): Seg => ({ ticks, ...s })
+const tp = (): Seg => hold(1, { forward: 1, tp: true })
 function script(): Seg[] {
-  const hold = (ticks: number, s: Partial<Seg>): Seg => ({ ticks, ...s })
   if (process.env.PRED_LATENCY_STEADY) {
     const leg = (): Seg[] => [hold(180, { forward: 1 }), hold(1, { forward: 1, tp: true })]
     return [...leg(), ...leg(), ...leg(), hold(160, { forward: 1 })]
   }
-  const tp = (): Seg => hold(1, { forward: 1, tp: true })
   return [
     hold(100, { forward: 1 }), // accel to full speed (steady-state control)
     hold(20, { side: -1 }), // A/D reversal control: steady-state, zero corrections expected
@@ -108,9 +110,9 @@ function script(): Seg[] {
     hold(30, { forward: 1, duck: true }),
     hold(30, { forward: 1 }),
     tp(),
-    hold(10, { forward: 1, slot: 1 }), // weapon switch knife -> m4a1 mid-run (velMod/maxSpeed gap)
+    hold(10, { forward: 1, slot: 1 }), // weapon switch knife -> m4a1 mid-run (judge pin 1: zero onsets)
     hold(60, { forward: 1 }),
-    hold(10, { forward: 1, slot: 3 }), // and back to knife
+    hold(10, { forward: 1, slot: 3 }), // and back to knife (judge pin 1: zero onsets)
     hold(60, { forward: 1 }),
     tp(),
     hold(10, { forward: 1, jump: true, side: 1, yawRate: 2 }), // airstrafe segment
@@ -134,7 +136,7 @@ interface RunResult {
   maxPending: number
 }
 
-function run(latencyMs: number): RunResult {
+function run(latencyMs: number, segs = script()): RunResult {
   const bsp = loadArena().bsp
   const toServer = new DelayQueue<Cmd[]>(latencyMs)
   const toClient = new DelayQueue<SnapMsg>(latencyMs)
@@ -162,7 +164,10 @@ function run(latencyMs: number): RunResult {
   let minZ = Infinity
   let lastScriptSlot: number | undefined
   let prevDuck = false
-  let prevCmdSlot: number | undefined
+  // The locally predicted weapon switch, mirroring main.ts: predicting with the last confirmed
+  // weapon is the deviation (judge 2026-12-05 option (a)). Cleared when the snap acks the cmd.
+  let pendingWeapon: { id: string; seq: number } | null = null
+  const inv: (string | null)[] = ['m4a1', null, 'knife'] // slot 2 (pistol) empty -> pin-2 fallback
   const tpSeqs = new Set<number>()
   const teleportToCorridor = (m: typeof server) => {
     // Horizontal speed preserved, rotated to the corridor direction (yaw 270 = -Y).
@@ -176,7 +181,6 @@ function run(latencyMs: number): RunResult {
   }
   let serverOnGround = true
   const events = new Set<number>()
-  const segs = script()
   const totalTicks = segs.reduce((n, s) => n + s.ticks, 0)
   // Client-side key state from the script (events land on frame boundaries, like production).
   const want = (code: string, on: boolean) => {
@@ -263,7 +267,8 @@ function run(latencyMs: number): RunResult {
         seed: 0,
         viewTick: 0,
       })
-      // main.ts simTicks: predict with the latest confirmed weapon, queue for replay, batch-send.
+      // main.ts simTicks: predict with the locally requested weapon (falling back to the last
+      // confirmed one), queue for replay, batch-send.
       // Scripted transition events, anchored to the cmd carrying the edge (== the server tick
       // that consumes it): duck press/release and weapon switch (#279.2). Jump LANDINGS are not
       // scripted; they are recorded server-side below.
@@ -271,10 +276,20 @@ function run(latencyMs: number): RunResult {
         events.add(cmd.seq)
         prevDuck = cmd.duck ?? false
       }
-      if (prevCmdSlot !== undefined && cmd.slot !== prevCmdSlot) events.add(cmd.seq)
-      prevCmdSlot = cmd.slot
+      if (cmd.slot !== 0) events.add(cmd.seq) // slot is one-shot: one event per switch request
       if (seg.tp) tpSeqs.add(cmd.seq)
-      predictStep(bsp, predSt.pred, user, weapon(clientWeapon).speed, snapLog?.players, 1)
+      if (cmd.slot >= 1 && cmd.slot <= 3) {
+        const w = inv[(cmd.slot - 1) as 0 | 1 | 2]
+        if (w) pendingWeapon = { id: w, seq: cmd.seq }
+      }
+      predictStep(
+        bsp,
+        predSt.pred,
+        user,
+        weapon(pendingWeapon?.id ?? clientWeapon).speed,
+        snapLog?.players,
+        1,
+      )
       predSt.pred.yaw = cmd.yaw
       predHist.set(cmd.seq, [predSt.pred.pos[0], predSt.pred.pos[1], predSt.pred.pos[2]])
       if (predHist.size > 400) predHist.delete([...predHist.keys()][0] as number)
@@ -330,6 +345,7 @@ function run(latencyMs: number): RunResult {
       jumpHeld: server.jumpHeld,
       jumpSlow: server.jumpSlow,
       weapon: serverWeapon,
+      inv,
     }
     const snap = {
       t: 'snap',
@@ -362,6 +378,7 @@ function run(latencyMs: number): RunResult {
       snapLog = snapMsg
       const me = snapMsg.players[0] as { weapon: string }
       clientWeapon = me.weapon
+      if (pendingWeapon && snapMsg.ack >= pendingWeapon.seq) pendingWeapon = null
       ctx.players = snapMsg.players
       reconcileSnap(predSt, snapMsg, ctx)
       maxPending = Math.max(maxPending, predSt.pending.length)
@@ -436,4 +453,29 @@ describe('E21/E22 client prediction vs server under injected latency', () => {
       expect(r.endDivergence, 'end-of-run within 1 u').toBeLessThanOrEqual(1)
     })
   }
+
+  it('50 ms: empty-slot switch keeps the confirmed weapon (judge 2026-12-05 pin 2)', () => {
+    // Slot 2 (pistol) is empty in the inventory: production's HUD blocks the request already,
+    // and the prediction layer falls back to the confirmed weapon (defense in depth) while the
+    // server rejects it - so prediction and server agree, with at most one onset inside the
+    // existing magnitude caps.
+    const r = run(50, [
+      tp(),
+      hold(45, { forward: 1 }),
+      hold(10, { forward: 1, slot: 2 }), // empty slot: rejected on both sides
+      hold(60, { forward: 1 }),
+    ])
+    const snaps = r.corrections.filter((c) => c.kind === 'snap')
+    const smooths = r.corrections.filter((c) => c.kind === 'smooth')
+    const smoothTicks = new Set(smooths.map((c) => c.tick))
+    const onsets = smooths.filter((c) => !smoothTicks.has(c.tick - 1))
+    expect(r.minZ, 'player stays on the flat floor').toBeGreaterThan(-66)
+    expect(snaps.length, 'zero snap corrections').toBe(0)
+    expect(onsets.length, 'at most one onset (judge pin 2)').toBeLessThanOrEqual(1)
+    expect(
+      Math.max(0, ...smooths.map((c) => c.err)),
+      'within the 50 ms magnitude cap',
+    ).toBeLessThanOrEqual(4)
+    expect(r.endDivergence, 'end-of-run within 1 u').toBeLessThanOrEqual(1)
+  })
 })
