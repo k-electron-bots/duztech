@@ -265,3 +265,42 @@ Status reconciliation: the master list cannot read the replica's live state,
 so its in-scope entries start Unchecked there except 13, 35, 36 (builder
 report "Matches", unconfirmed by the judge). Verification status lives here
 and in docs/fidelity-coverage.md, not in the master list.
+
+## Row E13: sound event timing and Web Audio output latency (replica side, 2026-12-04)
+
+Two halves, measured separately:
+
+- Event-to-schedule: pinned by apps/client/test/audio-timing.test.ts against
+  the real Sfx class. "Zero added delay" means the CODE adds no offset: with a
+  fake ctx, start() lands at exactly ctx.currentTime and the envelope ends at
+  currentTime + durMs; back-to-back sounds at the same currentTime get
+  identical start times (no serialization drift). Total real-world scheduling
+  delay (main-thread contention, audio render quantum) is not what this pins;
+  it is bounded by the browser reading below plus frame budget. Server-event
+  sounds are handled on snapshot receipt (main.ts handleEvent over m.events),
+  not on the interpolated render timeline; that path was code-read and is now
+  pinned by a source-text test in the same file (fails if event sounds are
+  rerouted through interp).
+- Output latency: browser-measured on the deployed client
+  (duztech.onrender.com) in desktop Chrome 2026-12-04: AudioContext state
+  running, 48000 Hz, baseLatency 10 ms, outputLatency 0 ms, total 10 ms -
+  inside the judge's <~50 ms guide with 40 ms of headroom. CAVEAT:
+  outputLatency 0 on desktop Chrome may mean the platform does not report it,
+  so 10 ms is a LOWER BOUND for hardware output latency, not a measured
+  hardware figure; Bluetooth audio and other OSes can add much more and need
+  their own readings. Raw reading committed at
+  docs/fidelity/measurements/e13-audio-latency-2026-12-04.md. Read directly
+  via a fresh AudioContext in the page; the new debug hook (window duztech
+  debug: audioLatency()) reports the same fields from the live Sfx context on
+  future builds. Null fields are unreported, never a zero claim.
+
+Total event-to-ear budget on that platform: one server tick (<=10 ms) +
+one-way network + 0 ms scheduling + 10 ms output = well under 50 ms at LAN
+latencies; at 100 ms injected one-way latency the network term dominates and
+audio arrives as late as every other server-confirmed feedback - consistent
+with the E21/E22 latency rows, not an audio-specific divergence.
+
+Reference side: the reference sample set and its timing are closed-client
+[U] (issue #53 placeholders); event-to-sample mapping stays accepted as
+unknown. Row E13 stays UNCHECKED pending judge confirmation that the C-class
+replica-side measurement closes it.
