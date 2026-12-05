@@ -21,7 +21,7 @@ the first load can take 30 to 60 seconds.
 ## What is in it
 
 - Room-code multiplayer, up to 6v6, with an authoritative server.
-- A 24-firearm roster plus knife, with per-gun spread, recoil, falloff and wall
+- Knife, USP, Glock-18, M4A1 and AWP, with per-gun spread, recoil, falloff and wall
   penetration.
 - Practice mode against bots with difficulty levels.
 - Team radar, scoreboard, spectating, and round flow with freeze time.
