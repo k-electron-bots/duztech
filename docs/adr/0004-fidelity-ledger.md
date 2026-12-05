@@ -1303,3 +1303,11 @@ Relayed by Main: this supersedes the judge's earlier anti-pile hypothesis in the
 DECIDED 2026-12-05 (judge, verbatim): "1.80 divisor grounding corrected 2026-12-05: /500 is [R] source-verified (FireBullets3, cbase.cpp:1432, Q_pow(flRangeModifier, flCurrentDistance/500)) - not capture-derived. Ladder/AWP/wall-chain captures are consistent but non-discriminating (int absorbs 480-520). No standalone long-ladder task; one max-range point folded opportunistically into future ladders. #406 approved pending one comment fix (source citation replaces capture citations)."
 
 Relayed by Main: row 1.80 evidence chain is divisor 500 = [R] source; form, rangeMod 0.79, trunc-at-range-step and dual base 34/30 = VERIFIED tier 3 (ladder and hitgroup captures). This corrects the earlier 1.80 entry, which presented /500 as measured. Status stays part VERIFIED. #406 merge hash not yet received at this entry.
+
+## HITBOX calibration shipped (2026-12-05)
+
+Relayed by Main: #400 merged (6441987383, hitbox calibration, bot-guard re-baseline, seed-12 quarantine), with #406 (a3372b02, USP ladder replay and divisor source anchor). Judge gate passed per the re-scoped acceptance: 8 swing pins byte-exact plus 5 labeled parks with queued follow-ups. This closes the sequencing, bot-guard approval and seed-12 quarantine entries above.
+
+Applied to the ledger: row 1.94 is part VERIFIED. Dims for head, chest, stomach (x, y, top), legs and left arm are VERIFIED (data-identity) from the derivation record; the stomach z0 29.2 is interim; the right arm is provisional; the ducked pose is uncalibrated; hulls are [R]. Row 1.166 carries the two named parks (knife-line-path: stabn20, stabn42, stabn50, stabn60; union-envelope approximation: swing38) with their follow-ups. Rows 1.29 and 1.32 carry the shipped note. Rows 1.33, 1.35, 1.106 and 1.119 carry the dependency note: calibration landed, no re-check run by the ledger writer, statuses unchanged.
+
+Still open: per-bone bone-space tracing (implementer PR), the stab characterization probe (measurement queue), the right-arm rig graze capture, the ducked-pose rig probe, one more bot-guard geometry re-baseline when per-bone lands, and the seed-12 fix (bots lane, quarantine expires on its green repro).
