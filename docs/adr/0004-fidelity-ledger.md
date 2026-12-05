@@ -1148,3 +1148,11 @@ DECIDED 2026-12-05 (judge, verbatim): "Knife hull probe ruled 2026-12-05 (#365 f
 Applied after #365 merged (5110d7a): rows 1.166 and 1.29 are VERIFIED (tier 3) with "fix in flight" notes for items 1 and 2
 until the implementer's PR merges. Item 4 is documented, not replicated. I relayed the ruling and did not re-derive it from
 the fixtures.
+
+## Ledger integrity: stray pipes in row notes (2026-12-05)
+
+The tally parser splits rows on "|". Thirteen rows had literal pipes in their notes (logical or, absolute-value bars, a
+code quote), which split the row into extra cells: 1.107, 1.10, 1.76, 1.26, 1.84, 1.86, 1.51, 1.120, 1.162, 1.172, 1.175,
+1.195, 1.196. Only 1.86 was misbucketed (its [R] status was read from a notes fragment and counted as REPLICA PORTED, now
+[R] source-read). The pipes in the notes are now the broken bar character so the rows keep one notes cell. Net tally
+movement: REPLICA PORTED 67 -> 66, [R] source-read 29 -> 30. Rule for ledger writers: no literal "|" inside a row.
