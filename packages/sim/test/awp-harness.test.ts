@@ -64,13 +64,13 @@ describe('AWP cycle and reload', () => {
     expect(fire(g, 1145)).toBeNull()
     expect(fire(g, 1146)).not.toBeNull()
   })
-  it('reload takes 250 ticks and unzooms', () => {
+  it('reload takes 251 ticks and unzooms (float32 countdown: 2.5 s needs 251 frames, oracle session rule)', () => {
     const g = newGun('awp')
     g.ammo = 5
     g.scoped = 2
     expect(startReload(g, 1000)).toBe(true)
     expect(g.scoped).toBe(0)
-    expect(g.reloadDoneTick).toBe(1250)
+    expect(g.reloadDoneTick).toBe(1251)
   })
 })
 
