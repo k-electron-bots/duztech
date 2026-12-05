@@ -38,6 +38,9 @@ function load(name: string) {
 // Shot indices at which the oracle's recorded lateral delta changes sign (a KickBack
 // direction_change flip). punchangle decays between shots, but the kick applied at the shot row
 // dominates the one-row decay, so the sign of punchy[r] - punchy[r-1] is the kick direction.
+// The source flips m_iDirection AFTER applying the kick (weapons.cpp:765-768, as does the sim),
+// so a sign change observed at shot s means the engine's roll happened at shot s-1: the
+// returned set holds the rng-call indices to flip at (s-1).
 function oracleFlips(out: number[][], shotRows: number[]): Set<number> {
   const flips = new Set<number>()
   let prevSign = 0
@@ -45,7 +48,7 @@ function oracleFlips(out: number[][], shotRows: number[]): Set<number> {
     const r = shotRows[s]
     const d = out[r][18] - out[r - 1][18]
     const sign = d > 1e-9 ? 1 : d < -1e-9 ? -1 : prevSign
-    if (s > 0 && sign !== 0 && prevSign !== 0 && sign !== prevSign) flips.add(s)
+    if (s > 0 && sign !== 0 && prevSign !== 0 && sign !== prevSign) flips.add(s - 1)
     if (sign !== 0) prevSign = sign
   }
   return flips
