@@ -654,10 +654,16 @@ empty-room idle rule) take over. Hidden-tab policy resolved by default as drop-a
 flagged to Karim for ratification.
 
 Liveness refinement (recorded with the ruling so the spec wording is exact): silence = no cmds
-arriving. The client emits neutral keepalive cmds (seq'd, zero movement, frozen yaw/pitch, no
-buttons, never entering the prediction pending list) while dead or in the lobby, so a hidden
-tab drops at 30 s and healthy dead/lobby players do not. That matches the reference behavior
-of streaming usercmds in all states. Reconnect/rejoin flows are out of scope.
+arriving. The client emits neutral keepalive cmds (seq'd, zero movement, no buttons, the
+client's CURRENT view angles, never entering the prediction pending list) while dead or in the
+lobby, so a hidden tab drops at 30 s and healthy dead/lobby players do not. That matches the
+reference behavior of streaming usercmds in all states. Reconnect/rejoin flows are out of
+scope.
+
+Known benign edge (reviewer note, no code change): a keepalive emitted just before a respawn
+can be the latest cmd the server acks at the respawn snap, so the first real cmd after respawn
+reconciles against it - a sub-tick nudge of the prediction baseline, identical in kind to any
+acked cmd boundary and imperceptible in play.
 
 Mechanism note (verified during implementation): the sim runs no movement step on a hold tick
 (game.ts:697), so a starved player's position was already frozen; the ghost defect the row

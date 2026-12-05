@@ -1,6 +1,6 @@
 import type { Cmd } from '@duztech/protocol'
 import { describe, expect, it } from 'vitest'
-import { Room } from '../src/room'
+import { Room, SILENCE_TIMEOUT_MS } from '../src/room'
 
 // Row E34: client-timeout parity (judge ruling 2026-12-05, ADR 0004). An unresponsive client
 // (no cmds arriving) stands still and stays killable - stale-input ghost movement is a defect,
@@ -94,11 +94,11 @@ describe('E34 timeout: the seat is dropped and freed at 30 s of silence', () => 
     room.pushInput(a, [cmd(1)])
     room.tick()
     expect(room.humans).toBe(2)
-    advance(29_999)
+    advance(SILENCE_TIMEOUT_MS - 1)
     keepalive()
     room.tick()
-    expect(room.humans).toBe(2) // 29.999 s of silence: still seated
-    advance(2) // 30.001 s
+    expect(room.humans).toBe(2) // 1 ms under the timeout: still seated
+    advance(2) // 1 ms over
     room.tick()
     expect(room.humans).toBe(1) // seat dropped and freed
     expect(room.game.players.has(a)).toBe(false) // departure visible on the scoreboard
@@ -116,7 +116,7 @@ describe('E34 timeout: the seat is dropped and freed at 30 s of silence', () => 
     room.pushInput(a, [cmd(2)])
     keepalive()
     room.tick()
-    advance(29_999) // 29.999 s since the second cmd, 49.999 since the first
+    advance(SILENCE_TIMEOUT_MS - 1) // 1 ms under since the second cmd
     keepalive()
     room.tick()
     expect(room.humans).toBe(2)
@@ -125,12 +125,15 @@ describe('E34 timeout: the seat is dropped and freed at 30 s of silence', () => 
     expect(room.humans).toBe(1)
   })
 
-  it('a lobby seat (no team picked) drops at 30 s of silence too', () => {
+  it('a lobby seat (no team picked) drops at the same boundary', () => {
     let t = 0
     const room = new Room('BCDFG', 7, () => t)
     room.join('a', { send() {} })
     expect(room.humans).toBe(1)
-    t += 30_001
+    t += SILENCE_TIMEOUT_MS - 1
+    room.tick()
+    expect(room.humans).toBe(1) // 1 ms under: still seated
+    t += 2 // 1 ms over
     room.tick()
     expect(room.humans).toBe(0)
     expect(room.hostId).toBe(0)

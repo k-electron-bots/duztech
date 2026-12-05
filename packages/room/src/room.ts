@@ -47,6 +47,8 @@ interface Seat {
 
 const MAP = loadArena()
 const SNAP_EVERY = 5
+/** Row E34: a seat with no cmd arriving for this long is dropped (value [U], closed engine, rig stopped). */
+export const SILENCE_TIMEOUT_MS = 30_000
 
 export function makeCode(rand: () => number): string {
   let s = ''
@@ -292,11 +294,12 @@ export class Room {
     const g = this.game
     // Client-timeout parity (row E34, judge ruling 2026-12-05, ADR 0004): the reference times
     // out unresponsive clients; silence = no cmds arriving (a healthy dead/lobby client streams
-    // neutral keepalive cmds). 30 s [U: value, closed engine, rig stopped] of silence drops and
-    // frees the seat; leave() runs the room rules (bot backfill, empty-room idle, host migration).
+    // neutral keepalive cmds). SILENCE_TIMEOUT_MS of silence drops and frees the seat;
+    // leave() runs the room rules (bot backfill, empty-room idle, host migration).
     const now = this.now()
     const drops: number[] = []
-    for (const s of this.seats.values()) if (now - s.lastCmdAt > 30_000) drops.push(s.id)
+    for (const s of this.seats.values())
+      if (now - s.lastCmdAt > SILENCE_TIMEOUT_MS) drops.push(s.id)
     for (const id of drops) this.leave(id)
     if (g.awaitingStart) {
       // Bots fill in only once at least one human has picked a team, so a match never
@@ -316,10 +319,11 @@ export class Room {
       const fresh = s.queue.shift()
       const c = fresh ?? s.last
       if (c && !fresh) {
-        // Starved: stand still and stay killable - stale-input ghost movement is a defect
-        // (row E34, judge ruling 2026-12-05). No movement, no buttons, no one-shots; the view
-        // stays frozen at the last real cmd's angles. The entity is untouched: only the 30 s
-        // silence drop above removes it.
+        // Starved: stand still and stay killable (row E34, judge ruling 2026-12-05). The sim
+        // runs no movement step on a hold tick (game.ts:697), so the position was already
+        // frozen; what this fixes is the repeated BUTTON state (a held trigger kept firing
+        // into the silence). No movement, no buttons, no one-shots; the view keeps the last
+        // real cmd's angles. The entity is untouched: only the silence drop above removes it.
         p.input = {
           cmd: {
             forward: 0,
