@@ -93,8 +93,10 @@ describe('safe time and camping (slice 4b)', () => {
       const g = new Game(map, seed)
       g.awaitingStart = false
       g.addPlayer(1, 'a', 'T', true)
+      g.addPlayer(2, 'f', 'T', false) // camping needs a living friend (cs_bot_idle.cpp), see botcamp-friends.test.ts
       g.step()
       const a = g.players.get(1) as Player
+      ;(g.players.get(2) as Player).move.pos = [-2900, 900, 224]
       a.guns[1] = newGun('awp')
       const rng = new Rng(seed)
       let goTick = -1
@@ -130,10 +132,12 @@ describe('safe time and camping (slice 4b)', () => {
       g.awaitingStart = false
       g.addPlayer(1, 'a', 'T', true)
       g.addPlayer(2, 'b', 'CT', false)
+      g.addPlayer(3, 'f', 'T', false) // a living friend, or the carrier never camps
       g.step()
       const a = g.players.get(1) as Player
       const b = g.players.get(2) as Player
       b.move.pos = [-2900, 900, 224]
+      ;(g.players.get(3) as Player).move.pos = [-2900, 800, 224]
       a.guns[1] = newGun('awp')
       const rng = new Rng(seed)
       let holding = false

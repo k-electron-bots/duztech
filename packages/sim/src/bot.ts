@@ -518,7 +518,11 @@ export function botThink(game: Game, p: Player, rng: Rng, who: number | BotProfi
   ) {
     m.camp = { round: game.freezeUntilTick, state: 'none', node: -1, until: 0 }
     const prim = p.guns[1]
-    if (prim && weapon(prim.weaponId).cls === 'sniper' && rng.next() < CAMP_CHANCE) {
+    // Source: GetFriendsRemaining() && IsSniper() && roll < 10 (cs_bot_idle.cpp deathmatch branch); friends are
+    // living teammates other than the bot (bot.cpp:429-454). [R]
+    let friends = 0
+    for (const o of game.players.values()) if (o.alive && o !== p && o.team === p.team) friends++
+    if (friends > 0 && prim && weapon(prim.weaponId).cls === 'sniper' && rng.next() < CAMP_CHANCE) {
       const nav = navFor(game.map)
       const from = nav.nearest(p.move.pos, 96)
       const spot = from >= 0 ? campSpot(game.map, nav, roamPlan(nav), from, rng) : -1
