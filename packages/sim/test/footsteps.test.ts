@@ -1,6 +1,12 @@
 import { describe, expect, it } from 'vitest'
 import { TICK_RATE } from '../src/constants'
-import { type FootstepInput, type StepState, newStepState, stepTick, unduckDrain } from '../src/footsteps'
+import {
+  type FootstepInput,
+  type StepState,
+  newStepState,
+  stepTick,
+  unduckDrain,
+} from '../src/footsteps'
 import { Game, type PlayerInput } from '../src/game'
 import { loadArena } from '../src/maps/arena'
 

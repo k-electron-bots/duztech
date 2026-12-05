@@ -33,7 +33,14 @@ import {
   sniperTooClose,
   viewMoving,
 } from './botsnipe'
-import { equipAllowed, reloadDecision, shouldRearm } from './botreload'
+import {
+  equipAllowed,
+  findNearbyRetreatSpot,
+  hideToReloadWantsSpot,
+  spotOccupied,
+  reloadDecision,
+  shouldRearm,
+} from './botreload'
 import {
   clearSurprise,
   isSurprised,
@@ -827,6 +834,40 @@ export function botThink(game: Game, p: Player, rng: Rng, who: number | BotProfi
   if (act === 'pistol') {
     m.pistolHold = true
     m.equipAt = game.tick // DoEquip restarts the equip timer
+  }
+  // Hide-to-reload retreat (ReloadCheck tail, cs_bot_weapon.cpp:738-757): after a reload starts, a bot
+  // with recently-seen nearby enemies rolls hideChance and, within 5 s of the last sighting, searches
+  // the nav hiding spots. The arena nav carries no hiding spots (row 1.192), so the search always
+  // comes back empty on this map and the IgnoreEnemies(10 s) + Run + Hide tail is unreachable (the
+  // replica has no Hide state); the gate chain and the search are ported, the tail is not.
+  if (act === 'reload') {
+    const nearby = Math.min(enemiesRemaining, watchCounts(m.watch, game.tick).enemies)
+    if (hideToReloadWantsSpot(nearby, skill, sinceSaw, () => rng.next())) {
+      findNearbyRetreatSpot(
+        game.map.hidingSpots,
+        p.move.pos,
+        (pos) => {
+          const candidates: { pos: Vec3; isSelf: boolean }[] = []
+          for (const o of game.players.values()) {
+            if (!o.alive) continue
+            candidates.push({ pos: o.move.pos, isSelf: o === p })
+          }
+          return spotOccupied(candidates, pos)
+        },
+        (pos) => {
+          for (const o of game.players.values()) {
+            if (!o.alive || o.team === p.team) continue
+            const eye = game.eyePos(o)
+            const d = Math.hypot(pos[0] - eye[0], pos[1] - eye[1], pos[2] - eye[2])
+            if (d <= 0) return true
+            const dir: Vec3 = [(pos[0] - eye[0]) / d, (pos[1] - eye[1]) / d, (pos[2] - eye[2]) / d]
+            if (game.map.world.raycast(eye, dir, d) >= d) return true
+          }
+          return false
+        },
+        (n) => Math.floor(rng.next() * n),
+      )
+    }
   }
   const prim0 = p.guns[1]
   if (m.pistolHold && (!prim0 || !side0)) m.pistolHold = false

@@ -1,6 +1,15 @@
 import { describe, expect, it } from 'vitest'
 import { botThink } from '../src/bot'
-import { type ReloadView, reloadDecision, shouldRearm } from '../src/botreload'
+import {
+  findNearbyRetreatSpot,
+  hideToReloadWantsSpot,
+  spotOccupied,
+  type ReloadView,
+  reloadDecision,
+  shouldRearm,
+} from '../src/botreload'
+import { botMemOf } from '../src/bot'
+import { noteSeen } from '../src/botwatch'
 import { Game, type Player } from '../src/game'
 import { newGun } from '../src/gun'
 import { loadArena } from '../src/maps/arena'
@@ -68,6 +77,195 @@ describe('shouldRearm', () => {
     expect(shouldRearm(false, false, true, 501)).toBe(false)
     expect(shouldRearm(true, true, true, 501)).toBe(false)
     expect(shouldRearm(true, false, false, 501)).toBe(false)
+  })
+})
+
+describe('hideToReloadWantsSpot (ReloadCheck hide tail, cs_bot_weapon.cpp:738-757)', () => {
+  const roller = (v: number) => {
+    let n = 0
+    return {
+      calls: () => n,
+      roll: () => {
+        n++
+        return v
+      },
+    }
+  }
+  it('no nearby enemies: the roll is never drawn', () => {
+    const r = roller(0)
+    expect(hideToReloadWantsSpot(0, 1, 0, r.roll)).toBe(false)
+    expect(r.calls()).toBe(0)
+  })
+  it('hideChance = 25 + 100 x skill is a strict roll', () => {
+    expect(hideToReloadWantsSpot(1, 0.5, 0, () => 0.7499)).toBe(true)
+    expect(hideToReloadWantsSpot(1, 0.5, 0, () => 0.75)).toBe(false)
+  })
+  it('a skill of 0.75 always rolls under 100', () => {
+    expect(hideToReloadWantsSpot(2, 0.75, 0, () => 0.9999)).toBe(true)
+  })
+  it('the spot search needs a sighting within 5 s, but the roll is drawn either way', () => {
+    const inTime = roller(0)
+    expect(hideToReloadWantsSpot(1, 0.5, 499, inTime.roll)).toBe(true)
+    const late = roller(0)
+    expect(hideToReloadWantsSpot(1, 0.5, 500, late.roll)).toBe(false)
+    expect(late.calls()).toBe(1)
+  })
+})
+
+describe('findNearbyRetreatSpot (cs_bot.cpp:874-890, cs_bot.h:1485-1530)', () => {
+  const no = () => false
+  it('no spot within 1000 u: null, and the pick is never drawn; exactly 1000 u is in range', () => {
+    let picks = 0
+    const pick = () => {
+      picks++
+      return 0
+    }
+    expect(findNearbyRetreatSpot([[1001, 0, 0]], [0, 0, 0], no, no, pick)).toBeNull()
+    expect(picks).toBe(0)
+    expect(findNearbyRetreatSpot([[1000, 0, 0]], [0, 0, 0], no, no, pick)).toEqual([1000, 0, 0])
+    expect(picks).toBe(1)
+  })
+  it('occupied and enemy-visible spots are skipped, and the pick indexes the survivors', () => {
+    const spots: Vec3[] = [
+      [10, 0, 0],
+      [20, 0, 0],
+      [30, 0, 0],
+    ]
+    expect(
+      findNearbyRetreatSpot(
+        spots,
+        [0, 0, 0],
+        (p) => p[0] === 10,
+        (p) => p[0] === 20,
+        (n) => n - 1,
+      ),
+    ).toEqual([30, 0, 0])
+    // pick 0 lands on the first survivor, not the first spot: removing the occupied filter changes the result
+    expect(
+      findNearbyRetreatSpot(
+        spots,
+        [0, 0, 0],
+        (p) => p[0] === 10,
+        () => false,
+        () => 0,
+      ),
+    ).toEqual([20, 0, 0])
+  })
+  it('the visibility probe is the spot at +36 z (HalfHumanHeight)', () => {
+    expect(
+      findNearbyRetreatSpot(
+        [[10, 0, 0]],
+        [0, 0, 0],
+        no,
+        (p) => p[2] === 36,
+        () => 0,
+      ),
+    ).toBeNull()
+    expect(
+      findNearbyRetreatSpot(
+        [[10, 0, 0]],
+        [0, 0, 0],
+        no,
+        (p) => p[2] !== 36,
+        () => 0,
+      ),
+    ).toEqual([10, 0, 0])
+  })
+})
+
+describe('spotOccupied (IsSpotOccupied, nav_area.cpp:3125-3137)', () => {
+  it('occupied only when the closest living player is not the bot and is strictly within 75 u', () => {
+    const bot = { pos: [10, 0, 0] as Vec3, isSelf: true }
+    // closest is the bot itself: not occupied, even with another player within 75 u
+    expect(spotOccupied([bot, { pos: [50, 0, 0], isSelf: false }], [0, 0, 0])).toBe(false)
+    // another player closest at 74.99 u: occupied; at exactly 75 u: not (strict <)
+    expect(spotOccupied([{ pos: [74.99, 0, 0], isSelf: false }], [0, 0, 0])).toBe(true)
+    expect(spotOccupied([{ pos: [75, 0, 0], isSelf: false }], [0, 0, 0])).toBe(false)
+    // a farther bot does not shield a nearer player
+    expect(
+      spotOccupied(
+        [
+          { pos: [200, 0, 0], isSelf: true },
+          { pos: [30, 0, 0], isSelf: false },
+        ],
+        [0, 0, 0],
+      ),
+    ).toBe(true)
+    // no players: not occupied
+    expect(spotOccupied([], [0, 0, 0])).toBe(false)
+  })
+})
+
+describe('hide-to-reload retreat wiring (ReloadCheck tail, cs_bot_weapon.cpp:738-757)', () => {
+  it('the hideChance roll is drawn when a reload starts with a recently-seen enemy nearby, not otherwise', () => {
+    const draws = (stamp: boolean) => {
+      const { g, a, b, prof, rifle, rng } = make(0.4)
+      hide(b, a)
+      rifle.ammo = 12
+      g.tick = 1000
+      botThink(g, a, rng, prof) // creates the bot mem
+      expect(a.input.reload).toBe(true)
+      const m = botMemOf(a)
+      if (!m) throw new Error('no bot mem')
+      if (stamp) noteSeen(m.watch, b.id, true, g.tick)
+      const fresh = newGun('m4a1')
+      fresh.reserve = 60
+      fresh.ammo = 12
+      a.guns[1] = fresh
+      g.tick = 1001
+      let n = 0
+      const counting = {
+        next: () => {
+          n++
+          return rng.next()
+        },
+        range(lo: number, hi: number) {
+          return lo + (hi - lo) * this.next()
+        },
+      } as Rng
+      botThink(g, a, counting, prof)
+      expect(a.input.reload).toBe(true)
+      return n
+    }
+    expect(draws(true)).toBe(draws(false) + 1)
+  })
+
+  it('the hide search runs only past the skill roll and the 5 s gate (draw counts)', () => {
+    const draws = (skill: number, sinceSaw: number) => {
+      const { g, a, b, prof, rifle, rng } = make(skill)
+      hide(b, a)
+      rifle.ammo = 12
+      g.tick = 1000
+      botThink(g, a, rng, prof) // creates the bot mem
+      const m = botMemOf(a)
+      if (!m) throw new Error('no bot mem')
+      noteSeen(m.watch, b.id, true, g.tick)
+      const fresh = newGun('m4a1')
+      fresh.reserve = 60
+      fresh.ammo = 12
+      a.guns[1] = fresh
+      m.lastEngaged = 1001 - sinceSaw
+      const spots = g.map.hidingSpots
+      // A spot the enemy cannot see (platform edge blocks the ray): in range, not occupied, not visible.
+      g.map.hidingSpots = [[a.move.pos[0], a.move.pos[1] + 100, a.move.pos[2] - 50]]
+      g.tick = 1001
+      let n = 0
+      const counting = {
+        next: () => {
+          n++
+          return 0.3
+        },
+        range: (lo: number, hi: number) => lo + (hi - lo) * 0.3,
+      } as Rng
+      botThink(g, a, counting, prof)
+      g.map.hidingSpots = spots
+      expect(a.input.reload).toBe(true)
+      return n
+    }
+    // roll 30: passes hideChance 100 (skill 0.75), fails 25 (skill 0); the pick draw is the difference
+    expect(draws(0.75, 499)).toBe(draws(0, 499) + 1)
+    // the 5 s gate: a sighting 499 ticks ago reaches the search, 500 does not; the roll is drawn either way
+    expect(draws(0.75, 499)).toBe(draws(0.75, 500) + 1)
   })
 })
 
