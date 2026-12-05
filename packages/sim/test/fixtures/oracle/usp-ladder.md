@@ -5,16 +5,16 @@ victim pinned at (-1152,-896,-27.97), USP via DUZ_GIVE comma form, bot_stop, one
 pitch scaled 0.33*512/d. Each .trace.txt has the DUZBULLET line from FireBullets3 (rig patch):
 real traveled distance, hitgroup, int damage after the range modifier, base damage, range modifier.
 
-| d (setup) | traveled | hitgroup                   | base | dmg after range | victim hp |
-| --------- | -------- | -------------------------- | ---- | --------------- | --------- |
-| 64        | 54.41    | 2 chest                    | 30   | 29              | 71        |
-| 128       | 118.60   | 2                          | 30   | 28              | 72        |
-| 192       | 182.61   | 2                          | 34   | 31              | 69        |
-| 256       | 246.72   | 2                          | 34   | 30              | 70        |
-| 320       | 310.84   | 2                          | 34   | 29              | 71        |
-| 384       | 374.96   | 2                          | 34   | 28              | 72        |
-| 448       | 439.00   | 4 (arm/leg group, x1 here) | 34   | 27              | 73        |
-| 512       | 503.20   | 4                          | 30   | 23              | 77        |
+| d (setup) | traveled | hitgroup | base | dmg after range | victim hp |
+|---|---|---|---|---|---|
+| 64 | 54.41 | 2 chest | 30 | 29 | 71 |
+| 128 | 118.60 | 2 | 30 | 28 | 72 |
+| 192 | 182.61 | 2 | 34 | 31 | 69 |
+| 256 | 246.72 | 2 | 34 | 30 | 70 |
+| 320 | 310.84 | 2 | 34 | 29 | 71 |
+| 384 | 374.96 | 2 | 34 | 28 | 72 |
+| 448 | 439.00 | 4 (arm/leg group, x1 here) | 34 | 27 | 73 |
+| 512 | 503.20 | 4 | 30 | 23 | 77 |
 
 Model check: int(base x 0.79^(traveled/500)) matches all 8 rows (range modifier 0.79 CONFIRMED, truncated to int
 at the range step, before hitgroup multipliers). Traveled distance is shorter than the setup distance (~10u
