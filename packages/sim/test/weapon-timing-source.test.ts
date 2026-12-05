@@ -77,7 +77,7 @@ describe('action timers vs source (wpn_shared/wpn_<id>.cpp)', () => {
   })
   it('Glock burst toggle gate 0.3 s; burst refire gate rig-bracketed at 0.5 s', () => {
     expect(weapon('glock18').burst?.toggleTicks).toBe(30) // wpn_glock18.cpp:111
-    expect(weapon('glock18').burst?.gateTicks).toBe(50)
+    expect(weapon('glock18').burst?.gateTicks).toBe(51) // oracle 12-04 tap-pair (weapons-burst-glock): the 0.5f countdown crosses at 51
   })
   it('fire cycles: USP and Glock-18 semi 0.15 s (0.225 - 0.075, 0.2 - 0.05), M4A1 0.0875 s, AWP 1.45 s', () => {
     expect(weapon('usp').rpm).toBe(400)

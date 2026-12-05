@@ -50,11 +50,13 @@ function shotTicks(burst: boolean, presses: number[], until = 400, ammo?: number
 }
 
 describe('glock burst mode: toggle', () => {
-  it('pins the numbers: 3 rounds 1 tick (10 ms) apart, 0.3 s toggle gate, 0.5 s burst gate, 0.15 s semi cycle', () => {
+  it('pins the numbers: 3 rounds 1 tick (10 ms) apart, 0.3 s toggle gate, 0.51 s burst gate, 16-frame semi cycle (oracle tap-pairs)', () => {
     const w = weapon('glock18')
-    expect(w.burst).toEqual({ rounds: 3, spacingTicks: 1, gateTicks: 50, toggleTicks: 30 })
-    expect(w.cycleTicks).toBeUndefined()
-    expect(Math.round((60 / w.rpm) * 100)).toBe(15)
+    expect(w.burst).toEqual({ rounds: 3, spacingTicks: 1, gateTicks: 51, toggleTicks: 30 })
+    // Oracle 12-04 tap-pairs (#253): weapons-pair-glock semi gate 16, weapons-burst-glock burst
+    // gate 51 - both one frame past the float64 floor, the float32 countdown shift class.
+    expect(w.cycleTicks).toBe(16)
+    expect(Math.round((60 / w.rpm) * 100)).toBe(15) // rpm kept for display; cycleTicks wins
   })
 
   it('attack2 toggles burst on and off, with a 0.3 s gate between toggles', () => {
@@ -85,9 +87,10 @@ describe('glock burst mode: firing', () => {
     expect((s[2] as number) - (s[0] as number)).toBeLessThanOrEqual(3)
   })
 
-  it('semi mode: one press fires 1 shot, next press is blocked until +0.15 s (rig bracket 0.10-0.17 s, [R] source value)', () => {
+  it('semi mode: one press fires 1 shot, next press is blocked until +0.16 s (oracle tap-pair weapons-pair-glock)', () => {
     expect(shotTicks(false, [10, 24])).toEqual([10]) // +14 ticks blocked
-    expect(shotTicks(false, [10, 25])).toEqual([10, 25]) // +15 ticks fires
+    expect(shotTicks(false, [10, 25])).toEqual([10]) // +15 ticks blocked (tap-pair: +15 refused)
+    expect(shotTicks(false, [10, 26])).toEqual([10, 26]) // +16 ticks fires (tap-pair: +16 fires)
   })
 
   it('semi mode fires on the press edge only: holding the trigger does not auto-refire', () => {
