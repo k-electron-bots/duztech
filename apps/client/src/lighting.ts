@@ -71,7 +71,7 @@ const CENTER = new THREE.Vector3(
 )
 /** The one sun, upstream of the arena along -SUN_DIR, with an orthographic shadow frustum that
  * covers the whole arena. Quality 'off' still returns the light, just without casting. */
-export function makeSun(quality: ShadowQuality = 'low'): THREE.DirectionalLight {
+export function makeSun(quality: ShadowQuality = 'off'): THREE.DirectionalLight {
   const sun = new THREE.DirectionalLight(SUN_COLOR, SUN_INTENSITY)
   // #85 review: fit the ortho frustum to the arena's light-space AABB instead of a
   // bounding sphere (the sphere wasted ~40% of the map on empty diagonal corners).
@@ -119,7 +119,7 @@ export function makeSun(quality: ShadowQuality = 'low'): THREE.DirectionalLight 
  */
 export function addLights(
   scene: THREE.Scene,
-  quality: ShadowQuality = 'low',
+  quality: ShadowQuality = 'off',
 ): THREE.DirectionalLight {
   const sun = makeSun(quality)
   scene.add(sun, sun.target, makeAmbient())
