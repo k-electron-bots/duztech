@@ -1164,12 +1164,15 @@ export class Game {
       if (victim?.alive && victim.team !== p.team) {
         let base = stab ? KNIFE_STAB_DAMAGE : KNIFE_SWING_DAMAGE
         if (stab) {
-          // Backstab (wpn_knife.cpp:566-577): attacker aim forward 2D vs the victim's BODY forward 2D.
-          // The source gate is strictly greater; the >= mutant is boundary-only and no real angle
-          // pair produces an exactly-0.80 float dot, so it is pinned here by comment, not a test.
+          // Backstab (wpn_knife.cpp:566-577): attacker aim forward 2D, normalized, against the victim's
+          // pev->angles forward 2D, which is NOT renormalized. pev->angles pitch is the view pitch / 3
+          // (rig-verified on retail HLDS, row 1.166), so the victim side shrinks by cos(pitch / 3):
+          // the gate is cos(pitch/3) * cos(yawDiff) > 0.80, strictly greater (the >= mutant is
+          // boundary-only and no real angle pair gives an exactly-0.80 float dot).
           const af = Game.norm2(dir)
-          const vf = Game.norm2(forwardOf(victim.move.yaw, 0))
-          if (af && vf && af[0] * vf[0] + af[1] * vf[1] > KNIFE_BACKSTAB_DOT)
+          const vp = Math.cos(((victim.move.pitch / 3) * Math.PI) / 180)
+          const vy = (victim.move.yaw * Math.PI) / 180
+          if (af && af[0] * vp * Math.cos(vy) + af[1] * vp * Math.sin(vy) > KNIFE_BACKSTAB_DOT)
             base *= KNIFE_BACKSTAB_MULT
         }
         const r = computeDamage(weapon('knife'), hit.group ?? 'chest', 0, victim, base, 1)
