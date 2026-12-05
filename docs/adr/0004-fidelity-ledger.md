@@ -800,3 +800,83 @@ until the judge pins this section.
 - Probe set (24 pairs) and human-check subset (6 pairs, including deepest shade and boundary
   cases): TBD, to be chosen a priori from map geometry before any bake tuning.
 - Data handling and the proxy-loses rule: unchanged from the stub above.
+
+### E33 probe pairs: PINNED 2026-12-05 (judge); nothing sampled
+
+Selection is GEOMETRY ONLY, by script `tools/e33/select_pairs.py` (deterministic, re-runnable;
+inputs arena-boxes.json and arena-entities.json). No lightmap or light value was read, and the
+replica's own lighting played no part. The only lighting fact used is the sun azimuth (light
+travels +x, from the west) from the light_environment entity.
+
+Method: candidate feet positions are the 70 spawn/pickup points plus a 128u grid of standable
+floor points (hull +-16, 72u clear). "West-blocker" = distance along -x, at torso height, to the
+first box 96u or taller (toward the sun); "open" = none to the arena edge. Shade candidate =
+blocker within 192u; lit candidate = blocker beyond 1024u or open. Attacker eye = feet z+53,
+victim probe = feet z+36, LOS = no box on that segment, pair distance at least 64u. Candidates
+are ordered by sha256 of their coordinates; first 6 per category with distinct victims.
+Categories: A deep-shade victim seen from lit ground; B lit victim seen from shade attacker;
+C boundary ladder (victim blocker 192-640u, attacker lit); D long sightline (1500u or more).
+
+Known limit (INFERRED, flagged for the judge): sun elevation is unmeasured, so west-blocker
+distance is only a proxy for being in baked shade. Whether a pair really sits in deep shade,
+lit, or on a boundary is checked against the derived light values only AFTER the pairs are
+pinned. If the judge wants category membership verified from light values before pinning, that
+is a different (and sampling-adjacent) step and needs an explicit ruling.
+
+| id | category | attacker feet (x,y,z) | victim feet (x,y,z) | LOS dist | victim west-blocker | attacker west-blocker | human subset |
+|---|---|---|---|---|---|---|---|
+| 1 | A-deep-shade-victim-lit-attacker | (-992, 480, 224) | (-1024, 384, 224) | 101 | 104 | 1608 | YES |
+| 2 | A-deep-shade-victim-lit-attacker | (-1408, -384, -64) | (-2560, -128, 48) | 1185 | 112 | 1264 |  |
+| 3 | A-deep-shade-victim-lit-attacker | (-1088, -832, -4) | (-1024, 128, 224) | 989 | 104 | 1584 |  |
+| 4 | A-deep-shade-victim-lit-attacker | (-1280, 384, 224) | (-2432, 256, 224) | 1159 | 24 | 1176 | YES |
+| 5 | A-deep-shade-victim-lit-attacker | (-2304, -1024, 224) | (-2560, -512, -64) | 641 | 112 | open |  |
+| 6 | A-deep-shade-victim-lit-attacker | (-1280, -896, 16) | (-1024, 256, 224) | 1198 | 104 | 1392 |  |
+| 7 | B-lit-victim-shade-attacker | (-2560, -384, -64) | (-2432, -1024, 224) | 713 | open | 112 |  |
+| 8 | B-lit-victim-shade-attacker | (-2560, 896, 224) | (-1024, 896, 224) | 1536 | 1648 | 112 |  |
+| 9 | B-lit-victim-shade-attacker | (-2432, 384, 224) | (-1792, -1024, 224) | 1547 | open | 24 | YES |
+| 10 | B-lit-victim-shade-attacker | (-2560, 0, 176) | (-1280, -384, -64) | 1358 | 1392 | 112 |  |
+| 11 | B-lit-victim-shade-attacker | (-2560, 896, 224) | (-1536, 768, 224) | 1032 | 1136 | 112 |  |
+| 12 | B-lit-victim-shade-attacker | (-2304, 256, 224) | (-1408, 512, 224) | 932 | 1192 | 152 |  |
+| 13 | C-boundary-ladder | (-2688, -768, 224) | (-1664, -512, -64) | 1094 | 512 | open |  |
+| 14 | C-boundary-ladder | (-2688, -640, 224) | (-2304, -256, -64) | 615 | 368 | open |  |
+| 15 | C-boundary-ladder | (-896, -512, 224) | (-2368, -672, 0) | 1498 | 304 | open | YES |
+| 16 | C-boundary-ladder | (-2048, -1024, 224) | (-2049, -528, 0) | 544 | 623 | open | YES |
+| 17 | C-boundary-ladder | (-1152, -1024, 224) | (-2050, -672, 0) | 990 | 622 | open |  |
+| 18 | C-boundary-ladder | (-896, -896, 224) | (-2304, -128, -64) | 1629 | 368 | open |  |
+| 19 | D-long-sightline | (-2688, -512, 224) | (-1152, -256, -64) | 1584 | 1520 | open |  |
+| 20 | D-long-sightline | (-1024, -640, -4) | (-2560, 0, 176) | 1674 | 112 | 1648 |  |
+| 21 | D-long-sightline | (-2688, -512, 224) | (-1920, 896, 224) | 1604 | 752 | open |  |
+| 22 | D-long-sightline | (-1792, 768, 224) | (-2688, -896, 224) | 1890 | open | 880 |  |
+| 23 | D-long-sightline | (-2560, -1024, 224) | (-1024, -704, -4) | 1585 | 1648 | open |  |
+| 24 | D-long-sightline | (-2528, 608, 224) | (-896, -384, 224) | 1910 | open | 72 | YES |
+
+Human-check subset (6) by rule, not by eye: the 2 category-A pairs with the smallest victim
+west-blocker (deepest shade), the category-B pair with the smallest attacker west-blocker, the
+category-C pairs with the smallest and largest victim west-blocker (boundary extremes), and the
+longest category-D sightline. Result: pairs 1, 4, 9, 15, 16, 24.
+
+DECIDED 2026-12-05 (judge, verbatim): "E33 probe pairs PINNED 2026-12-05 (judge): 24 pairs + human
+subset {1,4,9,15,16,24} as in PR #310, geometry-only selection, positions immutable. Category
+labels subject to pinned verification pass after route-(a) derivation: A/B/C confirmed by
+bottom/top/mid quartile bands of derived standable-grid distribution (3x3 average), fill by
+deterministic re-run if a category keeps < 4 of 6, human subset re-derived by rule, Karim shots
+on final subset. No floor-height quota; verification report includes per-category victim-z
+distribution. Probe heights source-verified: eye feet+53 standing, +30 ducked; probes
+standing-only by pinned scope."
+
+#### Pinned verification pass (runs only after route-(a) derivation; not before)
+
+1. Compute the derived reference light value (3x3 small-area average, per the sampling
+   definition above) at every victim probe AND at every point of the script's standable grid.
+2. Category bands come from the grid distribution: A confirms in the bottom quartile, B in the
+   top quartile, C in the middle band. D is distance-only and exempt.
+3. Fill rule: if a category keeps fewer than 4 of 6 confirmed pairs, top up by re-running the same
+   deterministic script with the geometric condition replaced by the measured-band condition
+   (same sha256 ordering, distinct victims). Confirmed pairs never move.
+4. Human subset: re-derived by the same rule if membership changes. Karim's 6 shots use the FINAL
+   subset only.
+5. No floor-height quota. The verification report must include the per-category victim-z
+   distribution so a real hole is visible before sampling.
+
+Scope (pinned): probes are standing-only. Eye height is feet+53 standing (feet+30 ducked, not
+probed). Positions of the 24 pairs are immutable from here.
