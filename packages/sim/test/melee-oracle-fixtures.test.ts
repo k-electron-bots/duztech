@@ -91,24 +91,7 @@ const play = (f: Fixture): number => {
 const names = readdirSync(DIR)
   .filter((n) => n.endsWith('.out.csv'))
   .map((n) => n.replace('.out.csv', ''))
-// KNOWN HITBOX [U] DIVERGENCE (escalated 12-05): in these captures the binary's LINE trace misses the idle-pose
-// victim (the hull path then pays 15, or the start-overlapping stab whiffs), while the sim's placeholder
-// HITBOX_SET (damage.ts, every dimension [U], the model is not bundled) catches the line (head 60 / backstab
-// 195 / 300). Not a hull-path bug: the pins flip (it.fails -> it) once hitbox geometry is calibrated.
-const HITBOX_U = new Set([
-  'melee-hull-swingn15',
-  'melee-hull-swingn20',
-  'melee-hull-swingn24',
-  'melee-hull-swingn25',
-  'melee-hull-swingn25.5',
-  'melee-hull-swingn26',
-  'melee-hull-swingn27',
-  'melee-hull-swingn28',
-  'melee-hull-stabn20',
-  'melee-hull-stabn42',
-])
-const pin = (n: string, f: Fixture) =>
-  (HITBOX_U.has(n) ? it.fails : it)(`${n}: ${f.dmg}`, () => expect(play(f)).toBe(f.dmg))
+const pin = (n: string, f: Fixture) => it(`${n}: ${f.dmg}`, () => expect(play(f)).toBe(f.dmg))
 const group = (re: RegExp) => names.filter((n) => re.test(n))
 
 describe('melee oracle fixtures (row 1.166)', () => {
