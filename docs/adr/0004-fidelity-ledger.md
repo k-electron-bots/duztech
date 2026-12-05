@@ -1273,3 +1273,9 @@ Applied after #395 merged (cea9721): row 1.80 is part VERIFIED. Checked by me: s
 DECIDED 2026-12-05 (judge, verbatim): "#397 merged-approved 2026-12-05: 10 raw trace files committed as .txt (gitignore *.log root cause). 1.80 and 1.21 evidence upgraded to committed-fixture tier: 8 DUZBULLET ladder traces match usp-ladder.md verbatim; AWP fov traces carry 90/40 sequences + maxspeed 210/150 measured lines. 1.21's 150-zoomed maxspeed note closed."
 
 Applied after #397 merged (4cdd6a3): the raw-log conditions on rows 1.80 and 1.21 are closed. Checked by me: 10 .txt files present (8 usp-ladder trace, 2 awp fov). The fov files show 90/40 sequences with maxspeed 210 and 150. The silencer-state probe and the harness m_iWeaponState rule on 1.80 stay open. Statuses unchanged.
+
+## Bot-guard re-baseline ruled conditional (2026-12-05)
+
+DECIDED 2026-12-05 (judge, verbatim): "Bot-guard re-baseline CONDITIONAL 2026-12-05: no re-baseline before a causal-isolation probe (sim-only: pinned victim, skill-0.6 bot, 256/512/1024u, placeholder vs calibrated boxes; hit-rate ratio must track box frontal-area ratio). Tracks -> re-baseline approved with documented cause, 12-04 precedent. Diverges -> investigate first. Body-jam inherits pacing's verdict (hitboxes cannot move hulls; downstream crowding chain); confirm #400 touches no hull/motion code. Seed-3 outlier: re-pin tail tripwire from independent budget, never swallow via mean bound. Kill trend 72->35->19 is a correction toward real geometry - record that framing."
+
+Relayed by Main: the implementer is running the probe. #400 stays open with its two red suites until the probe resolves. Recorded framing: the kill trend 72 to 35 to 19 is a correction toward real geometry. No row labels change, and no coverage row is edited by this entry.
