@@ -42,7 +42,7 @@ Judge (via parent):
 ## Open items and next steps
 1. Karim product calls waiting at the parent: armor-at-spawn, forced autobalance, radar (1.92), original textures and lightmaps (1.65; the renderer is flat colors, ADR 0003/0004 recorded this, matching the look reverses it. My recommendation: bundle them).
 2. Rig-measure wall penetration for the wall material (two variants) and sandbags. The sim treats every arena texture as concrete by default (penetration.ts), so these are the gameplay-relevant measurements left.
-3. Row 1.58 viewmodel position per weapon at fixed FOV (upgrade pending). Row 1.59 cl_bob: 0.01 interim, an earlier 0.002 had no source.
+3. Row 1.58 viewmodel position per weapon at fixed FOV (upgrade pending). Row 1.59 cl_bob: 0.01 (DECIDED 2026-12-05, judge), an earlier 0.002 had no source.
 4. Row 1.12 drowning: air 12.0 s, then one hit per ~1.05 s, damage up to 5 per hit, measured; the first-hit 2/3/4 ramp and surfacing recovery are not resolved. Part of #43.
 5. Row 1.103 reserve ammo through restart is a rig limitation, recorded.
 6. Open tickets: #40, #53 (shot feedback, top priority), #56, #60, #62. #43 swim lane is in progress. Check `gh issue list` for the rest.
