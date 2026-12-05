@@ -2,6 +2,8 @@ import { describe, expect, it } from 'vitest'
 import { ACCELERATE, DT, JUMP_SPEED } from '../src/constants'
 import { type UserCmd, newPlayerMove, stepPlayer } from '../src/movement'
 import { loadArena } from '../src/maps/arena'
+import { Bsp, CONTENTS_EMPTY, type Hull, type Trace } from '../src/bsp'
+import type { Vec3 } from '../src/vec'
 
 // Real map collision: flat pit floor at z=-64 around the west spawns; stairs rise at x -2150..-2000.
 const bsp = loadArena().bsp
@@ -39,12 +41,80 @@ describe('movement seam', () => {
       stepPlayer(w, m, { ...run, yaw }, 221)
       expect(Math.hypot(m.vel[0], m.vel[1])).toBeGreaterThan(219.5)
     }
+    // Ducked the 52u sweep misses the 64u floor (fraction > 1, capped): edge friction x2 fires and
+    // the run decays x0.92 per frame (203.3, 187.1, 172.1). Ordinary friction alone would give
+    // x0.96 (212.2, 203.7, 195.8), so the per-frame pins die if edge friction stops firing. Ducked
+    // sweep semantics are source-derived [R]: the oracle lip run is standing only.
     const d = newPlayerMove([...lip])
     for (let i = 0; i < 2; i++) stepPlayer(w, d, idle, 221)
     d.ducked = true
     d.vel = [...vel]
-    for (let i = 0; i < 3; i++) stepPlayer(w, d, { ...run, yaw, duck: true }, 221)
-    expect(Math.hypot(d.vel[0], d.vel[1])).toBeLessThan(200)
+    const duckedSpeeds: number[] = []
+    for (let i = 0; i < 3; i++) {
+      stepPlayer(w, d, { ...run, yaw, duck: true }, 221)
+      duckedSpeeds.push(Math.hypot(d.vel[0], d.vel[1]))
+    }
+    expect(duckedSpeeds[0]).toBeCloseTo(203.3, 1)
+    expect(duckedSpeeds[1]).toBeCloseTo(187.1, 1)
+    expect(duckedSpeeds[2]).toBeCloseTo(172.1, 1)
+  })
+
+  it('edge friction fires only on fraction 1: a lip just inside the box reach decays ordinarily', () => {
+    // The sweep must find NOTHING (tr.fraction === 1). Ducked the box bottom starts 18u below the
+    // feet and travels 34u, so over a floor 50u down the probe stops at fraction (50-18)/34 = 0.941
+    // and ordinary friction applies (x0.96/frame); a >= 0.9 mutant fires edge friction (x0.92).
+    const lipX = 0
+    const DROP = 50
+    const hulls = [
+      { head: 0, nodes: new Int32Array(0), offsetZ: 0, mins: [0, 0, 0], maxs: [0, 0, 0] },
+      { head: 0, nodes: new Int32Array(0), offsetZ: 36, mins: [-16, -16, -36], maxs: [16, 16, 36] },
+      { head: 0, nodes: new Int32Array(0), offsetZ: 32, mins: [-32, -32, -32], maxs: [32, 32, 32] },
+      { head: 0, nodes: new Int32Array(0), offsetZ: 18, mins: [-16, -16, -18], maxs: [16, 16, 18] },
+    ] as Hull[]
+    // Two flat floors meeting at a vertical lip: z = 0 before lipX, z = -DROP at and past it. In
+    // clip space the floor plane for a hull sits at floor - hull.mins[2] (center coordinates).
+    const fw = {
+      hulls,
+      pointContents: () => CONTENTS_EMPTY,
+      trace: (hull: Hull, start: Vec3, end: Vec3): Trace => {
+        const plane = (x: number) => (x < lipX ? 0 : -DROP) - (hull.mins[2] as number)
+        const z0 = (start[2] as number) - plane(start[0] as number)
+        const z1 = (end[2] as number) - plane(end[0] as number)
+        const tr: Trace = {
+          allSolid: false,
+          startSolid: false,
+          inOpen: true,
+          inWater: false,
+          fraction: 1,
+          endPos: [...end],
+          normal: [0, 0, 0],
+          planeDist: 0,
+        }
+        if (z0 < 0) {
+          tr.allSolid = true
+          tr.startSolid = true
+          tr.fraction = 0
+          tr.endPos = [...start]
+        } else if (z1 < 0) {
+          const f = z0 / (z0 - z1)
+          tr.fraction = f
+          tr.endPos = [
+            start[0] + f * (end[0] - start[0]),
+            start[1] + f * (end[1] - start[1]),
+            start[2] + f * (end[2] - start[2]),
+          ]
+          tr.normal = [0, 0, 1]
+          tr.planeDist = tr.endPos[0] < lipX ? 0 : -DROP
+        }
+        return tr
+      },
+    } as unknown as Bsp
+    const m = newPlayerMove([-15, 0, 0]) // the probe lands 16u ahead, past the lip at x 0
+    for (let i = 0; i < 2; i++) stepPlayer(fw, m, idle, 221) // settle on the floor
+    m.ducked = true
+    m.vel = [221, 0, 0]
+    stepPlayer(fw, m, { ...run, yaw: 0, duck: true }, 221)
+    expect(Math.hypot(m.vel[0], m.vel[1])).toBeCloseTo(212.2, 1) // x0.96: ordinary friction only
   })
 
   it('lands on the floor from a drop and stays grounded', () => {
