@@ -1341,5 +1341,11 @@ if (new URLSearchParams(location.search).has('autostart')) {
 $('practice').onclick = () => go('practice')
 $('create').onclick = () => go('create')
 $('join').onclick = () => go('join')
+$('code').onkeydown = (e) => {
+  if (e.key === 'Enter') go('join')
+}
+$('name').onkeydown = (e) => {
+  if (e.key === 'Enter') go('practice')
+}
 setInterval(() => net?.send({ t: 'ping', c: Date.now() }), 2000)
 frame()
