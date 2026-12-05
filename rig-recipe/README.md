@@ -86,3 +86,29 @@ regardless of host_framerate; cadence variation goes through the msec field.
 
 `drivers/`: input generators (`awpgen.py`, `meleegen.py`) and resumable capture
 drivers (`awp-drive2.sh`, `melee-drive4.sh`) used for the December 2026 oracle sets.
+
+## Rebuild notes (verified 2026-12-05 on a fresh box)
+
+A fresh rebuild reproduced the committed zoomreload and zoomfire out CSVs in every column except
+absolute time (col 3).
+
+- 32-bit sysroot: fetch the jammy i386 debs (libc6, libc6-dev, libgcc-s1, libgcc-11-dev, libstdc++6,
+  libstdc++-11-dev, libcurl4 and deps, zlib1g) from archive.ubuntu.com, `dpkg-deb -x` them into ~/m32.
+  Then: symlink ~/m32/usr/lib32 -> lib/i386-linux-gnu, ~/m32/lib32 -> lib/i386-linux-gnu,
+  ~/m32/usr/lib/gcc/x86_64-linux-gnu/11/32 -> ../../i686-linux-gnu/11, ~/m32/usr/include/x86_64-linux-gnu/c++/11/32
+  -> the i386 c++ include dir (plus asm/bits/gnu/sys links next to it), rewrite absolute symlinks
+  to ~/m32-relative targets, and rewrite libc.so (a linker script) to use ~/m32 absolute paths.
+  Check with a 32-bit hello-world using m32-flags.txt.
+- steamcmd: after a self-update it exits with code 42 to request a relaunch. Loop on 42 and call the
+  32-bit loader directly (`~/m32/lib32/ld-linux.so.2 --library-path $L:linux32 linux32/steamcmd ...`);
+  put libcurl.so (-> libcurl.so.4) in steamcmd/linux32. Copy ~/m32/lib/{linux32,public,package} into
+  steamcmd/ if the bootstrap extracted there.
+- `patchelf --set-interpreter ~/m32/lib32/ld-linux.so.2 hlds_linux` (pip install patchelf).
+- ~/.steam/sdk32/steamclient.so -> ~/rig/hlds/steamclient.so, or hlds dies with "Unable to initialize Steam".
+- Copy tools/regamedll-rig/BotProfile.db into cstrike/.
+- Put `mp_freezetime 0` in cstrike/server.cfg. The command-line +mp_freezetime is ignored, so without
+  this the replay latches during freeze time (maxspeed 1.0, every press refused).
+- Map: aim_duztec.bsp from the zip at https://gamebanana.com/dl/463217 (md5 82d3367a524a86ff01a9c204650784bf)
+  into cstrike/maps/.
+- Debug output: DUZ_TRACE=1 also prints one `DUZBULLET` line per bullet segment from FireBullets3
+  (distance, hitgroup, post-range-modifier int damage); see the patch addition below if present.
