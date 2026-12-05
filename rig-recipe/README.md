@@ -11,7 +11,7 @@ re-downloadable; nothing here is retail content.
    under `hlds/cstrike/`). Runs headless on 1 vCPU, no GPU.
 2. **Source-built ReGameDLL** replaces the retail game DLL:
    - Clone ReGameDLL_CS, check out upstream commit `1f16a7f25c14225931f8df1abc51f68d18ded839`.
-   - Apply `regamedll-rig.patch` (5 files: `game_shared/bot/bot.cpp/.h`,
+   - Apply `regamedll-rig.patch` (6 files, adds dlls/cbase.cpp DUZBULLET trace; `game_shared/bot/bot.cpp/.h`,
      `dlls/bot/cs_bot_init.cpp`, `cs_bot_manager.cpp`, `dlls/wpn_shared/wpn_knife.cpp`).
      The patch adds the DUZ_* replay/observation hooks; it changes no gameplay behavior.
    - Build 32-bit: `cmake -S . -B b` with the flags in `m32-flags.txt` (a 32-bit
@@ -111,4 +111,4 @@ absolute time (col 3).
 - Map: aim_duztec.bsp from the zip at https://gamebanana.com/dl/463217 (md5 82d3367a524a86ff01a9c204650784bf)
   into cstrike/maps/.
 - Debug output: DUZ_TRACE=1 also prints one `DUZBULLET` line per bullet segment from FireBullets3
-  (distance, hitgroup, post-range-modifier int damage); see the patch addition below if present.
+  (distance, hitgroup, int damage after the range modifier, base damage, range modifier). The damage int truncates at every step, so 34 x 0.79^(d/500) is truncated before hitgroup multipliers.

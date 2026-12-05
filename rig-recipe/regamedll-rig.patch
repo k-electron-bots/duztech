@@ -23,6 +23,18 @@ index 16ad768..044ffc4 100644
  #ifdef REGAMEDLL_FIXES
  	if (!AreBotsAllowed())
  		return;
+diff --git a/regamedll/dlls/cbase.cpp b/regamedll/dlls/cbase.cpp
+index e6edc87..24f438c 100644
+--- a/regamedll/dlls/cbase.cpp
++++ b/regamedll/dlls/cbase.cpp
+@@ -1464,6 +1464,7 @@ VectorRef CBaseEntity::__API_HOOK(FireBullets3)(VectorRef vecSrc, VectorRef vecD
+ 			flDistance = (flDistance - flCurrentDistance) * flDistanceModifier;
+ 			vecEnd = vecSrc + (vecDir * flDistance);
+ 
++			if (getenv("DUZ_TRACE")) { printf("DUZBULLET dist=%.2f frac=%.5f hg=%d dmgpost=%d ent=%d base=%d rm=%.3f\n", flCurrentDistance, tr.flFraction, tr.iHitgroup, iCurrentDamage, ENTINDEX(tr.pHit), iDamage, flRangeModifier); fflush(stdout); }
+ 			pEntity->SetDmgPenetrationLevel(iStartPenetration - iPenetrationCur);
+ 			pEntity->TraceAttack(pevAttacker, iCurrentDamage, vecDir, &tr, (DMG_BULLET | DMG_NEVERGIB));
+ 			iCurrentDamage *= flDamageModifier;
 diff --git a/regamedll/dlls/wpn_shared/wpn_knife.cpp b/regamedll/dlls/wpn_shared/wpn_knife.cpp
 index 45269d5..a89766b 100644
 --- a/regamedll/dlls/wpn_shared/wpn_knife.cpp
