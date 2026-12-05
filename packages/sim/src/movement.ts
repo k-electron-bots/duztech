@@ -40,6 +40,8 @@ export interface PlayerMove {
   fallVelocity: number
   /** Fall velocity of the landing that happened in the last step, 0 when the last step was not a landing. */
   landed: number
+  /** 3D speed at a ground jump taken in the last step (PM_Jump's fvel, after the mega-bunny scale), 0 when none: drives the jump step sound. */
+  jumpSpeed?: number
   /** 0 dry, 1 feet, 2 waist, 3 eyes in water (PM_CheckWater). Water movement runs at 2 and above. */
   waterLevel: number
   /** Water-jump-out at a bank: ms left while it runs (0 = not running). [R] pm_shared.cpp:2832-2895. */
@@ -78,6 +80,7 @@ export const newPlayerMove = (pos: Vec3, yaw = 0): PlayerMove => ({
   jumpSlow: 0,
   fallVelocity: 0,
   landed: 0,
+  jumpSpeed: 0,
   waterLevel: 0,
   waterJump: 0,
   waterJumpDir: [0, 0, 0],
@@ -577,6 +580,7 @@ export function stepPlayer(
   m.yaw = cmd.yaw
   m.pitch = cmd.pitch
   m.jumpSlow = Math.max(0, m.jumpSlow - dt * 1000)
+  m.jumpSpeed = 0
   // Hit-slowdown recovery (row 1.130, reference PreThink player.cpp:4777-4786): on the ground,
   // while the modifier is below 1 the frame increments it FIRST and then scales the whole
   // velocity by the already-incremented value; it is clamped at 1 once it crosses. Runs before
@@ -728,6 +732,7 @@ export function stepPlayer(
         m.vel[0] *= k
         m.vel[1] *= k
       }
+      m.jumpSpeed = Math.hypot(m.vel[0], m.vel[1], m.vel[2]) // PM_Jump fvel (pm_shared.cpp:2744)
       // a jump made while the slowdown timer still runs is lower by the same ratio (measured)
       m.vel[2] = JUMP_SPEED * (m.jumpSlow > 0 ? 1 - m.jumpSlow * 0.00019 : 1)
       m.jumpSlow = JUMP_SLOW_MS
