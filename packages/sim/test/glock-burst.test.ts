@@ -53,7 +53,7 @@ describe('glock burst mode: toggle', () => {
   it('pins the numbers: 3 rounds 1 tick (10 ms) apart, 0.3 s toggle gate, 0.51 s burst gate, 16-frame semi cycle (oracle tap-pairs)', () => {
     const w = weapon('glock18')
     expect(w.burst).toEqual({ rounds: 3, spacingTicks: 1, gateTicks: 51, toggleTicks: 30 })
-    // Oracle 12-04 tap-pairs (#253): weapons-pair-glock semi gate 16, weapons-burst-glock burst
+    // Oracle 12-04 tap-pairs (#364): weapons-pair-glock semi gate 16, weapons-burst-glock burst
     // gate 51 - both one frame past the float64 floor, the float32 countdown shift class.
     expect(w.cycleTicks).toBe(16)
     expect(Math.round((60 / w.rpm) * 100)).toBe(15) // rpm kept for display; cycleTicks wins
