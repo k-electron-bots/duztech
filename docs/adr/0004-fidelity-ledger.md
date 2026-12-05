@@ -305,6 +305,53 @@ Reference side: the reference sample set and its timing are closed-client
 unknown. Row E13 stays UNCHECKED pending judge confirmation that the C-class
 replica-side measurement closes it.
 
+## Rows E10/E19/E20: viewmodel animation end vs server lock end (replica side, 2026-12-04)
+
+Test: apps/client/test/view-lock-timing.test.ts. Two passes: the sim runs on
+its own 100 Hz grid (rate-independent) producing one snapshot per tick; a
+client replay delivers snapshots after injected transport latency (0/50/100
+ms) and drives the REAL client path: onmessage only stores the latest
+snapshot (main.ts ~line 336) and viewMotion.onSnapshot runs once per rendered
+frame (main.ts:1096), so a motion starts on the first FRAME after arrival and
+its end is also perceived on a frame, at 30/60/144/240 fps through the REAL
+ViewMotionTracker. Bound derived from the mechanism (judge ruling): anim end within two display
+frames of the lock end after subtracting transport latency; lock within one tick of the def (the E10 bolt
+lead/lag bound of one tick plus one frame derives from those two rules).
+Measured (all deltas latency-subtracted):
+
+- E19 reload (M4A1, 3.05 s): sim lock exactly 305 ticks (def-exact); motion
+  duration exactly the def seconds. Anim start after lock start: 6.7-23.3 ms
+  at 30 fps (frame-grid phase), 6.7 at 60, 1.1-6.7 at 144, 2.5 at 240 -
+  within one display frame at every rate. Perceived end after lock end:
+  6.7-23.3 ms at 30 fps, 6.7 at 60, 3.9-6.7 at 144, 2.5 at 240.
+- E20 deploy (glock -> M4A1 switch): draw duration == deployMs == 75-tick
+  deploy lock (same def). Perceived end after lock end: 23.3-40.0 ms at 30
+  fps, 6.7 at 60, 3.9-6.7 at 144, 2.5 at 240.
+- E10 fire (AWP bolt): bolt motion == the 146-tick cycle (1460 ms), starting
+  on the locally predicted click; the bolt end LEADS the server lock end by
+  the click-to-tick gap: 3.3 ms at 30/60 fps, 7.5 ms at 144/240 (within the
+  a priori one-tick-plus-one-frame bound).
+
+Mutation demos (local, not committed; listed in the test file): a 0.9x reload
+duration dies on the DURATION pin (2745 vs 3050 ms), not the end-delta
+assertion - duration and end share the def, so it never isolates the clock
+path; an arrival-time-delivery change in main.ts does NOT go red on the deltas (arrival delivery is tighter than the bounds), so it is caught by a source-text pin on main.ts, not by the deltas; a +50 ms motion-start delay keeps durations green and dies on the
+start/end-delta assertions (start 73.3 > 34.3 ms, end 106.7 > 67.7 ms at
+30 fps; bolt 63.3 > 34.3 ms), isolating the clock path; a +3-tick sim lock
+dies on the sim-lock pin (3080 vs 3050 ms). Tick-grid quantization is pinned
+by exact equality (lock ticks * 10 ms == def seconds; start tick on the
+grid), not by a standalone mutation - TICK_MS is the sim's clock.
+
+Conclusion (judge ruling 2026-12-04): frame-quantized motion starts are kept.
+The reference client is equally frame-quantized, [R] cs16-client source: cdll_int.cpp:341-347 (HUD_Frame per rendered frame), view.cpp:175/291/637-651 (frametime-driven clocks), StudioModelRenderer.cpp:841/965/1044 (anim advance by per-frame client time delta), com_weapons.cpp:79-92 (anim start path); that the retail binary matches the decompilation stays INFERRED.
+The mechanism quantizes twice (start up to one frame late, perceived end up to
+one frame late), so the mechanism-derived bound is two display frames at the
+tested rate (66.7 ms at 30 fps), not fitted to data; E20 worst case 40.0 ms and
+E19 23.3 ms are inside it. Classification: replica-side measured, not reference-verified. The mechanism argument is independent of the numbers, but the bound text was committed after the data was seen.
+Reference lock timing (nextattack columns, rig-readable) and the reference
+client's own animation timing are unverified; rows stay UNCHECKED.
+
+
 ## E33 sampling definition (lighting match test, row 1.65) - TO BE PINNED BEFORE ANY SAMPLING
 
 Judge ruling 2026-12-04: the working oracle derives visibility from line-of-sight
