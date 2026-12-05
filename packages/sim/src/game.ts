@@ -187,6 +187,8 @@ export interface Player {
   prevSuicide: boolean
   /** Died by the console `kill` this round: sits out the freeze like any other dead player until the restart (row 1.163). */
   suicided: boolean
+  /** m_bTeamChanged (client.cpp:1982/2174): set by every team switch, cleared at round restart; a DEAD player with it set is denied another change. */
+  teamChanged: boolean
   /** m_iNumSpawns: spawns this round (reset at the round restart). Above 0, FPlayerCanRespawn refuses (row 1.187). */
   numSpawns: number
   /** GetIntoGame asks FPlayerCanRespawn once, at entry; a refused joiner is not retried until the next round. */
@@ -322,6 +324,7 @@ export class Game {
       prevDrop: false,
       prevSuicide: false,
       suicided: false,
+      teamChanged: false,
       numSpawns: 0,
       joinTried: false,
       nextSuicideTick: 0,
@@ -507,6 +510,7 @@ export class Game {
       if (p.alive) kept.set(p.id, { guns: p.guns, slot: p.slot })
     for (const p of this.players.values()) {
       p.alive = false
+      p.teamChanged = false // RestartRound: m_bTeamChanged = false (multiplay_gamerules.cpp:1998)
       p.numSpawns = 0 // RestartRound: m_iNumSpawns = 0 (multiplay_gamerules.cpp:1997)
     }
     const ev: GameEvent[] = []
@@ -644,15 +648,39 @@ export class Game {
   private pendingEv: GameEvent[] = []
 
   /**
-   * chooseteam for a seated player (HandleMenu_ChooseTeam, client.cpp:2084-2174; judge ruling 12-05). STUB: the old
-   * behavior, team moves and the player sits out, with no death. Returns false when denied.
+   * chooseteam for a seated player (HandleMenu_ChooseTeam, client.cpp:2084-2174; judge ruling 12-05, source-verified):
+   * a player who never spawned just moves. A DEAD player who already changed this round is denied (m_bTeamChanged).
+   * A LIVING player is Kill()ed first (deaths +1, frags -1, no refund, the gun drops, the win check runs with the
+   * OLD team), then the team moves at once. A switcher sits out the round (suicided gates the freeze respawn).
+   * Returns false when denied.
    */
   switchTeam(id: number, team: TeamId): boolean {
     const p = this.players.get(id)
     if (!p) return false
     if (p.team === team) return true
+    if (!p.alive && p.numSpawns === 0) {
+      p.team = team
+      return true
+    }
+    if (!p.alive && p.teamChanged) return false
+    if (p.alive) {
+      p.health = 0
+      p.alive = false
+      p.deaths++
+      p.kills--
+      this.dropWeapon(p)
+      this.pendingEv.push({
+        t: 'kill',
+        killer: p.id,
+        victim: p.id,
+        weapon: 'suicide',
+        headshot: false,
+      })
+      this.onDeath(this.pendingEv)
+    }
+    p.suicided = true
+    p.teamChanged = true
     p.team = team
-    p.alive = false
     return true
   }
 
