@@ -142,6 +142,27 @@ describe('melee model (row 1.166)', () => {
     expect(b2.health).toBe(35)
   })
 
+  // Row 1.166, rig-verified on retail HLDS (18 runs, Main 12-05): the victim's forward is NOT renormalized.
+  // pev->angles pitch is the view pitch / 3, so the effective gate is cos(pitch/3) * cos(yawDiff) > 0.80.
+  const stabAt = (victimYaw: number, victimPitch: number) => {
+    const { g, a, b } = mk()
+    place(b, A[0] + 30, A[1], FLOOR)
+    b.health = 200
+    input(b, victimYaw, victimPitch, false)
+    input(a, 0, 0, false)
+    g.step()
+    input(a, 0, 0, false, true)
+    g.step()
+    return b.health
+  }
+  it('backstab gate keeps the victim pitch term: at victim pitch 89 the cone is 22.9 deg, not 36.9', () => {
+    expect(stabAt(30, 0)).toBe(5) // level victim: 30 deg is still a backstab (cos 30 = .866)
+    expect(stabAt(30, 89)).toBe(135) // pitch 89: .869 * .866 = .753 <= .80, plain 65
+    expect(stabAt(34, 89)).toBe(135)
+    expect(stabAt(22, 89)).toBe(5) // .869 * cos 22 = .806 > .80: backstab
+    expect(stabAt(24, 89)).toBe(135) // .869 * cos 24 = .794: plain
+  })
+
   it('hitgroups apply: a head swing is 60 (15 x 4), a head stab kills (65 x 4 = 260)', () => {
     const { g, a, b } = mk()
     place(b, A[0] + 40, A[1], FLOOR)
