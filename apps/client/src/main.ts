@@ -76,6 +76,7 @@ import {
 import { deadObserverInput, updateDeadView } from './dead-view'
 import { Observer } from './observer'
 import { predictStep } from './solid-others'
+import { type PredState, reconcileSnap } from './reconcile'
 import { FireLatchGate, TickAccumulator, sampleTickCmd, toUser } from './sim-loop'
 import {
   MUZZLE_HOLD_DISTANCE,
@@ -293,10 +294,9 @@ let lastSnapAt = 0
 let viewPunch: ViewPunch = { pitch: 0, yaw: 0 }
 const bobState = newBobState()
 let bob = 0
-let pred: PlayerMove = newPlayerMove([0, 0, 0])
-let predInit = false
+// Client prediction state; the real reconcile logic lives in reconcile.ts (E21/E22).
+const predSt: PredState = { pred: newPlayerMove([0, 0, 0]), predInit: false, pending: [] }
 let seq = 0
-const pending: Cmd[] = []
 const outbox: Cmd[] = []
 let yaw = 0
 let pitch = 0
@@ -348,7 +348,16 @@ function onMsg(m: ServerMsg) {
       })),
     )
     if (snaps.length > 30) snaps.shift()
-    reconcile(m)
+    reconcileSnap(predSt, m, {
+      bsp: MAP.bsp,
+      myId,
+      players: lastSnap?.players,
+      maxSpeedFor,
+      onFirstSnap: (y) => {
+        yaw = y
+      },
+      onCorrection: logCorrection,
+    })
     for (const e of m.events) handleEvent(e, m)
   }
 }
@@ -420,13 +429,19 @@ function handleEvent(e: NetEvent, m: Extract<ServerMsg, { t: 'snap' }>) {
     showDamageFlash(e.dmg)
     // Row 1.41: pain compass from the attacker origin; never for self damage (falls emit no hit).
     if (showsPainDirection(e, myId) && e.from)
-      painCompass.addHit(performance.now(), e.from[0], e.from[1], pred.pos[0], pred.pos[1])
+      painCompass.addHit(
+        performance.now(),
+        e.from[0],
+        e.from[1],
+        predSt.pred.pos[0],
+        predSt.pred.pos[1],
+      )
   } else if ((e.t === 'fall' || e.t === 'drown') && e.id === myId) {
     // Row 1.90 trigger [R]: the reference's Damage message covers every damage source; fall and
     // drown flash at the truncated integer damage (flashDmgFor, pinned in damage-flash.test.ts).
     showDamageFlash(flashDmgFor(e, myId) ?? 0)
   } else if (e.t === 'radar') radarTracker.onEvent(e)
-  else if (e.t === 'spawn' && e.id === myId) predInit = false
+  else if (e.t === 'spawn' && e.id === myId) predSt.predInit = false
 }
 
 /** Row 1.90: damage flash; strength scales with damage taken (curve is a recorded interpretation). */
@@ -459,7 +474,7 @@ let diagOn = false
 function logCorrection(err: number, kind: string) {
   diag.lastErr = err
   diag.maxErr = Math.max(diag.maxErr, err)
-  diag.pending = pending.length
+  diag.pending = predSt.pending.length
   if (kind === 'snap') diag.snaps++
   else if (kind === 'smooth') diag.corrections++
   if (kind !== 'ok') {
@@ -467,67 +482,13 @@ function logCorrection(err: number, kind: string) {
       t: Math.round(performance.now()),
       err: Math.round(err * 10) / 10,
       kind,
-      pending: pending.length,
+      pending: predSt.pending.length,
     })
     if (diag.ring.length > 60) diag.ring.shift()
     if (err > 8)
       console.warn(
-        `[duztech ${__BUILD_SHA__}] reconcile ${kind} err=${err.toFixed(1)} pending=${pending.length}`,
+        `[duztech ${__BUILD_SHA__}] reconcile ${kind} err=${err.toFixed(1)} predSt.pending=${predSt.pending.length}`,
       )
-  }
-}
-
-function reconcile(m: Extract<ServerMsg, { t: 'snap' }>) {
-  const me = m.players.find((p) => p.id === myId)
-  if (!me) return
-  if (!me.alive) {
-    predInit = false
-    pending.length = 0
-    return
-  }
-  const speed = maxSpeedFor(me.weapon)
-  if (!predInit) {
-    pred = newPlayerMove([...me.pos] as [number, number, number], me.yaw)
-    pred.vel = [...me.vel] as [number, number, number]
-    pred.ducked = me.ducked
-    pred.ducking = me.ducked
-    pred.duckTime = 0
-    yaw = me.yaw
-    predInit = true
-    pending.length = 0
-    return
-  }
-  while (pending.length && (pending[0] as Cmd).seq <= m.ack) pending.shift()
-  const p: PlayerMove = {
-    pos: [...me.pos] as [number, number, number],
-    vel: [...me.vel] as [number, number, number],
-    yaw: me.yaw,
-    pitch: me.pitch,
-    onGround: false,
-    ducked: me.ducked,
-    ducking: pred.ducking,
-    duckTime: pred.duckTime,
-    duckRise: pred.duckRise,
-    jumpHeld: pending[0]?.jump ?? false,
-    jumpSlow: pred.jumpSlow,
-    // Recomputed by checkWater inside the first replayed step; carried for continuity like duckTime.
-    waterLevel: pred.waterLevel,
-    waterJump: pred.waterJump,
-    waterJumpDir: [...pred.waterJumpDir] as [number, number, number],
-    // Matches the server's end-of-step value while airborne. Fall damage is server-only; the `fall` event has no client handling yet.
-    fallVelocity: Math.max(0, -me.vel[2]),
-    landed: 0,
-    // Tagging (row 1.130) is not yet carried in the client snapshot: prediction assumes an
-    // unslowed player and the server correction absorbs the difference. Follow-up: sync velMod.
-    velMod: 1,
-  }
-  for (const c of pending) predictStep(MAP.bsp, p, toUser(c), speed, lastSnap?.players, myId)
-  const err = Math.hypot(p.pos[0] - pred.pos[0], p.pos[1] - pred.pos[1], p.pos[2] - pred.pos[2])
-  logCorrection(err, err > 64 ? 'snap' : err > 0.5 ? 'smooth' : 'ok')
-  if (err > 64) pred = p
-  else if (err > 0.5) {
-    for (let i = 0; i < 3; i++)
-      (pred.pos as number[])[i] += ((p.pos[i] as number) - (pred.pos[i] as number)) * 0.3
   }
 }
 
@@ -734,7 +695,15 @@ addEventListener('mousemove', (e) => {
   diag: () => diag,
   // Row E13: the browser-reported output-latency fields (null ctx before the first user gesture).
   audioLatency: () => audioLatencyInfo(browserCtx()),
-  state: () => ({ pos: pred.pos, vel: pred.vel, yaw, pitch, viewPunch, snap: lastSnap, myId }),
+  state: () => ({
+    pos: predSt.pred.pos,
+    vel: predSt.pred.vel,
+    yaw,
+    pitch,
+    viewPunch,
+    snap: lastSnap,
+    myId,
+  }),
 }
 
 const sfx = new Sfx(browserCtx)
@@ -782,7 +751,7 @@ const frameInput = new InputSampler()
 const fireGate = new FireLatchGate()
 let prevT = performance.now()
 function simTicks(dt: number) {
-  if (!playing || !predInit) return
+  if (!playing || !predSt.predInit) return
   const me = lastSnap?.players.find((p) => p.id === myId)
   if (!me?.alive) {
     fireGate.onFrame(frameInput, false)
@@ -804,11 +773,12 @@ function simTicks(dt: number) {
     })
     // Own-shot flash and kick start now, on the local click (the server event confirms it later, never doubles it).
     fireFeedback.onTick(performance.now(), inp.fire, inp.firePresses > 0, me, frozen)
-    if (!frozen) predictStep(MAP.bsp, pred, user, maxSpeedFor(me.weapon), lastSnap?.players, myId)
-    pred.yaw = cmd.yaw
-    pred.pitch = cmd.pitch
-    pending.push(cmd)
-    if (pending.length > 120) pending.shift()
+    if (!frozen)
+      predictStep(MAP.bsp, predSt.pred, user, maxSpeedFor(me.weapon), lastSnap?.players, myId)
+    predSt.pred.yaw = cmd.yaw
+    predSt.pred.pitch = cmd.pitch
+    predSt.pending.push(cmd)
+    if (predSt.pending.length > 120) predSt.pending.shift()
     outbox.push(cmd)
   })
   if (outbox.length >= 3) {
@@ -838,7 +808,7 @@ function frame() {
       .slice(-5)
       .map((r) => `${r.kind} ${r.err}`)
       .join(', ')
-    el.textContent = `build ${__BUILD_SHA__} | fps ${diag.fps.toFixed(0)} worst ${diag.worstFrameMs.toFixed(0)}ms | pending ${pending.length} | err ${diag.lastErr.toFixed(1)} max ${diag.maxErr.toFixed(1)} | smooth ${diag.corrections} snap ${diag.snaps}\n${recent}`
+    el.textContent = `build ${__BUILD_SHA__} | fps ${diag.fps.toFixed(0)} worst ${diag.worstFrameMs.toFixed(0)}ms | predSt.pending ${predSt.pending.length} | err ${diag.lastErr.toFixed(1)} max ${diag.maxErr.toFixed(1)} | smooth ${diag.corrections} snap ${diag.snaps}\n${recent}`
   }
   updateTeamsOverlay(now)
   renderPainCompass(now)
@@ -1034,21 +1004,30 @@ function frame() {
   }
 
   // camera
-  ownLegs.visible = !!(me?.alive && predInit)
+  ownLegs.visible = !!(me?.alive && predSt.predInit)
   if (ownLegs.visible && me) {
-    ownLegs.position.set(pred.pos[0] as number, pred.pos[1] as number, pred.pos[2] as number)
+    ownLegs.position.set(
+      predSt.pred.pos[0] as number,
+      predSt.pred.pos[1] as number,
+      predSt.pred.pos[2] as number,
+    )
     ownLegs.rotation.z = (yaw * Math.PI) / 180
     for (const l of ownLegs.children)
       ((l as THREE.Mesh).material as THREE.MeshLambertMaterial).color.setHex(legColor[me.team])
   }
-  if (me?.alive && predInit) {
-    const eye = eyeHeight(pred)
+  if (me?.alive && predSt.predInit) {
+    const eye = eyeHeight(predSt.pred)
     // Row 1.59: view bob, render-only; aim and the sim never see it.
-    bob = viewBob(bobState, dt, Math.hypot(pred.vel[0], pred.vel[1]), pred.onGround)
-    camera.position.set(pred.pos[0], pred.pos[1], pred.pos[2] + eye + bob)
+    bob = viewBob(
+      bobState,
+      dt,
+      Math.hypot(predSt.pred.vel[0], predSt.pred.vel[1]),
+      predSt.pred.onGround,
+    )
+    camera.position.set(predSt.pred.pos[0], predSt.pred.pos[1], predSt.pred.pos[2] + eye + bob)
     // The camera kicks by the sim's punch and recovers as it decays. Input angles (yaw/pitch,
     // sent in commands) are untouched: the server already applies the punch to the fire direction.
-    viewPunch = updateViewCamera(camera, me, yaw, pitch, (now - lastSnapAt) / 1000, pred.vel)
+    viewPunch = updateViewCamera(camera, me, yaw, pitch, (now - lastSnapAt) / 1000, predSt.pred.vel)
     camera.fov = cameraZoomFovDeg(weapon(me.weapon).scope, me.scoped)
     camera.updateProjectionMatrix()
   } else if (me) {
@@ -1057,7 +1036,7 @@ function frame() {
     camera.updateProjectionMatrix()
     if (!deadAt) {
       deadAt = now
-      deathPos = [...pred.pos] as [number, number, number]
+      deathPos = [...predSt.pred.pos] as [number, number, number]
     }
     const si = input.sample()
     const attack2 = attack2Held || obsAttack2
@@ -1101,9 +1080,13 @@ function frame() {
     obsAttack2 = false
   }
   // Held weapon and silencer state straight from the snapshot; hidden when dead or scoped.
-  viewModel.update(me?.alive && predInit ? me : undefined)
-  viewMotion.onSnapshot(me?.alive && predInit ? me : undefined, now)
-  viewModel.animate(performance.now(), me?.alive && predInit ? bob : 0, viewMotion.offset(now))
+  viewModel.update(me?.alive && predSt.predInit ? me : undefined)
+  viewMotion.onSnapshot(me?.alive && predSt.predInit ? me : undefined, now)
+  viewModel.animate(
+    performance.now(),
+    me?.alive && predSt.predInit ? bob : 0,
+    viewMotion.offset(now),
+  )
   fireFeedback.onGunState(me?.alive ? me : undefined)
   // Capture the frame-boundary input AFTER the dead-view sample above (line ~1058): while dead the
   // observer controls own the live sampler's latches, exactly as before this change.
@@ -1140,7 +1123,12 @@ function hud(me: PlayerSnap | undefined) {
     drawRadar(
       radarCtx,
       radarTracker.markers(
-        { id: myId, team: me.team, alive: me.alive, pos: pred.pos as [number, number, number] },
+        {
+          id: myId,
+          team: me.team,
+          alive: me.alive,
+          pos: predSt.pred.pos as [number, number, number],
+        },
         yaw,
         lastSnap.players,
       ),
@@ -1165,9 +1153,9 @@ function hud(me: PlayerSnap | undefined) {
       ? aimTracker.update(performance.now(), {
           // Server ray origin: predicted position + eye height, no view bob.
           eye: [
-            pred.pos[0] as number,
-            pred.pos[1] as number,
-            (pred.pos[2] as number) + eyeHeight(pred),
+            predSt.pred.pos[0] as number,
+            predSt.pred.pos[1] as number,
+            (predSt.pred.pos[2] as number) + eyeHeight(predSt.pred),
           ],
           dir: (() => {
             const d = camera.getWorldDirection(new THREE.Vector3())
@@ -1241,7 +1229,7 @@ function start() {
   playing = true
   snaps = []
   tickClock.reset()
-  predInit = false
+  predSt.predInit = false
   $('lobby').style.display = 'none'
   $('hud').style.display = 'block'
   const q = new URLSearchParams(location.search)
