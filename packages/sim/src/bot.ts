@@ -755,6 +755,8 @@ export function botThink(game: Game, p: Player, rng: Rng, who: number | BotProfi
         pos: p.move.pos,
         skill,
         heard: reactedClue(senseOf(p).heard, game.tick, prof.reactionTime),
+        attacking: m.fightSince >= 0 && game.tick - m.lastEngaged <= FIGHT_GAP,
+        enemy: m.lastFoe && m.lastFoe.alive !== false ? m.lastFoe.move.pos : null,
         chase: m.chase,
         graph: navFor(game.map),
         clear: (to) => {

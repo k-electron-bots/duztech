@@ -44,6 +44,8 @@ export const NOISE_SPOT_Z = 36
  * on this freshness window. Only PRIORITY_HIGH noise (gunfire) in 3D range with a clear line counts.
  */
 export const NOISE_FRESH = Math.round(0.5 * TICK_RATE)
+/** While attacking, gunfire turns the view only this much closer than the current enemy (cs_bot_listen.cpp:120-129). [R] */
+export const NOISE_MUCH_CLOSER = 100
 export const LAST_ENEMY_FRESH = Math.round(0.25 * TICK_RATE)
 /** A noise look holds the view 0.25 s after arrival (recentThreatTime). [R] */
 export const NOISE_HOLD = Math.round(0.25 * TICK_RATE)
@@ -63,6 +65,9 @@ export interface AroundCtx {
   eye: Vec3
   /** The bot's feet (the source measures the noise range from pev->origin, 3D). */
   pos: Vec3
+  /** In a fight (the source's IsAttacking), with the live feet of the enemy being fought, when there is one. */
+  attacking: boolean
+  enemy: Vec3 | null
   skill: number
   heard: Clue | null
   /** Where this bot last saw an enemy, and when. */
@@ -83,7 +88,17 @@ export function lookAround(a: AroundMem, look: LookMem, ctx: AroundCtx, rng: Rng
       heard.pos[1] - ctx.pos[1],
       heard.pos[2] - ctx.pos[2],
     )
-    if (d <= NOISE_LOOK_RANGE && ctx.clear(spot)) {
+    // While attacking with a live enemy, gunfire is only threatening 100u closer than that enemy:
+    // gunfireDistSq > enemyDistSq - 100^2 returns false (cs_bot_listen.cpp:121-129).
+    const closer =
+      ctx.attacking && ctx.enemy
+        ? d * d <=
+          (ctx.enemy[0] - ctx.pos[0]) ** 2 +
+            (ctx.enemy[1] - ctx.pos[1]) ** 2 +
+            (ctx.enemy[2] - ctx.pos[2]) ** 2 -
+            NOISE_MUCH_CLOSER * NOISE_MUCH_CLOSER
+        : true
+    if (d <= NOISE_LOOK_RANGE && closer && ctx.clear(spot)) {
       setLook(look, spot, ctx.tick + LOOK_BUDGET, NOISE_HOLD)
       a.inhibitUntil = ctx.tick + Math.round(rng.range(2, 4) * TICK_RATE)
       return

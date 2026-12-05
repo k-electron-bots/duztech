@@ -3,7 +3,6 @@ import {
   GLANCE_MIN,
   LAST_ENEMY_FRESH,
   LOOK_BUDGET,
-  NOISE_FRESH,
   NOISE_HOLD,
   type AroundCtx,
   glanceGap,
@@ -28,6 +27,8 @@ const ctx = (over: Partial<AroundCtx> = {}): AroundCtx => ({
   pos: [0, 0, 0],
   skill: 0.6,
   heard: null,
+  attacking: false,
+  enemy: null,
   chase: newChase(),
   graph: graph([node(0, 800, 0)]),
   clear: () => true,
@@ -76,7 +77,7 @@ describe('looking around', () => {
 
   it('ignores a stale noise, a far noise, and no noise', () => {
     for (const heard of [
-      { pos: [500, 0, 0] as Vec3, tick: 1000 - NOISE_FRESH - 1, priority: 2 },
+      { pos: [500, 0, 0] as Vec3, tick: 1000 - 50 - 1, priority: 2 }, // strictly older than 0.5 s (50 ticks)
       { pos: [1001, 0, 0] as Vec3, tick: 1000, priority: 2 },
     ]) {
       const a = newAround(0)
@@ -91,7 +92,7 @@ describe('looking around', () => {
     lookAround(
       edge,
       l,
-      ctx({ heard: { pos: [999, 0, 0], tick: 1000 - NOISE_FRESH, priority: 2 } }),
+      ctx({ heard: { pos: [999, 0, 0], tick: 1000 - 50, priority: 2 } }), // exactly 0.5 s old still counts
       new Rng(1),
     )
     expect(l.spot).not.toBeNull() // exactly the freshness limit still counts
@@ -152,6 +153,118 @@ describe('looking around', () => {
     )
     expect(l.spot).toBeNull()
     expect(a.inhibitUntil).toBe(-1)
+  })
+
+  it('only gunfire turns the view: a PRIORITY_MEDIUM noise within range and line does not', () => {
+    const a = newAround(0)
+    a.nextGlance = 1e9
+    const l = newLook()
+    lookAround(a, l, ctx({ heard: { pos: [500, 0, 0], tick: 1000, priority: 1 } }), new Rng(1))
+    expect(l.spot).toBeNull()
+    lookAround(a, l, ctx({ heard: { pos: [500, 0, 0], tick: 1000, priority: 2 } }), new Rng(1))
+    expect(l.spot).toEqual([500, 0, 36])
+  })
+
+  it('the line check and the look aim at the noise +36 z, not the noise origin', () => {
+    const a = newAround(0)
+    a.nextGlance = 1e9
+    const l = newLook()
+    let seen: Vec3 | null = null
+    // A wall from z 0 up to and including z 36 blocks the noise origin; the +36 spot clears it.
+    lookAround(
+      a,
+      l,
+      ctx({
+        heard: { pos: [500, 0, 10], tick: 1000, priority: 2 },
+        clear: (to) => {
+          seen = to
+          return to[2] > 36
+        },
+      }),
+      new Rng(1),
+    )
+    expect(seen).toEqual([500, 0, 46])
+    expect(l.spot).toEqual([500, 0, 46])
+  })
+
+  it('while attacking with a live enemy, gunfire turns the view only 100u closer than that enemy', () => {
+    const mk = () => {
+      const a = newAround(0)
+      a.nextGlance = 1e9
+      return { a, l: newLook() }
+    }
+    // 229 vs 250: 229^2 = 52441 <= 62500 - 10000; 230^2 = 52900 > 52500.
+    let { a, l } = mk()
+    lookAround(
+      a,
+      l,
+      ctx({
+        attacking: true,
+        enemy: [250, 0, 0],
+        heard: { pos: [229, 0, 0], tick: 1000, priority: 2 },
+      }),
+      new Rng(1),
+    )
+    expect(l.spot).toEqual([229, 0, 36])
+    ;({ a, l } = mk())
+    lookAround(
+      a,
+      l,
+      ctx({
+        attacking: true,
+        enemy: [250, 0, 0],
+        heard: { pos: [230, 0, 0], tick: 1000, priority: 2 },
+      }),
+      new Rng(1),
+    )
+    expect(l.spot).toBeNull()
+    // Exactly 100u closer still turns the view (the source rejects only a strictly greater distance): 240^2 = 260^2 - 100^2.
+    ;({ a, l } = mk())
+    lookAround(
+      a,
+      l,
+      ctx({
+        attacking: true,
+        enemy: [260, 0, 0],
+        heard: { pos: [240, 0, 0], tick: 1000, priority: 2 },
+      }),
+      new Rng(1),
+    )
+    expect(l.spot).toEqual([240, 0, 36])
+    // A 99u margin would pass 173.5 (30276.25 > 30199 fails, wait) - pin the 100: 173.5^2 = 30072.25 > 200^2 - 100^2 = 30000.
+    ;({ a, l } = mk())
+    lookAround(
+      a,
+      l,
+      ctx({
+        attacking: true,
+        enemy: [200, 0, 0],
+        heard: { pos: [173.5, 0, 0], tick: 1000, priority: 2 },
+      }),
+      new Rng(1),
+    )
+    expect(l.spot).toBeNull()
+    // Not attacking, or no enemy: the gate does not apply.
+    ;({ a, l } = mk())
+    lookAround(
+      a,
+      l,
+      ctx({
+        attacking: false,
+        enemy: [250, 0, 0],
+        heard: { pos: [230, 0, 0], tick: 1000, priority: 2 },
+      }),
+      new Rng(1),
+    )
+    expect(l.spot).toEqual([230, 0, 36])
+    ;({ a, l } = mk())
+    lookAround(
+      a,
+      l,
+      ctx({ attacking: true, enemy: null, heard: { pos: [230, 0, 0], tick: 1000, priority: 2 } }),
+      new Rng(1),
+    )
+    expect(l.spot).toEqual([230, 0, 36])
   })
 
   it('looks where it last saw an enemy, just after losing him, holding 2 to 3 s', () => {
@@ -252,5 +365,80 @@ describe('looking around', () => {
       expect(g6).toBeLessThanOrEqual(Math.round(0.4 ** 4 * 30 * TICK_RATE))
     }
     expect(glanceGap(0.3, new Rng(1))).toBeGreaterThan(2 * TICK_RATE) // 0.7^4 = 0.24, so 2.4 to 7.2 s
+  })
+})
+
+// Wiring through botThink: the look-around ctx carries feet, the fight state and the live enemy (bot.ts).
+import { botThink, botMemOf } from '../src/bot'
+import { senseOf } from '../src/botsense'
+import { Game, type Player } from '../src/game'
+import { newGun } from '../src/gun'
+import { loadArena } from '../src/maps/arena'
+
+const wmap = loadArena()
+function wmake() {
+  const g = new Game(wmap, 5)
+  g.awaitingStart = false
+  g.addPlayer(1, 'a', 'T', true)
+  g.addPlayer(2, 'b', 'CT', false)
+  g.step()
+  const a = g.players.get(1) as Player
+  const b = g.players.get(2) as Player
+  a.move.pos = [-1540.68, 35, 224.03]
+  a.move.onGround = true
+  a.move.yaw = 90
+  a.input.cmd = { ...a.input.cmd, yaw: 90 }
+  g.freezeUntilTick = 0
+  g.phase = 'live'
+  const prof = { skill: 0.5, aggression: 0.5, reactionTime: 0.2, attackDelay: 0, legacy: false }
+  a.guns[1] = newGun('m4a1')
+  a.slot = 1
+  return { g, a, b, prof, rng: new Rng(3) }
+}
+
+describe('noise look through botThink', () => {
+  it('the 1000u range is measured 3D from the feet: 999 behind turns the view, 1001 does not', () => {
+    const look = (dy: number) => {
+      const { g, a, b, prof, rng } = wmake()
+      b.move.pos = [a.move.pos[0], a.move.pos[1] + dy, a.move.pos[2]] as Vec3
+      g.tick = 1000
+      botThink(g, a, rng, prof) // creates the bot mem
+      const m = botMemOf(a)
+      if (!m) throw new Error('no bot mem')
+      senseOf(a).heard = { pos: [...b.move.pos] as Vec3, tick: 1000, priority: 2 }
+      g.tick = 1020 // past the 0.2 s reaction time
+      botThink(g, a, rng, prof)
+      return m.look.spot
+    }
+    // feet 999 <= 1000 turns the view; a measurement from the eye (eye +56) would read 1001.57 and not.
+    expect(look(-999)).toEqual([-1540.68, 35 - 999, 224.03 + 36])
+    expect(look(-1001)).toBeNull()
+  })
+
+  it('in a fight gap, gunfire turns the view only when 100u closer than the enemy being fought', () => {
+    const look = (noiseY: number) => {
+      const { g, a, b, prof, rng } = wmake()
+      b.move.pos = [a.move.pos[0], a.move.pos[1] + 300, a.move.pos[2]] as Vec3
+      g.tick = 1000
+      botThink(g, a, rng, prof) // engages b (visible ahead): the fight is on
+      const m = botMemOf(a)
+      if (!m) throw new Error('no bot mem')
+      if (m.lastFoe !== b) throw new Error('b was not engaged')
+      // b slips out of sight below the platform edge at [ax, ay+100, az-50] (its feet+48 sight point is
+      // blocked from a's eye), 111.80 from a. Gunfire sounds at noiseY ahead. 111.80^2 - 100^2 = 2500:
+      // 49^2 = 2401 passes, 51^2 = 2601 fails.
+      b.move.pos = [a.move.pos[0], a.move.pos[1] + 100, a.move.pos[2] - 50] as Vec3
+      m.chase = { pos: null, seenAt: 0, round: 0 }
+      senseOf(a).heard = {
+        pos: [a.move.pos[0], a.move.pos[1] + noiseY, a.move.pos[2]] as Vec3,
+        tick: 1000,
+        priority: 2,
+      }
+      g.tick = 1020 // 20 <= FIGHT_GAP: still attacking; past the reaction time
+      botThink(g, a, rng, prof)
+      return m.look.spot
+    }
+    expect(look(51)).toBeNull()
+    expect(look(49)).toEqual([-1540.68, 35 + 49, 224.03 + 36])
   })
 })
