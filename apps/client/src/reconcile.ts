@@ -42,7 +42,6 @@ export function reconcileSnap(s: PredState, m: SnapMsg, ctx: ReconcileCtx): void
     s.pending.length = 0
     return
   }
-  const speed = ctx.maxSpeedFor(me.weapon)
   if (!s.predInit) {
     s.pred = newPlayerMove([...me.pos] as [number, number, number], me.yaw)
     s.pred.vel = [...me.vel] as [number, number, number]
@@ -60,13 +59,18 @@ export function reconcileSnap(s: PredState, m: SnapMsg, ctx: ReconcileCtx): void
     vel: [...me.vel] as [number, number, number],
     yaw: me.yaw,
     pitch: me.pitch,
-    onGround: false,
+    // Exact restart from the server's transition state at the acked cmd (E21/E22 fix): ducking,
+    // duckTime, duckRise, onGround, jumpHeld and jumpSlow all come from the snapshot. Restarting
+    // them from the predictor's CURRENT values instead replayed jumps with the slowdown timer
+    // already running (25% lower jumps + ground slowdown -> up to 39 u phantom corrections) and
+    // restarted duck transitions mid-flight (+-18 u vertical bounce).
+    onGround: me.onGround,
     ducked: me.ducked,
-    ducking: s.pred.ducking,
-    duckTime: s.pred.duckTime,
-    duckRise: s.pred.duckRise,
-    jumpHeld: s.pending[0]?.jump ?? false,
-    jumpSlow: s.pred.jumpSlow,
+    ducking: me.ducking,
+    duckTime: me.duckTime,
+    duckRise: me.duckRise,
+    jumpHeld: me.jumpHeld,
+    jumpSlow: me.jumpSlow,
     // Recomputed by checkWater inside the first replayed step; carried for continuity like duckTime.
     waterLevel: s.pred.waterLevel,
     waterJump: s.pred.waterJump,
@@ -78,7 +82,19 @@ export function reconcileSnap(s: PredState, m: SnapMsg, ctx: ReconcileCtx): void
     // unslowed player and the server correction absorbs the difference. Follow-up: sync velMod.
     velMod: 1,
   }
-  for (const c of s.pending) predictStep(ctx.bsp, p, toUser(c), speed, ctx.players, ctx.myId)
+  // Weapon switches are predicted locally (judge 2026-12-05 [R]: the reference's SelectItem
+  // calls Deploy + ResetMaxSpeed in the same call, so the new weapon's speed applies the tick the
+  // switch is processed - player.cpp:6397-6401, 8106-8138): the replay applies each pending
+  // switch cmd's speed from that cmd on, exactly like the server (game.ts). Empty slots are
+  // rejected on both sides (the server's p.guns[...] check; the inv lookup here).
+  let w = me.weapon
+  for (const c of s.pending) {
+    if (c.slot >= 1 && c.slot <= 3) {
+      const cw = me.inv?.[(c.slot - 1) as 0 | 1 | 2]
+      if (cw) w = cw
+    }
+    predictStep(ctx.bsp, p, toUser(c), ctx.maxSpeedFor(w), ctx.players, ctx.myId)
+  }
   const err = Math.hypot(
     p.pos[0] - s.pred.pos[0],
     p.pos[1] - s.pred.pos[1],
