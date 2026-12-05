@@ -44,3 +44,35 @@ export function applyMouseLook(
     pitch: Math.max(-PITCH_CLAMP, Math.min(PITCH_CLAMP, pitch + movementY * M_PITCH * k)),
   }
 }
+
+/** Stock arrow / page-key look speeds, degrees per second (cl_yawspeed 210, cl_pitchspeed 225) and the
+ * +speed angle scale (cl_anglespeedkey 0.67). [R] default key config of the stock client (keyboard audit 12-05, no ledger row yet). */
+export const CL_YAWSPEED = 210
+export const CL_PITCHSPEED = 225
+export const CL_ANGLESPEEDKEY = 0.67
+
+/**
+ * Keyboard look: LEFTARROW +left / RIGHTARROW +right turn at cl_yawspeed, PGUP +lookup / PGDN +lookdown
+ * pitch at cl_pitchspeed, both scaled by cl_anglespeedkey while +speed (Shift) is held. With ALT
+ * (+strafe) held the arrows strafe instead of turning (see InputSampler), so they do not turn here.
+ * END is force_centerview (pitch to 0).
+ */
+export function keyLook(
+  yaw: number,
+  pitch: number,
+  held: ReadonlySet<string>,
+  dt: number,
+): { yaw: number; pitch: number } {
+  const scale = held.has('ShiftLeft') || held.has('ShiftRight') ? CL_ANGLESPEEDKEY : 1
+  const strafe = held.has('AltLeft') || held.has('AltRight')
+  let y = yaw
+  let p = pitch
+  if (!strafe) {
+    if (held.has('ArrowLeft')) y += CL_YAWSPEED * scale * dt
+    if (held.has('ArrowRight')) y -= CL_YAWSPEED * scale * dt
+  }
+  if (held.has('PageUp')) p -= CL_PITCHSPEED * scale * dt
+  if (held.has('PageDown')) p += CL_PITCHSPEED * scale * dt
+  if (held.has('End')) p = 0
+  return { yaw: y, pitch: Math.max(-PITCH_CLAMP, Math.min(PITCH_CLAMP, p)) }
+}
