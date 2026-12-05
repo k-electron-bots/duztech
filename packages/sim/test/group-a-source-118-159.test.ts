@@ -171,17 +171,22 @@ const shotSpacing = (id: string): number => {
   return (ticks[2] as number) - (ticks[1] as number)
 }
 describe('1.159 fire cycle per weapon', () => {
-  // Rig anchors recorded in the ledger: M4A1 9 frames, USP/glock semi 15, AWP 146.
-  it('rig anchors: m4a1 9, usp 15, glock18 15, awp 146', () => {
+  // Rig anchors recorded in the ledger: M4A1 9 frames, USP semi 15, AWP 146. Glock semi 16 per
+  // the oracle tap-pair capture (#253, weapons-pair-glock: presses at +14/+15 refused, +16 fires).
+  it('rig anchors: m4a1 9, usp 15, glock18 16 (oracle tap-pair), awp 146', () => {
     expect(shotSpacing('m4a1')).toBe(9)
     expect(shotSpacing('usp')).toBe(15)
-    expect(shotSpacing('glock18')).toBe(15)
+    expect(shotSpacing('glock18')).toBe(16)
     expect(shotSpacing('awp')).toBe(146)
   })
   const quantizationDivergent = new Set(['famas', 'sg552'])
+  // Oracle overrides (12-04 tap-pair captures, ledger 1.201): the binary's float32 countdown
+  // (0.2f - 0.05f = 0.15000000596) stays positive one frame past the float64 floor, so the
+  // glock semi gate opens at 16, not 15 (weapons-pair-glock; same class as 0.1 -> 11).
+  const ORACLE_FRAMES: Record<string, [number, number]> = { glock18: [16, 16] }
   for (const [id, s] of Object.entries(CYCLE_S)) {
     if (id === 'awp') continue
-    const [lo, hi] = frames(s)
+    const [lo, hi] = ORACLE_FRAMES[id] ?? frames(s)
     const run = () => {
       const n = shotSpacing(id)
       expect(n).toBeGreaterThanOrEqual(lo)
