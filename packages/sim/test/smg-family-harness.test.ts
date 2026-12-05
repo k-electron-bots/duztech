@@ -161,6 +161,8 @@ describe('cubicAcc constants pinned via exports', () => {
   // diverge (n=10, 11, 20, 23) sits past the shot where each weapon reaches its cap, so no acc
   // value can distinguish them. Pin the exported constants instead.
   it('pins every SMG cubicAcc object', () => {
+    // resetAcc = GetBaseAccuracy (weapons.cpp:53-75): the FIXES reset value when the decayed
+    // counter hits 0.
     expect(weapon('mp5').cubicAcc).toEqual({
       base: 0.45,
       divisor: 220.1,
@@ -169,6 +171,7 @@ describe('cubicAcc constants pinned via exports', () => {
       reloadAcc: 0.0,
       power: 2,
       floor: false,
+      resetAcc: 0.0,
     })
     expect(weapon('mac10').cubicAcc).toEqual({
       base: 0.6,
@@ -176,8 +179,9 @@ describe('cubicAcc constants pinned via exports', () => {
       cap: 1.65,
       deploy: 0.15,
       reloadAcc: 0.0,
+      resetAcc: 0.15,
     })
-    expect(weapon('tmp').cubicAcc).toEqual({ base: 0.55, divisor: 200, cap: 1.4, deploy: 0.2 })
+    expect(weapon('tmp').cubicAcc).toEqual({ base: 0.55, divisor: 200, cap: 1.4, deploy: 0.2, resetAcc: 0.2 })
     expect(weapon('ump45').cubicAcc).toEqual({
       base: 0.5,
       divisor: 210,
@@ -185,6 +189,7 @@ describe('cubicAcc constants pinned via exports', () => {
       deploy: 0.0,
       reloadAcc: 0.0,
       power: 2,
+      resetAcc: 0.0,
     })
     expect(weapon('p90').cubicAcc).toEqual({
       base: 0.45,
@@ -192,6 +197,7 @@ describe('cubicAcc constants pinned via exports', () => {
       cap: 1.0,
       deploy: 0.2,
       power: 2,
+      resetAcc: 0.2,
     })
   })
 })

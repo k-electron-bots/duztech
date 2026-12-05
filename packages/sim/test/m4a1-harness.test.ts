@@ -205,17 +205,21 @@ describe('M4A1 accuracy (stored value, post-increment integer counter)', () => {
     deployGun(g, 1400)
     expect(currentSpread(M4, g, stand)).toBeCloseTo(0.02 * 0.2, 6)
   })
-  it('idle does NOT reset a stale accuracy: after a long spray and 1.5 s idle the next shot fires at 1.0, the one after at 0.3 (rig 2026-12-03)', () => {
-    // Rig: long spray to the 1.0 cap, 1.5 s idle (the shots-fired counter decays away, the
-    // stored m_flAccuracy does not), next shot's cone 0.0203 (= acc 1.0), then 0.0063 (= 0.3).
+  it('after a long spray and 1.5 s idle (with release) the counter decays to 0 and acc resets to base: the next shot fires 0.2, the one after 0.3 (FIXES)', () => {
+    // Retail kept the stale 1.0 through the idle (rig 2026-12-03); the FIXES branch steps the
+    // clamped-15 counter down one per 0.0225 s after the 0.4 s hold and resets m_flAccuracy to
+    // GetBaseAccuracy at 0 (weapons.cpp:1120-1156). The binary is the oracle (1.142).
     const g = newGun('m4a1')
-    sprayFrom(g, 1000, 9) // 9 shots: acc capped at 1.0 from shot 8
+    sprayFrom(g, 1000, 30)
+    release(g, g.lastShotTick + 1)
     const idleEnd = g.lastShotTick + 150 // 1.5 s idle
-    for (let t = g.lastShotTick + 1; t <= idleEnd; t++) tickGun(g, t) // the counter decays away
-    expect(g.shots).toBeLessThan(1e-6)
+    for (let t = g.lastShotTick + 2; t <= idleEnd; t++) tickGun(g, t)
+    expect(g.shots).toBe(0)
+    expect(g.acc).toBe(0.2)
+    g.ammo = 30
     const after = sprayFrom(g, idleEnd + 1, 2)
-    expect(after.spreads[0]).toBeCloseTo(0.02, 6) // stale 1.0
-    expect(after.spreads[1]).toBeCloseTo(0.006, 6) // updated from the decayed counter: 0.3
+    expect(after.spreads[0]).toBeCloseTo(0.004, 6) // 0.2 x 0.02 cone k
+    expect(after.spreads[1]).toBeCloseTo(0.006, 6) // 0.3 x 0.02
   })
 
   it('settles back to 0.3 (0.006), never to the 0.2 deploy value, after spaced shots', () => {
@@ -445,11 +449,15 @@ describe('r3 review: reload gating, release clamp, counter rounding (source)', (
   })
 
   it('trigger release clamps the shots counter to 15 (source): a 30-shot spray and a 0.75 s pause fires 1.0, 0.3, 0.3', () => {
+    // The pause is NOT enough to drain the clamped 15: the FIXES steps re-anchor from the current
+    // frame (weapons.cpp:1145-1156), so each lands on the third 0.01 s tick (oracle akfire rows
+    // 179-197), and 15 steps need 0.4 + 15 x 0.03 = 0.85 s. The stale 1.0 still fires first.
     const g = newGun('m4a1')
     const last = sprayFrom(g, 1000, 30).g.lastShotTick
     release(g, last + 1)
     expect(g.shots).toBeLessThanOrEqual(15)
     for (let t = last + 2; t <= last + 76; t++) tickGun(g, t) // 0.75 s pause
+    expect(g.shots).toBe(2) // 13 steps landed
     g.ammo = 30 // test convenience: mag refilled; the pin is the counter/accuracy path
     const after = sprayFrom(g, last + 77, 3)
     expect(after.spreads[0]).toBeCloseTo(0.02, 6) // the stale 1.0 fires first
@@ -457,19 +465,20 @@ describe('r3 review: reload gating, release clamp, counter rounding (source)', (
     expect(after.spreads[2]).toBeCloseTo(0.006, 6)
   })
 
-  it('kickBack reads the same ceil counter as the accuracy update', () => {
+  it('kickBack reads the same integer counter as the accuracy update (FIXES integer decay)', () => {
+    // The fractional-counter pin (decay into (2, 2.2], ceil vs round) is a retail artifact: the
+    // FIXES counter is an integer stepped after release (weapons.cpp:1120-1156). Decay 3 -> 2,
+    // then the next shot's post-increment counter 3 drives kick 0.65 + 0.25 x 3.
     const g = newGun('m4a1')
-    sprayFrom(g, 1000, 3) // shots 3, acc 0.3
-    let t = g.lastShotTick + 1
-    while (g.shots > 2.2) tickGun(g, t++) // decay into (2, 2.2]
-    expect(g.shots).toBeGreaterThan(2)
+    const last = sprayFrom(g, 1000, 3).g.lastShotTick // shots 3, acc 0.3
+    release(g, last + 1)
+    let t = last + 2
+    while (g.shots > 2) tickGun(g, t++) // integer step 3 -> 2 at the 0.4 s hold boundary
+    expect(g.shots).toBe(2)
     g.punchPitch = 0
     g.punchYaw = 0
     expect(fire(g, t + 1)).not.toBeNull()
-    // Post-increment the counter is in (3, 3.2]: the accuracy update reads ceil = 4, and the
-    // kick must read the same. Stand kick upBase 0.65 + upMod 0.25*n: ceil gives 1.65,
-    // Math.round would give 1.4.
-    expect(g.punchPitch).toBeCloseTo(0.65 + 0.25 * 4, 6)
+    expect(g.punchPitch).toBeCloseTo(0.65 + 0.25 * 3, 6)
   })
 
   it('deploy zeroes the shot counter for the cubic family (source Deploy)', () => {
