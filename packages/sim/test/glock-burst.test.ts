@@ -108,14 +108,17 @@ describe('glock burst mode: firing', () => {
     expect(shotTicks(false, presses, 500)).toEqual(presses)
   })
 
-  it('burst refires at 0.5 s tap spacing, every tap a full burst (rig: 5/5)', () => {
-    const taps = [100, 150, 200, 250, 300]
+  it('burst refires at 0.51 s tap spacing, every tap a full burst (oracle tap-pair: +50 refused, +51 fires)', () => {
+    expect(shotTicks(true, [100, 150]).length).toBe(3) // +50: refused
+    const taps = [100, 151, 202, 253, 304]
     const s = shotTicks(true, taps, 400)
     expect(s).toEqual(taps.flatMap((t) => [t, t + 1, t + 2]))
   })
 
   it('a press during a burst or inside the 0.5 s gate does not start another burst (rig: blocked at 0.21 and 0.43 s, fired at 0.52 s)', () => {
     expect(shotTicks(true, [10, 11, 12, 31, 53]).length).toBe(3)
+    expect(shotTicks(true, [10, 60]).length).toBe(3) // +50: inside the 51-frame gate
+    expect(shotTicks(true, [10, 61])).toEqual([10, 11, 12, 61, 62, 63]) // +51 fires
     expect(shotTicks(true, [10, 62])).toEqual([10, 11, 12, 62, 63, 64])
   })
 
@@ -123,12 +126,13 @@ describe('glock burst mode: firing', () => {
     const g = newGun('glock18')
     secondaryAttack(g, 0)
     tryFire(g, input(100, true))
-    expect(g.nextFireTick).toBe(150)
+    expect(g.nextFireTick).toBe(151)
     tryBurstFollowUp(g, input(101, false))
     tryBurstFollowUp(g, input(102, false))
-    expect(g.nextFireTick).toBe(150)
+    expect(g.nextFireTick).toBe(151)
     expect(tryFire(g, input(149, true))).toBeNull()
-    expect(tryFire(g, input(150, true))).not.toBeNull()
+    expect(tryFire(g, input(150, true))).toBeNull()
+    expect(tryFire(g, input(151, true))).not.toBeNull()
   })
 
   it('every burst round counts as a shot, but only round 1 touches accuracy (rig #107)', () => {
@@ -374,7 +378,9 @@ describe('burst follow-up rounds (FireRemaining path, #107)', () => {
     expect(g.burstMode).toBe(true)
     secondaryAttack(g, 31 + 45) // +0.45 s: still eaten (kills a gateTicks-40 mutant)
     expect(g.burstMode).toBe(true)
-    secondaryAttack(g, 31 + 50) // +0.50 s: the gate tick itself -> toggles off
+    secondaryAttack(g, 31 + 50) // +0.50 s: still eaten - the oracle tap-pair puts the gate at 51 (weapons-burst-glock)
+    expect(g.burstMode).toBe(true)
+    secondaryAttack(g, 31 + 51) // +0.51 s: the gate tick itself -> toggles off
     expect(g.burstMode).toBe(false)
   })
 
