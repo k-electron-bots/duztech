@@ -175,3 +175,50 @@ comparison lands.
 Note (reviewer, 2026-12-04; recorded, not fixed here): server room.ts hold
 ticks repeat the last cmd's seed, and the queue>40 catch-up drop path is
 untested (network-driven). Candidates for the E21/E22 latency-injector work.
+
+## List 4 (E-rows) to master feature list mapping (recorded 2026-12-04)
+
+The master feature list (155 features in 11 areas, rebuilt from the
+ReGameDLL source by the fidelity judge; linked from the project roadmap) is
+the code/config axis; the E-rows in docs/fidelity-coverage.md are the
+experience axis. Each E-row maps to the feature numbers it is the experience
+test for (feature numbers are global across areas). E-rows with no master
+counterpart are tooling rows.
+
+| E-row | Master features |
+| --- | --- |
+| E1 input cadence | 147 tick/command rate, 154 input feel |
+| E2 frame-rate independence | 147; Movement 1-12 as the measured surface |
+| E3 mouse feel | 154; zoom ratio touches 48 |
+| E4 view punch/recoil | 28 recoil, 29 punch decay, 14 landing punch |
+| E5 shot direction per frame | 30 spread states, 31 scatter distribution, 28 recoil |
+| E6 crosshair spread display | 47 dynamic crosshair |
+| E7 FOV and zoom | 132 FOV, 48 scoping/zoom |
+| E8 view bob | 135 viewmodel bob/sway |
+| E9 eye height and crouch smoothing | 6 crouch, 14 landing punch |
+| E10 viewmodel anim vs server locks | 39 deploy delay, 26 fire cadence, 135 |
+| E11 hit feedback | 88 damage direction, 125 hit/kill sounds, 121 flash/shake |
+| E12 death and round-end flow | 90 death, 91 death cam, 100 round-end messages |
+| E13 sound timing and Web Audio latency | 53 weapon sounds, 24 footsteps, 125 feedback sounds |
+| E14 input-to-photon | 148 prediction, 154 input feel |
+| E15 jump feel | 3 jump height/timing |
+| E16 stop feel | 1 ground acceleration/friction |
+| E17 duck feel | 6 crouch, 7 duck-jump |
+| E18 landing feel | 14 landing punch/sound, 13 fall damage |
+| E19 reload feel | 37 reload, 38 reload cancel |
+| E20 weapon switch feel | 39 deploy delay, 40 switching/quick-switch |
+| E21 prediction under latency | 148 prediction, 147 tick rate |
+| E22 mispredict counter | 148 prediction |
+| E23 interpolation | 149 entity interpolation |
+| E24 lag compensation | 150 lag compensation |
+| E25 tick and update rates | 147, 152 room-code transport/host model |
+| E26-E28 latency/loss/jitter injectors | tooling; serve 148-150, 152 |
+| E29 12-client soak | 152; no reference equivalent (master caps at its maxplayers) |
+| E30 authoritative-sim location | 152 host model |
+| E31 hidden-tab/frame-stall | 153 hidden-tab and frame-hitch |
+| E32 multi-client room flow | 152; flow features 106 team join, 108 late join, 96-100 round flow |
+
+Status reconciliation: the master list cannot read the replica's live state,
+so its in-scope entries start Unchecked there except 13, 35, 36 (builder
+report "Matches", unconfirmed by the judge). Verification status lives here
+and in docs/fidelity-coverage.md, not in the master list.
