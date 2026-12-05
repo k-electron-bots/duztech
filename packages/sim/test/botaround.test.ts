@@ -443,6 +443,47 @@ describe('noise look through botThink', () => {
   })
 })
 
+describe('last-enemy look through botThink', () => {
+  // Wiring pins: bot.ts hands m.chase to lookAround (bot.ts:760). Nulling that field passes every
+  // unit-level pin, so the look has to be produced and blocked through botThink itself.
+  const sightThenLose = (preLook: boolean) => {
+    const { g, a, b, prof, rng } = wmake()
+    b.move.pos = [a.move.pos[0], a.move.pos[1] + 300, a.move.pos[2]] as Vec3
+    g.tick = 1000
+    botThink(g, a, rng, prof) // b in plain view ahead: the fight is on and the sighting is recorded
+    const m = botMemOf(a)
+    if (!m) throw new Error('no bot mem')
+    if (m.lastFoe !== b) throw new Error('b was not engaged')
+    expect(m.chase.pos).toEqual([-1540.68, 35 + 300, 224.03])
+    expect(m.chase.seenAt).toBe(1000)
+    // b slips out of sight below the platform edge (the fight-gap pin's hide spot)
+    b.move.pos = [a.move.pos[0], a.move.pos[1] + 100, a.move.pos[2] - 50] as Vec3
+    if (preLook) setLook(m.look, [9, 9, 9], 1e9, 0, LOOK_PRI_MED)
+    g.tick = 1010 // 10 ticks since the sighting: fresh (LAST_ENEMY_FRESH is 25)
+    botThink(g, a, rng, prof)
+    return m.look
+  }
+
+  it('a fresh last-enemy sighting turns the view to where he was last seen (cs_bot_vision.cpp:429-439)', () => {
+    const look = sightThenLose(false)
+    expect(look.spot).toEqual([-1540.68, 35 + 300, 224.03])
+    expect(look.pri).toBe(1) // PRIORITY_MEDIUM
+    expect(look.hold).toBeGreaterThanOrEqual(2 * TICK_RATE)
+    expect(look.hold).toBeLessThanOrEqual(3 * TICK_RATE)
+  })
+
+  it('a medium-or-higher look already running blocks it (cs_bot_vision.cpp:429 IsLookingAtSpot(PRIORITY_MEDIUM))', () => {
+    const look = sightThenLose(true)
+    expect(look.spot).toEqual([9, 9, 9])
+  })
+
+  it('look priorities are the source PriorityType values, ordered for IsLookingAtSpot (bot_util.h:37-40, cs_bot.h:605)', () => {
+    expect(LOOK_PRI_LOW).toBe(0) // PRIORITY_LOW
+    expect(LOOK_PRI_MED).toBe(1) // PRIORITY_MEDIUM
+    expect(LOOK_PRI_HIGH).toBe(2) // PRIORITY_HIGH
+  })
+})
+
 describe('the last-enemy look and the look it interrupts (cs_bot_vision.cpp:429-443)', () => {
   const freshChase = () => {
     const c = newChase()
