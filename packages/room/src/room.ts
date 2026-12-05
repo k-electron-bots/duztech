@@ -111,9 +111,10 @@ export class Room {
    * (the mover leaves their old team). Same team is always allowed. Counts include bots.
    * Autobalance between rounds is an opt-in room setting (setAutoBalance, balanceTeams); off by default.
    */
-  teamRefusal(id: number, team: TeamId): 'unbalanced' | 'full' | null {
+  teamRefusal(id: number, team: TeamId): 'changed' | 'unbalanced' | 'full' | null {
     const p = this.game.players.get(id)
     if (p && p.team === team) return null
+    if (p && this.game.teamChangeDenied(p)) return 'changed'
     const other: TeamId = team === 'T' ? 'CT' : 'T'
     const c = this.game.teamCounts()
     const limit = p ? 1 : 2
@@ -131,6 +132,7 @@ export class Room {
   /** Plain refusal text for the client. A switcher is told they cannot switch; a new player cannot join. */
   teamRefusalMessage(id: number, team: TeamId): string | null {
     const why = this.teamRefusal(id, team)
+    if (why === 'changed') return 'You can only change teams once per death.'
     if (why === 'unbalanced')
       return this.game.players.has(id)
         ? "You can't switch teams: they would be uneven (max difference 2)."
@@ -144,7 +146,8 @@ export class Room {
     if (!s) return false
     const p = this.game.players.get(id)
     if (p && p.team === team) return true
-    if (this.teamRefusal(id, team) === 'unbalanced') return false
+    const why = this.teamRefusal(id, team)
+    if (why === 'unbalanced' || why === 'changed') return false
     // Humans take priority over bots: drop a bot on the team if it would overfill.
     if (this.game.teamCounts()[team] >= 6) this.removeOneBot(team)
     if (this.game.teamCounts()[team] >= 6) return false

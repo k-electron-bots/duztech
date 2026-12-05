@@ -324,7 +324,7 @@ export class Game {
       prevDrop: false,
       prevSuicide: false,
       suicided: false,
-      teamChanged: false,
+      teamChanged: !bot, // every human pick sets m_bTeamChanged (client.cpp:1982); a round restart clears it
       numSpawns: 0,
       joinTried: false,
       nextSuicideTick: 0,
@@ -654,15 +654,20 @@ export class Game {
    * OLD team), then the team moves at once. A switcher sits out the round (suicided gates the freeze respawn).
    * Returns false when denied.
    */
+  /** m_bTeamChanged denial (client.cpp:2084-2090, prints #Only_1_Team_Change): only a DEAD player who already changed. */
+  teamChangeDenied(p: Player): boolean {
+    return !p.alive && p.teamChanged && (p.numSpawns > 0 || p.joinTried)
+  }
+
   switchTeam(id: number, team: TeamId): boolean {
     const p = this.players.get(id)
     if (!p) return false
     if (p.team === team) return true
-    if (!p.alive && p.numSpawns === 0) {
-      p.team = team
+    if (this.teamChangeDenied(p)) return false
+    if (!p.alive && p.numSpawns === 0 && !p.joinTried) {
+      p.team = team // still waiting for the first step: nothing has been refused yet
       return true
     }
-    if (!p.alive && p.teamChanged) return false
     if (p.alive) {
       p.health = 0
       p.alive = false

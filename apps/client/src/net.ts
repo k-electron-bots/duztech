@@ -36,8 +36,11 @@ export function connectLocal(name: string): Transport {
   room.setBots(5)
   t.send = (m) => {
     if (m.t === 'input') room.pushInput(id, m.cmds)
-    else if (m.t === 'team') room.setTeam(id, m.team)
-    else if (m.t === 'bots') {
+    else if (m.t === 'team') {
+      const message = room.teamRefusalMessage(id, m.team)
+      if (!room.setTeam(id, m.team))
+        t.onmsg({ t: 'error', message: message ?? 'That team is full (6 players)' })
+    } else if (m.t === 'bots') {
       room.setBots({ T: m.T, CT: m.CT })
       if (m.difficulty !== undefined) room.setBotDifficulty(m.difficulty)
     } else if (m.t === 'ping') t.onmsg({ t: 'pong', c: m.c })

@@ -75,3 +75,21 @@ describe('team switch (chooseteam)', () => {
     expect(g.switchTeam(1, 'T')).toBe(true)
   })
 })
+
+describe('team switch: joiners and the denial message', () => {
+  it('a joiner whose spawn was refused (already stepped) cannot flip teams while waiting', () => {
+    const { g } = mk()
+    const j = g.addPlayer(9, 'late', 'T')
+    for (let i = 0; i < 3; i++) g.step() // joinTried set; window may or may not spawn them
+    j.alive = false
+    j.numSpawns = 0
+    expect(g.teamChangeDenied(j)).toBe(true)
+    expect(g.switchTeam(9, 'CT')).toBe(false)
+  })
+  it('teamChangeDenied is false for a living player and for a dead player who has not changed', () => {
+    const { g, ps } = mk()
+    expect(g.teamChangeDenied(ps[0])).toBe(false)
+    ps[0].alive = false
+    expect(g.teamChangeDenied(ps[0])).toBe(false)
+  })
+})
