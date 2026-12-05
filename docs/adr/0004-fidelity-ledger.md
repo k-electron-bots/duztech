@@ -917,3 +917,26 @@ not to change for either until a probe lands.
 2. Hull-only hits (the line trace missed, the hull trace hit). Probably return no studio hitgroup
    in the engine, so generic damage with no head x4. The replica returns the inflated box's
    group. INFERRED, unmeasured. Probe needed before any replica change.
+
+## Scope rule: guns the map does not offer are out of scope (2026-12-05)
+
+DECIDED 2026-12-05 (Karim, WhatsApp, repeated; reason recorded as Main relayed it): "Karim 12-05:
+don't care about guns not in the map." Main's wording of his steer: guns not in aim_duztec are
+out of scope.
+
+Rule: every weapon row, second-read, rig probe, differential and port for a gun the map does not
+offer is OUT OF SCOPE with that reason. Nothing off-map is to be second-read or probed.
+
+In-scope guns (verified from the map's armoury_entity census, 32 entities: item 6 x20 = M4A1,
+item 10 x12 = AWP; plus the default loadout the sim gives every player: knife and the team
+sidearm, USP/glock per weapons.ts and the 1.16/1.107 rows):
+M4A1, AWP, USP, glock, knife.
+
+Open for confirmation (my inference, not Karim's words): that the default-loadout sidearms count
+as "in the map". They exist in every round, so I treated them as in. If Karim means armoury-only,
+the sidearm rows (1.16, 1.17, 1.107's pistol parts) would also go out of scope.
+
+Not yet done: tagging each affected weapon row individually. Rows that cover off-map guns will be
+marked OUT OF SCOPE (reason above) in a follow-up pass once the implementer's sweep list is
+agreed, so nothing is marked on a guess. Existing PORTED/VERIFIED work stays as is; this changes
+what gets further work, not what is already merged.
