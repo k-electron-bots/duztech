@@ -131,6 +131,9 @@ export interface WeaponDef {
     /** False = no integer floor on ladder/divisor (MP5: divisor 220.1, rig-matched unfloored to
      *  4 decimals). Default true (integer division in the reference). */
     floor?: boolean
+    /** FIXES idle decay reset (weapons.cpp:1152-1156): when the shots counter decays to 0,
+     *  m_flAccuracy = GetBaseAccuracy(id) (weapons.cpp:53-75). */
+    resetAcc?: number
   }
   /** Per-stance spread constants for a cubicAcc weapon. stand/silStand multiply acc; move/air are
    * base + slope*acc. Only `stand` is required (#91 AUG: rig measured the stand cone only);
@@ -587,7 +590,7 @@ export const WEAPONS: WeaponDef[] = [
     rangeMod: 0.82,
     reload: 3.2,
     cubicSpread: { stand: 0.03, moveBase: 0, moveSlope: 0.03, airBase: 0, airSlope: 0.375 },
-    cubicAcc: { base: 0.6, divisor: 200, cap: 1.65, deploy: 0.15, reloadAcc: 0.0 },
+    cubicAcc: { base: 0.6, divisor: 200, cap: 1.65, deploy: 0.15, reloadAcc: 0.0, resetAcc: 0.15 },
     recoil: 0.9,
     recoilMax: 6,
     // Row 1.147: stand tuple rig-verified 8 shots deep (12-04 PM); move/air/duck stay [R].
@@ -616,7 +619,7 @@ export const WEAPONS: WeaponDef[] = [
     rangeMod: 0.85,
     reload: 2.12,
     cubicSpread: { stand: 0.03, moveBase: 0, moveSlope: 0.03, airBase: 0, airSlope: 0.25 },
-    cubicAcc: { base: 0.55, divisor: 200, cap: 1.4, deploy: 0.2 },
+    cubicAcc: { base: 0.55, divisor: 200, cap: 1.4, deploy: 0.2, resetAcc: 0.2 },
     recoil: 0.8,
     recoilMax: 6,
     // Row 1.147: stand tuple rig-verified 8 shots deep (12-04 PM); move/air/duck stay [R].
@@ -653,6 +656,7 @@ export const WEAPONS: WeaponDef[] = [
       reloadAcc: 0.0,
       power: 2,
       floor: false,
+      resetAcc: 0.0,
     },
     recoil: 0.8,
     recoilMax: 5,
@@ -682,7 +686,15 @@ export const WEAPONS: WeaponDef[] = [
     rangeMod: 0.82,
     reload: 3.5,
     cubicSpread: { stand: 0.04, moveBase: 0, moveSlope: 0.04, airBase: 0, airSlope: 0.24 },
-    cubicAcc: { base: 0.5, divisor: 210, cap: 1.0, deploy: 0.0, reloadAcc: 0.0, power: 2 },
+    cubicAcc: {
+      base: 0.5,
+      divisor: 210,
+      cap: 1.0,
+      deploy: 0.0,
+      reloadAcc: 0.0,
+      power: 2,
+      resetAcc: 0.0,
+    },
     recoil: 0.9,
     recoilMax: 5,
     // Row 1.147: stand tuple, shot 1 rig-verified (0.275 up / 0.2 lateral, 4th tuple = stand); the
@@ -719,7 +731,7 @@ export const WEAPONS: WeaponDef[] = [
       airSlope: 0.3,
       moveAbove: 170,
     },
-    cubicAcc: { base: 0.45, divisor: 175, cap: 1.0, deploy: 0.2, power: 2 },
+    cubicAcc: { base: 0.45, divisor: 175, cap: 1.0, deploy: 0.2, power: 2, resetAcc: 0.2 },
     recoil: 0.8,
     recoilMax: 6,
     // Row 1.147: stand tuple rig-verified 8 shots deep (12-04 PM); move/air/duck stay [R].
@@ -747,7 +759,8 @@ export const WEAPONS: WeaponDef[] = [
     recoil: 1.0,
     // RIG-VERIFIED (builder, 2026-12-03): identical to the AK model, divisor 200 confirmed;
     // +0.35, cap 1.25, deploy/reload 0.2 source-quoted.
-    cubicAcc: { base: 0.35, divisor: 200, cap: 1.25, deploy: 0.2 },
+    // FIXES: the divisor is float (weapons.h:2033 const float 200.0f), so the ladder is unfloored.
+    cubicAcc: { base: 0.35, divisor: 200, cap: 1.25, deploy: 0.2, floor: false, resetAcc: 0.2 },
     // CONES RIG-VERIFIED (builder, 2026-12-03 PM, same +0.14u offset): stand 0.0375 x acc,
     // move AK-identical; the whole air cone (base + slope) is [R] source-read (IN_JUMP dead on fake
     // clients); crouch = stand (source else-branch). Row 1.109.
@@ -780,7 +793,7 @@ export const WEAPONS: WeaponDef[] = [
     // LADDER RIG-VERIFIED (builder, 2026-12-03 PM, row 1.149): floor(n^3/215) + 0.3, cap 1.0
     // (0.3 flat shots 1-5, cap stored after shot 6, FIRES from shot 7); deploy 0.2. Reload
     // resets acc to 0 [R] (wpn_famas.cpp Reload), like the rig-verified AUG.
-    cubicAcc: { base: 0.3, divisor: 215, cap: 1, deploy: 0.2, reloadAcc: 0 },
+    cubicAcc: { base: 0.3, divisor: 215, cap: 1, deploy: 0.2, reloadAcc: 0, resetAcc: 0.2 },
     // CONES RIG-VERIFIED (builder, 2026-12-03 PM): auto mode adds +0.01 to EVERY cone
     // (wpn_famas.cpp:121) - folded into standBase/moveBase/airBase here; burst-mode spread
     // (m_fBurstSpread) stays [R], unported. The whole air cone (base + slope) is [R] source-read
@@ -820,17 +833,20 @@ export const WEAPONS: WeaponDef[] = [
     recoil: 1.0,
     // RIG-VERIFIED (builder, 2026-12-03): n^3/200 + 0.35, cap 1.25, deploy/reload 0.2 -
     // deploy, ladder, idle-stale and (empty-clip) reload reset all confirmed.
-    cubicAcc: { base: 0.35, divisor: 200, cap: 1.25, deploy: 0.2 },
+    // FIXES: the divisor is float (weapons.h:706 const float 200.0f), so the ladder is unfloored.
+    cubicAcc: { base: 0.35, divisor: 200, cap: 1.25, deploy: 0.2, floor: false, resetAcc: 0.2 },
     // CONES RIG-VERIFIED (builder, 2026-12-03 PM; rig = source + a constant +0.14u trace
     // offset): stand/move measured, the whole air cone (base + slope) [R] source-read (IN_JUMP dead
     // on fake clients); crouch = stand (source
     // else-branch, rig-blocked). Row 1.108.
     cubicSpread: { stand: 0.0275, moveBase: 0.04, moveSlope: 0.07, airBase: 0.04, airSlope: 0.4 },
     // Row 1.147: stand VERIFIED (1.0, then +0.175n); move VERIFIED (akmove3 at 240 u/s: 1.5 + 0.225n;
-    // branch order move/air/duck/stand confirmed). Air/duck tuples exist in source but are file-order [R] - not ported.
+    // branch order move/air/duck/stand confirmed). Duck/air tuples source-read (wpn_ak47.cpp:161-169).
     kick: {
       stand: kb(1, 0.375, 0.175, 0.0375, 5.75, 1.75, 8),
       move: kb(1.5, 0.45, 0.225, 0.05, 6.5, 2.5, 7),
+      duck: kb(0.9, 0.35, 0.15, 0.025, 5.5, 1.5, 9),
+      air: kb(2.0, 1.0, 0.5, 0.35, 9.0, 6.0, 5),
     },
     fire: { range: 8192, penetration: 2, bullet: '762mm' }, // source wpn_ak47.cpp
   }),
@@ -859,7 +875,7 @@ export const WEAPONS: WeaponDef[] = [
     // value); a successful reload start re-arms it (source Reload). Spaced shots settle at 0.3 exact, never back at the
     // deploy value - but only in the 1-shot case: idle decays only the shot counter, never the stored accuracy, so after
     // a spray to the cap and 1.5 s idle the next shot still fires at the stale 1.0 (rig, 2026-12-03).
-    cubicAcc: { base: 0.3, divisor: 220, cap: 1, deploy: 0.2 },
+    cubicAcc: { base: 0.3, divisor: 220, cap: 1, deploy: 0.2, resetAcc: 0.2 },
     // stand/silenced-stand/move/air cones: stand VERIFIED, silenced stand VERIFIED, move and air CONSISTENT with measured draws (cones, not envelope maxima).
     cubicSpread: {
       stand: 0.02,
