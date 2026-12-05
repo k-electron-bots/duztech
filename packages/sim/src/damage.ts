@@ -2,7 +2,6 @@ import {
   FALL_DAMAGE_SCALE,
   FALL_SAFE_VELOCITY,
   HULL_DUCK,
-  HULL_HALF,
   HULL_STAND,
 } from './constants'
 import type { Vec3 } from './vec'
