@@ -96,7 +96,12 @@ interface Metrics {
 // boundary, applied forward), but each command's state applied for its EXACT duration on the 10 ms
 // grid - a 33 ms window steps 3 full ticks plus one 3 ms partial tick with the same state, matching
 // the reference's frametime = cmd.msec application [judge R].
-function replicaStates(script: string, msec: number, untilMs: number, phase: 'A' | 'B' | 'C' = 'B') {
+function replicaStates(
+  script: string,
+  msec: number,
+  untilMs: number,
+  phase: 'A' | 'B' | 'C' = 'B',
+) {
   const { inp, cum } = loadRef(script, msec)
   const bsp = loadArena().bsp
   const sampler = new InputSampler()
