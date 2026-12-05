@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest'
 import { clipVelocity } from '../src/movement'
-import type { Vec3 } from '../src/world'
+import type { Vec3 } from '../src/vec'
 
 // PM_ClipVelocity (pm_shared.cpp:563-600): out = in - n*backoff, each component zeroed when
 // strictly inside (-STOP_EPSILON, STOP_EPSILON), STOP_EPSILON 0.1.
