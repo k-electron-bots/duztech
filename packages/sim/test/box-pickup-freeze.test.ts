@@ -35,4 +35,25 @@ describe('weapon box touch during freeze', () => {
     expect(g.phase).toBe('freeze')
     expect(b.guns[1]?.weaponId).toBe('ak47')
   })
+
+  it('a player who already holds the slot leaves the box in place and takes no ammo from it (Touch :2049-2058, bRemove stays false)', () => {
+    const { g, a, b } = setup()
+    a.guns[1] = newGun('ak47')
+    a.slot = 1
+    a.move.pos = [-1500, -500, -64]
+    b.move.pos = [-1000, 300, -64]
+    a.input = { ...a.input, drop: true }
+    g.step()
+    a.input = { ...a.input, drop: false }
+    for (let i = 0; i < 100 && !g.boxes.every((x) => x.resting); i++) g.step()
+    const box = g.boxes.find((x) => x.weapon === 'ak47')
+    if (!box) throw new Error('no box dropped')
+    b.guns[1] = newGun('m4a1')
+    const pool = { ...b.ammoPool }
+    b.move.pos = [box.pos[0], box.pos[1], box.pos[2]]
+    for (let i = 0; i < 5; i++) g.step()
+    expect(g.boxes).toContain(box)
+    expect(b.guns[1]?.weaponId).toBe('m4a1')
+    expect(b.ammoPool).toEqual(pool)
+  })
 })
