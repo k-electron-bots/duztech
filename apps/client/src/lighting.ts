@@ -49,17 +49,18 @@ export const SHADOW_BIAS = -0.002 // #85 r3: coplanar buried sheets (e.g. -2AzDi
 export const SHADOW_NORMAL_BIAS = 0 // #85 r4: >0 self-shadows sun-facing walls; the bias term carries acne
 
 /** [B] Quality toggle (Karim, #81): localStorage 'duzShadowQuality' = off|low|high.
- * Default low (#85 review): 2048 already beats the reference's 16u lightmap density. */
+ * Default OFF (Karim, 12-05: in the r4 lighting set the shadows-off shot looked better in every pair; shadow work parked).
+ * low and high stay for testing: ?shadowQuality=low|high or localStorage. */
 export function shadowQuality(storage?: { getItem(k: string): string | null }): ShadowQuality {
   // #85 re-review SHOULD: ?shadowQuality=off|low|high URL param wins (QA harnesses),
-  // then localStorage, then the low default.
+  // then localStorage, then the off default.
   const q =
     typeof globalThis.location === 'undefined'
       ? null
       : new URLSearchParams(globalThis.location.search).get('shadowQuality')
   if (q === 'off' || q === 'low' || q === 'high') return q
   const v = (storage ?? globalThis.localStorage)?.getItem('duzShadowQuality')
-  return v === 'off' || v === 'low' || v === 'high' ? v : 'low'
+  return v === 'off' || v === 'low' || v === 'high' ? v : 'off'
 }
 
 /** The arena's center and bounding-sphere radius, for the shadow frustum. */
