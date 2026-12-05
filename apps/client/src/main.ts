@@ -527,7 +527,15 @@ addEventListener('keydown', (e) => {
     if (r.send) input.setSlot(r.send)
   }
   if (k === 'KeyQ') input.setLastInv() // bind q "lastinv" (stock CS default)
-  if (k === 'Escape') wsel = closeSelect(wsel)
+  if (k === 'Escape') {
+    wsel = closeSelect(wsel)
+    teamMenuOpen = false
+  }
+  // M = chooseteam (stock default bind): opens the team menu at any time, including mid-round. Judge ruling 12-05.
+  if (k === 'KeyM' && !e.repeat) {
+    teamMenuOpen = !teamMenuOpen
+    if (teamMenuOpen) document.exitPointerLock()
+  }
   // Stock default binds: [ invprev, ] invnext (same highlight move as the wheel), ENTER +attack, END centerview.
   // A focused team-overlay button or select owns Enter, the arrows and the brackets (same exclusion as MOUSE1).
   const inForm = !!(e.target as HTMLElement | null)?.closest?.('#teams,#sensPanel,button,select')
@@ -1301,8 +1309,18 @@ function start() {
   $('hostrow').style.display = host ? 'block' : 'none'
 }
 
-$('joinT').onclick = () => net?.send({ t: 'team', team: 'T' })
-$('joinCT').onclick = () => net?.send({ t: 'team', team: 'CT' })
+let teamMenuOpen = false
+$('joinT').onclick = () => {
+  net?.send({ t: 'team', team: 'T' })
+  teamMenuOpen = false
+}
+$('joinCT').onclick = () => {
+  net?.send({ t: 'team', team: 'CT' })
+  teamMenuOpen = false
+}
+document.addEventListener('pointerlockchange', () => {
+  if (document.pointerLockElement === renderer.domElement) teamMenuOpen = false
+})
 const sendBots = () =>
   net?.send(
     botsMsg(
@@ -1328,7 +1346,7 @@ $<HTMLInputElement>('autobal').onchange = sendBots
 /** Pregame overlay: team picking while waiting for both teams, switching during freeze. */
 function updateTeamsOverlay(now: number) {
   const meNow = lastSnap?.players.find((p) => p.id === myId)
-  const show = playing && !!lastSnap && (lastSnap.waiting || !meNow)
+  const show = playing && !!lastSnap && (lastSnap.waiting || !meNow || teamMenuOpen)
   $('teams').style.display = show ? 'flex' : 'none'
   if (!show || !lastSnap) return
   const snap = lastSnap
