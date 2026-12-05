@@ -21,6 +21,8 @@ export const BUCKETS = [
   ['partVerified', 'part-verified'],
   ['ported', 'REPLICA PORTED (independent verification pending or reviewed)'],
   ['sourceRead', '[R]/[E]/[U] source-read, enumerated or unknown, not rig-verified'],
+  ['tested', 'TESTED tier 2 (executable pins, not VERIFIED)'],
+  ['dataIdentity', 'VERIFIED (data-identity, static data vs reference artifact)'],
   ['verified', 'VERIFIED (incl. constants-verified and rig-verified)'],
   ['checked', 'CHECKED (map data or review)'],
 ] as const
@@ -38,6 +40,8 @@ export function classify(status: string): Bucket | null {
   if (/accept(ed)?[- ]as[- ]unknown(?! candidate)/i.test(s)) return 'accepted'
   if (/\bPORTED\b|replica ported/i.test(s)) return 'ported'
   if (/^\[/.test(s)) return 'sourceRead'
+  if (/^TESTED/.test(s)) return 'tested'
+  if (/^VERIFIED \(data-identity\)/.test(s)) return 'dataIdentity'
   if (/VERIFIED/.test(s)) return 'verified'
   if (/\[[REU]\]/.test(s)) return 'sourceRead'
   if (/^CHECKED/.test(s)) return 'checked'
@@ -89,7 +93,7 @@ export function buildTally(md: string): string {
       BUCKETS.map(([k, label]) => `${label} ${counts.get(k)?.length ?? 0}`).join(' | ') +
       `${unclassified.length ? ` | UNCLASSIFIED ${unclassified.join(', ')}` : ''}.`,
     '> Regenerate: `UPDATE_TALLY=1 pnpm --filter @duztech/sim exec vitest run test/fidelity-tally.test.ts`.',
-    '> Rule order (first match wins): PRODUCT CALL, OOS/DNP, superseded/N/A, GAP, OPEN/ticketed/deviation, part VERIFIED, accepted-as-unknown, PORTED, status starting with [R]/[E]/[U], VERIFIED, [R]/[E]/[U] anywhere, CHECKED.',
+    '> Rule order (first match wins): PRODUCT CALL, OOS/DNP, superseded/N/A, GAP, OPEN/ticketed/deviation, part VERIFIED, accepted-as-unknown, PORTED, status starting with [R]/[E]/[U], TESTED, VERIFIED (data-identity), VERIFIED, [R]/[E]/[U] anywhere, CHECKED.',
   ]
   return lines.join('\n')
 }
@@ -129,6 +133,8 @@ describe('fidelity-coverage.md tally', () => {
     expect(classify('REPLICA DIVERGENCE RECORDED (not fixed)')).toBe('open')
     expect(classify('REPLICA PORTED, DIVERGENCE RECORDED')).toBe('ported')
     expect(classify('OOS / DNP confirmed')).toBe('oos')
+    expect(classify('TESTED (tier 2), audit')).toBe('tested')
+    expect(classify('VERIFIED (data-identity), spawn coordinates only')).toBe('dataIdentity')
     expect(classify('something new')).toBeNull()
   })
 })
