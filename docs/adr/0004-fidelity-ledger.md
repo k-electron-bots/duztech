@@ -448,6 +448,19 @@ Not covered: fall damage, rate-capped clients, stop distance beyond decel.
 
 ## Row E2, production-shaped cadence replay (2026-12-04)
 
+CORRECTION (same day, before merge): the replay described first below applies each command's state to
+its own window, i.e. candidate B (sample at the frame boundary, apply forward). The current loop
+(candidate A) samples at the frame callback and applies backward, one frame early, and measures worse
+at every cadence except airstrafe 33 ms and jumpduck. Candidate A, endXY vs authentic end drift:
+accel 33/16/11/7/4 = 3.93/4.55/4.00/4.48/3.97 vs 0.97/0.45/1.50/1.98/1.47; decel 5.50/2.38/6.22/1.57/4.17
+vs 2.00/1.38/3.72/1.07/1.67; duckwalk 5.86/3.63/4.71/4.04/3.75 vs 1.70/0.54/2.21/1.54/1.25; airstrafe
+5.54/3.26/3.37/2.92/3.64 vs 5.62/1.65/1.89/1.28/1.99 (end speed 28/12.8/12.8/11.2/8.0 u/s). So today's
+production exceeds the authentic envelope at nearly every non-control cadence; candidate B closes
+16/11/7/4 ms and jumpduck but NOT the four 33 ms cells. Valid only under the assumption that the
+physical key timeline is consistent with the reference's window-start sampling (each state change
+happened before the sample that first shows it); the fixtures carry no physical event times.
+The KNOWN_DEFECT numbers below are candidate-B numbers.
+
 Test: apps/client/test/cadence-production-path.test.ts. Judge ruling: the production client emits one
 wire Cmd per 10 ms tick (main.ts simTicks, sim-loop.ts; [R] replica code-read), so coverage weights
 do not apply and the replay must drive the real path. It does: the same cadence fixtures, key and
@@ -476,3 +489,13 @@ reference's per-command boundary; at 33 ms frames that is up to 4 ticks sharing 
 Per the judge's conditional ruling, REDUCE stands for the four 33 ms cells (KNOWN_DEFECT in the test, measured
 values pinned, not tolerances); the fix must align the production path itself, not coverage weights, and
 is not designed here. 16/11/7/4 ms and jumpduck close as authentic-drift-only under the 10 ms ruling.
+
+Caveats recorded at merge (reviewer): (a) the 16/11/7/4 ms "within envelope" cells under candidate B are
+mostly tautological: the replica matches reference(10) exactly, so replica-vs-reference(M) equals
+reference(10)-vs-reference(M) wherever tick and input alignment do not differ; only the 33 ms cells plus
+decel-16 and airstrafe-16 carry information. Close those rows as "authentic-drift-only", never "passes
+the production path". (b) There is no velocity bar: end speed is printed, never asserted, and no
+authentic speed envelope is computed; airstrafe end speed is 14.99 u/s at 33 ms, 4.80 at 16, 5.60 at 11
+against the earlier 2.5 u/s bound, so velocity for those cells is unjudged. (c) The four 33 ms
+KNOWN_DEFECT pins go red when a fix lands; flip them to the post-fix re-measure. (d) The test calls
+stepPlayer directly (maxSpeed 250, no solids) rather than main.ts predictStep.

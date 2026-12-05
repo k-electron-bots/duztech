@@ -4,7 +4,12 @@ import { loadArena, newPlayerMove, stepPlayer } from '@duztech/sim'
 import { InputSampler } from '../src/input'
 import { TickAccumulator, sampleTickCmd } from '../src/sim-loop'
 
-// Row E2, production-shaped measurement (judge conditional ruling 2026-12-04). The cadence
+// Row E2, production-shaped measurement (judge conditional ruling 2026-12-04). CORRECTION: the
+// default replay below applies each command's state to the ticks of ITS OWN window (candidate B:
+// sample at the frame boundary, apply forward). The current production loop (candidate A) samples
+// at the frame callback and applies backward over the elapsed window, one frame early; it is
+// measured in the 'candidate A' block at the end of this file and is WORSE at every cadence. The
+// numbers pinned in KNOWN_DEFECT are therefore candidate-B numbers, not today's production. The cadence
 // fixtures (packages/sim/test/fixtures/oracle/cadence, rig traces at command msec
 // 10/33/16/11/7/4) are replayed through the REAL client path: key/mouse state is set the way the
 // browser event handlers do (InputSampler.keyDown/keyUp, yaw state), then one rAF-style frame
@@ -87,7 +92,7 @@ interface Metrics {
 }
 
 // Replica through the real client path at frame time = msec of each command window.
-function replicaStates(script: string, msec: number, untilMs: number) {
+function replicaStates(script: string, msec: number, untilMs: number, phase: 'A' | 'B' = 'B') {
   const { inp, cum } = loadRef(script, msec)
   const bsp = loadArena().bsp
   const sampler = new InputSampler()
@@ -107,7 +112,12 @@ function replicaStates(script: string, msec: number, untilMs: number) {
     }
   }
   for (let i = 0; i < inp.length && (cum[i] as number) <= untilMs + msec; i++) {
-    const c = inp[i] as number[]
+    // Physical state timeline S(t): cmd j for t in [T(j-1), T(j)), the state the reference sampled at
+    // the START of window j. Candidate B (sample at the frame boundary, apply forward over the
+    // upcoming window): window i's ticks use the state latched at T(i-1) = cmd i. Candidate A (the
+    // current loop: sample at the frame callback at T(i), apply backward over the elapsed window):
+    // window i's ticks use S(T(i)) = cmd i+1.
+    const c = inp[phase === 'A' ? Math.min(i + 1, inp.length - 1) : i] as number[]
     const b = c[3] as number
     // Event handlers run between frames: set the key and mouse state for this window.
     want('KeyW', (c[0] as number) > 0)
@@ -128,10 +138,15 @@ function replicaStates(script: string, msec: number, untilMs: number) {
   return st
 }
 
-function measure(script: string, msec: number, untilMs: number): Metrics & { refVsRef: Metrics } {
+function measure(
+  script: string,
+  msec: number,
+  untilMs: number,
+  phase: 'A' | 'B' = 'B',
+): Metrics & { refVsRef: Metrics } {
   const { ref, cum } = loadRef(script, msec)
   const ctl = loadRef(script, 10)
-  const st = replicaStates(script, msec, untilMs)
+  const st = replicaStates(script, msec, untilMs, phase)
   const lerpSt = (T: number) => {
     const k0 = Math.floor(T / 10)
     const f = (T - k0 * 10) / 10
@@ -251,4 +266,19 @@ describe('E2 production-shaped cadence replay (real TickAccumulator + InputSampl
       })
     }
   }
+})
+
+describe('E2 candidate A (current backward apply) for comparison', () => {
+  it('is worse than B at 16/11/7/4 ms and the 33 ms accel/decel/duckwalk cells', () => {
+    for (const [script, until] of SCRIPTS)
+      for (const msec of [33, 16, 11, 7, 4]) {
+        const r = measure(script, msec, until, 'A')
+        const b = measure(script, msec, until, 'B')
+        if (script !== 'jumpduck' && !(script === 'airstrafe' && msec === 33))
+          expect(r.endXY, `A not better than B at ${script}-${msec}`).toBeGreaterThan(b.endXY)
+        console.log(
+          `E2candA ${script} msec=${msec} endXY=${r.endXY.toFixed(2)} maxXY=${r.maxXY.toFixed(2)} endEuc=${r.endEuclid.toFixed(2)} endV=${r.endV.toFixed(2)} authEnd=${r.refVsRef.endXY.toFixed(2)} authEuc=${r.refVsRef.endEuclid.toFixed(2)}`,
+        )
+      }
+  })
 })
