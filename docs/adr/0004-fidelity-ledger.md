@@ -271,22 +271,28 @@ and in docs/fidelity-coverage.md, not in the master list.
 Two halves, measured separately:
 
 - Event-to-schedule: pinned by apps/client/test/audio-timing.test.ts against
-  the real Sfx class. A sound starts at ctx.currentTime with zero added
-  scheduling delay (bound justified a priori: scheduling must add 0 ms on top
-  of the output budget); the envelope ends at currentTime + durMs;
-  back-to-back sounds at the same currentTime get identical start times (no
-  serialization drift). Server-event sounds are handled on snapshot receipt
-  (main.ts handleEvent over m.events), not on the interpolated render
-  timeline, so no interp delay is added to event audio (code-read;
-  INTERP_MS only positions entities).
+  the real Sfx class. "Zero added delay" means the CODE adds no offset: with a
+  fake ctx, start() lands at exactly ctx.currentTime and the envelope ends at
+  currentTime + durMs; back-to-back sounds at the same currentTime get
+  identical start times (no serialization drift). Total real-world scheduling
+  delay (main-thread contention, audio render quantum) is not what this pins;
+  it is bounded by the browser reading below plus frame budget. Server-event
+  sounds are handled on snapshot receipt (main.ts handleEvent over m.events),
+  not on the interpolated render timeline; that path was code-read and is now
+  pinned by a source-text test in the same file (fails if event sounds are
+  rerouted through interp).
 - Output latency: browser-measured on the deployed client
   (duztech.onrender.com) in desktop Chrome 2026-12-04: AudioContext state
   running, 48000 Hz, baseLatency 10 ms, outputLatency 0 ms, total 10 ms -
-  inside the judge's <~50 ms guide with 40 ms of headroom. Read directly via
-  a fresh AudioContext in the page; the new debug hook
-  (window duztech debug: audioLatency()) reports the same fields from the
-  live Sfx context on future builds. Platform-dependent: other browsers/OSes
-  need their own readings; null fields are unreported, never a zero claim.
+  inside the judge's <~50 ms guide with 40 ms of headroom. CAVEAT:
+  outputLatency 0 on desktop Chrome may mean the platform does not report it,
+  so 10 ms is a LOWER BOUND for hardware output latency, not a measured
+  hardware figure; Bluetooth audio and other OSes can add much more and need
+  their own readings. Raw reading committed at
+  docs/fidelity/measurements/e13-audio-latency-2026-12-04.md. Read directly
+  via a fresh AudioContext in the page; the new debug hook (window duztech
+  debug: audioLatency()) reports the same fields from the live Sfx context on
+  future builds. Null fields are unreported, never a zero claim.
 
 Total event-to-ear budget on that platform: one server tick (<=10 ms) +
 one-way network + 0 ms scheduling + 10 ms output = well under 50 ms at LAN

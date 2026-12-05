@@ -1,3 +1,4 @@
+import { readFileSync } from 'node:fs'
 import { describe, expect, it } from 'vitest'
 import { audioLatencyInfo, Sfx, SOUND_SPECS, type AudioCtxLike } from '../src/sfx'
 
@@ -116,5 +117,30 @@ describe('E13 audioLatencyInfo (browser-reported output latency)', () => {
     const info = audioLatencyInfo(ctx)
     expect(info?.outputLatencyMs).toBeNull()
     expect(info?.totalMs).toBeCloseTo(5.333, 3)
+  })
+})
+
+describe('E13 event routing (source-text pin)', () => {
+  // handleEvent drives every event sound (fire feedback, steps, hits, dry). It must be called
+  // from the snapshot-message handler (sounds on receipt), never from the interpolation path
+  // (which would add INTERP_MS of presentation delay to event audio). If someone reroutes
+  // event sounds through the interp timeline, this test fails.
+  const mainSrc = readFileSync(new URL('../src/main.ts', import.meta.url), 'utf8')
+  const interpSrc = readFileSync(new URL('../src/interp.ts', import.meta.url), 'utf8')
+
+  it('handleEvent is driven from the snapshot handler on receipt', () => {
+    const snapBlock = mainSrc.match(
+      /m\.t === 'snap'[\s\S]{0,2000}?for \(const e of m\.events\) handleEvent\(e, m\)/,
+    )
+    expect(
+      snapBlock,
+      'for (const e of m.events) handleEvent(e, m) inside the snap branch',
+    ).not.toBeNull()
+  })
+
+  it('the interpolation module knows nothing about events or sounds', () => {
+    expect(interpSrc.includes('handleEvent')).toBe(false)
+    expect(interpSrc.includes('sfx')).toBe(false)
+    expect(interpSrc.includes('.events')).toBe(false)
   })
 })
