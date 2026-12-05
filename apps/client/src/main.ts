@@ -545,7 +545,7 @@ addEventListener('keydown', (e) => {
     pressAttack()
   }
   if (k === 'AltLeft' || k === 'AltRight') e.preventDefault() // +strafe: keep the browser menu bar out
-  if (['Space', 'ControlLeft'].includes(k)) e.preventDefault()
+  if (['Space', 'ControlLeft', 'Quote', 'Slash'].includes(k)) e.preventDefault() // ' and / open Firefox quick-find
   if (inForm && k.startsWith('Arrow')) return
   input.keyDown(k)
 })

@@ -47,6 +47,7 @@ export function toUser(c: Cmd): UserCmd {
   return {
     forward: c.forward,
     side: c.side,
+    up: c.up,
     jump: c.jump,
     duck: c.duck,
     walk: c.walk,
