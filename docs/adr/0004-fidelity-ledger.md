@@ -409,14 +409,26 @@ Measured (VERIFIED against the reference rig, replica side vs reference traces):
   when the press lands in a different 10 ms tick than the reference's command; the end state
   recovers to 0.
 
-Interpretation: because the replica matches the control exactly and ignores command cadence,
-each exceedance is the reference's OWN cadence dependence (different frame sizes integrate friction
-and acceleration slightly differently), not a replica bug. The replica reproduces the reference at
-10 ms (a 100 fps client) and a different player trajectory at other cadences by up to ~12 u over
-2-3 s of motion. Which reference cadence a real player generates depends on their frame rate
-(msec = frame time); that mapping is INFERRED, not measured here. Open judge question: does the
-replica need to reproduce per-cadence reference drift (it would have to step variable dt, against
-the fixed-100 Hz authoritative design), or is 10 ms the accepted reference condition? The
-exceedances are pinned in the test (PINNED_EXCEEDANCES) as measured divergences, not tolerances.
-Not covered: fall damage, stop distance at other cadences beyond decel, and frame rates whose
-cmd msec differs from the frame time (rate caps).
+The 17.4 u vs 12.24 u difference (settled): the harness's 17.4 u is reference(10 ms) versus
+reference(33 ms) on the airstrafe trace compared over rows out to ~1683 ms; this note
+reproduces 17.35 u there. Those rows lie past the ledge the rig bot lands on at row 100
+(1000 ms), which the fixture README marks not comparable. Restricted to the pre-ledge window the
+same reference-vs-reference measure is 5.62 u (at 990 ms). The test's 12.24 u is a different
+quantity: the replica (10 ms ticks, fed the 33 ms-resampled script) versus reference(33 ms),
+pre-ledge, end of run; it includes the script resampling, so it is neither of the other two
+numbers. 12.24 u is the figure used in the bounds below.
+
+Interpretation and ruling (judge, 2026-12-04): the drift is authentic reference behavior
+(pm_shared.cpp:3168 frametime = cmd.msec * 0.001; duck timers decrement by cmd.msec at
+3093-3134; FIXES+ADD only compensates the jump-stamina restore rate; [R] source read, retail
+binary match INFERRED). The replica matches the reference exactly at 10 ms. DECISION: 10 ms
+(the 100 fps reference condition) is the replica's single reference condition; no variable-dt
+stepping and no per-command msec in the sim. Per-cadence drift at other cadences is an
+ACCEPTED DIVERGENCE from exact parity (Karim-visible), measured and bounded as: at 33 ms accel
+5.97 u, decel 7.00 u, duckwalk 6.64 u, airstrafe 12.24 u; airstrafe 1.65-3.77 u at 4-16 ms (11,
+7 ms: 1.65, 2.32; 16 ms: 3.77; 4 ms: 1.89); duck-flag timing up to 33 ms (duckwalk), 22-66 ms
+total in jumpduck. Justification: fixed-tick authoritative design per Karim (same physics for
+everyone in a room), movement constants rig-verified at 10 ms, 100 fps is the reference
+competitive standard; the frame-rate to command-msec mapping for real players is INFERRED, not
+measured. PINNED_EXCEEDANCES in the test are labeled accepted divergence, not tolerances.
+Not covered: fall damage, rate-capped clients, stop distance beyond decel.

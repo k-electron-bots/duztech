@@ -196,11 +196,12 @@ const SCRIPTS: [string, number][] = [
   ['jumpduck', 5020],
 ]
 
-// Measured end-of-run exceedances of the a priori bounds, pinned so a change is noticed. These are
-// DIVERGENCES, not tolerances: the reference's own trajectory depends on command cadence (the
-// control msec=10 matches the replica exactly), the replica's does not. Whether the replica should
-// reproduce per-cadence reference drift is a judge question (reported with the PR). Values in units
-// (xy) and u/s (v).
+// ACCEPTED DIVERGENCE (judge ruling 2026-12-04): measured end-of-run exceedances of the a priori
+// bounds, pinned so a change is noticed. The reference's trajectory depends on command cadence
+// (pm_shared.cpp:3168 frametime = cmd.msec * 0.001; duck timers decrement by cmd.msec); the
+// replica adopts 10 ms (the 100 fps reference condition) as its single reference condition and
+// has no variable-dt stepping. The control msec=10 matches exactly. Values in units (xy) and
+// u/s (v). Not tolerances.
 const PINNED_EXCEEDANCES: Record<string, { xy?: number; v?: number }> = {
   'accel-33': { xy: 5.97 },
   'accel-16': { xy: 2.95 },
