@@ -1,7 +1,7 @@
 # Fidelity coverage map
 
 <!-- tally:start -->
-> **Tally (generated, do not hand-edit; one bucket per row from the Status cell).** 200 rows `| 1.N |`: PRODUCT CALL (owner decision) 1 | OOS or DNP 11 | superseded or N/A 5 | GAP 1 | OPEN, ticketed or deviation/divergence recorded 4 | accepted-as-unknown 18 | part-verified 4 | REPLICA PORTED (independent verification pending or reviewed) 79 | [R]/[E]/[U] source-read, enumerated or unknown, not rig-verified 33 | VERIFIED (incl. constants-verified and rig-verified) 42 | CHECKED (map data or review) 2.
+> **Tally (generated, do not hand-edit; one bucket per row from the Status cell).** 203 rows `| 1.N |`: PRODUCT CALL (owner decision) 1 | OOS or DNP 11 | superseded or N/A 5 | GAP 1 | OPEN, ticketed or deviation/divergence recorded 4 | accepted-as-unknown 18 | part-verified 4 | REPLICA PORTED (independent verification pending or reviewed) 82 | [R]/[E]/[U] source-read, enumerated or unknown, not rig-verified 33 | VERIFIED (incl. constants-verified and rig-verified) 42 | CHECKED (map data or review) 2.
 > Regenerate: `UPDATE_TALLY=1 pnpm --filter @duztech/sim exec vitest run test/fidelity-tally.test.ts`.
 > Rule order (first match wins): PRODUCT CALL, OOS/DNP, superseded/N/A, GAP, OPEN/ticketed/deviation, part VERIFIED, accepted-as-unknown, PORTED, status starting with [R]/[E]/[U], VERIFIED, [R]/[E]/[U] anywhere, CHECKED.
 <!-- tally:end -->
