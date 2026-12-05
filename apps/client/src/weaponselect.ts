@@ -20,7 +20,7 @@ export function slotKey(
   if (key < 1 || key > 3) return { state }
   const slot = key as Slot
   const has = held.includes(slot)
-  if (fastSwitch && has) return { state: state, send: slot } // single weapon per bucket: direct
+  if (fastSwitch && has) return { state: null, send: slot } // a stale wheel highlight must not survive // single weapon per bucket: direct
   if (has) return { state: slot }
   return { state: fastSwitch ? null : 'menu' }
 }
@@ -69,8 +69,9 @@ export function confirmSelect(state: SelectState): {
 /**
  * The list closes by itself after a few seconds without input, so a stale highlight cannot swallow the
  * next shot (it sent "switch to knife" instead of firing after a wheel-up from the AWP). Stock closes
- * the list on a timer; the exact value is accepted-as-unknown (cs16-client source is not available to
- * read), ~3 s. Every highlight move restarts the clock.
+ * the list on a timer; the value is INFERRED at 3 s with a pinned band of 2-5 s (judge 12-05): it lives in the
+ * closed client.dll, and cs16-client uses a divergent 3-frame flash (ammo.cpp:399). One stock-client timing
+ * re-pins it. Every highlight move restarts the clock.
  */
 export const SELECT_TIMEOUT_MS = 3000
 export function expireSelect(state: SelectState, since: number, now: number): SelectState {
