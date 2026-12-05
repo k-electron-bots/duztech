@@ -1216,3 +1216,10 @@ the implementer (descending-id sort, cap trunc(diff/2)); both judge conditions a
 
 Judge 2026-12-05 (via Main): the conservative calls on 1.159 and 1.121 stand as part VERIFIED. 1.121 upgrade path: a
 session record or re-run of the occupied-slot test from the measurement agent, then that part earns tier 3.
+
+## HITBOX acceptance gate stands (2026-12-05)
+
+DECIDED 2026-12-05 (judge, verbatim): "HITBOX acceptance gate STANDS (2026-12-05): 34/39 not accepted. swing38: iterate per #386's measured stomach residual (extend stomach bottom to -6.8 rel z, evidence-based). Stab 24u band: first verify sim uses pinned idle1 frame-0 boxes not all-frames union; if already frame-0, label the band a systematic knife-line-path divergence (deterministic, distinct from the RNG graze exclusion) with 4 pins parked and a characterization probe queued. Stab whiffs are deterministic reference behavior - NOT eligible for the FTRACE_KNIFE grazing exclusion, which rests on non-reproducibility. No hand-tuning to targets."
+
+Recorded on row 1.166. The calibration PR has not shipped. Hitbox rows keep their current labels until the gate passes
+or the judge accepts the H2 outcome.
