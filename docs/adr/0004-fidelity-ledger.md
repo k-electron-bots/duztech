@@ -611,3 +611,11 @@ accepted-as-unknown. PM_FindTextureType returns CHAR_TEX_CONCRETE for names abse
 materials.txt (pm_shared.cpp:136-166); the 12-03 census recorded Az*/game_fj2dk/out_rk5 absent
 and OUT_SNBAG2 = dirt. Port maps the listed names to concrete, snbag to dirt. [R] source-read,
 independent verification pending.
+
+## Row E29: 12-client soak bars (judge ruling, 2026-12-05)
+
+DECIDED 2026-12-05 (judge): E29 bars re-based. Snap size: invented 4096 B bar replaced by a
+link-budget ceiling - max 10 KB/snap at 20 Hz/12 clients (200 KB/s per client, about 1.6 Mbps,
+broadband-safe, ~2.5x the measured 7.47 KB max); no optimization work until client count or rate
+changes. Tick budget: judged on distribution, not max - mean <= 1 ms, p99 <= 5 ms, absolute
+ceiling 50 ms; single sub-11 ms process-noise ticks are imperceptible and do not fail the soak.

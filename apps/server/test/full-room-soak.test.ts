@@ -6,10 +6,14 @@ import { startServer } from '../src/server'
 // Row E29: 12-client soak (6v6 full room). No reference equivalent (the reference caps at its
 // own maxplayers); pass bar = the E-row tolerances still hold. Replica-side only: there is no
 // renderer in node, so CLIENT fps under a full room is NOT covered here (browser-side, human
-// session). Bars set A PRIORI before the first measurement:
-// - Server tick budget at 100 Hz: mean tick <= 5 ms, max tick <= 10 ms over the soak, and the
-//   soak window collects ~500 ticks (the server keeps up in real time).
-// - Snapshot size: every snap <= 4096 bytes (JSON on the wire).
+// session). Bars: initial a priori set measured first, then RE-BASED by the judge 2026-12-05
+// (ADR 0004) after the first measurements:
+// - Server tick budget at 100 Hz, judged on the distribution, not the max: mean <= 1 ms,
+//   p99 <= 5 ms, absolute ceiling 50 ms (single sub-11 ms process-noise ticks are imperceptible
+//   and do not fail the soak); the soak window must also collect ~500 ticks (real time kept).
+// - Snapshot size: link-budget ceiling - every snap <= 10 KB at 20 Hz/12 clients (200 KB/s per
+//   client, ~1.6 Mbps, broadband-safe, ~2.5x the measured 7.47 KB max; replaces the invented
+//   4096 B bar; no optimization work until client count or rate changes).
 // - Delivery: snaps broadcast at 20 Hz (SNAP_EVERY=5, room.ts:47 - the bar premise, corrected
 //   from an initial 100 Hz misread): every client receives >= 95% as many snaps as the
 //   best-served client, and that maximum is >= 90 over the 5 s window.
@@ -132,11 +136,16 @@ describe('E29: 12-client soak (6v6 full room)', () => {
     console.log(
       `E29 soak: ticks=${tt.length} mean=${mean.toFixed(3)} ms max=${maxTick.toFixed(2)} ms ` +
         `over5=${tt.filter((t) => t > 5).length} over8=${tt.filter((t) => t > 8).length} ` +
-        `top5=${sortedTt.slice(0, 5).map((t) => t.toFixed(2)).join(',')} ` +
+        `top5=${sortedTt
+          .slice(0, 5)
+          .map((t) => t.toFixed(2))
+          .join(',')} ` +
         `p99=${(sortedTt[Math.floor(sortedTt.length * 0.01)] ?? 0).toFixed(2)}`,
     )
-    expect(mean, 'mean tick <= 5 ms (100 Hz budget)').toBeLessThanOrEqual(5)
-    expect(maxTick, 'max tick <= 10 ms').toBeLessThanOrEqual(10)
+    const p99Tick = sortedTt[Math.floor(sortedTt.length * 0.01)] ?? 0
+    expect(mean, 'mean tick <= 1 ms (judge 2026-12-05)').toBeLessThanOrEqual(1)
+    expect(p99Tick, 'p99 tick <= 5 ms (judge 2026-12-05)').toBeLessThanOrEqual(5)
+    expect(maxTick, 'absolute ceiling 50 ms (judge 2026-12-05)').toBeLessThanOrEqual(50)
 
     // --- bar 2: snapshot size.
     const allBytes = clients.flatMap((c) => c.snapBytes)
@@ -177,8 +186,8 @@ describe('E29: 12-client soak (6v6 full room)', () => {
       c.ws.close()
     }
 
-    // --- bar 2 asserted last so a size verdict never hides the other bars' results. A priori
-    // 4096 B; measured p50 ~6.8 KB / max ~7.5 KB -> RED, reported for the judge's size bar.
-    expect(maxBytes, 'every snap <= 4096 bytes').toBeLessThanOrEqual(4096)
+    // --- bar 2 asserted last so a size verdict never hides the other bars' results. Judge's
+    // link-budget ceiling (2026-12-05): 10 KB/snap at 20 Hz/12 clients.
+    expect(maxBytes, 'every snap <= 10 KB (judge link-budget ceiling)').toBeLessThanOrEqual(10240)
   }, 60000)
 })
