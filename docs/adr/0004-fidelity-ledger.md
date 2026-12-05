@@ -568,3 +568,11 @@ residuals (position AND speed) and asserts every other cell inside both envelope
 regression goes red. E21/E22 released in full on this merge, 33 ms conditions included.
 
 USER RATIFICATION 2026-12-04 (Karim, via main): the E2 cadence final classification is ratified as the product call - optimize for 60 fps and above (most monitors are 60/75/90/120). Closed at 16/11/7/4 ms inside the authentic envelopes; the four 33 ms position cells and airstrafe end speed at 16/11/33 stand as ACCEPTED DIVERGENCE with the measured residuals (B: accel 3.47, decel 4.50, duckwalk 4.14, airstrafe 8.58 u and 14.99 u/s at 33 ms; airstrafe speed 4.80/5.60 u/s at 16/11). The 10 ms single-reference-condition ruling and the rejection of variable-dt-per-frame are ratified with it.
+
+Reviewer observations recorded with the B merge (#274, non-blocking): (1) the dead-view ordering
+(captureFrame runs after the observer sample while dead) is code-review-verified but not pinned by
+an automated test - no client test imports main.ts, so the invariant is comment-level. (2) Narrow
+semantic edge: a latch captured into frameInput before death survives until the first tick after
+respawn (the old loop ate such latches via the dead-view sample), so a click in the window right
+before dying can fire once on respawn. Plausibly intended under accumulate-until-consumed; flagged
+to the judge.
