@@ -81,7 +81,12 @@ function run(name: string, setpos: [number, number, number]) {
       ['vel.y', p.move.vel[1], o[col('vy')], TOL_V],
       ['vel.z', p.move.vel[2], o[col('vz')], TOL_V],
       ['health', p.health, o[col('health')], 0],
-      ['wid', p.guns[p.slot] ? (CSWID[p.guns[p.slot]!.weaponId] ?? -2) : -1, o[col('wid')], 0],
+      [
+        'wid',
+        CSWID[p.guns[p.slot]?.weaponId ?? ''] ?? (p.guns[p.slot] ? -2 : -1),
+        o[col('wid')],
+        0,
+      ],
       ['flags', p.move.onGround ? FL_ONGROUND : 0, o[col('flags')] & FL_ONGROUND, 0],
     ]
     for (const [field, sim, oracle, tol] of checks) {
