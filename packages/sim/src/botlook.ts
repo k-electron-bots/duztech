@@ -51,14 +51,13 @@ export function setLook(
   until: number,
   hold = 0,
   pri = LOOK_PRI_LOW,
-  _tolerance = LOOK_TOLERANCE,
+  tolerance = LOOK_TOLERANCE,
 ): void {
   l.spot = [spot[0], spot[1], spot[2]]
   l.until = until
   l.hold = hold
   l.pri = pri
-  // Red stub: the per-look tolerance is forced to the 5 degree default here; the fix commit stores it.
-  l.tolerance = LOOK_TOLERANCE
+  l.tolerance = tolerance
   l.heldUntil = -1
   l.ret = false
 }

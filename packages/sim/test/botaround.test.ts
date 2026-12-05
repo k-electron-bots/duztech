@@ -282,11 +282,11 @@ describe('looking around', () => {
     expect(l2.spot).toBeNull()
   })
 
-  it('a fresh last-enemy sighting does not replace a look already running', () => {
+  it('a fresh last-enemy sighting does not replace a medium-or-higher look already running', () => {
     const a = newAround(0)
     a.nextGlance = 1e9
     const l = newLook()
-    l.spot = [1, 2, 3]
+    setLook(l, [1, 2, 3], 1e9, 0, LOOK_PRI_MED)
     lookAround(a, l, ctx({ chase: { pos: [0, 600, 0], seenAt: 1000, round: 0 } }), new Rng(1))
     expect(l.spot).toEqual([1, 2, 3])
   })

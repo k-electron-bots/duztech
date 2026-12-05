@@ -106,8 +106,10 @@ export function lookAround(a: AroundMem, look: LookMem, ctx: AroundCtx, rng: Rng
       return
     }
   }
+  // Skipped only while a medium-or-higher look holds (a noise look, or a last-enemy look already set):
+  // it takes over a low-priority glance (cs_bot_vision.cpp:429 IsLookingAtSpot(PRIORITY_MEDIUM)).
   const c = ctx.chase
-  if (!look.spot && c.pos && ctx.tick - c.seenAt <= LAST_ENEMY_FRESH) {
+  if ((!look.spot || look.pri < LOOK_PRI_MED) && c.pos && ctx.tick - c.seenAt <= LAST_ENEMY_FRESH) {
     setLook(
       look,
       c.pos,
