@@ -149,8 +149,9 @@ describe('dry fire (#42)', () => {
     expect(g.reloadDoneTick).toBe(0)
     expect(autoReload(g, 103, true)).toBe(false) // trigger still held
     expect(autoReload(g, 120, true)).toBe(false)
-    expect(autoReload(g, 120, false)).toBe(false) // burst gate (50 ticks) still running
-    expect(autoReload(g, 150, false)).toBe(true)
+    expect(autoReload(g, 120, false)).toBe(false) // burst gate (51 ticks) still running
+    expect(autoReload(g, 150, false)).toBe(false) // gate opens at press + 51
+    expect(autoReload(g, 151, false)).toBe(true)
   })
 
   it('deploy lock and dry lock: auto-reload waits for the later of the two; the deploy gate also blocks a manual reload', () => {
