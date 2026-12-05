@@ -11,11 +11,32 @@ index 2db6b02..aba4724 100644
  cvar_t cv_bot_traceview              = { "bot_traceview", "0", FCVAR_SERVER, 0.0f, nullptr };
  cvar_t cv_bot_stop                   = { "bot_stop", "0", FCVAR_SERVER, 0.0f, nullptr };
  cvar_t cv_bot_show_nav               = { "bot_show_nav", "0", FCVAR_SERVER, 0.0f, nullptr };
+diff --git a/regamedll/dlls/bot/cs_bot_manager.cpp b/regamedll/dlls/bot/cs_bot_manager.cpp
+index 16ad768..044ffc4 100644
+--- a/regamedll/dlls/bot/cs_bot_manager.cpp
++++ b/regamedll/dlls/bot/cs_bot_manager.cpp
+@@ -881,6 +881,7 @@ bool CCSBotManager::BotAddCommand(BotProfileTeamType team, bool isFromConsole)
+ // Keep a minimum quota of bots in the game
+ void CCSBotManager::MaintainBotQuota()
+ {
++	if (getenv("DUZ_IN")) return; // DUZ: scripted run, manual bots only
+ #ifdef REGAMEDLL_FIXES
+ 	if (!AreBotsAllowed())
+ 		return;
 diff --git a/regamedll/game_shared/bot/bot.cpp b/regamedll/game_shared/bot/bot.cpp
-index 52d1f4d..193fc6b 100644
+index 52d1f4d..c7c559e 100644
 --- a/regamedll/game_shared/bot/bot.cpp
 +++ b/regamedll/game_shared/bot/bot.cpp
-@@ -277,7 +277,17 @@ void CBot::ExecuteCommand()
+@@ -254,6 +254,8 @@ bool CBot::IsUsingScope() const
+ 	return false;
+ }
+ 
++static bool duzLatch(entvars_t *pev) { static bool started = false; if (!started && (pev->flags & FL_ONGROUND)) started = true; return started; }
++
+ void CBot::ExecuteCommand()
+ {
+ 	byte adjustedMSec;
+@@ -277,7 +279,21 @@ void CBot::ExecuteCommand()
  
  	// Run mimic command
  	usercmd_t botCmd;
@@ -23,10 +44,14 @@ index 52d1f4d..193fc6b 100644
 +	// DUZ differential-test hook (private build only): replay scripted inputs from DUZ_IN
 +	static FILE *duzIn = nullptr, *duzOut = nullptr; static bool duzInit = false; static int duzRow = 0;
 +	bool duzReplay = false;
-+	if (!duzInit) { duzInit = true; const char *i = getenv("DUZ_IN"), *o = getenv("DUZ_OUT"); if (i) duzIn = fopen(i, "r"); if (o) duzOut = fopen(o, "w"); if (duzOut) fprintf(duzOut, "row,time,ox,oy,oz,vx,vy,vz,pitch,yaw,health,armor,flags,msec\n"); }
++	if (!duzInit) { duzInit = true; const char *i = getenv("DUZ_IN"), *o = getenv("DUZ_OUT"); if (i) duzIn = fopen(i, "r"); if (o) duzOut = fopen(o, "w"); if (duzOut) fprintf(duzOut, "row,ent,time,ox,oy,oz,vx,vy,vz,pitch,yaw,health,armor,flags,msec,acc,shots,clip,punchx,punchy,wid,nextattack,btn,canshoot,nextatk_plr\n"); }
++	if (duzIn && ENTINDEX(edict()) != 1) { ResetCommand(); return; }
++	static float duzLastT = -1.0f; if (duzIn && duzRow > 0 && gpGlobals->time <= duzLastT) return; if (duzIn && duzRow > 0) duzLastT = gpGlobals->time;
 +	float duzF = 0, duzS = 0, duzU = 0, duzP = 0, duzY = 0; int duzB = 0, duzM = 0;
 +	static float duzT0 = getenv("DUZ_T0") ? atof(getenv("DUZ_T0")) : 0.0f;
-+	if (duzIn && gpGlobals->time >= duzT0 && (pev->flags & FL_ONGROUND) && pev->deadflag == DEAD_NO && fscanf(duzIn, "%f,%f,%f,%d,%f,%f,%d", &duzF, &duzS, &duzU, &duzB, &duzP, &duzY, &duzM) == 7) duzReplay = true;
++	if (duzIn && gpGlobals->time >= duzT0 && duzLatch(pev) && pev->deadflag == DEAD_NO && fscanf(duzIn, "%f,%f,%f,%d,%f,%f,%d", &duzF, &duzS, &duzU, &duzB, &duzP, &duzY, &duzM) == 7) duzReplay = true;
++	static bool duzGave = false;
++	if (duzReplay && !duzGave) { duzGave = true; const char *g = getenv("DUZ_GIVE"); if (g) { RemoveAllItems(TRUE); GiveNamedItem("weapon_knife"); GiveNamedItem(g); GiveNamedItem("ammo_762nato"); GiveNamedItem("ammo_762nato"); GiveNamedItem("ammo_762nato"); SelectItem(g); } }
 +	if (duzReplay) {
 +		botCmd.forwardmove = duzF; botCmd.sidemove = duzS; botCmd.upmove = duzU; botCmd.buttons = duzB;
 +		botCmd.impulse = 0; botCmd.viewangles = Vector(duzP, duzY, 0); pev->v_angle = botCmd.viewangles; adjustedMSec = (byte)duzM;
@@ -34,11 +59,24 @@ index 52d1f4d..193fc6b 100644
  	{
  		botCmd.forwardmove = m_forwardSpeed;
  		botCmd.sidemove    = m_strafeSpeed;
-@@ -296,6 +306,7 @@ void CBot::ExecuteCommand()
+@@ -296,6 +312,7 @@ void CBot::ExecuteCommand()
  
  	// Run the command
  	PLAYER_RUN_MOVE(edict(), botCmd.viewangles, botCmd.forwardmove, botCmd.sidemove, botCmd.upmove, botCmd.buttons, 0, adjustedMSec);
-+	if (duzReplay && duzOut) { fprintf(duzOut, "%d,%.4f,%.4f,%.4f,%.4f,%.4f,%.4f,%.4f,%.4f,%.4f,%.0f,%.0f,%d,%d\n", duzRow++, gpGlobals->time, pev->origin.x, pev->origin.y, pev->origin.z, pev->velocity.x, pev->velocity.y, pev->velocity.z, pev->v_angle.x, pev->v_angle.y, pev->health, pev->armorvalue, pev->flags, (int)adjustedMSec); fflush(duzOut); }
++	if (duzReplay && duzOut) { fprintf(duzOut, "%d,%d,%.4f,%.4f,%.4f,%.4f,%.4f,%.4f,%.4f,%.4f,%.4f,%.0f,%.0f,%d,%d", duzRow++, ENTINDEX(edict()), gpGlobals->time, pev->origin.x, pev->origin.y, pev->origin.z, pev->velocity.x, pev->velocity.y, pev->velocity.z, pev->v_angle.x, pev->v_angle.y, pev->health, pev->armorvalue, pev->flags, (int)adjustedMSec); { CBasePlayerWeapon *w = m_pActiveItem ? (CBasePlayerWeapon *)m_pActiveItem : nullptr; fprintf(duzOut, ",%.5f,%d,%d,%.4f,%.4f,%d,%.4f,%d,%d,%.4f\n", w ? w->m_flAccuracy : -1.0f, w ? w->m_iShotsFired : -1, w ? w->m_iClip : -1, pev->punchangle.x, pev->punchangle.y, w ? w->m_iId : -1, w ? (w->m_flNextPrimaryAttack) : -1.0f, (int)pev->button, (int)m_bCanShoot, (float)m_flNextAttack); } fflush(duzOut); }
  }
  
  bool CBot::RunMimicCommand(usercmd_t &botCmd)
+diff --git a/regamedll/game_shared/bot/bot.h b/regamedll/game_shared/bot/bot.h
+index 17cec5a..42d758a 100644
+--- a/regamedll/game_shared/bot/bot.h
++++ b/regamedll/game_shared/bot/bot.h
+@@ -31,7 +31,7 @@
+ #include "gamerules.h"
+ 
+ // 30 times per second, just like human clients
+-constexpr float g_flBotCommandInterval = 1.0 / 30.0;
++constexpr float g_flBotCommandInterval = 0.0f; // DUZ: every server frame
+ 
+ // full AI only 10 times per second
+ constexpr float g_flBotFullThinkInterval = 1.0 / 10.0;
