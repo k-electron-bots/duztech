@@ -177,8 +177,7 @@ export function loadArena(): GameMap {
   }
   return {
     name: 'arena',
-    credit:
-      'arena by Marcus Kultti (gamebanana.com/mods/94361), CC BY-NC-ND 4.0, rebuilt as blocks',
+    credit: 'arena geometry by Marcus Kultti, CC BY-NC-ND 4.0',
     materials: raw.materials,
     boxes,
     bsp,
