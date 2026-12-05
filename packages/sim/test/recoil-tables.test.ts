@@ -254,8 +254,24 @@ describe('sharedRandomFloat is a 32-bit float result (reference return type)', (
 describe('row 1.147 unverified branches stay on the legacy [R] heuristic', () => {
   it('ak47 air/duck tuples PORTED (wpn_ak47.cpp:161-169); galil/famas/sg552/m249 stay unported [R]', () => {
     // AK47 duck/air KickBack tuples, source-read from wpn_ak47.cpp:161-169 (ported 2026-12-04).
-    expect(weapon('ak47').kick?.duck).toEqual({ upBase: 0.9, lateralBase: 0.35, upMod: 0.15, lateralMod: 0.025, upMax: 5.5, lateralMax: 1.5, directionChange: 9 })
-    expect(weapon('ak47').kick?.air).toEqual({ upBase: 2.0, lateralBase: 1.0, upMod: 0.5, lateralMod: 0.35, upMax: 9.0, lateralMax: 6.0, directionChange: 5 })
+    expect(weapon('ak47').kick?.duck).toEqual({
+      upBase: 0.9,
+      lateralBase: 0.35,
+      upMod: 0.15,
+      lateralMod: 0.025,
+      upMax: 5.5,
+      lateralMax: 1.5,
+      directionChange: 9,
+    })
+    expect(weapon('ak47').kick?.air).toEqual({
+      upBase: 2.0,
+      lateralBase: 1.0,
+      upMod: 0.5,
+      lateralMod: 0.35,
+      upMax: 9.0,
+      lateralMax: 6.0,
+      directionChange: 5,
+    })
     for (const id of ['galil', 'famas', 'sg552', 'm249']) {
       expect(weapon(id).kick?.air).toBeUndefined()
       expect(weapon(id).kick?.duck).toBeUndefined()
