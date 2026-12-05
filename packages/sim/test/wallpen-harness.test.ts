@@ -340,12 +340,17 @@ describe('1.169 player-pass gate: a segment longer than the gate (strictly) ends
         8192,
         awp,
       ).hits
+    // Cumulative-vs-segment probes: hit distances 1086 and 1106 are past the 1000u gate measured from the
+    // origin but within it measured from the wall exit (111); 1116 is 1005u past the exit and stops.
+    expect(run(1100).map((h) => h.target)).toEqual([2, 3])
+    expect(run(1120).map((h) => h.target)).toEqual([2, 3])
+    expect(run(1130).map((h) => h.target)).toEqual([2])
     const through = run(1000)
     expect(through.map((h) => h.target)).toEqual([2, 3])
     const stopped = run(1200)
     expect(stopped.map((h) => h.target)).toEqual([2])
     const rm = w.rangeMod
-    for (const hs of [through, stopped]) {
+    for (const hs of [through, stopped, run(1100), run(1120), run(1130)]) {
       const h = hs[0] as NonNullable<(typeof hs)[0]>
       const wall = (h.path as NonNullable<typeof h.path>).walls[0] as {
         dist: number
