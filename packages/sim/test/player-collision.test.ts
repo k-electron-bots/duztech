@@ -54,6 +54,56 @@ describe('player-vs-player body blocking (rig 12-04)', () => {
   })
 })
 
+// Row 1.133 sweep 12-05 (pm_shared.cpp PM_CheckStuck :1711-1826): the rig's "overlap never
+// resolves" held because the rig only ever fed fmove - the engine's only real escape from a
+// player overlap is the flail grid, gated on cmd.buttons & (IN_JUMP|IN_DUCK|IN_ATTACK) with the
+// blocking entity a player (:1794-1824): z = 0..72 step 18 (outer), x then y in {-8,0,+8}, first
+// spot where PM_TestPlayerPosition is free teleports the origin. The 54-entry stuck table
+// (:1693-1791) is +-0.125 network-precision nudges (dead code for exact origins) and the 0.05 s
+// PM_CHECKSTUCK_MINTIME gate only throttles retries, so neither is ported.
+describe('flail unstick from a player overlap (pm_shared.cpp:1794-1824)', () => {
+  it('jump while overlapped teleports to the first free grid spot (z outer: x-8 y-8 at z+72 for a 16u overlap)', () => {
+    const m = newPlayerMove([-2300, -416, FLOOR], 0)
+    const b = box(-2300 + 16)
+    stepPlayer(bsp, m, { ...idle, jump: true }, 250, undefined, [b])
+    expect(overlaps(m, b)).toBe(false)
+    expect(m.pos[0]).toBeCloseTo(-2308, 1)
+    expect(m.pos[1]).toBeCloseTo(-424, 1)
+    expect(m.pos[2]).toBeCloseTo(FLOOR + 72, 0)
+  })
+  it('duck while overlapped escapes the same way', () => {
+    const m = newPlayerMove([-2300, -416, FLOOR], 0)
+    const b = box(-2300 + 16)
+    stepPlayer(bsp, m, { ...idle, duck: true }, 250, undefined, [b])
+    expect(overlaps(m, b)).toBe(false)
+  })
+  it('attack while overlapped escapes the same way (IN_ATTACK is in the source gate)', () => {
+    const m = newPlayerMove([-2300, -416, FLOOR], 0)
+    const b = box(-2300 + 16)
+    stepPlayer(bsp, m, { ...idle, attack: true } as UserCmd, 250, undefined, [b])
+    expect(overlaps(m, b)).toBe(false)
+  })
+  it('a 24u overlap escapes at ground level (x+8 candidate reaches the 32u touch boundary, z stays 0)', () => {
+    const m = newPlayerMove([-2300, -416, FLOOR], 0)
+    const b = box(-2300 + 24)
+    stepPlayer(bsp, m, { ...idle, jump: true }, 250, undefined, [b])
+    expect(overlaps(m, b)).toBe(false)
+    expect(m.pos[2]).toBeCloseTo(FLOOR, 1)
+  })
+  it('movement keys alone still never resolve an overlap (the rig result stands)', () => {
+    const m = newPlayerMove([-2300, -416, FLOOR], 0)
+    const b = box(-2300 + 16)
+    for (let i = 0; i < 100; i++) stepPlayer(bsp, m, run, 250, undefined, [b])
+    expect(m.pos[0]).toBeCloseTo(-2300, 3)
+  })
+  it('a jump on open floor is a normal jump: no grid teleport (x/y unmoved)', () => {
+    const m = newPlayerMove([-2300, -416, FLOOR], 0)
+    stepPlayer(bsp, m, { ...idle, jump: true }, 250, undefined, [box(-1800)])
+    expect(m.pos[0]).toBeCloseTo(-2300, 3)
+    expect(m.pos[1]).toBeCloseTo(-416, 3)
+  })
+})
+
 describe('standing on a head (rig 12-04)', () => {
   it('lands at head origin + 72.02 grounded on that player, with the fall velocity kept for damage', () => {
     const b = box(-2300)
