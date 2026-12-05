@@ -70,6 +70,10 @@ describe('sim Game vs ReGameDLL oracle: 60 s session on aim_duztec (input-for-in
     p.lastSlot = 0
     p.armor = 0 // spawn armor 100 is a deliberate product choice (ledger 1.36/1.171), not a reference fact
     deployGun(ak, 0)
+    // KickBack's lateral flip draw comes from the engine global RNG on the oracle side, which the
+    // sim cannot reproduce (weapon-oracle README). This recorded session had ZERO flips in all 13
+    // shots, so stub the Game rng to never flip; spread uses the per-shot input seed, unaffected.
+    ;(g as unknown as { rng: { next: () => number } }).rng = { next: () => 0.9999 }
     // DUZ_SETPOS at replay frame 0.
     p.move.pos = [-2368, -416, 300 - 36] // oracle origin is the hull centre (feet + 36 standing, +18 ducked)
     p.move.vel = [0, 0, 0]
