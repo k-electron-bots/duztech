@@ -65,16 +65,61 @@ describe('bots body-blocking each other', () => {
   // (botjam.ts, bot.ts, both [U]): the sidestep steps purely sideways, and an engaged bot pushing the range band
   // holds while a teammate at its shoulder is nearer the enemy. Re-measured 12 seeds (1 to 11 and 13): 0 to 0.018,
   // worst seed 8. The 0.03 ceiling stands with slack.
-  it('jam windows stay under the measured ceiling, on the push metric and the standstill metric', () => {
-    // All 12 measured seeds, not a picked five. Push metric with the fix: 0 to 0.014 (main 0 to 0.009). The
-    // forward-agnostic standstill metric counts deliberate holds too, so it sits higher: 0 to 0.064 with the
-    // fix, 0 to 0.020 on main. The excess is NOT knots: seed 11's 0.064 is a 12 s double ambush (both bots
-    // rolled loseEnemy's wait, a source behavior) and seed 6's 0.040 is in-band fighters and anti-pile holds
-    // standing near teammates. The 0.07 ceiling guards the knot regression, not ordinary combat spacing.
-    for (const s of [1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 13]) {
-      const r = jams(s, 3)
-      expect(r.jamEvents / (r.botSeconds / 2)).toBeLessThan(0.03)
-      expect(r.standEvents / (r.botSeconds / 2)).toBeLessThan(0.07)
-    }
+  // POOLED STATISTIC (replaces the 12-seed per-seed ceilings). Form fixed before measuring, numbers
+  // derived from main's own 60-seed distribution (seeds 1 to 60, 3 sim minutes each, post-B main 8a8f940:
+  // jam mean 0.0049, median 0.0037, p90 0.0115, max 0.0515; stand mean 0.0161, p90 0.0308, max 0.1119;
+  // one seed over the old 0.03 / 0.07 ceilings). Why: the per-seed ceiling is fragile. Main itself breaches
+  // both old ceilings on seed 35 (0.0515 / 0.1119), and any one-frame timing change reshuffles WHICH seeds
+  // breach without moving the distribution (pre-B and post-B main are identical on all 60 seeds, so B did not
+  // move it; landing-stack and the cadence branch each breach on different seeds with indistinguishable
+  // distributions, Mann-Whitney z < 2). The guards below keep what the old ceilings were for (the 0.178-class
+  // knot) and stop pinning which seed breaches:
+  //   1. catastrophic: no seed at or above jam 0.10 or stand 0.15 (a knot-class regression);
+  //   2. bulk: mean jam <= 0.012 and mean stand <= 0.030 (main 0.0049 / 0.0161, headroom about 2x);
+  //   3. tail: at most 5 of 60 seeds at or above the old 0.03 jam or 0.07 stand ceiling (main has 1).
+  const POOLED = { maxJam: 0.1, maxStand: 0.15, meanJam: 0.012, meanStand: 0.03, tail: 5 }
+  type Row = { jam: number; stand: number }
+  function pooledFailures(rows: Row[]): string[] {
+    const out: string[] = []
+    const mean = (k: 'jam' | 'stand') => rows.reduce((n, r) => n + r[k], 0) / rows.length
+    if (rows.some((r) => r.jam >= POOLED.maxJam)) out.push('catastrophic jam')
+    if (rows.some((r) => r.stand >= POOLED.maxStand)) out.push('catastrophic stand')
+    if (mean('jam') > POOLED.meanJam) out.push('bulk jam')
+    if (mean('stand') > POOLED.meanStand) out.push('bulk stand')
+    if (rows.filter((r) => r.jam >= 0.03 || r.stand >= 0.07).length > POOLED.tail) out.push('tail')
+    return out
+  }
+
+  it('the pooled guards fire on each failure class (synthetic rows shaped like main plus one fault)', () => {
+    const base: Row[] = Array.from({ length: 60 }, () => ({ jam: 0.004, stand: 0.015 }))
+    expect(pooledFailures(base)).toEqual([])
+    // the real main distribution's worst seed (35) alone is fine
+    expect(pooledFailures([{ jam: 0.0515, stand: 0.1119 }, ...base.slice(1)])).toEqual([])
+    // the 0.178 knot class
+    expect(pooledFailures([{ jam: 0.178, stand: 0.2 }, ...base.slice(1)])).toEqual([
+      'catastrophic jam',
+      'catastrophic stand',
+    ])
+    // a uniform shift: every seed 2.5x worse, none individually extreme
+    expect(pooledFailures(base.map(() => ({ jam: 0.013, stand: 0.032 })))).toEqual([
+      'bulk jam',
+      'bulk stand',
+    ])
+    // a fat tail: 6 seeds over the old ceilings, mean still low
+    const tail = base.map((r, k) => (k < 6 ? { jam: 0.04, stand: 0.015 } : r))
+    expect(pooledFailures(tail)).toEqual(['tail'])
+    expect(pooledFailures(tail.map((r, k) => (k < 5 ? r : (base[0] as Row))))).toEqual([])
   })
+
+  it('60 seeds of 6v6 pass the pooled guards', () => {
+    const rows: Row[] = []
+    for (let s = 1; s <= 60; s++) {
+      const r = jams(s, 3)
+      rows.push({
+        jam: r.jamEvents / (r.botSeconds / 2),
+        stand: r.standEvents / (r.botSeconds / 2),
+      })
+    }
+    expect(pooledFailures(rows)).toEqual([])
+  }, 300000)
 })
