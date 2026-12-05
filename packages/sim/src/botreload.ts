@@ -99,6 +99,27 @@ export function hideToReloadWantsSpot(
 }
 
 /**
+ * IsSpotOccupied (nav_area.cpp:3125-3137, UTIL_GetClosestPlayer bot_util.cpp:290-319): a spot is
+ * occupied when the closest LIVING player to it is not the bot itself and is within 75 u (strict).
+ * The bot standing on the spot does not occupy it; a dead player is never the closest.
+ */
+export function spotOccupied(
+  candidates: readonly { pos: Vec3; isSelf: boolean }[],
+  pos: Vec3,
+): boolean {
+  let best = Number.POSITIVE_INFINITY
+  let closestIsSelf = false
+  for (const c of candidates) {
+    const d = Math.hypot(c.pos[0] - pos[0], c.pos[1] - pos[1], c.pos[2] - pos[2])
+    if (d < best) {
+      best = d
+      closestIsSelf = c.isSelf
+    }
+  }
+  return !closestIsSelf && best < SPOT_OCCUPIED_RANGE
+}
+
+/**
  * FindNearbyRetreatSpot (cs_bot.cpp:874-890, CollectRetreatSpotsFunctor cs_bot.h:1485-1530), flattened
  * to a spot list: the source walks the nav areas' hiding-spot lists in BFS order and keeps the first
  * 256 (the order only matters past 256 spots); spots are dropped beyond maxRange (strict >), when a

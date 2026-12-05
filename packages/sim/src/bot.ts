@@ -34,10 +34,10 @@ import {
   viewMoving,
 } from './botsnipe'
 import {
-  SPOT_OCCUPIED_RANGE,
   equipAllowed,
   findNearbyRetreatSpot,
   hideToReloadWantsSpot,
+  spotOccupied,
   reloadDecision,
   shouldRearm,
 } from './botreload'
@@ -847,16 +847,12 @@ export function botThink(game: Game, p: Player, rng: Rng, who: number | BotProfi
         game.map.hidingSpots,
         p.move.pos,
         (pos) => {
+          const candidates: { pos: Vec3; isSelf: boolean }[] = []
           for (const o of game.players.values()) {
-            if (o === p || !o.alive) continue
-            const d = Math.hypot(
-              o.move.pos[0] - pos[0],
-              o.move.pos[1] - pos[1],
-              o.move.pos[2] - pos[2],
-            )
-            if (d < SPOT_OCCUPIED_RANGE) return true
+            if (!o.alive) continue
+            candidates.push({ pos: o.move.pos, isSelf: o === p })
           }
-          return false
+          return spotOccupied(candidates, pos)
         },
         (pos) => {
           for (const o of game.players.values()) {
