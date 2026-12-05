@@ -110,6 +110,18 @@ export class InputSampler {
     return out
   }
 
+  /**
+   * Consume the fire latches without effect (row E2, judge ruling 2026-12-04): while the player is
+   * dead the reference's dead-view path eats IN_ATTACK (observer.cpp HandleButtons cycles spectator
+   * targets), and on respawn only currently-held buttons count - an already-released click is gone
+   * [R]. The apply-forward snapshot would otherwise carry such a latch to the first post-respawn
+   * tick. fireHeld is NOT touched: held auto fire resumes on respawn, as in the reference.
+   */
+  consumeFire(): void {
+    this.fireLatch = false
+    this.firePresses = 0
+  }
+
   private resetLatches(): void {
     this.latched.clear()
     this.fireLatch = false

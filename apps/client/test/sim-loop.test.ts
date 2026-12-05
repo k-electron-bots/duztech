@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest'
-import { MAX_TICKS_PER_FRAME, TICK, TickAccumulator } from '../src/sim-loop'
+import { InputSampler } from '../src/input'
+import { FireLatchGate, MAX_TICKS_PER_FRAME, TICK, TickAccumulator } from '../src/sim-loop'
 
 // Pins the real accumulator wiring used by main.ts simTicks (extracted to src/sim-loop.ts):
 // 10 ms ticks, remainder carried, MAX_TICKS_PER_FRAME guard, dropped time on overflow (row E31).
@@ -33,5 +34,76 @@ describe('TickAccumulator', () => {
 
   it('TICK is the 100 Hz sim quantum', () => {
     expect(TICK).toBe(0.01)
+  })
+})
+
+// Row E2 follow-up (judge ruling 2026-12-04): clicks while dead are eaten, never fired on respawn.
+// The reference has no accumulate-until-consumed latch: its dead-view path eats IN_ATTACK while
+// dead (observer.cpp HandleButtons, spectator target cycling) and on respawn only currently-held
+// buttons count [R]. Two mechanisms, both pinned against the real modules with the production
+// frame sequence (simTicks with the gate, then captureFrame at the frame boundary):
+describe('FireLatchGate (clicks while dead do not fire on respawn)', () => {
+  it('a fire latch captured in the window before death produces no shot on any tick through respawn', () => {
+    const live = new InputSampler()
+    const frame = new InputSampler()
+    const gate = new FireLatchGate()
+    // Frame k, player alive: gate opens, ticks sample the frame snapshot (no fire yet).
+    expect(gate.onFrame(frame, true)).toBe(true)
+    expect(frame.sample().fire).toBe(false)
+    // The player clicks mid-window; the frame boundary captures the latch into the snapshot.
+    live.setFire(true)
+    live.setFire(false)
+    live.captureFrame(frame)
+    // Death lands before the next simTicks. The gate must eat the latch...
+    expect(gate.onFrame(frame, false)).toBe(false)
+    // ...and keep eating while dead (more dead frames, more captures of nothing)...
+    live.captureFrame(frame)
+    expect(gate.onFrame(frame, false)).toBe(false)
+    // ...through the respawn transition tick: no shot on any tick.
+    expect(gate.onFrame(frame, true)).toBe(true)
+    expect(frame.sample()).toMatchObject({ fire: false, firePresses: 0 })
+    expect(frame.sample()).toMatchObject({ fire: false, firePresses: 0 })
+    // Sanity: without the gate the latch WOULD fire on the respawn tick (the defect).
+    const undefended = new InputSampler()
+    undefended.setFire(true)
+    undefended.setFire(false)
+    const undefendedFrame = new InputSampler()
+    undefended.captureFrame(undefendedFrame)
+    expect(undefendedFrame.sample().fire).toBe(true)
+  })
+
+  it('dead-view ordering: while dead, live-sampler clicks are consumed and nothing carries past respawn', () => {
+    const live = new InputSampler()
+    const frame = new InputSampler()
+    const gate = new FireLatchGate()
+    expect(gate.onFrame(frame, true)).toBe(true)
+    // Death lands. Each dead frame follows the production ordering: the dead-view observer sample
+    // reads the LIVE sampler FIRST (eating its latches, as the old loop did), then captureFrame
+    // moves whatever remains (nothing) into the frame snapshot, and the gate clears the snapshot.
+    for (let deadFrame = 0; deadFrame < 3; deadFrame++) {
+      expect(gate.onFrame(frame, false)).toBe(false)
+      live.setFire(true) // spectator click-cycle attempt while dead
+      live.setFire(false)
+      const si = live.sample() // dead-view observer sample (main.ts ordering: before captureFrame)
+      expect(si.fire).toBe(true) // the observer path sees and consumes it
+      live.captureFrame(frame)
+    }
+    // Respawn: no click made while dead fires on any post-respawn tick.
+    expect(gate.onFrame(frame, true)).toBe(true)
+    expect(frame.sample()).toMatchObject({ fire: false, firePresses: 0 })
+    expect(frame.sample()).toMatchObject({ fire: false, firePresses: 0 })
+    // But a button HELD through death and respawn resumes fire, as in the reference: fireHeld is
+    // never eaten, only the latches are.
+    const live2 = new InputSampler()
+    const frame2 = new InputSampler()
+    const gate2 = new FireLatchGate()
+    live2.setFire(true) // held while alive
+    expect(gate2.onFrame(frame2, true)).toBe(true)
+    live2.captureFrame(frame2)
+    expect(gate2.onFrame(frame2, false)).toBe(false) // dies holding the button
+    live2.sample() // dead-view sample eats the press latch, not the held state
+    live2.captureFrame(frame2)
+    expect(gate2.onFrame(frame2, true)).toBe(true) // respawned, still holding
+    expect(frame2.sample()).toMatchObject({ fire: true, firePresses: 0 })
   })
 })
