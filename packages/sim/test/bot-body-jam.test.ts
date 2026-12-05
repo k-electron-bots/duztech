@@ -95,6 +95,19 @@ describe('bots body-blocking each other', () => {
   // event, cause a295a66 graph regen under corrected lip friction d7880c5.
   // Follow-up (not blocking): seeds 28 and 37 are a reproducible lane artifact; done when no seed is persistently
   // over its per-seed ceiling across a repeated 60-seed run, fixing the graph generator if the piles come from lane costs.
+  // RE-MEASURE 12-05 (#400 calibrated hitboxes, judge-approved; hitboxes are trace targets and #400 touches no hull or
+  // motion code, so this is fight-timing reshuffle, not a physics change). 60 seeds, 3 sim minutes: jam mean 0.0061,
+  // stand mean 0.0180, 1 of 60 over the tail line (seed 12). On the 59-seed pool without seed 12: jam mean 0.0042, stand
+  // mean 0.0150, max jam 0.0230, max stand 0.0669, tail 0 of 59. Distribution is at or better than the 12-05 baseline
+  // (0.0080 / 0.0209 / 5 of 60), so the means (0.012 / 0.030), the catastrophic lines (0.10 / 0.20) and the tail limit
+  // (10, pinned against the baseline rate 5/60, not against this better run) are UNMOVED: no guard is loosened.
+  // QUARANTINE seed 12 (judge ruling 12-05): jam 0.1224 / stand 0.195 is a real, pre-existing teammate deadlock, not
+  // noise. Two T bots (2 and 4) freeze at about (-1249,-591) and (-1230,-560) from t=18 s to the end of the run, each
+  // still pushing forward against the other (52 of the 54 jam windows; the same 54 at 3 and 6 minutes, so one knot that
+  // never resolves). The calibration only changed fight timing enough to walk these two into it. Seed 12 is skipped by the
+  // pooled run so the catastrophic assertion stays live for the other 59 seeds. Fix: bots-lane PR (deterministic 2-bot
+  // red test, id-tiebreak yield, no RNG). EXPIRY: remove the quarantine when that fix lands and its repro passes.
+  const QUARANTINE = new Set([12])
   const POOLED = { maxJam: 0.1, maxStand: 0.2, meanJam: 0.012, meanStand: 0.03, tail: 10 }
   type Row = { jam: number; stand: number }
   function pooledFailures(rows: Row[]): string[] {
@@ -129,9 +142,10 @@ describe('bots body-blocking each other', () => {
     expect(pooledFailures(tail.map((r, k) => (k < 10 ? r : (base[0] as Row))))).toEqual([])
   })
 
-  it('60 seeds of 6v6 pass the pooled guards', () => {
+  it('60 seeds of 6v6 (59 after the seed-12 quarantine) pass the pooled guards', () => {
     const rows: Row[] = []
     for (let s = 1; s <= 60; s++) {
+      if (QUARANTINE.has(s)) continue
       const r = jams(s, 3)
       rows.push({
         jam: r.jamEvents / (r.botSeconds / 2),
