@@ -61,10 +61,11 @@ for k in 'ABC':
             used.add(vi)
             confirmed[k].append(dict(id=None, cat=want[k], att=at, vic=vi, light=val(at, vi), confirmed=True, filled=True))
             if len(confirmed[k]) == 6: break
-# human subset by the pinned rule (smallest/largest blocker -> here by derived light within category)
+# human subset by the pinned rule: 2 deepest-shade A (smallest victim west-blocker), B smallest attacker west-blocker,
+# C smallest and largest victim west-blocker, longest D; all among CONFIRMED pairs
 def pick_rule():
     sel = []
-    A = sorted(confirmed['A'], key=lambda p: p['light'])[:2]
+    A = sorted(confirmed['A'], key=lambda p: sp.W(p['vic']))[:2]  # pinned rule: smallest victim west-blocker
     B = sorted(confirmed['B'], key=lambda p: sp.W(p['att']))[:1]
     C = sorted(confirmed['C'], key=lambda p: sp.W(p['vic']))
     D = sorted(confirmed['D'], key=lambda p: -sp.dist(p['att'], p['vic']))[:1]
