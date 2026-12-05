@@ -29,6 +29,9 @@ export interface GunState {
   lastShotTick: number
   /** Trigger state on the previous tryFire tick: the release edge clamps the shot counter (source, #90 r3). */
   triggerHeld: boolean
+  /** Secondary-attack button state (IN_ATTACK2): the decay branch requires BOTH buttons up
+   * (weapons.cpp:1113 `!(usableButtons & (IN_ATTACK | IN_ATTACK2))`). */
+  secondaryHeld: boolean
   /** Stored reference accuracy (m_flAccuracy). Set by Deploy/Reload to the weapon's base and
    * REPLACED after each shot; never recomputed from the counter, so a stale value survives
    * idle while only the shot counter decays (rig, M4A1, 2026-12-03). 0 when unmodeled. */
@@ -63,6 +66,7 @@ export function newGun(id: string): GunState {
     shotsDecreaseTick: 0,
     lastShotTick: -1000,
     triggerHeld: false,
+    secondaryHeld: false,
     acc:
       w.accModel?.init ??
       w.cubicAcc?.deploy ??
@@ -94,6 +98,7 @@ export interface FireInput {
   pitch: number
   trigger: boolean // held
   triggerEdge: boolean // pressed this tick
+  trigger2?: boolean // secondary-attack button held (IN_ATTACK2); gates idle decay with trigger
   rng: Rng
 }
 
@@ -287,7 +292,7 @@ export function tickGun(g: GunState, tick: number): void {
   // Source ItemPostFrame (weapons.cpp:1143-1156, FIXES): while no fire button is down, once the
   // 0.4 s post-release hold lapses, the INTEGER shots counter steps down one per 0.0225 s, and the
   // step that reaches 0 resets the accuracy to GetBaseAccuracy (the legacy build let it go stale).
-  if (w.cubicAcc && g.shots > 0 && !g.triggerHeld && tick >= g.shotsDecreaseTick) {
+  if (w.cubicAcc && g.shots > 0 && !g.triggerHeld && !g.secondaryHeld && tick >= g.shotsDecreaseTick) {
     g.shotsDecreaseTick = tick + DECAY_STEP_TICKS
     g.shots = Math.max(0, Math.ceil(g.shots - 1e-9) - 1)
     if (g.shots === 0) g.acc = w.cubicAcc.resetAcc ?? w.cubicAcc.deploy ?? w.cubicAcc.base
@@ -440,7 +445,7 @@ export function tryFire(g: GunState, i: FireInput): Vec3[] | null {
   // 0.4 s). Without it a long spray keeps a stale capped accuracy alive far longer than stock:
   // 30 shots + a 0.75-0.9 s pause fired 1.0 three times where the source fires 1.0, 0.3, 0.3
   // (#90 r3 review). Modeled for the cubicAcc family only; other families unverified (#91 rows).
-  if (w.cubicAcc && g.triggerHeld && !i.trigger) {
+  if (w.cubicAcc && (g.triggerHeld || g.secondaryHeld) && !i.trigger && !i.trigger2) {
     if (g.shots > 15) g.shots = 15
     // The 0.4 s hold starts on the release edge (weapons.cpp:1120-1127). The source decrements
     // strictly AFTER time + 0.4, i.e. on the 41st 0.01 s frame; the oracle's frame grid runs one
@@ -449,6 +454,7 @@ export function tryFire(g: GunState, i: FireInput): Vec3[] | null {
     g.shotsDecreaseTick = i.tick + DECAY_DELAY_TICKS - 1
   }
   g.triggerHeld = i.trigger
+  g.secondaryHeld = i.trigger2 === true
   if (g.reloadDoneTick) return null
   if (!i.trigger) return null
   if (!w.auto && !i.triggerEdge) return null

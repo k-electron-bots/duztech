@@ -157,7 +157,7 @@ describe('M4A1 cycle', () => {
 })
 
 describe('M4A1 fire-then-update ordering (spread the shot actually used)', () => {
-  it('emitted rays: shot 1 is tighter by 0.2/0.3 (deploy accuracy), shots 2-7 share one deviation, shot 8 jumps by exactly 1/0.3', () => {
+  it('emitted rays: deviation tracks the FIXES float ladder (0.2 deploy, 0.3+n^3/220, cap from shot 7)', () => {
     const g = newGun('m4a1')
     const dev: number[] = []
     for (let n = 0; n < 9; n++) {
@@ -167,25 +167,29 @@ describe('M4A1 fire-then-update ordering (spread the shot actually used)', () =>
       const r = (rays as number[][])[0] as number[]
       dev.push(Math.hypot(r[1] as number, r[2] as number)) // forward = +x, so y/z are the deviation
     }
-    expect((dev[0] as number) / (dev[1] as number)).toBeCloseTo(0.2 / 0.3, 3)
-    for (let n = 2; n < 7; n++) expect(dev[n]).toBeCloseTo(dev[1] as number, 9)
-    expect((dev[7] as number) / (dev[6] as number)).toBeCloseTo(1 / 0.3, 3)
+    // FIXES: float divisor 220.0f (weapons.h:1386) - shot n+1 fires at 0.3 + n^3/220 (unfloored),
+    // capped at 1.0 from shot 7. Retail pinned 0.3 flat for shots 2-7.
+    const ladder = (n: number) => Math.min(1, 0.3 + n ** 3 / 220)
+    expect((dev[0] as number) / (dev[1] as number)).toBeCloseTo(0.2 / ladder(1), 3)
+    for (let n = 2; n < 7; n++) expect((dev[n] as number) / (dev[1] as number)).toBeCloseTo(ladder(n) / ladder(1), 3)
+    expect((dev[7] as number) / (dev[6] as number)).toBeCloseTo(1 / ladder(6), 3)
     expect(dev[8]).toBeCloseTo(dev[7] as number, 9)
   })
 })
 
 describe('M4A1 accuracy (stored value, post-increment integer counter)', () => {
-  it('standing cone is 0.02*0.2 on shot 1 (deploy accuracy), 0.006 flat for shots 2-7, 0.02 from shot 8', () => {
+  it('standing cone is 0.02*0.2 on shot 1 (deploy accuracy), then 0.02 x the float ladder, 0.02 from shot 7', () => {
     const { spreads } = spray(12)
+    const ladder = (n: number) => Math.min(1, 0.3 + n ** 3 / 220) // FIXES float, weapons.h:1386
     expect(spreads[0]).toBeCloseTo(0.02 * 0.2, 6)
-    for (let n = 1; n < 7; n++) expect(spreads[n]).toBeCloseTo(0.006, 6)
+    for (let n = 1; n < 7; n++) expect(spreads[n]).toBeCloseTo(0.02 * ladder(n), 6)
     for (let n = 7; n < 12; n++) expect(spreads[n]).toBeCloseTo(0.02, 6)
   })
   it('a successful reload re-arms the 0.2 deploy accuracy and restarts the burst counter (source Reload)', () => {
     const g = newGun('m4a1')
     expect(fire(g, 1000)).not.toBeNull()
     expect(fire(g, 1009)).not.toBeNull()
-    expect(currentSpread(M4, g, stand)).toBeCloseTo(0.006, 6)
+    expect(currentSpread(M4, g, stand)).toBeCloseTo(0.02 * (0.3 + 8 / 220), 6) // 2 shots: 0.3 + 2^3/220
     expect(startReload(g, 1018)).toBe(true)
     // the reset lands at reload START (source Reload(): counter 0, accuracy to the deploy value)
     expect(g.shots).toBe(0)
@@ -193,15 +197,16 @@ describe('M4A1 accuracy (stored value, post-increment integer counter)', () => {
     for (let t = 1019; t < 1330; t++) tickGun(g, t)
     // the counter restarted: a 7-shot burst after the reload never reaches the 1.0 cap
     const { spreads } = sprayFrom(g, 1330, 7)
+    const ladder = (n: number) => Math.min(1, 0.3 + n ** 3 / 220)
     expect(spreads[0]).toBeCloseTo(0.02 * 0.2, 6)
-    for (let n = 1; n < 7; n++) expect(spreads[n]).toBeCloseTo(0.006, 6)
+    for (let n = 1; n < 7; n++) expect(spreads[n]).toBeCloseTo(0.02 * ladder(n), 6)
   })
 
   it('re-deploying (round restart on a settled gun) arms the 0.2 deploy accuracy again', () => {
     const g = newGun('m4a1')
     expect(fire(g, 1000)).not.toBeNull()
-    for (let t = 1001; t < 1400; t++) tickGun(g, t) // settle: counter back to 0
-    expect(currentSpread(M4, g, stand)).toBeCloseTo(0.006, 6)
+    for (let t = 1001; t < 1400; t++) tickGun(g, t) // button still held: no decay (FIXES gate)
+    expect(currentSpread(M4, g, stand)).toBeCloseTo(0.02 * (0.3 + 1 / 220), 6)
     deployGun(g, 1400)
     expect(currentSpread(M4, g, stand)).toBeCloseTo(0.02 * 0.2, 6)
   })
@@ -219,26 +224,25 @@ describe('M4A1 accuracy (stored value, post-increment integer counter)', () => {
     g.ammo = 30
     const after = sprayFrom(g, idleEnd + 1, 2)
     expect(after.spreads[0]).toBeCloseTo(0.004, 6) // 0.2 x 0.02 cone k
-    expect(after.spreads[1]).toBeCloseTo(0.006, 6) // 0.3 x 0.02
+    expect(after.spreads[1]).toBeCloseTo(0.02 * (0.3 + 1 / 220), 6) // float ladder n=1
   })
 
-  it('settles back to 0.3 (0.006), never to the 0.2 deploy value, after spaced shots', () => {
+  it('stays at the float ladder value while the button is held (no decay gate, FIXES)', () => {
     const g = newGun('m4a1')
     expect(fire(g, 1000)).not.toBeNull()
-    for (let t = 1001; t < 1400; t++) tickGun(g, t) // far past the decay window: shots back to 0
-    expect(currentSpread(M4, g, stand)).toBeCloseTo(0.006, 6)
+    for (let t = 1001; t < 1400; t++) tickGun(g, t) // held: the FIXES gate blocks decay entirely
+    expect(currentSpread(M4, g, stand)).toBeCloseTo(0.02 * (0.3 + 1 / 220), 6)
   })
-  it('measured deviations sit inside the cones and keep the 1.0/0.3 ratio', () => {
+  it('measured deviations sit inside the cones and keep the 1.0/ladder(1) ratio', () => {
     const { spreads } = spray(10)
-    expect(0.00442).toBeLessThanOrEqual(spreads[1] as number)
+    expect(0.02 * (0.3 + 1 / 220) * 0.738).toBeLessThanOrEqual(spreads[1] as number)
     expect(0.01476).toBeLessThanOrEqual(spreads[7] as number)
-    expect(0.01476 / 0.00442).toBeCloseTo(1 / 0.3, 1)
-    expect((spreads[7] as number) / (spreads[1] as number)).toBeCloseTo(1 / 0.3, 6)
+    expect((spreads[7] as number) / (spreads[1] as number)).toBeCloseTo(1 / (0.3 + 1 / 220), 6)
   })
   it('silenced standing is LESS accurate: 0.025*acc', () => {
     const { spreads } = spray(9, {}, true)
     expect(spreads[0]).toBeCloseTo(0.025 * 0.2, 6) // shot 1 fires at the deploy accuracy
-    expect(spreads[1]).toBeCloseTo(0.0075, 6)
+    expect(spreads[1]).toBeCloseTo(0.025 * (0.3 + 1 / 220), 6)
     expect(spreads[8]).toBeCloseTo(0.025, 6)
   })
   it('move (>140 u/s) and air use base + slope*acc; 140 u/s or less counts as standing', () => {
@@ -461,8 +465,10 @@ describe('r3 review: reload gating, release clamp, counter rounding (source)', (
     g.ammo = 30 // test convenience: mag refilled; the pin is the counter/accuracy path
     const after = sprayFrom(g, last + 77, 3)
     expect(after.spreads[0]).toBeCloseTo(0.02, 6) // the stale 1.0 fires first
-    expect(after.spreads[1]).toBeCloseTo(0.006, 6) // then the decayed counter: 0.3
-    expect(after.spreads[2]).toBeCloseTo(0.006, 6)
+    // The first shot increments the decayed counter 2 -> 3 and the acc recomputes from the
+    // post-increment counter (float ladder, weapons.h:1386).
+    expect(after.spreads[1]).toBeCloseTo(0.02 * (0.3 + 27 / 220), 6)
+    expect(after.spreads[2]).toBeCloseTo(0.02 * (0.3 + 64 / 220), 6)
   })
 
   it('kickBack reads the same integer counter as the accuracy update (FIXES integer decay)', () => {

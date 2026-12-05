@@ -137,7 +137,7 @@ describe('game seam', () => {
     g.step()
     a.input = { ...a.input, fire: false }
     g.step()
-    expect(cone()).toBeCloseTo(0.006, 6) // burst base after the first shot
+    expect(cone()).toBeCloseTo(0.02 * (0.3 + 1 / 220), 6) // FIXES float ladder after the first shot (weapons.h:1386)
     // round restart re-arms
     g.startRound()
     for (let i = 0; i < 650; i++) g.step() // 6 s freeze again
@@ -155,7 +155,7 @@ describe('game seam', () => {
     g.step()
     a.input = { ...a.input, fire: false }
     g.step()
-    expect(cone()).toBeCloseTo(0.006, 6)
+    expect(cone()).toBeCloseTo(0.02 * (0.3 + 1 / 220), 6)
     for (let i = 0; i < 10; i++) g.step() // the attack cycle must finish first (reload gate, #90 r3)
     a.input = { ...a.input, reload: true }
     g.step()
