@@ -1138,9 +1138,18 @@ export class Game {
   private touchPickups(p: Player, ev: GameEvent[]): void {
     this.map.pickups.forEach((pk, i) => {
       if (this.pickupTaken[i]) return
-      if (Math.abs(p.move.pos[0] - pk.pos[0]) > 28 || Math.abs(p.move.pos[1] - pk.pos[1]) > 28)
+      // Under REGAMEDLL_FIXES CArmoury has its own SetObjectCollisionBox (weapons.cpp:2847):
+      // absmin = origin + (-16,-16,0), absmax = origin + (16,16,16) - the model bounds are never
+      // used (CWeaponBox the same at :2471). Touch is the engine abs-box overlap; the player abs
+      // box is the hull (+-16 x/y, 72 standing / 36 ducked) plus the 1u touch epsilon, so the
+      // reach is 16+1+16 = 33 on BOTH axes and the z span is origin 0..16 against
+      // [feet-1, feet+73] standing. x is oracle-measured both ways (wallslide/stepup fixtures:
+      // first overlap 32.78, prior frame 34.76 clear; both bracket [32.78, 33.70)); y and z are
+      // source-only (row 1.121). [R source, x binary]
+      if (Math.abs(p.move.pos[0] - pk.pos[0]) > 33 || Math.abs(p.move.pos[1] - pk.pos[1]) > 33)
         return
-      if (p.move.pos[2] > pk.pos[2] + 48 || p.move.pos[2] < pk.pos[2] - 24) return
+      const height = p.move.ducking ? 36 : 72
+      if (p.move.pos[2] - 1 > pk.pos[2] + 16 || p.move.pos[2] + height + 1 < pk.pos[2]) return
       const w = weapon(pk.weapon)
       // CArmoury::ArmouryTouch, primary branch: the first check is `if (pToucher->m_bHasPrimary) return;` - a held primary (any
       // weapon) ignores the item, which is not used up and does not switch the player. [R] source-read

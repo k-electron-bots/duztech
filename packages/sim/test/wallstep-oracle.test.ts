@@ -9,11 +9,13 @@ import { loadArena } from '../src/maps/arena'
 // south at ~201 u/s. stepup: yaw 0 east from the lower floor, up four 16u steps (step-height path),
 // blocked dead by the 28u face at x=-2017 (over STEP_HEIGHT, no climb). The oracle origin is the
 // hull centre (feet + 36). in.csv rows: forward,side,up,buttons,pitch,yaw,msec.
-// KNOWN DIVERGENCE (red): both traces cross the armoury_entity M4A1 on the upper platform
-// (origin ~(-2051,-720,0)). The oracle's touch fires at |dx| 31.2 (player hull vs armoury bbox);
-// the sim's point box is +-28 (game.ts touchPickups), so its pickup + auto-switch (glock 250 ->
-// m4a1 230) lands 2 frames later (stepup: oracle f77 vs sim f79). Geometry, the pickup ladder
-// (240/230.4/230.0) and the post-pickup speed pin all match exactly once touched.
+// Both traces cross an armoury_entity M4A1 on the upper platform (origin ~(-2051,-720,0) for
+// stepup, (-2048,-480,0) for wallslide). The touch is the engine abs-box overlap: CArmoury's
+// SetObjectCollisionBox is origin + (-16,-16,0)..(16,16,16) (weapons.cpp:2847, REGAMEDLL_FIXES),
+// the player box the hull +-16 plus the 1u touch epsilon, reach 33 on both axes - x measured
+// both ways in these fixtures [32.78, 33.70), y/z source-only [R source, x binary]. The sim's
+// old +-28 point box fired 2 frames late (fixed in the armoury-touch commit). Geometry, the
+// pickup ladder (240/230.4/230.0) and the post-pickup speed pin all match exactly.
 const TOL_XY = 1e-2
 const TOL_Z = 5e-3
 const TOL_V = 1e-3
@@ -27,8 +29,14 @@ function load(name: string) {
       .trim()
       .split('\n')
       .map((l) => l.split(',').map(Number))
-  const header = readFileSync(new URL(`${name}.out.csv`, dir), 'utf8').split('\n')[0].split(',')
-  return { inp: rd(`${name}.in.csv`), out: rd(`${name}.out.csv`).slice(1), col: (n: string) => header.indexOf(n) }
+  const header = readFileSync(new URL(`${name}.out.csv`, dir), 'utf8')
+    .split('\n')[0]
+    .split(',')
+  return {
+    inp: rd(`${name}.in.csv`),
+    out: rd(`${name}.out.csv`).slice(1),
+    col: (n: string) => header.indexOf(n),
+  }
 }
 
 function run(name: string, setpos: [number, number, number]) {
@@ -89,12 +97,14 @@ function run(name: string, setpos: [number, number, number]) {
 describe('sim Game vs ReGameDLL oracle: aim_duztec wall-slide and step-up', () => {
   it('wall-slide: diagonal impact, velocity clip, slide + staircase, corner slide', () => {
     const divs = run('wallslide', [-2240, -416, -27.9688])
-    for (const d of divs) console.log(`  wallslide frame ${d.frame} ${d.field}: sim ${d.sim} vs oracle ${d.oracle}`)
+    for (const d of divs)
+      console.log(`  wallslide frame ${d.frame} ${d.field}: sim ${d.sim} vs oracle ${d.oracle}`)
     expect(divs).toEqual([])
   })
   it('step-up: four 16u steps climbed at speed, dead stop at the 28u face', () => {
     const divs = run('stepup', [-2240, -700, -27.9688])
-    for (const d of divs) console.log(`  stepup frame ${d.frame} ${d.field}: sim ${d.sim} vs oracle ${d.oracle}`)
+    for (const d of divs)
+      console.log(`  stepup frame ${d.frame} ${d.field}: sim ${d.sim} vs oracle ${d.oracle}`)
     expect(divs).toEqual([])
   })
 })

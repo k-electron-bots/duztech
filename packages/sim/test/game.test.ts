@@ -238,6 +238,33 @@ describe('game seam', () => {
     expect(g.pickupAvailable(map.pickups.indexOf(pk))).toBe(true)
   })
 
+  // Literal source pin (row 1.121 amendment): under REGAMEDLL_FIXES CArmoury has its own
+  // SetObjectCollisionBox (weapons.cpp:2847) absmin = origin + (-16,-16,0), absmax = origin +
+  // (16,16,16) - the model bounds are never used. The player abs box is the hull +-16 plus the
+  // 1u touch epsilon: reach 16+1+16 = 33 on BOTH x and y; z span origin 0..16 against
+  // [feet-1, feet+73] standing. The z probes use 0.4u margins: one step of gravity from rest
+  // drifts the feet by 0.08 before the touch check.
+  it('armoury touch box is exactly 16+1+16 on x and y, z span 0..16 vs the player hull + epsilon', () => {
+    const pk = map.pickups.find((p) => p.weapon === 'm4a1') as (typeof map.pickups)[number]
+    const probe = (dx: number, dy: number, dz: number): boolean => {
+      const { g, a } = mk()
+      a.move.pos = [pk.pos[0] + dx, pk.pos[1] + dy, pk.pos[2] + dz]
+      a.move.vel = [0, 0, 0]
+      g.step()
+      return a.guns[1]?.weaponId === 'm4a1'
+    }
+    expect(probe(33, 0, 0)).toBe(true)
+    expect(probe(33.001, 0, 0)).toBe(false)
+    expect(probe(-33, 0, 0)).toBe(true)
+    expect(probe(0, 33, 0)).toBe(true)
+    expect(probe(0, 33.001, 0)).toBe(false)
+    expect(probe(0, -33, 0)).toBe(true)
+    expect(probe(0, 0, 17)).toBe(true) // feet at box top 16 + 1 epsilon
+    expect(probe(0, 0, 17.4)).toBe(false)
+    expect(probe(0, 0, -72.5)).toBe(true) // feet+73 within the box base
+    expect(probe(0, 0, -73.5)).toBe(false)
+  })
+
   it('the ignored item is still there once the primary is gone (dropped), and is then taken', () => {
     const { g, a } = mk()
     const pk = map.pickups.find((p) => p.weapon === 'm4a1') as (typeof map.pickups)[number]
