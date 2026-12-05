@@ -278,4 +278,9 @@ describe('main.ts shadow wiring pins (#85 r4)', () => {
   it('main.ts marks avatar meshes as shadow casters (#85 r5 S3: dropping the call survived 29 mutants)', () => {
     expect(mainSrc).toContain('markShadowCasters(g)')
   })
+
+  it('defaults to shadows off (Karim 12-05): no argument means no casting', () => {
+    expect(makeSun().castShadow).toBe(false)
+    expect(addLights(new THREE.Scene()).castShadow).toBe(false)
+  })
 })
