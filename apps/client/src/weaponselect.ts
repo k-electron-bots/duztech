@@ -66,6 +66,17 @@ export function confirmSelect(state: SelectState): {
   return { state: null, send: state, swallowed: true }
 }
 
+/**
+ * The list closes by itself after a few seconds without input, so a stale highlight cannot swallow the
+ * next shot (it sent "switch to knife" instead of firing after a wheel-up from the AWP). Stock closes
+ * the list on a timer; the exact value is accepted-as-unknown (cs16-client source is not available to
+ * read), ~3 s. Every highlight move restarts the clock.
+ */
+export const SELECT_TIMEOUT_MS = 3000
+export function expireSelect(state: SelectState, since: number, now: number): SelectState {
+  return state !== null && now - since >= SELECT_TIMEOUT_MS ? null : state
+}
+
 /** UserCmd_Close: escape drops the highlight. */
 export function closeSelect(_state: SelectState): SelectState {
   return null
@@ -93,12 +104,15 @@ export function saveAutoSwitch(v: 0 | 1, s?: Store): void {
     store(s)?.setItem('duzAutoSwitch', String(v))
   } catch {}
 }
-/** hud_fastswitch, stock default 0 (cs16-client ammo.cpp:281): a slot key highlights, a click confirms. */
+/**
+ * hud_fastswitch: stock default is 0 (cs16-client ammo.cpp:281, a slot key highlights and a click confirms).
+ * Karim-approved deviation 12-05: default ON (slot keys switch at once); an explicit OFF is honored.
+ */
 export function loadFastSwitch(s?: Store): boolean {
   try {
-    return store(s)?.getItem('duzFastSwitch') === '1'
+    return store(s)?.getItem('duzFastSwitch') !== '0'
   } catch {
-    return false
+    return true
   }
 }
 export function saveFastSwitch(v: boolean, s?: Store): void {
