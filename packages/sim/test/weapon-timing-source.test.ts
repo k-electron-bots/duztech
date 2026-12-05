@@ -21,7 +21,9 @@ describe('action timers vs source (wpn_shared/wpn_<id>.cpp)', () => {
     g.ammo = 10
     g.reserve = 90
     expect(startReload(g, 1000)).toBe(true)
-    expect(g.reloadDoneTick).toBe(1305)
+    // The reload runs the source countdown (m_flNextAttack decremented float32 0.01/frame, fires at
+    // <= 0): 3.05 needs 306 frames, not ticksOf 305 (AK 2.45 -> 246 in the session oracle, f828->f1074).
+    expect(g.reloadDoneTick).toBe(1306)
   })
   it('silencer toggle: USP 3.0 s (USP_ADJUST_SIL_TIME), M4A1 2.0 s; both block firing for that long', () => {
     expect(weapon('usp').silencer?.toggleSeconds).toBe(3)

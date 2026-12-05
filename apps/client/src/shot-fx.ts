@@ -98,7 +98,9 @@ export class FirePredictor {
     // A burst cut short leaves extra pending entries that would swallow a later real shot's event: a reload
     // stops the follow-ups server-side, and a short magazine fires fewer rounds than were predicted.
     if (me.reloading) this.pending.length = 0
-    if (this.pending.length > me.ammo) this.pending.length = me.ammo
+    // No-clip weapons report ammo -1 (source WEAPON_NOCLIP m_iClip): clamp so an empty pending list
+    // on the knife frame can't take a negative length.
+    if (this.pending.length > me.ammo) this.pending.length = Math.max(0, me.ammo)
     // Freeze [R]: weapon switching and aim work, firing does not (no phantom flash, kick or brass).
     if (frozen || !fire || me.reloading || nowMs < this.readyAt || me.weapon === 'knife')
       return false

@@ -55,8 +55,10 @@ export function newGun(id: string): GunState {
   const w = weapon(id)
   return {
     weaponId: id,
-    ammo: w.mag,
-    reserve: w.reserve,
+    // Source: no-clip weapons (WEAPON_NOCLIP: knife, nades) carry m_iClip = -1 and no ammo type,
+    // so the oracle's clip/ammo fields read -1 with the knife out (session fixture f1089). [R]
+    ammo: w.mag === 0 ? -1 : w.mag,
+    reserve: w.mag === 0 ? -1 : w.reserve,
     nextFireTick: 0,
     deployUntilTick: 0,
     reloadDoneTick: 0,
@@ -180,6 +182,23 @@ export function autoReload(g: GunState, tick: number, triggerHeld: boolean): boo
 
 const ticksOf = (sec: number) => Math.round(sec * TICK_RATE)
 
+/**
+ * Frames for a source countdown timer (m_flNextAttack class): the timer starts at the float32 value
+ * and loses float32 0.01 each frame, the check fires once it reads <= 0 (player.cpp:5510,
+ * UTIL_WeaponTimeBase() = 0 under CLIENT_WEAPONS). Values whose float32 accumulation stays positive
+ * at sec x 100 frames need one more frame: 2.45 takes 246, not 245 (oracle: AK reload pressed f828
+ * refills f1074, session fixture). [R binary]
+ */
+export const countdownFrames = (sec: number): number => {
+  let rem = Math.fround(sec)
+  let n = 0
+  while (rem > 0) {
+    rem = Math.fround(rem - Math.fround(0.01))
+    n++
+  }
+  return n
+}
+
 /** True while any reload is in progress (whole-magazine timer or the shotgun shell cycle). */
 export function isReloading(g: GunState): boolean {
   return g.reloadDoneTick !== 0 || g.shellState !== 0
@@ -239,7 +258,7 @@ export function startReload(g: GunState, tick: number): boolean {
   if (tick < g.nextFireTick) return false
   if (w.shell) return shotgunReloadStep(g, w, tick)
   if (g.reloadDoneTick || w.mag === 0 || g.ammo >= w.mag || g.reserve <= 0) return false
-  g.reloadDoneTick = tick + Math.round(w.reload * TICK_RATE)
+  g.reloadDoneTick = tick + countdownFrames(w.reload)
   g.scoped = 0 // VERIFIED (AWP): reload while zoomed lands on fov 90
   g.resumeScope = 0
   // Source Reload(): the shot counter zeroes and m_flAccuracy returns to the weapon's base,
