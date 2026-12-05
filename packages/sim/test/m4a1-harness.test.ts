@@ -171,7 +171,8 @@ describe('M4A1 fire-then-update ordering (spread the shot actually used)', () =>
     // capped at 1.0 from shot 7. Retail pinned 0.3 flat for shots 2-7.
     const ladder = (n: number) => Math.min(1, 0.3 + n ** 3 / 220)
     expect((dev[0] as number) / (dev[1] as number)).toBeCloseTo(0.2 / ladder(1), 3)
-    for (let n = 2; n < 7; n++) expect((dev[n] as number) / (dev[1] as number)).toBeCloseTo(ladder(n) / ladder(1), 3)
+    for (let n = 2; n < 7; n++)
+      expect((dev[n] as number) / (dev[1] as number)).toBeCloseTo(ladder(n) / ladder(1), 3)
     expect((dev[7] as number) / (dev[6] as number)).toBeCloseTo(1 / ladder(6), 3)
     expect(dev[8]).toBeCloseTo(dev[7] as number, 9)
   })
