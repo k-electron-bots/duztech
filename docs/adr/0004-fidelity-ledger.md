@@ -1259,3 +1259,11 @@ DECIDED 2026-12-05 (judge, verbatim): "#387 PASS (usp pair gap 15-16 fixture-bac
 Relayed by Main: the judge confirmed 132 = 33 x 4, so truncate-before-multiply is demonstrated and the value is not 133. #390 README row numbers were cross-checked against its own independent CSV measurement.
 
 Applied after #387 (5a78e6d), #388 (7ffe63f) and #390 (27e3a25) merged: row 1.32 is VERIFIED tier 3 for the usp hitgroup multipliers (hitbox geometry stays gated, see row 1.94); row 1.80 stays tier 2 with the 256u anomaly recorded open; row 1.201 cites #387 for the usp pin; row 1.21 reload-unzooms-to-90 cites #390.
+
+## 1.80 range falloff part-VERIFIED (2026-12-05)
+
+DECIDED 2026-12-05 (judge, verbatim): "1.80 part-VERIFIED tier 3 (#395 ladder, judge-inspected): falloff mechanism VERIFIED - int(base x rangeMod^(traveled/500)), trunc at range step pre-multiplier, traveled-distance basis; USP rangeMod 0.79 measured (8 points); dual base 34/USP_DAMAGE_SIL 30 explains the 256u anomaly. Other guns' rangeMods stay tier-2 until laddered. /500 replaces any /512 doc or sim constant. Conditions: commit raw trace logs; queue deterministic silencer-state probe; standing rule - harness sets m_iWeaponState explicitly per capture. #390: fov.log files still absent from main (c67c25b), push for real."
+
+Relayed by Main: the judge re-derived the fit independently (all 8 points exact; base 34 on six rows, 30 silenced on the 64/128/512 rows). The missing .fov.log and .trace.log files were caused by the repo .gitignore ignoring *.log. The fix is #397, which commits all 10 as .txt (judge inspecting, not merged at this entry). The raw-log conditions on 1.80 and 1.21 stay open until it merges.
+
+Applied after #395 merged (cea9721): row 1.80 is part VERIFIED. Checked by me: sim damage.ts already uses traveled/500. No /512 falloff constant found in sim code or docs.
