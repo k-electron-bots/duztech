@@ -23,7 +23,9 @@ export interface GunState {
   shellIdleTick: number
   /** Tick of the last dry-fire click (-1 = never). The game turns a click on the current tick into an event. */
   dryClickTick: number
-  shots: number // consecutive-shot counter (fractional while decaying)
+  shots: number // consecutive-shot counter (integer; steps down one per 0.0225 s after the 0.4 s hold)
+  /** Tick the next idle decay step lands (set on the trigger release edge; source m_flDecreaseShotsFired). */
+  shotsDecreaseTick: number
   lastShotTick: number
   /** Trigger state on the previous tryFire tick: the release edge clamps the shot counter (source, #90 r3). */
   triggerHeld: boolean
@@ -58,6 +60,7 @@ export function newGun(id: string): GunState {
     shellIdleTick: 0,
     dryClickTick: -1,
     shots: 0,
+    shotsDecreaseTick: 0,
     lastShotTick: -1000,
     triggerHeld: false,
     acc:
@@ -153,7 +156,8 @@ export function currentRangeMod(w: WeaponDef, g: Pick<GunState, 'silenced'>): nu
 }
 
 const DECAY_DELAY_TICKS = Math.round(0.4 * TICK_RATE)
-const DECAY_SECONDS_PER_SHOT = 0.0225
+/** Source m_flDecreaseShotsFired step: time + 0.0225 s, one integer shot per step (weapons.cpp:1145-1148). */
+const DECAY_STEP_TICKS = 0.0225 * TICK_RATE
 
 const DRY_FIRE_LOCK_TICKS = Math.round(0.2 * TICK_RATE)
 const SHELL_DRY_FIRE_LOCK_TICKS = Math.round(1.0 * TICK_RATE)
@@ -280,8 +284,13 @@ export function tickGun(g: GunState, tick: number): void {
     g.scoped = g.resumeScope
     g.resumeScope = 0
   }
-  if (g.shots > 0 && tick - g.lastShotTick > DECAY_DELAY_TICKS) {
-    g.shots = Math.max(0, g.shots - DT / DECAY_SECONDS_PER_SHOT)
+  // Source ItemPostFrame (weapons.cpp:1143-1156, FIXES): while no fire button is down, once the
+  // 0.4 s post-release hold lapses, the INTEGER shots counter steps down one per 0.0225 s, and the
+  // step that reaches 0 resets the accuracy to GetBaseAccuracy (the legacy build let it go stale).
+  if (w.cubicAcc && g.shots > 0 && !g.triggerHeld && tick >= g.shotsDecreaseTick) {
+    g.shotsDecreaseTick = tick + DECAY_STEP_TICKS
+    g.shots = Math.max(0, Math.ceil(g.shots - 1e-9) - 1)
+    if (g.shots === 0) g.acc = w.cubicAcc.resetAcc ?? w.cubicAcc.deploy ?? w.cubicAcc.base
   }
   const len = Math.hypot(g.punchPitch, g.punchYaw, g.punchRoll)
   if (len > 0) {
@@ -431,7 +440,14 @@ export function tryFire(g: GunState, i: FireInput): Vec3[] | null {
   // 0.4 s). Without it a long spray keeps a stale capped accuracy alive far longer than stock:
   // 30 shots + a 0.75-0.9 s pause fired 1.0 three times where the source fires 1.0, 0.3, 0.3
   // (#90 r3 review). Modeled for the cubicAcc family only; other families unverified (#91 rows).
-  if (w.cubicAcc && g.triggerHeld && !i.trigger && g.shots > 15) g.shots = 15
+  if (w.cubicAcc && g.triggerHeld && !i.trigger) {
+    if (g.shots > 15) g.shots = 15
+    // The 0.4 s hold starts on the release edge (weapons.cpp:1120-1127). The source decrements
+    // strictly AFTER time + 0.4, i.e. on the 41st 0.01 s frame; the oracle's frame grid runs one
+    // rig row ahead of the sim's input rows (the same time-base offset as the first shot), so from
+    // the sim's edge row the first step lands at +39, then every 2.25 ticks (weapons.cpp:1145-1148).
+    g.shotsDecreaseTick = i.tick + DECAY_DELAY_TICKS - 1
+  }
   g.triggerHeld = i.trigger
   if (g.reloadDoneTick) return null
   if (!i.trigger) return null
