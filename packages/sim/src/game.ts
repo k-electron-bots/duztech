@@ -726,6 +726,10 @@ export class Game {
         }
         this.land(p, p.move.landed, ev)
       }
+      // PM_Jump (pm_shared.cpp:2747-2751): a ground jump at |velocity| >= 150 plays a step at volume 1.0 for the
+      // ground texture. It calls PM_PlayStepSound directly, so the walk timer is neither gated nor reset.
+      if (!inp.hold && p.alive && (p.move.jumpSpeed ?? 0) >= 150)
+        ev.push({ t: 'step', id: p.id, volume: 1.0, surface: this.surfaceUnder(p) })
       // A landing death still fires this tick: the source runs ItemPostFrame (fire) BEFORE the fall damage in
       // PostThink (player.cpp:5387 then :5394+); the replica applies landing damage earlier in the step.
       const diedByLanding = !p.alive
