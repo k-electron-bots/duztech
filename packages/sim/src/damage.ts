@@ -228,6 +228,9 @@ export function traceShotMulti(
       if (blockIds?.has(best.target as number)) return { hits, terminal: best }
       const canPass = pen && count > 1
       if (!canPass) return { hits, terminal: best }
+      // The distance gate applies to a player hit as to a wall: the hit lands, then a segment longer
+      // than the gate (strictly) ends the bullet. [R] source-read (1.169 judge ruling 12-05)
+      if (best.dist - travelled > (pen.distance ?? 0)) return { hits, terminal: best }
       count-- // a player pass costs one trace, like a wall [R]; no distance-budget charge
       reach = (reach - (best.dist - travelled)) * PLAYER_REACH_KEEP
       // Non-BSP entity hit: iPenetrationPower = 42, flDamageModifier = 0.75, kept for later walls (row 1.168).

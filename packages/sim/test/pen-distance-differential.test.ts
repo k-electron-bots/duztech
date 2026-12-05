@@ -272,7 +272,6 @@ describe('row 1.169 jittered lines (seeded, off the spawn/pickup grid)', () => {
       }
     }
     expect(walled).toBeGreaterThan(20000)
-    const by = (id: string, kind: string) => flips.filter((f) => f.id === id && f.kind === kind)
     // After the per-segment port there are no flips of either class.
     expect(flips).toEqual([])
     // The 7 pre-port deagle flip lines (first wall 994-999u, inside the jump of the 1000u gate) are
