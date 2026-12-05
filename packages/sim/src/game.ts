@@ -640,9 +640,25 @@ export class Game {
     return true
   }
 
+  /** Events raised between ticks (a team switch death); flushed into the next step's events. */
+  private pendingEv: GameEvent[] = []
+
+  /**
+   * chooseteam for a seated player (HandleMenu_ChooseTeam, client.cpp:2084-2174; judge ruling 12-05). STUB: the old
+   * behavior, team moves and the player sits out, with no death. Returns false when denied.
+   */
+  switchTeam(id: number, team: TeamId): boolean {
+    const p = this.players.get(id)
+    if (!p) return false
+    if (p.team === team) return true
+    p.team = team
+    p.alive = false
+    return true
+  }
+
   /** Advance one tick. Returns events produced. */
   step(): GameEvent[] {
-    const ev: GameEvent[] = []
+    const ev: GameEvent[] = this.pendingEv.splice(0)
     if (this.awaitingStart) return ev
     this.tick++
 

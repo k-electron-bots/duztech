@@ -151,8 +151,7 @@ export class Room {
     if (!p) {
       this.game.addPlayer(id, s.name, team)
     } else {
-      p.team = team
-      p.alive = false // re-enters at the next freeze (no mid-round respawn)
+      if (!this.game.switchTeam(id, team)) return false
     }
     if (!this.game.awaitingStart) this.fillBots()
     return true
