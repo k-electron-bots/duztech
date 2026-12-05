@@ -520,3 +520,27 @@ exceeds on speed (14.99 vs 13.75). Under candidate A (current production), airst
 28.00/12.80/12.80/11.20/8.00 at 33/16/11/7/4 ms, above the envelope at every cadence. Closure rule
 going forward (judge): a cell closes only when BOTH the position residual and the end-speed residual
 sit inside their authentic envelopes for that cadence; apex and end height stay asserted as today.
+
+### Row E2, candidate C experiment: sub-tick-on-B (2026-12-04)
+
+Judge's corrected sub-tick candidate: B sampling (one state latched at the frame boundary, applied
+forward) with exact-duration application on the 10 ms grid - a 33 ms window steps 3 full ticks plus
+one 3 ms partial tick carrying the same state, matching the reference's frametime = cmd.msec
+application [judge R]. Measured in `apps/client/test/cadence-production-path.test.ts` (phase 'C',
+measurement-only block), residuals vs the authentic envelopes:
+
+| cell | pos env | B endXY | C endXY | vel env | B endV | C endV |
+|---|---|---|---|---|---|---|
+| accel-33 | 0.97 | 3.47 | 5.56 | 0.00 | 0.00 | 0.00 |
+| decel-33 | 2.00 | 4.50 | 6.06 | 0.00 | 0.00 | 0.00 |
+| duckwalk-33 | 1.70 | 4.14 | 4.49 | 0.00 | 0.00 | 0.00 |
+| airstrafe-33 | 5.62 | 8.58 | 7.74 | 13.75 | 14.99 | 5.99 |
+
+Verdict against the judge's decision rule: FAIL. The four 33 ms cells do not come inside both
+envelopes (all four stay out on position; three get WORSE than B, airstrafe improves but stays out),
+and C regresses four cells that were inside under B, all at 16 ms: accel 1.69 vs env 0.45, decel 1.80
+vs 1.38, duckwalk 1.45 vs 0.54, airstrafe 2.29 vs 1.65. What C DOES fix: every speed cell - airstrafe
+endV comes inside the envelope at all cadences (33: 5.99 vs 13.75; 16: 1.66 vs 3.70; 11: 0.35 vs
+4.80; 7 and 4 exact), where B failed at 16/11/33. C position is better than B at 11/7/4 (near zero)
+and worse at 16/33. Per the judge's ruling, the four 33 ms cells go back to the judge for a final
+accepted-divergence call with both measurements on record (this table plus the B table above).
