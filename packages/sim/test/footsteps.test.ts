@@ -529,7 +529,7 @@ describe('jump step (row 1.51, PM_Jump)', () => {
     expect(stepOnce(g, a, { forward: 1, jump: true })).toEqual([])
   })
 
-  it('the speed gate reads the 3D velocity at the jump: exactly at the boundary plays, just under does not', () => {
+  it('the speed gate reads the 3D velocity at the jump: over the gate plays (3D length), under does not', () => {
     for (const [speed, plays] of [
       [151, true],
       [149.99, true], // xy under 150 but the 3D length (vz -4 from the half gravity step) is over: fvel is Length(velocity)
