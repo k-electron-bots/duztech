@@ -114,8 +114,15 @@ export class FirePredictor {
       // sound fire on the server's 10 ms spacing instead of one RTT late; their events confirm silently.
       // Like the server: the magazine caps the rounds, and the next press waits out the burst gate.
       const rounds = Math.min(w.burst.rounds, me.ammo - this.pending.length)
+      const sp = w.burst.spacingTicks
       for (let k = 0; k < rounds; k++) this.pending.push(nowMs)
-      for (let k = 1; k < rounds; k++) this.followUps.push(k * w.burst.spacingTicks * 10)
+      // Follow-up delays are cumulative from the press: a scalar spacing repeats (glock: 10, 20),
+      // a list holds per-follow-up gaps (famas: 5 then 10 -> 50 and 150 ms).
+      let acc = 0
+      for (let k = 1; k < rounds; k++) {
+        acc += typeof sp === 'number' ? sp : sp[k - 1]
+        this.followUps.push(acc * 10)
+      }
       this.readyAt = Math.max(this.readyAt, nowMs + w.burst.gateTicks * 10)
     } else {
       this.pending.push(nowMs)

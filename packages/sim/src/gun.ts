@@ -516,6 +516,13 @@ export function tryFire(g: GunState, i: FireInput): Vec3[] | null {
     }
     return null
   }
+  // m_fBurstSpread: the cone at the press, BEFORE the shot advances the accuracy ladder
+  // (wpn_famas.cpp:104-115: the caller computes flSpread from m_flAccuracy, FamasFire then
+  // increments m_iShotsFired and updates m_flAccuracy).
+  const burstCone =
+    w.burst && g.burstMode && w.burst.round1Spread
+      ? currentSpread(w, g, i) + (w.burst.spreadAdjust ?? 0)
+      : 0
   const rays = fireRound(g, w, i)
   if (w.shell) {
     // PrimaryAttack: a shot cancels any reload in progress (m_fInSpecialReload = 0). With rounds
@@ -529,7 +536,7 @@ export function tryFire(g: GunState, i: FireInput): Vec3[] | null {
     // after the burst is gateTicks from this press (rig-bracketed (0.43, 0.52] s, see weapons.ts).
     g.burstLeft = w.burst.rounds - 1
     g.burstNextTick = i.tick + burstSpacing(w.burst, 0)
-    g.burstSpread = currentSpread(w, g, i) + (w.burst.spreadAdjust ?? 0) // m_fBurstSpread (famas); unused by the glock
+    g.burstSpread = burstCone // m_fBurstSpread (famas); unused by the glock
     g.nextFireTick = i.tick + w.burst.gateTicks
     // Rig #107: GLOCK18Fire also sets nextSecondaryAttack to the 0.5 s cycle, so a burst
     // toggle within 0.5 s of a burst round is eaten.
@@ -603,7 +610,9 @@ function fireRound(g: GunState, w: WeaponDef, i: FireInput, followUp = false): V
     ? w.burst?.round1Spread
       ? g.burstSpread // m_fBurstSpread: the spread captured at round 1 (famas)
       : 0.05 // glock FireRemaining: flat 0.05 (rig #107)
-    : currentSpread(w, g, i)
+    : w.burst?.round1Spread && g.burstMode
+      ? currentSpread(w, g, i) + (w.burst.spreadAdjust ?? 0) // burst round 1: the source's burst branch skips the auto +0.01 (wpn_famas.cpp:117-119)
+      : currentSpread(w, g, i)
   const pitch = i.pitch - g.punchPitch
   const yaw = i.yaw + g.punchYaw
   const f = forwardOf(yaw, pitch)
@@ -625,11 +634,16 @@ function fireRound(g: GunState, w: WeaponDef, i: FireInput, followUp = false): V
   g.lastShotTick = i.tick
   // VERIFIED (source, M4A1/AWP only): a shot blocks zoom/silencer for the whole cycle
   if (w.shotBlocksSecondary) g.nextSecondaryTick = Math.max(g.nextSecondaryTick, g.nextFireTick)
-  g.shots += 1
+  // The two burst captures disagree on the shots counter, and the sim keeps each weapon's own
+  // measurement: rig #107 (glock) has every burst round counting as a shot; the 12-04 famas
+  // tap-pair capture has shots staying 1 through the burst (FireRemaining, weapons.cpp:813-876,
+  // writes no m_iShotsFired for either - so the glock read waits on a re-check). The famas path
+  // is the one with round1Spread (m_fBurstSpread).
+  if (!followUp || !w.burst?.round1Spread) g.shots += 1
   // cubic family (M4A1): AFTER the shot, replace the stored accuracy from the integer
   // counter including this shot (source-read formula; rig-confirmed ordering: a stale value
   // fires first, the update lands after it, 2026-12-03).
-  if (w.cubicAcc) {
+  if (w.cubicAcc && (!followUp || !w.burst?.round1Spread)) {
     const c = w.cubicAcc
     const n = Math.ceil(g.shots - 1e-9) // counter already includes this shot
     const raw = (c.power ?? 3) === 2 ? (n * n) / c.divisor : n ** 3 / c.divisor
@@ -649,7 +663,10 @@ function fireRound(g: GunState, w: WeaponDef, i: FireInput, followUp = false): V
   } else if (w.autoSniperSpread?.acc && !followUp) {
     g.lastFire = i.tick * DT
   }
-  if (w.flatKick) {
+  if (followUp) {
+    // FireRemaining never calls KickBack: no punch on follow-up rounds (famas capture: the
+    // round-1 pitch only decays through the burst, 0.625 -> 0.185 at +5 -> 0 at +15).
+  } else if (w.flatKick) {
     g.punchPitch += w.recoil // flat KickBack(up,0,0,0,0,0,0): no lateral, no cap
   } else if (w.flatKickRange) {
     // Shotguns (row 1.147, wpn_m3/wpn_xm1014 #else): punch.x -= SharedRandomLong(seed+1, lo, hi)
