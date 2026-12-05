@@ -576,3 +576,19 @@ semantic edge: a latch captured into frameInput before death survives until the 
 respawn (the old loop ate such latches via the dead-view sample), so a click in the window right
 before dying can fire once on respawn. Plausibly intended under accumulate-until-consumed; flagged
 to the judge.
+
+### Row E2 follow-up: clicks while dead do not fire on respawn (judge ruling 2026-12-04)
+
+Known defect (found by the #274 reviewer, ruled a fidelity defect): the apply-forward frame
+snapshot accumulates latches until a tick consumes them, and no ticks run while dead, so a fire
+latch captured before or during death could fire once on the first post-respawn tick. The reference
+has no accumulate-until-consumed latch: its dead-view path eats IN_ATTACK while dead (observer.cpp
+HandleButtons, spectator target cycling) and on respawn only currently-held buttons count [R]. Fix:
+FireLatchGate (sim-loop.ts) consumes the frame snapshot's fire latches on every dead frame and on
+the respawn transition frame; fireHeld is untouched so held auto fire resumes on respawn, as in the
+reference. main.ts keeps the old loop's dead-view ordering (the observer sample reads the live
+sampler before captureFrame). Pins in sim-loop.test.ts: (1) a fire latch captured in the window
+before death produces no shot on any tick through respawn; (2) while dead, live-sampler clicks are
+consumed by the dead-view ordering and nothing carries into post-respawn ticks; held-through-death
+fire resumes. Scope note: the gate covers FIRE latches as ruled; other edge latches (jump, duck,
+reload, slot) also survive death under accumulate-until-consumed - flagged to the judge.
