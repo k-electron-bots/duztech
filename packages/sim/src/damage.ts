@@ -41,30 +41,35 @@ export interface Body {
 }
 
 /**
- * Per-hitgroup hit geometry (row 1.94/1.32), body-oriented. Real 1.6 shoots the player model's own
- * hitbox set (per-bone boxes); those numbers live in the model file, which is a Valve asset and is not
- * bundled, and no published text carries them, so every dimension below is [U]: the standing hull
- * envelope split along anatomical lines, not a port. Rig-observed facts kept: the legs are two boxes
- * with a gap at the body centreline (docs/specs/003: a harness leg shot needed ~5.5u of lateral offset),
- * arms are their own hitgroup (x1, no flinch: player.cpp LEFTARM/RIGHTARM), and the box set turns with
- * the facing (model faces +x at yaw 0, left = +y). Left and right groups collapse to one HitGroup
- * because the source treats them identically. Heights are in hull fractions (ducked scales z only).
+ * Per-hitgroup hit geometry (row 1.94/1.32), body-oriented. CALIBRATED 12-05 from the retail player
+ * models (docs/hitbox-calibration.md, judge-accepted derivation record; urban.mdl and terror.mdl are
+ * byte-identical, model files never committed): the 21-bone hitbox table evaluated at the judge-pinned
+ * pose - idle sequence (idle1) FRAME 0, standing - and unioned per hitgroup. Coordinates: origin at
+ * the feet centre, x forward, y left (model faces +x at yaw 0), z in model units above the feet (the
+ * standing origin sits at feet + 36). Left and right groups collapse to one HitGroup because the
+ * source treats them identically. Ducked STILL scales z only (hull fraction): the models do not carry
+ * a ducked pose (every crouch_* sequence evaluates to standing head z - the lowering is engine-side),
+ * so duck geometry stays uncalibrated pending the rig probe; do not guess an offset. OPEN (recorded
+ * in the derivation): the right-arm idle1 envelope evaluates asymmetric (x reaching -34.88) and is
+ * PROVISIONAL until a rig graze capture validates it. The engine traces per-bone boxes; the union
+ * envelopes below are an approximation inside the envelope boundary.
  */
 const HITBOX_SET: readonly {
   group: HitGroup
-  x: number
+  x0: number
+  x1: number
   y0: number
   y1: number
   z0: number
   z1: number
 }[] = [
-  { group: 'legs', x: 8, y0: 4, y1: 12, z0: 0, z1: 28 }, // left leg
-  { group: 'legs', x: 8, y0: -12, y1: -4, z0: 0, z1: 28 }, // right leg
-  { group: 'stomach', x: HULL_HALF - 3, y0: -9, y1: 9, z0: 28, z1: 44 },
-  { group: 'chest', x: HULL_HALF - 2, y0: -9, y1: 9, z0: 44, z1: 58 },
-  { group: 'arms', x: 5, y0: 9, y1: 15, z0: 38, z1: 58 }, // left arm
-  { group: 'arms', x: 5, y0: -15, y1: -9, z0: 38, z1: 58 }, // right arm
-  { group: 'head', x: 7, y0: -7, y1: 7, z0: 58, z1: 72 },
+  { group: 'legs', x0: 0.38, x1: 3.28, y0: -9.52, y1: 3.28, z0: -0.07, z1: 35.28 }, // left leg
+  { group: 'legs', x0: -11.6, x1: 3.77, y0: -8.93, y1: 3.77, z0: 0.05, z1: 35.54 }, // right leg
+  { group: 'stomach', x0: -6.99, x1: 4.55, y0: -6.51, y1: 4.55, z0: 29.2, z1: 47.88 }, // INTERIM (judge 12-05): z0 extended to -6.8 rel origin (feet 29.2) from the binary's measured stomach hit in the derivation record; the per-bone trace follow-up supersedes this union envelope
+  { group: 'chest', x0: -7.76, x1: 5.92, y0: -8.01, y1: 5.92, z0: 47.0, z1: 57.76 },
+  { group: 'arms', x0: 2.2, x1: 3.25, y0: -4.09, y1: 3.25, z0: 51.0, z1: 59.1 }, // left arm (provisional)
+  { group: 'arms', x0: -34.88, x1: 3.58, y0: -3.66, y1: 3.58, z0: 50.38, z1: 58.57 }, // right arm (PROVISIONAL)
+  { group: 'head', x0: -2.59, x1: 3.63, y0: -6.7, y1: 3.63, z0: 58.65, z1: 68.48 },
 ]
 
 /** The boxes in the body's own frame: origin at the feet centre, x forward, y left. */
@@ -72,7 +77,7 @@ export function hitboxesLocal(ducked: boolean): { group: HitGroup; box: Box }[] 
   const s = (ducked ? HULL_DUCK : HULL_STAND) / HULL_STAND
   return HITBOX_SET.map((h) => ({
     group: h.group,
-    box: [-h.x, h.y0, h.z0 * s, h.x, h.y1, h.z1 * s] as Box,
+    box: [h.x0, h.y0, h.z0 * s, h.x1, h.y1, h.z1 * s] as Box,
   }))
 }
 
