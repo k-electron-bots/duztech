@@ -10,7 +10,7 @@ import {
   newAround,
 } from '../src/botaround'
 import { newChase } from '../src/botchase'
-import { newLook } from '../src/botlook'
+import { LOOK_PRI_HIGH, LOOK_PRI_LOW, LOOK_PRI_MED, newLook, setLook } from '../src/botlook'
 import { TICK_RATE } from '../src/constants'
 import type { NavGraph, NavNode } from '../src/nav'
 import { Rng } from '../src/rng'
@@ -440,5 +440,63 @@ describe('noise look through botThink', () => {
     }
     expect(look(51)).toBeNull()
     expect(look(49)).toEqual([-1540.68, 35 + 49, 224.03 + 36])
+  })
+})
+
+describe('the last-enemy look and the look it interrupts (cs_bot_vision.cpp:429-443)', () => {
+  const freshChase = () => {
+    const c = newChase()
+    c.pos = [300, 0, 0]
+    c.seenAt = 1000
+    return c
+  }
+
+  it('a gunshot noise look is PRIORITY_HIGH (cs_bot_vision.cpp:421)', () => {
+    const a = newAround(0)
+    a.nextGlance = 1e9
+    const l = newLook()
+    lookAround(a, l, ctx({ heard: { pos: [500, 0, 0], tick: 1000, priority: 2 } }), new Rng(1))
+    expect(l.pri).toBe(LOOK_PRI_HIGH)
+  })
+
+  it('a glance is a PRIORITY_LOW look with the 10 degree encounter tolerance (cs_bot_vision.cpp:580)', () => {
+    const a = newAround(0)
+    const l = newLook()
+    lookAround(a, l, ctx(), new Rng(1))
+    expect(l.spot).toEqual([800, 0, 56])
+    expect(l.pri).toBe(LOOK_PRI_LOW)
+    expect(l.tolerance).toBe(10)
+  })
+
+  it('the last-enemy look takes over a low-priority glance', () => {
+    const a = newAround(0)
+    a.nextGlance = 1e9
+    const l = newLook()
+    setLook(l, [0, 900, 56], 1e9, 0, LOOK_PRI_LOW, 10) // an active glance
+    lookAround(a, l, ctx({ chase: freshChase() }), new Rng(1))
+    expect(l.spot).toEqual([300, 0, 0]) // the last-enemy spot replaced the glance
+    expect(l.pri).toBe(LOOK_PRI_MED)
+    expect(l.hold).toBeGreaterThanOrEqual(2 * TICK_RATE)
+    expect(l.hold).toBeLessThanOrEqual(3 * TICK_RATE)
+  })
+
+  it('the last-enemy look is skipped while a high-priority noise look holds', () => {
+    const a = newAround(0)
+    a.nextGlance = 1e9
+    const l = newLook()
+    setLook(l, [500, 0, 36], 1e9, 25, LOOK_PRI_HIGH) // an active noise look
+    lookAround(a, l, ctx({ chase: freshChase() }), new Rng(1))
+    expect(l.spot).toEqual([500, 0, 36]) // untouched
+    expect(l.pri).toBe(LOOK_PRI_HIGH)
+  })
+
+  it('the last-enemy look is skipped while another last-enemy look holds', () => {
+    const a = newAround(0)
+    a.nextGlance = 1e9
+    const l = newLook()
+    setLook(l, [600, 0, 0], 1e9, 200, LOOK_PRI_MED) // an active last-enemy look
+    lookAround(a, l, ctx({ chase: freshChase() }), new Rng(1))
+    expect(l.spot).toEqual([600, 0, 0]) // untouched
+    expect(l.pri).toBe(LOOK_PRI_MED)
   })
 })

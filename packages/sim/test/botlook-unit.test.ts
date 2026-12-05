@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest'
 import {
+  LOOK_PRI_LOW,
   LOOK_TOLERANCE,
   inViewCone,
   keepWalk,
@@ -120,5 +121,26 @@ describe('look-at pieces', () => {
     expect(inViewCone(0, eye, at(180))).toBe(false)
     expect(inViewCone(90, eye, at(100))).toBe(true) // relative to the view yaw
     expect(inViewCone(0, eye, [0, 0, 99])).toBe(false) // straight above: no 2D direction, dot is 0
+  })
+
+  describe('per-look angle tolerance (SetLookAt angleTolerance, cs_bot.h:603)', () => {
+    it('a look carries the tolerance it was set with: a 10 degree look lets go 7 degrees off', () => {
+      const l = newLook()
+      setLook(l, [100, 0, 0], 100, 0, LOOK_PRI_LOW, 10)
+      expect(l.tolerance).toBe(10)
+      expect(lookYaw(l, eye, 7, 20, 0)).toBeNull() // within 10: arrived, nothing to hold
+      const k = newLook()
+      setLook(k, [100, 0, 0], 100, 0, LOOK_PRI_LOW, 10)
+      expect(lookYaw(k, eye, 12, 20, 0)).not.toBeNull() // outside 10: still turning
+    })
+    it('the default tolerance is 5 degrees (cs_bot.h:603)', () => {
+      const l = newLook()
+      setLook(l, [100, 0, 0], 100)
+      expect(l.tolerance).toBe(LOOK_TOLERANCE)
+      expect(lookYaw(l, eye, 7, 20, 0)).not.toBeNull() // 7 is outside 5
+      const k = newLook()
+      setLook(k, [100, 0, 0], 100)
+      expect(lookYaw(k, eye, 3, 20, 0)).toBeNull()
+    })
   })
 })
