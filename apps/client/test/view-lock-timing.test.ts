@@ -251,9 +251,9 @@ describe('E10/E19/E20 viewmodel animation end vs server lock end (replica side)'
           1000 / fps + 1,
         )
         // The source float32 countdown makes the lock one tick (10 ms) longer than the def-length
-        // motion, so the motion may end up to one tick before the lock (under a frame at 60 fps).
+        // motion, so the motion may end up to one tick before the lock.
         expect(endDelta, `@${fps}fps d=${d} anim-end vs lock-end`).toBeGreaterThanOrEqual(
-          -(TICK_MS + 1) - 1000 / fps / 2,
+          -(TICK_MS + 1),
         )
         expect(endDelta, `@${fps}fps d=${d} anim-end within two frames`).toBeLessThanOrEqual(
           (2 * 1000) / fps + 1,
@@ -297,11 +297,7 @@ describe('E10/E19/E20 viewmodel animation end vs server lock end (replica side)'
         console.log(
           `E20 deploy @${fps}fps d=${d}: endDelta=${endDelta.toFixed(1)}ms (frame ${(1000 / fps).toFixed(1)}ms, lock ${deployTicks} ticks)`,
         )
-        // The source float32 countdown makes the lock one tick (10 ms) longer than the def-length
-        // motion, so the motion may end up to one tick before the lock (under a frame at 60 fps).
-        expect(endDelta, `@${fps}fps d=${d} anim-end vs lock-end`).toBeGreaterThanOrEqual(
-          -(TICK_MS + 1) - 1000 / fps / 2,
-        )
+        expect(endDelta, `@${fps}fps d=${d} anim-end vs lock-end`).toBeGreaterThanOrEqual(-1)
         expect(endDelta, `@${fps}fps d=${d} anim-end within two frames`).toBeLessThanOrEqual(
           (2 * 1000) / fps + 1,
         )
