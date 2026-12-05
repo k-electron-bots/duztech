@@ -168,9 +168,10 @@ describe('1.157 pistol cycle (Fire bodies subtract from the cycle argument)', ()
     return g.nextFireTick - 100
   }
   // deagle 0.3 - 0.075, p228/fiveseven 0.2 - 0.05, elite 0.2 - 0.125 (stock, wpn_elite.cpp:103-105).
-  // Oracle 12-04 pins 24 frames between shots (the 0.225 s source interval under the float32
-  // countdown floors 23-24; the binary lands on 24).
-  it('deagle 0.225 s = 24 frames (oracle-pinned)', () => expect(gap('deagle')).toBe(24))
+  // Oracle 12-04: the deagle capture presses attack only on even frames, so the observed 24-frame
+  // shot gaps are a press-timing artifact; the nextattack countdown opens at shot+23 (capture row
+  // 76 -> open at 99, weapons-intervals fixture 1576 -> 1599) and countdownFrames(0.225) = 23.
+  it('deagle 0.225 s = 23 frames (oracle nextattack opens at +23)', () => expect(gap('deagle')).toBe(23))
   it('p228 0.15 s = 15 frames', () => expect(gap('p228')).toBe(15))
   it('fiveseven 0.15 s = 15 frames', () => expect(gap('fiveseven')).toBe(15))
   it('elite 0.075 s = 8 frames', () => expect(gap('elites')).toBe(8))

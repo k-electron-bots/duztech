@@ -179,13 +179,9 @@ describe('1.159 fire cycle per weapon', () => {
     expect(shotSpacing('awp')).toBe(146)
   })
   const quantizationDivergent = new Set(['famas', 'sg552'])
-  // Oracle overrides (12-04 captures, ledger 1.201): the binary pins the frame count where the
-  // source-seconds computation floors differently (deagle: cycletime 0.224 float32, floors 23-24,
-  // oracle pins 24 - weapons.ts cycleTicks).
-  const ORACLE_FRAMES: Record<string, [number, number]> = { deagle: [24, 24] }
   for (const [id, s] of Object.entries(CYCLE_S)) {
     if (id === 'awp') continue
-    const [lo, hi] = ORACLE_FRAMES[id] ?? frames(s)
+    const [lo, hi] = frames(s)
     const run = () => {
       const n = shotSpacing(id)
       expect(n).toBeGreaterThanOrEqual(lo)
