@@ -1251,3 +1251,11 @@ Two new named divergence labels, for use on the hitbox rows when the calibration
 - union-envelope approximation divergence: swing38 parked. The per-bone fix stays with the implementer.
 
 Relayed by Main: the calibration PR comes from the implementer with the 5 labeled parks. No row labels change until it merges.
+
+## #387, #388, #390 verdicts applied (2026-12-05)
+
+DECIDED 2026-12-05 (judge, verbatim): "#387 PASS (usp pair gap 15-16 fixture-backed, awp 146 and m3 88 re-confirmed). 1.32 VERIFIED tier 3 (#388: 132/33/41/24 at 40u, trunc-before-multiply demonstrated, arms [R]). 1.80 stays tier-2 quoted: ladder 33@40/26@256/26@512 with 256 off-model (expected 30) recorded open; denser ladder 64/128/384 + DUZ_TRACE queued; 40u and 512u both fit 0.79, suspect the 256 setup's effective distance. 1.21 full VERIFIED stands: reload-unzooms-to-90 evidenced by #390 tier-(b) record (raw fov logs requested, non-blocking); maxspeed 210 measured-supported, 150 stays [R]."
+
+Relayed by Main: the judge confirmed 132 = 33 x 4, so truncate-before-multiply is demonstrated and the value is not 133. #390 README row numbers were cross-checked against its own independent CSV measurement.
+
+Applied after #387 (5a78e6d), #388 (7ffe63f) and #390 (27e3a25) merged: row 1.32 is VERIFIED tier 3 for the usp hitgroup multipliers (hitbox geometry stays gated, see row 1.94); row 1.80 stays tier 2 with the 256u anomaly recorded open; row 1.201 cites #387 for the usp pin; row 1.21 reload-unzooms-to-90 cites #390.
