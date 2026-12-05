@@ -667,7 +667,7 @@ function fireRound(g: GunState, w: WeaponDef, i: FireInput, followUp = false): V
   }
   if (followUp) {
     // FireRemaining never calls KickBack: no punch on follow-up rounds (famas capture: the
-    // round-1 pitch only decays through the burst, 0.625 -> 0.185 at +5 -> 0 at +15).
+    // round-1 pitch only decays through the burst, 0.625 -> 0.185 at +5 -> 0 at +8).
   } else if (w.flatKick) {
     g.punchPitch += w.recoil // flat KickBack(up,0,0,0,0,0,0): no lateral, no cap
   } else if (w.flatKickRange) {

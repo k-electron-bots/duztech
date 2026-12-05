@@ -133,7 +133,7 @@ describe('famas burst mode (oracle tap-pair weapons-burst-famas)', () => {
 describe('famas burst behaviour pins (12-04 review: kill the def-literal mutants)', () => {
   it('follow-ups add no punch and the shots counter stays 1 through the burst (capture)', () => {
     // weapons-burst-famas: the pitch from round 1 only decays through the burst (0.625 ->
-    // 0.185 at P+5 -> 0 at P+15); FireRemaining (weapons.cpp:813-876) never calls KickBack
+    // 0.185 at P+5 -> 0 at P+8); FireRemaining (weapons.cpp:813-876) never calls KickBack
     // and never writes m_iShotsFired.
     const g = newGun('famas')
     secondaryAttack(g, 0)
