@@ -184,7 +184,10 @@ describe('sim gun vs ReGameDLL oracle, AK-47 (recorded traces)', () => {
     for (const p of [0, 6]) {
       const offset = r.oraShotRows[p] - r.simShotRows[p]
       for (let i = r.simShotRows[p]; i <= r.simShotRows[p + 5]; i++) {
-        worstPitch = Math.max(worstPitch, Math.abs(r.simPunchByRow[i] - r.oraPunchByRow[i + offset]))
+        worstPitch = Math.max(
+          worstPitch,
+          Math.abs(r.simPunchByRow[i] - r.oraPunchByRow[i + offset]),
+        )
         worstLat = Math.max(worstLat, Math.abs(r.simLatByRow[i] - r.oraLatByRow[i + offset]))
       }
     }
@@ -194,8 +197,14 @@ describe('sim gun vs ReGameDLL oracle, AK-47 (recorded traces)', () => {
     expect(worstLat).toBeLessThan(0.05)
   })
 
-  it('KickBack duck/air: first-shot kick and sustained-fire caps', () => {
-    const r = run('kick')
+  it('KickBack duck/air: first-shot kick, sustained-fire caps, flip-injected lateral', () => {
+    const pre = load('kick')
+    const oraRows: number[] = []
+    for (let i = 1; i < pre.out.length; i++)
+      if (pre.out[i][15] > pre.out[i - 1][15]) oraRows.push(i)
+    const flips = oracleFlips(pre.out, oraRows)
+    const initDir: 1 | -1 = pre.out[oraRows[0]][18] < 0 ? -1 : 1
+    const r = run('kick', flipRng(flips), initDir)
     expect(r.oraShots.length).toBe(24)
     expect(r.simShots.length).toBe(24)
     // First shot of the duck and air phases: exact against the tuple up/lateral base.
@@ -209,6 +218,27 @@ describe('sim gun vs ReGameDLL oracle, AK-47 (recorded traces)', () => {
     for (const p of [12, 18]) {
       expect(phaseMax(r.simShots, p)).toBeCloseTo(phaseMax(r.oraShots, p), 1)
     }
+    // Lateral, per shot, signed, aligned by shot index, oracle flip events injected (m_iDirection
+    // persists across stances, so the same flip stream covers duck dc=9 and air dc=5).
+    for (let s = 12; s < 24; s++) {
+      expect(r.simLatByRow[r.simShotRows[s]]).toBeCloseTo(r.oraLatByRow[r.oraShotRows[s]], 2)
+    }
+    // Row-wise pitch and lateral trajectories over the duck+air span, each phase aligned by its
+    // own first-shot rows (same per-phase time-base offset handling as stand/move).
+    let worstPitch = 0
+    let worstLat = 0
+    for (const p of [12, 18]) {
+      const offset = r.oraShotRows[p] - r.simShotRows[p]
+      for (let i = r.simShotRows[p]; i <= r.simShotRows[p + 5]; i++) {
+        worstPitch = Math.max(
+          worstPitch,
+          Math.abs(r.simPunchByRow[i] - r.oraPunchByRow[i + offset]),
+        )
+        worstLat = Math.max(worstLat, Math.abs(r.simLatByRow[i] - r.oraLatByRow[i + offset]))
+      }
+    }
+    expect(worstPitch).toBeLessThan(0.05)
+    expect(worstLat).toBeLessThan(0.05)
   })
 
   it('accuracy ladder after each shot (FIXES float n^3/200 + 0.35, cap 1.25)', () => {

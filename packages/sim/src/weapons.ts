@@ -591,7 +591,15 @@ export const WEAPONS: WeaponDef[] = [
     rangeMod: 0.82,
     reload: 3.2,
     cubicSpread: { stand: 0.03, moveBase: 0, moveSlope: 0.03, airBase: 0, airSlope: 0.375 },
-    cubicAcc: { base: 0.6, divisor: 200, cap: 1.65, deploy: 0.15, reloadAcc: 0.0, resetAcc: 0.15, floor: false },
+    cubicAcc: {
+      base: 0.6,
+      divisor: 200,
+      cap: 1.65,
+      deploy: 0.15,
+      reloadAcc: 0.0,
+      resetAcc: 0.15,
+      floor: false,
+    },
     recoil: 0.9,
     recoilMax: 6,
     // Row 1.147: stand tuple rig-verified 8 shots deep (12-04 PM); move/air/duck stay [R].
@@ -733,7 +741,15 @@ export const WEAPONS: WeaponDef[] = [
       airSlope: 0.3,
       moveAbove: 170,
     },
-    cubicAcc: { base: 0.45, divisor: 175, cap: 1.0, deploy: 0.2, power: 2, resetAcc: 0.2, floor: false },
+    cubicAcc: {
+      base: 0.45,
+      divisor: 175,
+      cap: 1.0,
+      deploy: 0.2,
+      power: 2,
+      resetAcc: 0.2,
+      floor: false,
+    },
     recoil: 0.8,
     recoilMax: 6,
     // Row 1.147: stand tuple rig-verified 8 shots deep (12-04 PM); move/air/duck stay [R].
@@ -795,7 +811,15 @@ export const WEAPONS: WeaponDef[] = [
     // LADDER RIG-VERIFIED (builder, 2026-12-03 PM, row 1.149): floor(n^3/215) + 0.3, cap 1.0
     // (0.3 flat shots 1-5, cap stored after shot 6, FIRES from shot 7); deploy 0.2. Reload
     // resets acc to 0 [R] (wpn_famas.cpp Reload), like the rig-verified AUG.
-    cubicAcc: { base: 0.3, divisor: 215, cap: 1, deploy: 0.2, reloadAcc: 0, resetAcc: 0.2, floor: false },
+    cubicAcc: {
+      base: 0.3,
+      divisor: 215,
+      cap: 1,
+      deploy: 0.2,
+      reloadAcc: 0,
+      resetAcc: 0.2,
+      floor: false,
+    },
     // CONES RIG-VERIFIED (builder, 2026-12-03 PM): auto mode adds +0.01 to EVERY cone
     // (wpn_famas.cpp:121) - folded into standBase/moveBase/airBase here; burst-mode spread
     // (m_fBurstSpread) stays [R], unported. The whole air cone (base + slope) is [R] source-read
@@ -958,7 +982,15 @@ export const WEAPONS: WeaponDef[] = [
     // RIG-VERIFIED (builder, 2026-12-03): base 0.3, cap 1.0, floor(n^3/215)+0.3, cap flips at
     // post-shot 6; deploy 0.2; reload resets to 0.0. Corrects the earlier source-led ASSUMED
     // base 0.35 / cap 1.25.
-    cubicAcc: { base: 0.3, divisor: 215, cap: 1, deploy: 0.2, reloadAcc: 0, floor: false, resetAcc: 0.2 },
+    cubicAcc: {
+      base: 0.3,
+      divisor: 215,
+      cap: 1,
+      deploy: 0.2,
+      reloadAcc: 0,
+      floor: false,
+      resetAcc: 0.2,
+    },
     // Stand cone rig-VERIFIED at 0.02*acc (like the M4). Move/air cones unmeasured: the
     // optional cubicSpread fields stay absent and those states fall back to the legacy
     // placeholder normalization (cone * acc/0.35).
