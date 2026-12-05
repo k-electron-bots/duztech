@@ -1119,3 +1119,10 @@ DECIDED 2026-12-05 (judge, verbatim): "Ruling 2026-12-05 (1.44 revised): origin 
 
 Applied: row 1.44 is [R](data). This supersedes the origins-only VERIFIED (data-identity) wording in the
 earlier VERIFIED-audit entry. 1.105 stays VERIFIED (data-identity); the bucket now has one row.
+
+## Row 1.201 provisional (2026-12-05)
+
+DECIDED 2026-12-05 (judge, verbatim): "Ruling 2026-12-05 (1.201 provisional): tier 3 held PROVISIONAL pending commit of the 6 tap-pair CSVs as fixtures. Pass = files committed AND raw-capture character (jittered server traces per #253 pattern) AND rig mtimes in the 12-04 oracle window. Fail = glock semi 16, glock burst 51, famas burst 56/shape, deagle interval 23 downgrade to tier 2. 1.142 confirmed solid (fixtures loaded by weapon-oracle.test.ts)."
+
+Applied: row 1.201 marked PROVISIONAL tier 3; this supersedes the earlier "confirmed" wording on that row. Row 1.142
+is unchanged. The final label waits for the judge's inspection of the fixture PR.
