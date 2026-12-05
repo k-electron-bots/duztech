@@ -1045,3 +1045,11 @@ Recorded facts (from the judge's text; the pass's full per-pair table is not in 
   so near-dark shade lies outside the probe set. Read the (b) captures with that in mind.
 - The proxy-loses rule stands: if a human capture disagrees with the derived proxy on any of the
   6, the test waits on human captures for all pairs.
+
+### E33 final pair list: single source of truth
+
+The final 22-pair list (coordinates, origin pinned-or-fill, human-subset flags, fill rule) is
+docs/e33-final-pairs.md (commit ab63732). It supersedes the 24-pair coordinate table in the
+"E33 probe pairs" entry above, which stays as history for the pinned selection of PR #310. Pairs
+3, 4, 5, 6, 8, 9, 10, 13 and 16 failed the verification pass and are not in the final set. The
+final human subset is {1, 2, 7, 15, 17, 24}. Derived light values stay private and uncommitted.
