@@ -26,8 +26,9 @@ const CSWID: Record<string, number> = { ak47: 28, knife: 29 }
 // Tolerances: float32 (engine) vs float64 (sim), per movement/weapon differential precedents.
 // TOL_XY: the engine accumulates origin in float32 while the sim uses float64, so position error is
 // an accumulating random walk even with velocities identical (measured over this 6000-frame replay:
-// |dx| wanders 0 -> 0.0251 max at f3082 -> 0.0001 at f5999, |dy| max 0.0094, |dvel| <= 5e-5
-// throughout). 1e-2 is crossed by quantization alone around f2558; 0.05 gives ~2x headroom.
+// |dx| wanders 0 -> 0.0251 max at f3082 -> 0.0001 at f5999, |dy| max 0.0094, |dvel| max
+// per-component 6.8e-4, under TOL_V). 1e-2 is crossed by quantization alone around f2558; 0.05
+// gives ~2x headroom.
 const TOL_XY = 0.05
 const TOL_Z = 5e-3
 const TOL_V = 1e-3
