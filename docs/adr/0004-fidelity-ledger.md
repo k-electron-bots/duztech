@@ -1297,3 +1297,9 @@ Relayed by Main: the implementer is quarantining seed 12 and re-pinning on the 5
 DECIDED 2026-12-05 (judge, verbatim): "Seed-12 root cause (instrumented): teammate overlap freeze (1.133, source-ported, untouched) + PM_CheckStuck flail escape requires jump/duck/attack input bots never give; causal confirmation via forced jump. Fix approved: lower-id bot presses jump on jam-detect (30 ticks) + teammate overlap; deterministic id-tiebreak; touching-only jams untouched. Red test 5s bound vs 2445-tick freeze. Lands after #400; seed-12 guard quarantine expires on green repro. ADR/row wording: fix targets the flail-escape affordance, not anti-pile. Review gate: 60-seed with/without distribution shows only overlap escapes change."
 
 Relayed by Main: this supersedes the judge's earlier anti-pile hypothesis in the seed-12 ruling above, which stays as recorded history. Row 1.133 stays as ported and is untouched. The fix is a bots-lane product change, not a fidelity change. Nothing here is fixed yet: the fix lands after #400, and the quarantine expires on a green repro.
+
+## 1.80 divisor grounding corrected (2026-12-05)
+
+DECIDED 2026-12-05 (judge, verbatim): "1.80 divisor grounding corrected 2026-12-05: /500 is [R] source-verified (FireBullets3, cbase.cpp:1432, Q_pow(flRangeModifier, flCurrentDistance/500)) - not capture-derived. Ladder/AWP/wall-chain captures are consistent but non-discriminating (int absorbs 480-520). No standalone long-ladder task; one max-range point folded opportunistically into future ladders. #406 approved pending one comment fix (source citation replaces capture citations)."
+
+Relayed by Main: row 1.80 evidence chain is divisor 500 = [R] source; form, rangeMod 0.79, trunc-at-range-step and dual base 34/30 = VERIFIED tier 3 (ladder and hitgroup captures). This corrects the earlier 1.80 entry, which presented /500 as measured. Status stays part VERIFIED. #406 merge hash not yet received at this entry.
