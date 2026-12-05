@@ -14,7 +14,9 @@ const FL_ONGROUND = 512
 
 function loadOut(name: string) {
   const dir = new URL('./fixtures/oracle/', import.meta.url)
-  const header = readFileSync(new URL(`${name}.out.csv`, dir), 'utf8').split('\n')[0].split(',')
+  const header = readFileSync(new URL(`${name}.out.csv`, dir), 'utf8')
+    .split('\n')[0]
+    .split(',')
   const rows = readFileSync(new URL(`${name}.out.csv`, dir), 'utf8')
     .trim()
     .split('\n')
@@ -71,12 +73,14 @@ function runDrop(fixture: string) {
 describe('sim Game vs ReGameDLL oracle: spawn drops on aim_duztec (DUZ_SETPOS free fall)', () => {
   it('plateau drop matches frame by frame', () => {
     const divs = runDrop('mapdrop-plateau')
-    for (const d of divs) console.log(`  plateau frame ${d.frame} ${d.field}: sim ${d.sim} vs oracle ${d.oracle}`)
+    for (const d of divs)
+      console.log(`  plateau frame ${d.frame} ${d.field}: sim ${d.sim} vs oracle ${d.oracle}`)
     expect(divs).toEqual([])
   })
   it('pit drop matches frame by frame', () => {
     const divs = runDrop('mapdrop-pit')
-    for (const d of divs) console.log(`  pit frame ${d.frame} ${d.field}: sim ${d.sim} vs oracle ${d.oracle}`)
+    for (const d of divs)
+      console.log(`  pit frame ${d.frame} ${d.field}: sim ${d.sim} vs oracle ${d.oracle}`)
     expect(divs).toEqual([])
   })
 })
