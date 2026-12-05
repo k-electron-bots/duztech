@@ -892,3 +892,13 @@ sit-out had been surfaced to him as an FYI with override welcome. Effect on that
 1.187 closure stands as final, with no override (the switcher sits out the round per source).
 Scope: this is a tiebreaker for judging fidelity rulings, not a waiver of the judge's evidence
 rules or of the labels used here ([R] vs rig-verified vs [U]).
+
+### E33 probe hull check (2026-12-05, implementer's throwaway test, nothing committed)
+
+The victim torso probe at feet+36 sits inside the sim's stomach box (hull centre): traceShot from
+eye feet+53 returns 'stomach' at yaw 0/45/90/200, and the 3x3 light grid (8u spacing) lies on the
+stomach edges. The ducked hull centre is feet+18 and a side shot can clip the arm box first, which
+supports the pinned standing-only scope. Caveat: the sim's hitboxes are [U] anatomical splits, not
+the model's real hitboxes, so this confirms the replica hull only, not the reference binary. The
+probe point stays as drafted in the sampling definition (the "to confirm against the hull" note
+is now answered for the replica).
