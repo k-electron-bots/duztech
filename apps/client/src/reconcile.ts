@@ -24,8 +24,14 @@ export interface ReconcileCtx {
   maxSpeedFor: (weapon: string) => number
   /** First snapshot after spawn/death resets the look yaw in main.ts. */
   onFirstSnap?: (yaw: number) => void
-  /** main.ts diag counters: err, snap/smooth/ok classification, unacked backlog length. */
-  onCorrection?: (err: number, kind: 'snap' | 'smooth' | 'ok', pending: number) => void
+  /** main.ts diag counters: err, snap/smooth/ok classification, unacked backlog length, and the
+   * per-axis components of the replayed-vs-predicted difference (E22 diagnostics). */
+  onCorrection?: (
+    err: number,
+    kind: 'snap' | 'smooth' | 'ok',
+    pending: number,
+    dxyz?: [number, number, number],
+  ) => void
 }
 
 export function reconcileSnap(s: PredState, m: SnapMsg, ctx: ReconcileCtx): void {
@@ -78,7 +84,11 @@ export function reconcileSnap(s: PredState, m: SnapMsg, ctx: ReconcileCtx): void
     p.pos[1] - s.pred.pos[1],
     p.pos[2] - s.pred.pos[2],
   )
-  ctx.onCorrection?.(err, err > 64 ? 'snap' : err > 0.5 ? 'smooth' : 'ok', s.pending.length)
+  ctx.onCorrection?.(err, err > 64 ? 'snap' : err > 0.5 ? 'smooth' : 'ok', s.pending.length, [
+    p.pos[0] - s.pred.pos[0],
+    p.pos[1] - s.pred.pos[1],
+    p.pos[2] - s.pred.pos[2],
+  ])
   if (err > 64) s.pred = p
   else if (err > 0.5) {
     for (let i = 0; i < 3; i++)
