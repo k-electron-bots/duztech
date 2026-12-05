@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest'
 import { loadArena, newPlayerMove, stepPlayer, type UserCmd } from '@duztech/sim'
 import { InputSampler } from '../src/input'
+import { TickAccumulator, sampleTickCmd, TICK } from '../src/sim-loop'
 
 // Row E2 (docs/fidelity-coverage.md List 4): frame-rate independence of the movement sim.
 // A game-time-timestamped input script is replayed through the real client input path
@@ -12,7 +13,6 @@ import { InputSampler } from '../src/input'
 // side of this comparison (rig traces at several cmd msec cadences) is pending with the
 // harness agent; this test measures the replica's own coupling first.
 
-const TICK = 1 / 100
 const MAXSPEED = 250
 // Flat arena spot used by the oracle differential (packages/sim/test/oracle-differential.test.ts).
 const START: [number, number, number] = [-2499.99, -987.99, -27.9688 - 36]
@@ -24,6 +24,7 @@ interface Run {
   endSpeed: number
   apex: number
   stopTick: number | null // first tick after key release with 2D speed < 1
+  jumpTicks: number // ticks sampled with jump held (sub-frame tap case)
 }
 
 function runTickExact(events: Ev[], seconds: number): Run {
@@ -33,6 +34,7 @@ function runTickExact(events: Ev[], seconds: number): Run {
   let apex = -Infinity
   let stopTick: number | null = null
   let released = false
+  let jumpTicks = 0
   const keys = new Set<string>()
   const ticks = Math.round(seconds / TICK)
   let evIdx = 0
@@ -59,6 +61,7 @@ function runTickExact(events: Ev[], seconds: number): Run {
       pitch: 0,
     }
     stepPlayer(bsp, m, cmd, MAXSPEED)
+    if (cmd.jump) jumpTicks++
     apex = Math.max(apex, m.pos[2] as number)
     if (released && stopTick === null && Math.hypot(m.vel[0] as number, m.vel[1] as number) < 1)
       stopTick = i
@@ -68,10 +71,12 @@ function runTickExact(events: Ev[], seconds: number): Run {
     endSpeed: Math.hypot(m.vel[0] as number, m.vel[1] as number),
     apex,
     stopTick,
+    jumpTicks,
   }
 }
 
-// Mirrors main.ts simTicks: acc += min(dt, 0.1); while (acc >= TICK && guard++ < 12).
+// Drives the real TickAccumulator (src/tick-acc.ts, the main.ts simTicks loop) the way frame()
+// does: dt = min(frame time, 0.1), events latched into the real InputSampler before each frame.
 function runAtFps(events: Ev[], seconds: number, fps: number): Run {
   const bsp = loadArena().bsp
   const sampler = new InputSampler()
@@ -80,7 +85,8 @@ function runAtFps(events: Ev[], seconds: number, fps: number): Run {
   let apex = -Infinity
   let stopTick: number | null = null
   let released = false
-  let acc = 0
+  let jumpTicks = 0
+  const tickAcc = new TickAccumulator()
   let prevT = 0
   let tick = 0
   let evIdx = 0
@@ -100,32 +106,22 @@ function runAtFps(events: Ev[], seconds: number, fps: number): Run {
     }
     const dt = Math.min(now - prevT, 0.1)
     prevT = now
-    acc += dt
-    let guard = 0
-    while (acc >= TICK && guard++ < 12) {
-      acc -= TICK
+    tickAcc.advance(dt, () => {
       tick++
-      const inp = sampler.sample()
-      const cmd: UserCmd = {
-        forward: inp.forward,
-        side: inp.side,
-        jump: inp.jump,
-        duck: inp.duck,
-        walk: inp.walk,
-        yaw,
-        pitch: 0,
-      }
-      stepPlayer(bsp, m, cmd, MAXSPEED)
+      const { user } = sampleTickCmd(sampler, { seq: tick, yaw, pitch: 0, seed: 0, viewTick: 0 })
+      stepPlayer(bsp, m, user, MAXSPEED)
+      if (user.jump) jumpTicks++
       apex = Math.max(apex, m.pos[2] as number)
       if (released && stopTick === null && Math.hypot(m.vel[0] as number, m.vel[1] as number) < 1)
         stopTick = tick
-    }
+    })
   }
   return {
     end: [m.pos[0], m.pos[1], m.pos[2]],
     endSpeed: Math.hypot(m.vel[0] as number, m.vel[1] as number),
     apex,
     stopTick,
+    jumpTicks,
   }
 }
 
@@ -194,7 +190,7 @@ const SPEED_TOL = 0.01 // 1%
 // Stop-timing tolerance, justified a priori (not from data): the judge's action-timing guide is
 // one display frame at the tested rate (100/fps ticks); sub-tick alignment is unobservable because
 // all state changes land on 10 ms tick boundaries, so the floor is 1 tick. The reference client has
-// the same frame quantization (one usercmd per rendered frame), so this lag is reference-consistent.
+// the same frame quantization (one usercmd per rendered frame; INFERRED pending the cl_dll read, row E1).
 const stopTolTicks = (fps: number) => Math.max(1, 100 / fps)
 
 describe('E2 frame-rate independence of the movement sim', () => {
@@ -208,11 +204,18 @@ describe('E2 frame-rate independence of the movement sim', () => {
           r.end[1] - base.end[1],
           r.end[2] - base.end[2],
         )
-        const dSpeed = base.endSpeed === 0 ? r.endSpeed : Math.abs(r.endSpeed - base.endSpeed) / base.endSpeed
+        const dSpeed =
+          base.endSpeed === 0 ? r.endSpeed : Math.abs(r.endSpeed - base.endSpeed) / base.endSpeed
         const dApex = Math.abs(r.apex - base.apex)
-        expect.soft(dPos, `${name} @${fps}fps end-pos delta ${dPos.toFixed(3)}u`).toBeLessThanOrEqual(POS_TOL)
-        expect.soft(dApex, `${name} @${fps}fps apex delta ${dApex.toFixed(3)}u`).toBeLessThanOrEqual(APEX_TOL)
-        expect.soft(dSpeed, `${name} @${fps}fps end-speed delta ${(dSpeed * 100).toFixed(2)}%`).toBeLessThanOrEqual(SPEED_TOL)
+        expect
+          .soft(dPos, `${name} @${fps}fps end-pos delta ${dPos.toFixed(3)}u`)
+          .toBeLessThanOrEqual(POS_TOL)
+        expect
+          .soft(dApex, `${name} @${fps}fps apex delta ${dApex.toFixed(3)}u`)
+          .toBeLessThanOrEqual(APEX_TOL)
+        expect
+          .soft(dSpeed, `${name} @${fps}fps end-speed delta ${(dSpeed * 100).toFixed(2)}%`)
+          .toBeLessThanOrEqual(SPEED_TOL)
         const dStop =
           base.stopTick !== null && r.stopTick !== null
             ? Math.abs(r.stopTick - base.stopTick)
@@ -221,7 +224,9 @@ describe('E2 frame-rate independence of the movement sim', () => {
           `E2 ${name} @${fps}fps: dPos=${dPos.toFixed(3)}u dApex=${dApex.toFixed(3)}u dSpeed=${(dSpeed * 100).toFixed(2)}% dStopTicks=${dStop}`,
         )
         if (!Number.isNaN(dStop))
-          expect.soft(dStop, `${name} @${fps}fps stop-tick delta`).toBeLessThanOrEqual(stopTolTicks(fps))
+          expect
+            .soft(dStop, `${name} @${fps}fps stop-tick delta`)
+            .toBeLessThanOrEqual(stopTolTicks(fps))
       }
     })
   }
@@ -230,10 +235,31 @@ describe('E2 frame-rate independence of the movement sim', () => {
     const base = runTickExact(ADVERSARIAL.events, ADVERSARIAL.seconds)
     for (const fps of RATES) {
       const r = runAtFps(ADVERSARIAL.events, ADVERSARIAL.seconds, fps)
-      const dPos = Math.hypot(r.end[0] - base.end[0], r.end[1] - base.end[1], r.end[2] - base.end[2])
+      const dPos = Math.hypot(
+        r.end[0] - base.end[0],
+        r.end[1] - base.end[1],
+        r.end[2] - base.end[2],
+      )
       const bound = MAXSPEED / fps
       console.log(`E2 adversarial @${fps}fps: dPos=${dPos.toFixed(3)}u bound=${bound.toFixed(2)}u`)
-      expect.soft(dPos, `adversarial @${fps}fps end-pos delta ${dPos.toFixed(3)}u`).toBeLessThanOrEqual(bound)
+      expect
+        .soft(dPos, `adversarial @${fps}fps end-pos delta ${dPos.toFixed(3)}u`)
+        .toBeLessThanOrEqual(bound)
+    }
+  })
+
+  it('sub-frame jump tap: exactly one held tick at every rate', () => {
+    // A 5 ms Space tap (shorter than a 30 fps frame) must yield exactly one jump-held tick
+    // (the InputSampler latch), so the player jumps exactly once.
+    const tap: Ev[] = [
+      { t: 1.003, code: 'Space', down: true },
+      { t: 1.008, code: 'Space', down: false },
+    ]
+    for (const fps of RATES) {
+      const r = runAtFps(tap, 2, fps)
+      console.log(`E1 sub-frame tap @${fps}fps: jumpTicks=${r.jumpTicks}`)
+      expect(r.jumpTicks, `@${fps}fps jump-held ticks`).toBe(1)
+      expect(r.apex - START[2], `@${fps}fps jump apex`).toBeGreaterThan(1)
     }
   })
 })

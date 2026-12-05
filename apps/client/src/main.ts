@@ -68,6 +68,7 @@ import {
 import { deadObserverInput, updateDeadView } from './dead-view'
 import { Observer } from './observer'
 import { predictStep } from './solid-others'
+import { TickAccumulator, sampleTickCmd, toUser } from './sim-loop'
 import {
   MUZZLE_HOLD_DISTANCE,
   MUZZLE_LIGHT_COLOR,
@@ -93,7 +94,6 @@ import {
 declare const __BUILD_SHA__: string
 const $ = <T extends HTMLElement>(id: string) => document.getElementById(id) as T
 const MAP = loadArena()
-const TICK = 1 / 100
 const INTERP_MS = 100
 
 // ---------- three setup ----------
@@ -436,19 +436,6 @@ const ROUND_BANNER = {
 
 const maxSpeedFor = (id: string) => weapon(id).speed
 
-function toUser(c: Cmd): UserCmd {
-  return {
-    forward: c.forward,
-    side: c.side,
-    jump: c.jump,
-    duck: c.duck,
-    walk: c.walk,
-    yaw: c.yaw,
-    pitch: c.pitch,
-    seed: c.seed,
-  }
-}
-
 // ---------- diagnostics (F3 toggles the overlay; corrections are logged to the console) ----------
 const diag = {
   fps: 0,
@@ -776,7 +763,7 @@ const fireFeedback = new FireFeedback({
 const tpFx = new ThirdPersonFx()
 const tpShellMeshes = new Map<TpShell, THREE.Mesh>()
 const tpFlashPool: THREE.Sprite[] = []
-let acc = 0
+const tickAcc = new TickAccumulator()
 let prevT = performance.now()
 function simTicks(dt: number) {
   if (!playing || !predInit) return
@@ -785,32 +772,27 @@ function simTicks(dt: number) {
     fireFeedback.onTick(performance.now(), false, false, me, false) // death cancels burst follow-ups
     return
   }
-  acc += dt
-  let guard = 0
-  while (acc >= TICK && guard++ < 12) {
-    acc -= TICK
-    const inp = input.sample()
+  tickAcc.advance(dt, () => {
     const serverTick = lastSnap
       ? lastSnap.tick + ((performance.now() - lastSnapAt) / 1000) * 100
       : 0
     const frozen = lastSnap ? serverTick < lastSnap.freezeUntil : false
-    // Own-shot flash and kick start now, on the local click (the server event confirms it later, never doubles it).
-    fireFeedback.onTick(performance.now(), inp.fire, inp.firePresses > 0, me, frozen)
-    const cmd = buildCmd(inp, {
+    const { inp, cmd, user } = sampleTickCmd(input, {
       seq: ++seq,
       yaw,
       pitch,
       seed: Math.floor(Math.random() * 256),
       viewTick: viewTickAt(tickClock, performance.now(), INTERP_MS),
     })
-    if (!frozen)
-      predictStep(MAP.bsp, pred, toUser(cmd), maxSpeedFor(me.weapon), lastSnap?.players, myId)
+    // Own-shot flash and kick start now, on the local click (the server event confirms it later, never doubles it).
+    fireFeedback.onTick(performance.now(), inp.fire, inp.firePresses > 0, me, frozen)
+    if (!frozen) predictStep(MAP.bsp, pred, user, maxSpeedFor(me.weapon), lastSnap?.players, myId)
     pred.yaw = cmd.yaw
     pred.pitch = cmd.pitch
     pending.push(cmd)
     if (pending.length > 120) pending.shift()
     outbox.push(cmd)
-  }
+  })
   if (outbox.length >= 3) {
     net?.send({ t: 'input', cmds: outbox.splice(0, 10) })
   }

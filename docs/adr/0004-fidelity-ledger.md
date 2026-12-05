@@ -156,9 +156,10 @@ air-strafe, stop, plus an adversarial non-frame-aligned hold. Measured
   next tick inside the frame that receives them, up to one display frame
   early), not sim divergence. Tolerance, justified a priori: one display
   frame at the tested rate (the judge's action-timing guide), floor 1 tick
-  (the 10 ms sim quantum); the reference client has the same quantization
-  (one usercmd per rendered frame, msec-quantized), so the lag is
-  reference-consistent.
+  (the 10 ms sim quantum); measured max was 1 tick at 30/60 fps (3 ticks at
+  30 fps for stop timing, within one 33 ms frame). Whether the reference
+  client has the same quantization (one usercmd per rendered frame,
+  msec-quantized) is INFERRED pending the cl_dll input read (row E1).
 - Adversarial non-frame-aligned hold (W 0.107-1.113 s): end-position shift
   exactly one tick of movement (2.500 u) at 30/60/90 fps, 0.000 u at 144/240.
   Bound justified a priori: one frame of movement at maxspeed (250/fps u).
@@ -170,3 +171,7 @@ requested from the harness agent 2026-12-04. Fall-damage coverage comes from
 the session-oracle fall fixtures (328u fall, 92u mapdrop; PR #248/#255
 branches, not yet on main). Row E2 stays UNCHECKED until the reference
 comparison lands.
+
+Note (reviewer, 2026-12-04; recorded, not fixed here): server room.ts hold
+ticks repeat the last cmd's seed, and the queue>40 catch-up drop path is
+untested (network-driven). Candidates for the E21/E22 latency-injector work.
