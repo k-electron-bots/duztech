@@ -1133,3 +1133,10 @@ DECIDED 2026-12-05 (judge, verbatim): "1.44 VERIFIED (data-identity), origins AN
 
 Applied: row 1.44 is VERIFIED (data-identity) and cites docs/fidelity/spawn-data-verification.md (8f6b66f). This
 supersedes the "1.44 revised" entry above. The data-identity bucket holds 1.105 and 1.44.
+
+## Row 1.201 confirmed (2026-12-05)
+
+DECIDED 2026-12-05 (judge, verbatim): "1.201 VERIFIED tier 3 CONFIRMED 2026-12-05: provisional hold released after direct fixture inspection (#364). All 6 tap-pair CSV pairs present, raw-capture character verified against #253 pattern (jitter, noise, 26-col format), behavioral content matches claimed gates (deagle pair 23-24, glock semi 16, glock/famas burst triples), fixtures referenced by name in weapon-timing-source/glock-burst/famas-burst tests. Nit: test comments misattribute fixtures to #253, actual PR #364."
+
+Applied after #364 merged (30e1b96): the PROVISIONAL marking is removed from row 1.201 and the four labels are tier 3.
+This supersedes the "1.201 provisional" entry above.
