@@ -95,19 +95,6 @@ describe('FireLatchGate (edge presses while dead do not fire on respawn)', () =>
     expect(gate.onFrame(frame, true)).toBe(true)
     expect(frame.sample()).toMatchObject({ fire: false, firePresses: 0 })
     expect(frame.sample()).toMatchObject({ fire: false, firePresses: 0 })
-    // A jump tap in the window before death likewise never pops on respawn (the most visible
-    // non-fire case; duck/reload/slot share the same latch path).
-    const jLive = new InputSampler()
-    const jFrame = new InputSampler()
-    const jGate = new FireLatchGate()
-    expect(jGate.onFrame(jFrame, true)).toBe(true)
-    jLive.keyDown('Space')
-    jLive.keyUp('Space')
-    jLive.captureFrame(jFrame)
-    expect(jGate.onFrame(jFrame, false)).toBe(false) // dies before the tap's tick
-    expect(jGate.onFrame(jFrame, true)).toBe(true) // respawn transition
-    expect(jFrame.sample().jump).toBe(false)
-    expect(jFrame.sample().jump).toBe(false)
     // But a button HELD through death and respawn resumes fire, as in the reference: fireHeld is
     // never eaten, only the latches are.
     const live2 = new InputSampler()
@@ -121,5 +108,21 @@ describe('FireLatchGate (edge presses while dead do not fire on respawn)', () =>
     live2.captureFrame(frame2)
     expect(gate2.onFrame(frame2, true)).toBe(true) // respawned, still holding
     expect(frame2.sample()).toMatchObject({ fire: true, firePresses: 0 })
+  })
+
+  it('a jump tap in the window before death never pops on respawn', () => {
+    // The most visible non-fire case; duck/reload/slot share the same latch path
+    // (InputSampler.consumeEdges), so fire + jump pins cover the class.
+    const jLive = new InputSampler()
+    const jFrame = new InputSampler()
+    const jGate = new FireLatchGate()
+    expect(jGate.onFrame(jFrame, true)).toBe(true)
+    jLive.keyDown('Space')
+    jLive.keyUp('Space')
+    jLive.captureFrame(jFrame)
+    expect(jGate.onFrame(jFrame, false)).toBe(false) // dies before the tap's tick
+    expect(jGate.onFrame(jFrame, true)).toBe(true) // respawn transition
+    expect(jFrame.sample().jump).toBe(false)
+    expect(jFrame.sample().jump).toBe(false)
   })
 })
