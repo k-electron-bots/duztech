@@ -1,12 +1,12 @@
 // Row 1.59 (published SDK cl_dll/view.cpp V_CalcBob): client-side view bob, render-only. Never
 // feeds the sim: aim, hitscan and collision read the un-bobbed state. cl_bob 0.01 is the SDK
-// default kept as the recorded interim [U]; the 0.002 in an older table was unsourced (issue #62).
+// default, ruled by the judge 12-05 (view.cpp:1720-1722); the 0.002 in an older table was unsourced and is rejected (issue #62).
 
 /** cl_bobcycle: seconds per full bob cycle (SDK default). */
 export const CL_BOBCYCLE = 0.8
 /** cl_bobup: fraction of the cycle in the rising piece (SDK default). */
 export const CL_BOBUP = 0.5
-/** cl_bob: amplitude scale on horizontal speed. SDK default, interim [U]. */
+/** cl_bob: amplitude scale on horizontal speed. SDK default, ruled by the judge 12-05. */
 export const CL_BOB = 0.01
 
 export interface BobState {
