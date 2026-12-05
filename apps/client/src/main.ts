@@ -56,7 +56,15 @@ import {
 import { connectLocal, connectWs, type Transport } from './net'
 import { updateViewCamera, type ViewPunch } from './punch'
 import { scoreRowsHtml } from './scoreboard'
-import { browserCtx, distanceGain, fireSoundId, hitSoundId, Sfx, stepSoundId } from './sfx'
+import {
+  audioLatencyInfo,
+  browserCtx,
+  distanceGain,
+  fireSoundId,
+  hitSoundId,
+  Sfx,
+  stepSoundId,
+} from './sfx'
 import {
   ejectShell as ejectShellFx,
   type MarkerState,
@@ -724,6 +732,8 @@ addEventListener('mousemove', (e) => {
     })
   },
   diag: () => diag,
+  // Row E13: the browser-reported output-latency fields (null ctx before the first user gesture).
+  audioLatency: () => audioLatencyInfo(browserCtx()),
   state: () => ({ pos: pred.pos, vel: pred.vel, yaw, pitch, viewPunch, snap: lastSnap, myId }),
 }
 
