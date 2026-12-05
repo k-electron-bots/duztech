@@ -1097,8 +1097,18 @@ means resolves to a repo artifact; the run-level date or session is not recorded
 - 1.16 split: VERIFIED for damage, accuracy, rate; Glock reload is [R] plus test pin.
 - 1.1-1.5 resolve to oracle fixtures (accel, decel, duckwalk, airstrafe, jumpduck, stepup). 1.6 resolves by an
   INFERRED mapping to the vz traces of airstrafe and jumpduck.
-- 1.105 is VERIFIED (data-identity). 1.44 is VERIFIED (data-identity) for spawn coordinates, on a dump-vs-dump
-  comparison (spawn arrays equal the info_player_start and info_player_deathmatch origins in
-  arena-entities-full.json); the BSP was not available, so this is not a fresh lump read.
-- 1.201: the tap-pair captures are live oracle captures per tests (#253), but the tap-pair files are not in the repo.
+- 1.105 is VERIFIED (data-identity). 1.44 is VERIFIED (data-identity) for spawn ORIGINS only (38 of 38 identical,
+  dump vs derived spawn arrays); angles stay [R](data) (all 0 0 0, no second copy); spawn assignment is by
+  classname, labels are descriptive. Provenance of arena-entities-full.json: commit ec543ef 2026-12-02,
+  tools/map-import/parse.py reading entity lump 0 of the private BSP. The BSP was not available, so the lump was
+  not re-read.
+- 1.201: the tap-pair captures are live oracle captures per tests (#253); provenance confirmed by Main (raw CSV pairs on the rig, session chat-01M91MVJZX5CBC5DAP30PGNY6N). The files are on origin/test/oracle-weapon-times, not yet on main.
 - 1.62: zoom chain points at 1.83; the scoped movement penalty is a source constant, not measured.
+
+## VERIFIED audit: provenance resolution (2026-12-05)
+
+DECIDED 2026-12-05 (judge, verbatim): "Ruling 2026-12-05 (provenance resolution): 1.21 stays tier 2 - cited sessions awp1-awp7 unconfirmable, citation without artifact is assertion. 1.23 VERIFIED tier 3 - contemporaneous value-bearing session record survives (issue #3 comment 7375483493); values copied into ledger row. 1.201 VERIFIED tier 3 confirmed (PR #253 fixtures, session chat-01M91MVJZX5CBC5DAP30PGNY6N); covers 1.142. 1.16-core, 1.80, 1.32 downgrade to tier 2 - named capture sets resolve to no record; re-upgrade via fresh rig capture committed as fixtures. New standing rule: VERIFIED citations must resolve to a durable artifact (committed fixture > quoted-values tracker record); bare session names downgrade on audit."
+
+Applied: 1.21 tier 2 (pointer wording updated); 1.23 back to VERIFIED with the issue #3 values copied into the row
+(I fetched the comment and confirmed the values); 1.16 core parts, 1.80 and 1.32 at TESTED tier 2; 1.201 note carries
+the confirmation. Note: the 1.16 core parts moved from VERIFIED to tier 2, which supersedes the 1.16 split in the earlier entry.
