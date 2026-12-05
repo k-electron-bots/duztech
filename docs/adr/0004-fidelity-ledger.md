@@ -138,3 +138,35 @@ Replays: packages/sim/test/wallpen-harness.test.ts (damage seams traceShot and c
 - ACCEPTED (no replay): thick-concrete negative. No same-level >51u concrete line exists on this map: the 64u trench walls are below grade (the trench floor at z=-320 is occluded by the wall top edge at z=-64 from any corridor-floor shooter) and statue A is hollow. Accepted via BSP geometry plus the chain math above; the sim stops an M4A1 (pen 2) and an AWP (pen 3) inside a 64u block on synthetic geometry.
 - DEVIATION: players do not stop or reduce a bullet (the first player on the ray takes it), as before this slice; the reference's player-body penetration is not ported. Only the four perfected weapons carry a penetration spec; other guns still stop at the first wall.
 - Not harness-measured: AWP through a wall (count 3 is VERIFIED from its gun core; the AWP wall chain follows the same ported rule).
+
+## Row E2: frame-rate independence sweep (replica side, recorded 2026-12-04)
+
+Test: apps/client/test/frame-rate-sweep.test.ts. A game-time-timestamped input
+script is replayed through the real client input path (InputSampler latch plus
+the rAF accumulator loop from main.ts, TICK = 1/100) at 30/60/90/144/240 fps
+and compared against a tick-exact baseline. Scripts: jump, duck-jump,
+air-strafe, stop, plus an adversarial non-frame-aligned hold. Measured
+(replica only; no rig involved):
+
+- End position, jump apex, end speed: delta 0.000 u / 0.00% at every rate,
+  every aligned script. The replica's trajectory is frame-rate independent by
+  construction (fixed-dt ticks); the sweep pins the claim.
+- Stop timing after key release: 3 ticks early at 30 fps, 1 tick at 60/90, 0
+  at 144/240. This is input-delivery quantization (events take effect on the
+  next tick inside the frame that receives them, up to one display frame
+  early), not sim divergence. Tolerance, justified a priori: one display
+  frame at the tested rate (the judge's action-timing guide), floor 1 tick
+  (the 10 ms sim quantum); the reference client has the same quantization
+  (one usercmd per rendered frame, msec-quantized), so the lag is
+  reference-consistent.
+- Adversarial non-frame-aligned hold (W 0.107-1.113 s): end-position shift
+  exactly one tick of movement (2.500 u) at 30/60/90 fps, 0.000 u at 144/240.
+  Bound justified a priori: one frame of movement at maxspeed (250/fps u).
+  Within bound at all rates.
+
+Reference side pending: rig traces of the same scripts at several cmd msec
+cadences (~33/16/11/7/4 ms) to measure the reference's own rate coupling;
+requested from the harness agent 2026-12-04. Fall-damage coverage comes from
+the session-oracle fall fixtures (328u fall, 92u mapdrop; PR #248/#255
+branches, not yet on main). Row E2 stays UNCHECKED until the reference
+comparison lands.
