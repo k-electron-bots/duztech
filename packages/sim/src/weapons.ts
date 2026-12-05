@@ -117,7 +117,7 @@ export interface WeaponDef {
   cycleTicks?: number
   /** Stored-accuracy curve (M4A1, AK family): m_flAccuracy is a stored value - Deploy writes `deploy`
    * (or `base`), a successful reload start writes `reloadAcc` (or `deploy`, or `base`) and zeroes the shot
-   * counter, and each shot replaces it AFTER firing with min(cap, floor(n^3 / divisor) + base), n the
+   * counter, and each shot replaces it AFTER firing with min(cap, n^3 / divisor + base) (unfloored under FIXES), n the
    * post-increment integer counter. Idle decays only the counter, never the stored value; trigger release
    * clamps the counter to 15 (#90 r3). */
   cubicAcc?: {
@@ -128,8 +128,9 @@ export interface WeaponDef {
     reloadAcc?: number
     /** Ladder power: 3 for the rifle family, 2 for the SMGs (MP5/UMP45/P90). Default 3. */
     power?: 2 | 3
-    /** False = no integer floor on ladder/divisor (MP5: divisor 220.1, rig-matched unfloored to
-     *  4 decimals). Default true (integer division in the reference). */
+    /** False = no integer floor on ladder/divisor. Under REGAMEDLL_FIXES every
+     *  *_ACCURACY_DIVISOR is a float (weapons.h), so the ladder is unfloored for ALL
+     *  cubicAcc weapons; the oracle build defines FIXES (CMakeLists.txt:375-377). */
     floor?: boolean
     /** FIXES idle decay reset (weapons.cpp:1152-1156): when the shots counter decays to 0,
      *  m_flAccuracy = GetBaseAccuracy(id) (weapons.cpp:53-75). */
@@ -569,8 +570,8 @@ export const WEAPONS: WeaponDef[] = [
     fire: { range: 3048, penetration: 0, bullet: 'buckshot' }, // source wpn_xm1014.cpp (legacy FireBullets, pen 0)
   }),
   W({
-    // Row 1.150 [R]: acc ladder floor(n^3/200)+0.6, cap 1.65, deploy 0.15, reload 0.0 -
-    // CMAC10::Reload sets m_flAccuracy = 0 (wpn_mac10.cpp ~175). The floor is integer division:
+    // Row 1.150 [R]: acc ladder n^3/200+0.6, cap 1.65, deploy 0.15, reload 0.0 -
+    // CMAC10::Reload sets m_flAccuracy = 0 (wpn_mac10.cpp ~175). FIXES: float divisor 200.0f (weapons.h:1451), unfloored; retail integer division:
     // the divisor is a const int in the non-REGAMEDLL_FIXES branch (MP5's 220.1 is the double
     // exception). Cones (wpn_mac10.cpp:67-77): TWO branches only - !FL_ONGROUND 0.375*acc, else
     // 0.03*acc; no velocity or duck branch, so the move entry mirrors the stand cone and the
@@ -590,7 +591,7 @@ export const WEAPONS: WeaponDef[] = [
     rangeMod: 0.82,
     reload: 3.2,
     cubicSpread: { stand: 0.03, moveBase: 0, moveSlope: 0.03, airBase: 0, airSlope: 0.375 },
-    cubicAcc: { base: 0.6, divisor: 200, cap: 1.65, deploy: 0.15, reloadAcc: 0.0, resetAcc: 0.15 },
+    cubicAcc: { base: 0.6, divisor: 200, cap: 1.65, deploy: 0.15, reloadAcc: 0.0, resetAcc: 0.15, floor: false },
     recoil: 0.9,
     recoilMax: 6,
     // Row 1.147: stand tuple rig-verified 8 shots deep (12-04 PM); move/air/duck stay [R].
@@ -601,7 +602,7 @@ export const WEAPONS: WeaponDef[] = [
     fire: { range: 8192, penetration: 1, bullet: '45acp' }, // source wpn_mac10.cpp
   }),
   W({
-    // Row 1.151 [R]: acc ladder floor(n^3/200)+0.55, cap 1.4, deploy 0.2. Cones
+    // Row 1.151 [R]: acc ladder n^3/200+0.55 (FIXES float divisor, weapons.h:1715), cap 1.4, deploy 0.2. Cones
     // (wpn_tmp.cpp PrimaryAttack): TWO branches only - !FL_ONGROUND 0.25*acc, else 0.03*acc;
     // no velocity or duck branch, so the move entry mirrors the stand cone.
     id: 'tmp',
@@ -619,7 +620,7 @@ export const WEAPONS: WeaponDef[] = [
     rangeMod: 0.85,
     reload: 2.12,
     cubicSpread: { stand: 0.03, moveBase: 0, moveSlope: 0.03, airBase: 0, airSlope: 0.25 },
-    cubicAcc: { base: 0.55, divisor: 200, cap: 1.4, deploy: 0.2, resetAcc: 0.2 },
+    cubicAcc: { base: 0.55, divisor: 200, cap: 1.4, deploy: 0.2, resetAcc: 0.2, floor: false },
     recoil: 0.8,
     recoilMax: 6,
     // Row 1.147: stand tuple rig-verified 8 shots deep (12-04 PM); move/air/duck stay [R].
@@ -667,7 +668,7 @@ export const WEAPONS: WeaponDef[] = [
     fire: { range: 8192, penetration: 1, bullet: '9mm' }, // source wpn_mp5navy.cpp
   }),
   W({
-    // Row 1.152 [R]: acc ladder floor(n^2/210)+0.5, cap 1.0, deploy/reload 0.0 (QUADRATIC).
+    // Row 1.152 [R]: acc ladder n^2/210+0.5 (FIXES float divisor, weapons.h:1935), cap 1.0, deploy/reload 0.0 (QUADRATIC).
     // Source cones (air 0.24*acc, ground 0.04*acc) unmeasured - legacy placeholders ASSUMED.
     id: 'ump45',
     name: 'UMP-45',
@@ -694,6 +695,7 @@ export const WEAPONS: WeaponDef[] = [
       reloadAcc: 0.0,
       power: 2,
       resetAcc: 0.0,
+      floor: false,
     },
     recoil: 0.9,
     recoilMax: 5,
@@ -706,7 +708,7 @@ export const WEAPONS: WeaponDef[] = [
     fire: { range: 8192, penetration: 1, bullet: '45acp' }, // source wpn_ump45.cpp
   }),
   W({
-    // Row 1.153 [R]: acc ladder floor(n^2/175)+0.45, cap 1.0, deploy 0.2 (QUADRATIC). Cones
+    // Row 1.153 [R]: acc ladder n^2/175+0.45 (FIXES float divisor, weapons.h:1568), cap 1.0, deploy 0.2 (QUADRATIC). Cones
     // (wpn_p90.cpp PrimaryAttack): THREE branches - air 0.3*acc, velocity >170 0.115*acc, else
     // 0.045*acc; the move gate is the P90-specific 170, not the generic 140 (moveAbove).
     id: 'p90',
@@ -731,7 +733,7 @@ export const WEAPONS: WeaponDef[] = [
       airSlope: 0.3,
       moveAbove: 170,
     },
-    cubicAcc: { base: 0.45, divisor: 175, cap: 1.0, deploy: 0.2, power: 2, resetAcc: 0.2 },
+    cubicAcc: { base: 0.45, divisor: 175, cap: 1.0, deploy: 0.2, power: 2, resetAcc: 0.2, floor: false },
     recoil: 0.8,
     recoilMax: 6,
     // Row 1.147: stand tuple rig-verified 8 shots deep (12-04 PM); move/air/duck stay [R].
@@ -793,7 +795,7 @@ export const WEAPONS: WeaponDef[] = [
     // LADDER RIG-VERIFIED (builder, 2026-12-03 PM, row 1.149): floor(n^3/215) + 0.3, cap 1.0
     // (0.3 flat shots 1-5, cap stored after shot 6, FIRES from shot 7); deploy 0.2. Reload
     // resets acc to 0 [R] (wpn_famas.cpp Reload), like the rig-verified AUG.
-    cubicAcc: { base: 0.3, divisor: 215, cap: 1, deploy: 0.2, reloadAcc: 0, resetAcc: 0.2 },
+    cubicAcc: { base: 0.3, divisor: 215, cap: 1, deploy: 0.2, reloadAcc: 0, resetAcc: 0.2, floor: false },
     // CONES RIG-VERIFIED (builder, 2026-12-03 PM): auto mode adds +0.01 to EVERY cone
     // (wpn_famas.cpp:121) - folded into standBase/moveBase/airBase here; burst-mode spread
     // (m_fBurstSpread) stays [R], unported. The whole air cone (base + slope) is [R] source-read
@@ -877,7 +879,7 @@ export const WEAPONS: WeaponDef[] = [
     // a spray to the cap and 1.5 s idle the FIXES build resets the stored accuracy to GetBaseAccuracy
     // (weapons.cpp:1145-1156, decayed counter hits 0), so the next shot fires at 0.2. The retail rig
     // (2026-12-03) kept the stale 1.0; FIXES supersedes.
-    cubicAcc: { base: 0.3, divisor: 220, cap: 1, deploy: 0.2, resetAcc: 0.2 },
+    cubicAcc: { base: 0.3, divisor: 220, cap: 1, deploy: 0.2, resetAcc: 0.2, floor: false },
     // stand/silenced-stand/move/air cones: stand VERIFIED, silenced stand VERIFIED, move and air CONSISTENT with measured draws (cones, not envelope maxima).
     cubicSpread: {
       stand: 0.02,
@@ -921,7 +923,7 @@ export const WEAPONS: WeaponDef[] = [
     // RIG-VERIFIED (builder, 2026-12-03): identical to the M4 model - deploy 0.2,
     // floor(n^3/220)+0.3, cap 1.0 (plateau shots 1-6, cap stored from shot 7). Reload 0.2
     // source-quoted.
-    cubicAcc: { base: 0.3, divisor: 220, cap: 1, deploy: 0.2 },
+    cubicAcc: { base: 0.3, divisor: 220, cap: 1, deploy: 0.2, floor: false, resetAcc: 0.2 },
     // CONES RIG-VERIFIED (builder, 2026-12-03 PM, same +0.14u offset): stand/move measured;
     // the whole air cone (base + slope) [R] source-read (IN_JUMP dead on fake clients); crouch =
     // stand (source else-branch). Zoom-state cones unmeasured (fov
@@ -956,7 +958,7 @@ export const WEAPONS: WeaponDef[] = [
     // RIG-VERIFIED (builder, 2026-12-03): base 0.3, cap 1.0, floor(n^3/215)+0.3, cap flips at
     // post-shot 6; deploy 0.2; reload resets to 0.0. Corrects the earlier source-led ASSUMED
     // base 0.35 / cap 1.25.
-    cubicAcc: { base: 0.3, divisor: 215, cap: 1, deploy: 0.2, reloadAcc: 0 },
+    cubicAcc: { base: 0.3, divisor: 215, cap: 1, deploy: 0.2, reloadAcc: 0, floor: false, resetAcc: 0.2 },
     // Stand cone rig-VERIFIED at 0.02*acc (like the M4). Move/air cones unmeasured: the
     // optional cubicSpread fields stay absent and those states fall back to the legacy
     // placeholder normalization (cone * acc/0.35).
@@ -1150,7 +1152,7 @@ export const WEAPONS: WeaponDef[] = [
     // shot 7); deploy/reload 0.2. The exact divisor 175 is [R] from weapons.h - the rig pins it
     // to (125, 216]. The legacy accCap/spreadStand entries were dead once cubicAcc wired and are
     // removed (the W() defaults that replace them are equally dead).
-    cubicAcc: { base: 0.4, divisor: 175, cap: 0.9, deploy: 0.2 },
+    cubicAcc: { base: 0.4, divisor: 175, cap: 0.9, deploy: 0.2, floor: false, resetAcc: 0.2 },
     // CONES RIG-VERIFIED (builder, 2026-12-03 PM, same +0.14u offset): stand/move measured;
     // the whole air cone (base + slope) [R] source-read (IN_JUMP dead on fake clients); crouch =
     // stand (source else-branch).

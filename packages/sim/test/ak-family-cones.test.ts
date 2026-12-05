@@ -65,24 +65,25 @@ const FAMILY = [
   },
   {
     id: 'famas',
-    acc: [0.2, 0.3],
-    stand_: [0.02 * 0.2 + 0.01, 0.02 * 0.3 + 0.01],
-    move_: [0.054, 0.061],
-    air_: [0.1, 0.13],
+    // FIXES float divisor (weapons.h:2088): post-shot-1 acc 0.3 + 1/215, not retail 0.3.
+    acc: [0.2, 0.3 + 1 / 215],
+    stand_: [0.02 * 0.2 + 0.01, 0.02 * (0.3 + 1 / 215) + 0.01],
+    move_: [0.054, 0.054 + 0.07 * (0.3 + 1 / 215 - 0.2)],
+    air_: [0.1, 0.1 + 0.3 * (0.3 + 1 / 215 - 0.2)],
   },
   {
     id: 'sg552',
-    acc: [0.2, 0.3],
-    stand_: [0.02 * 0.2, 0.02 * 0.3],
-    move_: [0.05, 0.0575],
-    air_: [0.125, 0.17],
+    acc: [0.2, 0.3 + 1 / 220],
+    stand_: [0.02 * 0.2, 0.02 * (0.3 + 1 / 220)],
+    move_: [0.05, 0.05 + 0.075 * (0.3 + 1 / 220 - 0.2)],
+    air_: [0.125, 0.125 + 0.45 * (0.3 + 1 / 220 - 0.2)],
   },
   {
     id: 'm249',
-    acc: [0.2, 0.4],
-    stand_: [0.03 * 0.2, 0.03 * 0.4],
-    move_: [0.064, 0.083],
-    air_: [0.145, 0.245],
+    acc: [0.2, 0.4 + 1 / 175],
+    stand_: [0.03 * 0.2, 0.03 * (0.4 + 1 / 175)],
+    move_: [0.064, 0.064 + 0.095 * (0.4 + 1 / 175 - 0.2)],
+    air_: [0.145, 0.145 + 0.5 * (0.4 + 1 / 175 - 0.2)],
   },
 ] as const
 
@@ -124,13 +125,13 @@ for (const f of FAMILY) {
   })
 }
 
-describe('famas stored accuracy (row 1.149: floor(n^3/215) + 0.3, cap 1.0)', () => {
-  it('ladder: 0.3 flat through shot 5, 1.0 stored after shot 6 (shot 7 FIRES at the cap)', () => {
+describe('famas stored accuracy (row 1.149: FIXES float n^3/215 + 0.3, weapons.h:2088, cap 1.0)', () => {
+  it('ladder: 0.3+125/215 stored after shot 5, 1.0 capped after shot 6', () => {
     const g = newGun('famas')
     sprayN(g, 1000, 5)
-    expect(g.acc).toBe(0.3) // floor(125/215) = 0
+    expect(g.acc).toBeCloseTo(0.3 + 125 / 215, 9) // unfloored: 0.8814, not retail 0.3
     sprayN(g, 3000, 1)
-    expect(g.acc).toBe(1.0) // floor(216/215) = 1 -> 1.3, capped
+    expect(g.acc).toBe(1.0) // 0.3 + 216/215 = 1.3047, capped
     expect(currentSpread(weapon('famas'), g, stand)).toBeCloseTo(0.02 * 1.0 + 0.01, 9)
   })
 
@@ -144,13 +145,13 @@ describe('famas stored accuracy (row 1.149: floor(n^3/215) + 0.3, cap 1.0)', () 
   })
 })
 
-describe('m249 stored accuracy (row 1.112: floor(n^3/175) + 0.4, cap 0.9)', () => {
-  it('ladder: 0.4 flat through shot 5, 0.9 stored after shot 6 (shot 7 FIRES at the cap)', () => {
+describe('m249 stored accuracy (row 1.112: FIXES float n^3/175 + 0.4, weapons.h:1287, cap 0.9)', () => {
+  it('ladder: 0.4+64/175 stored after shot 4, 0.9 capped after shot 5', () => {
     const g = newGun('m249')
-    sprayN(g, 1000, 5)
-    expect(g.acc).toBe(0.4) // floor(125/175) = 0
+    sprayN(g, 1000, 4)
+    expect(g.acc).toBeCloseTo(0.4 + 64 / 175, 9) // unfloored: 0.7657, not retail 0.4
     sprayN(g, 3000, 1)
-    expect(g.acc).toBe(0.9) // floor(216/175) = 1 -> 1.4, capped
+    expect(g.acc).toBe(0.9) // 0.4 + 125/175 = 1.1143, capped
     expect(currentSpread(weapon('m249'), g, stand)).toBeCloseTo(0.03 * 0.9, 9)
   })
 

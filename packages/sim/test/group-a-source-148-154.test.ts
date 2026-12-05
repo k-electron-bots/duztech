@@ -174,7 +174,9 @@ const shoot = (g: ReturnType<typeof newGun>, from: number) => {
       return t
   }
 }
-const ladder = (s: Spec, n: number) => Math.min(s.cap, Math.floor(n ** s.power / s.div) + s.add)
+// FIXES: every *_ACCURACY_DIVISOR is a float (weapons.h), so the ladder is UNFLOORED - the
+// retail integer-division floor no longer applies (the oracle build defines FIXES).
+const ladder = (s: Spec, n: number) => Math.min(s.cap, n ** s.power / s.div + s.add)
 
 for (const s of SPECS) {
   describe(`${s.id} source-derived accuracy and cone`, () => {
@@ -193,7 +195,7 @@ for (const s of SPECS) {
       expect(startReload(g, t + 200)).toBe(true)
       expect(g.acc).toBeCloseTo(s.reload, 9)
     })
-    it('post-shot accuracy follows the integer-division ladder for 25 shots', () => {
+    it('post-shot accuracy follows the unfloored FIXES float ladder for 25 shots', () => {
       const g = mk(s.id)
       let t = 0
       for (let n = 1; n <= 25; n++) {

@@ -124,9 +124,11 @@ describe('AK-47 accuracy curve (FIXES float n^3/200 + 0.35, cap 1.25)', () => {
   })
 })
 
-describe('AUG accuracy curve (rig-VERIFIED 2026-12-03: base 0.3, cap 1.0, floor(n^3/215)+0.3)', () => {
+describe('AUG accuracy curve (FIXES float ladder n^3/215+0.3, weapons.h:759; rig-VERIFIED base 0.3, cap 1.0)', () => {
   // The rig corrected the source-led ASSUMED base 0.35 / cap 1.25: measured base 0.3, cap 1.0,
-  // cap flips at post-shot 6; deploy 0.2; reload resets to 0.0; stand cone 0.02*acc like the M4.
+  // deploy 0.2; reload resets to 0.0; stand cone 0.02*acc like the M4. Under FIXES the divisor is
+  // float (weapons.h:759), so the ladder is unfloored - the rig's flat-0.3 plateau was retail
+  // integer division.
   it('deploy: the first shot fires at acc 0.2 with stand cone 0.02*acc', () => {
     const g = newGun('aug')
     deployGun(g, 1000)
@@ -135,14 +137,14 @@ describe('AUG accuracy curve (rig-VERIFIED 2026-12-03: base 0.3, cap 1.0, floor(
     expect(currentSpread(w, g, stand)).toBeCloseTo(0.02 * 0.2, 9)
   })
 
-  it('ladder: acc holds 0.3 through shot 5, 1.0 stored after shot 6 (shot 6 FIRES at 0.3)', () => {
+  it('ladder: float 0.3+125/215 stored after shot 5, 1.0 capped after shot 6', () => {
     const g = newGun('aug')
     sprayN(g, 1000, 5)
-    expect(g.acc).toBe(0.3) // floor(125/215) = 0 -> 0.3
+    expect(g.acc).toBeCloseTo(0.3 + 125 / 215, 9) // unfloored: 0.8814, not retail 0.3
     const w = weapon('aug')
-    expect(currentSpread(w, g, stand)).toBeCloseTo(0.02 * 0.3, 9)
+    expect(currentSpread(w, g, stand)).toBeCloseTo(0.02 * (0.3 + 125 / 215), 9)
     sprayN(g, 3000, 1)
-    expect(g.acc).toBe(1.0) // floor(216/215) = 1 -> 1.3, capped at 1.0
+    expect(g.acc).toBe(1.0) // 0.3 + 216/215 = 1.3047, capped at 1.0
     expect(currentSpread(w, g, stand)).toBeCloseTo(0.02 * 1.0, 9)
   })
 
@@ -158,10 +160,10 @@ describe('AUG accuracy curve (rig-VERIFIED 2026-12-03: base 0.3, cap 1.0, floor(
 
   it('move/air cones stay on the legacy placeholder normalization (unmeasured states)', () => {
     const g = newGun('aug')
-    sprayN(g, 1000, 5) // acc 0.3
+    sprayN(g, 1000, 5) // float ladder acc 0.3 + 125/215
     const w = weapon('aug')
     const move = { speed2d: 200, onGround: true, ducked: false }
-    expect(currentSpread(w, g, move)).toBeCloseTo((w.spreadMove * 0.3) / 0.35, 9)
+    expect(currentSpread(w, g, move)).toBeCloseTo((w.spreadMove * (0.3 + 125 / 215)) / 0.35, 9)
   })
 })
 
@@ -177,15 +179,16 @@ describe('Galil (12-03 retail rig: identical to the AK model, divisor 200; FIXES
   })
 })
 
-describe('SG552 (rig-VERIFIED 2026-12-03: identical to the M4 model)', () => {
-  // Rig: deploy 0.2; post-shot acc = 0.3 + floor(n^3/220), cap 1.0 - plateau 0.30 shots 1-6,
-  // cap stored from shot 7 (floor(343/220) = 1). Cones rig-verified 2026-12-03 PM (1.111).
-  it('sg552: plateau 0.3 through shot 6, cap 1.0 stored after shot 7', () => {
+describe('SG552 (rig-VERIFIED 2026-12-03: identical to the M4 model; FIXES float divisor weapons.h:653)', () => {
+  // Rig: deploy 0.2; retail post-shot acc = 0.3 + floor(n^3/220), cap 1.0. FIXES: the divisor is
+  // float (weapons.h:653), unfloored ladder - the plateau was retail integer division. Cones
+  // rig-verified 2026-12-03 PM (1.111).
+  it('sg552: float 0.3+125/220 stored after shot 5, cap 1.0 stored after shot 6', () => {
     const g = newGun('sg552')
-    sprayN(g, 1000, 6)
-    expect(g.acc).toBe(0.3)
+    sprayN(g, 1000, 5)
+    expect(g.acc).toBeCloseTo(0.3 + 125 / 220, 9) // 0.8682, not retail 0.3
     sprayN(g, 3000, 1)
-    expect(g.acc).toBe(1.0)
+    expect(g.acc).toBe(1.0) // 0.3 + 216/220 = 1.2818, capped
   })
   it('sg552: deploy writes 0.2 and the stand cone is the rig-verified 0.02 x acc', () => {
     const g = newGun('sg552')

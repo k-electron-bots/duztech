@@ -90,11 +90,14 @@ describe('1.109 Galil vs rig', () => {
 })
 
 describe('1.111 SG552 vs rig', () => {
-  it('deploy 0.2; 0.3 flat for n=1..6 (no jump at shot 7), cap 1.0 stored from shot 7', () => {
+  it('deploy 0.2; FIXES float ladder (weapons.h:653), cap 1.0 stored from shot 6', () => {
+    // The rig's flat 0.3 for n=1..6 was the retail INTEGER ladder; the FIXES divisor is float,
+    // unfloored: 0.3045 / 0.3364 / 0.4227 / 0.5909 / 0.8682, 1.0 capped after shot 6.
     expect(newGun('sg552').acc).toBe(0.2)
     const l = ladder('sg552', 9)
-    for (const v of l.slice(0, 6)) expect(v).toBeCloseTo(0.3, 4)
-    expect(l[6]).toBeCloseTo(1.0, 4)
+    const expected = [0.304545, 0.336364, 0.422727, 0.590909, 0.868182]
+    l.slice(0, 5).forEach((v, i) => expect(v).toBeCloseTo(expected[i], 4))
+    expect(l[5]).toBeCloseTo(1.0, 4)
     expect(l[8]).toBeCloseTo(1.0, 4)
   })
   it('stand 0.0043 @0.2, 0.0063 @0.3; move 0.0505 @0.2, 0.0580 @0.3', () => {
@@ -106,11 +109,14 @@ describe('1.111 SG552 vs rig', () => {
 })
 
 describe('1.112 M249 vs rig', () => {
-  it('deploy 0.2; 0.4 flat for n=1..5, cap 0.9 stored after shot 6 (fires at shot 7)', () => {
+  it('deploy 0.2; FIXES float ladder (weapons.h:1287), cap 0.9 stored from shot 5', () => {
+    // Retail flat 0.4 for n=1..5 was integer division; FIXES is unfloored:
+    // 0.4057 / 0.4457 / 0.5543 / 0.7657, 0.9 capped after shot 5.
     expect(newGun('m249').acc).toBe(0.2)
     const l = ladder('m249', 8)
-    for (const v of l.slice(0, 5)) expect(v).toBeCloseTo(0.4, 4)
-    expect(l[5]).toBeCloseTo(0.9, 4)
+    const expected = [0.405714, 0.445714, 0.554286, 0.765714]
+    l.slice(0, 4).forEach((v, i) => expect(v).toBeCloseTo(expected[i], 4))
+    expect(l[4]).toBeCloseTo(0.9, 4)
     expect(l[7]).toBeCloseTo(0.9, 4)
   })
   it('stand 0.0063 @0.2, 0.0123 @0.4, 0.0274 @0.9; move 0.0646 @0.2, 0.0835 @0.4', () => {
