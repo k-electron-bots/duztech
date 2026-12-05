@@ -13,8 +13,10 @@ import { loadArena } from '../src/maps/arena'
 import { weapon } from '../src/weapons'
 import { World } from '../src/world'
 
-// Row 1.94 / 1.32: per-hitgroup geometry. Every dimension is [U] (the real numbers live in the Valve
-// model file, not bundled; see the comment on HITBOX_SET); these tests pin the SHAPE through the hit ray.
+// Row 1.94 / 1.32: per-hitgroup geometry. CALIBRATED 12-05 (docs/hitbox-calibration.md, judge-accepted
+// derivation record): the dimensions are the measured idle1-frame0 per-group envelopes; these tests pin the
+// calibrated SHAPE through the hit ray. The right-arm envelope is PROVISIONAL (record: idle1 evaluates it
+// asymmetric, x reaching -34.88, pending a rig graze capture).
 const world = new World([])
 const body = (o: Partial<Body> = {}): Body => ({
   id: 2,
@@ -30,16 +32,21 @@ const shoot = (b: Body, y: number, z: number, dir: [number, number, number] = [1
   traceShot(world, [0, y, z], dir, [b], 1)
 
 describe('hit geometry (row 1.94)', () => {
-  it('the legs are two boxes with a gap at the centreline: a low centre shot passes between them', () => {
-    expect(shoot(body(), 0, 10).kind).toBe('none')
-    expect(shoot(body(), 5.5, 10)).toMatchObject({ kind: 'player', group: 'legs' }) // the harness' ~5.5u offset
+  it('the calibrated leg envelopes overlap the centreline and end below y +3.77 (idle1 frame 0)', () => {
+    expect(shoot(body(), 0, 10)).toMatchObject({ kind: 'player', group: 'legs' }) // no centreline gap
     expect(shoot(body(), -5.5, 10)).toMatchObject({ kind: 'player', group: 'legs' })
+    expect(shoot(body(), 5.5, 10).kind).toBe('none') // both leg envelopes end at y +3.28 / +3.77
   })
 
-  it('arms are their own hitgroup beside the chest, at x1 and with no flinch', () => {
-    expect(shoot(body(), 12, 50)).toMatchObject({ kind: 'player', group: 'arms' })
-    expect(shoot(body(), -12, 50)).toMatchObject({ kind: 'player', group: 'arms' })
-    expect(shoot(body(), 0, 50).group).toBe('chest')
+  it('arms are their own hitgroup at x1 and with no flinch; the provisional right-arm envelope reaches rearward', () => {
+    // Calibrated 12-05: from the back at shoulder height the ray meets the right-arm envelope first
+    // (rear reach -34.88, PROVISIONAL); from the front the chest face (x 5.92) is in front of the arms,
+    // so the arms do not shadow the chest in idle1 frame 0.
+    expect(shoot(body(), 0, 54)).toMatchObject({ kind: 'player', group: 'arms' })
+    expect(traceShot(world, [600, 0, 54], [-1, 0, 0], [body()], 1)).toMatchObject({
+      kind: 'player',
+      group: 'chest',
+    })
     expect(
       computeDamage(weapon('ak47'), 'arms', 0, { armor: 0, helmet: false }).health,
     ).toBeCloseTo(36, 5)
@@ -50,31 +57,33 @@ describe('hit geometry (row 1.94)', () => {
     expect(victimFlinch('arms', 36, { armor: 100, helmet: false }, never)).toBeNull()
   })
 
-  it('the boxes turn with the facing: yaw 90 puts the left arm (local +y) on world -x', () => {
+  it('the boxes turn with the facing: yaw 90, a side shot at chest height lands chest', () => {
+    // Calibrated 12-05: the arm envelopes hang near the centreline, inside the chest silhouette from the
+    // side (arm hits come from the rear reach or elevated angles), so a side shot meets the chest envelope.
     const b = body({ yaw: 90 })
-    // From the world -x side, local +y maps to world -x: the left arm is struck first.
     const fromWest = traceShot(world, [100, 0, 50], [1, 0, 0], [b], 1)
-    expect(fromWest).toMatchObject({ kind: 'player', group: 'arms' })
+    expect(fromWest).toMatchObject({ kind: 'player', group: 'chest' })
     // From the front (facing +y, so the shooter stands at +y and fires -y) the chest is hit.
     const front = traceShot(world, [300, 100, 50], [0, -1, 0], [b], 1)
     expect(front.group).toBe('chest')
-    // Distances survive the rotation: the front face is 14 deep (chest half depth).
-    expect(front.dist).toBeCloseTo(100 - 14, 6)
+    // Distances survive the rotation: the front face is 5.92 deep (calibrated chest envelope).
+    expect(front.dist).toBeCloseTo(100 - 5.92, 6)
   })
 
-  it('head, stomach and the leg heights keep their verified ranges (z bands unchanged)', () => {
+  it('head, chest and stomach keep their z bands; the calibrated legs sit left of the centreline', () => {
     expect(shoot(body(), 0, 64).group).toBe('head')
     expect(shoot(body(), 0, 50).group).toBe('chest')
     expect(shoot(body(), 0, 36).group).toBe('stomach')
-    expect(shoot(body(), 8, 20).group).toBe('legs')
+    expect(shoot(body(), -8, 20).group).toBe('legs')
+    expect(shoot(body(), 8, 20).kind).toBe('none') // both leg envelopes end below y +3.77
   })
 
   it('ducking scales the z bands only', () => {
     const d = body({ ducked: true })
     const local = hitboxesLocal(true)
-    expect(Math.max(...local.map((h) => h.box[5]))).toBe(36)
+    expect(Math.max(...local.map((h) => h.box[5]))).toBe(34.24) // head 68.48 x 36/72
     expect(shoot(d, 0, 32).group).toBe('head')
-    expect(hitboxes(d).every((h) => h.box[5] <= 36)).toBe(true)
+    expect(hitboxes(d).every((h) => h.box[5] <= 34.24)).toBe(true)
   })
 
   it('a side-on ray at z=48 hits one body exactly once (arm, torso, far arm are one victim: 42u jump > body width)', () => {
@@ -96,12 +105,12 @@ describe('hit geometry (row 1.94)', () => {
       power: 35,
     })
     expect(r.hits[0]?.group).toBe('chest')
-    expect(r.hits[0]?.exit).toBeCloseTo(86 + 42, 6) // entry at 100 - 14, plus the 42u jump
+    expect(r.hits[0]?.exit).toBeCloseTo(94.08 + 42, 6) // entry at 100 - 5.92 (chest front face), plus the 42u jump
   })
 })
 
 describe('hit geometry through the game path (rotated victim)', () => {
-  it('a victim facing the shooter is hit in the chest, the same victim turned side-on in the arm', () => {
+  it('a victim facing the shooter is hit in the chest, and a side-on victim too (calibrated arms hang inside the chest silhouette)', () => {
     const groupFor = (victimYaw: number) => {
       const g = new Game(loadArena(), 5)
       g.awaitingStart = false
@@ -126,6 +135,6 @@ describe('hit geometry through the game path (rotated victim)', () => {
       return undefined
     }
     expect(groupFor(90)).toBe('chest') // facing +y, toward the shooter
-    expect(groupFor(0)).toBe('arms') // facing +x: the shooter sees the left side
+    expect(groupFor(0)).toBe('chest') // facing +x: the shooter sees the left side; at chest height the arm envelopes (y within +3.58) sit inside the chest silhouette (y to +5.92)
   })
 })
