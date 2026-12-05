@@ -555,6 +555,7 @@ from the `| 1.N |` rows above (31 rows, all UNCHECKED at creation).
 | E29 | 12-client soak (6v6 full room) | C | UNCHECKED | Server tick budget, snapshot size, client fps under a full 6v6 room. No reference equivalent (the reference caps at its own maxplayers); pass bar = the E-row tolerances still hold. |
 | E30 | Authoritative-sim location for room-code play | C/V | UNCHECKED | Practice runs the same Room class in-page (net.ts connectLocal, 100 Hz setInterval accumulator) while hosted rooms run it on the server; browser transport is exempt (owner). Parity target: identical sim outcomes between placements for the same script. |
 | E31 | Hidden-tab and frame-stall behavior | C | UNCHECKED | rAF stops in a hidden tab; the accumulator guard (12 ticks/frame) and the 0.1 s dt clamp drop time below ~8 fps sustained, so a hidden tab or a 200 ms stall changes catch-up behavior; server timeout/disconnect interplay unmeasured. INFERRED from code read; measure. |
+| E32 | Multi-client room flow (several real WebSocket clients, one room) | C | UNCHECKED | Owner ruling 2026-12-04: the server runs the authoritative game in a room and multiple human testers must be able to play true multiplayer together. Test: several real WebSocket clients join one room; join/team-pick/play/round-restart flow; each client sees the others' movement and shots; round state consistent across clients. Pass bar: no divergence in shared round state, all clients functional through a full round. Ops note: Render redeploys kill open rooms, so testers need a heads-up before any deploy lands. |
 
 ### Work order (ranked 2026-12-04, judge, cheapest first)
 
@@ -567,10 +568,12 @@ from the `| 1.N |` rows above (31 rows, all UNCHECKED at creation).
 5. E21/E22 client prediction vs server with injected latency 0/50/100 ms,
    mispredict counter.
 6. E26-E29 latency/loss/jitter injector plus 12-client soak.
-7. E31 hidden tab and 200 ms frame stall.
-8. E3/E6/E7 crosshair/FOV/mouse math from the cl_dll source.
-9. E8/E9/E11/E12/E14-E18 view smoothing and feedback flows.
-10. Reference-only rows (E1, E23-E25, E30 and anything left): close by source
+7. E32 multi-client room flow (real WebSocket clients, one room); also the
+   pre-deploy tester heads-up (Render redeploys kill open rooms).
+8. E31 hidden tab and 200 ms frame stall.
+9. E3/E6/E7 crosshair/FOV/mouse math from the cl_dll source.
+10. E8/E9/E11/E12/E14-E18 view smoothing and feedback flows.
+11. Reference-only rows (E1, E23-E25, E30 and anything left): close by source
     read plus recorded accept-as-unknown where no oracle exists.
 
 ---
