@@ -75,35 +75,52 @@ for (const id of ['ak47', 'galil', 'aug', 'sg552'] as const) {
   })
 }
 
-describe('AK-47 accuracy curve (source-quoted n^3/200 + 0.35, cap 1.25)', () => {
+describe('AK-47 accuracy curve (FIXES float n^3/200 + 0.35, cap 1.25)', () => {
   it('shot 1 fires at the 0.2 deploy accuracy; the update lands after it', () => {
     const g = newGun('ak47')
     const w = weapon('ak47')
     expect(currentSpread(w, g, stand)).toBeCloseTo(0.0275 * 0.2, 9) // rig-verified cone k (1.108)
     expect(fire(g, 1000)).not.toBeNull()
-    expect(g.acc).toBe(0.35) // floor(1/200) = 0 -> base
+    expect(g.acc).toBeCloseTo(0.355, 9) // FIXES float: 1^3/200 + 0.35
   })
 
-  it('integer division: the stored acc holds 0.35 through shot 5 and caps after shot 6 (rig-confirmed)', () => {
+  it('float division (REGAMEDLL_FIXES, weapons.h:706): the stored acc climbs n^3/200 per shot and caps after shot 6', () => {
+    // The 12-03 (retail-build) rig read integer division (flat 0.35 through shot 5); the 12-04
+    // differential rig on the FIXES+ADD build reads float: 0.355/0.39/0.485/0.67/0.975, cap 1.25
+    // (akfire fixture). The FIXES build is the oracle (1.108).
     // Rig 2026-12-03: post-shot acc 0.35 for n=1..5, 1.25 stored after shot 6 - so shot 6
     // FIRES at 0.35 and shot 7+ fires at the cap. This pins the stored value, not a fired cone.
     const g = newGun('ak47')
     sprayN(g, 1000, 5)
-    expect(g.acc).toBe(0.35) // floor(125/200) = 0
+    expect(g.acc).toBeCloseTo(0.975, 9) // float: 125/200 + 0.35
     sprayN(g, 3000, 1)
-    expect(g.acc).toBe(1.25) // floor(216/200) = 1 -> 1.35, capped
+    expect(g.acc).toBe(1.25) // float: 216/200 + 0.35 = 1.43, capped
   })
 
-  it('idle keeps a stale accuracy: after a spray to the cap and 1.5 s idle the next shot fires at 1.25, the one after at 0.35', () => {
-    // Rig-confirmed for the AK too (builder, 2026-12-03: stale 1.25, then 0.35).
+  it('idle fully decays the counter and resets to base 0.2 (FIXES); the next shot fires 0.2, then 0.355', () => {
+    // Retail kept the stale capped accuracy (12-03 rig); the FIXES branch resets m_flAccuracy to
+    // GetBaseAccuracy when the decayed counter hits 0 (weapons.cpp:1145-1156). 0.4 s hold + 6
+    // steps x 0.0225 s = 0.535 s, fully decayed well inside 1.5 s (akfire fixture rows 140-197).
     const g = newGun('ak47')
     const last = sprayN(g, 1000, 6) // capped at 1.25
+    tryFire(g, {
+      tick: last + 1,
+      seed: 0,
+      speed2d: 0,
+      onGround: true,
+      ducked: false,
+      yaw: 0,
+      pitch: 0,
+      trigger: false,
+      triggerEdge: false,
+      rng: new Rng(1),
+    })
     for (let t = last + 1; t <= last + 150; t++) tickGun(g, t)
-    expect(g.shots).toBeLessThan(1e-6)
+    expect(g.shots).toBe(0)
     const w = weapon('ak47')
-    expect(currentSpread(w, g, stand)).toBeCloseTo(0.0275 * 1.25, 9) // rig-verified cone k (1.108)
+    expect(currentSpread(w, g, stand)).toBeCloseTo(0.0275 * 0.2, 9) // rig-verified cone k (1.108)
     expect(fire(g, last + 151)).not.toBeNull()
-    expect(g.acc).toBe(0.35) // recomputed from the decayed counter (n = 1)
+    expect(g.acc).toBeCloseTo(0.355, 9) // fresh ladder from the decayed counter (n = 1)
   })
 })
 
@@ -148,11 +165,13 @@ describe('AUG accuracy curve (rig-VERIFIED 2026-12-03: base 0.3, cap 1.0, floor(
   })
 })
 
-describe('Galil (rig-VERIFIED 2026-12-03: identical to the AK model, divisor 200 confirmed)', () => {
-  it('galil: 0.35 through shot 5, cap 1.25 stored after shot 6', () => {
+describe('Galil (12-03 retail rig: identical to the AK model, divisor 200; FIXES divisor is float, weapons.h:2033)', () => {
+  it('galil: float ladder 0.975 stored after shot 5, cap 1.25 stored after shot 6', () => {
+    // Same FIXES float divisor as the AK (weapons.h:2033); no galil oracle fixture yet - the AK
+    // akfire ladder (0.355..0.975, cap 1.25) stands in for the family model.
     const g = newGun('galil')
     sprayN(g, 1000, 5)
-    expect(g.acc).toBe(0.35)
+    expect(g.acc).toBeCloseTo(0.975, 9)
     sprayN(g, 3000, 1)
     expect(g.acc).toBe(1.25)
   })
