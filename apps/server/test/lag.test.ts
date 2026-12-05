@@ -1,5 +1,5 @@
 import { describe, expect, it, vi } from 'vitest'
-import { makeLag } from '../src/lag'
+import { makeLag, mulberry32 } from '../src/lag'
 
 // Rows E27/E28 (tooling): packet-loss and jitter injectors on the real transport, deterministic
 // per stream via a seeded PRNG. Unit pins drive the injector with a fake timer so the exact
@@ -100,5 +100,38 @@ describe('E27/E28 lag injector (unit, deterministic)', () => {
       return din
     }
     expect(seq(true)).toEqual(seq(false))
+  })
+
+  it('pins the exact PRNG sequence (guards an accidental mulberry32 change)', () => {
+    // Hard-coded vectors, generated once from mulberry32 and frozen here (reviewer #285.2):
+    const r = mulberry32(1)
+    expect([r(), r(), r(), r(), r()]).toEqual([
+      0.6270739405881613, 0.002735721180215478, 0.5274470399599522, 0.9810509674716741,
+      0.9683778982143849,
+    ])
+    // First outbound delay of makeLag({ latencyMs: 50, jitterMs: 40, seed: 3 }):
+    const lag = makeLag({ latencyMs: 50, jitterMs: 40, seed: 3 })
+    let ms = -1
+    const orig = globalThis.setTimeout
+    vi.spyOn(globalThis, 'setTimeout').mockImplementationOnce(((f: () => void, m?: number) => {
+      ms = m ?? -1
+      return orig(f, 0)
+    }) as typeof setTimeout)
+    lag.outbound(() => {})
+    vi.restoreAllMocks()
+    expect(ms).toBeCloseTo(56.25180679373443, 10)
+  })
+
+  it('E28: jitter can break FIFO within a stream (the reorder the row claims)', () => {
+    // Seeded draws for seed 1 outbound: 0.9236 then 0.3330 -> the second message gets the
+    // shorter delay and is delivered first, like a real network.
+    const lag = makeLag({ jitterMs: 100, seed: 1 })
+    const order: string[] = []
+    vi.useFakeTimers()
+    lag.outbound(() => order.push('first-sent'))
+    lag.outbound(() => order.push('second-sent'))
+    vi.runAllTimers()
+    vi.useRealTimers()
+    expect(order).toEqual(['second-sent', 'first-sent'])
   })
 })
