@@ -952,3 +952,22 @@ Measured on retail HLDS, 18 runs (relayed by Main): gate is cos(victim_pitch/3) 
 forward keeps the cone at 36.9 degrees, so it diverges; fix port in progress (combat lane).
 Stab hit timing nextattack 1.1 confirmed. This resolves candidate 1 above; candidate 2
 (hull-only hit hitgroup) is still unmeasured.
+
+## E33 own bake (#336): judge rulings a priori (2026-12-05)
+
+DECIDED 2026-12-05 (judge, verbatim): "E33 own-bake (#336), judge-ruled a priori 2026-12-05: (1)
+bake sun = horizontal, pitch 0 per the map entity; measured reference facts (floors no direct sun
+avg 72, west walls 128, shadow floors ~7) fit only a horizontal sun. r3's 65-degree elevation
+stays scoped to the real-time styling layer (Karim's standing r3 ruling); stair readability via
+procedural step bands. (2) Freezing order confirmed: ambient/bounce/sun constants derived from
+lighting-spec column A, frozen, and recorded in the ledger as exact numbers with derivation
+BEFORE E33 reference probe values arrive; pass/fail runs against the frozen bake, no iteration
+after results."
+
+Consequences recorded here:
+- Two sun models now coexist on purpose: the bake uses the horizontal reference sun (pitch 0);
+  the real-time layer (parked by Karim's shadows-off lock) keeps the r3 65-degree styling sun.
+- The frozen constants (ambient, bounce, sun) are NOT recorded yet. They go in this ADR as exact
+  numbers with their derivation from docs/lighting-spec.md column A before any E33 reference
+  probe value is derived or received. Until that entry exists, no probe values are to be read.
+- Pass/fail runs once against the frozen bake. No retuning after results.
