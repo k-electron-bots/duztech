@@ -874,8 +874,16 @@ export class Game {
       // Burst follow-ups (rig #107 amendment, VERIFIED 145-392u): 18 x 0.9^(d/500) - 0.9
       // falloff assumed from source, base 18 fit to four rig points. The chain applies the
       // falloff per hit from each hit's own segment (row 1.119 chain rule).
-      const base = burstFollowUp && w.burst ? BURST_FOLLOWUP_DAMAGE : currentDamage(w, g)
-      const mod = burstFollowUp && w.burst ? BURST_FOLLOWUP_RANGEMOD : currentRangeMod(w, g)
+      const base =
+        burstFollowUp && w.burst
+          ? (w.burst.followUpDamage ?? BURST_FOLLOWUP_DAMAGE) // famas: 30 (FireRemaining)
+          : w.burst && g.burstMode && w.burst.round1Damage !== undefined
+            ? w.burst.round1Damage // famas burst round 1: FAMAS_DAMAGE_BURST 34 (weapons.h)
+            : currentDamage(w, g)
+      const mod =
+        burstFollowUp && w.burst
+          ? (w.burst.followUpRangeMod ?? BURST_FOLLOWUP_RANGEMOD) // famas: 0.96
+          : currentRangeMod(w, g)
       const dmgs = chainBaseDamages(
         base,
         mod,

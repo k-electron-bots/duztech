@@ -50,6 +50,7 @@ export interface GunState {
   burstMode: boolean // burst-fire mode on (weapons with a burst def)
   burstLeft: number // follow-up rounds still to fire
   burstNextTick: number // tick the next follow-up round fires
+  burstSpread: number // round-1 spread, captured at the burst press (famas m_fBurstSpread path)
   resumeScope: number // AWP auto-rezoom: scope index to restore when the primary cooldown expires, 0 = none
 }
 
@@ -90,6 +91,7 @@ export function newGun(id: string): GunState {
     burstMode: false,
     burstLeft: 0,
     burstNextTick: 0,
+    burstSpread: 0,
     resumeScope: 0,
   }
 }
@@ -135,6 +137,7 @@ export function deployGun(g: GunState, tick: number): void {
     g.burstMode = false
     g.burstLeft = 0
     g.burstNextTick = 0
+    g.burstSpread = 0
   }
   // Source Deploy sets m_flAccuracy to the weapon's base: the init value for modeled pistols
   // (glock 0.9, usp 0.92; #90 review), the deploy value for the cubic family (M4A1 0.2,
@@ -525,13 +528,22 @@ export function tryFire(g: GunState, i: FireInput): Vec3[] | null {
     // One press = `rounds` rounds. Follow-ups come from tryBurstFollowUp on later ticks; the primary gate
     // after the burst is gateTicks from this press (rig-bracketed (0.43, 0.52] s, see weapons.ts).
     g.burstLeft = w.burst.rounds - 1
-    g.burstNextTick = i.tick + w.burst.spacingTicks
+    g.burstNextTick = i.tick + burstSpacing(w.burst, 0)
+    g.burstSpread = currentSpread(w, g, i) + (w.burst.spreadAdjust ?? 0) // m_fBurstSpread (famas); unused by the glock
     g.nextFireTick = i.tick + w.burst.gateTicks
     // Rig #107: GLOCK18Fire also sets nextSecondaryAttack to the 0.5 s cycle, so a burst
     // toggle within 0.5 s of a burst round is eaten.
     g.nextSecondaryTick = Math.max(g.nextSecondaryTick, i.tick + w.burst.gateTicks)
   }
   return rays
+}
+
+/** Gap before the n-th burst follow-up (0-based): a single number for the glock (no time check
+ * in FireRemaining), a per-follow-up list for the famas (m_flFamasShoot +0.05, then nexttime 0.1f). */
+function burstSpacing(b: NonNullable<WeaponDef['burst']>, n: number): number {
+  return typeof b.spacingTicks === 'number'
+    ? b.spacingTicks
+    : b.spacingTicks[Math.min(n, b.spacingTicks.length - 1)]
 }
 
 /**
@@ -566,7 +578,7 @@ export function tryBurstFollowUp(g: GunState, i: FireInput): Vec3[] | null {
     return null
   }
   g.burstLeft--
-  g.burstNextTick = i.tick + w.burst.spacingTicks
+  g.burstNextTick = i.tick + burstSpacing(w.burst, w.burst.rounds - 1 - g.burstLeft)
   const keepGate = g.nextFireTick
   // FireRemaining path (rig #107): flat spread 0.05, no m_flAccuracy / m_flLastFire touch.
   const rays = fireRound(g, w, i, true)
@@ -587,7 +599,11 @@ function fireRound(g: GunState, w: WeaponDef, i: FireInput, followUp = false): V
         ? Math.min(m.cap, (t - g.lastFire) * m.slope + m.base)
         : (m.firstShot ?? m.init)
   }
-  const spread = followUp ? 0.05 : currentSpread(w, g, i)
+  const spread = followUp
+    ? w.burst?.round1Spread
+      ? g.burstSpread // m_fBurstSpread: the spread captured at round 1 (famas)
+      : 0.05 // glock FireRemaining: flat 0.05 (rig #107)
+    : currentSpread(w, g, i)
   const pitch = i.pitch - g.punchPitch
   const yaw = i.yaw + g.punchYaw
   const f = forwardOf(yaw, pitch)
