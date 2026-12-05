@@ -101,8 +101,10 @@ describe('shotguns through Game (1.158)', () => {
     set(g, 1, { slot: 0 })
     expect(a.slot).toBe(1)
     expect(isReloading(gun)).toBe(true)
-    // DefaultDeploy writes an already-past idle time: the shell cycle carries on once the deploy gate ends
-    for (let i = 0; i < 400; i++) g.step()
+    // DefaultDeploy writes an already-past idle time: the shell cycle carries on once the deploy gate ends.
+    // Oracle cadence (1.201): the last shell lands ~430 ticks after the reload start and the pump follows
+    // one per-shell wait later, so give the cycle 600 steps.
+    for (let i = 0; i < 600; i++) g.step()
     expect(gun.ammo).toBe(8)
     expect(gun.shellState).toBe(0)
   })
@@ -129,7 +131,7 @@ describe('shotguns through Game (1.158)', () => {
     shotgunIdle(g, 100 + 75)
     expect(g.shellState).toBe(0)
     const h = newGun('m3')
-    h.shellState = 2
+    h.shellState = 1
     h.shellIdleTick = 5000
     deployGun(h, 200)
     expect(h.shellIdleTick).toBe(0)
