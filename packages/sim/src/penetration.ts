@@ -43,11 +43,15 @@ export const MATERIALS: Record<Material, MaterialDef> = {
 export const DEFAULT_MATERIAL: Material = 'concrete'
 
 /** Texture (without the animated `-N`/`+N` prefix) to material. Arena textures fall to the concrete default except the sandbag emplacement: out_snbag2 is dirt-class (rig, issue #68). */
-export const TEXTURE_MATERIALS: Record<string, Material> = { out_snbag2: 'dirt' }
+export const TEXTURE_MATERIALS: Record<string, Material> = { out_snbag2: 'dirt' } // keys lower-case
 
 export function materialOfTexture(name: string): Material {
-  const bare = name.replace(/^[-+]\d/, '')
-  return TEXTURE_MATERIALS[bare] ?? DEFAULT_MATERIAL
+  // PM_TraceTexture (pm_shared.cpp:360-368): drop a leading -N/+N pair, then one of { ! ~ space.
+  let bare = name
+  if (bare[0] === '-' || bare[0] === '+') bare = bare.slice(2)
+  if (bare[0] === '{' || bare[0] === '!' || bare[0] === '~' || bare[0] === ' ') bare = bare.slice(1)
+  // PM_FindTextureType (pm_shared.cpp:136-166): exact case-insensitive match, else concrete.
+  return TEXTURE_MATERIALS[bare.toLowerCase()] ?? DEFAULT_MATERIAL
 }
 
 /** [R] FireBullets3 ammo penetration power and distance budget (recalled, not harness-measured). */
