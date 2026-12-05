@@ -284,11 +284,54 @@ describe('melee model (row 1.166)', () => {
     const { g, a, b } = mk()
     place(b, A[0] + 30, A[1], FLOOR - 36)
     faceAndSwing(g, a)
-    expect(b.health).toBe(40) // the fallback catches the inflated head box: 15 x 4
+    expect(b.health).toBe(85) // hull path pays generic x1 (15), never the head hitgroup (60); see the hull-path pins
     const { g: g2, a: a2, b: b2 } = mk()
     place(b2, A[0] + 30, A[1], FLOOR - 36)
     faceAndSwing(g2, a2, 0, -10) // ~22u over the head box at the victim: past the 18u z inflation
     expect(b2.health).toBe(100)
+  })
+
+  // Row 1.166, retail HLDS hull probe (judge-ruled 12-05).
+  it('hull-path hits pay generic x1: swing 15 and stab 65, reported as chest, never head/stomach/legs', () => {
+    for (const stab of [false, true]) {
+      // 17u over the head box: the line misses, the inflated head box catches the hull trace
+      const { g, a, b } = mk()
+      place(b, A[0] + 30, A[1], FLOOR - 36)
+      b.health = 200
+      input(b, 180, 0, false) // facing the attacker: no backstab multiplier in the way
+      input(a, 0, 0, false)
+      g.step()
+      let ev: GameEvent[]
+      if (stab) {
+        input(a, 0, 0, false, true)
+        ev = g.step()
+      } else ev = faceAndSwing(g, a, 0, 0)
+      const h = hits(ev)
+      expect(h.length).toBe(1)
+      expect(h[0]?.t === 'hit' && h[0].group).toBe('chest')
+      expect(b.health).toBe(200 - (stab ? 65 : 15))
+    }
+  })
+
+  it('PORTED ORIGINAL-ENGINE QUIRK: a hull trace that starts overlapping the victim is a miss (up-aimed close stab whiffs)', () => {
+    // Eye inside the inflated box (dx 20 < 14+16) but the line aimed 85 deg up passes over the head box.
+    // The original engine reports frac >= 1.0 for a start-solid hull trace, so the stab does nothing.
+    // Do not "repair" this: it is player-experienceable 1.6 behavior (judge 12-05).
+    const { g, a, b } = mk()
+    place(b, A[0] + 20, A[1], FLOOR)
+    input(a, 0, -85, false, true)
+    const ev = g.step()
+    expect(hits(ev)).toEqual([])
+    expect(b.health).toBe(100)
+    // control: the same stab from 30u (eye outside the inflated box) aimed so the hull trace catches the head box connects
+    const { g: g2, a: a2, b: b2 } = mk()
+    place(b2, A[0] + 30, A[1], FLOOR - 36)
+    input(b2, 180, 0, false)
+    input(a2, 0, 0, false)
+    g2.step()
+    input(a2, 0, 0, false, true)
+    g2.step()
+    expect(b2.health).toBe(35)
   })
 
   it('the hull extents are the source VEC_DUCK_HULL half extents', () => {
