@@ -1368,7 +1368,7 @@ function start() {
     syncAutobal() // with ?bots=0 the checkbox starts disabled
     net?.send(b)
   }
-  acquireLock() // still inside the lobby click's activation window when the welcome arrives
+  // No lock here: the team overlay opens next and needs a free mouse; Join Red/Blue takes the lock.
   $('tcode').textContent = code
   $('hostrow').style.display = host ? 'block' : 'none'
 }
