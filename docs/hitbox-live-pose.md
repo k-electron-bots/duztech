@@ -49,3 +49,13 @@ a cell failing only under 0.8 reopens the gate; a refit needs a second independe
   m_flGaityaw: 0.068u rms (walk), 0.097u (run), max 0.38u over 52 bones (bone 52 excluded, 8.9u, weapon bone, no hitbox).
 - Moving gait yaw follows movement direction (header gaityaw: -87 strafing, 180 backing, 91 side) and blends: b0 = 255 - ((aim - gait)/90*128 + 127).
 - Airborne sample (vel z -168) rms 6.8u, gait sequence lagging; not covered.
+
+## Why the rig victim's gait yaw is -10.437 / +37.875 (resolved; per-tick log: fixtures gait-y180-d28.trace.txt, DUZ_GAITLOG=1, runbg.sh)
+The rig pins the passive victim with UTIL_SetOrigin every frame. On the first frame after spawn m_prevgaitorigin is the old spawn position, so
+StudioEstimateGait sees a huge est_velocity and takes the MOVING branch: m_flGaityaw = atan2(est.y, est.x), and CalculateYawBlend flips it by 180 when the
+view differs by more than 120 deg and m_flGaitMovement != 0.
+- Pre-restart: spawn (-2368,-672) -> pin (-1152,-896): heading atan2(-224,1216) = -10.437. View 0: gait -10.437. View 180 (diff 190.4 > 120): gait 169.563 (matches the dump).
+- Post-restart: prev (0,0,0) -> pin: heading atan2(-896,-1152) = -142.125; view 0 flips to +37.875 (matches b0=181); view 180 stays -142.125 (log 22.70 s).
+- After that the origin is static so the stationary branch freezes the value (step < 0.1 deg).
+So the oracle victim poses are a harness artifact of the pin teleport; in real play gait yaw follows the sim's own movement (port of the moving + stationary branches).
+Cell victim-state recipe for fixtures: h = -10.437 (rows <= 361) or -142.125 (after the restart); gait = h, flipped +-180 when the view differs by more than 120.

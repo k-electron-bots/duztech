@@ -42,7 +42,10 @@ for f in sorted(glob.glob(D+'*.trace.txt')):
     line=[l for l in open(f) if 'DUZKNIFE Stab LINE' in l]
     if not line: continue
     lm=re.search(r'frac=([\d.]+) hg=(\d+)',line[0]); ef,eh=float(lm[1]),int(lm[2])
-    gy=yaw-10.55
+    # rig artifact (see docs): victim pin teleports origin from spawn (-2368,-672) -> heading atan2(-224,1216)=-10.437 enters the MOVING gait branch;
+    # gait yaw = heading, flipped by 180 when the view differs by more than 120 deg (CalculateYawBlend)
+    h=-10.437; dif=(yaw-h+180)%360-180
+    gy=h-180 if dif>120 else (h+180 if dif<-120 else h)
     bx=boxes_for(113,127,gy,0)
     ax=-1152-dd if yaw==0 else -1152-dd
     eye=np.array([ax,-896,-10.969])-org
