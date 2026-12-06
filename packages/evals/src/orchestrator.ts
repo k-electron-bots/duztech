@@ -1,6 +1,8 @@
 import { AgentClient, type AgentOpts, type Policy } from './client'
 import type { RayWorld } from '@duztech/sim'
 
+const SNAP_EVERY_TICKS = 5
+
 export interface MatchOpts {
   url: string
   world: RayWorld
@@ -9,6 +11,10 @@ export interface MatchOpts {
   rounds: number
   /** Stop early after this many wall-clock ms of play and return what happened (rounds may be fewer). */
   playMs?: number
+  /** Test-only lockstep: advance the server ourselves, one snapshot interval at a time, and wait for every agent. */
+  lockstep?: { step: (n: number) => void; tick: () => number }
+  /** Lockstep only: stop once the server has run this many ticks. */
+  maxTicks?: number
   /** Give up after this many wall-clock ms. */
   timeoutMs: number
 }
@@ -17,6 +23,9 @@ export interface MatchResult {
   rounds: number
   agents: { id: number; team: 'T' | 'CT'; snaps: number; errors: string[] }[]
   finalScore: { T: number; CT: number }
+  /** Exact end state of the last snapshot the host saw: players' pos/health/kills, for determinism checks. */
+  endState: string
+  ticks: number
 }
 
 /** Seat 12 agents over real sockets (host creates, the rest join by code) and run until `rounds` rounds have ended. */
@@ -44,11 +53,20 @@ export async function runMatch(o: MatchOpts): Promise<MatchResult> {
     await a.welcomed
   }
   const t0 = Date.now()
+  if (o.lockstep) await new Promise((r) => setTimeout(r, 50)) // let the team picks land before stepping
   try {
     while (host.roundsSeen < o.rounds) {
       if (o.playMs !== undefined && Date.now() - t0 > o.playMs) break
+      if (o.lockstep && o.maxTicks !== undefined && o.lockstep.tick() >= o.maxTicks) break
       if (Date.now() - t0 > o.timeoutMs) throw new Error(`timeout after ${host.roundsSeen} rounds`)
-      await new Promise((r) => setTimeout(r, 50))
+      if (o.lockstep) {
+        o.lockstep.step(SNAP_EVERY_TICKS)
+        const target = Math.floor(o.lockstep.tick() / SNAP_EVERY_TICKS) * SNAP_EVERY_TICKS
+        while (!agents.every((a) => a.settled(target))) {
+          if (Date.now() - t0 > o.timeoutMs) throw new Error(`lockstep stall at tick ${target}`)
+          await new Promise((r) => setImmediate(r))
+        }
+      } else await new Promise((r) => setTimeout(r, 50))
     }
     const score = host.lastSnap?.score ?? { T: 0, CT: 0 }
     return {
@@ -60,6 +78,10 @@ export async function runMatch(o: MatchOpts): Promise<MatchResult> {
         errors: a.errors,
       })),
       finalScore: score,
+      endState: JSON.stringify(
+        host.lastSnap?.players.map((p) => [p.id, p.pos, p.health, p.kills, p.ammo]) ?? [],
+      ),
+      ticks: host.lastSnap?.tick ?? 0,
     }
   } finally {
     for (const a of agents) a.close()
