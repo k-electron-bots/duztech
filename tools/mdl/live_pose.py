@@ -182,6 +182,20 @@ def pose_grid(path, b0, b1, gait_yaw, model_pitch=0.0, seqname='ref_aim_onehande
     for m in mats: m[2][3] += 36.0
     return d, bones, hbs, mats
 
+def grid_ts(path, seqname='ref_aim_onehanded', const='ONEHANDED_GRID'):
+    """Baked inputs for the runtime pose function (sim port): per bone parent, the 9 aim-grid sub-anim locals
+    [x,y,z,roll,pitch,yaw] (HL angle order ang[0..2], radians; quat = H.angle_quat(ang[1],ang[0],ang[2])), the
+    gait idle1 frame-0 locals, and the hitbox table. Runtime: slerp cells (col=2*b0/255,row=2*b1/255), spine
+    subtree from aim, pelvis-child subtrees (hips) and Pelvis itself from gait, FK, then Ry(pev->angles.x), Rz(gaitYaw), z+36."""
+    d, bones, hbs, cells, gl = grid_locals(path, seqname)
+    f = lambda pa: '[' + ', '.join('%.6f' % v for v in (list(pa[0]) + list(pa[1]))) + ']'
+    out = ['export const %s = {' % const, '  parent: [%s],' % ', '.join(str(b['parent']) for b in bones),
+           '  names: [%s],' % ', '.join("'%s'" % b['name'] for b in bones), '  cells: [']
+    for c in cells: out.append('    [' + ', '.join(f(x) for x in c) + '],')
+    out.append('  ],'); out.append('  gait: [' + ', '.join(f(x) for x in gl) + '],')
+    out.append('  hitboxes: [' + ', '.join("{ group: %d, bone: %d, min: [%s], max: [%s] }" % (h['group'], h['bone'], ', '.join('%.4f' % v for v in h['bbmin']), ', '.join('%.4f' % v for v in h['bbmax'])) for h in hbs if h['group'] != 8) + '],')
+    out.append('} as const'); return '\n'.join(out)
+
 if __name__ == '__main__':
     a = sys.argv
     kw = {}
@@ -189,6 +203,8 @@ if __name__ == '__main__':
     if '--cell' in a: kw['cell'] = float(a[a.index('--cell') + 1])
     if '--ts' in a:
         print(ts_block(a[1], **kw))
+    if '--grid-ts' in a:
+        print(grid_ts(a[1]))
     if '--bones' in a:
         d, bones, hbs, mats = pose_mats(a[1], **kw)
         for i, m in enumerate(mats):
