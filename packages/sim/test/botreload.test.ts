@@ -411,7 +411,7 @@ describe('a reload does not eat the press of a jump edge in flight', () => {
   // Node 1649 (-893,9,224) -> node 1491 (-987,40,224): jump edge, yaw 157.5, jumpAt 14, duckAt 8 (arena nav graph).
   const FROM = 1649
   const TO = 1491
-  const setup = (jt: number) => {
+  const setup = (jt: number, to = TO) => {
     const { g, a, b, prof, rifle, rng } = make(0.4)
     hide(b, a)
     const graph = navFor(map)
@@ -419,9 +419,11 @@ describe('a reload does not eat the press of a jump edge in flight', () => {
       pos: Vec3
       edges: { to: number; jump?: boolean; jumpAt: number }[]
     }
-    const e = n.edges.find((x) => x.to === TO)
-    expect(e?.jump).toBe(true)
-    expect(e?.jumpAt).toBe(14)
+    const e = n.edges.find((x) => x.to === to)
+    if (to === TO) {
+      expect(e?.jump).toBe(true)
+      expect(e?.jumpAt).toBe(14)
+    } else expect(e?.jump).toBe(false)
     a.move.pos = [...n.pos] as Vec3
     a.move.vel = [0, 0, 0]
     a.move.onGround = true
@@ -433,9 +435,9 @@ describe('a reload does not eat the press of a jump edge in flight', () => {
     const mem = botMemOf(a)
     if (!mem) throw new Error('no bot memory')
     const roam = mem.roam
-    roam.agent = newAgent(graph, a.move, TO)
-    roam.target = TO
-    roam.agent.f.path = [FROM, TO]
+    roam.agent = newAgent(graph, a.move, to)
+    roam.target = to
+    roam.agent.f.path = [FROM, to]
     roam.agent.f.i = 1
     roam.agent.f.jt = jt
     roam.agent.ok = true
@@ -454,8 +456,12 @@ describe('a reload does not eat the press of a jump edge in flight', () => {
     expect(a.input.cmd.jump).toBe(true)
     expect(a.input.cmd.forward).toBe(1)
   })
-  it('the same reload with no jump edge in flight still stands the bot still (source hold intact)', () => {
-    const { g, a, prof, rifle, rng } = setup(-1)
+  it('a reload while walking a non-jump edge still zeroes the run (source hold intact; the exempt-all mutation turns this red)', () => {
+    // Node 1649 -> node 1651 is a walked edge. Control: without a reload the follower drives forward.
+    const ctl = setup(-1, 1651)
+    botThink(ctl.g, ctl.a, ctl.rng, ctl.prof)
+    expect(ctl.a.input.cmd.forward).toBeGreaterThan(0)
+    const { g, a, prof, rifle, rng } = setup(-1, 1651)
     rifle.reloadDoneTick = 2000
     botThink(g, a, rng, prof)
     expect([a.input.cmd.forward, a.input.cmd.side, a.input.cmd.jump]).toEqual([0, 0, false])
