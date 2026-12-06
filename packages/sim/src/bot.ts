@@ -6,7 +6,13 @@ import { aimSpotOffset, enemyParts } from './botaimspot'
 import { type BotProfile, legacyProfile } from './botprofile'
 import { DT, TICK_RATE } from './constants'
 import { type RoamMem, newRoam, roamStep } from './botroam'
-import { fireDelayTicks, knifeOutInSafeTime } from './botfire'
+import {
+  KNIFE_FORCE_RUN_SECONDS,
+  KNIFE_RANGE,
+  fireDelayTicks,
+  knifeAttack,
+  knifeOutInSafeTime,
+} from './botfire'
 import { enemyDeathAware, hidingHearsNoise, reactedClue } from './botnotice'
 import { clearClue, freshHeard, senseOf } from './botsense'
 import { type AttackMem, FIGHT_GAP, ambushing, attackStep, loseEnemy, newAttack } from './botattack'
@@ -82,6 +88,8 @@ interface BotMem {
   /** Tick of the last scope action (m_scopeTimestamp, botsnipe.ts) and whether attack2 was sent last tick. */
   scopeAt: number
   scopeSent: boolean
+  /** ForceRun: tick until which the bot may not walk (row 1.198, a knife attack in range). */
+  mustRunUntil: number
   roam: RoamMem
   attack: AttackMem
   wasEngaging: boolean
@@ -241,6 +249,7 @@ export function botThink(game: Game, p: Player, rng: Rng, who: number | BotProfi
       equipRound: -1,
       scopeAt: -1e9,
       scopeSent: false,
+      mustRunUntil: 0,
       roam: newRoam(game.map),
       attack: newAttack(),
       wasEngaging: false,
@@ -611,7 +620,7 @@ export function botThink(game: Game, p: Player, rng: Rng, who: number | BotProfi
     side: unstick ? m.strafeDir : ambushHold ? 0 : (atk?.side ?? 0),
     jump: unstick ? game.tick % 20 === 0 : (atk?.jump ?? false),
     duck: !unstick && !ambushHold && (atk?.duck ?? false),
-    walk: engaging && bestD > 700 && skill > 0.4,
+    walk: engaging && bestD > 700 && skill > 0.4 && game.tick >= m.mustRunUntil,
     yaw,
     pitch,
   }
@@ -956,6 +965,30 @@ export function botThink(game: Game, p: Player, rng: Rng, who: number | BotProfi
     }
   }
   if (holdStill) cmd = { ...cmd, forward: 0, side: 0, jump: false }
+  // Knife branch of FireWeaponAtEnemy (row 1.198 [R]): inside 75 (2D to the aim spot) the bot forces running, then backstabs a
+  // prey facing away or rolls 33.3 percent secondary, else primary. `facing` is IsPlayerFacingMe (bot.h:400) on the origin
+  // vectors; the prey's punch angle is ignored [U].
+  let knifeAct: 'primary' | 'secondary' | null = null
+  if (
+    best &&
+    spot &&
+    engaging &&
+    reacted &&
+    stunOk &&
+    p.guns[slot]?.weaponId === 'knife' &&
+    game.tick > m.fireAt &&
+    Math.abs(wrap(aimYaw - cmd.yaw)) < 4 + (1 - skill) * 6
+  ) {
+    const r2 = Math.hypot(spot[0] - p.move.pos[0], spot[1] - p.move.pos[1])
+    const foeYaw = (best.move.yaw * Math.PI) / 180
+    const facingMe =
+      Math.cos(foeYaw) * (best.move.pos[0] - p.move.pos[0]) +
+        Math.sin(foeYaw) * (best.move.pos[1] - p.move.pos[1]) <
+      0
+    knifeAct = knifeAttack(r2, facingMe, rng)
+    if (r2 < KNIFE_RANGE) m.mustRunUntil = game.tick + KNIFE_FORCE_RUN_SECONDS * TICK_RATE
+  }
+  if (knifeAct === 'secondary') wantScope = true
   const scopeNow = wantScope && !m.scopeSent // attack2 acts on the press edge
   m.scopeSent = scopeNow
   // Do not move while reloading unless an enemy is in view (cs_bot_update.cpp:789).
@@ -966,15 +999,16 @@ export function botThink(game: Game, p: Player, rng: Rng, who: number | BotProfi
   p.input = {
     cmd,
     fire:
-      engaging &&
-      reacted &&
-      stunOk &&
-      !scopeWait &&
-      (!sniper || notMoving(p.move.vel)) &&
-      game.tick > m.fireAt && // strict, as the source (gpGlobals->time > m_fireWeaponTimestamp)
-      Math.abs(wrap(aimYaw - cmd.yaw)) < 4 + (1 - skill) * 6 &&
-      (p.guns[slot]?.weaponId === 'knife' ? bestD < 60 : true) &&
-      m.fireToggle,
+      p.guns[slot]?.weaponId === 'knife'
+        ? knifeAct === 'primary'
+        : engaging &&
+          reacted &&
+          stunOk &&
+          !scopeWait &&
+          (!sniper || notMoving(p.move.vel)) &&
+          game.tick > m.fireAt && // strict, as the source (gpGlobals->time > m_fireWeaponTimestamp)
+          Math.abs(wrap(aimYaw - cmd.yaw)) < 4 + (1 - skill) * 6 &&
+          m.fireToggle,
     reload: act === 'reload',
     scope: scopeNow,
     slot:
@@ -995,7 +1029,7 @@ export function botThink(game: Game, p: Player, rng: Rng, who: number | BotProfi
   }
   // The shot just allowed sets the wait before the next (cs_bot_weapon.cpp:119-171).
   const firing = p.guns[slot]
-  if (p.input.fire && best && firing) {
+  if ((p.input.fire || knifeAct === 'secondary') && best && firing) {
     const cls = weapon(firing.weaponId).cls
     m.fireAt =
       game.tick +
