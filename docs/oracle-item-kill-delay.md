@@ -1,6 +1,6 @@
 # Oracle item kill delay (dropped weapon box), aim_duztec
 
-Rig: ReGameDLL source build, 1 replay bot (ent1, T, holds weapon_m4a1 explicitly via DUZ_GIVE) and 1 stopped CT bot (ent2, placed 500 u away so it cannot pick up). ent1 drops its active weapon (DropPlayerItem) at t=40.0086 s, after the join-induced first round end and restart, so no round restart removes the box.
+Rig: ReGameDLL source build, 1 replay bot (ent1, T; DUZ_GIVE=weapon_m4a1 was set, but the spawn inventory line DUZINV shows active wid=17 (USP, clip 20) and knife; which item the box held was not logged) and 1 stopped CT bot (ent2, placed 500 u away so it cannot pick up). ent1 drops its active weapon (DropPlayerItem) at t=40.0086 s, after the join-induced first round end and restart, so no round restart removes the box.
 
 Measured (fixture `fixtures/oracle/item-kill-delay/trace.txt`):
 - Box first seen t=40.0086, `nextthink`=340.0086, remaining 300.0000 s, cvar mp_item_staytime=300.0.
