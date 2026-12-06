@@ -70,23 +70,32 @@ function solo(weaponId: string) {
   const g = new Game(loadArena(), 5)
   g.awaitingStart = false
   g.addPlayer(1, 'a', 'T', true)
+  g.addPlayer(2, 'far', 'CT', false) // an enemy alive and far away, out of sight (a bot with no enemy left keeps its knife)
   g.step()
   g.freezeUntilTick = 0
   g.phase = 'live'
   const a = g.players.get(1) as Player
   a.move.pos = [-1544, -1030, 224]
   a.move.onGround = true
+  ;(g.players.get(2) as Player).move.pos = [-2900, 900, 224]
   const gun = newGun(weaponId)
   gun.reserve = 90
   a.guns[1] = gun
   a.slot = 1
   return { g, a, gun }
 }
-function run(weaponId: string, p: ReturnType<typeof prof>, ticks = 40, setup?: (a: Player) => void) {
+// Safe time (15 + 5 x aggression s, knife out) has to pass first: a bot with its knife out has no silencer to touch.
+const SETTLE = 2200
+function run(
+  weaponId: string,
+  p: ReturnType<typeof prof>,
+  ticks = SETTLE,
+  each?: (a: Player, g: Game) => void,
+) {
   const { g, a, gun } = solo(weaponId)
-  setup?.(a)
   const rng = new Rng(3)
   for (let i = 0; i < ticks; i++) {
+    each?.(a, g)
     botThink(g, a, rng, p)
     g.step()
   }
@@ -110,20 +119,23 @@ describe('silencer wired into botThink', () => {
     expect(run('ak47', prof(0.9)).silenced).toBe(false)
   })
   it('a bot that saw an enemy under 3.5 s ago does not touch it', () => {
-    const gun = run('m4a1', prof(0.9), 20, (a) => {
+    const gun = run('m4a1', prof(0.9), SETTLE, (a, g) => {
       const m = botMemOf(a)
-      if (m) m.lastEngaged = 0
+      if (m) m.lastEngaged = g.tick - 100 // 1.0 s ago at 100 Hz, always under 3.5 s
     })
     expect(gun.silenced).toBe(false)
   })
-  it('a closed secondary-attack timer blocks the toggle', () => {
+  it('a closed secondary-attack timer blocks the toggle: the bot sends no attack2 at all', () => {
     const { g, a, gun } = solo('m4a1')
     gun.nextSecondaryTick = g.tick + 10_000
     const rng = new Rng(3)
-    for (let i = 0; i < 40; i++) {
+    let presses = 0
+    for (let i = 0; i < SETTLE; i++) {
       botThink(g, a, rng, prof(0.9))
+      if (a.input.scope) presses++
       g.step()
     }
     expect(gun.silenced).toBe(false)
+    expect(presses).toBe(0)
   })
 })
