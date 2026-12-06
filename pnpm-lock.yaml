@@ -73,6 +73,13 @@ importers:
       '@duztech/sim':
         specifier: workspace:*
         version: link:../sim
+      ws:
+        specifier: ^8.18.0
+        version: 8.23.1
+    devDependencies:
+      '@types/ws':
+        specifier: ^8.5.0
+        version: 8.18.2
 
   packages/protocol:
     dependencies:

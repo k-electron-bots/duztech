@@ -43,7 +43,6 @@ const P = (
   reserve: 24,
   reloading: false,
   onGround: true,
-  msSinceFired: Number.POSITIVE_INFINITY,
   ...o,
 })
 const V = (players: ViewPlayer[], sounds: ViewSound[] = [], radar: number[] = []): WorldView => ({

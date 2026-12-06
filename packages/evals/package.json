@@ -6,10 +6,14 @@
   "main": "src/index.ts",
   "dependencies": {
     "@duztech/sim": "workspace:*",
-    "@duztech/protocol": "workspace:*"
+    "@duztech/protocol": "workspace:*",
+    "ws": "^8.18.0"
   },
   "scripts": {
     "typecheck": "tsc --noEmit",
     "test": "vitest run"
+  },
+  "devDependencies": {
+    "@types/ws": "^8.5.0"
   }
 }
