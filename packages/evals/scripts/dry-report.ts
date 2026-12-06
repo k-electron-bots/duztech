@@ -15,9 +15,10 @@ const cellOf = (xs: MatchAggregate[]): CellSample => {
     c.kills.push(...x.kills)
     c.speeds.push(...x.speeds)
     for (const [k, v] of Object.entries(x.policies)) {
-      const p = c.policies[k] ?? { kills: 0, deaths: 0 }
+      const p = c.policies[k] ?? { kills: 0, deaths: 0, selfDeaths: 0 }
       p.kills += v.kills
       p.deaths += v.deaths
+      p.selfDeaths = (p.selfDeaths ?? 0) + (v.selfDeaths ?? 0)
       c.policies[k] = p
     }
   }
@@ -68,6 +69,11 @@ console.log(
   ),
 )
 console.log('policies', JSON.stringify(all.policies))
+console.log(
+  'open (unfinished) round ticks per match',
+  JSON.stringify(aggs.map((x) => x.a.openRoundTicks ?? 0)),
+  '(no round timer on the replica: a round ends only when a team is eliminated)',
+)
 const odd = cellOf(aggs.filter((_, i) => i % 2 === 0).map((x) => x.a))
 const even = cellOf(aggs.filter((_, i) => i % 2 === 1).map((x) => x.a))
 for (const f of compare(odd, even))

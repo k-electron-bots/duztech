@@ -1,6 +1,11 @@
 /**
  * Replica-only dry run: one match per seed in lockstep, even seats (T) play weights A, odd seats (CT) weights B.
  * Writes one aggregate per seed. Run: tsx dry-run.ts <A.json|random> <B.json|random> <outDir> <seedFrom> <seedTo> [ticks]
+ *
+ * Reproduce (from apps/server): bc-run.ts /tmp/bc.json 6 15000 10, then
+ *   dry-run.ts /tmp/bc.json random /tmp/dry 1 2 30000 && dry-report.ts /tmp/dry
+ * gives rounds and self deaths. random-vs-random ends no round: the replica has no round timer (a round ends only
+ * when a team is eliminated), so the logger reports the unfinished round as openRoundTicks instead.
  */
 import { mkdirSync, readFileSync, writeFileSync } from 'node:fs'
 import { loadArena } from '@duztech/sim'
@@ -53,6 +58,7 @@ for (let seed = Number(from); seed <= Number(to); seed++) {
       ticks: res.ticks,
       rounds: res.aggregate.rounds.length,
       kills: res.aggregate.kills.length,
+      openRoundTicks: res.aggregate.openRoundTicks,
       score: res.finalScore,
     }),
   )
