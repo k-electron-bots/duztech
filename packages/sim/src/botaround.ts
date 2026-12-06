@@ -6,7 +6,8 @@
  *     current enemy);
  *  2. just after losing sight of an enemy (0.25 s) the view turns to where he was;
  *  3. it glances at "encounter spots" along its route, after a pause of (1 - skill)^4 x rand(10, 30) s.
- * The reference reads encounter spots from the nav file's hiding spot data, which the arena does not have, so a glance
+ * The reference reads encounter spots from the nav file's hiding spot data (the arena's list is now loaded, but the encounter-spot
+ * glance does not read it yet, row 1.192), so a glance
  * here goes to a random node 300 to 1500u away with a clear line of sight [U].  Glances are at least 0.5 s apart [U], and
  * the last-enemy look holds 2 to 3 s after arrival and a noise look 0.25 s [R]; a glance holds nothing [U].
  * Looks carry the source's priorities (bot_util.h:37-40): noise HIGH (:421), last-enemy MEDIUM (:439), glance LOW.

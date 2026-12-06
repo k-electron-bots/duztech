@@ -10,7 +10,7 @@ import type { Rng } from './rng'
  * aggression under 1); the range band and the dodge states run only inside the dodge block (dodging, not a sniper, not
  * crouch-holding); states are steady, left, right (never the current one), jump only first, skill > 0.5, 33.3%, moving;
  * each lasts 0.3 to 1 s; no dodging beyond 2000u or when the enemy faces away.
- * [U] retreat is "back up for the timer" (the source walks to a hiding spot, out of scope with row 1.192); a jump is one press
+ * [U] retreat is "back up for the timer" (the source walks to a hiding spot; that walk is not ported on this path, row 1.192); a jump is one press
  * at the start of its state (the source calls Jump every frame); the do-while that picks a state different from the current one
  * is bounded at 16 draws and then steps to the next state (the source loop cannot end with a constant rng; never hit with a real one).
  */

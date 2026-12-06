@@ -1,4 +1,5 @@
 import boxesJson from './arena-boxes.json'
+import hidingSpotsJson from './arena-hiding-spots.json'
 import entitiesJson from './arena-entities-full.json'
 import { ARMOURY_ITEMS } from '../weapons'
 import type { Vec3 } from '../vec'
@@ -38,7 +39,7 @@ export interface GameMap {
   /** Per-spawn facing from the entity's angles ("pitch yaw roll"), index-parallel to spawns (row 1.123). */
   spawnYaw: { T: number[]; CT: number[] }
   pickups: MapPickup[]
-  /** Nav hiding spots (the source reads the .nav hiding-spot lists; this arena's are empty, row 1.192). */
+  /** Nav hiding spots (the .nav hiding-spot lists, loaded from the rig export by scripts/gen-hiding-spots.mjs). */
   hidingSpots: Vec3[]
   bounds: { min: Vec3; max: Vec3 }
   sunColor: [number, number, number]
@@ -202,7 +203,8 @@ export function loadArena(): GameMap {
     spawnAir: { T: airT, CT: airCT },
     spawnYaw: { T: yawT, CT: yawCT },
     pickups,
-    hidingSpots: [],
+    // The nav file's hiding spots (rig export, scripts/gen-hiding-spots.mjs): FindNearbyRetreatSpot reads these.
+    hidingSpots: hidingSpotsJson.spots.map((s) => [s[0], s[1], s[2]] as Vec3),
     bounds: { min: [-3088, -1344, -389], max: [-488, 1152, 449] },
     sunColor: sun,
   }

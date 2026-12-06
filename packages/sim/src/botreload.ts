@@ -120,17 +120,40 @@ export function spotOccupied(
 }
 
 /**
+ * The third filter of CollectRetreatSpotsFunctor (cs_bot.h:1521-1523): UTIL_GetClosestPlayer(spot) (bot_util.cpp:290-319)
+ * scans every LIVING player of either team, the bot itself included (no self exclusion), by 3D distance with a strict
+ * < (the first in index order wins a tie); the spot is dropped when that player is on the other team. With no living
+ * player the owner is null and the spot is kept. The caller lists living players in index order.
+ */
+export function spotClosestToEnemy(
+  candidates: readonly { pos: Vec3; isEnemy: boolean }[],
+  pos: Vec3,
+): boolean {
+  let best = Number.POSITIVE_INFINITY
+  let enemy = false
+  for (const c of candidates) {
+    const d = Math.hypot(c.pos[0] - pos[0], c.pos[1] - pos[1], c.pos[2] - pos[2])
+    if (d < best) {
+      best = d
+      enemy = c.isEnemy
+    }
+  }
+  return enemy
+}
+
+/**
  * FindNearbyRetreatSpot (cs_bot.cpp:874-890, CollectRetreatSpotsFunctor cs_bot.h:1485-1530), flattened
  * to a spot list: the source walks the nav areas' hiding-spot lists in BFS order and keeps the first
  * 256 (the order only matters past 256 spots); spots are dropped beyond maxRange (strict >), when a
  * player stands within 75 u (IsSpotOccupied), or when an enemy eye can see the spot at +36 z
- * (UTIL_IsVisibleToTeam). One of the survivors is picked at random (RANDOM_LONG(0, count - 1)).
+ * (UTIL_IsVisibleToTeam), or when the closest living player to the spot is an enemy (spotClosestToEnemy). One of the survivors is picked at random (RANDOM_LONG(0, count - 1)).
  */
 export function findNearbyRetreatSpot(
   spots: readonly Vec3[],
   origin: Vec3,
   occupied: (pos: Vec3) => boolean,
   visibleToEnemy: (pos: Vec3) => boolean,
+  closestToEnemy: (pos: Vec3) => boolean,
   pick: (count: number) => number,
 ): Vec3 | null {
   const collected: Vec3[] = []
@@ -139,6 +162,7 @@ export function findNearbyRetreatSpot(
     if (d > RETREAT_RANGE) continue
     if (occupied(s)) continue
     if (visibleToEnemy([s[0], s[1], s[2] + SPOT_EYE_Z])) continue
+    if (closestToEnemy(s)) continue
     collected.push(s)
   }
   if (collected.length === 0) return null

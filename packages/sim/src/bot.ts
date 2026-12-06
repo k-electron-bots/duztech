@@ -45,6 +45,7 @@ import {
 import {
   equipAllowed,
   findNearbyRetreatSpot,
+  spotClosestToEnemy,
   hideToReloadWantsSpot,
   spotOccupied,
   reloadDecision,
@@ -1002,9 +1003,9 @@ export function botThink(game: Game, p: Player, rng: Rng, who: number | BotProfi
   }
   // Hide-to-reload retreat (ReloadCheck tail, cs_bot_weapon.cpp:738-757): after a reload starts, a bot
   // with recently-seen nearby enemies rolls hideChance and, within 5 s of the last sighting, searches
-  // the nav hiding spots. The arena nav carries no hiding spots (row 1.192), so the search always
-  // comes back empty on this map and the IgnoreEnemies(10 s) + Run + Hide tail is unreachable (the
-  // replica has no Hide state); the gate chain and the search are ported, the tail is not.
+  // the nav hiding spots (the arena's list is loaded from the rig export, scripts/gen-hiding-spots.mjs). The
+  // search runs and draws its random pick like the source, but the IgnoreEnemies(10 s) + Run + Hide tail is
+  // not ported on this path (the replica has no Hide state here, row 1.192): the result is not used.
   if (act === 'reload') {
     const nearby = Math.min(enemiesRemaining, watchCounts(m.watch, game.tick).enemies)
     if (hideToReloadWantsSpot(nearby, skill, sinceSaw, () => rng.next())) {
@@ -1029,6 +1030,13 @@ export function botThink(game: Game, p: Player, rng: Rng, who: number | BotProfi
             if (game.map.world.raycast(eye, dir, d) >= d) return true
           }
           return false
+        },
+        (pos) => {
+          const living: { pos: Vec3; isEnemy: boolean }[] = []
+          for (const o of game.players.values()) {
+            if (o.alive) living.push({ pos: o.move.pos, isEnemy: o.team !== p.team })
+          }
+          return spotClosestToEnemy(living, pos)
         },
         (n) => Math.floor(rng.next() * n),
       )
