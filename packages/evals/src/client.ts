@@ -22,6 +22,7 @@ export interface Action {
   fire: boolean
   reload: boolean
   scope: boolean
+  /** Protocol slot: 0 no change, 1 primary, 2 pistol, 3 knife. */
   slot: 0 | 1 | 2 | 3
 }
 export type Policy = (obs: Observation, step: number) => Action
