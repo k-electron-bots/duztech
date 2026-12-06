@@ -1441,3 +1441,9 @@ Applied: row 1.94 status is VERIFIED (per-bone), replacing part VERIFIED, with t
 ## Appearance menu code retirement merged (2026-12-06)
 
 Relayed by Main: merge commit 36a4ef7ab697c7f161cf5e3f1486763965b293af (costume-random-variant 3e04fcf merged on top of 5ed4681), reviewed and approved. Implements the 1.205 Karim deviation as recorded: random variant 1 to 4 of the team color assigned at creation for all players from a dedicated RNG stream; menu, joinclass and menu-sitter gating retired; own-team pick is a harmless no-op (living and dead, Room-level pin); cross-team living switch keeps Kill() semantics. Row 1.205 notes the merge and its status text no longer says the code retirement is unconfirmed. The ledger writer did not read the diff.
+
+## Karim product-call input: hitbox subdivision (2026-12-06)
+
+KARIM (2026-12-06, verbatim, relayed by Main from the judge): "Feel free to break up the player models into smaller chunks as needed to get the hitbox parity right."
+
+Judge's recorded scope (relayed by Main): player-model geometry may be subdivided however needed (finer bones, split boxes, additional measured pose classes, per-pose ducked tables, sub-frame granularity) wherever it closes a hitbox-parity gap; parity wins over model simplicity. Row 1.94: the ducked-pose commission is no longer constrained to the z-scale approximation; if the probe shows pose or weapon-dependent ducked geometry, measured ducked pose classes may be added, and z-scale stays until then. Row 1.166: if the stab probe shows the whiff band is geometry, subdivision and pose granularity are pre-authorized; mechanism-first holds. Row 1.126 third-person poses are unchanged (art ruling, not hitboxes). The measurement bar and the no-Valve-assets rule are unchanged. Applied as notes on rows 1.94 and 1.166. This is a permission, not a measurement, so no status or label changes.
