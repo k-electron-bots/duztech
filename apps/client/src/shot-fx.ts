@@ -105,9 +105,12 @@ export class FirePredictor {
     // A burst cut short leaves extra pending entries that would swallow a later real shot's event: a reload
     // stops the follow-ups server-side, and a short magazine fires fewer rounds than were predicted.
     if (me.reloading) this.pending.length = 0
-    // No-clip weapons report ammo -1 (source WEAPON_NOCLIP m_iClip): clamp so an empty pending list
-    // on the knife frame can't take a negative length.
-    if (this.pending.length > me.ammo) this.pending.length = Math.max(0, me.ammo)
+    // No-clip weapons report ammo -1 (source WEAPON_NOCLIP m_iClip): no prediction state for them.
+    // Clamping pending to ammo for real guns is wrong: pending holds shots the server already counted
+    // but whose events are still in flight, and a snapshot refresh can lower ammo below that in-flight
+    // count (spray outruns the snapshot). Truncating dropped the NEWEST predictions; their events then
+    // arrived to an empty queue and played again (double fx at the end of a spray).
+    if (me.ammo < 0) this.pending.length = 0
     // Freeze [R]: weapon switching and aim work, firing does not (no phantom flash, kick or brass).
     if (frozen || !fire || me.reloading || nowMs < this.readyAt || me.weapon === 'knife')
       return false

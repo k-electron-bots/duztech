@@ -1,5 +1,6 @@
 import { afterEach, describe, expect, it, vi } from 'vitest'
 import {
+  dryEventVol,
   SOUND_IDS,
   SOUND_SPECS,
   Sfx,
@@ -104,10 +105,13 @@ describe('Sfx player', () => {
 })
 
 describe('state change sounds (own gun)', () => {
-  const g = (o: Partial<{ weapon: string; reloading: boolean; ammo: number }> = {}) => ({
+  const g = (
+    o: Partial<{ weapon: string; reloading: boolean; ammo: number; silenced: boolean }> = {},
+  ) => ({
     weapon: 'm4a1',
     reloading: false,
     ammo: 10,
+    silenced: false,
     ...o,
   })
   it('deploy on the first snapshot (spawn or join); nothing when nothing changed', () => {
@@ -125,6 +129,34 @@ describe('state change sounds (own gun)', () => {
   it('deploy on every weapon change, the knife slot included', () => {
     expect(stateSounds(g(), g({ weapon: 'usp' }))).toEqual(['deploy'])
     expect(stateSounds(g(), g({ weapon: 'knife' }))).toEqual(['deploy'])
+  })
+})
+
+describe('silencer toggle sounds (detector net: every toggle must be audible)', () => {
+  // One directed case per silencer weapon in the map scope (USP 3.13 s / M4A1 2.0 s toggles).
+  // Mutation anchor: dropping `silenced` from the GunView compare turns both red.
+  for (const weapon of ['usp', 'm4a1'] as const) {
+    it(`${weapon}: attach plays silencer_on, detach plays silencer_off`, () => {
+      const g = (silenced: boolean) => ({ weapon, reloading: false, ammo: 10, silenced })
+      expect(stateSounds(g(false), g(true))).toEqual(['silencer_on'])
+      expect(stateSounds(g(true), g(false))).toEqual(['silencer_off'])
+    })
+  }
+  it('no toggle sound on a weapon change, a spawn, or a steady state', () => {
+    const g = (weapon: string, silenced: boolean) => ({
+      weapon,
+      reloading: false,
+      ammo: 10,
+      silenced,
+    })
+    expect(stateSounds(g('m4a1', false), g('usp', true))).toEqual(['deploy'])
+    expect(stateSounds(undefined, g('usp', true))).toEqual(['deploy'])
+    expect(stateSounds(g('usp', true), g('usp', true))).toEqual([])
+  })
+  it('a toggle landing on the reload-finish snapshot keeps both sounds', () => {
+    const prev = { weapon: 'usp', reloading: true, ammo: 3, silenced: false }
+    const cur = { weapon: 'usp', reloading: false, ammo: 12, silenced: true }
+    expect(stateSounds(prev, cur)).toEqual(['reload_clip', 'silencer_on'])
   })
 })
 
@@ -177,5 +209,22 @@ describe('browser audio context (autoplay policy)', () => {
     })
     const { browserCtx } = await import('../src/sfx')
     expect(browserCtx()).toBe(ctx)
+  })
+})
+
+describe('dry-fire event volume (detector net: an empty click is audible in earshot)', () => {
+  it('own click plays at full volume', () => {
+    expect(dryEventVol(7, 7, null)).toBe(1)
+  })
+  it('another player plays on the distance curve, quieter farther out', () => {
+    const near = dryEventVol(8, 7, 100)
+    const far = dryEventVol(8, 7, 800)
+    expect(near).not.toBeNull()
+    expect(far).not.toBeNull()
+    expect(near as number).toBeGreaterThan(far as number)
+    expect(far as number).toBeGreaterThan(0)
+  })
+  it('another player with an unknown position is inaudible', () => {
+    expect(dryEventVol(8, 7, null)).toBeNull()
   })
 })

@@ -104,7 +104,12 @@ export class FireFeedback {
       return
     }
     for (const id of stateSounds(this.prevGun, me)) this.fx.play(id, 1)
-    this.prevGun = { weapon: me.weapon, reloading: me.reloading, ammo: me.ammo }
+    this.prevGun = {
+      weapon: me.weapon,
+      reloading: me.reloading,
+      ammo: me.ammo,
+      silenced: me.silenced,
+    }
   }
 
   private fireFx(me: Me, nowMs: number): void {

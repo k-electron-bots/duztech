@@ -6,6 +6,10 @@ import { loadArena } from '../src/maps/arena'
 import { eyeHeight } from '../src/movement'
 import { Rng } from '../src/rng'
 import type { Vec3 } from '../src/vec'
+import { noticeAlways } from '../src/botnoticable'
+
+// Legacy duel setups assume an enemy in view is noticed at once: this suite opts out of the IsNoticable roll (row 1.196).
+noticeAlways()
 
 // Spec 010 B4c wiring: botThink's aim spot is the enemy origin (its posture) plus the lead plus the B4c drop
 // scaled by the AIMING bot's own feet offset (cs_bot_update.cpp:47-105), not the old fixed +56/+28 head offset.

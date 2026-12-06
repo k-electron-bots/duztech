@@ -6,6 +6,10 @@ import { Game, type Player } from '../src/game'
 import { loadArena } from '../src/maps/arena'
 import { navFor } from '../src/nav'
 import { Rng } from '../src/rng'
+import { noticeAlways } from '../src/botnoticable'
+
+// Legacy duel setups assume an enemy in view is noticed at once: this suite opts out of the IsNoticable roll (row 1.196).
+noticeAlways()
 
 // Row 1.173 follow-up: the aggression helpers are pinned on their own (botchase-unit, botdanger), but the call site in
 // bot.ts passes prof.aggression into chaseGoal and dangerCost. These pins fail if that argument is dropped or replaced by
