@@ -1383,3 +1383,5 @@ Judge mechanism note, VERIFIED per the judge (condensed by Main): "engine TraceH
 STANDING RULE (judge, condensed by Main): "for future hitbox-adjacent capture work: per-bone is pose-exact; union envelopes were pose-tolerant; armed-victim captures require armed-pose transforms."
 
 Applied: notes on rows 1.94, 1.166 and 1.29; statuses unchanged. Because the text is condensed, send the verbatim judge text if a verbatim record is wanted. The ledger writer cites no artifact for the hull mechanism note and did not check the branch.
+
+Correction to the per-bone ruling entry above (relayed by Main): the knife hull fix is not on main. It lives on the unmerged integration branch per-bone-hitboxes (implementation ee55c12). The 5 up-aimed swing 15 pins it restores are in the melee fixtures already on main. The hull mechanism note stays judge-stated, and its main-line artifact lands when the integration branch merges. Row 1.166 now says so.
