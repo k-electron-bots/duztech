@@ -10,3 +10,5 @@ Measured (fixture `fixtures/oracle/item-kill-delay/trace.txt`):
 Earlier runs that dropped at t=18.6 saw the box vanish 3.02 s later; that is the join-induced round restart (docs/oracle-round-timing), not the kill delay.
 
 Rig only: DUZ_KILLDELAY hook and DUZ_DROPT in game_shared/bot/bot.cpp.
+
+Not measured (source-read [R] only): defuser and shield kill delays, player.cpp:3506 and 10647, both GetItemKillDelay().
