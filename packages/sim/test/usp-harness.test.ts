@@ -127,12 +127,12 @@ describe('USP gun core', () => {
     expect(g.ammo).toBe(10)
   })
 
-  it('silencer toggle is 3.0 s and blocks fire; the mode flips and a plain gun cannot toggle', () => {
+  it('silencer toggle is 3.13 s and blocks fire; the mode flips and a plain gun cannot toggle', () => {
     const g = newGun('usp')
     expect(toggleSilencer(g, 1000)).toBe(true)
     expect(g.silenced).toBe(true)
-    expect(fire(g, 1299)).toBeNull()
-    expect(fire(g, 1300)).not.toBeNull()
+    expect(fire(g, 1312)).toBeNull()
+    expect(fire(g, 1313)).not.toBeNull()
     const glock = newGun('glock18')
     expect(toggleSilencer(glock, 1000)).toBe(false)
     expect(glock.silenced).toBe(false)
