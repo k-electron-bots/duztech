@@ -1,5 +1,5 @@
-// Timed viewmodel motion (issue #53 slice 5): draw on deploy, reload dip, AWP bolt cycle.
-// Presentation only, never feeds the sim.
+// Timed viewmodel motion (issue #53 slice 5): draw on deploy, reload dip, AWP bolt cycle,
+// silencer attach/detach. Presentation only, never feeds the sim.
 //
 // Durations come from the sim weapon def: deployTicks (0.75 s default VERIFIED/[R] row 1.25, AWP
 // 1.45 s), reload seconds (M4A1 3.05 VERIFIED; 2.7 is the USP), cycleTicks (AWP 146 VERIFIED). The motion
@@ -10,7 +10,7 @@
 import { weapon } from '@duztech/sim'
 import { deployMs } from './shot-fx'
 
-export type MotionKind = 'draw' | 'reload' | 'bolt' | 'swing' | 'stab'
+export type MotionKind = 'draw' | 'reload' | 'bolt' | 'swing' | 'stab' | 'attach' | 'detach'
 
 export interface Motion {
   kind: MotionKind
@@ -40,6 +40,12 @@ const SWING_ROLL = 0.9
 const SWING_DIP = -5
 const STAB_DIP = -8
 const STAB_ROLL = 0.25
+// [U] silencer attach/detach (the reference's USP_Attach_Silencer / M4A1 animations are closed
+// client art; wpn_usp.cpp:100/107 SendWeaponAnim only proves the animation plays): the gun dips
+// down and works the silencer in two screw-like pulses over the toggle window. Durations are the
+// sim's toggle times [R]: USP 3.13 s (oracle #512), M4A1 2.0 s (weapons table).
+const SIL_DIP = -8
+const SIL_ROLL = 0.35
 
 /** Offset for a motion `sinceMs` into its run; zero outside [0, durationMs). */
 export function motionOffset(kind: MotionKind, sinceMs: number, durationMs: number): MotionOffset {
@@ -68,12 +74,20 @@ export function motionOffset(kind: MotionKind, sinceMs: number, durationMs: numb
         dip: STAB_DIP * Math.sin(Math.PI * x) * Math.sin(Math.PI * x) + 0,
         roll: STAB_ROLL * Math.sin(Math.PI * x) + 0,
       }
+    case 'attach':
+    case 'detach':
+      // Two screw-like pulses across the toggle window; attach and detach read alike.
+      return {
+        dip: SIL_DIP * Math.abs(Math.sin(2 * Math.PI * x)) + 0,
+        roll: SIL_ROLL * Math.sin(2 * Math.PI * x) + 0,
+      }
   }
 }
 
 interface SnapLike {
   weapon: string
   reloading: boolean
+  silenced?: boolean
 }
 
 /**
@@ -85,6 +99,7 @@ export class ViewMotionTracker {
   private motion: Motion | null = null
   private weapon = ''
   private reloading = false
+  private silenced = false
 
   onSnapshot(me: SnapLike | undefined, nowMs: number): void {
     if (!me) {
@@ -92,16 +107,29 @@ export class ViewMotionTracker {
       // fresh, even when it carries the same weapon.
       this.weapon = ''
       this.reloading = false
+      this.silenced = false
       this.motion = null
       return
     }
     if (me.weapon !== this.weapon) {
       this.weapon = me.weapon
       this.reloading = me.reloading
+      // A weapon appearing already silenced draws; the attach motion belongs to the toggle alone.
+      this.silenced = !!me.silenced
       this.motion =
         this.weapon === 'knife'
           ? null
           : { kind: 'draw', startMs: nowMs, durationMs: deployMs(this.weapon) }
+      return
+    }
+    if (!!me.silenced !== this.silenced) {
+      this.silenced = !!me.silenced
+      this.reloading = me.reloading // carried even on the toggle edge so no reload edge is lost
+      const secs = weapon(this.weapon).silencer?.toggleSeconds ?? 0
+      this.motion =
+        secs > 0
+          ? { kind: me.silenced ? 'attach' : 'detach', startMs: nowMs, durationMs: secs * 1000 }
+          : this.motion
       return
     }
     if (me.reloading && !this.reloading) {
