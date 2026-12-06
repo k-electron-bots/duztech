@@ -1,5 +1,6 @@
 import { readFileSync } from 'node:fs'
 import { describe, expect, it } from 'vitest'
+import { TICK_RATE } from '../src/constants'
 import { Game, type GameEvent } from '../src/game'
 import { deployGun, newGun } from '../src/gun'
 import { loadArena } from '../src/maps/arena'
@@ -33,7 +34,9 @@ const TOL_PUNCH = 0.05
 
 function load(name: string) {
   const dir = new URL('./fixtures/oracle/', import.meta.url)
-  const header = readFileSync(new URL(`${name}.out.csv`, dir), 'utf8').split('\n')[0].split(',')
+  const header = readFileSync(new URL(`${name}.out.csv`, dir), 'utf8')
+    .split('\n')[0]
+    .split(',')
   const col = (n: string) => header.indexOf(n)
   const inp = readFileSync(new URL(`${name}.in.csv`, dir), 'utf8')
     .trim()
@@ -177,10 +180,88 @@ describe.each([
       `roundflow events: roundEnd ${JSON.stringify(roundEnds.map((x) => x.tick))} spawns ${JSON.stringify(spawns.map((x) => x.tick))}`,
     )
     if (divs.length) {
-      console.log(`roundflow divergences: ${divs.length} distinct fields, first at frame ${divs[0].frame}`)
+      console.log(
+        `roundflow divergences: ${divs.length} distinct fields, first at frame ${divs[0].frame}`,
+      )
       for (const d of divs.slice(0, 30))
         console.log(`  frame ${d.frame} ${d.field}: sim ${d.sim} vs oracle ${d.oracle}`)
     }
     expect(divs).toEqual([])
+  })
+})
+
+// Round-end dwell (row 1.102, judge ruling 12-05): the natural-elimination capture measures death-to-respawn
+// 5.0167 s (CT health <= 0 to the respawn row, from the raw CSV time column). The sim must reproduce it with
+// the same replayed input. This is the dwell-only slice of the (still known-red) frame-by-frame differential
+// above, which stays it.fails for the unrelated inventory (CT health 57 vs 65, respawn pos, loadout, ammo latch).
+// The restart control (3.0166 s) is a different transition and is not asserted here.
+describe('round-end dwell vs the natural-elimination capture (row 1.102)', () => {
+  it('death-to-respawn matches the 5.0167 s measurement', () => {
+    const { inp, ent1, ent2, col } = load('roundflow-natural')
+    const C = (n: string) => col(n)
+    const T = C('time')
+    const deathRow = ent2.findIndex((r) => (r[C('health')] as number) <= 0)
+    const respawnRow = ent2.findIndex((r, i) => i > deathRow && (r[C('health')] as number) > 0)
+    expect(deathRow).toBeGreaterThan(0)
+    expect(respawnRow).toBeGreaterThan(deathRow)
+    const oracleDwell = (ent2[respawnRow]![T] as number) - (ent2[deathRow]![T] as number)
+    expect(oracleDwell).toBeCloseTo(5.0167, 2)
+
+    const g = new Game(loadArena(), 1)
+    g.awaitingStart = false
+    const p = g.addPlayer(1, 't', 'T')
+    const ct = g.addPlayer(2, 'c', 'CT')
+    g.step()
+    g.freezeUntilTick = 0
+    g.phase = 'live'
+    p.guns = { 1: newGun('ak47'), 3: newGun('knife') }
+    const ak = p.guns[1]!
+    ak.reserve = 90
+    ak.yawDir = -1
+    p.slot = 1
+    p.lastSlot = 0
+    p.armor = 0
+    deployGun(ak, 0)
+    p.move.pos = [-2368, -580, -27.9688 - 36]
+    p.move.vel = [0, 0, 0]
+    p.move.onGround = true
+    ct.armor = 0
+    let killTick = -1
+    let respawnTick = -1
+    for (let i = 0; i < ent1.length; i++) {
+      const row = inp[i]!
+      const oc = ent2[i]!
+      // The CT never ran physics on the oracle (see header): pin it while alive; a respawn resets it.
+      if (ct.alive) {
+        ct.move.pos = [oc[C('ox')] as number, oc[C('oy')] as number, (oc[C('oz')] as number) - 36]
+        ct.move.vel = [0, 0, 0]
+        ct.move.onGround = false
+      }
+      p.input = {
+        cmd: {
+          forward: 0,
+          side: 0,
+          jump: false,
+          duck: false,
+          walk: false,
+          yaw: row[5] as number,
+          pitch: row[4] as number,
+        },
+        fire: ((row[3] as number) & IN_ATTACK) !== 0,
+        reload: false,
+        scope: false,
+        slot: 0,
+        viewTick: g.tick,
+      }
+      for (const e of g.step()) {
+        if (e.t === 'kill' && killTick < 0) killTick = g.tick
+        if (e.t === 'spawn' && killTick >= 0 && respawnTick < 0) respawnTick = g.tick
+      }
+      if (respawnTick >= 0) break
+    }
+    expect(killTick).toBeGreaterThan(0)
+    expect(respawnTick).toBeGreaterThan(killTick)
+    const simDwell = (respawnTick - killTick) / TICK_RATE
+    expect(Math.abs(simDwell - oracleDwell)).toBeLessThan(0.03)
   })
 })
