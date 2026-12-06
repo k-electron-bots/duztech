@@ -216,4 +216,9 @@ describe('gait: boundary pins', () => {
     still(b, -5, 1)
     expect(b.yaw).toBeCloseTo(-0.0785, 9)
   })
+  it('diff just past 180 takes the short way: view 180.5 from yaw 0 steps -179.5*0.035 = -6.2825', () => {
+    const s = newGaitState()
+    still(s, 180.5, 1)
+    expect(s.yaw).toBeCloseTo(-6.2825, 9)
+  })
 })
