@@ -95,7 +95,8 @@ describe('hit tracing', () => {
     alive: true,
   }
   it('hits the head box at eye height and the legs low', () => {
-    const head = traceShot(world, [0, 0, 64], [1, 0, 0], [body], 1)
+    // re-aimed 12-06: the revised baked onehanded table (no gait on this body) has the head at z 55.5..57.5 (was eye z 64); centre 56.5
+    const head = traceShot(world, [0, 0, 56.5], [1, 0, 0], [body], 1)
     expect(head).toMatchObject({ kind: 'player', target: 2, group: 'head' })
     // Per-bone legs at calf height span y [-6.05, +3.33]; y -8 slips under the envelopes.
     const legs = traceShot(world, [0, -5.5, 10], [1, 0, 0], [body], 1)
