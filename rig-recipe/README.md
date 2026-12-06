@@ -114,3 +114,8 @@ absolute time (col 3).
   into cstrike/maps/.
 - Debug output: DUZ_TRACE=1 also prints one `DUZBULLET` line per bullet segment from FireBullets3
   (distance, hitgroup, int damage after the range modifier, base damage, range modifier). The damage int truncates at every step, so 34 x 0.79^(d/500) is truncated before hitgroup multipliers.
+
+## Bone dump hooks (live pose probes)
+- `DUZ_BONEDUMP=N`: the passive victim (ent != 1) prints `DUZBONEHDR` (t, seq, gaitseq, frame, blend0/1, ctl, org, ang) + 53 `DUZBONE` origins every N frames. N must be >= 1 (0 divides by zero and crashes the server).
+- `DUZ_BONEDUMP1=N`: the replay bot (ent 1) prints `DUZBONEHDR1` (adds gaitframe, gaityaw, m_flYaw/m_flPitch, velocity, view angles, fwd/side) + 53 `DUZBONE1` origins. Used with scripted movement (see runw.sh in the live-pose fixtures) for walking/moving probes.
+- Analysis: tools/mdl/live_pose.py (pose function), live_pose_gate.py (41 stab cells), live_pose_walkfit.py (moving dumps).

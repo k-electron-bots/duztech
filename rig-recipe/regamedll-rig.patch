@@ -78,7 +78,7 @@ index 45269d5..28cf70d 100644
  	{
  		if (fFirst)
 diff --git a/regamedll/game_shared/bot/bot.cpp b/regamedll/game_shared/bot/bot.cpp
-index 52d1f4d..8f2e0b1 100644
+index 52d1f4d..d00ba96 100644
 --- a/regamedll/game_shared/bot/bot.cpp
 +++ b/regamedll/game_shared/bot/bot.cpp
 @@ -254,6 +254,8 @@ bool CBot::IsUsingScope() const
@@ -90,7 +90,7 @@ index 52d1f4d..8f2e0b1 100644
  void CBot::ExecuteCommand()
  {
  	byte adjustedMSec;
-@@ -277,7 +279,57 @@ void CBot::ExecuteCommand()
+@@ -277,7 +279,62 @@ void CBot::ExecuteCommand()
  
  	// Run mimic command
  	usercmd_t botCmd;
@@ -140,6 +140,11 @@ index 52d1f4d..8f2e0b1 100644
 +	if (duzReplay && !duzGave && duzReady) { const char *sp = getenv("DUZ_SETPOS"); if (sp) { float sx, sy, sz; if (sscanf(sp, "%f,%f,%f", &sx, &sy, &sz) == 3) { pev->origin = Vector(sx, sy, sz); pev->velocity = Vector(0, 0, 0); pev->flags &= ~FL_ONGROUND; } } }
 +	if (duzReplay && !duzGave && duzReady) { duzGave = true; m_bCanShoot = true; const char *g = getenv("DUZ_GIVE"); if (g && !strcmp(g, "session")) { RemoveAllItems(TRUE); GiveNamedItem("weapon_knife"); GiveNamedItem("weapon_ak47"); GiveNamedItem("weapon_awp"); GiveNamedItem("ammo_762nato"); GiveNamedItem("ammo_762nato"); GiveNamedItem("ammo_762nato"); GiveNamedItem("ammo_338magnum"); GiveNamedItem("ammo_338magnum"); GiveNamedItem("ammo_338magnum"); SelectItem("weapon_ak47"); } else if (g && strchr(g, 44)) { RemoveAllItems(TRUE); GiveNamedItem("weapon_knife"); static char duzGlist[512]; strncpy(duzGlist, g, 511); duzGlist[511] = 0; char *tk = strtok(duzGlist, ","); while (tk) { GiveNamedItem(tk); tk = strtok(nullptr, ","); } const char *am[] = {"ammo_9mm","ammo_45acp","ammo_556nato","ammo_50ae","ammo_57","ammo_338magnum","ammo_buckshot","ammo_762nato"}; for (int ai = 0; ai < 8; ai++) { GiveNamedItem(am[ai]); GiveNamedItem(am[ai]); GiveNamedItem(am[ai]); } } else if (g) { RemoveAllItems(TRUE); GiveNamedItem("weapon_knife"); GiveNamedItem(g); GiveNamedItem("ammo_762nato"); GiveNamedItem("ammo_762nato"); GiveNamedItem("ammo_762nato"); SelectItem(g); } }
 +	if (duzReplay && duzGave) { const char *ws = getenv("DUZ_WSTATE"); if (ws && m_pActiveItem) { CBasePlayerWeapon *duzW = static_cast<CBasePlayerWeapon *>(m_pActiveItem); int want = atoi(ws); static int duzWsLast = -999; if (duzW->m_iWeaponState != want || duzWsLast != want) { printf("DUZWSTATE t=%.3f id=%d old=%d new=%d\n", gpGlobals->time, duzW->m_iId, duzW->m_iWeaponState, want); fflush(stdout); duzWsLast = want; } duzW->m_iWeaponState = want; } }
++	// DUZ_BONEDUMP1=N: dump the REPLAY bot (ent 1) every N replayed frames: walking/moving gait probe (DUZBONEHDR1 + 53 DUZBONE1).
++	if (duzReplay) { const char *bd1 = getenv("DUZ_BONEDUMP1"); static int duzBd1N = 0; if (bd1 && (duzBd1N++ % atoi(bd1)) == 0) {
++		printf("DUZBONEHDR1 t=%.4f seq=%d gaitseq=%d frame=%.3f gaitframe=%.4f gaityaw=%.4f mflyaw=%.3f mflpitch=%.3f blend0=%d blend1=%d vel=(%.2f,%.2f,%.2f) org=(%.3f,%.3f,%.3f) vang=(%.3f,%.3f) ang=(%.3f,%.3f,%.3f) fwd=%.0f side=%.0f\n", gpGlobals->time, pev->sequence, pev->gaitsequence, pev->frame, m_flGaitframe, m_flGaityaw, m_flYaw, m_flPitch, pev->blending[0], pev->blending[1], pev->velocity.x, pev->velocity.y, pev->velocity.z, pev->origin.x, pev->origin.y, pev->origin.z, pev->v_angle.x, pev->v_angle.y, pev->angles.x, pev->angles.y, pev->angles.z, duzF, duzS);
++		for (int bi = 0; bi < 53; bi++) { Vector bo, ba; GET_BONE_POSITION(ENT(pev), bi, bo, ba); printf("DUZBONE1 t=%.4f %d %.4f %.4f %.4f\n", gpGlobals->time, bi, bo.x, bo.y, bo.z); }
++		fflush(stdout); } }
 +	if (duzReplay) {
 +		botCmd.forwardmove = duzF; botCmd.sidemove = duzS; botCmd.upmove = duzU; botCmd.buttons = duzB;
 +		botCmd.impulse = 0; botCmd.viewangles = Vector(duzP, duzY, 0); pev->v_angle = botCmd.viewangles; adjustedMSec = (byte)duzM;
@@ -149,7 +154,7 @@ index 52d1f4d..8f2e0b1 100644
  	{
  		botCmd.forwardmove = m_forwardSpeed;
  		botCmd.sidemove    = m_strafeSpeed;
-@@ -296,6 +348,9 @@ void CBot::ExecuteCommand()
+@@ -296,6 +353,9 @@ void CBot::ExecuteCommand()
  
  	// Run the command
  	PLAYER_RUN_MOVE(edict(), botCmd.viewangles, botCmd.forwardmove, botCmd.sidemove, botCmd.upmove, botCmd.buttons, 0, adjustedMSec);

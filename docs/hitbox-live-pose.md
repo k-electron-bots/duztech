@@ -27,3 +27,25 @@ Validation against binary stab traces (new boxes, ray/face checks)
 - y0 d24 pitch -10: hg1 end (-1146.13,-5.70) vs binary (-1147.099,-5.873); pitch 30: hg3 (-1158.42,-21.12) vs binary (-1159.130,-20.708).
 - Known residual: y0 end points 0.6-1u off, hitgroups right, cause unknown. Reopen trigger (judge): any y0 cell that
   disagrees on hitgroup reopens the onehanded pose, not the cell.
+
+## Line-trace box tolerance (judge-accepted fitted [R] value, cause OPEN)
+LINE_BOX_DELTA = 0.8 bone-space units added to every side of every hitbox for line/bullet traces. Fit source: the 41 melee-stab-linepath
+cells (tools/mdl/live_pose_gate.py; pose = pose_grid at gaitYaw = aim - 10.55, b0 113, b1 127). Scan (hitgroup mismatches / frac rms):
+| delta | hg mismatches | frac rms |
+| 0.0 | 6 (y180 hand cells land on the head) | 0.087 (stab-y0 1-1.4u long) |
+| 0.5 | 0 | ~0.01 (2 cells > 0.02) |
+| 0.6 | 0 | 0.0088 |
+| 0.7 | 0 | 0.0054 |
+| 0.8 | 0 | 0.0032 (max 0.005) |
+| 0.9 | 0 | 0.0055 |
+| 1.0 | 2 (p60 cells) | max 0.014 |
+| 1.2 | 4 | max 0.104 |
+| 1.4 | 7 | max 0.186 |
+Uniform across groups (head, chest, stomach, arms, legs fit with the one value). Rule: new fixture batches are checked at 0.8 as-is (never re-fit);
+a cell failing only under 0.8 reopens the gate; a refit needs a second independent batch plus a cause hypothesis. Cause: open question on the pose row.
+
+## Walking / moving branch (dump: fixtures walk1.trace.txt, DUZ_BONEDUMP1 on the replay bot, runw.sh)
+- Pose for moving victims = same grid pose, gait = gaitsequence (walk 3 / run 4 ...) FRAME 0 (not m_flGaitframe, not pev->frame), rotated by the engine's
+  m_flGaityaw: 0.068u rms (walk), 0.097u (run), max 0.38u over 52 bones (bone 52 excluded, 8.9u, weapon bone, no hitbox).
+- Moving gait yaw follows movement direction (header gaityaw: -87 strafing, 180 backing, 91 side) and blends: b0 = 255 - ((aim - gait)/90*128 + 127).
+- Airborne sample (vel z -168) rms 6.8u, gait sequence lagging; not covered.

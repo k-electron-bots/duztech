@@ -193,6 +193,15 @@ def grid_ts(path, seqname='ref_aim_onehanded', const='ONEHANDED_GRID'):
            '  names: [%s],' % ', '.join("'%s'" % b['name'] for b in bones), '  cells: [']
     for c in cells: out.append('    [' + ', '.join(f(x) for x in c) + '],')
     out.append('  ],'); out.append('  gait: [' + ', '.join(f(x) for x in gl) + '],')
+    out.append('  // gait sequences (pev->gaitsequence), FRAME 0 ONLY: the engine ignores the gait frame for bone/hitbox placement (walk dumps: frame 0 fits 0.07-0.1u rms; gaitframe/pev->frame fit 3-11u)')
+    out.append('  gaits: {')
+    _d, _b, _h, _seqs = H.load(path)
+    nb = len(bones)
+    for gi in range(1, 10):
+        sd = _seqs[gi]
+        gl_i = local(d, bones, sd['animindex'], sd['numframes'], 0)
+        out.append('    %d: { label: \'%s\', locals: [%s] },' % (gi, sd['label'], ', '.join(f(x) for x in gl_i)))
+    out.append('  },')
     out.append('  hitboxes: [' + ', '.join("{ group: %d, bone: %d, min: [%s], max: [%s] }" % (h['group'], h['bone'], ', '.join('%.4f' % v for v in h['bbmin']), ', '.join('%.4f' % v for v in h['bbmax'])) for h in hbs if h['group'] != 8) + '],')
     out.append('} as const'); return '\n'.join(out)
 
