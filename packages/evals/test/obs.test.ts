@@ -1,11 +1,15 @@
-import type { RayWorld } from '@duztech/sim'
+import { type RayWorld, loadArena } from '@duztech/sim'
 import { describe, expect, it } from 'vitest'
+import { simTerrain } from '../src/duztech-adapter'
+import { ARENA_CASES } from './terrain-fixture'
 import {
+  type Terrain,
   type ViewPlayer,
   type ViewSound,
   type WorldView,
   observe as observeWith,
   rayVisibility,
+  terrainObs,
 } from '../src/obs'
 
 // Seam: observe() is the only thing a policy sees. These tests pin what must NOT reach it.
@@ -18,6 +22,8 @@ const wallWorld: RayWorld = {
     return t > 0 && t < max ? t : max
   },
 }
+/** Dry level ground at z = 0. */
+const flatTerrain: Terrain = { waterLevel: () => 0, floorZ: (_x, _y, from) => Math.min(0, from) }
 const openWorld: RayWorld = { raycast: (_o, _d, max) => max }
 const observe = (world: RayWorld, view: WorldView) =>
   observeWith(rayVisibility(world, view.players), view)
@@ -51,6 +57,7 @@ const V = (players: ViewPlayer[], sounds: ViewSound[] = [], radar: number[] = []
   sounds,
   radar,
   round: { frozen: false, liveTicks: 10 },
+  terrain: flatTerrain,
 })
 
 describe('sight gating', () => {
@@ -161,5 +168,58 @@ describe('body points and boundaries', () => {
       ).sounds.length
     expect(at(1250)).toBe(1)
     expect(at(1250.5)).toBe(0)
+  })
+})
+
+describe('terrain scalars (OBS v2)', () => {
+  const me = (o: Partial<ViewPlayer> = {}) => P(1, 'T', [0, 0, 0], o)
+  /** Water below z = -100 for x >= 100; floor at 0 for x < 100, -60 for 100 <= x < 300, nothing beyond; a wall at y >= 200. */
+  const stub = (calls: { duck: boolean[] } = { duck: [] }): Terrain => ({
+    waterLevel: (f, d) => {
+      calls.duck.push(d)
+      return f[0] >= 100 && f[2] < -100 ? 3 : f[0] >= 100 ? 1 : 0
+    },
+    floorZ: (x, y, from) => (y >= 200 ? from : x < 100 ? 0 : x < 300 ? -60 : null),
+  })
+
+  it('probes 40u along the view yaw, ignores pitch, and normalizes water by 3', () => {
+    const t = stub()
+    expect(terrainObs(t, me())).toEqual({ selfWater: 0, aheadWater: 0, aheadDrop: 0 })
+    const near = terrainObs(t, me({ pos: [70, 0, 0] }))
+    expect(near.aheadWater).toBeCloseTo(1 / 3) // probe at x = 110: water level 1
+    expect(near.aheadDrop).toBeCloseTo(0.6)
+    const pitched = terrainObs(t, me({ pos: [70, 0, 0], pitch: 80 }))
+    expect(pitched).toEqual(near)
+    const sideways = terrainObs(t, me({ pos: [70, 0, 0], yaw: 90 }))
+    expect(sideways.aheadWater).toBe(0)
+    expect(sideways.aheadDrop).toBe(0)
+  })
+
+  it('saturates a void at 1, reads a wall as a small rise, and passes the duck state', () => {
+    const calls = { duck: [] as boolean[] }
+    const t = stub(calls)
+    expect(terrainObs(t, me({ pos: [280, 0, -60] })).aheadDrop).toBe(1) // probe at x = 320: no floor
+    expect(terrainObs(t, me({ pos: [0, 170, 0], yaw: 90 })).aheadDrop).toBeCloseTo(-0.18)
+    terrainObs(t, me({ ducked: true }))
+    expect(calls.duck.at(-1)).toBe(true)
+    expect(terrainObs(t, me({ pos: [0, 0, 0] })).selfWater).toBe(0)
+    expect(terrainObs(t, me({ pos: [100, 0, -150] })).selfWater).toBe(1)
+  })
+
+  it('observe() carries the scalars', () => {
+    const o = observe(openWorld, V([P(1, 'T', [70, 0, 0])]))
+    expect(Object.keys(o.terrain).sort()).toEqual(['aheadDrop', 'aheadWater', 'selfWater'])
+  })
+
+  describe('native sim terrain on the arena (fixture for the reference adapter)', () => {
+    const t = simTerrain(loadArena())
+    for (const c of ARENA_CASES) {
+      it(c.name, () => {
+        const got = terrainObs(t, me({ pos: c.feet, yaw: c.yaw, ducked: c.ducked ?? false }))
+        expect(got.selfWater).toBeCloseTo(c.expect.selfWater)
+        expect(got.aheadWater).toBeCloseTo(c.expect.aheadWater)
+        expect(got.aheadDrop).toBeCloseTo(c.expect.aheadDrop)
+      })
+    }
   })
 })

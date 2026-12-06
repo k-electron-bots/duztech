@@ -1,4 +1,5 @@
 import { loadArena } from '@duztech/sim'
+import { simTerrain } from '../src/duztech-adapter'
 import { afterEach, beforeAll, describe, expect, it } from 'vitest'
 import { startServer } from '../../../apps/server/src/server'
 import type { MatchMeta } from '../src/logger'
@@ -18,7 +19,7 @@ import {
 import type { Observation } from '../src/obs'
 
 const obs = (o: Partial<Observation> = {}): Observation => ({
-  v: 1,
+  v: 2,
   self: {
     pos: [100, 200, 0],
     vel: [250, 0, 0],
@@ -37,6 +38,7 @@ const obs = (o: Partial<Observation> = {}): Observation => ({
   enemies: [],
   mates: [],
   sounds: [],
+  terrain: { selfWater: 0, aheadWater: 0, aheadDrop: 0 },
   frozen: false,
   liveTicks: 5,
   ...o,
@@ -46,7 +48,7 @@ describe('mlp policy', () => {
   it('forward pass matches a hand-computed tiny net', () => {
     const w: Weights = {
       version: 1,
-      obsVersion: 1,
+      obsVersion: 2,
       layers: [
         {
           w: [
@@ -64,6 +66,10 @@ describe('mlp policy', () => {
   })
   it('features have a fixed length with and without enemies, and carry no hidden-player data', () => {
     expect(features(obs())).toHaveLength(FEATURES)
+    expect(FEATURES).toBe(51)
+    expect(
+      features(obs({ terrain: { selfWater: 1, aheadWater: 1 / 3, aheadDrop: -0.5 } })).slice(-3),
+    ).toEqual([1, 1 / 3, -0.5])
     const e = {
       fwd: 400,
       right: 0,
@@ -115,7 +121,7 @@ describe('end to end: mlp agents, lockstep, logged aggregate', () => {
     const w = randomWeights(3)
     const meta: MatchMeta = {
       game: 'duztech',
-      obsVersion: 1,
+      obsVersion: 2,
       tickHz: 100,
       decisionHz: 20,
       cmdsPerMessage: 5,
@@ -129,6 +135,7 @@ describe('end to end: mlp agents, lockstep, logged aggregate', () => {
     const res = await runMatch({
       url: 'ws://localhost:18230/ws',
       world: loadArena().world,
+      terrain: simTerrain(loadArena()),
       policies: Array.from({ length: 12 }, (_, i) => mlpPolicy(w, agentSeed(1, 0, i))),
       rounds: 99,
       maxTicks: 4000,

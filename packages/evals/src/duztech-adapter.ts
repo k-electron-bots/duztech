@@ -3,12 +3,28 @@
  * Only translation lives here; what a player may know is decided in obs.ts.
  */
 import type { NetEvent, PlayerSnap, ServerMsg } from '@duztech/protocol'
-import type { SoundKind, ViewPlayer, ViewSound, WorldView } from './obs'
+import { type GameMap, type Vec3, waterLevelAt } from '@duztech/sim'
+import type { SoundKind, Terrain, ViewPlayer, ViewSound, WorldView } from './obs'
 
 type Snap = Extract<ServerMsg, { t: 'snap' }>
 
+/** Replica terrain: the movement code's water probe and the map's own ray, so it is the same geometry the sim plays on. */
+export function simTerrain(map: GameMap): Terrain {
+  return {
+    waterLevel: (feet, ducked) => waterLevelAt(map.bsp, feet, ducked),
+    floorZ(x, y, fromZ, reach) {
+      const o: Vec3 = [x, y, fromZ]
+      if (map.world.inside?.(o)) return fromZ
+      const d = map.world.raycast(o, [0, 0, -1], reach)
+      return d >= reach ? null : fromZ - d
+    },
+  }
+}
+
 /** Per-agent memory needed to turn state changes into the sound events the snapshot does not carry. */
 export class AdapterState {
+  constructor(private terrain: Terrain) {}
+
   private reloading = new Map<number, boolean>()
   private scoped = new Map<number, number>()
   liveSinceTick: number | null = null
@@ -33,6 +49,7 @@ export class AdapterState {
     else if (this.liveSinceTick === null) this.liveSinceTick = snap.tick
     return {
       selfId,
+      terrain: this.terrain,
       players: snap.players.map(viewPlayer),
       sounds,
       radar,
