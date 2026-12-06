@@ -15,14 +15,15 @@ import { loadArena } from '../src/maps/arena'
 // (d20 260 hg1, d24 startsolid whiff, d28/32/36 65 hg5) and the two backstab hitgroup cells
 // (head 780 hg1, stomach 243 hg3, the x3 stacking AFTER the x3, truncating 243.75 to 243).
 //
-// PARKED under ONEHANDED_FRAME0_ARM: cells whose outcome depends on the onehanded frame-0 arm boxes.
-// The binary's live pose puts the victim's right arm 27.0u in front of the origin at eye height
-// (stab-y180-contact.md) and nothing behind; the committed frame-0 table
-// (docs/hitbox-bone-armed-frame0.md, seq 19) has both arms horizontal at shoulder height (L +29.5u,
-// R -30.1u), so the sim's eye sits inside the backward arm on the vy=0 cells and meets the forward
-// arm at 34.6/16.8u on the y180 cells. Revising that table is hitbox-lane work (row 1.94: the
-// onehanded default "reopens if the armed-pose geometry probe revises onehanded frame-0"); the
-// melee port only transplants the trace semantics (startsolid whiff, hull frac, damage gate).
+// PARKED (it.fails) under ONEHANDED_FRAME0_ARM, 8 cells. Reasons re-stated 12-06 against the revised baked table + live pose
+// (judge-ruled):
+//  (a) unp-d24-p0, ext-y180-d20-p0, bs-y0-d24-p30: frac pins off by 0.008-0.027 (box entry planes 0.26-0.86u from the captures).
+//  (b) ext-y180-d24-p0: the sim deals 260 where the capture whiffs. The melee startsolid check (hitboxContains in game.ts) runs on
+//      the BAKED table while the line trace runs the live pose: a port gap.
+//  (c) ext-y180-d28/d32/d36-p0 (arm shadow: sim head 260 vs capture arm 65) and bs-y0-d24-pm10 (sim miss vs capture 780): the
+//      capture victim pose (arm 27u forward at eye height) is not what the join-state pose reproduces.
+// Reopen triggers: (i) a startsolid-on-live-boxes follow-up, then re-check the 9 live cells; (ii) victim-pose-state matching by
+// replaying the recorded gaitYaw/pitch/blend instead of the pin-teleport latch.
 // 12-06: the 7 unp-d36..d64 cells un-parked, they pass against the revised baked table + live pose (pose/runtime).
 const ONEHANDED_FRAME0_ARM = new Set([
   'unp-d24-p0',
