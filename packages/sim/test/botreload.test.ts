@@ -2,6 +2,7 @@ import { describe, expect, it } from 'vitest'
 import { botThink } from '../src/bot'
 import {
   findNearbyRetreatSpot,
+  spotClosestToEnemy,
   hideToReloadWantsSpot,
   spotOccupied,
   type ReloadView,
@@ -10,9 +11,11 @@ import {
 } from '../src/botreload'
 import { botMemOf } from '../src/bot'
 import { noteSeen } from '../src/botwatch'
+import { newAgent } from '../src/botnav'
 import { Game, type Player } from '../src/game'
 import { newGun } from '../src/gun'
 import { loadArena } from '../src/maps/arena'
+import { navFor } from '../src/nav'
 import { Rng } from '../src/rng'
 import type { Vec3 } from '../src/vec'
 import { noticeAlways } from '../src/botnoticable'
@@ -124,9 +127,9 @@ describe('findNearbyRetreatSpot (cs_bot.cpp:874-890, cs_bot.h:1485-1530)', () =>
       picks++
       return 0
     }
-    expect(findNearbyRetreatSpot([[1001, 0, 0]], [0, 0, 0], no, no, pick)).toBeNull()
+    expect(findNearbyRetreatSpot([[1001, 0, 0]], [0, 0, 0], no, no, no, pick)).toBeNull()
     expect(picks).toBe(0)
-    expect(findNearbyRetreatSpot([[1000, 0, 0]], [0, 0, 0], no, no, pick)).toEqual([1000, 0, 0])
+    expect(findNearbyRetreatSpot([[1000, 0, 0]], [0, 0, 0], no, no, no, pick)).toEqual([1000, 0, 0])
     expect(picks).toBe(1)
   })
   it('occupied and enemy-visible spots are skipped, and the pick indexes the survivors', () => {
@@ -141,6 +144,7 @@ describe('findNearbyRetreatSpot (cs_bot.cpp:874-890, cs_bot.h:1485-1530)', () =>
         [0, 0, 0],
         (p) => p[0] === 10,
         (p) => p[0] === 20,
+        () => false,
         (n) => n - 1,
       ),
     ).toEqual([30, 0, 0])
@@ -150,6 +154,7 @@ describe('findNearbyRetreatSpot (cs_bot.cpp:874-890, cs_bot.h:1485-1530)', () =>
         spots,
         [0, 0, 0],
         (p) => p[0] === 10,
+        () => false,
         () => false,
         () => 0,
       ),
@@ -162,6 +167,7 @@ describe('findNearbyRetreatSpot (cs_bot.cpp:874-890, cs_bot.h:1485-1530)', () =>
         [0, 0, 0],
         no,
         (p) => p[2] === 36,
+        () => false,
         () => 0,
       ),
     ).toBeNull()
@@ -171,9 +177,37 @@ describe('findNearbyRetreatSpot (cs_bot.cpp:874-890, cs_bot.h:1485-1530)', () =>
         [0, 0, 0],
         no,
         (p) => p[2] !== 36,
+        () => false,
         () => 0,
       ),
     ).toEqual([10, 0, 0])
+  })
+  it('third filter (cs_bot.h:1521-1523): a spot whose closest player is an enemy is dropped; the pick indexes the survivors', () => {
+    const spots: Vec3[] = [
+      [10, 0, 0],
+      [20, 0, 0],
+      [30, 0, 0],
+    ]
+    expect(
+      findNearbyRetreatSpot(
+        spots,
+        [0, 0, 0],
+        no,
+        no,
+        (p) => p[0] === 10,
+        () => 0,
+      ),
+    ).toEqual([20, 0, 0])
+    expect(
+      findNearbyRetreatSpot(
+        [[10, 0, 0]],
+        [0, 0, 0],
+        no,
+        no,
+        () => true,
+        () => 0,
+      ),
+    ).toBeNull()
   })
 })
 
@@ -399,5 +433,95 @@ describe('bot reload through botThink', () => {
     g.tick = 1000
     botThink(g, a, rng, prof)
     expect([a.input.cmd.forward, a.input.cmd.side]).toEqual([0, 0])
+  })
+})
+
+// Jump edges are our own layer [U] (bot.ts: the reference bot has none), so the reload hold below has no oracle counterpart for
+// them. Found on the merged #556 x #543 tip: a bot standing on node 1622 started a reload one tick before a jump edge's press
+// tick; the hold zeroed the press, the follower's tick counter kept running, and the bot ran off the lip with no jump (seed 1 id 6).
+describe('a reload does not eat the press of a jump edge in flight', () => {
+  // Node 1649 (-893,9,224) -> node 1491 (-987,40,224): jump edge, yaw 157.5, jumpAt 14, duckAt 8 (arena nav graph).
+  const FROM = 1649
+  const TO = 1491
+  const setup = (jt: number, to = TO) => {
+    const { g, a, b, prof, rifle, rng } = make(0.4)
+    hide(b, a)
+    const graph = navFor(map)
+    const n = graph.nodes[FROM] as {
+      pos: Vec3
+      edges: { to: number; jump?: boolean; jumpAt: number }[]
+    }
+    const e = n.edges.find((x) => x.to === to)
+    if (to === TO) {
+      expect(e?.jump).toBe(true)
+      expect(e?.jumpAt).toBe(14)
+    } else expect(e?.jump).toBe(false)
+    a.move.pos = [...n.pos] as Vec3
+    a.move.vel = [0, 0, 0]
+    a.move.onGround = true
+    g.tick = 999
+    botThink(g, a, rng, prof) // creates the bot memory
+    a.move.pos = [...n.pos] as Vec3
+    a.move.vel = [0, 0, 0]
+    a.move.onGround = true
+    const mem = botMemOf(a)
+    if (!mem) throw new Error('no bot memory')
+    const roam = mem.roam
+    roam.agent = newAgent(graph, a.move, to)
+    roam.target = to
+    roam.agent.f.path = [FROM, to]
+    roam.agent.f.i = 1
+    roam.agent.f.jt = jt
+    roam.agent.ok = true
+    g.tick = 1000
+    rifle.ammo = 12
+    return { g, a, prof, rifle, rng, f: roam.agent.f }
+  }
+  it('the reload starts one tick before jumpAt: the follower still presses jump at jumpAt', () => {
+    const { g, a, prof, rifle, rng, f } = setup(13)
+    rifle.reloadDoneTick = 2000 // reloading from this tick on
+    botThink(g, a, rng, prof) // follower tick t=13
+    expect(f.jt).toBe(14)
+    expect(a.input.cmd.jump).toBe(false)
+    botThink(g, a, rng, prof) // follower tick t=14 == jumpAt
+    expect(f.jt).toBe(15)
+    expect(a.input.cmd.jump).toBe(true)
+    expect(a.input.cmd.forward).toBe(1)
+  })
+  it('a reload while walking a non-jump edge still zeroes the run (source hold intact; the exempt-all mutation turns this red)', () => {
+    // Node 1649 -> node 1651 is a walked edge. Control: without a reload the follower drives forward.
+    const ctl = setup(-1, 1651)
+    botThink(ctl.g, ctl.a, ctl.rng, ctl.prof)
+    expect(ctl.a.input.cmd.forward).toBeGreaterThan(0)
+    const { g, a, prof, rifle, rng } = setup(-1, 1651)
+    rifle.reloadDoneTick = 2000
+    botThink(g, a, rng, prof)
+    expect([a.input.cmd.forward, a.input.cmd.side, a.input.cmd.jump]).toEqual([0, 0, false])
+  })
+})
+
+describe('spotClosestToEnemy (UTIL_GetClosestPlayer bot_util.cpp:290-319, cs_bot.h:1521-1523)', () => {
+  const me = { pos: [0, 0, 0] as Vec3, isSelf: true, isEnemy: false }
+  const mate = (x: number) => ({ pos: [x, 0, 0] as Vec3, isSelf: false, isEnemy: false })
+  const foe = (x: number) => ({ pos: [x, 0, 0] as Vec3, isSelf: false, isEnemy: true })
+  it('an enemy is the closest living player: dropped', () => {
+    expect(spotClosestToEnemy([me, mate(500), foe(90)], [100, 0, 0])).toBe(true)
+  })
+  it('a teammate is the closest: kept, however near an enemy is second', () => {
+    expect(spotClosestToEnemy([me, mate(95), foe(110)], [100, 0, 0])).toBe(false)
+  })
+  it('the bot itself counts: self closest keeps the spot (no self exclusion in the source), and self is not skipped for the enemy test', () => {
+    expect(spotClosestToEnemy([me, foe(400)], [10, 0, 0])).toBe(false)
+    expect(spotClosestToEnemy([me, foe(400)], [390, 0, 0])).toBe(true)
+  })
+  it('ties keep the first in the list (strict <), and distance is 3D', () => {
+    expect(spotClosestToEnemy([mate(50), foe(150)], [100, 0, 0])).toBe(false)
+    expect(spotClosestToEnemy([foe(50), mate(150)], [100, 0, 0])).toBe(true)
+    expect(
+      spotClosestToEnemy([{ pos: [0, 0, 90], isSelf: false, isEnemy: true }, mate(80)], [0, 0, 0]),
+    ).toBe(false)
+  })
+  it('no living player at all: nobody owns the spot, it is kept', () => {
+    expect(spotClosestToEnemy([], [100, 0, 0])).toBe(false)
   })
 })

@@ -1,0 +1,4 @@
+DUZINV t=18.968 ent=1 spawn [2]wid=17,clip=20 [3]wid=29,clip=-1 active=17 acct=800
+DUZDROP dropping t=40.0086 ent2org=-588.0,-832.0,-28.0
+DUZKD found t=40.0086 nextthink=340.0086 remaining=300.0000 staytime_cvar=300.0
+DUZKD gone t=340.0155 alive_for=300.0070

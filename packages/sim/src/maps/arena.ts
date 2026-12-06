@@ -1,4 +1,5 @@
 import boxesJson from './arena-boxes.json'
+import hidingSpotsJson from './arena-hiding-spots.json'
 import entitiesJson from './arena-entities-full.json'
 import { ARMOURY_ITEMS } from '../weapons'
 import type { Vec3 } from '../vec'
@@ -28,10 +29,17 @@ export interface GameMap {
   bsp: Bsp
   world: RayWorld
   spawns: { T: Vec3[]; CT: Vec3[] }
+  /**
+   * Where a respawn actually places the player (feet): entity origin + (0,0,1) (player.cpp:6231), origin = hull centre,
+   * so feet = entity z + 1 - 36. T spawns sit ~25u above the floor, CT ~29u: the player falls after every respawn
+   * (oracle: plateau-lip/lip-void-west-restart rows 429-452, docs/roundtime-spawns-oracle.md). `spawns` stays the
+   * floor-dropped list (nav seeds, spawn-validity point). Index-parallel to `spawns`.
+   */
+  spawnAir: { T: Vec3[]; CT: Vec3[] }
   /** Per-spawn facing from the entity's angles ("pitch yaw roll"), index-parallel to spawns (row 1.123). */
   spawnYaw: { T: number[]; CT: number[] }
   pickups: MapPickup[]
-  /** Nav hiding spots (the source reads the .nav hiding-spot lists; this arena's are empty, row 1.192). */
+  /** Nav hiding spots (the .nav hiding-spot lists, loaded from the rig export by scripts/gen-hiding-spots.mjs). */
   hidingSpots: Vec3[]
   bounds: { min: Vec3; max: Vec3 }
   sunColor: [number, number, number]
@@ -49,6 +57,11 @@ interface RawEntity {
 }
 
 const parse = (s: string): Vec3 => s.split(' ').map(Number) as Vec3
+
+/** Respawn feet position: entity origin + (0,0,1) is the hull centre, feet = centre - 36 (player.cpp:6231). */
+function airborne(p: Vec3): Vec3 {
+  return [p[0], p[1], p[2] + 1 - 36]
+}
 
 function drop(bsp: Bsp, p: Vec3): Vec3 {
   // Entity origins are hull centers (standing hull); we use feet. Fall to the floor.
@@ -155,6 +168,8 @@ export function loadArena(): GameMap {
   const CT: Vec3[] = []
   const yawT: number[] = []
   const yawCT: number[] = []
+  const airT: Vec3[] = []
+  const airCT: Vec3[] = []
 
   const pickups: MapPickup[] = []
   let sun: [number, number, number] = [1, 1, 0.5]
@@ -163,9 +178,11 @@ export function loadArena(): GameMap {
     // Reference layout: Blue (CT) west on info_player_start, Red (T) east on info_player_deathmatch.
     if (e.classname === 'info_player_start') {
       CT.push(drop(bsp, parse(e.origin)))
+      airCT.push(airborne(parse(e.origin)))
       yawCT.push(spawnYawOf(e.angles))
     } else if (e.classname === 'info_player_deathmatch') {
       T.push(drop(bsp, parse(e.origin)))
+      airT.push(airborne(parse(e.origin)))
       yawT.push(spawnYawOf(e.angles))
     } else if (e.classname === 'armoury_entity') {
       const weapon = ARMOURY_ITEMS[Number(e.item)]
@@ -183,9 +200,11 @@ export function loadArena(): GameMap {
     bsp,
     world,
     spawns: { T, CT },
+    spawnAir: { T: airT, CT: airCT },
     spawnYaw: { T: yawT, CT: yawCT },
     pickups,
-    hidingSpots: [],
+    // The nav file's hiding spots (rig export, scripts/gen-hiding-spots.mjs): FindNearbyRetreatSpot reads these.
+    hidingSpots: hidingSpotsJson.spots.map((s) => [s[0], s[1], s[2]] as Vec3),
     bounds: { min: [-3088, -1344, -389], max: [-488, 1152, 449] },
     sunColor: sun,
   }

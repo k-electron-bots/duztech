@@ -1,5 +1,12 @@
 import { describe, expect, it } from 'vitest'
-import { Game, RADAR_PERIOD_TICKS, RADAR_TOLERANCE, newRadarState, radarStep } from '../src'
+import {
+  Game,
+  type GameEvent,
+  RADAR_PERIOD_TICKS,
+  RADAR_TOLERANCE,
+  newRadarState,
+  radarStep,
+} from '../src'
 import { loadArena } from '../src/maps/arena'
 
 // Row 1.92, sim seam. [R] player.cpp PostThink radar block: fires when time > next (strictly),
@@ -105,10 +112,18 @@ describe('Game emits radar events (row 1.92)', () => {
 
   it('events carry the subject team and origin', () => {
     const { g, t1, c1 } = setup()
-    const evs = [...g.step(), ...g.step()].filter((e) => e.t === 'radar')
+    // The respawn is 25u above the floor (player.cpp:6231), so the player is still falling when the event fires: compare the event
+    // origin with the position right after the step that emitted it (was: the position after two steps).
+    const evs: GameEvent[] = []
+    let posAtMine: number[] = []
+    for (let i = 0; i < 2; i++) {
+      const out = g.step().filter((e) => e.t === 'radar')
+      if (out.some((e) => e.t === 'radar' && e.id === t1.id)) posAtMine = [...t1.move.pos]
+      evs.push(...out)
+    }
     const mine = evs.find((e) => e.t === 'radar' && e.id === t1.id)
     const theirs = evs.find((e) => e.t === 'radar' && e.id === c1.id)
-    expect(mine).toEqual({ t: 'radar', id: t1.id, team: 'T', pos: [...t1.move.pos] })
+    expect(mine).toEqual({ t: 'radar', id: t1.id, team: 'T', pos: posAtMine })
     expect(theirs).toMatchObject({ team: 'CT' })
   })
 })
