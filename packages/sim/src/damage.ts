@@ -314,8 +314,9 @@ export function traceShotMulti(
       pb.add(bestBone)
       passed.set(best.target as number, pb)
       // Source FireBullets3 (cbase.cpp): after a non-BSP entity hit the next segment starts at the hit
-      // point + 42 along the ray (never the box exit), so a ray cannot re-hit the same body from the
-      // side (42u > the 32u hull width) and one ray gives one hit per victim in practice.
+      // point + 42 along the ray (never the box exit). The 42u jump advances past the hit bone's box;
+      // the same body can be hit again on a different bone (armed poses), so passed is tracked per
+      // bone, not per body.
       const adv = best.dist - travelled + PLAYER_PASS_JUMP
       best.exit = travelled + adv
       travelled += adv
