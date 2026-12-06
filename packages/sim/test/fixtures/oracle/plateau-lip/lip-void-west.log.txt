@@ -1,0 +1,4 @@
+DUZINV t=17.579 ent=1 spawn [2]wid=17,clip=20 [3]wid=29,clip=-1 active=17 acct=800
+DUZFOV t=17.857 ent=1 pevfov=90.0 m_iFOV=90.0 maxspeed=250.0
+L 12/06/2026 - 16:59:34: World triggered "Round_Draw" (CT "0") (T "0")
+L 12/06/2026 - 16:59:34: World triggered "Round_End"
