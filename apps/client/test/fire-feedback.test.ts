@@ -211,6 +211,25 @@ describe('knife attack presentation (row 1.166)', () => {
     expect(calls[3]).toBe(`swing:true:${t0 + 1000}`)
   })
 
+  it('a stab locks the swing for the full 1000 ms: held fire presents nothing until it lapses', () => {
+    // Judge 12-06 (#510): pin the stab lock on the swing path. Held attack1 at +500..+1000 ms
+    // after a stab presents no second swing; +1100 and later does. Mutation-checked: halving the
+    // stab lock (1000 -> 500 in fire-feedback.ts) turns this red at the +500 check.
+    const { calls, fx } = rig()
+    const fb = new FireFeedback(fx)
+    const t0 = deployMs('knife') + 1
+    fb.onTick(0, false, false, knife(), false)
+    fb.onTick(t0, false, false, knife(), false, true) // stab: both gates +1000
+    expect(calls.length).toBe(2)
+    fb.onTick(t0 + 500, true, true, knife(), false) // held fire inside the lock: nothing
+    expect(calls.length).toBe(2)
+    fb.onTick(t0 + 999, true, false, knife(), false) // still inside: nothing
+    expect(calls.length).toBe(2)
+    fb.onTick(t0 + 1100, true, false, knife(), false) // lock lapsed: the swing presents
+    expect(calls.length).toBe(4)
+    expect(calls[3]).toBe(`swing:false:${t0 + 1100}`)
+  })
+
   it('a swing re-arms attack1 at +350 but attack2 only at +500, matching the sim gates', () => {
     // Judge review of #510: a single 350 ms gate let a stab press at 350-500 ms predict a whoosh
     // and motion the sim (secondary gate +0.5 s) rejects. Primary and secondary are gated apart.
