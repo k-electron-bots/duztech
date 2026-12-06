@@ -54,6 +54,7 @@ regardless of host_framerate; cadence variation goes through the msec field.
 - `DUZ_BOTSTOP=1`: bot_stop 1 (required for weapon captures; movement stays 0).
 - `DUZ_KILL`, `DUZ_RESTART`: bot_kill / sv_restartround after spawn.
 - `DUZ_FREEZE`, `DUZ_HFR`, `DUZ_AIR`: mp_freezetime, host_framerate, air-latch override.
+- `DUZ_WSTATE=n`: pin the active weapon's m_iWeaponState to n every frame after the give (USP silencer bit 1, Glock18 burst bit 2; 0 = unsilenced/semi). Prints `DUZWSTATE t id old new` when the value changes. A round restart resets the weapon state to 0 and the pin re-applies on the next frame.
 - `DUZ_TRACE=1`: on attack frames prints to srv.log:
   - `DUZTRACE`/`DUZTRACEK`: 64u diagnostic line trace (plain / with FTRACE_KNIFE),
   - `DUZKNIFE <Swing|Stab> LINE/FINAL frac hg ent`: the knife's own line trace and

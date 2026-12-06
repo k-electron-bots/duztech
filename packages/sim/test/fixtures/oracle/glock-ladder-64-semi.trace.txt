@@ -1,0 +1,2 @@
+DUZWSTATE t=18.190 id=17 old=0 new=0
+DUZBULLET dist=54.39 frac=0.00664 hg=2 dmgpost=24 ent=2 base=25 rm=0.750
