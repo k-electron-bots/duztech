@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest'
 import { botMemOf, botThink } from '../src/bot'
-import { KNIFE_RANGE, KNIFE_STAB_CHANCE, knifeAttack } from '../src/botfire'
+import { KNIFE_RANGE, KNIFE_STAB_CHANCE, knifeAttack, preyFacingBot } from '../src/botfire'
 import { botHear, senseOf } from '../src/botsense'
 import { Game, type GameEvent, type Player } from '../src/game'
 import { newGun } from '../src/gun'
@@ -213,5 +213,24 @@ describe('ForceRun on the current enemy making a gun noise (cs_bot_event.cpp:268
     }
     expect(walkAfter(false)).toBe(true)
     expect(walkAfter(true)).toBe(false)
+  })
+})
+
+// IsPlayerFacingMe (bot.h:400) builds the victim's forward from v_angle + punchangle, so the victim's punch yaw can push
+// a near-perpendicular victim across the backstab boundary. toBot is the victim-to-bot offset's sign: facing is
+// dot(forward, victimOrigin - botOrigin) < 0.
+describe('preyFacingBot (punch yaw in the facing vector)', () => {
+  // Bot at origin, victim at (100,0): botToVictim = (100,0). Facing the bot means forward.x < 0, i.e. yaw in (90,270).
+  it('no punch: 89 is away, 91 is facing', () => {
+    expect(preyFacingBot(89, 0, 100, 0)).toBe(false)
+    expect(preyFacingBot(91, 0, 100, 0)).toBe(true)
+  })
+  it('positive punch yaw pushes a yaw-89 victim across the boundary', () => {
+    expect(preyFacingBot(89, 2, 100, 0)).toBe(true)
+    expect(preyFacingBot(89, 0.5, 100, 0)).toBe(false)
+  })
+  it('negative punch yaw pushes a yaw-91 victim back across the boundary', () => {
+    expect(preyFacingBot(91, -2, 100, 0)).toBe(false)
+    expect(preyFacingBot(91, -0.5, 100, 0)).toBe(true)
   })
 })
