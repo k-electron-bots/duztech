@@ -1,5 +1,7 @@
 # USP silencer toggle: fire-blocked duration (oracle rig)
 
+> Self-proving build flags: /tmp/rgd/b/regamedll/CMakeFiles/regamedll.dir/flags.make CXX_DEFINES contains `-DREGAMEDLL_ADD -DREGAMEDLL_API -DREGAMEDLL_FIXES` (rig cs.so is copied from that build dir).
+
 Question (#512): after the silencer toggle (IN_ATTACK2) on a USP, how long is the primary attack blocked? Source constants (regamedll/dlls/weapons.h:517-522): USP_ADJUST_SIL_TIME = 3.13 under REGAMEDLL_FIXES, 3.0 otherwise. CUSP::SecondaryAttack sets m_flNextSecondaryAttack = m_flTimeWeaponIdle = now + T and m_flNextPrimaryAttack = GetNextAttackDelay(T).
 
 ## Build flags (evidence)
@@ -8,7 +10,7 @@ Question (#512): after the silencer toggle (IN_ATTACK2) on a USP, how long is th
 - Behavioural confirmation below: the delay is the FIXES value.
 
 ## Capture
-oracle/usp-silencer/usp-sil2.{in,out}.csv, runsil.sh (1 bot, no victim; weapon_usp via DUZ_GIVE, sel=10; wid 16 clip 12; idle 300 rows so the deploy delay has expired; row 300 = single IN_ATTACK2 tick; rows 301.. alternate IN_ATTACK press/release because the USP is semi-auto). Analyzer: silan.py (usage: silan.py out.csv 300).
+oracle/usp-silencer/usp-sil2.{in.csv,out.csv,trace.txt} (trace.txt = the server's DUZ* lines from the same run; the toggle row and nextattack readout are in out.csv rows 299-300), runsil.sh (1 bot, no victim; weapon_usp via DUZ_GIVE, sel=10; wid 16 clip 12; idle 300 rows so the deploy delay has expired; row 300 = single IN_ATTACK2 tick; rows 301.. alternate IN_ATTACK press/release because the USP is semi-auto). Analyzer: silan.py (usage: silan.py out.csv 300).
 
 ## Result
 - out.csv column nextattack (m_flNextPrimaryAttack - time) is -1.0 at row 299, then 3.12 at row 300 and counts down 0.01 per tick (3.11, 3.10, ...). The set value is 3.13 s (3.12 plus the one tick that elapsed before the log). The stock constant would show 2.99 at row 300. So the rig runs REGAMEDLL_FIXES: 3.13 s.

@@ -1,0 +1,516 @@
+DUZINV t=18.428 ent=1 spawn [2]wid=17,clip=20 [3]wid=29,clip=-1 active=17 acct=800
+DUZFOV t=18.713 ent=1 pevfov=90.0 m_iFOV=90.0 maxspeed=250.0
+DUZTRACEK t=21.819 frac=0.125 hg=0 ent=0
+DUZTRACE t=21.819 frac=0.125 hg=0 hit=1 ent=0 end=-1392.0,-896.0,-11.0 src=-1400.0,-896.0,-11.0
+DUZTRACEK t=21.830 frac=0.125 hg=0 ent=0
+DUZTRACE t=21.830 frac=0.125 hg=0 hit=1 ent=0 end=-1392.0,-896.0,-11.0 src=-1400.0,-896.0,-11.0
+DUZTRACEK t=21.850 frac=0.125 hg=0 ent=0
+DUZTRACE t=21.850 frac=0.125 hg=0 hit=1 ent=0 end=-1392.0,-896.0,-11.0 src=-1400.0,-896.0,-11.0
+DUZTRACEK t=21.870 frac=0.125 hg=0 ent=0
+DUZTRACE t=21.870 frac=0.125 hg=0 hit=1 ent=0 end=-1392.0,-896.0,-11.0 src=-1400.0,-896.0,-11.0
+DUZTRACEK t=21.890 frac=0.125 hg=0 ent=0
+DUZTRACE t=21.890 frac=0.125 hg=0 hit=1 ent=0 end=-1392.0,-896.0,-11.0 src=-1400.0,-896.0,-11.0
+DUZTRACEK t=21.910 frac=0.125 hg=0 ent=0
+DUZTRACE t=21.910 frac=0.125 hg=0 hit=1 ent=0 end=-1392.0,-896.0,-11.0 src=-1400.0,-896.0,-11.0
+DUZTRACEK t=21.931 frac=0.125 hg=0 ent=0
+DUZTRACE t=21.931 frac=0.125 hg=0 hit=1 ent=0 end=-1392.0,-896.0,-11.0 src=-1400.0,-896.0,-11.0
+DUZTRACEK t=21.951 frac=0.125 hg=0 ent=0
+DUZTRACE t=21.951 frac=0.125 hg=0 hit=1 ent=0 end=-1392.0,-896.0,-11.0 src=-1400.0,-896.0,-11.0
+DUZTRACEK t=21.972 frac=0.125 hg=0 ent=0
+DUZTRACE t=21.972 frac=0.125 hg=0 hit=1 ent=0 end=-1392.0,-896.0,-11.0 src=-1400.0,-896.0,-11.0
+DUZTRACEK t=21.993 frac=0.125 hg=0 ent=0
+DUZTRACE t=21.993 frac=0.125 hg=0 hit=1 ent=0 end=-1392.0,-896.0,-11.0 src=-1400.0,-896.0,-11.0
+DUZTRACEK t=22.013 frac=0.125 hg=0 ent=0
+DUZTRACE t=22.013 frac=0.125 hg=0 hit=1 ent=0 end=-1392.0,-896.0,-11.0 src=-1400.0,-896.0,-11.0
+DUZTRACEK t=22.033 frac=0.125 hg=0 ent=0
+DUZTRACE t=22.033 frac=0.125 hg=0 hit=1 ent=0 end=-1392.0,-896.0,-11.0 src=-1400.0,-896.0,-11.0
+DUZTRACEK t=22.054 frac=0.125 hg=0 ent=0
+DUZTRACE t=22.054 frac=0.125 hg=0 hit=1 ent=0 end=-1392.0,-896.0,-11.0 src=-1400.0,-896.0,-11.0
+DUZTRACEK t=22.074 frac=0.125 hg=0 ent=0
+DUZTRACE t=22.074 frac=0.125 hg=0 hit=1 ent=0 end=-1392.0,-896.0,-11.0 src=-1400.0,-896.0,-11.0
+DUZTRACEK t=22.094 frac=0.125 hg=0 ent=0
+DUZTRACE t=22.094 frac=0.125 hg=0 hit=1 ent=0 end=-1392.0,-896.0,-11.0 src=-1400.0,-896.0,-11.0
+DUZTRACEK t=22.115 frac=0.125 hg=0 ent=0
+DUZTRACE t=22.115 frac=0.125 hg=0 hit=1 ent=0 end=-1392.0,-896.0,-11.0 src=-1400.0,-896.0,-11.0
+DUZTRACEK t=22.136 frac=0.125 hg=0 ent=0
+DUZTRACE t=22.136 frac=0.125 hg=0 hit=1 ent=0 end=-1392.0,-896.0,-11.0 src=-1400.0,-896.0,-11.0
+DUZTRACEK t=22.156 frac=0.125 hg=0 ent=0
+DUZTRACE t=22.156 frac=0.125 hg=0 hit=1 ent=0 end=-1392.0,-896.0,-11.0 src=-1400.0,-896.0,-11.0
+DUZTRACEK t=22.176 frac=0.125 hg=0 ent=0
+DUZTRACE t=22.176 frac=0.125 hg=0 hit=1 ent=0 end=-1392.0,-896.0,-11.0 src=-1400.0,-896.0,-11.0
+DUZTRACEK t=22.196 frac=0.125 hg=0 ent=0
+DUZTRACE t=22.196 frac=0.125 hg=0 hit=1 ent=0 end=-1392.0,-896.0,-11.0 src=-1400.0,-896.0,-11.0
+DUZTRACEK t=22.217 frac=0.125 hg=0 ent=0
+DUZTRACE t=22.217 frac=0.125 hg=0 hit=1 ent=0 end=-1392.0,-896.0,-11.0 src=-1400.0,-896.0,-11.0
+DUZTRACEK t=22.238 frac=0.125 hg=0 ent=0
+DUZTRACE t=22.238 frac=0.125 hg=0 hit=1 ent=0 end=-1392.0,-896.0,-11.0 src=-1400.0,-896.0,-11.0
+DUZTRACEK t=22.258 frac=0.125 hg=0 ent=0
+DUZTRACE t=22.258 frac=0.125 hg=0 hit=1 ent=0 end=-1392.0,-896.0,-11.0 src=-1400.0,-896.0,-11.0
+DUZTRACEK t=22.278 frac=0.125 hg=0 ent=0
+DUZTRACE t=22.278 frac=0.125 hg=0 hit=1 ent=0 end=-1392.0,-896.0,-11.0 src=-1400.0,-896.0,-11.0
+DUZTRACEK t=22.298 frac=0.125 hg=0 ent=0
+DUZTRACE t=22.298 frac=0.125 hg=0 hit=1 ent=0 end=-1392.0,-896.0,-11.0 src=-1400.0,-896.0,-11.0
+DUZTRACEK t=22.318 frac=0.125 hg=0 ent=0
+DUZTRACE t=22.318 frac=0.125 hg=0 hit=1 ent=0 end=-1392.0,-896.0,-11.0 src=-1400.0,-896.0,-11.0
+DUZTRACEK t=22.339 frac=0.125 hg=0 ent=0
+DUZTRACE t=22.339 frac=0.125 hg=0 hit=1 ent=0 end=-1392.0,-896.0,-11.0 src=-1400.0,-896.0,-11.0
+DUZTRACEK t=22.360 frac=0.125 hg=0 ent=0
+DUZTRACE t=22.360 frac=0.125 hg=0 hit=1 ent=0 end=-1392.0,-896.0,-11.0 src=-1400.0,-896.0,-11.0
+DUZTRACEK t=22.380 frac=0.125 hg=0 ent=0
+DUZTRACE t=22.380 frac=0.125 hg=0 hit=1 ent=0 end=-1392.0,-896.0,-11.0 src=-1400.0,-896.0,-11.0
+DUZTRACEK t=22.400 frac=0.125 hg=0 ent=0
+DUZTRACE t=22.400 frac=0.125 hg=0 hit=1 ent=0 end=-1392.0,-896.0,-11.0 src=-1400.0,-896.0,-11.0
+DUZTRACEK t=22.420 frac=0.125 hg=0 ent=0
+DUZTRACE t=22.420 frac=0.125 hg=0 hit=1 ent=0 end=-1392.0,-896.0,-11.0 src=-1400.0,-896.0,-11.0
+DUZTRACEK t=22.440 frac=0.125 hg=0 ent=0
+DUZTRACE t=22.440 frac=0.125 hg=0 hit=1 ent=0 end=-1392.0,-896.0,-11.0 src=-1400.0,-896.0,-11.0
+DUZTRACEK t=22.460 frac=0.125 hg=0 ent=0
+DUZTRACE t=22.460 frac=0.125 hg=0 hit=1 ent=0 end=-1392.0,-896.0,-11.0 src=-1400.0,-896.0,-11.0
+DUZTRACEK t=22.480 frac=0.125 hg=0 ent=0
+DUZTRACE t=22.480 frac=0.125 hg=0 hit=1 ent=0 end=-1392.0,-896.0,-11.0 src=-1400.0,-896.0,-11.0
+DUZTRACEK t=22.501 frac=0.125 hg=0 ent=0
+DUZTRACE t=22.501 frac=0.125 hg=0 hit=1 ent=0 end=-1392.0,-896.0,-11.0 src=-1400.0,-896.0,-11.0
+DUZTRACEK t=22.521 frac=0.125 hg=0 ent=0
+DUZTRACE t=22.521 frac=0.125 hg=0 hit=1 ent=0 end=-1392.0,-896.0,-11.0 src=-1400.0,-896.0,-11.0
+DUZTRACEK t=22.542 frac=0.125 hg=0 ent=0
+DUZTRACE t=22.542 frac=0.125 hg=0 hit=1 ent=0 end=-1392.0,-896.0,-11.0 src=-1400.0,-896.0,-11.0
+DUZTRACEK t=22.562 frac=0.125 hg=0 ent=0
+DUZTRACE t=22.562 frac=0.125 hg=0 hit=1 ent=0 end=-1392.0,-896.0,-11.0 src=-1400.0,-896.0,-11.0
+DUZTRACEK t=22.582 frac=0.125 hg=0 ent=0
+DUZTRACE t=22.582 frac=0.125 hg=0 hit=1 ent=0 end=-1392.0,-896.0,-11.0 src=-1400.0,-896.0,-11.0
+DUZTRACEK t=22.603 frac=0.125 hg=0 ent=0
+DUZTRACE t=22.603 frac=0.125 hg=0 hit=1 ent=0 end=-1392.0,-896.0,-11.0 src=-1400.0,-896.0,-11.0
+DUZTRACEK t=22.623 frac=0.125 hg=0 ent=0
+DUZTRACE t=22.623 frac=0.125 hg=0 hit=1 ent=0 end=-1392.0,-896.0,-11.0 src=-1400.0,-896.0,-11.0
+DUZTRACEK t=22.644 frac=0.125 hg=0 ent=0
+DUZTRACE t=22.644 frac=0.125 hg=0 hit=1 ent=0 end=-1392.0,-896.0,-11.0 src=-1400.0,-896.0,-11.0
+DUZTRACEK t=22.665 frac=0.125 hg=0 ent=0
+DUZTRACE t=22.665 frac=0.125 hg=0 hit=1 ent=0 end=-1392.0,-896.0,-11.0 src=-1400.0,-896.0,-11.0
+DUZTRACEK t=22.685 frac=0.125 hg=0 ent=0
+DUZTRACE t=22.685 frac=0.125 hg=0 hit=1 ent=0 end=-1392.0,-896.0,-11.0 src=-1400.0,-896.0,-11.0
+DUZTRACEK t=22.705 frac=0.125 hg=0 ent=0
+DUZTRACE t=22.705 frac=0.125 hg=0 hit=1 ent=0 end=-1392.0,-896.0,-11.0 src=-1400.0,-896.0,-11.0
+DUZTRACEK t=22.725 frac=0.125 hg=0 ent=0
+DUZTRACE t=22.725 frac=0.125 hg=0 hit=1 ent=0 end=-1392.0,-896.0,-11.0 src=-1400.0,-896.0,-11.0
+DUZTRACEK t=22.746 frac=0.125 hg=0 ent=0
+DUZTRACE t=22.746 frac=0.125 hg=0 hit=1 ent=0 end=-1392.0,-896.0,-11.0 src=-1400.0,-896.0,-11.0
+DUZTRACEK t=22.767 frac=0.125 hg=0 ent=0
+DUZTRACE t=22.767 frac=0.125 hg=0 hit=1 ent=0 end=-1392.0,-896.0,-11.0 src=-1400.0,-896.0,-11.0
+DUZTRACEK t=22.787 frac=0.125 hg=0 ent=0
+DUZTRACE t=22.787 frac=0.125 hg=0 hit=1 ent=0 end=-1392.0,-896.0,-11.0 src=-1400.0,-896.0,-11.0
+DUZTRACEK t=22.808 frac=0.125 hg=0 ent=0
+DUZTRACE t=22.808 frac=0.125 hg=0 hit=1 ent=0 end=-1392.0,-896.0,-11.0 src=-1400.0,-896.0,-11.0
+DUZTRACEK t=22.829 frac=0.125 hg=0 ent=0
+DUZTRACE t=22.829 frac=0.125 hg=0 hit=1 ent=0 end=-1392.0,-896.0,-11.0 src=-1400.0,-896.0,-11.0
+DUZTRACEK t=22.850 frac=0.125 hg=0 ent=0
+DUZTRACE t=22.850 frac=0.125 hg=0 hit=1 ent=0 end=-1392.0,-896.0,-11.0 src=-1400.0,-896.0,-11.0
+DUZTRACEK t=22.872 frac=0.125 hg=0 ent=0
+DUZTRACE t=22.872 frac=0.125 hg=0 hit=1 ent=0 end=-1392.0,-896.0,-11.0 src=-1400.0,-896.0,-11.0
+DUZTRACEK t=22.892 frac=0.125 hg=0 ent=0
+DUZTRACE t=22.892 frac=0.125 hg=0 hit=1 ent=0 end=-1392.0,-896.0,-11.0 src=-1400.0,-896.0,-11.0
+DUZTRACEK t=22.913 frac=0.125 hg=0 ent=0
+DUZTRACE t=22.913 frac=0.125 hg=0 hit=1 ent=0 end=-1392.0,-896.0,-11.0 src=-1400.0,-896.0,-11.0
+DUZTRACEK t=22.934 frac=0.125 hg=0 ent=0
+DUZTRACE t=22.934 frac=0.125 hg=0 hit=1 ent=0 end=-1392.0,-896.0,-11.0 src=-1400.0,-896.0,-11.0
+DUZTRACEK t=22.955 frac=0.125 hg=0 ent=0
+DUZTRACE t=22.955 frac=0.125 hg=0 hit=1 ent=0 end=-1392.0,-896.0,-11.0 src=-1400.0,-896.0,-11.0
+DUZTRACEK t=22.976 frac=0.125 hg=0 ent=0
+DUZTRACE t=22.976 frac=0.125 hg=0 hit=1 ent=0 end=-1392.0,-896.0,-11.0 src=-1400.0,-896.0,-11.0
+DUZTRACEK t=22.996 frac=0.125 hg=0 ent=0
+DUZTRACE t=22.996 frac=0.125 hg=0 hit=1 ent=0 end=-1392.0,-896.0,-11.0 src=-1400.0,-896.0,-11.0
+DUZTRACEK t=23.016 frac=0.125 hg=0 ent=0
+DUZTRACE t=23.016 frac=0.125 hg=0 hit=1 ent=0 end=-1392.0,-896.0,-11.0 src=-1400.0,-896.0,-11.0
+DUZTRACEK t=23.037 frac=0.125 hg=0 ent=0
+DUZTRACE t=23.037 frac=0.125 hg=0 hit=1 ent=0 end=-1392.0,-896.0,-11.0 src=-1400.0,-896.0,-11.0
+DUZTRACEK t=23.057 frac=0.125 hg=0 ent=0
+DUZTRACE t=23.057 frac=0.125 hg=0 hit=1 ent=0 end=-1392.0,-896.0,-11.0 src=-1400.0,-896.0,-11.0
+DUZTRACEK t=23.078 frac=0.125 hg=0 ent=0
+DUZTRACE t=23.078 frac=0.125 hg=0 hit=1 ent=0 end=-1392.0,-896.0,-11.0 src=-1400.0,-896.0,-11.0
+DUZTRACEK t=23.099 frac=0.125 hg=0 ent=0
+DUZTRACE t=23.099 frac=0.125 hg=0 hit=1 ent=0 end=-1392.0,-896.0,-11.0 src=-1400.0,-896.0,-11.0
+DUZTRACEK t=23.119 frac=0.125 hg=0 ent=0
+DUZTRACE t=23.119 frac=0.125 hg=0 hit=1 ent=0 end=-1392.0,-896.0,-11.0 src=-1400.0,-896.0,-11.0
+DUZTRACEK t=23.139 frac=0.125 hg=0 ent=0
+DUZTRACE t=23.139 frac=0.125 hg=0 hit=1 ent=0 end=-1392.0,-896.0,-11.0 src=-1400.0,-896.0,-11.0
+DUZTRACEK t=23.160 frac=0.125 hg=0 ent=0
+DUZTRACE t=23.160 frac=0.125 hg=0 hit=1 ent=0 end=-1392.0,-896.0,-11.0 src=-1400.0,-896.0,-11.0
+DUZTRACEK t=23.181 frac=0.125 hg=0 ent=0
+DUZTRACE t=23.181 frac=0.125 hg=0 hit=1 ent=0 end=-1392.0,-896.0,-11.0 src=-1400.0,-896.0,-11.0
+DUZTRACEK t=23.202 frac=0.125 hg=0 ent=0
+DUZTRACE t=23.202 frac=0.125 hg=0 hit=1 ent=0 end=-1392.0,-896.0,-11.0 src=-1400.0,-896.0,-11.0
+DUZTRACEK t=23.223 frac=0.125 hg=0 ent=0
+DUZTRACE t=23.223 frac=0.125 hg=0 hit=1 ent=0 end=-1392.0,-896.0,-11.0 src=-1400.0,-896.0,-11.0
+DUZTRACEK t=23.243 frac=0.125 hg=0 ent=0
+DUZTRACE t=23.243 frac=0.125 hg=0 hit=1 ent=0 end=-1392.0,-896.0,-11.0 src=-1400.0,-896.0,-11.0
+DUZTRACEK t=23.264 frac=0.125 hg=0 ent=0
+DUZTRACE t=23.264 frac=0.125 hg=0 hit=1 ent=0 end=-1392.0,-896.0,-11.0 src=-1400.0,-896.0,-11.0
+DUZTRACEK t=23.285 frac=0.125 hg=0 ent=0
+DUZTRACE t=23.285 frac=0.125 hg=0 hit=1 ent=0 end=-1392.0,-896.0,-11.0 src=-1400.0,-896.0,-11.0
+DUZTRACEK t=23.306 frac=0.125 hg=0 ent=0
+DUZTRACE t=23.306 frac=0.125 hg=0 hit=1 ent=0 end=-1392.0,-896.0,-11.0 src=-1400.0,-896.0,-11.0
+DUZTRACEK t=23.328 frac=0.125 hg=0 ent=0
+DUZTRACE t=23.328 frac=0.125 hg=0 hit=1 ent=0 end=-1392.0,-896.0,-11.0 src=-1400.0,-896.0,-11.0
+DUZTRACEK t=23.349 frac=0.125 hg=0 ent=0
+DUZTRACE t=23.349 frac=0.125 hg=0 hit=1 ent=0 end=-1392.0,-896.0,-11.0 src=-1400.0,-896.0,-11.0
+DUZTRACEK t=23.370 frac=0.125 hg=0 ent=0
+DUZTRACE t=23.370 frac=0.125 hg=0 hit=1 ent=0 end=-1392.0,-896.0,-11.0 src=-1400.0,-896.0,-11.0
+DUZTRACEK t=23.391 frac=0.125 hg=0 ent=0
+DUZTRACE t=23.391 frac=0.125 hg=0 hit=1 ent=0 end=-1392.0,-896.0,-11.0 src=-1400.0,-896.0,-11.0
+DUZTRACEK t=23.412 frac=0.125 hg=0 ent=0
+DUZTRACE t=23.412 frac=0.125 hg=0 hit=1 ent=0 end=-1392.0,-896.0,-11.0 src=-1400.0,-896.0,-11.0
+DUZTRACEK t=23.433 frac=0.125 hg=0 ent=0
+DUZTRACE t=23.433 frac=0.125 hg=0 hit=1 ent=0 end=-1392.0,-896.0,-11.0 src=-1400.0,-896.0,-11.0
+DUZTRACEK t=23.454 frac=0.125 hg=0 ent=0
+DUZTRACE t=23.454 frac=0.125 hg=0 hit=1 ent=0 end=-1392.0,-896.0,-11.0 src=-1400.0,-896.0,-11.0
+DUZTRACEK t=23.475 frac=0.125 hg=0 ent=0
+DUZTRACE t=23.475 frac=0.125 hg=0 hit=1 ent=0 end=-1392.0,-896.0,-11.0 src=-1400.0,-896.0,-11.0
+DUZTRACEK t=23.496 frac=0.125 hg=0 ent=0
+DUZTRACE t=23.496 frac=0.125 hg=0 hit=1 ent=0 end=-1392.0,-896.0,-11.0 src=-1400.0,-896.0,-11.0
+DUZTRACEK t=23.518 frac=0.125 hg=0 ent=0
+DUZTRACE t=23.518 frac=0.125 hg=0 hit=1 ent=0 end=-1392.0,-896.0,-11.0 src=-1400.0,-896.0,-11.0
+DUZTRACEK t=23.540 frac=0.125 hg=0 ent=0
+DUZTRACE t=23.540 frac=0.125 hg=0 hit=1 ent=0 end=-1392.0,-896.0,-11.0 src=-1400.0,-896.0,-11.0
+DUZTRACEK t=23.562 frac=0.125 hg=0 ent=0
+DUZTRACE t=23.562 frac=0.125 hg=0 hit=1 ent=0 end=-1392.0,-896.0,-11.0 src=-1400.0,-896.0,-11.0
+DUZTRACEK t=23.584 frac=0.125 hg=0 ent=0
+DUZTRACE t=23.584 frac=0.125 hg=0 hit=1 ent=0 end=-1392.0,-896.0,-11.0 src=-1400.0,-896.0,-11.0
+DUZTRACEK t=23.604 frac=0.125 hg=0 ent=0
+DUZTRACE t=23.604 frac=0.125 hg=0 hit=1 ent=0 end=-1392.0,-896.0,-11.0 src=-1400.0,-896.0,-11.0
+DUZTRACEK t=23.625 frac=0.125 hg=0 ent=0
+DUZTRACE t=23.625 frac=0.125 hg=0 hit=1 ent=0 end=-1392.0,-896.0,-11.0 src=-1400.0,-896.0,-11.0
+DUZTRACEK t=23.646 frac=0.125 hg=0 ent=0
+DUZTRACE t=23.646 frac=0.125 hg=0 hit=1 ent=0 end=-1392.0,-896.0,-11.0 src=-1400.0,-896.0,-11.0
+DUZTRACEK t=23.666 frac=0.125 hg=0 ent=0
+DUZTRACE t=23.666 frac=0.125 hg=0 hit=1 ent=0 end=-1392.0,-896.0,-11.0 src=-1400.0,-896.0,-11.0
+DUZTRACEK t=23.688 frac=0.125 hg=0 ent=0
+DUZTRACE t=23.688 frac=0.125 hg=0 hit=1 ent=0 end=-1392.0,-896.0,-11.0 src=-1400.0,-896.0,-11.0
+DUZTRACEK t=23.708 frac=0.125 hg=0 ent=0
+DUZTRACE t=23.708 frac=0.125 hg=0 hit=1 ent=0 end=-1392.0,-896.0,-11.0 src=-1400.0,-896.0,-11.0
+DUZTRACEK t=23.729 frac=0.125 hg=0 ent=0
+DUZTRACE t=23.729 frac=0.125 hg=0 hit=1 ent=0 end=-1392.0,-896.0,-11.0 src=-1400.0,-896.0,-11.0
+DUZTRACEK t=23.750 frac=0.125 hg=0 ent=0
+DUZTRACE t=23.750 frac=0.125 hg=0 hit=1 ent=0 end=-1392.0,-896.0,-11.0 src=-1400.0,-896.0,-11.0
+DUZTRACEK t=23.771 frac=0.125 hg=0 ent=0
+DUZTRACE t=23.771 frac=0.125 hg=0 hit=1 ent=0 end=-1392.0,-896.0,-11.0 src=-1400.0,-896.0,-11.0
+DUZTRACEK t=23.793 frac=0.125 hg=0 ent=0
+DUZTRACE t=23.793 frac=0.125 hg=0 hit=1 ent=0 end=-1392.0,-896.0,-11.0 src=-1400.0,-896.0,-11.0
+DUZTRACEK t=23.814 frac=0.125 hg=0 ent=0
+DUZTRACE t=23.814 frac=0.125 hg=0 hit=1 ent=0 end=-1392.0,-896.0,-11.0 src=-1400.0,-896.0,-11.0
+DUZTRACEK t=23.836 frac=0.125 hg=0 ent=0
+DUZTRACE t=23.836 frac=0.125 hg=0 hit=1 ent=0 end=-1392.0,-896.0,-11.0 src=-1400.0,-896.0,-11.0
+DUZTRACEK t=23.856 frac=0.125 hg=0 ent=0
+DUZTRACE t=23.856 frac=0.125 hg=0 hit=1 ent=0 end=-1392.0,-896.0,-11.0 src=-1400.0,-896.0,-11.0
+DUZTRACEK t=23.877 frac=0.125 hg=0 ent=0
+DUZTRACE t=23.877 frac=0.125 hg=0 hit=1 ent=0 end=-1392.0,-896.0,-11.0 src=-1400.0,-896.0,-11.0
+DUZTRACEK t=23.898 frac=0.125 hg=0 ent=0
+DUZTRACE t=23.898 frac=0.125 hg=0 hit=1 ent=0 end=-1392.0,-896.0,-11.0 src=-1400.0,-896.0,-11.0
+DUZTRACEK t=23.919 frac=0.125 hg=0 ent=0
+DUZTRACE t=23.919 frac=0.125 hg=0 hit=1 ent=0 end=-1392.0,-896.0,-11.0 src=-1400.0,-896.0,-11.0
+DUZTRACEK t=23.941 frac=0.125 hg=0 ent=0
+DUZTRACE t=23.941 frac=0.125 hg=0 hit=1 ent=0 end=-1392.0,-896.0,-11.0 src=-1400.0,-896.0,-11.0
+DUZTRACEK t=23.962 frac=0.125 hg=0 ent=0
+DUZTRACE t=23.962 frac=0.125 hg=0 hit=1 ent=0 end=-1392.0,-896.0,-11.0 src=-1400.0,-896.0,-11.0
+DUZTRACEK t=23.983 frac=0.125 hg=0 ent=0
+DUZTRACE t=23.983 frac=0.125 hg=0 hit=1 ent=0 end=-1392.0,-896.0,-11.0 src=-1400.0,-896.0,-11.0
+DUZTRACEK t=24.004 frac=0.125 hg=0 ent=0
+DUZTRACE t=24.004 frac=0.125 hg=0 hit=1 ent=0 end=-1392.0,-896.0,-11.0 src=-1400.0,-896.0,-11.0
+DUZTRACEK t=24.024 frac=0.125 hg=0 ent=0
+DUZTRACE t=24.024 frac=0.125 hg=0 hit=1 ent=0 end=-1392.0,-896.0,-11.0 src=-1400.0,-896.0,-11.0
+DUZTRACEK t=24.044 frac=0.125 hg=0 ent=0
+DUZTRACE t=24.044 frac=0.125 hg=0 hit=1 ent=0 end=-1392.0,-896.0,-11.0 src=-1400.0,-896.0,-11.0
+DUZTRACEK t=24.065 frac=0.125 hg=0 ent=0
+DUZTRACE t=24.065 frac=0.125 hg=0 hit=1 ent=0 end=-1392.0,-896.0,-11.0 src=-1400.0,-896.0,-11.0
+DUZTRACEK t=24.085 frac=0.125 hg=0 ent=0
+DUZTRACE t=24.085 frac=0.125 hg=0 hit=1 ent=0 end=-1392.0,-896.0,-11.0 src=-1400.0,-896.0,-11.0
+DUZTRACEK t=24.106 frac=0.125 hg=0 ent=0
+DUZTRACE t=24.106 frac=0.125 hg=0 hit=1 ent=0 end=-1392.0,-896.0,-11.0 src=-1400.0,-896.0,-11.0
+DUZTRACEK t=24.126 frac=0.125 hg=0 ent=0
+DUZTRACE t=24.126 frac=0.125 hg=0 hit=1 ent=0 end=-1392.0,-896.0,-11.0 src=-1400.0,-896.0,-11.0
+DUZTRACEK t=24.147 frac=0.125 hg=0 ent=0
+DUZTRACE t=24.147 frac=0.125 hg=0 hit=1 ent=0 end=-1392.0,-896.0,-11.0 src=-1400.0,-896.0,-11.0
+DUZTRACEK t=24.167 frac=0.125 hg=0 ent=0
+DUZTRACE t=24.167 frac=0.125 hg=0 hit=1 ent=0 end=-1392.0,-896.0,-11.0 src=-1400.0,-896.0,-11.0
+DUZTRACEK t=24.188 frac=0.125 hg=0 ent=0
+DUZTRACE t=24.188 frac=0.125 hg=0 hit=1 ent=0 end=-1392.0,-896.0,-11.0 src=-1400.0,-896.0,-11.0
+DUZTRACEK t=24.208 frac=0.125 hg=0 ent=0
+DUZTRACE t=24.208 frac=0.125 hg=0 hit=1 ent=0 end=-1392.0,-896.0,-11.0 src=-1400.0,-896.0,-11.0
+DUZTRACEK t=24.229 frac=0.125 hg=0 ent=0
+DUZTRACE t=24.229 frac=0.125 hg=0 hit=1 ent=0 end=-1392.0,-896.0,-11.0 src=-1400.0,-896.0,-11.0
+DUZTRACEK t=24.249 frac=0.125 hg=0 ent=0
+DUZTRACE t=24.249 frac=0.125 hg=0 hit=1 ent=0 end=-1392.0,-896.0,-11.0 src=-1400.0,-896.0,-11.0
+DUZTRACEK t=24.269 frac=0.125 hg=0 ent=0
+DUZTRACE t=24.269 frac=0.125 hg=0 hit=1 ent=0 end=-1392.0,-896.0,-11.0 src=-1400.0,-896.0,-11.0
+DUZTRACEK t=24.290 frac=0.125 hg=0 ent=0
+DUZTRACE t=24.290 frac=0.125 hg=0 hit=1 ent=0 end=-1392.0,-896.0,-11.0 src=-1400.0,-896.0,-11.0
+DUZTRACEK t=24.310 frac=0.125 hg=0 ent=0
+DUZTRACE t=24.310 frac=0.125 hg=0 hit=1 ent=0 end=-1392.0,-896.0,-11.0 src=-1400.0,-896.0,-11.0
+DUZTRACEK t=24.331 frac=0.125 hg=0 ent=0
+DUZTRACE t=24.331 frac=0.125 hg=0 hit=1 ent=0 end=-1392.0,-896.0,-11.0 src=-1400.0,-896.0,-11.0
+DUZTRACEK t=24.351 frac=0.125 hg=0 ent=0
+DUZTRACE t=24.351 frac=0.125 hg=0 hit=1 ent=0 end=-1392.0,-896.0,-11.0 src=-1400.0,-896.0,-11.0
+DUZTRACEK t=24.372 frac=0.125 hg=0 ent=0
+DUZTRACE t=24.372 frac=0.125 hg=0 hit=1 ent=0 end=-1392.0,-896.0,-11.0 src=-1400.0,-896.0,-11.0
+DUZTRACEK t=24.392 frac=0.125 hg=0 ent=0
+DUZTRACE t=24.392 frac=0.125 hg=0 hit=1 ent=0 end=-1392.0,-896.0,-11.0 src=-1400.0,-896.0,-11.0
+DUZTRACEK t=24.413 frac=0.125 hg=0 ent=0
+DUZTRACE t=24.413 frac=0.125 hg=0 hit=1 ent=0 end=-1392.0,-896.0,-11.0 src=-1400.0,-896.0,-11.0
+DUZTRACEK t=24.434 frac=0.125 hg=0 ent=0
+DUZTRACE t=24.434 frac=0.125 hg=0 hit=1 ent=0 end=-1392.0,-896.0,-11.0 src=-1400.0,-896.0,-11.0
+DUZTRACEK t=24.454 frac=0.125 hg=0 ent=0
+DUZTRACE t=24.454 frac=0.125 hg=0 hit=1 ent=0 end=-1392.0,-896.0,-11.0 src=-1400.0,-896.0,-11.0
+DUZTRACEK t=24.475 frac=0.125 hg=0 ent=0
+DUZTRACE t=24.475 frac=0.125 hg=0 hit=1 ent=0 end=-1392.0,-896.0,-11.0 src=-1400.0,-896.0,-11.0
+DUZTRACEK t=24.495 frac=0.125 hg=0 ent=0
+DUZTRACE t=24.495 frac=0.125 hg=0 hit=1 ent=0 end=-1392.0,-896.0,-11.0 src=-1400.0,-896.0,-11.0
+DUZTRACEK t=24.515 frac=0.125 hg=0 ent=0
+DUZTRACE t=24.515 frac=0.125 hg=0 hit=1 ent=0 end=-1392.0,-896.0,-11.0 src=-1400.0,-896.0,-11.0
+DUZTRACEK t=24.536 frac=0.125 hg=0 ent=0
+DUZTRACE t=24.536 frac=0.125 hg=0 hit=1 ent=0 end=-1392.0,-896.0,-11.0 src=-1400.0,-896.0,-11.0
+DUZTRACEK t=24.556 frac=0.125 hg=0 ent=0
+DUZTRACE t=24.556 frac=0.125 hg=0 hit=1 ent=0 end=-1392.0,-896.0,-11.0 src=-1400.0,-896.0,-11.0
+DUZTRACEK t=24.577 frac=0.125 hg=0 ent=0
+DUZTRACE t=24.577 frac=0.125 hg=0 hit=1 ent=0 end=-1392.0,-896.0,-11.0 src=-1400.0,-896.0,-11.0
+DUZTRACEK t=24.597 frac=0.125 hg=0 ent=0
+DUZTRACE t=24.597 frac=0.125 hg=0 hit=1 ent=0 end=-1392.0,-896.0,-11.0 src=-1400.0,-896.0,-11.0
+DUZTRACEK t=24.617 frac=0.125 hg=0 ent=0
+DUZTRACE t=24.617 frac=0.125 hg=0 hit=1 ent=0 end=-1392.0,-896.0,-11.0 src=-1400.0,-896.0,-11.0
+DUZTRACEK t=24.637 frac=0.125 hg=0 ent=0
+DUZTRACE t=24.637 frac=0.125 hg=0 hit=1 ent=0 end=-1392.0,-896.0,-11.0 src=-1400.0,-896.0,-11.0
+DUZTRACEK t=24.657 frac=0.125 hg=0 ent=0
+DUZTRACE t=24.657 frac=0.125 hg=0 hit=1 ent=0 end=-1392.0,-896.0,-11.0 src=-1400.0,-896.0,-11.0
+DUZTRACEK t=24.677 frac=0.125 hg=0 ent=0
+DUZTRACE t=24.677 frac=0.125 hg=0 hit=1 ent=0 end=-1392.0,-896.0,-11.0 src=-1400.0,-896.0,-11.0
+DUZTRACEK t=24.698 frac=0.125 hg=0 ent=0
+DUZTRACE t=24.698 frac=0.125 hg=0 hit=1 ent=0 end=-1392.0,-896.0,-11.0 src=-1400.0,-896.0,-11.0
+DUZTRACEK t=24.718 frac=0.125 hg=0 ent=0
+DUZTRACE t=24.718 frac=0.125 hg=0 hit=1 ent=0 end=-1392.0,-896.0,-11.0 src=-1400.0,-896.0,-11.0
+DUZTRACEK t=24.738 frac=0.125 hg=0 ent=0
+DUZTRACE t=24.738 frac=0.125 hg=0 hit=1 ent=0 end=-1392.0,-896.0,-11.0 src=-1400.0,-896.0,-11.0
+DUZTRACEK t=24.758 frac=0.125 hg=0 ent=0
+DUZTRACE t=24.758 frac=0.125 hg=0 hit=1 ent=0 end=-1392.0,-896.0,-11.0 src=-1400.0,-896.0,-11.0
+DUZTRACEK t=24.779 frac=0.125 hg=0 ent=0
+DUZTRACE t=24.779 frac=0.125 hg=0 hit=1 ent=0 end=-1392.0,-896.0,-11.0 src=-1400.0,-896.0,-11.0
+DUZTRACEK t=24.799 frac=0.125 hg=0 ent=0
+DUZTRACE t=24.799 frac=0.125 hg=0 hit=1 ent=0 end=-1392.0,-896.0,-11.0 src=-1400.0,-896.0,-11.0
+DUZTRACEK t=24.820 frac=0.125 hg=0 ent=0
+DUZTRACE t=24.820 frac=0.125 hg=0 hit=1 ent=0 end=-1392.0,-896.0,-11.0 src=-1400.0,-896.0,-11.0
+DUZTRACEK t=24.840 frac=0.125 hg=0 ent=0
+DUZTRACE t=24.840 frac=0.125 hg=0 hit=1 ent=0 end=-1392.0,-896.0,-11.0 src=-1400.0,-896.0,-11.0
+DUZTRACEK t=24.861 frac=0.125 hg=0 ent=0
+DUZTRACE t=24.861 frac=0.125 hg=0 hit=1 ent=0 end=-1392.0,-896.0,-11.0 src=-1400.0,-896.0,-11.0
+DUZTRACEK t=24.881 frac=0.125 hg=0 ent=0
+DUZTRACE t=24.881 frac=0.125 hg=0 hit=1 ent=0 end=-1392.0,-896.0,-11.0 src=-1400.0,-896.0,-11.0
+DUZTRACEK t=24.902 frac=0.125 hg=0 ent=0
+DUZTRACE t=24.902 frac=0.125 hg=0 hit=1 ent=0 end=-1392.0,-896.0,-11.0 src=-1400.0,-896.0,-11.0
+DUZTRACEK t=24.922 frac=0.125 hg=0 ent=0
+DUZTRACE t=24.922 frac=0.125 hg=0 hit=1 ent=0 end=-1392.0,-896.0,-11.0 src=-1400.0,-896.0,-11.0
+DUZTRACEK t=24.943 frac=0.125 hg=0 ent=0
+DUZTRACE t=24.943 frac=0.125 hg=0 hit=1 ent=0 end=-1392.0,-896.0,-11.0 src=-1400.0,-896.0,-11.0
+DUZTRACEK t=24.963 frac=0.125 hg=0 ent=0
+DUZTRACE t=24.963 frac=0.125 hg=0 hit=1 ent=0 end=-1392.0,-896.0,-11.0 src=-1400.0,-896.0,-11.0
+DUZTRACEK t=24.984 frac=0.125 hg=0 ent=0
+DUZTRACE t=24.984 frac=0.125 hg=0 hit=1 ent=0 end=-1392.0,-896.0,-11.0 src=-1400.0,-896.0,-11.0
+DUZTRACEK t=25.004 frac=0.125 hg=0 ent=0
+DUZTRACE t=25.004 frac=0.125 hg=0 hit=1 ent=0 end=-1392.0,-896.0,-11.0 src=-1400.0,-896.0,-11.0
+DUZTRACEK t=25.025 frac=0.125 hg=0 ent=0
+DUZTRACE t=25.025 frac=0.125 hg=0 hit=1 ent=0 end=-1392.0,-896.0,-11.0 src=-1400.0,-896.0,-11.0
+DUZTRACEK t=25.046 frac=0.125 hg=0 ent=0
+DUZTRACE t=25.046 frac=0.125 hg=0 hit=1 ent=0 end=-1392.0,-896.0,-11.0 src=-1400.0,-896.0,-11.0
+DUZBULLET dist=7.97 frac=0.00195 hg=0 dmgpost=29 ent=0 base=30 rm=0.790
+DUZTRACEK t=25.066 frac=0.125 hg=0 ent=0
+DUZTRACE t=25.066 frac=0.125 hg=0 hit=1 ent=0 end=-1392.0,-896.0,-11.0 src=-1400.0,-896.0,-11.0
+DUZTRACEK t=25.087 frac=0.125 hg=0 ent=0
+DUZTRACE t=25.087 frac=0.125 hg=0 hit=1 ent=0 end=-1392.0,-896.0,-11.0 src=-1400.0,-896.0,-11.0
+DUZTRACEK t=25.108 frac=0.125 hg=0 ent=0
+DUZTRACE t=25.108 frac=0.125 hg=0 hit=1 ent=0 end=-1392.0,-896.0,-11.0 src=-1400.0,-896.0,-11.0
+DUZTRACEK t=25.129 frac=0.125 hg=0 ent=0
+DUZTRACE t=25.129 frac=0.125 hg=0 hit=1 ent=0 end=-1392.0,-896.0,-11.0 src=-1400.0,-896.0,-11.0
+DUZTRACEK t=25.150 frac=0.125 hg=0 ent=0
+DUZTRACE t=25.150 frac=0.125 hg=0 hit=1 ent=0 end=-1392.0,-896.0,-11.0 src=-1400.0,-896.0,-11.0
+DUZTRACEK t=25.170 frac=0.125 hg=0 ent=0
+DUZTRACE t=25.170 frac=0.125 hg=0 hit=1 ent=0 end=-1392.0,-896.0,-11.0 src=-1400.0,-896.0,-11.0
+DUZTRACEK t=25.191 frac=0.125 hg=0 ent=0
+DUZTRACE t=25.191 frac=0.125 hg=0 hit=1 ent=0 end=-1392.0,-896.0,-11.0 src=-1400.0,-896.0,-11.0
+DUZTRACEK t=25.211 frac=0.125 hg=0 ent=0
+DUZTRACE t=25.211 frac=0.125 hg=0 hit=1 ent=0 end=-1392.0,-896.0,-11.0 src=-1400.0,-896.0,-11.0
+DUZBULLET dist=7.97 frac=0.00195 hg=0 dmgpost=29 ent=0 base=30 rm=0.790
+DUZTRACEK t=25.232 frac=0.125 hg=0 ent=0
+DUZTRACE t=25.232 frac=0.125 hg=0 hit=1 ent=0 end=-1392.0,-896.0,-11.0 src=-1400.0,-896.0,-11.0
+DUZTRACEK t=25.251 frac=0.125 hg=0 ent=0
+DUZTRACE t=25.251 frac=0.125 hg=0 hit=1 ent=0 end=-1392.0,-896.0,-11.0 src=-1400.0,-896.0,-11.0
+DUZTRACEK t=25.272 frac=0.125 hg=0 ent=0
+DUZTRACE t=25.272 frac=0.125 hg=0 hit=1 ent=0 end=-1392.0,-896.0,-11.0 src=-1400.0,-896.0,-11.0
+DUZTRACEK t=25.292 frac=0.125 hg=0 ent=0
+DUZTRACE t=25.292 frac=0.125 hg=0 hit=1 ent=0 end=-1392.0,-896.0,-11.0 src=-1400.0,-896.0,-11.0
+DUZTRACEK t=25.313 frac=0.125 hg=0 ent=0
+DUZTRACE t=25.313 frac=0.125 hg=0 hit=1 ent=0 end=-1392.0,-896.0,-11.0 src=-1400.0,-896.0,-11.0
+DUZTRACEK t=25.333 frac=0.125 hg=0 ent=0
+DUZTRACE t=25.333 frac=0.125 hg=0 hit=1 ent=0 end=-1392.0,-896.0,-11.0 src=-1400.0,-896.0,-11.0
+DUZTRACEK t=25.354 frac=0.125 hg=0 ent=0
+DUZTRACE t=25.354 frac=0.125 hg=0 hit=1 ent=0 end=-1392.0,-896.0,-11.0 src=-1400.0,-896.0,-11.0
+DUZTRACEK t=25.375 frac=0.125 hg=0 ent=0
+DUZTRACE t=25.375 frac=0.125 hg=0 hit=1 ent=0 end=-1392.0,-896.0,-11.0 src=-1400.0,-896.0,-11.0
+DUZBULLET dist=7.97 frac=0.00195 hg=0 dmgpost=29 ent=0 base=30 rm=0.790
+DUZTRACEK t=25.395 frac=0.125 hg=0 ent=0
+DUZTRACE t=25.395 frac=0.125 hg=0 hit=1 ent=0 end=-1392.0,-896.0,-11.0 src=-1400.0,-896.0,-11.0
+DUZTRACEK t=25.415 frac=0.125 hg=0 ent=0
+DUZTRACE t=25.415 frac=0.125 hg=0 hit=1 ent=0 end=-1392.0,-896.0,-11.0 src=-1400.0,-896.0,-11.0
+DUZTRACEK t=25.436 frac=0.125 hg=0 ent=0
+DUZTRACE t=25.436 frac=0.125 hg=0 hit=1 ent=0 end=-1392.0,-896.0,-11.0 src=-1400.0,-896.0,-11.0
+DUZTRACEK t=25.456 frac=0.125 hg=0 ent=0
+DUZTRACE t=25.456 frac=0.125 hg=0 hit=1 ent=0 end=-1392.0,-896.0,-11.0 src=-1400.0,-896.0,-11.0
+DUZTRACEK t=25.476 frac=0.125 hg=0 ent=0
+DUZTRACE t=25.476 frac=0.125 hg=0 hit=1 ent=0 end=-1392.0,-896.0,-11.0 src=-1400.0,-896.0,-11.0
+DUZTRACEK t=25.497 frac=0.125 hg=0 ent=0
+DUZTRACE t=25.497 frac=0.125 hg=0 hit=1 ent=0 end=-1392.0,-896.0,-11.0 src=-1400.0,-896.0,-11.0
+DUZTRACEK t=25.518 frac=0.125 hg=0 ent=0
+DUZTRACE t=25.518 frac=0.125 hg=0 hit=1 ent=0 end=-1392.0,-896.0,-11.0 src=-1400.0,-896.0,-11.0
+DUZTRACEK t=25.539 frac=0.125 hg=0 ent=0
+DUZTRACE t=25.539 frac=0.125 hg=0 hit=1 ent=0 end=-1392.0,-896.0,-11.0 src=-1400.0,-896.0,-11.0
+DUZBULLET dist=7.97 frac=0.00195 hg=0 dmgpost=29 ent=0 base=30 rm=0.790
+DUZTRACEK t=25.560 frac=0.125 hg=0 ent=0
+DUZTRACE t=25.560 frac=0.125 hg=0 hit=1 ent=0 end=-1392.0,-896.0,-11.0 src=-1400.0,-896.0,-11.0
+DUZTRACEK t=25.581 frac=0.125 hg=0 ent=0
+DUZTRACE t=25.581 frac=0.125 hg=0 hit=1 ent=0 end=-1392.0,-896.0,-11.0 src=-1400.0,-896.0,-11.0
+DUZTRACEK t=25.602 frac=0.125 hg=0 ent=0
+DUZTRACE t=25.602 frac=0.125 hg=0 hit=1 ent=0 end=-1392.0,-896.0,-11.0 src=-1400.0,-896.0,-11.0
+DUZTRACEK t=25.622 frac=0.125 hg=0 ent=0
+DUZTRACE t=25.622 frac=0.125 hg=0 hit=1 ent=0 end=-1392.0,-896.0,-11.0 src=-1400.0,-896.0,-11.0
+DUZTRACEK t=25.642 frac=0.125 hg=0 ent=0
+DUZTRACE t=25.642 frac=0.125 hg=0 hit=1 ent=0 end=-1392.0,-896.0,-11.0 src=-1400.0,-896.0,-11.0
+DUZTRACEK t=25.662 frac=0.125 hg=0 ent=0
+DUZTRACE t=25.662 frac=0.125 hg=0 hit=1 ent=0 end=-1392.0,-896.0,-11.0 src=-1400.0,-896.0,-11.0
+DUZTRACEK t=25.682 frac=0.125 hg=0 ent=0
+DUZTRACE t=25.682 frac=0.125 hg=0 hit=1 ent=0 end=-1392.0,-896.0,-11.0 src=-1400.0,-896.0,-11.0
+DUZTRACEK t=25.702 frac=0.125 hg=0 ent=0
+DUZTRACE t=25.702 frac=0.125 hg=0 hit=1 ent=0 end=-1392.0,-896.0,-11.0 src=-1400.0,-896.0,-11.0
+DUZBULLET dist=7.97 frac=0.00195 hg=0 dmgpost=29 ent=0 base=30 rm=0.790
+DUZTRACEK t=25.723 frac=0.125 hg=0 ent=0
+DUZTRACE t=25.723 frac=0.125 hg=0 hit=1 ent=0 end=-1392.0,-896.0,-11.0 src=-1400.0,-896.0,-11.0
+DUZTRACEK t=25.743 frac=0.125 hg=0 ent=0
+DUZTRACE t=25.743 frac=0.125 hg=0 hit=1 ent=0 end=-1392.0,-896.0,-11.0 src=-1400.0,-896.0,-11.0
+DUZTRACEK t=25.764 frac=0.125 hg=0 ent=0
+DUZTRACE t=25.764 frac=0.125 hg=0 hit=1 ent=0 end=-1392.0,-896.0,-11.0 src=-1400.0,-896.0,-11.0
+DUZTRACEK t=25.784 frac=0.125 hg=0 ent=0
+DUZTRACE t=25.784 frac=0.125 hg=0 hit=1 ent=0 end=-1392.0,-896.0,-11.0 src=-1400.0,-896.0,-11.0
+DUZTRACEK t=25.805 frac=0.125 hg=0 ent=0
+DUZTRACE t=25.805 frac=0.125 hg=0 hit=1 ent=0 end=-1392.0,-896.0,-11.0 src=-1400.0,-896.0,-11.0
+DUZTRACEK t=25.825 frac=0.125 hg=0 ent=0
+DUZTRACE t=25.825 frac=0.125 hg=0 hit=1 ent=0 end=-1392.0,-896.0,-11.0 src=-1400.0,-896.0,-11.0
+DUZTRACEK t=25.845 frac=0.125 hg=0 ent=0
+DUZTRACE t=25.845 frac=0.125 hg=0 hit=1 ent=0 end=-1392.0,-896.0,-11.0 src=-1400.0,-896.0,-11.0
+DUZTRACEK t=25.866 frac=0.125 hg=0 ent=0
+DUZTRACE t=25.866 frac=0.125 hg=0 hit=1 ent=0 end=-1392.0,-896.0,-11.0 src=-1400.0,-896.0,-11.0
+DUZBULLET dist=7.97 frac=0.00195 hg=0 dmgpost=29 ent=0 base=30 rm=0.790
+DUZTRACEK t=25.887 frac=0.125 hg=0 ent=0
+DUZTRACE t=25.887 frac=0.125 hg=0 hit=1 ent=0 end=-1392.0,-896.0,-11.0 src=-1400.0,-896.0,-11.0
+DUZTRACEK t=25.907 frac=0.125 hg=0 ent=0
+DUZTRACE t=25.907 frac=0.125 hg=0 hit=1 ent=0 end=-1392.0,-896.0,-11.0 src=-1400.0,-896.0,-11.0
+DUZTRACEK t=25.927 frac=0.125 hg=0 ent=0
+DUZTRACE t=25.927 frac=0.125 hg=0 hit=1 ent=0 end=-1392.0,-896.0,-11.0 src=-1400.0,-896.0,-11.0
+DUZTRACEK t=25.947 frac=0.125 hg=0 ent=0
+DUZTRACE t=25.947 frac=0.125 hg=0 hit=1 ent=0 end=-1392.0,-896.0,-11.0 src=-1400.0,-896.0,-11.0
+DUZTRACEK t=25.968 frac=0.125 hg=0 ent=0
+DUZTRACE t=25.968 frac=0.125 hg=0 hit=1 ent=0 end=-1392.0,-896.0,-11.0 src=-1400.0,-896.0,-11.0
+DUZTRACEK t=25.989 frac=0.125 hg=0 ent=0
+DUZTRACE t=25.989 frac=0.125 hg=0 hit=1 ent=0 end=-1392.0,-896.0,-11.0 src=-1400.0,-896.0,-11.0
+DUZTRACEK t=26.009 frac=0.125 hg=0 ent=0
+DUZTRACE t=26.009 frac=0.125 hg=0 hit=1 ent=0 end=-1392.0,-896.0,-11.0 src=-1400.0,-896.0,-11.0
+DUZTRACEK t=26.029 frac=0.125 hg=0 ent=0
+DUZTRACE t=26.029 frac=0.125 hg=0 hit=1 ent=0 end=-1392.0,-896.0,-11.0 src=-1400.0,-896.0,-11.0
+DUZBULLET dist=7.97 frac=0.00195 hg=0 dmgpost=29 ent=0 base=30 rm=0.790
+DUZTRACEK t=26.050 frac=0.125 hg=0 ent=0
+DUZTRACE t=26.050 frac=0.125 hg=0 hit=1 ent=0 end=-1392.0,-896.0,-11.0 src=-1400.0,-896.0,-11.0
+DUZTRACEK t=26.070 frac=0.125 hg=0 ent=0
+DUZTRACE t=26.070 frac=0.125 hg=0 hit=1 ent=0 end=-1392.0,-896.0,-11.0 src=-1400.0,-896.0,-11.0
+DUZTRACEK t=26.091 frac=0.125 hg=0 ent=0
+DUZTRACE t=26.091 frac=0.125 hg=0 hit=1 ent=0 end=-1392.0,-896.0,-11.0 src=-1400.0,-896.0,-11.0
+DUZTRACEK t=26.111 frac=0.125 hg=0 ent=0
+DUZTRACE t=26.111 frac=0.125 hg=0 hit=1 ent=0 end=-1392.0,-896.0,-11.0 src=-1400.0,-896.0,-11.0
+DUZTRACEK t=26.132 frac=0.125 hg=0 ent=0
+DUZTRACE t=26.132 frac=0.125 hg=0 hit=1 ent=0 end=-1392.0,-896.0,-11.0 src=-1400.0,-896.0,-11.0
+DUZTRACEK t=26.152 frac=0.125 hg=0 ent=0
+DUZTRACE t=26.152 frac=0.125 hg=0 hit=1 ent=0 end=-1392.0,-896.0,-11.0 src=-1400.0,-896.0,-11.0
+DUZTRACEK t=26.172 frac=0.125 hg=0 ent=0
+DUZTRACE t=26.172 frac=0.125 hg=0 hit=1 ent=0 end=-1392.0,-896.0,-11.0 src=-1400.0,-896.0,-11.0
+DUZTRACEK t=26.193 frac=0.125 hg=0 ent=0
+DUZTRACE t=26.193 frac=0.125 hg=0 hit=1 ent=0 end=-1392.0,-896.0,-11.0 src=-1400.0,-896.0,-11.0
+DUZBULLET dist=7.97 frac=0.00194 hg=0 dmgpost=29 ent=0 base=30 rm=0.790
+DUZTRACEK t=26.213 frac=0.125 hg=0 ent=0
+DUZTRACE t=26.213 frac=0.125 hg=0 hit=1 ent=0 end=-1392.0,-896.0,-11.0 src=-1400.0,-896.0,-11.0
+DUZTRACEK t=26.233 frac=0.125 hg=0 ent=0
+DUZTRACE t=26.233 frac=0.125 hg=0 hit=1 ent=0 end=-1392.0,-896.0,-11.0 src=-1400.0,-896.0,-11.0
+DUZTRACEK t=26.253 frac=0.125 hg=0 ent=0
+DUZTRACE t=26.253 frac=0.125 hg=0 hit=1 ent=0 end=-1392.0,-896.0,-11.0 src=-1400.0,-896.0,-11.0
+DUZTRACEK t=26.274 frac=0.125 hg=0 ent=0
+DUZTRACE t=26.274 frac=0.125 hg=0 hit=1 ent=0 end=-1392.0,-896.0,-11.0 src=-1400.0,-896.0,-11.0
+DUZTRACEK t=26.294 frac=0.125 hg=0 ent=0
+DUZTRACE t=26.294 frac=0.125 hg=0 hit=1 ent=0 end=-1392.0,-896.0,-11.0 src=-1400.0,-896.0,-11.0
+DUZTRACEK t=26.315 frac=0.125 hg=0 ent=0
+DUZTRACE t=26.315 frac=0.125 hg=0 hit=1 ent=0 end=-1392.0,-896.0,-11.0 src=-1400.0,-896.0,-11.0
+DUZTRACEK t=26.335 frac=0.125 hg=0 ent=0
+DUZTRACE t=26.335 frac=0.125 hg=0 hit=1 ent=0 end=-1392.0,-896.0,-11.0 src=-1400.0,-896.0,-11.0
+DUZTRACEK t=26.355 frac=0.125 hg=0 ent=0
+DUZTRACE t=26.355 frac=0.125 hg=0 hit=1 ent=0 end=-1392.0,-896.0,-11.0 src=-1400.0,-896.0,-11.0
+DUZBULLET dist=7.97 frac=0.00194 hg=0 dmgpost=29 ent=0 base=30 rm=0.790
+DUZTRACEK t=26.376 frac=0.125 hg=0 ent=0
+DUZTRACE t=26.376 frac=0.125 hg=0 hit=1 ent=0 end=-1392.0,-896.0,-11.0 src=-1400.0,-896.0,-11.0
+DUZTRACEK t=26.396 frac=0.125 hg=0 ent=0
+DUZTRACE t=26.396 frac=0.125 hg=0 hit=1 ent=0 end=-1392.0,-896.0,-11.0 src=-1400.0,-896.0,-11.0
+DUZTRACEK t=26.416 frac=0.125 hg=0 ent=0
+DUZTRACE t=26.416 frac=0.125 hg=0 hit=1 ent=0 end=-1392.0,-896.0,-11.0 src=-1400.0,-896.0,-11.0
+DUZTRACEK t=26.437 frac=0.125 hg=0 ent=0
+DUZTRACE t=26.437 frac=0.125 hg=0 hit=1 ent=0 end=-1392.0,-896.0,-11.0 src=-1400.0,-896.0,-11.0
+DUZTRACEK t=26.458 frac=0.125 hg=0 ent=0
+DUZTRACE t=26.458 frac=0.125 hg=0 hit=1 ent=0 end=-1392.0,-896.0,-11.0 src=-1400.0,-896.0,-11.0
+DUZTRACEK t=26.478 frac=0.125 hg=0 ent=0
+DUZTRACE t=26.478 frac=0.125 hg=0 hit=1 ent=0 end=-1392.0,-896.0,-11.0 src=-1400.0,-896.0,-11.0
+DUZTRACEK t=26.498 frac=0.125 hg=0 ent=0
+DUZTRACE t=26.498 frac=0.125 hg=0 hit=1 ent=0 end=-1392.0,-896.0,-11.0 src=-1400.0,-896.0,-11.0
+DUZTRACEK t=26.518 frac=0.125 hg=0 ent=0
+DUZTRACE t=26.518 frac=0.125 hg=0 hit=1 ent=0 end=-1392.0,-896.0,-11.0 src=-1400.0,-896.0,-11.0
+DUZBULLET dist=7.96 frac=0.00194 hg=0 dmgpost=29 ent=0 base=30 rm=0.790
+DUZTRACEK t=26.539 frac=0.125 hg=0 ent=0
+DUZTRACE t=26.539 frac=0.125 hg=0 hit=1 ent=0 end=-1392.0,-896.0,-11.0 src=-1400.0,-896.0,-11.0
+DUZTRACEK t=26.559 frac=0.125 hg=0 ent=0
+DUZTRACE t=26.559 frac=0.125 hg=0 hit=1 ent=0 end=-1392.0,-896.0,-11.0 src=-1400.0,-896.0,-11.0
+DUZTRACEK t=26.580 frac=0.125 hg=0 ent=0
+DUZTRACE t=26.580 frac=0.125 hg=0 hit=1 ent=0 end=-1392.0,-896.0,-11.0 src=-1400.0,-896.0,-11.0
+DUZTRACEK t=26.600 frac=0.125 hg=0 ent=0
+DUZTRACE t=26.600 frac=0.125 hg=0 hit=1 ent=0 end=-1392.0,-896.0,-11.0 src=-1400.0,-896.0,-11.0
+DUZTRACEK t=26.620 frac=0.125 hg=0 ent=0
+DUZTRACE t=26.620 frac=0.125 hg=0 hit=1 ent=0 end=-1392.0,-896.0,-11.0 src=-1400.0,-896.0,-11.0
+DUZTRACEK t=26.641 frac=0.125 hg=0 ent=0
+DUZTRACE t=26.641 frac=0.125 hg=0 hit=1 ent=0 end=-1392.0,-896.0,-11.0 src=-1400.0,-896.0,-11.0
+DUZTRACEK t=26.661 frac=0.125 hg=0 ent=0
+DUZTRACE t=26.661 frac=0.125 hg=0 hit=1 ent=0 end=-1392.0,-896.0,-11.0 src=-1400.0,-896.0,-11.0
+DUZTRACEK t=26.682 frac=0.125 hg=0 ent=0
+DUZTRACE t=26.682 frac=0.125 hg=0 hit=1 ent=0 end=-1392.0,-896.0,-11.0 src=-1400.0,-896.0,-11.0
+DUZBULLET dist=7.96 frac=0.00194 hg=0 dmgpost=29 ent=0 base=30 rm=0.790
+DUZTRACEK t=26.702 frac=0.125 hg=0 ent=0
+DUZTRACE t=26.702 frac=0.125 hg=0 hit=1 ent=0 end=-1392.0,-896.0,-11.0 src=-1400.0,-896.0,-11.0
+DUZTRACEK t=26.722 frac=0.125 hg=0 ent=0
+DUZTRACE t=26.722 frac=0.125 hg=0 hit=1 ent=0 end=-1392.0,-896.0,-11.0 src=-1400.0,-896.0,-11.0
+DUZTRACEK t=26.743 frac=0.125 hg=0 ent=0
+DUZTRACE t=26.743 frac=0.125 hg=0 hit=1 ent=0 end=-1392.0,-896.0,-11.0 src=-1400.0,-896.0,-11.0
+DUZTRACEK t=26.763 frac=0.125 hg=0 ent=0
+DUZTRACE t=26.763 frac=0.125 hg=0 hit=1 ent=0 end=-1392.0,-896.0,-11.0 src=-1400.0,-896.0,-11.0
+DUZTRACEK t=26.784 frac=0.125 hg=0 ent=0
+DUZTRACE t=26.784 frac=0.125 hg=0 hit=1 ent=0 end=-1392.0,-896.0,-11.0 src=-1400.0,-896.0,-11.0
+DUZTRACEK t=26.804 frac=0.125 hg=0 ent=0
+DUZTRACE t=26.804 frac=0.125 hg=0 hit=1 ent=0 end=-1392.0,-896.0,-11.0 src=-1400.0,-896.0,-11.0
+DUZTRACEK t=26.824 frac=0.125 hg=0 ent=0
+DUZTRACE t=26.824 frac=0.125 hg=0 hit=1 ent=0 end=-1392.0,-896.0,-11.0 src=-1400.0,-896.0,-11.0
+DUZTRACEK t=26.844 frac=0.125 hg=0 ent=0
+DUZTRACE t=26.844 frac=0.125 hg=0 hit=1 ent=0 end=-1392.0,-896.0,-11.0 src=-1400.0,-896.0,-11.0
+DUZBULLET dist=7.96 frac=0.00194 hg=0 dmgpost=29 ent=0 base=30 rm=0.790
+DUZTRACEK t=26.865 frac=0.125 hg=0 ent=0
+DUZTRACE t=26.865 frac=0.125 hg=0 hit=1 ent=0 end=-1392.0,-896.0,-11.0 src=-1400.0,-896.0,-11.0
+DUZTRACEK t=26.885 frac=0.125 hg=0 ent=0
+DUZTRACE t=26.885 frac=0.125 hg=0 hit=1 ent=0 end=-1392.0,-896.0,-11.0 src=-1400.0,-896.0,-11.0
+DUZTRACEK t=26.905 frac=0.125 hg=0 ent=0
+DUZTRACE t=26.905 frac=0.125 hg=0 hit=1 ent=0 end=-1392.0,-896.0,-11.0 src=-1400.0,-896.0,-11.0
+DUZTRACEK t=26.926 frac=0.125 hg=0 ent=0
+DUZTRACE t=26.926 frac=0.125 hg=0 hit=1 ent=0 end=-1392.0,-896.0,-11.0 src=-1400.0,-896.0,-11.0
+DUZTRACEK t=26.946 frac=0.125 hg=0 ent=0
+DUZTRACE t=26.946 frac=0.125 hg=0 hit=1 ent=0 end=-1392.0,-896.0,-11.0 src=-1400.0,-896.0,-11.0
