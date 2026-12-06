@@ -69,6 +69,7 @@ and this kill; it is the same on both sides, not a per-engagement count. A suici
 ## Known limits
 - The stock server is not seeded-deterministic: compare at distribution level, not match by match.
 - A policy trained on the replica biases divergence toward zero; cross-play comes later.
+- With no scenario entities on the arena, a round ends only on elimination on both games (ledger row 1.46, verified: the reference timer check only re-arms the clock in 60 s steps). So a match of passive agents never ends a round. Bound every match by ticks or wall time (`maxTicks`, `playMs`); the aggregate reports the unfinished round as `openRoundTicks`, and it is not a round sample.
 - The stock server runs in real time, so volume is gigabytes of aggregates, not petabytes.
 
 ## Plan
