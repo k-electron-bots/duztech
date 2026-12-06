@@ -1415,3 +1415,11 @@ DECIDED 2026-12-05 (judge, verbatim): "1.166 addendum (2026-12-05, judge-ruled):
 Judge side note (condensed by Main): the probe shows the arms-horizontal layout is model truth (invariant across all 18 aim poses AND idle1), not an emitter artifact. With the archive confirmed absent, front/back-facing chest shots at armed victims genuinely pass through arm boxes in model space, so the binary's logged chest values and the side-on reconstruction remain the coherent read. The reopen trigger on those Class B pins: any revision of the armed-box layout. This closes the earlier flag on the arms-horizontal layout.
 
 Applied: notes on rows 1.166 and 1.94, statuses unchanged. Not checked by the ledger writer: the #444 probe output.
+
+## KARIM DEVIATION: appearance menu removed (2026-12-05)
+
+DECIDED 2026-12-05 (judge ledger text, verbatim, relayed by Main): "KARIM DEVIATION (2026-12-05, verbatim): 'I think we can drop costume selection and just assign a random variant of the color that we have as a selection right now.' The 1.6 model-selection menu (HandleMenu_ChooseAppearance / joinclass) is REMOVED: no appearance menu at any point; each player is assigned a random variant of their team color on join. Retired with it: menu-gated spawning, joinclass command path, the own-team model-change path, menu-sitter exclusions in spawnable counts and the TeamExterminationCheck gate, and the #338/#421-era tests. Random variant assignment is cosmetic only (art, exempt) - appearance value no longer gates spawn, win checks or respawn."
+
+Judge flags for the affected rows (relayed by Main): the model and appearance menu row becomes an explicit KARIM DEVIATION; rows 1.205 and 1.186 menu-sitter exclusions become moot; row 1.187 late-join window is unchanged; the row 1.86 audit line "Appearance picker not ported (art, exempt)" is superseded. One product edge went to Karim as FYI at 10:40 PM: own-team pick's stock Kill() loses its reason without models, default harmless no-op unless he objects (no reply yet).
+
+Applied: row 1.205 status is DEVIATION (this moves it from the [R]/PORTED bucket to the open/deviation bucket, as 1.206 does), 1.186, 1.187 and 1.86 carry notes. The code retirement is the implementer's lane and was not confirmed merged at this entry.
