@@ -11,6 +11,7 @@ import {
   KNIFE_RANGE,
   fireDelayTicks,
   knifeAttack,
+  onTargetGate,
   preyFacingBot,
   knifeOutInSafeTime,
 } from './botfire'
@@ -1093,6 +1094,13 @@ export function botThink(game: Game, p: Player, rng: Rng, who: number | BotProfi
     }
   }
   if (holdStill) cmd = { ...cmd, forward: 0, side: 0, jump: false }
+  // The aim gate (cs_bot_weapon.cpp:61-79): yaw error against cos(atan(halfSize / 2D range to the aim spot)), row 1.213 [R].
+  const aimRange2d = spot
+    ? Math.hypot(spot[0] + lead[0] - p.move.pos[0], spot[1] + lead[1] - p.move.pos[1])
+    : best
+      ? Math.hypot(best.move.pos[0] - p.move.pos[0], best.move.pos[1] - p.move.pos[1])
+      : 0
+  const onAim = onTargetGate(Math.abs(wrap(aimYaw - cmd.yaw)), aimRange2d, sniper)
   // Knife branch of FireWeaponAtEnemy (row 1.198 [R]): inside 75 (2D to the aim spot) the bot forces running, then backstabs a
   // prey facing away or rolls 33.3 percent secondary, else primary. `facing` is IsPlayerFacingMe (bot.h:400) on the origin
   // vectors with the prey's view yaw plus its active gun's punch yaw.
@@ -1105,7 +1113,7 @@ export function botThink(game: Game, p: Player, rng: Rng, who: number | BotProfi
     stunOk &&
     p.guns[slot]?.weaponId === 'knife' &&
     game.tick > m.fireAt &&
-    Math.abs(wrap(aimYaw - cmd.yaw)) < 4 + (1 - skill) * 6
+    onAim
   ) {
     const r2 = Math.hypot(spot[0] - p.move.pos[0], spot[1] - p.move.pos[1])
     const facingMe = preyFacingBot(
@@ -1157,7 +1165,7 @@ export function botThink(game: Game, p: Player, rng: Rng, who: number | BotProfi
           !scopeWait &&
           (!sniper || notMoving(p.move.vel)) &&
           game.tick > m.fireAt && // strict, as the source (gpGlobals->time > m_fireWeaponTimestamp)
-          Math.abs(wrap(aimYaw - cmd.yaw)) < 4 + (1 - skill) * 6 &&
+          onAim &&
           m.fireToggle,
     reload: act === 'reload',
     scope: scopeNow,
