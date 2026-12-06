@@ -1,7 +1,7 @@
 import { FALL_DAMAGE_SCALE, FALL_SAFE_VELOCITY, HULL_DUCK, HULL_STAND } from './constants'
 import type { Vec3 } from './vec'
 import { type Box, type RayWorld, rayBox } from './world'
-import { BONE_BOXES } from './hitbox-bones'
+import { BONE_BOXES_BY_POSE, DEFAULT_POSE, type AimPose } from './hitbox-bones'
 import {
   DEFAULT_MATERIAL,
   MATERIALS,
@@ -29,6 +29,12 @@ export interface Body {
   ducked: boolean
   /** Facing, degrees (same convention as the move yaw). The hitboxes are body-oriented; absent = 0 (model faces +x). */
   yaw?: number
+  /**
+   * Victim ref_aim pose class (the wielded weapon's m_szAnimExtention, per docs/hitbox-bone-armed-frame0.md).
+   * Absent = DEFAULT_POSE (onehanded): LABELED ASSUMPTION (judge 12-05, #438) for victims whose weapon a
+   * capture did not record - both stock starting sidearms share that class.
+   */
+  pose?: AimPose
   health: number
   armor: number
   helmet: boolean
@@ -103,10 +109,12 @@ export function toBodyFrame(b: Pick<Body, 'pos' | 'yaw'>, o: Vec3, d: Vec3): { o
 
 /**
  * Bullet-trace hit geometry, per bone like the engine (docs/hitbox-calibration.md "Notes for the sim";
- * transforms from docs/hitbox-bone-frame0.md, #429): the body-frame ray is transformed by the inverse
- * (rigid) bone matrix - R^T(p - t) - and slab-clipped against the bone-space AABB; the nearest entry
- * wins. Supersedes the union envelopes for rays; they stay only for the melee hull fallback. Ducked
- * still scales world z by the hull fraction (the lowering is engine-side, not model animation -
+ * transforms from docs/hitbox-bone-armed-frame0.md, #437): the body-frame ray is transformed by the
+ * inverse (rigid) bone matrix - R^T(p - t) - and slab-clipped against the bone-space AABB; the nearest
+ * entry wins. The pose is the victim's ref_aim class (frame 0, center blend cell = level aim; the aim
+ * blend's off-center cells and bone controllers are NOT evaluated - the record's measured dims are the
+ * center cell). Supersedes the union envelopes for rays; they stay only for the melee hull fallback.
+ * Ducked still scales world z by the hull fraction (the lowering is engine-side, not model animation -
  * uncalibrated, do not guess an offset): equivalent to tracing the unscaled geometry with the ray's z
  * stretched by 1/s, which preserves the ray parameter t. skipBones excludes bones this bullet already
  * passed through (same role as the old per-box `passed` keys).
@@ -115,13 +123,14 @@ export function traceHitboxes(
   o: Vec3,
   d: Vec3,
   ducked: boolean,
+  pose?: AimPose,
   skipBones?: ReadonlySet<number>,
 ): { t: number; group: HitGroup; bone: number } | null {
   const s = (ducked ? HULL_DUCK : HULL_STAND) / HULL_STAND
   const oz = o[2] / s
   const dz = d[2] / s
   let best: { t: number; group: HitGroup; bone: number } | null = null
-  for (const hb of BONE_BOXES) {
+  for (const hb of BONE_BOXES_BY_POSE[pose ?? DEFAULT_POSE]) {
     if (skipBones?.has(hb.bone)) continue
     const px = o[0] - hb.t[0]
     const py = o[1] - hb.t[1]
@@ -278,7 +287,7 @@ export function traceShotMulti(
     for (const b of bodies) {
       if (!b.alive || b.id === skipId) continue
       const lr = toBodyFrame(b, traceFrom, dir)
-      const hit = traceHitboxes(lr.o, lr.d, b.ducked, passed.get(b.id))
+      const hit = traceHitboxes(lr.o, lr.d, b.ducked, b.pose, passed.get(b.id))
       if (hit && hit.t + skip < bestT) {
         bestT = hit.t + skip
         best = { kind: 'player', dist: travelled + hit.t + skip, target: b.id, group: hit.group }

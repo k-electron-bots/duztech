@@ -19,6 +19,7 @@ import {
 } from './constants'
 import { CONTENTS_WATER, type Hull } from './bsp'
 import { forwardOf } from './vec'
+import { AIM_POSE_BY_WEAPON, DEFAULT_POSE } from './hitbox-bones'
 import {
   type Body,
   type ShotHit,
@@ -635,6 +636,8 @@ export class Game {
         pos: rewound ?? p.move.pos,
         ducked: p.move.ducked,
         yaw: p.move.yaw, // [U] current facing, not rewound with the position history
+        // Victim hitbox pose = the wielded weapon's ref_aim class (m_szAnimExtention, #437 doc).
+        pose: AIM_POSE_BY_WEAPON[p.guns[p.slot]?.weaponId ?? ''] ?? DEFAULT_POSE,
         health: p.health,
         armor: p.armor,
         helmet: p.helmet,
