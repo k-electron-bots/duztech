@@ -61,6 +61,7 @@ import {
   audioLatencyInfo,
   browserCtx,
   distanceGain,
+  dryEventVol,
   fireSoundId,
   hitSoundId,
   Sfx,
@@ -440,8 +441,17 @@ function handleEvent(e: NetEvent, m: Extract<ServerMsg, { t: 'snap' }>) {
         )
       }
     }
-  } else if (e.t === 'dry' && e.id === myId) {
-    sfx.play('dry', 1)
+  } else if (e.t === 'dry') {
+    // own click full volume; everyone else's at the distance curve (reference PlayEmptySound is
+    // server-emitted and audible in earshot)
+    const p = e.id === myId ? undefined : m.players.find((x) => x.id === e.id)
+    const c = camera.position
+    const vol = dryEventVol(
+      e.id,
+      myId,
+      p ? Math.hypot(p.pos[0] - c.x, p.pos[1] - c.y, p.pos[2] - c.z) : null,
+    )
+    if (vol !== null) sfx.play('dry', vol)
   } else if (e.t === 'hit' && e.target === myId) {
     showDamageFlash(e.dmg)
     // Row 1.41: pain compass from the attacker origin; never for self damage (falls emit no hit).
