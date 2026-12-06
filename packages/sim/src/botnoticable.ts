@@ -74,3 +74,14 @@ export function isNoticable(i: NoticeInput, rng: Rng): boolean {
   if (i.speed * i.speed > RUN_SPEED * RUN_SPEED) return true
   return rng.range(0, 100) < noticeChance(i)
 }
+
+/**
+ * Test seam, default OFF (noticing is live in production). When `always` is set the notice roll is skipped and every visible
+ * enemy counts as noticed at once: exactly the IsNoticable gate (roll and hold), nothing else in sensing. Legacy duel suites
+ * opt in per file with noticeAlways(); the wiring tests in botnoticable.test.ts run with it off.
+ */
+export const noticeConfig = { always: false }
+/** Opt the calling test file out of the notice roll (module state is per test file). */
+export function noticeAlways(): void {
+  noticeConfig.always = true
+}

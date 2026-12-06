@@ -14,7 +14,7 @@ import {
   preyFacingBot,
   knifeOutInSafeTime,
 } from './botfire'
-import { ATTENTION_TICKS, type VisibleParts, isNoticable } from './botnoticable'
+import { ATTENTION_TICKS, type VisibleParts, isNoticable, noticeConfig } from './botnoticable'
 import { keepCurrentThreat } from './botthreat'
 import { enemyDeathAware, hidingHearsNoise, reactedClue } from './botnotice'
 import { clearClue, freshHeard, senseOf } from './botsense'
@@ -329,7 +329,7 @@ export function botThink(game: Game, p: Player, rng: Rng, who: number | BotProfi
     // IsNoticable (cs_bot_vision.cpp:773-782, REGAMEDLL_ADD [R]): every visible enemy except the current threat must also be
     // noticed. The roll is made once per attention interval (ATTENTION_TICKS, the 10 Hz full think, deltaT 0.1 s) and held
     // in between; an enemy that first shows up between rolls is not noticed until the next one [U].
-    if (seen && !current) {
+    if (seen && !current && !noticeConfig.always) {
       if (attentionTick) {
         const parts = visibleParts(game, eye, p.move.yaw, o)
         noticedNow.set(

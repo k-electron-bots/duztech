@@ -5,7 +5,11 @@ import {
   isNoticable,
   type NoticeInput,
   noticeChance,
+  noticeConfig,
 } from '../src/botnoticable'
+import { botMemOf, botThink } from '../src/bot'
+import { Game, type Player } from '../src/game'
+import { loadArena } from '../src/maps/arena'
 import { Rng } from '../src/rng'
 
 // Row 1.196 IsNoticable [R] (REGAMEDLL_ADD): cs_bot_vision.cpp:1158-1291, called from :773-782 for every visible enemy except
@@ -107,5 +111,118 @@ describe('isNoticable (roll)', () => {
     ['crouched motionless far skill 0', { ...base, range: 2000, crouching: true, skill: 0 }, 1.0],
   ] as const)('seeded roll rate within 4 sigma of the formula: %s', (_n, input, p) => {
     for (const seed of [1, 2, 3]) expect(within4Sigma(rate(input, seed), p)).toBe(true)
+  })
+})
+
+// Wiring through botThink, seam OFF (this file never calls noticeAlways): the production path.
+// A-PRIORI BARS (written before running): the far crouched motionless foe at skill 0.6 has at most 5 * 0.8 * 0.4 = 1.6 percent per
+// roll with full cover; within 3 rolls (30 ticks) at most 1 - 0.984^3 = 4.7 percent of 200 seeds notice it, expected 9.4, sigma 3,
+// so the bar is 4 sigma: at most 21 of 200. A walking foe at 300u or closer is noticed within the first 3 rolls in at least 95 percent of seeds.
+const prof = { skill: 0.6, aggression: 1, reactionTime: 0.2, attackDelay: 0, legacy: false }
+function duel(range: number, foeSetup: (f: Player) => void) {
+  const g = new Game(loadArena(), 5)
+  g.awaitingStart = false
+  g.addPlayer(1, 'a', 'T', true)
+  g.addPlayer(2, 'b', 'CT', false)
+  g.step()
+  g.freezeUntilTick = 0
+  g.phase = 'live'
+  const a = g.players.get(1) as Player
+  a.move.pos = [-1544, -1030, 224]
+  a.move.onGround = true
+  a.move.yaw = 90
+  a.input.cmd = { ...a.input.cmd, yaw: 90 }
+  const foe = g.players.get(2) as Player
+  const hold = () => {
+    foe.move.pos = [a.move.pos[0], a.move.pos[1] + range, a.move.pos[2]]
+    foe.move.yaw = -90
+    foe.health = 100000
+    foeSetup(foe)
+  }
+  hold()
+  return { g, a, foe, hold }
+}
+/** Per tick: whether the bot's held notice result for the foe is true, and whether a roll entry exists. */
+function trace(range: number, setup: (f: Player) => void, seed: number, ticks: number) {
+  const { g, a, foe, hold } = duel(range, setup)
+  const rng = new Rng(seed)
+  const out: { tick: number; has: boolean; noticed: boolean }[] = []
+  for (let i = 0; i < ticks; i++) {
+    hold()
+    botThink(g, a, rng, prof)
+    const m = botMemOf(a)
+    out.push({
+      tick: g.tick,
+      has: m?.noticed.has(foe.id) ?? false,
+      noticed: m?.noticed.get(foe.id) === true,
+    })
+    g.step()
+  }
+  return { out, a, foe }
+}
+
+describe('IsNoticable wired into botThink (seam off)', () => {
+  it('the test seam defaults OFF: noticing is live unless a suite opts out', () => {
+    expect(noticeConfig.always).toBe(false)
+  })
+  it('a far crouched motionless foe is rarely noticed in 3 rolls (at most 21 of 200 seeds)', () => {
+    let seen = 0
+    let noticed = 0
+    for (let seed = 1; seed <= 200; seed++) {
+      const { out } = trace(
+        1100,
+        (f) => {
+          f.move.ducked = true
+          f.move.vel = [0, 0, 0]
+        },
+        seed,
+        30,
+      )
+      if (out.some((o) => o.has)) seen++
+      if (out.some((o) => o.noticed)) noticed++
+    }
+    expect(seen).toBe(200) // the line is clear in every seed, so the pin is not vacuous
+    expect(noticed).toBeLessThanOrEqual(21)
+  })
+  it('a running foe is noticed at the first roll in every seed', () => {
+    for (let seed = 1; seed <= 20; seed++) {
+      const { out } = trace(1100, (f) => (f.move.vel = [0, 250, 0]), seed, 12)
+      expect(out.some((o) => o.noticed)).toBe(true)
+    }
+  })
+  it('the current threat is never gated: no roll entry exists for the enemy it is fighting', () => {
+    const { g, a, foe, hold } = duel(1100, (f) => {
+      f.move.ducked = true
+      f.move.vel = [0, 0, 0]
+    })
+    const rng = new Rng(9)
+    hold()
+    botThink(g, a, rng, prof)
+    const m = botMemOf(a)
+    if (!m) throw new Error('no mem')
+    m.wasEngaging = true
+    m.lastFoe = foe
+    for (let i = 0; i < 30; i++) {
+      hold()
+      botThink(g, a, rng, prof)
+      expect(m.noticed.has(foe.id)).toBe(false)
+      expect(m.lastFoe).toBe(foe)
+      g.step()
+    }
+  })
+  it('the result is held between rolls: it only changes on the 10-tick attention tick (tick + id) % 10 === 0', () => {
+    let changes = 0
+    for (let seed = 1; seed <= 20; seed++) {
+      const { out, foe } = trace(650, (f) => (f.move.vel = [0, 100, 0]), seed, 100)
+      for (let i = 1; i < out.length; i++) {
+        const prev = out[i - 1] as { noticed: boolean; has: boolean }
+        const cur = out[i] as { tick: number; noticed: boolean; has: boolean }
+        if (cur.noticed !== prev.noticed || cur.has !== prev.has) {
+          changes++
+          expect((cur.tick + 1) % 10 === 0 || (cur.tick + 1 + foe.id - 1) % 10 === 0).toBe(true)
+        }
+      }
+    }
+    expect(changes).toBeGreaterThan(0)
   })
 })

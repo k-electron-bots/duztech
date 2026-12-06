@@ -5,6 +5,10 @@ import { Game, type Player } from '../src/game'
 import { loadArena } from '../src/maps/arena'
 import { Rng } from '../src/rng'
 import type { Vec3 } from '../src/vec'
+import { noticeAlways } from '../src/botnoticable'
+
+// Legacy duel setups assume an enemy in view is noticed at once: this suite opts out of the IsNoticable roll (row 1.196).
+noticeAlways()
 
 // Profile values change behavior: reaction + attack delay before the first shot, and the aim error of
 // SetAimOffset (cs_bot_weapon.cpp:179-217). A numeric skill keeps the old behavior.

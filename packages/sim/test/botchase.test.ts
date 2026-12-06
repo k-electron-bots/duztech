@@ -5,6 +5,10 @@ import { Game, type Player } from '../src/game'
 import { loadArena } from '../src/maps/arena'
 import { navFor } from '../src/nav'
 import { Rng } from '../src/rng'
+import { noticeAlways } from '../src/botnoticable'
+
+// Legacy duel setups assume an enemy in view is noticed at once: this suite opts out of the IsNoticable roll (row 1.196).
+noticeAlways()
 
 // Chase the last known enemy position [R]: cs_bot_attack.cpp sends a bot that has not seen its enemy for
 // chaseTime = 2 + 2 x (1 - aggression) s (3 s here) to where it last saw him.
