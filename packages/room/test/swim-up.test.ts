@@ -30,7 +30,7 @@ describe('room forwards the swim up/down axis', () => {
   it('up reaches the player input cmd', () => {
     const room = new Room('BCDFG', 7, () => 0)
     const id = room.join('a', { send() {} }) as number
-    room.setBots(1)
+    room.setTeamMax(1)
     room.setTeam(id, 'T')
     room.pushInput(id, [cmd(1)])
     room.tick()

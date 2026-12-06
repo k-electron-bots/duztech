@@ -23,7 +23,7 @@ const cmd = (seq: number, suicide?: boolean): Cmd => ({
 const setup = () => {
   const room = new Room('BCDFG', 7, () => 0)
   const id = room.join('a', { send() {} }) as number
-  room.setBots(1)
+  room.setTeamMax(1)
   room.setTeam(id, 'T')
   for (let i = 0; i < 400 && room.game.phase === 'freeze'; i++) room.tick()
   return { room, id }
