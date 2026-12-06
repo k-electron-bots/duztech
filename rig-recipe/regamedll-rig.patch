@@ -78,7 +78,7 @@ index 45269d5..28cf70d 100644
  	{
  		if (fFirst)
 diff --git a/regamedll/game_shared/bot/bot.cpp b/regamedll/game_shared/bot/bot.cpp
-index 52d1f4d..a0d6491 100644
+index 52d1f4d..8f2e0b1 100644
 --- a/regamedll/game_shared/bot/bot.cpp
 +++ b/regamedll/game_shared/bot/bot.cpp
 @@ -254,6 +254,8 @@ bool CBot::IsUsingScope() const
@@ -90,7 +90,7 @@ index 52d1f4d..a0d6491 100644
  void CBot::ExecuteCommand()
  {
  	byte adjustedMSec;
-@@ -277,7 +279,53 @@ void CBot::ExecuteCommand()
+@@ -277,7 +279,57 @@ void CBot::ExecuteCommand()
  
  	// Run mimic command
  	usercmd_t botCmd;
@@ -107,6 +107,10 @@ index 52d1f4d..a0d6491 100644
 +		const char *vx2 = getenv("DUZ_V2_PITCH"); if (vx2) pev->v_angle.x = atof(vx2);
 +		{ const char *vh2 = getenv("DUZ_V2_HP"); if (vh2) { float hv = atof(vh2); if (pev->health < hv) pev->health = hv; if (pev->health <= 0) pev->health = hv; pev->deadflag = DEAD_NO; pev->takedamage = DAMAGE_YES; pev->solid = SOLID_BBOX; } }
 +		pev->angles = pev->v_angle; pev->angles.x /= -3.0f; }
++		{ const char *bd = getenv("DUZ_BONEDUMP"); static int duzBdN = 0; if (bd && (duzBdN++ % atoi(bd)) == 0) {
++			printf("DUZBONEHDR t=%.4f seq=%d gaitseq=%d frame=%.3f framerate=%.3f animtime=%.4f blend0=%d blend1=%d ctl=%d,%d,%d,%d flags=%d org=(%.3f,%.3f,%.3f) ang=(%.3f,%.3f,%.3f)\n", gpGlobals->time, pev->sequence, pev->gaitsequence, pev->frame, pev->framerate, pev->animtime, pev->blending[0], pev->blending[1], pev->controller[0], pev->controller[1], pev->controller[2], pev->controller[3], pev->flags, pev->origin.x, pev->origin.y, pev->origin.z, pev->angles.x, pev->angles.y, pev->angles.z);
++			for (int bi = 0; bi < 53; bi++) { Vector bo, ba; GET_BONE_POSITION(ENT(pev), bi, bo, ba); printf("DUZBONE t=%.4f %d %.4f %.4f %.4f %.4f %.4f %.4f\n", gpGlobals->time, bi, bo.x, bo.y, bo.z, ba.x, ba.y, ba.z); }
++			fflush(stdout); } }
 +		// DUZ: non-replay bots emit a passive trace row once per replayed frame (round-flow sessions).
 +		static int duzRow2 = -1;
 +		// DUZ: run a zero command through pmove so the passive bot keeps a live pose (bones, gravity,
@@ -145,7 +149,7 @@ index 52d1f4d..a0d6491 100644
  	{
  		botCmd.forwardmove = m_forwardSpeed;
  		botCmd.sidemove    = m_strafeSpeed;
-@@ -296,6 +344,9 @@ void CBot::ExecuteCommand()
+@@ -296,6 +348,9 @@ void CBot::ExecuteCommand()
  
  	// Run the command
  	PLAYER_RUN_MOVE(edict(), botCmd.viewangles, botCmd.forwardmove, botCmd.sidemove, botCmd.upmove, botCmd.buttons, 0, adjustedMSec);

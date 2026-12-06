@@ -1,0 +1,135 @@
+#!/usr/bin/env python3
+"""usage: python3 live_pose.py PATH.mdl [--yaw DEG] [--cell F] [--ts] [--bones]   (stdlib only)
+
+Offline model of the pose the ReGameDLL/HLDS engine actually runs for a victim holding a pistol
+(seq 19 ref_aim_onehanded, gaitseq 1 idle1). Derived from the live DUZ_BONEDUMP origins (53 bones,
+docs/hitbox-live-pose.md); reproduces them to 0.03u rms. Differences from bone_frame0.py --armed:
+  * animation values: mstudioanimvalue_t RLE, valid/total byte pair then `valid` int16s;
+    sub-animation blocks are numbones*12 bytes apart (NOT hitbox.block_size);
+  * upper body = aim sequence blended between sub-animations floor(cell) and +1 (quaternion slerp);
+    pelvis children (hips) and everything below Pelvis' leg subtrees come from the gait sequence (frame 0);
+  * the whole model is rotated about the vertical by a body-yaw offset (pre-restart capture rows:
+    blend0=113 -> -10.40 deg; post-restart blend0=181 -> +37.97 deg), cell 3.888 / 4.431 respectively.
+Model space as in hitbox-bones.ts: z=0 at the feet (entity origin z - 36), faces +x before the yaw offset.
+"""
+import sys, math, struct
+import hitbox as H
+
+def streams(d, tab, bi, nf):
+    o = tab + bi * 12
+    offs = struct.unpack_from('<6H', d, o)
+    out = []
+    for ax in range(6):
+        if offs[ax] == 0:
+            out.append(None); continue
+        p = o + offs[ax]; ch = []; acc = 0
+        while acc < nf:
+            valid, total = struct.unpack_from('<BB', d, p); p += 2
+            vals = struct.unpack_from('<%dh' % valid, d, p); p += 2 * valid
+            ch.append((valid, total, list(vals))); acc += total
+        out.append(ch)
+    return out
+
+def aval(ch, k):
+    for valid, total, vals in ch:
+        if total > k:
+            return vals[k] if valid > k else vals[valid - 1]
+        k -= total
+    return ch[-1][2][-1]
+
+def local(d, bones, tab, nf, frame):
+    out = []
+    for i, b in enumerate(bones):
+        st = streams(d, tab, i, nf)
+        pos = list(b['value'][:3]); ang = list(b['value'][3:])
+        for ax in range(6):
+            if st[ax] is not None:
+                v = aval(st[ax], frame)
+                if ax < 3: pos[ax] = b['value'][ax] + v * b['scale'][ax]
+                else: ang[ax - 3] = b['value'][ax] + v * b['scale'][ax]
+        out.append((pos, ang))
+    return out
+
+def a2q(a):
+    r, p, y = a[0] * .5, a[1] * .5, a[2] * .5
+    sr, cr, sp, cp, sy, cy = math.sin(r), math.cos(r), math.sin(p), math.cos(p), math.sin(y), math.cos(y)
+    return (sr*cp*cy - cr*sp*sy, cr*sp*cy + sr*cp*sy, cr*cp*sy - sr*sp*cy, cr*cp*cy + sr*sp*sy)
+
+def slerp(p, q, t):
+    if sum((a-b)**2 for a, b in zip(p, q)) > sum((a+b)**2 for a, b in zip(p, q)):
+        q = tuple(-x for x in q)
+    c = sum(a*b for a, b in zip(p, q))
+    if 1 - c > 1e-6:
+        om = math.acos(max(-1, min(1, c))); so = math.sin(om)
+        s1, s2 = math.sin((1-t)*om)/so, math.sin(t*om)/so
+    else:
+        s1, s2 = 1 - t, t
+    return tuple(s1*a + s2*b for a, b in zip(p, q))
+
+def q2a(q):
+    x, y, z, w = q
+    m20 = 2*x*z - 2*w*y
+    sp = -m20; pitch = math.asin(max(-1, min(1, sp)))
+    if abs(sp) < 0.99999:
+        roll = math.atan2(2*y*z + 2*w*x, 1 - 2*x*x - 2*y*y); yaw = math.atan2(2*x*y + 2*w*z, 1 - 2*y*y - 2*z*z)
+    else:
+        roll = math.atan2(-(2*y*z - 2*w*x), 1 - 2*x*x - 2*z*z); yaw = 0.0
+    return [roll, pitch, yaw]
+
+def blend(a, b, w):
+    return [([p1[k]*(1-w) + p2[k]*w for k in range(3)], q2a(slerp(a2q(a1), a2q(a2), w)))
+            for (p1, a1), (p2, a2) in zip(a, b)]
+
+def pose_mats(path, cell=3.88833, yaw=-10.4):
+    d, bones, hbs, seqs = H.load(path)
+    aim = next(s for s in seqs if s['label'] == 'ref_aim_onehanded')
+    gait = next(s for s in seqs if s['label'] == 'idle1')
+    nb = len(bones)
+    c = int(cell); w = cell - c
+    al = blend(local(d, bones, aim['animindex'] + c*nb*12, aim['numframes'], 0),
+               local(d, bones, aim['animindex'] + (c+1)*nb*12, aim['numframes'], 0), w)
+    gl = local(d, bones, gait['animindex'], gait['numframes'], 0)
+    loc = []; copy = 1
+    for i, b in enumerate(bones):
+        if b['name'] == 'Bip01 Spine': copy = 0
+        elif b['parent'] >= 0 and bones[b['parent']]['name'] == 'Bip01 Pelvis': copy = 1
+        loc.append(gl[i] if copy else al[i])
+    mats = []
+    for b, (pos, ang) in zip(bones, loc):
+        m = H.quat_mat(H.angle_quat(ang[1], ang[0], ang[2]))
+        m[0][3], m[1][3], m[2][3] = pos
+        if b['parent'] >= 0: m = H.concat(mats[b['parent']], m)
+        mats.append(m)
+    cy, sy = math.cos(math.radians(yaw)), math.sin(math.radians(yaw))
+    Rz = [[cy, -sy, 0, 0], [sy, cy, 0, 0], [0, 0, 1, 0]]
+    mats = [H.concat(Rz, m) for m in mats]
+    for m in mats: m[2][3] += 36.0
+    return d, bones, hbs, mats
+
+GROUP = {1: 'head', 2: 'chest', 3: 'stomach', 4: 'arms', 5: 'arms', 6: 'legs', 7: 'legs'}
+
+def ts_block(path, **kw):
+    d, bones, hbs, mats = pose_mats(path, **kw)
+    lines = ['  onehanded: [']
+    for h in hbs:
+        if h['group'] == 8: continue
+        m = mats[h['bone']]
+        r = ', '.join('%.6f' % m[i][j] for i in range(3) for j in range(3))
+        lines.append("    { group: '%s', bone: %d," % (GROUP[h['group']], h['bone']))
+        lines.append('      r: [%s],' % r)
+        lines.append('      t: [%.6f, %.6f, %.6f],' % (m[0][3], m[1][3], m[2][3]))
+        lines.append('      min: [%s], max: [%s] },' % (', '.join('%.4f' % v for v in h['bbmin']), ', '.join('%.4f' % v for v in h['bbmax'])))
+    lines.append('  ],')
+    return '\n'.join(lines)
+
+if __name__ == '__main__':
+    a = sys.argv
+    kw = {}
+    if '--yaw' in a: kw['yaw'] = float(a[a.index('--yaw') + 1])
+    if '--cell' in a: kw['cell'] = float(a[a.index('--cell') + 1])
+    if '--ts' in a:
+        print(ts_block(a[1], **kw))
+    if '--bones' in a:
+        d, bones, hbs, mats = pose_mats(a[1], **kw)
+        for i, m in enumerate(mats):
+            print(i, bones[i]['name'], '%.4f %.4f %.4f' % (m[0][3], m[1][3], m[2][3]))
