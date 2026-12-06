@@ -11,6 +11,7 @@ import {
   KNIFE_RANGE,
   fireDelayTicks,
   knifeAttack,
+  preyFacingBot,
   knifeOutInSafeTime,
 } from './botfire'
 import { enemyDeathAware, hidingHearsNoise, reactedClue } from './botnotice'
@@ -973,7 +974,7 @@ export function botThink(game: Game, p: Player, rng: Rng, who: number | BotProfi
   if (holdStill) cmd = { ...cmd, forward: 0, side: 0, jump: false }
   // Knife branch of FireWeaponAtEnemy (row 1.198 [R]): inside 75 (2D to the aim spot) the bot forces running, then backstabs a
   // prey facing away or rolls 33.3 percent secondary, else primary. `facing` is IsPlayerFacingMe (bot.h:400) on the origin
-  // vectors; the prey's punch angle is ignored [U].
+  // vectors with the prey's view yaw plus its active gun's punch yaw.
   let knifeAct: 'primary' | 'secondary' | null = null
   if (
     best &&
@@ -986,11 +987,12 @@ export function botThink(game: Game, p: Player, rng: Rng, who: number | BotProfi
     Math.abs(wrap(aimYaw - cmd.yaw)) < 4 + (1 - skill) * 6
   ) {
     const r2 = Math.hypot(spot[0] - p.move.pos[0], spot[1] - p.move.pos[1])
-    const foeYaw = (best.move.yaw * Math.PI) / 180
-    const facingMe =
-      Math.cos(foeYaw) * (best.move.pos[0] - p.move.pos[0]) +
-        Math.sin(foeYaw) * (best.move.pos[1] - p.move.pos[1]) <
-      0
+    const facingMe = preyFacingBot(
+      best.move.yaw,
+      best.guns[best.slot]?.punchYaw ?? 0,
+      best.move.pos[0] - p.move.pos[0],
+      best.move.pos[1] - p.move.pos[1],
+    )
     knifeAct = knifeAttack(r2, facingMe, rng)
     if (r2 < KNIFE_RANGE) m.mustRunUntil = game.tick + KNIFE_FORCE_RUN_SECONDS * TICK_RATE
   }

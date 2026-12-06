@@ -35,6 +35,20 @@ export const KNIFE_STAB_CHANCE = 33.3
 export const KNIFE_FORCE_RUN_SECONDS = 5
 
 /**
+ * IsPlayerFacingMe (bot.h:400): the victim's forward is built from v_angle + punchangle (yaw degrees plus punch yaw), and the
+ * victim faces the bot when its 2D dot with (victim - bot) is negative. `dx`, `dy` are victim minus bot. [R]
+ */
+export function preyFacingBot(
+  preyYaw: number,
+  preyPunchYaw: number,
+  dx: number,
+  dy: number,
+): boolean {
+  const a = ((preyYaw + preyPunchYaw) * Math.PI) / 180
+  return Math.cos(a) * dx + Math.sin(a) * dy < 0
+}
+
+/**
  * The knife branch of FireWeaponAtEnemy (cs_bot_weapon.cpp:96-120) once the bot decided to attack: null when the aim spot
  * is out of range (`range2d` is the 2D distance to it), a backstab (secondary) when the prey faces away, else one roll of
  * 0..100: under 33.3 secondary, otherwise primary. A prey facing away costs no roll. [R]
