@@ -74,7 +74,7 @@ describe('game seam', () => {
     expect(kills).toEqual(['1>2'])
     expect(a.kills).toBe(1)
     expect(g.score.T).toBe(1)
-    for (let i = 0; i < 400; i++) g.step()
+    for (let i = 0; i < 520; i++) g.step() // the 5.0 s round-end dwell (row 1.102) plus a few ticks
     expect(b.alive).toBe(true)
     expect(b.health).toBe(100)
   })

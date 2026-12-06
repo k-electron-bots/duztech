@@ -64,7 +64,7 @@ describe('room: disconnect and reconnect around rounds', () => {
     expect(g.phase).toBe('dwell')
     expect(g.roundWinner).toBe('CT')
     room.leave(a) // disconnect during the dwell
-    for (let i = 0; i < 300; i++) room.tick()
+    for (let i = 0; i < 500; i++) room.tick() // the 5.0 s round-end dwell (row 1.102)
     expect(g.phase).toBe('freeze')
     expect(g.players.get(b2)?.alive).toBe(true)
     expect(g.players.has(a)).toBe(false)

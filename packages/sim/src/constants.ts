@@ -2,8 +2,8 @@
 export const TICK_RATE = 100
 /** Freeze period at every round start (mp_freezetime default). [R] published server sources; the movement/fire block itself could not be exercised on the rig (docs/fidelity/round-flow.md). */
 export const FREEZE_SECONDS = 6
-/** Round-end dwell: last kill to restart. VERIFIED on the reference binary, 4 reproductions (sources say 5; the binary wins). */
-export const ROUND_END_DWELL_SECONDS = 3
+/** Round-end dwell after an elimination or draw: 5.0 s (row 1.102, judge ruling 12-05). ReGameDLL source (ROUND_BEGIN_DELAY 5.0, mp_round_restart_delay 5) and the natural-elimination rig capture (5.0167 s, roundflow-natural fixture) agree. The older 3.0 s captures were restart-flavored (the game-commencing restart path measures 3.0166 s); that different transition is NOT modeled by this constant. */
+export const ROUND_END_DWELL_SECONDS = 5
 /** mp_roundtime default. [R]. HUD display only: expiry ends nothing on this map (VERIFIED, no bomb/hostage/VIP/escape entities). */
 export const ROUND_TIME_SECONDS = 300
 /** Default-loadout reserve, in spare magazines. [R] source-derived (rig could not confirm: its bots spawned outside the round flow). */
