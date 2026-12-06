@@ -110,13 +110,8 @@ const names = readdirSync(DIR)
 //   trace-rule asymmetry invisible from outside, or unmodeled inter-cell bone blending / bone
 //   controllers." Reopens if (i) retail DLL trace introspection ever becomes available, or (ii) a
 //   SECOND stomach-vs-legs pattern appears anywhere.
-const KNIFE_LINE_PATH = new Set([
-  'melee-hull-stabn20',
-  'melee-hull-stabn42',
-  'melee-hull-stabn50',
-  'melee-hull-stabn60',
-])
-const UNION_APPROX = new Set(['melee-hull-swing38'])
+const KNIFE_LINE_PATH = new Set<string>([])
+const UNION_APPROX = new Set<string>([])
 const PARKED = new Set([...KNIFE_LINE_PATH, ...UNION_APPROX])
 const pin = (n: string, f: Fixture) =>
   (PARKED.has(n) ? it.fails : it)(`${n}: ${f.dmg}`, () => expect(play(f)).toBe(f.dmg))

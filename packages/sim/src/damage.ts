@@ -2,6 +2,7 @@ import { FALL_DAMAGE_SCALE, FALL_SAFE_VELOCITY, HULL_DUCK, HULL_STAND } from './
 import type { Vec3 } from './vec'
 import { type Box, type RayWorld, rayBox } from './world'
 import { BONE_BOXES_BY_POSE, DEFAULT_POSE, type AimPose } from './hitbox-bones'
+import { type PoseBox, TRACE_HITBOX_EPSILON, poseBoxes, traceLive } from './pose'
 import {
   DEFAULT_MATERIAL,
   MATERIALS,
@@ -35,6 +36,11 @@ export interface Body {
    * capture did not record - both stock starting sidearms share that class.
    */
   pose?: AimPose
+  /**
+   * Live aim pose inputs (gait.ts state): when present on a standing onehanded body, bullet traces run
+   * the LIVE pose (pose.ts, rotated by gaitYaw) instead of the baked frame-0 table. anglesX = pev->angles.x.
+   */
+  gait?: { b0: number; b1: number; yaw: number; anglesX: number; seq: number }
   health: number
   armor: number
   helmet: boolean
@@ -187,6 +193,30 @@ const PLAYER_PASS_POWER = 42
 /** Materials whose FireBullets3 switch case does not assign flDamageModifier (concrete, dirt = default case). */
 const KEEPS_MODIFIER: ReadonlySet<string> = new Set(['concrete', 'dirt'])
 
+const LIVE_GROUP: Record<number, HitGroup> = {
+  1: 'head',
+  2: 'chest',
+  3: 'stomach',
+  4: 'arms',
+  5: 'arms',
+  6: 'legs',
+  7: 'legs',
+}
+const liveCache = new Map<string, PoseBox[]>()
+/** The live pose boxes for a body, or null when the body is not on the live path (not onehanded, ducked, no gait). */
+export function liveBoxes(b: Body): PoseBox[] | null {
+  if (!b.gait || b.ducked || (b.pose ?? DEFAULT_POSE) !== 'onehanded') return null
+  const g = b.gait
+  const key = `${g.b0}|${g.b1}|${g.yaw}|${g.anglesX}|${g.seq}`
+  let v = liveCache.get(key)
+  if (!v) {
+    if (liveCache.size > 512) liveCache.clear()
+    v = poseBoxes(g.b0, g.b1, g.yaw, g.anglesX, g.seq)
+    liveCache.set(key, v)
+  }
+  return v
+}
+
 export interface ShotHit {
   kind: 'none' | 'world' | 'player'
   dist: number
@@ -286,8 +316,23 @@ export function traceShotMulti(
     let bestT = Math.min(worldDist, remaining)
     for (const b of bodies) {
       if (!b.alive || b.id === skipId) continue
-      const lr = toBodyFrame(b, traceFrom, dir)
-      const hit = traceHitboxes(lr.o, lr.d, b.ducked, b.pose, passed.get(b.id))
+      const live = liveBoxes(b)
+      let hit: { t: number; group: HitGroup; bone: number } | null
+      if (live) {
+        // Live pose: the boxes already carry the gait rotation, so the ray is only translated to the feet.
+        const lh = traceLive(
+          live,
+          [traceFrom[0] - b.pos[0], traceFrom[1] - b.pos[1], traceFrom[2] - b.pos[2]],
+          dir,
+          TRACE_HITBOX_EPSILON,
+          Number.POSITIVE_INFINITY,
+          passed.get(b.id),
+        )
+        hit = lh ? { t: lh.t, group: LIVE_GROUP[lh.group] ?? 'chest', bone: lh.bone } : null
+      } else {
+        const lr = toBodyFrame(b, traceFrom, dir)
+        hit = traceHitboxes(lr.o, lr.d, b.ducked, b.pose, passed.get(b.id))
+      }
       if (hit && hit.t + skip < bestT) {
         bestT = hit.t + skip
         best = { kind: 'player', dist: travelled + hit.t + skip, target: b.id, group: hit.group }

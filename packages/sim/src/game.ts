@@ -637,6 +637,14 @@ export class Game {
         yaw: p.move.yaw, // [U] current facing, not rewound with the position history
         // Victim hitbox pose = the wielded weapon's ref_aim class (m_szAnimExtention, #437 doc).
         pose: AIM_POSE_BY_WEAPON[p.guns[p.slot]?.weaponId ?? ''] ?? DEFAULT_POSE,
+        // Live pose inputs (gaitYaw state, aim blends). gaitsequence selection is not ported: idle1 (1).
+        gait: {
+          b0: p.gait.blend0,
+          b1: p.gait.blend1,
+          yaw: p.gait.yaw,
+          anglesX: -p.move.pitch / 3,
+          seq: 1,
+        },
         health: p.health,
         armor: p.armor,
         helmet: p.helmet,

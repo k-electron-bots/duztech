@@ -188,9 +188,11 @@ export function traceLive(
   d: readonly number[],
   epsilon: number,
   tMax = Number.POSITIVE_INFINITY,
+  skipBones?: ReadonlySet<number>,
 ): { t: number; group: number; bone: number } | null {
   let best: { t: number; group: number; bone: number } | null = null
   for (const b of boxes) {
+    if (skipBones?.has(b.bone)) continue
     // bone space: R^T (p - t)
     const p = [(o[0] as number) - b.t[0], (o[1] as number) - b.t[1], (o[2] as number) - b.t[2]]
     const rt = [b.r[0], b.r[3], b.r[6], b.r[1], b.r[4], b.r[7], b.r[2], b.r[5], b.r[8]] as number[]
