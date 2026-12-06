@@ -300,10 +300,18 @@ describe('round flow: win condition', () => {
     const aim = (to: Player) => {
       const e = g.eyePos(t[0])
       const dx = to.move.pos[0] - e[0]
-      const dy = to.move.pos[1] - e[1]
+      const dy = to.move.pos[1] - 1 - e[1]
       return {
         yaw: (Math.atan2(dy, dx) * 180) / Math.PI,
-        pitch: (-Math.atan2(to.move.pos[2] + 64 - e[2], Math.hypot(dx, dy)) * 180) / Math.PI,
+        pitch:
+          (-Math.atan2(
+            to.move.pos[2] +
+              48 -
+              e[2] /* re-aimed 12-06 for the live pose: chest window (z 48, lateral -1); the test asserts no hitgroup, any hit kills a 1 hp victim; was z 64 */,
+            Math.hypot(dx, dy),
+          ) *
+            180) /
+          Math.PI,
       }
     }
     for (let i = 0; i < 600 && g.phase === 'live'; i++) {
