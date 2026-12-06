@@ -25,7 +25,7 @@ Model check: dmg = int(25 x rm^(traveled/500)) matches every bullet row: 24.2->2
 |---|---|---|---|---|
 | reload-semi | 19 / 90 | row 400, t=23.140 | 20 / 89 at row 620, t=25.406 | 221 frames, 2.266 s |
 | reload-burst | 17 / 90 (one burst fired) | row 400, t=22.944 | 20 / 87 at row 620, t=25.216 | 221 frames, 2.272 s |
-The clip changes in one step at row 620 (no intermediate values). Rows 400-620 show nextattack column at -1.0 from row 455 (semi) / 490 (burst) on while the reload runs; canshoot stays 1 in the CSV.
+The clip changes in one step at row 620 (no intermediate values). Rows 400-620 show nextattack column at -1.0 from row 454 (semi) / 489 (burst) on while the reload runs; canshoot stays 1 in the CSV.
 
 ## Accuracy reads (single bot, taps at rows 341 + 25k, k=0..7, then one tap at row 691)
 semi: acc (col 16) before each shot 0.90000 then after shots 1..8: 0.90000, 0.88124, 0.86189, 0.84256, 0.82323, 0.80386, 0.78390, 0.76480; the tap at row 691 (175 rows after the last shot) reads back at 0.90000 (recovered to the 0.9 cap). Step per shot at 25-row spacing is about 0.0187 to 0.0199.
