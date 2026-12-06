@@ -53,8 +53,9 @@ export function botHear(game: Game, events: readonly GameEvent[], rng: Rng): voi
     // Row 1.198 [R] (cs_bot_event.cpp:268-272): a gun noise (fired, fired on empty, reload) from a bot's current enemy makes a
     // bot holding a knife run for 5 s. The event goes to each bot; only the one fighting the sender reacts.
     if (e.t === 'shot' || e.t === 'dry' || (e.t as string) === 'reload') {
+      const senderId = (e as { id: number }).id
       for (const p of game.players.values()) {
-        if (!p.bot || !p.alive || senseOf(p).enemyId !== e.id) continue
+        if (!p.bot || !p.alive || senseOf(p).enemyId !== senderId) continue
         if (game.gun(p)?.weaponId === 'knife')
           senseOf(p).forceRunUntil = game.tick + KNIFE_FORCE_RUN_SECONDS * TICK_RATE
       }
