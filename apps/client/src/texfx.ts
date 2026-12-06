@@ -91,13 +91,13 @@ export const proceduralApplyChunk = `
 `
 
 /** Inject the world-space procedural factors into a Lambert material (non-water world meshes). */
-export function applyProcedural(mat: THREE.MeshLambertMaterial): void {
+export function applyProcedural(mat: THREE.MeshLambertMaterial | THREE.MeshBasicMaterial): void {
   mat.onBeforeCompile = (shader) => {
     shader.vertexShader = shader.vertexShader
       .replace('#include <common>', `#include <common>\n${proceduralVertexChunk}`)
       .replace(
         '#include <begin_vertex>',
-        '#include <begin_vertex>\nvDuzWorld = (modelMatrix * vec4(transformed, 1.0)).xyz;\nvDuzStep = aStep;',
+        '#include <begin_vertex>\nvDuzWorld = (modelMatrix * vec4(transformed, 1.0)).xyz;\nvDuzStep = aStep;\nvDuzNormal = normalize(mat3(modelMatrix) * normal);',
       )
       .replace(
         '#include <beginnormal_vertex>',

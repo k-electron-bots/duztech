@@ -266,4 +266,22 @@ describe('chooseteam opens the appearance menu (real command path)', () => {
     expect(r.setAppearance(a, 2)).toBe(false) // menu closed
     expect(r.game.players.get(a)?.appearance).toBe(2)
   })
+  it('an own-team pick (menu=true) is the model-change path: it opens the menu, spawn waits for the pick', () => {
+    const r = new Room('OWNTM', 3, () => 0)
+    r.game.awaitingStart = false
+    const a = r.join('a', { send: () => {} }) as number
+    r.setTeam(a, 'T', true)
+    expect(r.setAppearance(a, 1)).toBe(true)
+    for (let i = 0; i < 400; i++) r.tick()
+    const p = r.game.players.get(a)
+    expect(p?.alive).toBe(true)
+    expect(r.setTeam(a, 'T', true)).toBe(true) // own team: allowed, kills the living player
+    expect(p?.team).toBe('T')
+    expect(p?.alive).toBe(false)
+    expect(p?.appearanceMenu).toBe(true)
+    for (let i = 0; i < 400; i++) r.tick()
+    expect(p?.alive).toBe(false) // menu open: no respawn
+    expect(r.setAppearance(a, 4)).toBe(true)
+    expect(p?.appearance).toBe(4)
+  })
 })

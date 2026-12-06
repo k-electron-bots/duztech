@@ -804,7 +804,15 @@ export class Game {
         // and m_bCanShoot=false (multiplay_gamerules.cpp:3752), no FL_FROZEN; the replica pins
         // maxspeed 0 (rig measured 0.0 on fake clients) - divergence flagged for the harness
         // (ledger 1.45). The step timer still counts down (PM_ReduceTimers runs frozen or not).
-        if (!inp.hold) stepPlayer(this.map.bsp, p.move, inp.cmd, 0, undefined, this.bodiesFor(p))
+        if (!inp.hold)
+          stepPlayer(
+            this.map.bsp,
+            p.move,
+            { ...inp.cmd, attack: inp.fire },
+            0,
+            undefined,
+            this.bodiesFor(p),
+          )
         stepCountdown(p.step, 1000 / TICK_RATE)
         // CWeaponBox::Touch has no freeze gate (weapons.cpp:2012-2036): a frozen player standing on a resting box takes it.
         this.touchBoxes(p, ev)
@@ -816,7 +824,7 @@ export class Game {
         stepPlayer(
           this.map.bsp,
           p.move,
-          inp.cmd,
+          { ...inp.cmd, attack: inp.fire },
           g?.scoped ? Math.min(this.weaponSpeed(p), this.zoomSpeed(p)) : this.weaponSpeed(p),
           undefined,
           this.bodiesFor(p),
@@ -1194,12 +1202,21 @@ export class Game {
     g.nextSecondaryTick = Math.max(g.nextSecondaryTick, this.tick + sec)
   }
 
-  /** The source's hull-trace fallback: victim hitboxes inflated by the duck-hull half extents. */
+  /**
+   * The source's hull-trace fallback: victim hitboxes inflated by the duck-hull half extents.
+   * Two rig-verified rules (retail HLDS hull probe, judge-ruled 12-05, row 1.166):
+   * - A hull-path hit pays the generic x1 multiplier (swing 15, stab 65), never a hitgroup (60/18/11): the
+   *   hit is reported as 'chest' (x1), whatever inflated box the ray entered.
+   * - PORTED ORIGINAL-ENGINE QUIRK, do not "repair": a hull trace that STARTS overlapping the victim
+   *   (frac >= 1.0 with startsolid, so no hit) is a MISS. Close-range up-aimed stabs whiff entirely.
+   */
   private meleeHullTrace(selfId: number, from: Vec3, dir: Vec3, range: number): ShotHit | null {
     let best: ShotHit | null = null
     for (const b of this.bodies(this.tick)) {
       if (b.id === selfId || !b.alive) continue
       const lr = toBodyFrame(b, from, dir) // the boxes turn with the victim's facing
+      let t: number | null = null
+      let startsInside = false
       for (const hb of hitboxesLocal(b.ducked)) {
         const box: Box = [
           hb.box[0] - KNIFE_HULL_XY,
@@ -1209,10 +1226,21 @@ export class Game {
           hb.box[4] + KNIFE_HULL_XY,
           hb.box[5] + KNIFE_HULL_Z,
         ]
-        const t = rayBox(lr.o, lr.d, box)
-        if (t !== null && t <= range && (!best || t < best.dist))
-          best = { kind: 'player', target: b.id, group: hb.group, dist: t }
+        const o = lr.o
+        if (
+          o[0] > box[0] &&
+          o[0] < box[3] &&
+          o[1] > box[1] &&
+          o[1] < box[4] &&
+          o[2] > box[2] &&
+          o[2] < box[5]
+        )
+          startsInside = true
+        const tt = rayBox(lr.o, lr.d, box)
+        if (tt !== null && tt <= range && (t === null || tt < t)) t = tt
       }
+      if (startsInside || t === null) continue
+      if (!best || t < best.dist) best = { kind: 'player', target: b.id, group: 'chest', dist: t }
     }
     return best
   }

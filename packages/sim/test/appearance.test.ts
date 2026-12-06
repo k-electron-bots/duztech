@@ -12,6 +12,12 @@ const mk = () => {
   return g
 }
 
+// Bounded wait: fails with a message instead of hanging if freeze never ends.
+const leaveFreeze = (g: Game) => {
+  for (let i = 0; i < 20000 && g.phase === 'freeze'; i++) g.step()
+  expect(g.phase).not.toBe('freeze')
+}
+
 describe('choose appearance', () => {
   it('is refused unless the menu is open (#Command_Not_Available)', () => {
     const g = mk()
@@ -40,7 +46,7 @@ describe('choose appearance', () => {
   })
   it('a dead player in the menu does not respawn until a pick lands; the pick is exempt from the team-change limit', () => {
     const g = mk()
-    while (g.phase === 'freeze') g.step()
+    leaveFreeze(g)
     const p = g.players.get(1)
     if (!p) throw new Error('setup')
     expect(g.switchTeam(1, 'CT')).toBe(true) // living switcher dies, team changed
@@ -65,7 +71,7 @@ describe('choose appearance', () => {
   })
   it('a pick of the own team is the model-change path: it kills a living player and is denied for a dead one who already changed', () => {
     const g = mk()
-    while (g.phase === 'freeze') g.step()
+    leaveFreeze(g)
     const p = g.players.get(1)
     if (!p) throw new Error('setup')
     expect(p.alive).toBe(true)
@@ -92,7 +98,7 @@ describe('choose appearance', () => {
   })
   it('no team-extermination win while the other team has only menu sitters (TeamExterminationCheck gate)', () => {
     const g = mk()
-    while (g.phase === 'freeze') g.step()
+    leaveFreeze(g)
     g.openAppearanceMenu(2)
     const t = g.players.get(2)
     if (!t) throw new Error('setup')

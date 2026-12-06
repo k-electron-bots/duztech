@@ -282,7 +282,8 @@ describe('world3d wiring', () => {
     }
     expect(solid).toBeGreaterThan(0)
     expect(water).toBeGreaterThan(0)
-    expect(taggedVerts).toBe(74 * 3) // every tagged riser tri sets all 3 vertices
+    expect(taggedVerts % 3).toBe(0)
+    expect(taggedVerts).toBeGreaterThanOrEqual(74 * 3) // #336: luxel cutting only subdivides riser tris, never drops them
   })
 
   it('applyProcedural injects the world position, normal, aStep and both factors', () => {
