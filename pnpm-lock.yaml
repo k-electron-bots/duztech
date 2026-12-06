@@ -67,6 +67,9 @@ importers:
       '@duztech/protocol':
         specifier: workspace:*
         version: link:../protocol
+      '@duztech/room':
+        specifier: workspace:*
+        version: link:../room
       '@duztech/sim':
         specifier: workspace:*
         version: link:../sim
