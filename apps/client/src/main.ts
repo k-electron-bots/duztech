@@ -287,7 +287,7 @@ function draw() {
   // #85 r3: half-rate shadow updates on low; avatars move, so it's a rate cut, not a freeze.
   renderer.shadowMap.needsUpdate = shadowMapNeedsUpdate(shadowFrame++, shadowQ)
   renderer.render(scene, camera)
-  viewModel.render(renderer)
+  if (!camOverride) viewModel.render(renderer) // pinned-camera shots show the world only
 }
 
 // ---------- game state ----------
@@ -802,6 +802,12 @@ addEventListener('mousemove', (e) => {
     })
   },
   diag: () => diag,
+  camAt: (x: number, y: number, z: number, yaw: number, pitch: number) => {
+    camOverride = { x, y, z, yaw, pitch }
+  },
+  camClear: () => {
+    camOverride = null
+  },
   // Playtest seam: GPU resource counts (renderer.info) and scene object counts, computed only when called.
   resources: () => ({
     memory: { ...renderer.info.memory },
@@ -1254,8 +1260,26 @@ function frame() {
   // Capture the frame-boundary input AFTER the dead-view sample above (line ~1058): while dead the
   // observer controls own the live sampler's latches, exactly as before this change.
   input.captureFrame(frameInput)
+  applyCamOverride()
   draw()
   hud(me)
+}
+
+// Playtest seam (`__duz.camAt`): pins the camera at a world point for same-camera screenshot diffs and
+// culling checks. Null (default) leaves the normal first-person camera untouched.
+let camOverride: { x: number; y: number; z: number; yaw: number; pitch: number } | null = null
+function applyCamOverride() {
+  const o = camOverride
+  if (!o) return
+  const y = (o.yaw * Math.PI) / 180
+  const p = (o.pitch * Math.PI) / 180
+  camera.position.set(o.x, o.y, o.z)
+  camera.lookAt(o.x + Math.cos(y) * Math.cos(p), o.y + Math.sin(y) * Math.cos(p), o.z + Math.sin(p))
+  camera.updateMatrixWorld(true)
+  // World-only: the moving parts (avatars, pickups, dropped weapons) would differ run to run.
+  for (const a of avatars.values()) a.g.visible = false
+  for (const m of pickupMeshes) m.visible = false
+  for (const m of boxMeshes.values()) m.visible = false
 }
 
 let prevMode: ModeView | undefined
