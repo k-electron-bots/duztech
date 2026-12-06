@@ -1,10 +1,9 @@
 import { describe, expect, it } from 'vitest'
 import type { ServerMsg } from '@duztech/protocol'
-import { weapon } from '@duztech/sim'
 import { updateDeadView } from '../src/dead-view'
 import { Observer, type ObserverInput } from '../src/observer'
 import { ROUND_BANNER, bannerState, roundRestarted } from '../src/round-banner'
-import { FirePredictor, type FireState, deployMs } from '../src/shot-fx'
+import { FirePredictor, type FireState } from '../src/shot-fx'
 
 // Client wedge fuzz, phase 2 remainder (sibling of wedge-fuzz.test.ts): death-cam / observer
 // transitions (dead-view.ts), round-banner state (round-banner.ts), and prediction-vs-snapshot
@@ -14,11 +13,15 @@ import { FirePredictor, type FireState, deployMs } from '../src/shot-fx'
 //  - dead-view: dying window shortened -> deathcam-for-the-full-window red
 //  - round-banner: countdown ceil -> floor -> countdown-never-below-1 red
 //  - shot-fx: expire() call removed -> post-exhaustion recovery red
-// Real bug found by the divergence stream: shot-fx clamped pending to snapshot ammo, but pending
-// holds shots the server counted while their events are still in flight, and a snapshot refresh
-// lowers ammo below that count mid-spray; the clamp dropped the newest predictions and their late
-// events replayed (double fx). Fixed: clamp only for ammo < 0 (the no-clip knife case it was
-// written for). Anchored by the directed snapshot-refresh regression test below.
+// Model-level bug found by the divergence stream: shot-fx clamped pending to snapshot ammo. On a
+// clean link this can't fire - events and the ammo count ride the same snap, handled
+// synchronously, so pending <= ammo is invariant (total counted <= magazine). The DUZ_LOSS_RATE /
+// DUZ_JITTER_MS dev tooling is the only path that breaks it (apps/server/src/server.ts, and the
+// client applies every arriving snap with no tick dedupe): a lost snap drops its shot events
+// while a later snap's lower ammo still lands, pending > ammo, the clamp truncated the NEWEST
+// predictions, and their late/reordered events replayed (double fx). Fixed: clamp only for
+// ammo < 0 (the no-clip knife case it was written for) - harmless on a clean link, more correct
+// under the tooling. Anchored by the directed snapshot-refresh regression test below.
 // Floors (8 dead-view seeds, 6 banner seeds, 6 divergence seeds):
 //  dead-view: episodes > 15, attacker episodes > 15, hover episodes > 8, pose-gap frames > 3,
 //    boundary frames (+/-40 ms around the 3 s edge) > 10;
@@ -359,8 +362,8 @@ describe('client wedge fuzz 2: prediction-vs-snapshot divergence', () => {
             }
           }
         }
-        // the snapshot keeps server ammo honest
-        if (rng() < 0.1) snapshotAmmo = serverAmmo
+        // production order (review #519 r1): events and the ammo count ride the SAME snap and are
+        // handled synchronously, so the count moves only when a confirm lands - never floats free
         if (serverAmmo === 0 && rng() < 0.05) {
           serverAmmo = 30 // reload completes server-side
         }
