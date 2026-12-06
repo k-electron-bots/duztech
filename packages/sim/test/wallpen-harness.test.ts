@@ -34,7 +34,7 @@ import { type RayWorld, World } from '../src/world'
  * binary-logged 5/6 ARM hits (issue #68) confirm exactly that. The binary-logged hg 2 (chest)
  * outcomes here reconstruct SIDE-ON: victim facing reconstructed side-on (session records lost);
  * consistent across 8 pins; reopens if the armed-pose geometry probe revises onehanded frame-0.
- * RE-DERIVED 12-06 (live-pose lane revised the baked onehanded frame-0 table): the side-on near face along the z-53 ray is now 5.310743 (was 6.23686; probed with traceShot, body yaw 90, z 53 still chest), every position below moves by that same -0.926113. All distances, chains, gates and expected values are unchanged.
+ * RE-DERIVED 12-06 (live-pose lane revised the baked onehanded frame-0 table): the side-on near face along the z-53 ray is now 5.310743 (was 6.23686; probed with traceShot, body yaw 90, z 53 still chest), every position below moves by that same -0.926117 (6.23686 - 5.310743189). All distances, chains, gates and expected values are unchanged.
  * Side-on near face along the z-53 ray = 5.310743 (Spine3 entry plane, computed from the seq 19
  * matrices). Superseded: the union-era "targets FACE the shooter" fit (yaw 180), which compensated
  * the union envelope's provisional right-arm rear reach.

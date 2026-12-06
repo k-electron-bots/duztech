@@ -271,7 +271,7 @@ export function traceLive(
       const mx = (b.max[k] as number) + epsilon
       const lk = lo[k] as number
       const dk = ld[k] as number
-      if (Math.abs(dk) < 1e-12) {
+      if (Math.abs(dk) < 1e-9) {
         if (lk < mn || lk > mx) {
           ok = false
           break
