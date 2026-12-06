@@ -1,0 +1,152 @@
+DUZDROP dropping t=19.9460 ent2org=-1152.0,-896.0,-3.0
+DUZDROP t=19.9460 n=1 box org=-1142.0,-896.0,-28.0 vel=400.0,0.0,0.0 fl=0 | p1 hasprim=0 x=-1152.0 ammo 1=30 2=90 4=90 5=24 6=36 8=21 10=90 items 29 | p2 hasprim=0 x=-1152.0 ammo items
+DUZDROP t=19.9559 n=2 box org=-1138.0,-896.0,-28.0 vel=400.0,0.0,-7.9 fl=0 | p1 hasprim=0 x=-1152.0 ammo 1=30 2=90 4=90 5=24 6=36 8=21 10=90 items 29 | p2 hasprim=0 x=-2368.0 ammo 6=24 items 16 29
+DUZDROP t=19.9665 n=3 box org=-1133.8,-896.0,-28.2 vel=400.0,0.0,-16.4 fl=0 | p1 hasprim=0 x=-1152.0 ammo 1=30 2=90 4=90 5=24 6=36 8=21 10=90 items 29 | p2 hasprim=0 x=-2368.0 ammo 6=24 items 16 29
+DUZDROP t=19.9764 n=4 box org=-1129.8,-896.0,-28.5 vel=400.0,0.0,-24.3 fl=0 | p1 hasprim=0 x=-1152.0 ammo 1=30 2=90 4=90 5=24 6=36 8=21 10=90 items 29 | p2 hasprim=0 x=-2368.0 ammo 6=24 items 16 29
+DUZDROP t=19.9864 n=5 box org=-1125.9,-896.0,-28.8 vel=400.0,0.0,-32.3 fl=0 | p1 hasprim=0 x=-1152.0 ammo 1=30 2=90 4=90 5=24 6=36 8=21 10=90 items 29 | p2 hasprim=0 x=-2368.0 ammo 6=24 items 16 29
+DUZDROP t=19.9973 n=6 box org=-1121.5,-896.0,-29.2 vel=400.0,0.0,-41.0 fl=0 | p1 hasprim=0 x=-1152.0 ammo 1=30 2=90 4=90 5=24 6=36 8=21 10=90 items 29 | p2 hasprim=0 x=-2368.0 ammo 6=24 items 16 29
+DUZDROP t=20.0072 n=7 box org=-1117.5,-896.0,-29.7 vel=400.0,0.0,-49.0 fl=0 | p1 hasprim=0 x=-1152.0 ammo 1=30 2=90 4=90 5=24 6=36 8=21 10=90 items 29 | p2 hasprim=0 x=-2368.0 ammo 6=24 items 16 29
+DUZDROP t=20.0171 n=8 box org=-1113.5,-896.0,-30.3 vel=400.0,0.0,-56.9 fl=0 | p1 hasprim=0 x=-1152.0 ammo 1=30 2=90 4=90 5=24 6=36 8=21 10=90 items 29 | p2 hasprim=0 x=-2368.0 ammo 6=24 items 16 29
+DUZDROP t=20.0273 n=9 box org=-1109.5,-896.0,-30.9 vel=400.0,0.0,-65.0 fl=0 | p1 hasprim=0 x=-1152.0 ammo 1=30 2=90 4=90 5=24 6=36 8=21 10=90 items 29 | p2 hasprim=0 x=-2368.0 ammo 6=24 items 16 29
+DUZDROP t=20.0373 n=10 box org=-1105.5,-896.0,-31.7 vel=400.0,0.0,-73.0 fl=0 | p1 hasprim=0 x=-1152.0 ammo 1=30 2=90 4=90 5=24 6=36 8=21 10=90 items 29 | p2 hasprim=0 x=-2368.0 ammo 6=24 items 16 29
+DUZDROP t=20.0482 n=11 box org=-1101.1,-896.0,-32.6 vel=400.0,0.0,-81.8 fl=0 | p1 hasprim=0 x=-1152.0 ammo 1=30 2=90 4=90 5=24 6=36 8=21 10=90 items 29 | p2 hasprim=0 x=-2368.0 ammo 6=24 items 16 29
+DUZDROP t=20.0581 n=12 box org=-1097.1,-896.0,-33.5 vel=400.0,0.0,-89.7 fl=0 | p1 hasprim=0 x=-1152.0 ammo 1=30 2=90 4=90 5=24 6=36 8=21 10=90 items 29 | p2 hasprim=0 x=-2368.0 ammo 6=24 items 16 29
+DUZDROP t=20.0690 n=13 box org=-1092.8,-896.0,-34.5 vel=400.0,0.0,-98.4 fl=0 | p1 hasprim=0 x=-1152.0 ammo 1=30 2=90 4=90 5=24 6=36 8=21 10=90 items 29 | p2 hasprim=0 x=-2368.0 ammo 6=24 items 16 29
+DUZDROP t=20.0790 n=14 box org=-1088.8,-896.0,-35.6 vel=400.0,0.0,-106.4 fl=0 | p1 hasprim=0 x=-1152.0 ammo 1=30 2=90 4=90 5=24 6=36 8=21 10=90 items 29 | p2 hasprim=0 x=-2368.0 ammo 6=24 items 16 29
+DUZDROP t=20.0890 n=15 box org=-1084.8,-896.0,-36.7 vel=400.0,0.0,-114.4 fl=0 | p1 hasprim=0 x=-1152.0 ammo 1=30 2=90 4=90 5=24 6=36 8=21 10=90 items 29 | p2 hasprim=0 x=-2368.0 ammo 6=24 items 16 29
+DUZDROP t=20.1000 n=16 box org=-1080.4,-896.0,-38.1 vel=400.0,0.0,-123.2 fl=0 | p1 hasprim=0 x=-1152.0 ammo 1=30 2=90 4=90 5=24 6=36 8=21 10=90 items 29 | p2 hasprim=0 x=-2368.0 ammo 6=24 items 16 29
+DUZDROP t=20.1100 n=17 box org=-1076.4,-896.0,-39.4 vel=400.0,0.0,-131.2 fl=0 | p1 hasprim=0 x=-1152.0 ammo 1=30 2=90 4=90 5=24 6=36 8=21 10=90 items 29 | p2 hasprim=0 x=-2368.0 ammo 6=24 items 16 29
+DUZDROP t=20.1201 n=18 box org=-1072.4,-896.0,-40.8 vel=400.0,0.0,-139.3 fl=0 | p1 hasprim=0 x=-1152.0 ammo 1=30 2=90 4=90 5=24 6=36 8=21 10=90 items 29 | p2 hasprim=0 x=-2368.0 ammo 6=24 items 16 29
+DUZDROP t=20.1310 n=19 box org=-1068.0,-896.0,-42.4 vel=400.0,0.0,-148.0 fl=0 | p1 hasprim=0 x=-1152.0 ammo 1=30 2=90 4=90 5=24 6=36 8=21 10=90 items 29 | p2 hasprim=0 x=-2368.0 ammo 6=24 items 16 29
+DUZDROP t=20.1410 n=20 box org=-1064.0,-896.0,-44.0 vel=400.0,0.0,-156.0 fl=0 | p1 hasprim=0 x=-1152.0 ammo 1=30 2=90 4=90 5=24 6=36 8=21 10=90 items 29 | p2 hasprim=0 x=-2368.0 ammo 6=24 items 16 29
+DUZDROP t=20.1510 n=21 box org=-1060.0,-896.0,-45.6 vel=400.0,0.0,-164.0 fl=0 | p1 hasprim=0 x=-1152.0 ammo 1=30 2=90 4=90 5=24 6=36 8=21 10=90 items 29 | p2 hasprim=0 x=-2368.0 ammo 6=24 items 16 29
+DUZDROP t=20.1610 n=22 box org=-1056.0,-896.0,-47.3 vel=400.0,0.0,-172.0 fl=0 | p1 hasprim=0 x=-1152.0 ammo 1=30 2=90 4=90 5=24 6=36 8=21 10=90 items 29 | p2 hasprim=0 x=-2368.0 ammo 6=24 items 16 29
+DUZDROP t=20.1710 n=23 box org=-1052.0,-896.0,-49.1 vel=400.0,0.0,-180.0 fl=0 | p1 hasprim=0 x=-1152.0 ammo 1=30 2=90 4=90 5=24 6=36 8=21 10=90 items 29 | p2 hasprim=0 x=-2368.0 ammo 6=24 items 16 29
+DUZDROP t=20.1819 n=24 box org=-1047.6,-896.0,-51.2 vel=400.0,0.0,-188.7 fl=0 | p1 hasprim=0 x=-1152.0 ammo 1=30 2=90 4=90 5=24 6=36 8=21 10=90 items 29 | p2 hasprim=0 x=-2368.0 ammo 6=24 items 16 29
+DUZDROP t=20.1920 n=25 box org=-1043.6,-896.0,-53.2 vel=400.0,0.0,-196.8 fl=0 | p1 hasprim=0 x=-1152.0 ammo 1=30 2=90 4=90 5=24 6=36 8=21 10=90 items 29 | p2 hasprim=0 x=-2368.0 ammo 6=24 items 16 29
+DUZDROP t=20.2020 n=26 box org=-1039.6,-896.0,-55.2 vel=400.0,0.0,-204.8 fl=0 | p1 hasprim=0 x=-1152.0 ammo 1=30 2=90 4=90 5=24 6=36 8=21 10=90 items 29 | p2 hasprim=0 x=-2368.0 ammo 6=24 items 16 29
+DUZDROP t=20.2120 n=27 box org=-1035.6,-896.0,-57.4 vel=400.0,0.0,-212.8 fl=0 | p1 hasprim=0 x=-1152.0 ammo 1=30 2=90 4=90 5=24 6=36 8=21 10=90 items 29 | p2 hasprim=0 x=-2368.0 ammo 6=24 items 16 29
+DUZDROP t=20.2221 n=28 box org=-1031.6,-896.0,-59.6 vel=400.0,0.0,-220.9 fl=0 | p1 hasprim=0 x=-1152.0 ammo 1=30 2=90 4=90 5=24 6=36 8=21 10=90 items 29 | p2 hasprim=0 x=-2368.0 ammo 6=24 items 16 29
+DUZDROP t=20.2322 n=29 box org=-1027.5,-896.0,-61.9 vel=400.0,0.0,-229.0 fl=0 | p1 hasprim=0 x=-1152.0 ammo 1=30 2=90 4=90 5=24 6=36 8=21 10=90 items 29 | p2 hasprim=0 x=-2368.0 ammo 6=24 items 16 29
+DUZDROP t=20.2423 n=30 box org=-1024.0,-896.0,-64.0 vel=0.0,0.0,0.0 fl=512 | p1 hasprim=0 x=-1152.0 ammo 1=30 2=90 4=90 5=24 6=36 8=21 10=90 items 29 | p2 hasprim=0 x=-2368.0 ammo 6=24 items 16 29
+DUZDROP t=20.2522 n=31 box org=-1024.0,-896.0,-64.0 vel=0.0,0.0,0.0 fl=512 | p1 hasprim=0 x=-1152.0 ammo 1=30 2=90 4=90 5=24 6=36 8=21 10=90 items 29 | p2 hasprim=0 x=-2368.0 ammo 6=24 items 16 29
+DUZDROP t=20.2622 n=32 box org=-1024.0,-896.0,-64.0 vel=0.0,0.0,0.0 fl=512 | p1 hasprim=0 x=-1152.0 ammo 1=30 2=90 4=90 5=24 6=36 8=21 10=90 items 29 | p2 hasprim=0 x=-2368.0 ammo 6=24 items 16 29
+DUZDROP t=20.2731 n=33 box org=-1024.0,-896.0,-64.0 vel=0.0,0.0,0.0 fl=512 | p1 hasprim=0 x=-1152.0 ammo 1=30 2=90 4=90 5=24 6=36 8=21 10=90 items 29 | p2 hasprim=0 x=-2368.0 ammo 6=24 items 16 29
+DUZDROP t=20.2831 n=34 box org=-1024.0,-896.0,-64.0 vel=0.0,0.0,0.0 fl=512 | p1 hasprim=0 x=-1152.0 ammo 1=30 2=90 4=90 5=24 6=36 8=21 10=90 items 29 | p2 hasprim=0 x=-2368.0 ammo 6=24 items 16 29
+DUZDROP t=20.2940 n=35 box org=-1024.0,-896.0,-64.0 vel=0.0,0.0,0.0 fl=512 | p1 hasprim=0 x=-1152.0 ammo 1=30 2=90 4=90 5=24 6=36 8=21 10=90 items 29 | p2 hasprim=0 x=-2368.0 ammo 6=24 items 16 29
+DUZDROP self-teleport onto box at n=36
+DUZDROP t=20.3040 n=36 box org=-1024.0,-896.0,-64.0 vel=0.0,0.0,0.0 fl=512 | p1 hasprim=0 x=-1024.0 ammo 1=30 2=90 4=90 5=24 6=36 8=21 10=90 items 29 | p2 hasprim=0 x=-2368.0 ammo 6=24 items 16 29
+DUZDROP t=20.3150 n=37 box gone | p1 hasprim=1 x=-1024.0 ammo 1=30 2=90 4=90 5=24 6=36 8=21 10=90 items 28 29 | p2 hasprim=0 x=-2368.0 ammo 6=24 items 16 29
+DUZDROP t=20.3250 n=38 box gone | p1 hasprim=1 x=-1024.0 ammo 1=30 2=90 4=90 5=24 6=36 8=21 10=90 items 28 29 | p2 hasprim=0 x=-2368.0 ammo 6=24 items 16 29
+DUZDROP t=20.3349 n=39 box gone | p1 hasprim=1 x=-1024.0 ammo 1=30 2=90 4=90 5=24 6=36 8=21 10=90 items 28 29 | p2 hasprim=0 x=-2368.0 ammo 6=24 items 16 29
+DUZDROP t=20.3449 n=40 box gone | p1 hasprim=1 x=-1024.0 ammo 1=30 2=90 4=90 5=24 6=36 8=21 10=90 items 28 29 | p2 hasprim=0 x=-2368.0 ammo 6=24 items 16 29
+DUZDROP t=20.3548 n=41 box gone | p1 hasprim=1 x=-1024.0 ammo 1=30 2=90 4=90 5=24 6=36 8=21 10=90 items 28 29 | p2 hasprim=0 x=-2368.0 ammo 6=24 items 16 29
+DUZDROP t=20.3648 n=42 box gone | p1 hasprim=1 x=-1024.0 ammo 1=30 2=90 4=90 5=24 6=36 8=21 10=90 items 28 29 | p2 hasprim=0 x=-2368.0 ammo 6=24 items 16 29
+DUZDROP t=20.3748 n=43 box gone | p1 hasprim=1 x=-1024.0 ammo 1=30 2=90 4=90 5=24 6=36 8=21 10=90 items 28 29 | p2 hasprim=0 x=-2368.0 ammo 6=24 items 16 29
+DUZDROP t=20.3858 n=44 box gone | p1 hasprim=1 x=-1024.0 ammo 1=30 2=90 4=90 5=24 6=36 8=21 10=90 items 28 29 | p2 hasprim=0 x=-2368.0 ammo 6=24 items 16 29
+DUZDROP t=20.3957 n=45 box gone | p1 hasprim=1 x=-1024.0 ammo 1=30 2=90 4=90 5=24 6=36 8=21 10=90 items 28 29 | p2 hasprim=0 x=-2368.0 ammo 6=24 items 16 29
+DUZDROP t=20.4066 n=46 box gone | p1 hasprim=1 x=-1024.0 ammo 1=30 2=90 4=90 5=24 6=36 8=21 10=90 items 28 29 | p2 hasprim=0 x=-2368.0 ammo 6=24 items 16 29
+DUZDROP t=20.4167 n=47 box gone | p1 hasprim=1 x=-1024.0 ammo 1=30 2=90 4=90 5=24 6=36 8=21 10=90 items 28 29 | p2 hasprim=0 x=-2368.0 ammo 6=24 items 16 29
+DUZDROP t=20.4268 n=48 box gone | p1 hasprim=1 x=-1024.0 ammo 1=30 2=90 4=90 5=24 6=36 8=21 10=90 items 28 29 | p2 hasprim=0 x=-2368.0 ammo 6=24 items 16 29
+DUZDROP t=20.4374 n=49 box gone | p1 hasprim=1 x=-1024.0 ammo 1=30 2=90 4=90 5=24 6=36 8=21 10=90 items 28 29 | p2 hasprim=0 x=-2368.0 ammo 6=24 items 16 29
+DUZDROP t=20.4476 n=50 box gone | p1 hasprim=1 x=-1024.0 ammo 1=30 2=90 4=90 5=24 6=36 8=21 10=90 items 28 29 | p2 hasprim=0 x=-2368.0 ammo 6=24 items 16 29
+DUZDROP t=20.4577 n=51 box gone | p1 hasprim=1 x=-1024.0 ammo 1=30 2=90 4=90 5=24 6=36 8=21 10=90 items 28 29 | p2 hasprim=0 x=-2368.0 ammo 6=24 items 16 29
+DUZDROP t=20.4678 n=52 box gone | p1 hasprim=1 x=-1024.0 ammo 1=30 2=90 4=90 5=24 6=36 8=21 10=90 items 28 29 | p2 hasprim=0 x=-2368.0 ammo 6=24 items 16 29
+DUZDROP t=20.4779 n=53 box gone | p1 hasprim=1 x=-1024.0 ammo 1=30 2=90 4=90 5=24 6=36 8=21 10=90 items 28 29 | p2 hasprim=0 x=-2368.0 ammo 6=24 items 16 29
+DUZDROP t=20.4880 n=54 box gone | p1 hasprim=1 x=-1024.0 ammo 1=30 2=90 4=90 5=24 6=36 8=21 10=90 items 28 29 | p2 hasprim=0 x=-2368.0 ammo 6=24 items 16 29
+DUZDROP t=20.4980 n=55 box gone | p1 hasprim=1 x=-1024.0 ammo 1=30 2=90 4=90 5=24 6=36 8=21 10=90 items 28 29 | p2 hasprim=0 x=-2368.0 ammo 6=24 items 16 29
+DUZDROP t=20.5081 n=56 box gone | p1 hasprim=1 x=-1024.0 ammo 1=30 2=90 4=90 5=24 6=36 8=21 10=90 items 28 29 | p2 hasprim=0 x=-2368.0 ammo 6=24 items 16 29
+DUZDROP t=20.5181 n=57 box gone | p1 hasprim=1 x=-1024.0 ammo 1=30 2=90 4=90 5=24 6=36 8=21 10=90 items 28 29 | p2 hasprim=0 x=-2368.0 ammo 6=24 items 16 29
+DUZDROP t=20.5282 n=58 box gone | p1 hasprim=1 x=-1024.0 ammo 1=30 2=90 4=90 5=24 6=36 8=21 10=90 items 28 29 | p2 hasprim=0 x=-2368.0 ammo 6=24 items 16 29
+DUZDROP t=20.5382 n=59 box gone | p1 hasprim=1 x=-1024.0 ammo 1=30 2=90 4=90 5=24 6=36 8=21 10=90 items 28 29 | p2 hasprim=0 x=-2368.0 ammo 6=24 items 16 29
+DUZDROP t=20.5483 n=60 box gone | p1 hasprim=1 x=-1024.0 ammo 1=30 2=90 4=90 5=24 6=36 8=21 10=90 items 28 29 | p2 hasprim=0 x=-2368.0 ammo 6=24 items 16 29
+DUZDROP t=20.5583 n=61 box gone | p1 hasprim=1 x=-1024.0 ammo 1=30 2=90 4=90 5=24 6=36 8=21 10=90 items 28 29 | p2 hasprim=0 x=-2368.0 ammo 6=24 items 16 29
+DUZDROP t=20.5684 n=62 box gone | p1 hasprim=1 x=-1024.0 ammo 1=30 2=90 4=90 5=24 6=36 8=21 10=90 items 28 29 | p2 hasprim=0 x=-2368.0 ammo 6=24 items 16 29
+DUZDROP t=20.5784 n=63 box gone | p1 hasprim=1 x=-1024.0 ammo 1=30 2=90 4=90 5=24 6=36 8=21 10=90 items 28 29 | p2 hasprim=0 x=-2368.0 ammo 6=24 items 16 29
+DUZDROP t=20.5885 n=64 box gone | p1 hasprim=1 x=-1024.0 ammo 1=30 2=90 4=90 5=24 6=36 8=21 10=90 items 28 29 | p2 hasprim=0 x=-2368.0 ammo 6=24 items 16 29
+DUZDROP t=20.5986 n=65 box gone | p1 hasprim=1 x=-1024.0 ammo 1=30 2=90 4=90 5=24 6=36 8=21 10=90 items 28 29 | p2 hasprim=0 x=-2368.0 ammo 6=24 items 16 29
+DUZDROP t=20.6087 n=66 box gone | p1 hasprim=1 x=-1024.0 ammo 1=30 2=90 4=90 5=24 6=36 8=21 10=90 items 28 29 | p2 hasprim=0 x=-2368.0 ammo 6=24 items 16 29
+DUZDROP t=20.6188 n=67 box gone | p1 hasprim=1 x=-1024.0 ammo 1=30 2=90 4=90 5=24 6=36 8=21 10=90 items 28 29 | p2 hasprim=0 x=-2368.0 ammo 6=24 items 16 29
+DUZDROP t=20.6288 n=68 box gone | p1 hasprim=1 x=-1024.0 ammo 1=30 2=90 4=90 5=24 6=36 8=21 10=90 items 28 29 | p2 hasprim=0 x=-2368.0 ammo 6=24 items 16 29
+DUZDROP t=20.6389 n=69 box gone | p1 hasprim=1 x=-1024.0 ammo 1=30 2=90 4=90 5=24 6=36 8=21 10=90 items 28 29 | p2 hasprim=0 x=-2368.0 ammo 6=24 items 16 29
+DUZDROP t=20.6490 n=70 box gone | p1 hasprim=1 x=-1024.0 ammo 1=30 2=90 4=90 5=24 6=36 8=21 10=90 items 28 29 | p2 hasprim=0 x=-2368.0 ammo 6=24 items 16 29
+DUZDROP t=20.6592 n=71 box gone | p1 hasprim=1 x=-1024.0 ammo 1=30 2=90 4=90 5=24 6=36 8=21 10=90 items 28 29 | p2 hasprim=0 x=-2368.0 ammo 6=24 items 16 29
+DUZDROP t=20.6693 n=72 box gone | p1 hasprim=1 x=-1024.0 ammo 1=30 2=90 4=90 5=24 6=36 8=21 10=90 items 28 29 | p2 hasprim=0 x=-2368.0 ammo 6=24 items 16 29
+DUZDROP t=20.6793 n=73 box gone | p1 hasprim=1 x=-1024.0 ammo 1=30 2=90 4=90 5=24 6=36 8=21 10=90 items 28 29 | p2 hasprim=0 x=-2368.0 ammo 6=24 items 16 29
+DUZDROP t=20.6894 n=74 box gone | p1 hasprim=1 x=-1024.0 ammo 1=30 2=90 4=90 5=24 6=36 8=21 10=90 items 28 29 | p2 hasprim=0 x=-2368.0 ammo 6=24 items 16 29
+DUZDROP t=20.6995 n=75 box gone | p1 hasprim=1 x=-1024.0 ammo 1=30 2=90 4=90 5=24 6=36 8=21 10=90 items 28 29 | p2 hasprim=0 x=-2368.0 ammo 6=24 items 16 29
+DUZDROP t=20.7096 n=76 box gone | p1 hasprim=1 x=-1024.0 ammo 1=30 2=90 4=90 5=24 6=36 8=21 10=90 items 28 29 | p2 hasprim=0 x=-2368.0 ammo 6=24 items 16 29
+DUZDROP t=20.7196 n=77 box gone | p1 hasprim=1 x=-1024.0 ammo 1=30 2=90 4=90 5=24 6=36 8=21 10=90 items 28 29 | p2 hasprim=0 x=-2368.0 ammo 6=24 items 16 29
+DUZDROP t=20.7297 n=78 box gone | p1 hasprim=1 x=-1024.0 ammo 1=30 2=90 4=90 5=24 6=36 8=21 10=90 items 28 29 | p2 hasprim=0 x=-2368.0 ammo 6=24 items 16 29
+DUZDROP t=20.7398 n=79 box gone | p1 hasprim=1 x=-1024.0 ammo 1=30 2=90 4=90 5=24 6=36 8=21 10=90 items 28 29 | p2 hasprim=0 x=-2368.0 ammo 6=24 items 16 29
+DUZDROP t=20.7498 n=80 box gone | p1 hasprim=1 x=-1024.0 ammo 1=30 2=90 4=90 5=24 6=36 8=21 10=90 items 28 29 | p2 hasprim=0 x=-2368.0 ammo 6=24 items 16 29
+DUZDROP t=20.7599 n=81 box gone | p1 hasprim=1 x=-1024.0 ammo 1=30 2=90 4=90 5=24 6=36 8=21 10=90 items 28 29 | p2 hasprim=0 x=-2368.0 ammo 6=24 items 16 29
+DUZDROP t=20.7699 n=82 box gone | p1 hasprim=1 x=-1024.0 ammo 1=30 2=90 4=90 5=24 6=36 8=21 10=90 items 28 29 | p2 hasprim=0 x=-2368.0 ammo 6=24 items 16 29
+DUZDROP t=20.7800 n=83 box gone | p1 hasprim=1 x=-1024.0 ammo 1=30 2=90 4=90 5=24 6=36 8=21 10=90 items 28 29 | p2 hasprim=0 x=-2368.0 ammo 6=24 items 16 29
+DUZDROP t=20.7902 n=84 box gone | p1 hasprim=1 x=-1024.0 ammo 1=30 2=90 4=90 5=24 6=36 8=21 10=90 items 28 29 | p2 hasprim=0 x=-2368.0 ammo 6=24 items 16 29
+DUZDROP t=20.8003 n=85 box gone | p1 hasprim=1 x=-1024.0 ammo 1=30 2=90 4=90 5=24 6=36 8=21 10=90 items 28 29 | p2 hasprim=0 x=-2368.0 ammo 6=24 items 16 29
+DUZDROP t=20.8104 n=86 box gone | p1 hasprim=1 x=-1024.0 ammo 1=30 2=90 4=90 5=24 6=36 8=21 10=90 items 28 29 | p2 hasprim=0 x=-2368.0 ammo 6=24 items 16 29
+DUZDROP t=20.8206 n=87 box gone | p1 hasprim=1 x=-1024.0 ammo 1=30 2=90 4=90 5=24 6=36 8=21 10=90 items 28 29 | p2 hasprim=0 x=-2368.0 ammo 6=24 items 16 29
+DUZDROP t=20.8306 n=88 box gone | p1 hasprim=1 x=-1024.0 ammo 1=30 2=90 4=90 5=24 6=36 8=21 10=90 items 28 29 | p2 hasprim=0 x=-2368.0 ammo 6=24 items 16 29
+DUZDROP t=20.8407 n=89 box gone | p1 hasprim=1 x=-1024.0 ammo 1=30 2=90 4=90 5=24 6=36 8=21 10=90 items 28 29 | p2 hasprim=0 x=-2368.0 ammo 6=24 items 16 29
+DUZDROP t=20.8508 n=90 box gone | p1 hasprim=1 x=-1024.0 ammo 1=30 2=90 4=90 5=24 6=36 8=21 10=90 items 28 29 | p2 hasprim=0 x=-2368.0 ammo 6=24 items 16 29
+DUZDROP t=20.8609 n=91 box gone | p1 hasprim=1 x=-1024.0 ammo 1=30 2=90 4=90 5=24 6=36 8=21 10=90 items 28 29 | p2 hasprim=0 x=-2368.0 ammo 6=24 items 16 29
+DUZDROP t=20.8710 n=92 box gone | p1 hasprim=1 x=-1024.0 ammo 1=30 2=90 4=90 5=24 6=36 8=21 10=90 items 28 29 | p2 hasprim=0 x=-2368.0 ammo 6=24 items 16 29
+DUZDROP t=20.8811 n=93 box gone | p1 hasprim=1 x=-1024.0 ammo 1=30 2=90 4=90 5=24 6=36 8=21 10=90 items 28 29 | p2 hasprim=0 x=-2368.0 ammo 6=24 items 16 29
+DUZDROP t=20.8912 n=94 box gone | p1 hasprim=1 x=-1024.0 ammo 1=30 2=90 4=90 5=24 6=36 8=21 10=90 items 28 29 | p2 hasprim=0 x=-2368.0 ammo 6=24 items 16 29
+DUZDROP t=20.9012 n=95 box gone | p1 hasprim=1 x=-1024.0 ammo 1=30 2=90 4=90 5=24 6=36 8=21 10=90 items 28 29 | p2 hasprim=0 x=-2368.0 ammo 6=24 items 16 29
+DUZDROP t=20.9112 n=96 box gone | p1 hasprim=1 x=-1024.0 ammo 1=30 2=90 4=90 5=24 6=36 8=21 10=90 items 28 29 | p2 hasprim=0 x=-2368.0 ammo 6=24 items 16 29
+DUZDROP t=20.9212 n=97 box gone | p1 hasprim=1 x=-1024.0 ammo 1=30 2=90 4=90 5=24 6=36 8=21 10=90 items 28 29 | p2 hasprim=0 x=-2368.0 ammo 6=24 items 16 29
+DUZDROP t=20.9311 n=98 box gone | p1 hasprim=1 x=-1024.0 ammo 1=30 2=90 4=90 5=24 6=36 8=21 10=90 items 28 29 | p2 hasprim=0 x=-2368.0 ammo 6=24 items 16 29
+DUZDROP t=20.9412 n=99 box gone | p1 hasprim=1 x=-1024.0 ammo 1=30 2=90 4=90 5=24 6=36 8=21 10=90 items 28 29 | p2 hasprim=0 x=-2368.0 ammo 6=24 items 16 29
+DUZDROP t=20.9514 n=100 box gone | p1 hasprim=1 x=-1024.0 ammo 1=30 2=90 4=90 5=24 6=36 8=21 10=90 items 28 29 | p2 hasprim=0 x=-2368.0 ammo 6=24 items 16 29
+DUZDROP t=20.9615 n=101 box gone | p1 hasprim=1 x=-1024.0 ammo 1=30 2=90 4=90 5=24 6=36 8=21 10=90 items 28 29 | p2 hasprim=0 x=-2368.0 ammo 6=24 items 16 29
+DUZDROP t=20.9717 n=102 box gone | p1 hasprim=1 x=-1024.0 ammo 1=30 2=90 4=90 5=24 6=36 8=21 10=90 items 28 29 | p2 hasprim=0 x=-2368.0 ammo 6=24 items 16 29
+DUZDROP t=20.9818 n=103 box gone | p1 hasprim=1 x=-1024.0 ammo 1=30 2=90 4=90 5=24 6=36 8=21 10=90 items 28 29 | p2 hasprim=0 x=-2368.0 ammo 6=24 items 16 29
+DUZDROP t=20.9918 n=104 box gone | p1 hasprim=1 x=-1024.0 ammo 1=30 2=90 4=90 5=24 6=36 8=21 10=90 items 28 29 | p2 hasprim=0 x=-2368.0 ammo 6=24 items 16 29
+DUZDROP t=21.0019 n=105 box gone | p1 hasprim=1 x=-1024.0 ammo 1=30 2=90 4=90 5=24 6=36 8=21 10=90 items 28 29 | p2 hasprim=0 x=-2368.0 ammo 6=24 items 16 29
+DUZDROP t=21.0119 n=106 box gone | p1 hasprim=1 x=-1024.0 ammo 1=30 2=90 4=90 5=24 6=36 8=21 10=90 items 28 29 | p2 hasprim=0 x=-2368.0 ammo 6=24 items 16 29
+DUZDROP t=21.0222 n=107 box gone | p1 hasprim=1 x=-1024.0 ammo 1=30 2=90 4=90 5=24 6=36 8=21 10=90 items 28 29 | p2 hasprim=0 x=-2368.0 ammo 6=24 items 16 29
+DUZDROP t=21.0323 n=108 box gone | p1 hasprim=1 x=-1024.0 ammo 1=30 2=90 4=90 5=24 6=36 8=21 10=90 items 28 29 | p2 hasprim=0 x=-2368.0 ammo 6=24 items 16 29
+DUZDROP t=21.0424 n=109 box gone | p1 hasprim=1 x=-1024.0 ammo 1=30 2=90 4=90 5=24 6=36 8=21 10=90 items 28 29 | p2 hasprim=0 x=-2368.0 ammo 6=24 items 16 29
+DUZDROP t=21.0525 n=110 box gone | p1 hasprim=1 x=-1024.0 ammo 1=30 2=90 4=90 5=24 6=36 8=21 10=90 items 28 29 | p2 hasprim=0 x=-2368.0 ammo 6=24 items 16 29
+DUZDROP t=21.0624 n=111 box gone | p1 hasprim=1 x=-1024.0 ammo 1=30 2=90 4=90 5=24 6=36 8=21 10=90 items 28 29 | p2 hasprim=0 x=-2368.0 ammo 6=24 items 16 29
+DUZDROP t=21.0734 n=112 box gone | p1 hasprim=1 x=-1024.0 ammo 1=30 2=90 4=90 5=24 6=36 8=21 10=90 items 28 29 | p2 hasprim=0 x=-2368.0 ammo 6=24 items 16 29
+DUZDROP t=21.0834 n=113 box gone | p1 hasprim=1 x=-1024.0 ammo 1=30 2=90 4=90 5=24 6=36 8=21 10=90 items 28 29 | p2 hasprim=0 x=-2368.0 ammo 6=24 items 16 29
+DUZDROP t=21.0933 n=114 box gone | p1 hasprim=1 x=-1024.0 ammo 1=30 2=90 4=90 5=24 6=36 8=21 10=90 items 28 29 | p2 hasprim=0 x=-2368.0 ammo 6=24 items 16 29
+DUZDROP t=21.1034 n=115 box gone | p1 hasprim=1 x=-1024.0 ammo 1=30 2=90 4=90 5=24 6=36 8=21 10=90 items 28 29 | p2 hasprim=0 x=-2368.0 ammo 6=24 items 16 29
+DUZDROP t=21.1134 n=116 box gone | p1 hasprim=1 x=-1024.0 ammo 1=30 2=90 4=90 5=24 6=36 8=21 10=90 items 28 29 | p2 hasprim=0 x=-2368.0 ammo 6=24 items 16 29
+DUZDROP t=21.1234 n=117 box gone | p1 hasprim=1 x=-1024.0 ammo 1=30 2=90 4=90 5=24 6=36 8=21 10=90 items 28 29 | p2 hasprim=0 x=-2368.0 ammo 6=24 items 16 29
+DUZDROP t=21.1333 n=118 box gone | p1 hasprim=1 x=-1024.0 ammo 1=30 2=90 4=90 5=24 6=36 8=21 10=90 items 28 29 | p2 hasprim=0 x=-2368.0 ammo 6=24 items 16 29
+DUZDROP t=21.1433 n=119 box gone | p1 hasprim=1 x=-1024.0 ammo 1=30 2=90 4=90 5=24 6=36 8=21 10=90 items 28 29 | p2 hasprim=0 x=-2368.0 ammo 6=24 items 16 29
+DUZDROP t=21.1533 n=120 box gone | p1 hasprim=1 x=-1024.0 ammo 1=30 2=90 4=90 5=24 6=36 8=21 10=90 items 28 29 | p2 hasprim=0 x=-2368.0 ammo 6=24 items 16 29
+DUZDROP t=21.1633 n=121 box gone | p1 hasprim=1 x=-1024.0 ammo 1=30 2=90 4=90 5=24 6=36 8=21 10=90 items 28 29 | p2 hasprim=0 x=-2368.0 ammo 6=24 items 16 29
+DUZDROP t=21.1734 n=122 box gone | p1 hasprim=1 x=-1024.0 ammo 1=30 2=90 4=90 5=24 6=36 8=21 10=90 items 28 29 | p2 hasprim=0 x=-2368.0 ammo 6=24 items 16 29
+DUZDROP t=21.1834 n=123 box gone | p1 hasprim=1 x=-1024.0 ammo 1=30 2=90 4=90 5=24 6=36 8=21 10=90 items 28 29 | p2 hasprim=0 x=-2368.0 ammo 6=24 items 16 29
+DUZDROP t=21.1934 n=124 box gone | p1 hasprim=1 x=-1024.0 ammo 1=30 2=90 4=90 5=24 6=36 8=21 10=90 items 28 29 | p2 hasprim=0 x=-2368.0 ammo 6=24 items 16 29
+DUZDROP t=21.2035 n=125 box gone | p1 hasprim=1 x=-1024.0 ammo 1=30 2=90 4=90 5=24 6=36 8=21 10=90 items 28 29 | p2 hasprim=0 x=-2368.0 ammo 6=24 items 16 29
+DUZDROP t=21.2136 n=126 box gone | p1 hasprim=1 x=-1024.0 ammo 1=30 2=90 4=90 5=24 6=36 8=21 10=90 items 28 29 | p2 hasprim=0 x=-2368.0 ammo 6=24 items 16 29
+DUZDROP t=21.2237 n=127 box gone | p1 hasprim=1 x=-1024.0 ammo 1=30 2=90 4=90 5=24 6=36 8=21 10=90 items 28 29 | p2 hasprim=0 x=-2368.0 ammo 6=24 items 16 29
+DUZDROP t=21.2338 n=128 box gone | p1 hasprim=1 x=-1024.0 ammo 1=30 2=90 4=90 5=24 6=36 8=21 10=90 items 28 29 | p2 hasprim=0 x=-2368.0 ammo 6=24 items 16 29
+DUZDROP t=21.2439 n=129 box gone | p1 hasprim=1 x=-1024.0 ammo 1=30 2=90 4=90 5=24 6=36 8=21 10=90 items 28 29 | p2 hasprim=0 x=-2368.0 ammo 6=24 items 16 29
+DUZDROP t=21.2539 n=130 box gone | p1 hasprim=1 x=-1024.0 ammo 1=30 2=90 4=90 5=24 6=36 8=21 10=90 items 28 29 | p2 hasprim=0 x=-2368.0 ammo 6=24 items 16 29
+DUZDROP t=21.2648 n=131 box gone | p1 hasprim=1 x=-1024.0 ammo 1=30 2=90 4=90 5=24 6=36 8=21 10=90 items 28 29 | p2 hasprim=0 x=-2368.0 ammo 6=24 items 16 29
+DUZDROP t=21.2749 n=132 box gone | p1 hasprim=1 x=-1024.0 ammo 1=30 2=90 4=90 5=24 6=36 8=21 10=90 items 28 29 | p2 hasprim=0 x=-2368.0 ammo 6=24 items 16 29
+DUZDROP t=21.2850 n=133 box gone | p1 hasprim=1 x=-1024.0 ammo 1=30 2=90 4=90 5=24 6=36 8=21 10=90 items 28 29 | p2 hasprim=0 x=-2368.0 ammo 6=24 items 16 29
+DUZDROP t=21.2950 n=134 box gone | p1 hasprim=1 x=-1024.0 ammo 1=30 2=90 4=90 5=24 6=36 8=21 10=90 items 28 29 | p2 hasprim=0 x=-2368.0 ammo 6=24 items 16 29
+DUZDROP t=21.3049 n=135 box gone | p1 hasprim=1 x=-1024.0 ammo 1=30 2=90 4=90 5=24 6=36 8=21 10=90 items 28 29 | p2 hasprim=0 x=-2368.0 ammo 6=24 items 16 29
+DUZDROP t=21.3150 n=136 box gone | p1 hasprim=1 x=-1024.0 ammo 1=30 2=90 4=90 5=24 6=36 8=21 10=90 items 28 29 | p2 hasprim=0 x=-2368.0 ammo 6=24 items 16 29
+DUZDROP t=21.3250 n=137 box gone | p1 hasprim=1 x=-1024.0 ammo 1=30 2=90 4=90 5=24 6=36 8=21 10=90 items 28 29 | p2 hasprim=0 x=-2368.0 ammo 6=24 items 16 29
+DUZDROP t=21.3351 n=138 box gone | p1 hasprim=1 x=-1024.0 ammo 1=30 2=90 4=90 5=24 6=36 8=21 10=90 items 28 29 | p2 hasprim=0 x=-2368.0 ammo 6=24 items 16 29
+DUZDROP t=21.3451 n=139 box gone | p1 hasprim=1 x=-1024.0 ammo 1=30 2=90 4=90 5=24 6=36 8=21 10=90 items 28 29 | p2 hasprim=0 x=-2368.0 ammo 6=24 items 16 29
+DUZDROP t=21.3551 n=140 box gone | p1 hasprim=1 x=-1024.0 ammo 1=30 2=90 4=90 5=24 6=36 8=21 10=90 items 28 29 | p2 hasprim=0 x=-2368.0 ammo 6=24 items 16 29
+DUZDROP t=21.3652 n=141 box gone | p1 hasprim=1 x=-1024.0 ammo 1=30 2=90 4=90 5=24 6=36 8=21 10=90 items 28 29 | p2 hasprim=0 x=-2368.0 ammo 6=24 items 16 29
+DUZDROP t=21.3751 n=142 box gone | p1 hasprim=1 x=-1024.0 ammo 1=30 2=90 4=90 5=24 6=36 8=21 10=90 items 28 29 | p2 hasprim=0 x=-2368.0 ammo 6=24 items 16 29
+DUZDROP t=21.3861 n=143 box gone | p1 hasprim=1 x=-1024.0 ammo 1=30 2=90 4=90 5=24 6=36 8=21 10=90 items 28 29 | p2 hasprim=0 x=-2368.0 ammo 6=24 items 16 29
+DUZDROP t=21.3961 n=144 box gone | p1 hasprim=1 x=-1024.0 ammo 1=30 2=90 4=90 5=24 6=36 8=21 10=90 items 28 29 | p2 hasprim=0 x=-2368.0 ammo 6=24 items 16 29
+DUZDROP t=21.4060 n=145 box gone | p1 hasprim=1 x=-1024.0 ammo 1=30 2=90 4=90 5=24 6=36 8=21 10=90 items 28 29 | p2 hasprim=0 x=-2368.0 ammo 6=24 items 16 29
+DUZDROP t=21.4161 n=146 box gone | p1 hasprim=1 x=-1024.0 ammo 1=30 2=90 4=90 5=24 6=36 8=21 10=90 items 28 29 | p2 hasprim=0 x=-2368.0 ammo 6=24 items 16 29
+DUZDROP t=21.4261 n=147 box gone | p1 hasprim=1 x=-1024.0 ammo 1=30 2=90 4=90 5=24 6=36 8=21 10=90 items 28 29 | p2 hasprim=0 x=-2368.0 ammo 6=24 items 16 29
+DUZDROP t=21.4362 n=148 box gone | p1 hasprim=1 x=-1024.0 ammo 1=30 2=90 4=90 5=24 6=36 8=21 10=90 items 28 29 | p2 hasprim=0 x=-2368.0 ammo 6=24 items 16 29
+DUZDROP t=21.4466 n=149 box gone | p1 hasprim=1 x=-1024.0 ammo 1=30 2=90 4=90 5=24 6=36 8=21 10=90 items 28 29 | p2 hasprim=0 x=-2368.0 ammo 6=24 items 16 29
+DUZDROP t=21.4567 n=150 box gone | p1 hasprim=1 x=-1024.0 ammo 1=30 2=90 4=90 5=24 6=36 8=21 10=90 items 28 29 | p2 hasprim=0 x=-2368.0 ammo 6=24 items 16 29
