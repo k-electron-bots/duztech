@@ -1,6 +1,8 @@
+import { readFileSync } from 'node:fs'
 import { ROUND_END_DWELL_SECONDS } from '@duztech/sim'
 import { describe, expect, it } from 'vitest'
-import { ROUND_BANNER, bannerState, type BannerState } from '../src/round-banner'
+import { FEED_LIFE_MS, killFeedEntry } from '../src/killfeed'
+import { ROUND_BANNER, bannerState, roundRestarted, type BannerState } from '../src/round-banner'
 import type { ServerMsg } from '@duztech/protocol'
 
 type Snap = Extract<ServerMsg, { t: 'snap' }>
@@ -123,5 +125,38 @@ describe('dwell presentation window', () => {
 
   it('shows nothing during live play (no winner, no freeze)', () => {
     expect(bannerState(BASE, 0, 0, true)).toEqual({ visible: false, text: '' })
+  })
+})
+
+describe('restart transition', () => {
+  it('roundRestarted fires only on the winner-set -> cleared transition', () => {
+    const live = { ...BASE }
+    const won = { ...BASE, roundWinner: 'T' as const }
+    expect(roundRestarted(null, live)).toBe(false) // first snap ever
+    expect(roundRestarted(live, live)).toBe(false) // mid-round
+    expect(roundRestarted(live, won)).toBe(false) // round END, not restart
+    expect(roundRestarted(won, won)).toBe(false) // mid-dwell
+    expect(roundRestarted(won, { ...BASE, roundWinner: 'CT' })).toBe(false) // no direct swap
+    expect(roundRestarted(won, live)).toBe(true) // the restart snap
+  })
+
+  it('the kill feed survives the restart: expiry is time-based only', () => {
+    // A kill in the last second of a round stays on screen through the dwell and into the
+    // next freeze (FEED_LIFE_MS 6000 vs the VERIFIED 5.0 s dwell); nothing clears the feed
+    // at the restart. The module pin: an entry's die is fixed at creation.
+    const e = killFeedEntry(
+      { killer: 1, victim: 2, weapon: 'm4a1', headshot: false },
+      1,
+      () => 'n',
+      (id) => (id === 1 ? 'T' : 'CT'),
+      4900,
+    )
+    expect(e.die).toBe(4900 + FEED_LIFE_MS)
+    // The call-site pin: main.ts must not reset the feed (no clear anywhere, including the
+    // restart transition that does clear decals).
+    const src = readFileSync(new URL('../src/main.ts', import.meta.url), 'utf8')
+    expect(src).not.toMatch(/feed\.length\s*=\s*0/)
+    expect(src).not.toMatch(/feed\.splice\(/)
+    expect(src).toMatch(/roundRestarted\(lastSnap, m\)\) impactDecals\.clear\(\)/)
   })
 })
