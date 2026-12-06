@@ -1,0 +1,43 @@
+L 12/06/2026 - 17:18:22: World triggered "Game_Commencing"
+L 12/06/2026 - 17:18:22: World triggered "Game_Commencing" (CT "0") (T "0")
+L 12/06/2026 - 17:18:22: World triggered "Round_End"
+DUZRND t=22.7482 term=0 freeze=1 win=0 restartT=0.000 rstart=22.748 d1=0 h1=100 acct1=800 d2=0 h2=100 acct2=800 ori1=-1088.0,-832.0,-3.0 ori2=-2368.0,-416.0,1.0
+L 12/06/2026 - 17:18:25: World triggered "Round_Start"
+DUZKILLCT t=23.7592 acct1=800 acct2=800
+L 12/06/2026 - 17:18:26: Team "TERRORIST" triggered "Terrorists_Win" (CT "0") (T "1")
+L 12/06/2026 - 17:18:26: World triggered "Round_End"
+DUZRND t=28.7607 term=0 freeze=1 win=0 restartT=0.000 rstart=28.761 d1=0 h1=100 acct1=3090 d2=0 h2=100 acct2=2200 ori1=-1024.0,-896.0,-3.0 ori2=-2304.0,-448.0,1.0
+L 12/06/2026 - 17:18:31: World triggered "Round_Start"
+DUZKILLCT t=29.7788 acct1=3090 acct2=2200
+L 12/06/2026 - 17:18:32: Team "TERRORIST" triggered "Terrorists_Win" (CT "0") (T "2")
+L 12/06/2026 - 17:18:32: World triggered "Round_End"
+DUZRND t=34.7837 term=0 freeze=1 win=0 restartT=0.000 rstart=34.784 d1=0 h1=100 acct1=3560 d2=0 h2=100 acct2=4100 ori1=-1088.0,-896.0,-3.0 ori2=-2368.0,-480.0,1.0
+L 12/06/2026 - 17:18:38: World triggered "Round_Start"
+DUZKILLCT t=35.8002 acct1=3560 acct2=4100
+L 12/06/2026 - 17:18:39: Team "TERRORIST" triggered "Terrorists_Win" (CT "0") (T "3")
+L 12/06/2026 - 17:18:39: World triggered "Round_End"
+DUZRND t=40.8073 term=0 freeze=1 win=0 restartT=0.000 rstart=40.807 d1=0 h1=100 acct1=5760 d2=0 h2=100 acct2=6500 ori1=-1152.0,-800.0,-3.0 ori2=-2304.0,-512.0,1.0
+L 12/06/2026 - 17:18:44: World triggered "Round_Start"
+DUZKILLCT t=41.8208 acct1=5760 acct2=6500
+L 12/06/2026 - 17:18:45: Team "TERRORIST" triggered "Terrorists_Win" (CT "0") (T "4")
+L 12/06/2026 - 17:18:45: World triggered "Round_End"
+DUZRND t=46.8213 term=0 freeze=1 win=0 restartT=0.000 rstart=46.821 d1=0 h1=100 acct1=8760 d2=0 h2=100 acct2=9400 ori1=-1088.0,-768.0,-3.0 ori2=-2368.0,-544.0,1.0
+L 12/06/2026 - 17:18:50: World triggered "Round_Start"
+DUZKILLCT t=47.8354 acct1=8760 acct2=9400
+L 12/06/2026 - 17:18:51: Team "TERRORIST" triggered "Terrorists_Win" (CT "0") (T "5")
+L 12/06/2026 - 17:18:51: World triggered "Round_End"
+DUZRND t=52.8440 term=0 freeze=1 win=0 restartT=0.000 rstart=52.844 d1=0 h1=100 acct1=11760 d2=0 h2=100 acct2=12800 ori1=-1024.0,-832.0,-3.0 ori2=-2304.0,-576.0,1.0
+L 12/06/2026 - 17:18:56: World triggered "Round_Start"
+DUZKILLCT t=53.8616 acct1=11760 acct2=12800
+L 12/06/2026 - 17:18:57: Team "TERRORIST" triggered "Terrorists_Win" (CT "0") (T "6")
+L 12/06/2026 - 17:18:57: World triggered "Round_End"
+DUZRND t=58.8677 term=0 freeze=1 win=0 restartT=0.000 rstart=58.868 d1=0 h1=100 acct1=14560 d2=0 h2=100 acct2=16000 ori1=-1024.0,-768.0,-3.0 ori2=-2368.0,-608.0,1.0
+L 12/06/2026 - 17:19:02: World triggered "Round_Start"
+DUZKILLCT t=59.8822 acct1=14560 acct2=16000
+L 12/06/2026 - 17:19:03: Team "TERRORIST" triggered "Terrorists_Win" (CT "0") (T "7")
+L 12/06/2026 - 17:19:03: World triggered "Round_End"
+DUZRND t=64.8865 term=0 freeze=1 win=0 restartT=0.000 rstart=64.887 d1=0 h1=100 acct1=16000 d2=0 h2=100 acct2=16000 ori1=-1024.0,-704.0,-3.0 ori2=-2240.0,-608.0,1.0
+L 12/06/2026 - 17:19:08: World triggered "Round_Start"
+DUZKILLCT t=65.9013 acct1=16000 acct2=16000
+L 12/06/2026 - 17:19:09: Team "TERRORIST" triggered "Terrorists_Win" (CT "0") (T "8")
+L 12/06/2026 - 17:19:09: World triggered "Round_End"
