@@ -46,6 +46,7 @@ const ctRows = readFileSync(CTFIX, 'utf8')
     flags: Number(c[13]),
   }))
 
+const setLast = (g: Game) => (g as unknown as { lastSpawn: { T: number; CT: number } }).lastSpawn
 const map = loadArena()
 const spawnT = () => {
   const g = new Game(map, 5)
@@ -54,7 +55,7 @@ const spawnT = () => {
   g.step()
   const ix = map.spawnAir.T.findIndex((s) => s[0] === -1088 && s[1] === -832)
   expect(ix).toBeGreaterThanOrEqual(0)
-  g.lastSpawn.T = (ix - 1 + map.spawnAir.T.length) % map.spawnAir.T.length
+  setLast(g).T = (ix - 1 + map.spawnAir.T.length) % map.spawnAir.T.length
   g.spawn(p)
   return { g, p }
 }
@@ -100,7 +101,7 @@ describe('respawn height: the player spawns 25u above the floor and falls (oracl
     const n = map.spawnAir.CT.length
     const ix = map.spawnAir.CT.findIndex((q) => q[0] === first.x && q[1] === first.y)
     expect(ix).toBeGreaterThanOrEqual(0)
-    g.lastSpawn.CT = (ix - 1 + n) % n
+    setLast(g).CT = (ix - 1 + n) % n
     g.spawn(p)
     expect(p.move.pos[2] + 36).toBe(1)
     for (const o of ctRows) {
