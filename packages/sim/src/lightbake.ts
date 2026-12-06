@@ -85,3 +85,11 @@ export function bakedLight(point: Vec3, n: Vec3): number {
   const direct = cosSun > 0 && sunVisible(c, n) ? SUN_DIRECT * cosSun : 0
   return Math.min(255, ambientFor(n) + direct)
 }
+
+/** True when the point lies strictly inside one of the arena's solid boxes. */
+export function solidAt(p: Vec3): boolean {
+  for (const b of BOXES)
+    if (p[0] > b[0] && p[0] < b[3] && p[1] > b[1] && p[1] < b[4] && p[2] > b[2] && p[2] < b[5])
+      return true
+  return false
+}
