@@ -3,14 +3,14 @@
  * Weights are plain JSON (tens of KB). The same weights and the same seed give the same inputs on either game,
  * because features come only from the shared Observation.
  */
-import { type Action, type Policy, emptyAction } from './client'
+import { type Action, emptyAction, type Policy } from './client'
 import { OBS_VERSION, type Observation } from './obs'
 
 export const MAX_TURN_DEG = 30
 export const N_ENEMIES = 2
 export const N_MATES = 2
 export const N_SOUNDS = 2
-export const FEATURES = 12 + N_ENEMIES * 9 + N_MATES * 4 + N_SOUNDS * 5 + 3
+export const FEATURES = 12 + N_ENEMIES * 9 + N_MATES * 4 + N_SOUNDS * 5 + 6
 export const OUTPUTS = 12
 
 export interface Layer {
@@ -113,7 +113,8 @@ export function features(o: Observation): number[] {
     if (!n) f.push(0, 0, 0, 0, 0)
     else f.push(1, n.fwd / 2000, n.right / 2000, n.up / 500, n.kind === 'shot' ? 1 : 0)
   }
-  f.push(o.terrain.selfWater, o.terrain.aheadWater, o.terrain.aheadDrop)
+  const t = o.terrain
+  f.push(t.selfWater, t.aheadWater, t.dropF, t.dropR, t.dropB, t.dropL)
   return f
 }
 
@@ -137,7 +138,17 @@ export function decode(out: number[], r: () => number): Action {
   return a
 }
 
+/** Refuse weights from another observation contract: a stale first layer would silently read the wrong features. */
+export function assertWeights(w: Weights): void {
+  if (w.obsVersion !== OBS_VERSION)
+    throw new Error(`weights are for OBS_VERSION ${w.obsVersion}, this build is ${OBS_VERSION}`)
+  const width = w.layers[0]?.w[0]?.length
+  if (width !== FEATURES)
+    throw new Error(`weights first layer is ${width} wide, this build has ${FEATURES} features`)
+}
+
 export function mlpPolicy(w: Weights, seed: number): Policy {
+  assertWeights(w)
   const r = rng(seed)
   return (obs) => decode(forward(w, features(obs)), r)
 }

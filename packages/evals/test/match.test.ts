@@ -1,8 +1,8 @@
 import { loadArena } from '@duztech/sim'
-import { simTerrain } from '../src/duztech-adapter'
 import { afterAll, beforeAll, describe, expect, it } from 'vitest'
 import { startServer } from '../../../apps/server/src/server'
-import { type Action, type Policy, emptyAction } from '../src/client'
+import { type Action, emptyAction, type Policy } from '../src/client'
+import { simTerrain } from '../src/duztech-adapter'
 import { runMatch } from '../src/orchestrator'
 
 // Seam: 12 headless agents on the REAL websocket path, human slots, no bots, through the shared contract.
@@ -47,7 +47,7 @@ describe('headless 12-agent match over the real protocol', () => {
       rounds: 1,
       meta: {
         game: 'duztech',
-        obsVersion: 2,
+        obsVersion: 3,
         tickHz: 100,
         decisionHz: 20,
         cmdsPerMessage: 5,

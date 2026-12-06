@@ -8,6 +8,10 @@ import { loadArena } from '../src/maps/arena'
 import { navFor } from '../src/nav'
 import { HUNT_GIVE_UP_TICKS, roamPlan } from '../src/botroam'
 import { Rng } from '../src/rng'
+import { noticeAlways } from '../src/botnoticable'
+
+// Legacy duel setups assume an enemy in view is noticed at once: this suite opts out of the IsNoticable roll (row 1.196).
+noticeAlways()
 
 describe('team cleared times and the hunt pick [R]', () => {
   const map = loadArena()

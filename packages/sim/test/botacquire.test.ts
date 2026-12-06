@@ -7,6 +7,10 @@ import { newGun } from '../src/gun'
 import { loadArena } from '../src/maps/arena'
 import { Rng } from '../src/rng'
 import type { Vec3 } from '../src/vec'
+import { noticeAlways } from '../src/botnoticable'
+
+// Legacy duel setups assume an enemy in view is noticed at once: this suite opts out of the IsNoticable roll (row 1.196).
+noticeAlways()
 
 // CCSBot::SetEnemy (cs_bot.cpp:370-377): the acquire stamp moves only when the enemy pointer changes; m_enemy is cleared
 // by the idle state (cs_bot_idle.cpp:40) and on awareness of the enemy's death (cs_bot_update.cpp:430-436).

@@ -4,6 +4,10 @@ import { Game, type Player } from '../src/game'
 import { newGun } from '../src/gun'
 import { loadArena } from '../src/maps/arena'
 import { Rng } from '../src/rng'
+import { noticeAlways } from '../src/botnoticable'
+
+// Legacy duel setups assume an enemy in view is noticed at once: this suite opts out of the IsNoticable roll (row 1.196).
+noticeAlways()
 
 // Spec 010 B4 as botThink supplies it: the delay after a shot and the safe-time knife.
 const prof = (skill: number) => ({

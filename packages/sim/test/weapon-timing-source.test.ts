@@ -61,11 +61,11 @@ describe('action timers vs source (wpn_shared/wpn_<id>.cpp)', () => {
     ]
     for (const [sec, frames] of table) expect(countdownFrames(sec)).toBe(frames)
   })
-  it('silencer toggle: USP 3.0 s (USP_ADJUST_SIL_TIME), M4A1 2.0 s; both block firing for that long', () => {
-    expect(weapon('usp').silencer?.toggleSeconds).toBe(3)
+  it('silencer toggle: USP 3.13 s (USP_ADJUST_SIL_TIME under REGAMEDLL_FIXES, weapons.h:518-522), M4A1 2.0 s (wpn_m4a1.cpp:95, no FIXES variant); both block firing for that long', () => {
+    expect(weapon('usp').silencer?.toggleSeconds).toBe(3.13)
     expect(weapon('m4a1').silencer?.toggleSeconds).toBe(2)
     for (const [id, ticks] of [
-      ['usp', 300],
+      ['usp', 313],
       ['m4a1', 200],
     ] as const) {
       const g = newGun(id)

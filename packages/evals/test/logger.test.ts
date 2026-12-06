@@ -1,11 +1,11 @@
 import type { NetEvent, PlayerSnap, ServerMsg } from '@duztech/protocol'
 import { describe, expect, it } from 'vitest'
-import { type MatchMeta, MatchLogger } from '../src/logger'
+import { MatchLogger, type MatchMeta } from '../src/logger'
 
 type Snap = Extract<ServerMsg, { t: 'snap' }>
 const meta: MatchMeta = {
   game: 'duztech',
-  obsVersion: 2,
+  obsVersion: 3,
   tickHz: 100,
   decisionHz: 20,
   cmdsPerMessage: 5,

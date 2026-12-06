@@ -10,11 +10,15 @@ import {
   newAround,
 } from '../src/botaround'
 import { newChase } from '../src/botchase'
+import { noticeAlways } from '../src/botnoticable'
 import { LOOK_PRI_HIGH, LOOK_PRI_LOW, LOOK_PRI_MED, newLook, setLook } from '../src/botlook'
 import { TICK_RATE } from '../src/constants'
 import type { NavGraph, NavNode } from '../src/nav'
 import { Rng } from '../src/rng'
 import type { Vec3 } from '../src/vec'
+
+// Legacy duel setups assume an enemy in view is noticed at once: this suite opts out of the IsNoticable roll (row 1.196).
+noticeAlways()
 
 // Looking around [R] (cs_bot_vision.cpp UpdateLookAround): noise look, last-enemy look, glances.
 const eye: Vec3 = [0, 0, 56]
@@ -374,7 +378,6 @@ import { senseOf } from '../src/botsense'
 import { Game, type Player } from '../src/game'
 import { newGun } from '../src/gun'
 import { loadArena } from '../src/maps/arena'
-
 const wmap = loadArena()
 function wmake() {
   const g = new Game(wmap, 5)

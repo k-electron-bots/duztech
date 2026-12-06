@@ -4,6 +4,10 @@ import { Game, type Player } from '../src/game'
 import { loadArena } from '../src/maps/arena'
 import { Rng } from '../src/rng'
 import type { Vec3 } from '../src/vec'
+import { noticeAlways } from '../src/botnoticable'
+
+// Legacy duel setups assume an enemy in view is noticed at once: this suite opts out of the IsNoticable roll (row 1.196).
+noticeAlways()
 
 // Sight is a view cone [R]: FInViewCone is a 2D test, dot(forward, toTarget) > 0.5, so +-60 degrees. A bot that is
 // not looking at an enemy does not see him, and an enemy it already fights stays seen (the reference checks line of

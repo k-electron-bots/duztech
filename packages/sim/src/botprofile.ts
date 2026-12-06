@@ -59,6 +59,8 @@ export interface BotProfile {
   reactionTime: number
   /** Seconds after acquiring an enemy before the first shot. */
   attackDelay: number
+  /** m_prefersSilencer: drawn per profile, 1 in 3 under REGAMEDLL_FIXES (bot_profile.cpp:270-283). */
+  prefersSilencer?: boolean
   /** A plain numeric skill (old callers, tests): the old aim noise and reaction formula. */
   legacy: boolean
 }
@@ -88,6 +90,7 @@ export function pickProfile(d: BotDifficulty, rng: Rng): BotProfile {
     reactionTime: Math.round(effectiveReaction(t.dbReactionTime) * 1000) / 1000,
     attackDelay: t.attackDelay,
     legacy: false,
+    prefersSilencer: rng.next() * 3 >= 2,
   }
 }
 

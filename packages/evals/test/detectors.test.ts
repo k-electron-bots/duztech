@@ -10,7 +10,7 @@ import {
 import type { Observation } from '../src/obs'
 
 const obs = (o: Partial<Observation['self']> = {}, t: Partial<Observation> = {}): Observation => ({
-  v: 2,
+  v: 3,
   self: {
     pos: [0, 0, 0],
     vel: [0, 0, 0],
@@ -30,7 +30,7 @@ const obs = (o: Partial<Observation['self']> = {}, t: Partial<Observation> = {})
   enemies: [],
   mates: [],
   sounds: [],
-  terrain: { selfWater: 0, aheadWater: 0, aheadDrop: 0 },
+  terrain: { selfWater: 0, aheadWater: 0, dropF: 0, dropR: 0, dropB: 0, dropL: 0 },
   frozen: false,
   liveTicks: 100,
   ...t,
@@ -68,7 +68,7 @@ describe('detectors', () => {
     d.decision(
       1,
       1,
-      obs({}, { terrain: { selfWater: 1, aheadWater: 1, aheadDrop: 0 } }),
+      obs({}, { terrain: { selfWater: 1, aheadWater: 1, dropF: 0, dropR: 0, dropB: 0, dropL: 0 } }),
       emptyAction(),
     )
     expect(d.hits.map((h) => h.kind).sort()).toEqual(['drowned', 'fire-dead'])
@@ -127,7 +127,10 @@ describe('detectors', () => {
 
   it('reports a drowning again in a later life (respawn clears the dedupe)', () => {
     const d = new Detectors()
-    const wet = obs({}, { terrain: { selfWater: 1, aheadWater: 1, aheadDrop: 0 } })
+    const wet = obs(
+      {},
+      { terrain: { selfWater: 1, aheadWater: 1, dropF: 0, dropR: 0, dropB: 0, dropL: 0 } },
+    )
     const dry = obs()
     const pl = (alive: boolean) => ({ ...P, id: 0, alive })
     d.decision(0, 1, wet, emptyAction())

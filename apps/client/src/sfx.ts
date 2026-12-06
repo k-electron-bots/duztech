@@ -7,7 +7,13 @@ export const SOUND_IDS = [
   'fire_glock18',
   'fire_awp',
   'fire_silenced',
+  'silencer_on',
+  'silencer_off',
   'dry',
+  'knife_swing',
+  'knife_hit',
+  'knife_stab',
+  'knife_hitwall',
   'reload_start',
   'reload_clip',
   'deploy',
@@ -36,10 +42,26 @@ export interface SoundSpec {
 
 export const SOUND_SPECS: Record<SoundId, SoundSpec> = {
   fire_m4a1: { kind: 'noise', freq: 1800, endFreq: 300, durMs: 110, gain: 0.5 },
+  // [U] placeholders (reference samples are closed client art). Reference sounds, all server
+  // EMIT_SOUND: knife_slash1/2 only on a miss (wpn_knife.cpp:342 swing, :527 stab), knife_hit1-4
+  // on a player-hit swing (:414-417), knife_stab.wav on a player-hit stab (:601), knife_hitwall1
+  // on a world hit (:458, :641). The client-event path (EV_Knife -> knife_miss1) never fires in
+  // the real game: CKnife::WeaponAnimation (wpn_knife.cpp:103-117) is NOXREF and uncalled.
+  knife_swing: { kind: 'noise', freq: 900, endFreq: 2200, durMs: 180, gain: 0.35 },
+  knife_hit: { kind: 'noise', freq: 400, endFreq: 120, durMs: 90, gain: 0.5 },
+  knife_stab: { kind: 'noise', freq: 300, endFreq: 80, durMs: 140, gain: 0.55 },
+  knife_hitwall: { kind: 'noise', freq: 1400, endFreq: 700, durMs: 50, gain: 0.4 },
   fire_usp: { kind: 'noise', freq: 1500, endFreq: 250, durMs: 90, gain: 0.4 },
   fire_glock18: { kind: 'noise', freq: 2000, endFreq: 350, durMs: 80, gain: 0.4 },
   fire_awp: { kind: 'noise', freq: 900, endFreq: 100, durMs: 280, gain: 0.8 },
   fire_silenced: { kind: 'noise', freq: 1200, endFreq: 400, durMs: 60, gain: 0.2 },
+  // Silencer attach/detach (rows 1.18/1.20): the reference wires per-weapon samples to the toggle
+  // animation (usp_silencer_on/off, m4a1_silencer_on/off, server-precached in wpn_usp.cpp:39-40 /
+  // wpn_m4a1.cpp:41-42); those samples are closed client art [U], so these are one shared
+  // placeholder pair - a slow zip up for attach, down for detach. Split per weapon if the real
+  // samples ever land.
+  silencer_on: { kind: 'noise', freq: 600, endFreq: 2400, durMs: 220, gain: 0.3 },
+  silencer_off: { kind: 'noise', freq: 2400, endFreq: 600, durMs: 220, gain: 0.3 },
   dry: { kind: 'noise', freq: 4000, endFreq: 3000, durMs: 25, gain: 0.25 },
   reload_start: { kind: 'noise', freq: 2500, endFreq: 1500, durMs: 60, gain: 0.3 },
   reload_clip: { kind: 'noise', freq: 3000, endFreq: 1800, durMs: 70, gain: 0.3 },
@@ -78,6 +100,14 @@ export function stepSoundId(surface: string): SoundId {
   return (SOUND_IDS as readonly string[]).includes(id) ? (id as SoundId) : 'step_concrete'
 }
 
+/** Dry-fire click volume for an event: full for me, the distance curve for everyone else
+ * (reference PlayEmptySound is server-emitted, audible in earshot; the sim's bots already hear
+ * it - botsense.ts). null = inaudible (another player whose position is unknown). */
+export function dryEventVol(id: number, myId: number, dist: number | null): number | null {
+  if (id === myId) return 1
+  return dist === null ? null : distanceGain(dist)
+}
+
 export function hitSoundId(group: string): SoundId {
   return group === 'head' ? 'hit_head' : 'hit'
 }
@@ -86,15 +116,22 @@ export interface GunView {
   weapon: string
   reloading: boolean
   ammo: number
+  /** Optional in the snapshot type (FireState); an absent flag reads as unsilenced. */
+  silenced?: boolean
 }
 
-/** Sounds for a change in MY held-gun state between two snapshots: reload start, reload finished (clip in), deploy on a weapon change. No previous state = a spawn or join: deploy. */
+/** Sounds for a change in MY held-gun state between two snapshots: reload start, reload finished (clip in), deploy on a weapon change, silencer attach/detach on the mode flip. No previous state = a spawn or join: deploy. */
 export function stateSounds(prev: GunView | undefined, cur: GunView): SoundId[] {
   if (!prev) return ['deploy']
   if (prev.weapon !== cur.weapon) return ['deploy'] // the knife slot draws with a sound too
   const out: SoundId[] = []
   if (!prev.reloading && cur.reloading) out.push('reload_start')
   if (prev.reloading && !cur.reloading && cur.ammo > prev.ammo) out.push('reload_clip')
+  // The sim flips the flag at toggle start (gun.ts toggleSilencer) and emits no event; the
+  // snapshot edge is the only signal. The reference plays the sample over the whole toggle
+  // animation (2.0 s M4A1 / 3.13 s USP) - one placeholder at the edge is the experiential match.
+  if (!prev.silenced && cur.silenced) out.push('silencer_on')
+  if (prev.silenced && !cur.silenced) out.push('silencer_off')
   return out
 }
 

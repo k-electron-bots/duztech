@@ -86,10 +86,10 @@ describe('game seam', () => {
     expect(b.health).toBe(100)
   })
 
-  // Sim-constructed mechanism seam isolating the silencer path (toggle, 3.0 s fire block, silenced
+  // Sim-constructed mechanism seam isolating the silencer path (toggle, 3.13 s fire block, silenced
   // flag) - NOT a recorded capture, so the facing is the test's choice (judge 12-05 (3)); the
   // expected damages are computed from base x4 at 50u, not quoted from a log.
-  it('USP silencer through the game: secondary attack toggles, blocks fire 3.0 s, then hits at the silenced 30 base damage and flags the shot', () => {
+  it('USP silencer through the game: secondary attack toggles, blocks fire 3.13 s, then hits at the silenced 30 base damage and flags the shot', () => {
     const { g, a, b } = mk()
     a.move.pos = [-1500, -500, -64]
     // side-on: from the front the extended aiming arm (z to 57.9) clips a level head shot - the
@@ -130,7 +130,7 @@ describe('game seam', () => {
     run(20, { fire: false })
     expect(shots).toEqual([false])
     expect(hits[0]).toBe(132)
-    // secondary attack (edge): silencer fits, the gun can't fire for 3.0 s
+    // secondary attack (edge): silencer fits, the gun can't fire for 3.13 s
     run(1, { scope: true })
     run(1, { scope: false })
     expect(usp.silenced).toBe(true)

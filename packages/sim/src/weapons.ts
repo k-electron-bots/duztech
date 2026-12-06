@@ -357,11 +357,14 @@ export const WEAPONS: WeaponDef[] = [
       kMove: 0.225,
       kAir: 1.2,
     },
-    // VERIFIED silenced: damage 30, toggle 3.0 s (stock binary), stand 0.15, duck 0.125.
+    // VERIFIED silenced: damage 30, stand 0.15, duck 0.125. Toggle 3.13 s VERIFIED (oracle rig,
+    // docs/usp-silencer-toggle.md, oracle/usp-silencer/usp-sil2). weapons.h:518-522 sets
+    // USP_ADJUST_SIL_TIME to 3.13f under REGAMEDLL_FIXES (3.0f stock), and the oracle builds with
+    // FIXES on; the 3.0 s stock value was binary-verified before the FIXES divergence was pinned.
     // Silenced move 0.25 and air 1.3 are source-read, not harness-measured [R].
     silencer: {
       damage: 30,
-      toggleSeconds: 3.0,
+      toggleSeconds: 3.13,
       kStand: 0.15,
       kDuck: 0.125,
       kMove: 0.25,
