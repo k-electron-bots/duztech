@@ -101,3 +101,7 @@ Not yet dumped: carbine seq 13 (m4a1 uses rifle 33; no stock weapon found that s
 ### Crouched (ducked) victim
 
 Rig hook DUZ_V2_BTN=4 (IN_DUCK on the passive victim's pmove command; runbd.sh). Ducked victim: gaitsequence 2 (crouch_idle, frame 0 only), aim seq = `crouch_aim_<class>`, and the gait yaw clamps to aim-45 (b0 = 64) in the pre-restart rows; post-restart the victim stood again (not used). Pose model unchanged (gait = gaits[2]); fits rms 0.000u for onehanded (16), rifle (30), mp5 (36), shotgun (42), m249 (48), grenade (58, 31 frames, frame-sampled), c4 (60), knife (73), ak47 (77), dualpistols/elite (22, 31 frames). Tables: packages/sim/src/pose-grid-crouch.ts (CROUCH_GRIDS: cells per class, animated classes carry frames/animIdx/animData). Not dumped (derived [R]): carbine (10), shield* (83-97). Dumps: oracle/live-pose-classes/cr-*.
+
+### Shield classes (standing)
+
+Victim holding weapon_shield (DUZ_V2_GIVE=weapon_shield): aim seq 94 (ref_aim_shieldgun), gait 1: fits 0.010 / 0.075u (pre / post restart). Table: packages/sim/src/pose-grid-shield.ts (SHIELD_GRIDS). SHIELDGREN (85), SHIELDKNIFE (89), SHIELDED (98: shield drawn) are derived [R] and not dumped (the rig hook gives one item, so a shield plus knife/grenade pair needs a hook change). Crouched shield classes are derived [R] too (pose-grid-crouch.ts).
