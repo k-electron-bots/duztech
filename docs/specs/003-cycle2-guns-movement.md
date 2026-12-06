@@ -294,9 +294,10 @@ it ships unmarked):
   unsilenced.
 - Cycle 15 frames (0.15 s) both modes. Semi-auto: a held trigger does not
   re-fire (shotsFired > 1 blocks); pistols reset the counter on release.
-- Silencer attach/detach: 3.13 s (USP_ADJUST_SIL_TIME under REGAMEDLL_FIXES,
-  weapons.h:518-522; the oracle builds with FIXES and ADD on, judge-ruled
-  12-06; the stock branch is 3.0 s).
+- Silencer attach/detach: 3.13 s VERIFIED (oracle rig,
+  docs/usp-silencer-toggle.md, oracle/usp-silencer/usp-sil2);
+  USP_ADJUST_SIL_TIME under REGAMEDLL_FIXES, weapons.h:518-522 (the oracle
+  builds with FIXES and ADD on, judge-ruled 12-06; the stock branch is 3.0 s).
 - Accuracy is time-based (not shot-count): acc inits 0.92 on deploy; per shot
   acc -= (0.3 - dtSinceLastShot) * 0.275, clamped to [0.6, 0.92]. Rapid fire
   (dt < 0.3) degrades; slow fire recovers toward 0.92.
