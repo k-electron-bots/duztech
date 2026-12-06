@@ -33,7 +33,7 @@ export function connectLocal(name: string): Transport {
   }
   const id = room.join(name, { send: (m) => t.onmsg(m) })
   if (id === null) throw new Error('room full')
-  room.setBots(5)
+  // Practice defaults: team max 6 with the fill on, a full 6v6.
   t.send = (m) => {
     if (m.t === 'input') room.pushInput(id, m.cmds)
     else if (m.t === 'team') {
@@ -41,7 +41,8 @@ export function connectLocal(name: string): Transport {
       if (!room.setTeam(id, m.team))
         t.onmsg({ t: 'error', message: message ?? 'That team is full (6 players)' })
     } else if (m.t === 'bots') {
-      room.setBots({ T: m.T, CT: m.CT })
+      room.setTeamMax(m.max)
+      room.setFillBots(m.fill)
       if (m.difficulty !== undefined) room.setBotDifficulty(m.difficulty)
     } else if (m.t === 'ping') t.onmsg({ t: 'pong', c: m.c })
     else if (m.t === 'spong') room.pong(id, m.n)
