@@ -8,7 +8,6 @@ import type { SoundKind, Terrain, ViewPlayer, ViewSound, WorldView } from './obs
 
 type Snap = Extract<ServerMsg, { t: 'snap' }>
 
-/** Per-agent memory needed to turn state changes into the sound events the snapshot does not carry. */
 /** Replica terrain: the movement code's water probe and the map's own ray, so it is the same geometry the sim plays on. */
 export function simTerrain(map: GameMap): Terrain {
   return {
@@ -22,6 +21,7 @@ export function simTerrain(map: GameMap): Terrain {
   }
 }
 
+/** Per-agent memory needed to turn state changes into the sound events the snapshot does not carry. */
 export class AdapterState {
   constructor(private terrain: Terrain) {}
 

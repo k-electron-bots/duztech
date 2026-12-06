@@ -23,7 +23,7 @@ const wallWorld: RayWorld = {
   },
 }
 /** Dry level ground at z = 0. */
-const flatTerrain: Terrain = { waterLevel: () => 0, floorZ: (_x, _y, from) => (from >= 0 ? 0 : from) }
+const flatTerrain: Terrain = { waterLevel: () => 0, floorZ: (_x, _y, from) => Math.min(0, from) }
 const openWorld: RayWorld = { raycast: (_o, _d, max) => max }
 const observe = (world: RayWorld, view: WorldView) =>
   observeWith(rayVisibility(world, view.players), view)

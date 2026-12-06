@@ -67,7 +67,9 @@ describe('mlp policy', () => {
   it('features have a fixed length with and without enemies, and carry no hidden-player data', () => {
     expect(features(obs())).toHaveLength(FEATURES)
     expect(FEATURES).toBe(51)
-    expect(features(obs({ terrain: { selfWater: 1, aheadWater: 1 / 3, aheadDrop: -0.5 } })).slice(-3)).toEqual([1, 1 / 3, -0.5])
+    expect(
+      features(obs({ terrain: { selfWater: 1, aheadWater: 1 / 3, aheadDrop: -0.5 } })).slice(-3),
+    ).toEqual([1, 1 / 3, -0.5])
     const e = {
       fwd: 400,
       right: 0,

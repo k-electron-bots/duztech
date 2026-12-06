@@ -1,11 +1,14 @@
 /**
- * Terrain fixture (obs.ts TERRAIN), shared by every game adapter.
+ * Terrain fixture (obs.ts TERRAIN), run by the replica test against the sim. The reference-side adapter must
+ * reproduce the same scalars from the engine's own waterlevel and floor trace at the same feet position, yaw and
+ * duck state; a mismatch is a map geometry finding, not something to tune away. The arithmetic itself (yaw probe,
+ * pitch ignored, clamp, void, wall) is pinned in obs.test.ts against a stub Terrain, which any adapter's Terrain
+ * must satisfy.
  *
- * STUB_CASES pin the arithmetic against a stub Terrain: any adapter's Terrain type must satisfy the same contract.
- * ARENA_CASES pin the native answers on the arena at fixed coordinates (the water trench and its ledges). The
- * replica test runs them against the sim. The reference-side adapter must reproduce the same scalars from the
- * engine's own waterlevel and floor trace at the same feet position, yaw and duck state; a mismatch is a map
- * geometry finding, not something to tune away. Feet z values are the sim floor heights at those points.
+ * Arena facts used (sim values, y = -500): the dry ledge floor is z -63.97 up to x = -1920, then the trench floor
+ * is z -255.97. Water fills the trench with its surface at z -72, so every dry floor is above the water and a
+ * floor-standing agent never has dry feet with water ahead. Hence the "probe only" case, whose feet sit inside the
+ * ledge solid (not a reachable pose) purely to pin the water probe. Heights below are feet z.
  */
 import type { TerrainObs, V3 } from '../src/obs'
 
@@ -20,7 +23,19 @@ export interface TerrainCase {
 
 export const ARENA_CASES: TerrainCase[] = [
   {
-    name: 'ledge facing the trench: floor falls away, saturates at 1',
+    name: 'ledge, 35u short of the edge (x -1920): the 40u probe is past it, drop saturates at 1 (a 30u probe would read 0)',
+    feet: [-1955, -500, -63.96875],
+    yaw: 0,
+    expect: { selfWater: 0, aheadWater: 0, aheadDrop: 1 },
+  },
+  {
+    name: 'ledge, 45u short of the edge: the 40u probe is still on the ledge, level (a 50u probe would read 1)',
+    feet: [-1965, -500, -63.96875],
+    yaw: 0,
+    expect: { selfWater: 0, aheadWater: 0, aheadDrop: 0 },
+  },
+  {
+    name: 'ledge, 20u short of the edge, facing it',
     feet: [-1940, -500, -63.96875],
     yaw: 0,
     expect: { selfWater: 0, aheadWater: 0, aheadDrop: 1 },
@@ -30,6 +45,44 @@ export const ARENA_CASES: TerrainCase[] = [
     feet: [-1940, -500, -63.96875],
     yaw: 180,
     expect: { selfWater: 0, aheadWater: 0, aheadDrop: 0 },
+  },
+  {
+    name: 'probe only: feet in the ledge solid at z -80 (dry), the 40u probe is in the water at feet level only',
+    feet: [-1930, -500, -80],
+    yaw: 0,
+    expect: { selfWater: 0, aheadWater: 1 / 3, aheadDrop: 1 },
+  },
+  {
+    name: 'feet-only water (level 1)',
+    feet: [-1880, -500, -76],
+    yaw: 0,
+    expect: { selfWater: 1 / 3, aheadWater: 1 / 3, aheadDrop: 0 },
+  },
+  {
+    name: 'waist-deep standing (level 2)',
+    feet: [-1880, -500, -112],
+    yaw: 0,
+    expect: { selfWater: 2 / 3, aheadWater: 2 / 3, aheadDrop: 0 },
+  },
+  {
+    name: 'ducked at z -100: duck centre and eyes (18, +12) are wet, level 3 (standing reads 1)',
+    feet: [-1880, -500, -100],
+    yaw: 0,
+    ducked: true,
+    expect: { selfWater: 1, aheadWater: 1, aheadDrop: 0 },
+  },
+  {
+    name: 'standing at the same z -100: level 1',
+    feet: [-1880, -500, -100],
+    yaw: 0,
+    expect: { selfWater: 1 / 3, aheadWater: 1 / 3, aheadDrop: 0 },
+  },
+  {
+    name: 'ducked at z -88: level 2 (standing reads 1)',
+    feet: [-1880, -500, -88],
+    yaw: 0,
+    ducked: true,
+    expect: { selfWater: 2 / 3, aheadWater: 2 / 3, aheadDrop: 0 },
   },
   {
     name: 'trench floor: eyes under water here and one probe ahead',

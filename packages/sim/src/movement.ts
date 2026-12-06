@@ -293,10 +293,10 @@ function checkVelocity(m: PlayerMove): void {
 }
 
 /**
- * PM_CheckWater: contents at feet+1, the hull centre and the eyes decide the level (hull 0 point contents).
- * Water contents only: the arena map has no slime or lava volumes, so a water-only check is sufficient here.
+ * Water level (0 dry, 1 feet, 2 waist, 3 eyes) for a player with feet at `pos`: PM_CheckWater. Contents at feet+1,
+ * the hull centre and the eyes decide the level (hull 0 point contents). Water contents only: the arena map has no
+ * slime or lava volumes, so a water-only check is sufficient here.
  */
-/** Water level (0 dry, 1 feet, 2 waist, 3 eyes) for a player with feet at `pos`: the movement code's own probe. */
 export function waterLevelAt(bsp: Ctx['bsp'], pos: Vec3, ducking: boolean): number {
   const centre = ducking ? 18 : WATER_POINT_WAIST
   const eyes = ducking ? centre + 12 : WATER_POINT_EYES

@@ -83,7 +83,9 @@ describe('MatchLogger', () => {
       l.snap(snap(1000 + t, [{ ...shot, id: 0, from: [t, 0, 0] } as NetEvent]))
     const last = 1000 + 24999
     l.snap(snap(last, [{ ...shot, from: [24999, 0, 0] } as NetEvent])) // same event, another seat
-    l.snap(snap(1000 + 25000, [{ t: 'kill', killer: 0, victim: 1, weapon: 'usp', headshot: false }]))
+    l.snap(
+      snap(1000 + 25000, [{ t: 'kill', killer: 0, victim: 1, weapon: 'usp', headshot: false }]),
+    )
     expect(l.result().kills[0]?.shotsToKill).toBe(25000)
   })
 })
