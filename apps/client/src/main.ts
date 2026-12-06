@@ -310,9 +310,11 @@ const input = new InputSampler()
 let playing = false
 const feed: FeedEntry[] = []
 let _myHealthPrev = 100
-// Dead-player view state: when I died, where, and which living teammate the chase cam follows.
+// Dead-player view state: when I died, where, who killed me (the dying cam chases them,
+// rows 1.89/1.137), and which living teammate the chase cam follows.
 let deadAt = 0
 let deathPos: [number, number, number] = [0, 0, 0]
+let deathAttacker: number | null = null
 const observer = new Observer()
 let observerOn = false
 let obsAttack2 = false // right-button click latch (cleared while alive and during the death cam)
@@ -404,6 +406,8 @@ function handleEvent(e: NetEvent, m: Extract<ServerMsg, { t: 'snap' }>) {
       }
     }
   } else if (e.t === 'kill') {
+    // The dying view chases the killer (rows 1.89/1.137); a suicide has no attacker to chase.
+    if (e.victim === myId) deathAttacker = e.killer !== myId ? e.killer : null
     feed.push(
       killFeedEntry(
         e,
@@ -1166,6 +1170,7 @@ function frame() {
       deadAtMs: deadAt,
       deathPos,
       input: deadObserverInput(si, attack2, yaw, pitch),
+      attackerId: deathAttacker,
       players: lastSnap.players.map((p) => ({
         id: p.id,
         alive: p.alive,
@@ -1195,6 +1200,7 @@ function frame() {
   }
   if (me?.alive) {
     deadAt = 0
+    deathAttacker = null
     observerOn = false
     obsAttack2 = false
   }

@@ -21,6 +21,8 @@ export interface DeadViewInput {
   input: ObserverInput
   players: { id: number; alive: boolean; team: 'T' | 'CT'; pos: [number, number, number] }[]
   myId: number
+  /** The killer's player id (rows 1.89/1.137); null or omitted on a suicide or world death. */
+  attackerId?: number | null
   /** Interpolated target pose for chase/in-eye: [x, y, z], yaw, pitch, ducked. */
   targetPose: (
     id: number,
@@ -44,6 +46,22 @@ export function deadObserverInput(
   return { jump: si.jump, attack: si.fire, attack2, forward: si.forward, side: si.side, yaw, pitch }
 }
 
+/** Chase framing [U] (closed-client art): behind and above the followed player, looking at them. */
+const chaseFraming = (pose: { pos: [number, number, number]; yaw: number }) => {
+  const f = forwardOf(pose.yaw, 0)
+  const pos: [number, number, number] = [
+    pose.pos[0] - f[0] * 110,
+    pose.pos[1] - f[1] * 110,
+    pose.pos[2] + 70,
+  ]
+  const dir: [number, number, number] = [
+    pose.pos[0] - pos[0],
+    pose.pos[1] - pos[1],
+    pose.pos[2] + 40 - pos[2],
+  ]
+  return { pos, dir }
+}
+
 export function updateDeadView(
   o: Observer,
   on: boolean,
@@ -51,6 +69,18 @@ export function updateDeadView(
 ): { view: DeadView; on: boolean } {
   const sinceDeath = (a.nowMs - a.deadAtMs) / 1000
   if (sinceDeath < DYING_TIME_S) {
+    // Rows 1.89/1.137 [R]: Killed() puts the dying player in OBS_CHASE_FREE with the attacker as
+    // the observer target until StartObserver at mp_dying_time 3.0 s, so the dying cam chases
+    // the killer (framing reuses the chase cam's [U] offsets, closed-client art). Without an
+    // attacker (suicide, world death) or with the attacker off the snapshot, the fixed hover
+    // stands in.
+    const attackerPose = a.attackerId != null ? a.targetPose(a.attackerId) : null
+    if (a.attackerId != null && attackerPose) {
+      return {
+        view: { kind: 'deathcam', ...chaseFraming(attackerPose), target: a.attackerId },
+        on: false,
+      }
+    }
     return {
       view: {
         kind: 'deathcam',
@@ -104,16 +134,5 @@ export function updateDeadView(
     }
   }
   // Chase cam [U]: behind and above the followed player, looking at them.
-  const f = forwardOf(pose.yaw, 0)
-  const pos: [number, number, number] = [
-    pose.pos[0] - f[0] * 110,
-    pose.pos[1] - f[1] * 110,
-    pose.pos[2] + 70,
-  ]
-  const dir: [number, number, number] = [
-    pose.pos[0] - pos[0],
-    pose.pos[1] - pos[1],
-    pose.pos[2] + 40 - pos[2],
-  ]
-  return { view: { kind: 'chase', pos, dir, target: o.target }, on }
+  return { view: { kind: 'chase', ...chaseFraming(pose), target: o.target }, on }
 }
