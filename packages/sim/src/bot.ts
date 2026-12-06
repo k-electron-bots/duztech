@@ -60,6 +60,7 @@ import {
   surpriseDelayTicks,
   type PanicMem,
 } from './botpanic'
+import { type FriendMem, friendInTheWay, newFriend, politeStep } from './botfriend'
 import { JAM_RANGE, type JamMem, jamStep, newJam } from './botjam'
 import { type StuckMem, newStuck, resetStuck, stuckStep } from './botstuck'
 import { CLEAR_SAMPLE_TICKS, clearedFor, noteEntered } from './botcleared'
@@ -116,6 +117,8 @@ interface BotMem {
   around: AroundMem
   stuck: StuckMem
   jam: JamMem
+  /** Friend-in-the-way polite wait [R] (botfriend.ts). */
+  friend: FriendMem
   /** The node this bot last stamped as cleared for its team. */
   lastClear: { node: number }
   /** Health last tick and the tick it last dropped: a hit holds jump edge launches for HIT_HOLD ticks. [U] */
@@ -233,6 +236,7 @@ export function botThink(game: Game, p: Player, rng: Rng, who: number | BotProfi
       dead.roam.target = -1
       resetStuck(dead.stuck, p.move.pos)
       dead.jam = newJam()
+      dead.friend = newFriend()
       dead.lastClear.node = -1
       dead.look = newLook()
       dead.chase = newChase()
@@ -278,6 +282,7 @@ export function botThink(game: Game, p: Player, rng: Rng, who: number | BotProfi
       around: newAround(game.tick),
       stuck: newStuck(),
       jam: newJam(),
+      friend: newFriend(),
       lastClear: { node: -1 },
       hp: p.health,
       hurtAt: -1000,
@@ -748,6 +753,26 @@ export function botThink(game: Game, p: Player, rng: Rng, who: number | BotProfi
     yaw,
     pitch,
   }
+  // Friend in the way [R] (botfriend.ts, cs_bot_pathfind.cpp:1484-1525): a routed bot that is not attacking waits while a
+  // teammate is ahead on its line, then repaths. The body-block unstick below does not run during the wait. [U overlap]
+  let politeHold = false
+  if (roamCmd !== null && !engaging && !midJump && p.move.onGround) {
+    const ag = m.roam.agent
+    const nodeId = ag ? ag.f.path[ag.f.i] : undefined
+    const gp = nodeId !== undefined ? navFor(game.map).nodes[nodeId]?.pos : undefined
+    if (gp) {
+      const mates: Vec3[] = []
+      for (const o of game.players.values()) if (o !== p && o.alive && o.team === p.team) mates.push(o.move.pos)
+      const w = politeStep(m.friend, game.tick, friendInTheWay(m.friend, game.tick, p.move.pos, gp, mates), prof.aggression)
+      politeHold = w.hold
+      if (w.repath) {
+        m.roam.agent = null
+        m.roam.target = -1
+        resetStuck(m.stuck, p.move.pos)
+      }
+      if (politeHold) cmd = { ...cmd, forward: 0, side: 0, jump: false }
+    }
+  } else m.friend.waiting = false
   // Body-block unstick: a bot on a route that keeps pushing into another player steps right, then backs off and replans.
   {
     let near = false
@@ -764,7 +789,7 @@ export function botThink(game: Game, p: Player, rng: Rng, who: number | BotProfi
       }
     }
     // An engaged bot pushing along the attack state's range band jams against a teammate the same way a routed one does.
-    const routed = (roamCmd !== null || engaging) && !midJump && p.move.onGround
+    const routed = (roamCmd !== null || engaging) && !midJump && p.move.onGround && !politeHold
     const speed = Math.hypot(p.move.vel[0], p.move.vel[1])
     const j = jamStep(m.jam, game.tick, routed && cmd.forward > 0, speed, near)
     if (routed && (j.side !== 0 || j.forward !== null)) {
