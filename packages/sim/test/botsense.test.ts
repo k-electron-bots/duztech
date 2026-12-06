@@ -209,6 +209,10 @@ describe('bot hunting (slice 3)', () => {
     // (sd 353, SE 43.4) = 982, rule fixed from main's distribution only. Branch silent mean 937.7 / noisy 898.3 (main: 895.0 / 929.8).
     // The shift is 24.0 ticks of landing delay (pure-delay probe B: silent +24.0, noisy -15.1) plus a residual (+18.7 silent, -16.4
     // noisy) from the bot moving through the fall; spawn height alone changes nothing (probe A: +0.0 / +0.5), so no perception change.
+    // This bound is a gross-regression tripwire only: it sits ~87 ticks above main's mean, so it cannot detect a 40-tick behavioural
+    // shift like the respawn-fall one. That +42.7 (silent) is a known, explained shift recorded in the PR, not certified by this guard.
+    // Fresh confirmation (seeds 7-10, 44 paired runs, chosen and logged before the run): main silent 887.5, branch silent 913.0
+    // (paired shift +25.4, SE 21.1); noisy main 975.3, branch 891.6.
     expect(mean(silent)).toBeLessThan(982)
     expect(mean(noisy)).toBeLessThan(mean(silent) * 1.25)
   }, 120000)
