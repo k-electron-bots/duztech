@@ -1367,3 +1367,9 @@ Relayed by Main: the sim change is delegated to the implementer, with the judge 
 ## 1.102 closed (2026-12-05)
 
 Relayed by Main: #428 merged (cab272741018c2275f1241cff360b7ec68c02b10). Sim ROUND_END_DWELL_SECONDS is 5.0 on main, and docs/fidelity/round-flow.md is updated per the judge's wording. Judge: "That closes 1.102." Applied: row 1.102 notes the sim now matches. Checked by me: constants.ts on main. Karim's FYI went out in the 8 PM rundown (by Main), with no reply recorded.
+
+## Post-calibration replay passed, root z corrected (2026-12-05)
+
+Relayed by Main, from the implementer (main cab2727, after #400): the post-calibration replay of rows 1.33, 1.35, 1.106 and 1.119 passed on all four, with no fixture flips. Per the judge's rule (pass = label keeps), labels are unchanged: 1.33, 1.35 and 1.106 keep VERIFIED, and 1.119 keeps its part VERIFIED label. Suite counts are recorded on each row. Supporting suites green (relayed): hitbox-geometry 8/8, gunplay 19/19, group-a-source-118-159 66/66, shot-impacts 5/5, pen-distance-differential. No new evidence for the union-envelope or per-bone items. The ledger writer did not rerun any of these suites.
+
+Also relayed: #432 (9e3c815) corrected docs/hitbox-calibration.md line 11, root Bip01 bind-pose z 38.19 versus idle1 frame 0 38.32. Row 1.94 points to it.
