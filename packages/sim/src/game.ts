@@ -495,7 +495,8 @@ export class Game {
       }
     }
     this.lastSpawn[p.team] = ix
-    const best = list[ix] as Vec3
+    // The player is placed at the spawn entity origin + 1 (hull centre) and FALLS to the floor, not on it (player.cpp:6231).
+    const best = this.map.spawnAir[p.team][ix] as Vec3
     const yaw = this.map.spawnYaw[p.team][ix] as number // the spawn entity's angles (row 1.123)
     p.move = newPlayerMove(best, yaw)
     p.move.yaw = yaw

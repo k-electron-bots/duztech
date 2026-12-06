@@ -51,8 +51,8 @@ describe('1.135 spawn-point selection (source cycling)', () => {
     const b = g.addPlayer(2, 'b', 'T')
     g.spawn(a)
     g.spawn(b)
-    expect(a.move.pos).toEqual(map.spawns.T[0])
-    expect(b.move.pos).toEqual(map.spawns.T[1])
+    expect(a.move.pos).toEqual(map.spawnAir.T[0])
+    expect(b.move.pos).toEqual(map.spawnAir.T[1])
   })
 
   it('a living player 56u off the next spot blocks it and its 64u-grid neighbors', () => {
@@ -66,7 +66,7 @@ describe('1.135 spawn-point selection (source cycling)', () => {
     g.spawn(a) // takes T[0]
     // T[1] box 40, T[2] box 48, T[3] box 62.5: all blocked; T[4] is 105/80 box: free.
     g.spawn(b)
-    expect(b.move.pos).toEqual(map.spawns.T[4])
+    expect(b.move.pos).toEqual(map.spawnAir.T[4])
   })
 
   it('box reach: a living player 70u away (54u box distance) BLOCKS the spot', () => {
@@ -80,7 +80,7 @@ describe('1.135 spawn-point selection (source cycling)', () => {
     g.spawn(a) // takes T[0]
     // T[1] blocked by the blocker (54); T[2] blocked too (box 48); T[3] blocked by a (48); T[4] free.
     g.spawn(b)
-    expect(b.move.pos).toEqual(map.spawns.T[4])
+    expect(b.move.pos).toEqual(map.spawnAir.T[4])
   })
 
   it('dead players do not block a spot (ReGameDLL_FIXES living-only check)', () => {
@@ -92,7 +92,7 @@ describe('1.135 spawn-point selection (source cycling)', () => {
     const b = g.addPlayer(3, 'b', 'T')
     g.spawn(a)
     g.spawn(b)
-    expect(b.move.pos).toEqual(map.spawns.T[1])
+    expect(b.move.pos).toEqual(map.spawnAir.T[1])
   })
 
   it('a full circle telefrags: living players within 64u of the first candidate die to the world', () => {
@@ -113,7 +113,7 @@ describe('1.135 spawn-point selection (source cycling)', () => {
     const late = g.addPlayer(99, 'late', 'T')
     g.spawn(late)
     expect(late.alive).toBe(true)
-    expect(late.move.pos).toEqual(map.spawns.T[0])
+    expect(late.move.pos).toEqual(map.spawnAir.T[0])
     // World damage (200 DMG_GENERIC, no attacker; player.cpp:5618): stock PlayerKilled world branch
     // lowers the world entity's frags, so the victim keeps its frags (multiplay_gamerules.cpp:3939-4057); health clamps at 0, armor untouched (DMG_GENERIC skips kevlar).
     for (const id of [10, 50]) {
@@ -149,7 +149,7 @@ describe('1.135 spawn-point selection (source cycling)', () => {
       const b = g.addPlayer(3, 'b', 'T')
       g.spawn(a) // takes T[0]
       g.spawn(b)
-      expect(b.move.pos).toEqual(map.spawns.T[ix])
+      expect(b.move.pos).toEqual(map.spawnAir.T[ix])
     }
   })
 
@@ -160,12 +160,12 @@ describe('1.135 spawn-point selection (source cycling)', () => {
     const g = newGame()
     const ps = [1, 2, 3, 4].map((id) => g.addPlayer(id, `p${id}`, 'T'))
     for (const p of ps) g.spawn(p)
-    expect(ps[0]?.move.pos).toEqual(map.spawns.T[0])
-    expect(ps[1]?.move.pos).toEqual(map.spawns.T[1]) // 90.5 from T[0]: box 74.5, free
-    expect(ps[2]?.move.pos).toEqual(map.spawns.T[2]) // 90.5 from T[1]: free
+    expect(ps[0]?.move.pos).toEqual(map.spawnAir.T[0])
+    expect(ps[1]?.move.pos).toEqual(map.spawnAir.T[1]) // 90.5 from T[0]: box 74.5, free
+    expect(ps[2]?.move.pos).toEqual(map.spawnAir.T[2]) // 90.5 from T[1]: free
     // T[3] is 64.0 from T[2] (box 48, blocked); T[4]/T[5]/T[6] are 71.6/64.0/64.0 from T[1] or
     // T[2] (all blocked); T[7] is 90.5 diagonal from T[1] and 128 from T[2]: free.
-    expect(ps[3]?.move.pos).toEqual(map.spawns.T[7])
+    expect(ps[3]?.move.pos).toEqual(map.spawnAir.T[7])
     // And pairwise: no two spawned players are closer than 80u origin-to-origin on flat ground.
     for (let i = 0; i < ps.length; i++)
       for (let j = i + 1; j < ps.length; j++) {
@@ -189,7 +189,7 @@ describe('1.135 spawn-point selection (source cycling)', () => {
       const b = g.addPlayer(3, 'b', 'T')
       g.spawn(a) // T[0]: 3D box distance to the blocker is 92.6: free
       g.spawn(b) // T[1] is directly below the box bottom by zoff; T[2] is 92.6: free
-      expect(b.move.pos).toEqual(map.spawns.T[ix])
+      expect(b.move.pos).toEqual(map.spawnAir.T[ix])
     }
   })
 
@@ -220,7 +220,7 @@ describe('1.135 spawn-point selection (source cycling)', () => {
       const b = g.addPlayer(3, 'b', 'T')
       g.spawn(a)
       g.spawn(b)
-      expect(b.move.pos).toEqual(map.spawns.T[ix])
+      expect(b.move.pos).toEqual(map.spawnAir.T[ix])
     }
   })
 })

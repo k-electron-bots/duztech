@@ -1,0 +1,72 @@
+import { readFileSync } from 'node:fs'
+import { dirname, resolve } from 'node:path'
+import { fileURLToPath } from 'node:url'
+import { describe, expect, it } from 'vitest'
+import { Game } from '../src/game'
+import { loadArena } from '../src/maps/arena'
+
+// Respawn height (player.cpp:6231: origin = spawn entity origin + (0,0,1), origin = hull centre, feet = origin - 36).
+// Oracle: plateau-lip/lip-void-west-restart.out.csv rows 429-452 (100 Hz): T respawn at origin z -3.04 airborne, vz -8 growing -8/row,
+// lands row 452 at origin z -27.9688 (feet -63.97), health 100. The player is airborne 24 frames after every respawn.
+const FIX = resolve(
+  dirname(fileURLToPath(import.meta.url)),
+  'fixtures/oracle/plateau-lip/lip-void-west-restart.out.csv',
+)
+const rows = readFileSync(FIX, 'utf8')
+  .trim()
+  .split('\n')
+  .slice(1)
+  .map((l) => l.split(','))
+  .filter((c) => Number(c[0]) >= 429 && Number(c[0]) <= 456)
+  .map((c) => ({
+    row: Number(c[0]),
+    oz: Number(c[5]),
+    vz: Number(c[8]),
+    flags: Number(c[13]),
+    hp: Number(c[11]),
+  }))
+
+const map = loadArena()
+const spawnT = () => {
+  const g = new Game(map, 5)
+  g.awaitingStart = false
+  const p = g.addPlayer(1, 'a', 'T')
+  g.step()
+  const ix = map.spawnAir.T.findIndex((s) => s[0] === -1088 && s[1] === -832)
+  expect(ix).toBeGreaterThanOrEqual(0)
+  g.lastSpawn.T = (ix - 1 + map.spawnAir.T.length) % map.spawnAir.T.length
+  g.spawn(p)
+  return { g, p }
+}
+
+describe('respawn height: the player spawns 25u above the floor and falls (oracle rows 429-452)', () => {
+  it('spawn positions are entity origin + 1 - 36, T about 25u and CT about 29u above the floor', () => {
+    const lift = (team: 'T' | 'CT') =>
+      map.spawnAir[team].map((s, i) => s[2] - (map.spawns[team][i] as number[])[2])
+    expect(Math.min(...lift('T'))).toBeGreaterThan(20)
+    expect(Math.min(...lift('CT'))).toBeGreaterThan(20)
+    // oracle origins (hull centre): T z -3, CT z 1 (docs/round-timing-oracle.md ori1 / ori2)
+    expect(map.spawnAir.T.some((s) => s[2] + 36 === -3)).toBe(true)
+    expect(map.spawnAir.CT.some((s) => s[2] + 36 === 1)).toBe(true)
+  })
+
+  it('the first-tick state and the fall match the oracle per frame, landing on the measured frame', () => {
+    const { g, p } = spawnT()
+    expect(p.move.pos[2] + 36).toBe(-3)
+    const seen: { z: number; vz: number; ground: boolean }[] = []
+    for (let i = 0; i < 26; i++) {
+      g.step()
+      seen.push({ z: p.move.pos[2] + 36, vz: p.move.vel[2], ground: p.move.onGround })
+    }
+    for (let i = 0; i < 24; i++) {
+      const o = rows[i] as (typeof rows)[number]
+      const s = seen[i] as (typeof seen)[number]
+      expect({ row: o.row, z: Number(s.z.toFixed(4)), vz: s.vz }).toEqual({
+        row: o.row,
+        z: o.oz,
+        vz: o.vz,
+      })
+    }
+    expect(p.health).toBe(100)
+  })
+})
