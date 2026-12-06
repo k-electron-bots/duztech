@@ -1,0 +1,38 @@
+import sys,math,collections,json
+# DUZJ t id team x y z fwd att vis state nearAny nearMate nearId ; window 30..150 s, sample every 2 s (sim: every 200 ticks)
+def run(p,T0=30.0,T1=150.0):
+    last={};R=collections.Counter();ev=[]
+    for l in open(p,errors='ignore'):
+        if not l.startswith('DUZJ '): continue
+        f=l.split(); t=float(f[1]); i=int(f[2]); x=float(f[4]); y=float(f[5]); fw=float(f[7]); att=int(f[8]); vis=int(f[9]); st=f[10]; na=int(f[11]); nm=int(f[12])
+        prev=last.get(i); last[i]=(x,y)
+        if not (T0<=t<=T1): continue
+        eng=('A' if att==1 else 'N')   # attacking flag
+        engv='E' if (att==1 or vis==1) else 'N'  # attacking or enemy visible
+        R['bs']+=2; R['bs_att_'+eng]+=2; R['bs_av_'+engv]+=2
+        if prev is None: continue
+        if math.hypot(x-prev[0],y-prev[1])>=4: continue
+        jam = fw>0 and na==1
+        stand = nm==1
+        for k,c in (('jam',jam),('stand',stand)):
+            if c:
+                R[k]+=1; R[k+'_att_'+eng]+=1; R[k+'_av_'+engv]+=1
+                ev.append(dict(t=t,id=i,kind=k,state=st,att=att,vis=vis,fwd=fw,x=x,y=y,nearId=int(f[13])))
+    return R,ev
+if __name__=='__main__':
+    tot=collections.Counter();evall=[];per=[]
+    for p in sys.argv[1:]:
+        R,ev=run(p);tot+=R;evall+=ev
+        w=R['bs']/2
+        per.append((p,R['bs'],R['jam']/w,R['stand']/w))
+        print(p,'botsec',R['bs'],'jam',R['jam'],'stand',R['stand'],'jam/win %.4f stand/win %.4f'%(R['jam']/w,R['stand']/w))
+    def rate(k,s,key): 
+        w=tot[key]/2; return (tot[k+'_'+s]/w if w else None, tot[k+'_'+s], tot[key])
+    for lab,pre,keys in (('attacking flag (IsAttacking)','att',[('A','bs_att_A'),('N','bs_att_N')]),('attacking or enemy visible','av',[('E','bs_av_E'),('N','bs_av_N')])):
+        for k in ('jam','stand'):
+            for s,key in keys: print(lab,k,s,'rate/window %.4f'%(rate(k,pre+'_'+s,key)[0] or 0),'events',tot[k+'_'+pre+'_'+s],'botsec',tot[key])
+    print('pooled jam %.4f stand %.4f mean-of-runs jam %.4f stand %.4f max jam %.4f max stand %.4f n botsec %d'%(tot['jam']/(tot['bs']/2),tot['stand']/(tot['bs']/2),sum(x[2] for x in per)/len(per),sum(x[3] for x in per)/len(per),max(x[2] for x in per),max(x[3] for x in per),tot['bs']))
+    for k in ('jam','stand'):
+        c=collections.Counter((e['state'],'att' if e['att']==1 else ('vis' if e['vis']==1 else 'none')) for e in evall if e['kind']==k)
+        print(k,'by state/engaged',sorted(c.items(),key=lambda x:-x[1]))
+    json.dump(evall,open('/tmp/stl/jamstand-events.json','w'),indent=0)
