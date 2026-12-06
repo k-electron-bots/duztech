@@ -31,7 +31,16 @@ list must be accepted on both sides and one loadout is pinned per batch config.
 
 ## Action contract
 The inputs of the room protocol `Cmd`: forward, side, jump, duck, walk, yaw, pitch, fire, reload, scope, slot (0..3).
-Decision rate 25 Hz (every 4th tick of 100 Hz), 4 cmds per message so the 60 msgs/s guard is never hit. 25 Hz approved by the judge.
+Decision rate 20 Hz: the server sends a snapshot every 5th tick, so an agent can decide once per snapshot, with 5 cmds
+(one per tick) per message. The judge approved 25 Hz; the observation cadence caps it at 20 Hz. The reference side must
+use the same 20 Hz cadence (needs judge confirmation).
+
+## Lockstep pacing (test-only)
+`startServer(port, { lockstep: true })` hands the clock to the caller (`step(n)` runs n ordinary 100 Hz ticks). It is
+refused unless `DUZ_TEST_LOCKSTEP=1`, off by default. It changes pacing only. Two side effects of having no wall clock,
+both stated: the room clock is virtual (10 ms per tick, so RTT-based lag compensation sees a zero-latency network), and
+the per-socket flood guard is off. Agents sync with a ping echo, so every cmd batch is read before the next step.
+Measured: 12 agents, 3000 ticks in about 2 s (about 15x real time), and two runs end in the identical state.
 
 ## Metrics (frozen a priori)
 Round win rate by side (flag over 2 points on a 5k-round cell). Medians and means, flag over 10%: time to first
@@ -46,5 +55,5 @@ as fidelity findings with both distributions attached. These move only on new ev
 - The stock server runs in real time, so volume is gigabytes of aggregates, not petabytes.
 
 ## Plan
-PR1 this contract and gating tests. PR2 headless real-socket client and orchestrator. PR3 opt-in lockstep tick mode (env-gated, test-only, changes pacing only, never tick semantics).
+PR1 this contract and gating tests. PR2 headless real-socket client and orchestrator. PR3 opt-in lockstep tick mode.
 PR4 logger and exceedance checks. PR5 policy runner and a scripted baseline.

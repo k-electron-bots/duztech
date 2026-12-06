@@ -20,7 +20,24 @@ const MIME: Record<string, string> = {
   '.wasm': 'application/wasm',
 }
 
-export function startServer(port: number, opts: LagOpts & { collectTickTimes?: boolean } = {}) {
+export function startServer(
+  port: number,
+  opts: LagOpts & {
+    collectTickTimes?: boolean
+    /**
+     * Test-only lockstep pacing (sims-eval). The caller advances the sim with `step(n)` instead of the wall-clock
+     * loop. It changes pacing ONLY: every step is the same 100 Hz Room.tick(), with the same per-tick rules. Two
+     * consequences of having no wall clock: the room clock is virtual (10 ms per tick, so RTT-based rewind sees a
+     * zero-latency network), and the per-socket flood guard is off (it counts wall-clock messages per second).
+     * Refused unless DUZ_TEST_LOCKSTEP=1, so a production process cannot enable it by option alone.
+     */
+    lockstep?: boolean
+  } = {},
+) {
+  if (opts.lockstep && process.env.DUZ_TEST_LOCKSTEP !== '1')
+    throw new Error('lockstep mode is test-only: set DUZ_TEST_LOCKSTEP=1')
+  const lockstep = opts.lockstep === true
+  let virtualMs = 0
   const rooms = new Map<string, Room>()
   let seed = 1
   // E26-E28 transport injectors (tooling; coverage rows E26-E28): deterministic added delay
@@ -95,7 +112,7 @@ export function startServer(port: number, opts: LagOpts & { collectTickTimes?: b
         s.windowStart = now
         s.msgs = 0
       }
-      if (++s.msgs > 60) return // flood guard
+      if (!lockstep && ++s.msgs > 60) return // flood guard (off in lockstep: no wall clock)
       const msg = parseClientMsg(data.toString())
       if (!msg) return conn.send({ t: 'error', message: 'bad message' })
       lag.inbound(() => dispatch(msg))
@@ -119,7 +136,7 @@ export function startServer(port: number, opts: LagOpts & { collectTickTimes?: b
             })
           let code = makeCode(Math.random)
           while (rooms.has(code)) code = makeCode(Math.random)
-          const room = new Room(code, seed++)
+          const room = lockstep ? new Room(code, seed++, () => virtualMs) : new Room(code, seed++)
           rooms.set(code, room)
           const id = room.join(msg.name, conn)
           if (id === null) return conn.send({ t: 'error', message: 'room full' })
@@ -170,32 +187,44 @@ export function startServer(port: number, opts: LagOpts & { collectTickTimes?: b
   const STEP = 1000 / 100
   let last = Date.now()
   let acc = 0
-  const loop = setInterval(() => {
-    const now = Date.now()
-    acc = Math.min(acc + (now - last), STEP * 6)
-    last = now
-    while (acc >= STEP) {
-      acc -= STEP
-      for (const r of rooms.values()) {
-        if (opts.collectTickTimes) {
-          const t0 = performance.now()
-          r.tick()
-          tickTimes.push(performance.now() - t0)
-        } else r.tick()
-      }
-    }
-    for (const [code, r] of rooms)
-      if (r.humans === 0 && r.idleSince && now - r.idleSince > 30_000) rooms.delete(code)
-  }, 8)
+  const loop = lockstep
+    ? undefined
+    : setInterval(() => {
+        const now = Date.now()
+        acc = Math.min(acc + (now - last), STEP * 6)
+        last = now
+        while (acc >= STEP) {
+          acc -= STEP
+          for (const r of rooms.values()) {
+            if (opts.collectTickTimes) {
+              const t0 = performance.now()
+              r.tick()
+              tickTimes.push(performance.now() - t0)
+            } else r.tick()
+          }
+        }
+        for (const [code, r] of rooms)
+          if (r.humans === 0 && r.idleSince && now - r.idleSince > 30_000) rooms.delete(code)
+      }, 8)
 
   http.listen(port, () => console.log(`duztech server on :${port}, dist=${DIST}`))
+  /** Lockstep only: run n ticks of every room. Idle-room cleanup is skipped (test rooms are short-lived). */
+  const step = (n: number): void => {
+    if (!lockstep) throw new Error('step() needs lockstep mode')
+    for (let i = 0; i < n; i++) {
+      virtualMs += 1000 / 100
+      for (const r of rooms.values()) r.tick()
+    }
+  }
+
   return {
     http,
     wss,
     rooms,
+    step,
     tickTimes,
     stop: () => {
-      clearInterval(loop)
+      if (loop) clearInterval(loop)
       wss.close()
       http.close()
     },

@@ -26,8 +26,13 @@ export interface Action {
 }
 export type Policy = (obs: Observation, step: number) => Action
 
-export const DECISION_EVERY_TICKS = 4 // 25 Hz at the 100 Hz tick (judge approved)
-export const CMDS_PER_MESSAGE = 4
+/**
+ * The server sends a snapshot every 5th tick (20 Hz), so an agent can decide at most once per snapshot. The judge
+ * approved 25 Hz; the observation cadence caps it at 20 Hz, so we decide on every snapshot and send 5 cmds (one per
+ * tick) per message. The reference side must use the same 20 Hz cadence.
+ */
+export const DECISION_EVERY_TICKS = 5
+export const CMDS_PER_MESSAGE = 5
 
 export interface AgentOpts {
   url: string
@@ -46,6 +51,9 @@ export class AgentClient {
   roundsSeen = 0
   errors: string[] = []
   snaps = 0
+  /** Lockstep sync: snapshot tick of the last decision, and the newest ping tick the server has echoed. */
+  lastDecisionSnapTick = -1
+  ackedPong = -1
   private ws!: WebSocket
   private seq = 0
   private yaw = 0
@@ -93,6 +101,9 @@ export class AgentClient {
         this.send({ t: 'team', team: this.o.team })
         this.ready()
         return
+      case 'pong':
+        this.ackedPong = Math.max(this.ackedPong, m.c)
+        return
       case 'sping':
         this.send({ t: 'spong', n: m.n })
         return
@@ -129,7 +140,15 @@ export class AgentClient {
     this.sendCmds(this.o.policy(obs, this.step++), s.tick)
   }
 
+  /** True when this agent has the snapshot for `tick` (or later) and, if it decided on it, the server has its cmds. */
+  settled(tick: number): boolean {
+    const s = this.lastSnap
+    if (!s || s.tick < tick) return false
+    return this.lastDecisionSnapTick !== s.tick || this.ackedPong >= s.tick
+  }
+
   private sendCmds(a: Action, viewTick: number): void {
+    this.lastDecisionSnapTick = viewTick
     this.yaw += a.dyaw
     this.pitch = Math.max(-89, Math.min(89, this.pitch - a.dpitch))
     const cmds: Cmd[] = []
@@ -150,6 +169,8 @@ export class AgentClient {
         viewTick,
       })
     this.send({ t: 'input', cmds })
+    // Sockets are ordered, so the echo proves the server has read the cmds above (lockstep uses it to sync).
+    this.send({ t: 'ping', c: viewTick })
   }
 }
 
