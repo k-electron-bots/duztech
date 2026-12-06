@@ -8,7 +8,7 @@ this is the same class as the 1.44 entity extraction - numbers and derivation on
 
 ## Coordinate convention (measured on the rig, not assumed)
 
-- Model space: z=0 at the FEET (root bone Bip01 at z=38.19).
+- Model space: z=0 at the FEET (root bone Bip01 bind-pose z=38.19; at idle1 frame 0 it evaluates to z=38.32, see docs/hitbox-bone-frame0.md for frame-0 transforms).
 - Entity origin sits at hull center: standing origin = feet + 36 (victim pin at
   z=-27.97 on the aim map = floor -64 + 36). To compare with sim/world heights,
   subtract 36 from the model-space z values below when standing.
