@@ -16,3 +16,5 @@ Engaged flag: the sim guard has no engaged flag; two rig equivalents are given: 
 - The "state" is the state-machine state; when m_isAttacking is set the Attack state overrides it, so "Idle/attacking" means Attack was active over an Idle underlying state.
 
 Prior bots-lane figure (2 s decimated, own flags): standE .0017, standN .0044. Measured here standN (IsAttacking) 0.0043 matches; standE is 0.0178 (IsAttacking) or 0.0151, about 9x higher. That difference is measured; its cause is not investigated.
+
+Caveats: small counts (10 jam, 52 stand events); 3 of the 62 events are in the Buy state; the 9x gap to the old standE .0017 is a framing difference (flag and decimation), not investigated.
