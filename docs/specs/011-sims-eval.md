@@ -51,6 +51,10 @@ alive. Hitgroup share: flag any group off by over 2 points. Samples: 1k rounds f
 cells. Per-match aggregates only (2 to 10 KB); raw per-tick logs only for flagged matches. Exceedances go to the judge
 as fidelity findings with both distributions attached. These move only on new evidence with judge sign-off.
 
+Definitions. Shots to kill is the number of shots the killer fired between their previous kill (or the round start)
+and this kill; it is the same on both sides, not a per-engagement count. A suicide or world death counts as a death
+(and in `selfDeaths`), never as a kill, and resets the dead agent's own shot counter.
+
 ## Known limits
 - The stock server is not seeded-deterministic: compare at distribution level, not match by match.
 - A policy trained on the replica biases divergence toward zero; cross-play comes later.
@@ -58,4 +62,5 @@ as fidelity findings with both distributions attached. These move only on new ev
 
 ## Plan
 PR1 this contract and gating tests. PR2 headless real-socket client and orchestrator. PR3 opt-in lockstep tick mode.
-PR4 logger and exceedance checks. PR5 policy runner and a scripted baseline.
+PR4 logger and exceedance checks. PR5 policy runner. PR6 test-only bot recorder and behavior-cloning trainer.
+Then: replica-only dry run, rig live mode (waits on the measurement lane).

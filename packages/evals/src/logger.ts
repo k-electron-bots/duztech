@@ -37,7 +37,7 @@ export class MatchLogger {
   private seen = new Set<string>()
   private rounds: RoundSample[] = []
   private kills: KillSample[] = []
-  private policies: Record<string, { kills: number; deaths: number }> = {}
+  private policies: Record<string, { kills: number; deaths: number; selfDeaths: number }> = {}
   private speeds: number[] = []
   private liveStart: number | null = null
   private contact: number | null = null
@@ -105,6 +105,7 @@ export class MatchLogger {
         const pk = this.score(k)
         const pv = this.score(v)
         if (e.killer !== e.victim) pk.kills++
+        else pv.selfDeaths++ // fall, water or world damage: counted as a death, never as a kill
         pv.deaths++
         if (killer && victim && e.killer !== e.victim) {
           this.kills.push({
@@ -132,10 +133,10 @@ export class MatchLogger {
     }
   }
 
-  private score(name: string): { kills: number; deaths: number } {
+  private score(name: string): { kills: number; deaths: number; selfDeaths: number } {
     let p = this.policies[name]
     if (!p) {
-      p = { kills: 0, deaths: 0 }
+      p = { kills: 0, deaths: 0, selfDeaths: 0 }
       this.policies[name] = p
     }
     return p
