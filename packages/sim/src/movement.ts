@@ -296,19 +296,21 @@ function checkVelocity(m: PlayerMove): void {
  * PM_CheckWater: contents at feet+1, the hull centre and the eyes decide the level (hull 0 point contents).
  * Water contents only: the arena map has no slime or lava volumes, so a water-only check is sufficient here.
  */
+/** Water level (0 dry, 1 feet, 2 waist, 3 eyes) for a player with feet at `pos`: the movement code's own probe. */
+export function waterLevelAt(bsp: Ctx['bsp'], pos: Vec3, ducking: boolean): number {
+  const centre = ducking ? 18 : WATER_POINT_WAIST
+  const eyes = ducking ? centre + 12 : WATER_POINT_EYES
+  const h0 = bsp.hulls[0] as Hull
+  const wet = (dz: number) =>
+    bsp.pointContents(h0, [pos[0], pos[1], pos[2] + dz]) === CONTENTS_WATER
+  if (!wet(WATER_POINT_FEET)) return 0
+  if (!wet(centre)) return 1
+  return wet(eyes) ? 3 : 2
+}
+
 export function checkWater(c: Ctx): void {
   const m = c.m
-  const centre = m.ducking ? 18 : WATER_POINT_WAIST
-  const eyes = m.ducking ? centre + 12 : WATER_POINT_EYES
-  const h0 = c.bsp.hulls[0] as Hull
-  const wet = (dz: number) =>
-    c.bsp.pointContents(h0, [m.pos[0], m.pos[1], m.pos[2] + dz]) === CONTENTS_WATER
-  m.waterLevel = 0
-  if (!wet(WATER_POINT_FEET)) return
-  m.waterLevel = 1
-  if (!wet(centre)) return
-  m.waterLevel = 2
-  if (wet(eyes)) m.waterLevel = 3
+  m.waterLevel = waterLevelAt(c.bsp, m.pos, m.ducking)
 }
 
 export function categorize(c: Ctx): void {

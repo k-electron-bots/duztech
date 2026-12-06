@@ -4,13 +4,13 @@
  * because features come only from the shared Observation.
  */
 import { type Action, type Policy, emptyAction } from './client'
-import type { Observation } from './obs'
+import { OBS_VERSION, type Observation } from './obs'
 
 export const MAX_TURN_DEG = 30
 export const N_ENEMIES = 2
 export const N_MATES = 2
 export const N_SOUNDS = 2
-export const FEATURES = 12 + N_ENEMIES * 9 + N_MATES * 4 + N_SOUNDS * 5
+export const FEATURES = 12 + N_ENEMIES * 9 + N_MATES * 4 + N_SOUNDS * 5 + 3
 export const OUTPUTS = 12
 
 export interface Layer {
@@ -113,6 +113,7 @@ export function features(o: Observation): number[] {
     if (!n) f.push(0, 0, 0, 0, 0)
     else f.push(1, n.fwd / 2000, n.right / 2000, n.up / 500, n.kind === 'shot' ? 1 : 0)
   }
+  f.push(o.terrain.selfWater, o.terrain.aheadWater, o.terrain.aheadDrop)
   return f
 }
 
@@ -148,7 +149,7 @@ export function randomWeights(seed: number, hidden = 32): Weights {
     Array.from({ length: o }, () => Array.from({ length: i }, () => (r() - 0.5) * 0.4))
   return {
     version: 1,
-    obsVersion: 1,
+    obsVersion: OBS_VERSION,
     layers: [
       { w: mat(hidden, FEATURES), b: Array(hidden).fill(0), act: 'tanh' },
       { w: mat(OUTPUTS, hidden), b: Array(OUTPUTS).fill(0), act: 'none' },

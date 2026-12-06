@@ -4,6 +4,7 @@
  * softmax cross-entropy on the 3 slot logits 9-11. Deterministic given the seed.
  */
 import { FEATURES, OUTPUTS, type Weights, rng } from './policy'
+import { OBS_VERSION } from './obs'
 import type { Sample } from './bcrecord'
 
 const at = <T>(a: T[], i: number): T => a[i] as T
@@ -23,7 +24,7 @@ export function initWeights(seed: number, hidden: number[]): Weights {
       act: l === sizes.length - 2 ? 'none' : 'tanh',
     })
   }
-  return { version: 1, obsVersion: 1, layers }
+  return { version: 1, obsVersion: OBS_VERSION, layers }
 }
 
 /** Loss and the gradient of the loss w.r.t. the output pre-activations, for one sample. */

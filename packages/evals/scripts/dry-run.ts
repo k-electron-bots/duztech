@@ -8,6 +8,7 @@
  * when a team is eliminated), so the logger reports the unfinished round as openRoundTicks instead.
  */
 import { mkdirSync, readFileSync, writeFileSync } from 'node:fs'
+import { simTerrain } from '../src/duztech-adapter'
 import { loadArena } from '@duztech/sim'
 import { startServer } from '../../../apps/server/src/server'
 import { runMatch } from '../src/orchestrator'
@@ -28,6 +29,7 @@ for (let seed = Number(from); seed <= Number(to); seed++) {
   const res = await runMatch({
     url: `ws://localhost:${port}/ws`,
     world: loadArena().world,
+    terrain: simTerrain(loadArena()),
     policies: Array.from({ length: 12 }, (_, i) =>
       mlpPolicy(i % 2 === 0 ? wa : wb, agentSeed(seed, 0, i)),
     ),
@@ -36,7 +38,7 @@ for (let seed = Number(from); seed <= Number(to); seed++) {
     timeoutMs: 110_000,
     meta: {
       game: 'duztech',
-      obsVersion: 1,
+      obsVersion: 2,
       tickHz: 100,
       decisionHz: 20,
       cmdsPerMessage: 5,
