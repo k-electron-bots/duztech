@@ -14,6 +14,7 @@ import {
   preyFacingBot,
   knifeOutInSafeTime,
 } from './botfire'
+import { keepCurrentThreat } from './botthreat'
 import { enemyDeathAware, hidingHearsNoise, reactedClue } from './botnotice'
 import { clearClue, freshHeard, senseOf } from './botsense'
 import { type AttackMem, FIGHT_GAP, ambushing, attackStep, loseEnemy, newAttack } from './botattack'
@@ -302,6 +303,7 @@ export function botThink(game: Game, p: Player, rng: Rng, who: number | BotProfi
   let best: Player | null = null
   let bestD = Number.POSITIVE_INFINITY
   let bestSeen = false
+  const seenThreats: { o: Player; range: number; d: number }[] = []
   for (const o of game.players.values()) {
     if (!o.alive || o.team === p.team) continue
     const dx = o.move.pos[0] - eye[0]
@@ -314,11 +316,39 @@ export function botThink(game: Game, p: Player, rng: Rng, who: number | BotProfi
     const seen =
       (current || inViewCone(p.move.yaw, eye, o.move.pos)) &&
       game.map.world.raycast(eye, [dx / d, dy / d, dz / d], d) >= d - 1
-    if (seen) noteSeen(m.watch, o.id, true, game.tick)
+    if (seen) {
+      noteSeen(m.watch, o.id, true, game.tick)
+      // Origin-to-origin range, the metric IsSignificantlyCloser uses (cs_bot.h:1376).
+      seenThreats.push({
+        o,
+        range: Math.hypot(
+          o.move.pos[0] - p.move.pos[0],
+          o.move.pos[1] - p.move.pos[1],
+          o.move.pos[2] - p.move.pos[2],
+        ),
+        d,
+      })
+    }
     if ((seen && !bestSeen) || (seen === bestSeen && d < bestD)) {
       best = o
       bestD = d
       bestSeen = seen
+    }
+  }
+  // Threat stickiness (cs_bot_vision.cpp:988-1006, REGAMEDLL_ADD [R]): the enemy it was fighting stays the target while still
+  // visible and no other visible enemy is under 0.7 of its range. [U] the current threat is taken as the last engaged enemy.
+  if (m.wasEngaging && m.lastFoe?.alive) {
+    const cur = seenThreats.find((t) => t.o === m.lastFoe)
+    if (
+      cur &&
+      keepCurrentThreat(
+        cur.range,
+        seenThreats.filter((t) => t !== cur).map((t) => t.range),
+      )
+    ) {
+      best = cur.o
+      bestD = cur.d
+      bestSeen = true
     }
   }
 
