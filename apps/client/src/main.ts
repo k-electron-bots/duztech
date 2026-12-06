@@ -14,7 +14,7 @@ import * as THREE from 'three'
 import { buildCmd, keepaliveCmd } from './cmd'
 import { ammoText } from './hud-ammo'
 import { AimTracker } from './aim-name'
-import { crosshairGapPx, crosshairVisible } from './crosshair'
+import { crosshairVisible, newXhairState, xhairStep } from './crosshair'
 import { RadarTracker, drawRadar, radarVisible } from './radar'
 import {
   newScopeTrack,
@@ -58,7 +58,7 @@ import {
   parseSensitivity,
   saveSensitivity,
 } from './sensitivity'
-import { connectLocal, connectWs, type Transport } from './net'
+import { connectWs, type Transport } from './net'
 import { updateViewCamera, type ViewPunch } from './punch'
 import { scoreRowsHtml } from './scoreboard'
 import {
@@ -96,6 +96,7 @@ import { newBobState, viewBob } from './viewbob'
 import { ViewModel } from './viewmodel'
 import { cameraFovDeg, cameraZoomFovDeg, layoutViewport } from './viewport'
 import { TickClock, sampleAt, viewTickAt } from './interp'
+import { bannerState, roundRestarted } from './round-banner'
 import { ViewMotionTracker } from './viewmotion'
 import { buildMap } from './world3d'
 import {
@@ -310,9 +311,11 @@ const input = new InputSampler()
 let playing = false
 const feed: FeedEntry[] = []
 let _myHealthPrev = 100
-// Dead-player view state: when I died, where, and which living teammate the chase cam follows.
+// Dead-player view state: when I died, where, who killed me (the dying cam chases them,
+// rows 1.89/1.137), and which living teammate the chase cam follows.
 let deadAt = 0
 let deathPos: [number, number, number] = [0, 0, 0]
+let deathAttacker: number | null = null
 const observer = new Observer()
 let observerOn = false
 let obsAttack2 = false // right-button click latch (cleared while alive and during the death cam)
@@ -338,7 +341,7 @@ function onMsg(m: ServerMsg) {
     }
   } else if (m.t === 'snap') {
     // Round restart (the dwell ended): the reference clears its decals, so the replica does too.
-    if (lastSnap?.roundWinner != null && m.roundWinner == null) impactDecals.clear()
+    if (roundRestarted(lastSnap, m)) impactDecals.clear()
     lastSnap = m
     lastSnapAt = performance.now()
     snaps.push(m)
@@ -376,6 +379,8 @@ function handleEvent(e: NetEvent, m: Extract<ServerMsg, { t: 'snap' }>) {
     impactDecals.spawn(e.worldHits ?? [], performance.now())
     if (e.id === myId) {
       // My own shot: plays only if the local prediction did not already show it (never doubles).
+      // The crosshair counter does NOT increment here: g_iShotsFired counts the client-side fire
+      // event (EV_IsLocal), which the prediction already played - the echo is FEV_NOTHOST.
       const mine = m.players.find((p) => p.id === myId)
       if (mine) fireFeedback.onShotEvent(mine, performance.now())
     } else {
@@ -404,6 +409,8 @@ function handleEvent(e: NetEvent, m: Extract<ServerMsg, { t: 'snap' }>) {
       }
     }
   } else if (e.t === 'kill') {
+    // The dying view chases the killer (rows 1.89/1.137); a suicide has no attacker to chase.
+    if (e.victim === myId) deathAttacker = e.killer !== myId ? e.killer : null
     feed.push(
       killFeedEntry(
         e,
@@ -456,13 +463,6 @@ function showDamageFlash(dmg: number): void {
   $('flash').style.opacity = flashOpacity(dmg).toFixed(2)
   setTimeout(() => ($('flash').style.opacity = '0'), FLASH_MS)
 }
-
-/** Round-end banner copy from the reference message set [R]. */
-const ROUND_BANNER = {
-  T: 'Terrorists Win!',
-  CT: 'Counter-Terrorists Win!',
-  draw: 'Round Draw!',
-} as const
 
 const maxSpeedFor = (id: string) => weapon(id).speed
 /** Locally predicted weapon switch (judge 2026-12-05 [R]: the reference's SelectItem applies the
@@ -814,6 +814,10 @@ muzzlePoint.castShadow = false
 scene.add(muzzlePoint)
 const fireFeedback = new FireFeedback({
   viewFire: (weapon, silenced, nowMs) => {
+    // g_iShotsFired++ (ammo.cpp:52, event_*.cpp under EV_IsLocal): the crosshair kick counts the
+    // PLAYED fire event - predicted shots, burst follow-ups and the rare unpredicted server event
+    // all land here, exactly once each. Never reset on weapon switch (the source resets nothing).
+    xhairShots++
     viewModel.fire(weapon, silenced, nowMs)
     {
       const d = camera.getWorldDirection(new THREE.Vector3())
@@ -930,17 +934,10 @@ function frame() {
   updateTeamsOverlay(now)
   renderPainCompass(now)
   if (lastSnap) {
-    const estTick = lastSnap.tick + ((now - lastSnapAt) / 1000) * 100
-    const left = (lastSnap.freezeUntil - estTick) / 100
     const fz = $('freeze')
-    const banner = lastSnap.roundWinner && ROUND_BANNER[lastSnap.roundWinner]
-    if (playing && banner) {
-      fz.style.display = 'block'
-      fz.textContent = banner
-    } else if (left > 0 && playing) {
-      fz.style.display = 'block'
-      fz.textContent = `Round starts in ${Math.ceil(left)}`
-    } else fz.style.display = 'none'
+    const bs = bannerState(lastSnap, lastSnapAt, now, playing)
+    fz.style.display = bs.visible ? 'block' : 'none'
+    if (bs.visible) fz.textContent = bs.text
   }
   prevT = now
   if (!playing || !lastSnap) {
@@ -1166,6 +1163,7 @@ function frame() {
       deadAtMs: deadAt,
       deathPos,
       input: deadObserverInput(si, attack2, yaw, pitch),
+      attackerId: deathAttacker,
       players: lastSnap.players.map((p) => ({
         id: p.id,
         alive: p.alive,
@@ -1195,6 +1193,7 @@ function frame() {
   }
   if (me?.alive) {
     deadAt = 0
+    deathAttacker = null
     observerOn = false
     obsAttack2 = false
   }
@@ -1218,8 +1217,12 @@ const scopeTrack = newScopeTrack()
 const radarTracker = new RadarTracker()
 const radarCanvas = $('radar') as HTMLCanvasElement
 const radarCtx = radarCanvas.getContext('2d')
-const ARM_L = 10 // crosshair arm length px
-const ARM_W = 2
+const ARM_W = 1 // crosshair arm thickness px (the source fills 1 px wide, ammo.cpp:1716-1729)
+// Legacy dynamic crosshair state [R cs16-client] and the client-side g_iShotsFired counter:
+// incremented by the FireFeedback viewFire sink (the predicted fire event), wrapped > 600 -> 1
+// after each redraw (ammo.cpp:1685), never reset on weapon switch.
+const xhair = newXhairState()
+let xhairShots = 0
 const crossArms = Array.from($('cross').children) as HTMLElement[]
 function setArm(el: HTMLElement | undefined, l: number, t: number, w: number, h: number) {
   if (!el) return
@@ -1257,11 +1260,32 @@ function hud(me: PlayerSnap | undefined) {
   const showCross = crosshairVisible(me)
   $('cross').style.display = showCross ? 'block' : 'none'
   if (showCross) {
-    const gap = crosshairGapPx(me.spread, view.height, camera.fov)
-    setArm(crossArms[0], -gap - ARM_L, -ARM_W / 2, ARM_L, ARM_W)
-    setArm(crossArms[1], gap, -ARM_W / 2, ARM_L, ARM_W)
-    setArm(crossArms[2], -ARM_W / 2, -gap - ARM_L, ARM_W, ARM_L)
-    setArm(crossArms[3], -ARM_W / 2, gap, ARM_W, ARM_L)
+    const xh = xhairStep(
+      xhair,
+      me.weapon,
+      {
+        ducked: me.ducked,
+        onGround: me.onGround,
+        // g_flPlayerSpeed = pev->velocity.Length(): the 3D length, z included.
+        speed: Math.hypot(predSt.pred.vel[0], predSt.pred.vel[1], predSt.pred.vel[2]),
+        silenced: me.silenced,
+        burst: me.burst,
+        shots: xhairShots,
+      },
+      view.width,
+    )
+    if (xhairShots > 600) xhairShots = 1 // the source wraps the counter at the redraw (ammo.cpp:1685)
+    if (xh) {
+      const gap = xh.gapPx
+      const len = xh.lenPx
+      for (const a of crossArms) {
+        if (a) a.style.opacity = xh.alpha.toFixed(2)
+      }
+      setArm(crossArms[0], -gap - len, -ARM_W / 2, len, ARM_W)
+      setArm(crossArms[1], gap, -ARM_W / 2, len, ARM_W)
+      setArm(crossArms[2], -ARM_W / 2, -gap - len, ARM_W, len)
+      setArm(crossArms[3], -ARM_W / 2, gap, ARM_W, len)
+    }
   }
   // Row 1.138: the name under the crosshair (mp_playerid 0: teammates and enemies); hidden when scoped or dead.
   const aimName = $('aimname')
@@ -1325,7 +1349,7 @@ function hud(me: PlayerSnap | undefined) {
     ) / 100
   const clock = `${Math.floor(left / 60)}:${String(Math.floor(left % 60)).padStart(2, '0')}`
   $('top').innerHTML =
-    `Room <b>${code}</b> &middot; <span style="color:#f86">RED</span> ${lastSnap.score.T} : ${lastSnap.score.CT} <span style="color:#6af">BLUE</span> &middot; ${clock}${host && code !== 'LOCAL' ? ' &middot; host' : ''}`
+    `Room <b>${code}</b> &middot; <span style="color:#f86">RED</span> ${lastSnap.score.T} : ${lastSnap.score.CT} <span style="color:#6af">BLUE</span> &middot; ${clock}${host ? ' &middot; host' : ''}`
   const t = performance.now()
   while (feed.length && (feed[0] as (typeof feed)[number]).die < t) feed.shift()
   // Slice 7: your own kill's entry highlights briefly (the kill-confirmation).
@@ -1430,12 +1454,11 @@ const nameVal = () =>
   (
     $<HTMLInputElement>('name').value.trim() || `Player${Math.floor(Math.random() * 900 + 100)}`
   ).slice(0, 16)
-async function go(kind: 'practice' | 'create' | 'join') {
+async function go(kind: 'create' | 'join') {
   $('msg').textContent = ''
   scopeTrackReset(scopeTrack)
   try {
-    if (kind === 'practice') net = connectLocal(nameVal())
-    else net = await connectWs()
+    net = await connectWs()
     net.onmsg = onMsg
     if (kind === 'create') net.send({ t: 'create', name: nameVal() })
     if (kind === 'join') {
@@ -1446,19 +1469,13 @@ async function go(kind: 'practice' | 'create' | 'join') {
     $('msg').textContent = (e as Error).message
   }
 }
-if (new URLSearchParams(location.search).has('autostart')) {
-  const q = new URLSearchParams(location.search)
-  $<HTMLInputElement>('name').value = q.get('name') ?? 'Tester'
-  go('practice')
-}
-$('practice').onclick = () => go('practice')
 $('create').onclick = () => go('create')
 $('join').onclick = () => go('join')
 $('code').onkeydown = (e) => {
   if (e.key === 'Enter' && !e.repeat) go('join')
 }
 $('name').onkeydown = (e) => {
-  if (e.key === 'Enter' && !e.repeat) go('practice')
+  if (e.key === 'Enter' && !e.repeat) go('create')
 }
 setInterval(() => net?.send({ t: 'ping', c: Date.now() }), 2000)
 frame()

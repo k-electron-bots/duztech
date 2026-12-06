@@ -8,7 +8,7 @@ html,body{margin:0;height:100%;background:#000;color:#eee;font-family:Verdana,Ar
 canvas{display:block}
 /* Classic menu look: olive-grey VGUI panels, beveled buttons, amber text. */
 :root{--panel:#4a5942;--panel-d:#3e4a37;--edge-l:#8a9a7b;--edge-d:#292e24;--amber:#ffb000;--ink:#d8dedc}
-#lobby{position:fixed;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:14px;background:radial-gradient(ellipse at 50% 35%,#2f3829 0%,#171b14 70%,#0c0e0a 100%);z-index:5;padding:16px;box-sizing:border-box;overflow:auto}
+#lobby{position:fixed;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:14px;background:radial-gradient(ellipse at 50% 35%,#2f3829 0%,#171b14 70%,#0c0e0a 100%);z-index:5;padding:16px 16px 30px;box-sizing:border-box;overflow:auto} /* bottom padding clears the fixed #credit line */
 #lobby h1{font-size:54px;margin:0;color:var(--amber);letter-spacing:8px;text-shadow:0 3px 0 #5a3d00,0 0 18px #ffb00055;font-weight:bold}
 #lobby .tag{color:#9aa68f;letter-spacing:3px;font-size:12px;text-transform:uppercase;margin-top:-8px}
 .menu{display:grid;grid-template-columns:minmax(300px,360px) minmax(300px,380px);gap:14px;align-items:start}
@@ -84,7 +84,6 @@ canvas{display:block}
       <h2>Play</h2>
       <div class="body">
         <label class="field">Your name<input id="name" placeholder="Player" maxlength="16"></label>
-        <button type="button" class="btn main" id="practice">Practice vs bots<small>Offline, starts at once</small></button>
         <button type="button" class="btn main" id="create">Create room<small>You get a 5 letter code to share</small></button>
         <div class="field">Join a friend's room
           <div class="row"><input id="code" placeholder="CODE" maxlength="5" style="text-transform:uppercase;width:110px;letter-spacing:4px;text-align:center"><button type="button" class="btn" id="join">Join</button></div>

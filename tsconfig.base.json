@@ -3,6 +3,9 @@
     "target": "ES2022", "module": "ESNext", "moduleResolution": "Bundler",
     "strict": true, "noUncheckedIndexedAccess": false, "skipLibCheck": true,
     "resolveJsonModule": true, "esModuleInterop": true, "isolatedModules": true,
+    // Typechecking only: a bare `tsc -p <pkg>` must not emit .js next to the .ts sources,
+    // where it shadows them for node/tsx resolution (judge sandbox, 38 false failures 2026-12-06).
+    "noEmit": true,
     "lib": ["ES2022", "DOM"], "types": ["node"]
   }
 }

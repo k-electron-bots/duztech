@@ -26,9 +26,6 @@ importers:
       '@duztech/protocol':
         specifier: workspace:*
         version: link:../../packages/protocol
-      '@duztech/room':
-        specifier: workspace:*
-        version: link:../../packages/room
       '@duztech/sim':
         specifier: workspace:*
         version: link:../../packages/sim
@@ -64,6 +61,25 @@ importers:
       tsx:
         specifier: ^4.19.0
         version: 4.23.15
+
+  packages/evals:
+    dependencies:
+      '@duztech/protocol':
+        specifier: workspace:*
+        version: link:../protocol
+      '@duztech/room':
+        specifier: workspace:*
+        version: link:../room
+      '@duztech/sim':
+        specifier: workspace:*
+        version: link:../sim
+      ws:
+        specifier: ^8.18.0
+        version: 8.23.1
+    devDependencies:
+      '@types/ws':
+        specifier: ^8.5.0
+        version: 8.18.2
 
   packages/protocol:
     dependencies:
