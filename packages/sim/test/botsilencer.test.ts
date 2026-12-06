@@ -1,0 +1,129 @@
+import { describe, expect, it } from 'vitest'
+import { botMemOf, botThink } from '../src/bot'
+import { SAFE_SILENCER_TICKS, type SilencerView, silencerDecision } from '../src/botsilencer'
+import { TICK_RATE } from '../src/constants'
+import { Game, type Player } from '../src/game'
+import { newGun } from '../src/gun'
+import { loadArena } from '../src/maps/arena'
+import { Rng } from '../src/rng'
+
+// Silencer check [R] (CCSBot::SilencerCheck, cs_bot_weapon.cpp:760-800, REGAMEDLL_FIXES branch, which the oracle builds with):
+// no toggle while defusing, reloading or attacking; only a weapon with a removable silencer (m4a1, usp); not within 3.5 s of
+// last seeing an enemy; not with enemies nearby; the secondary-attack timer must be clear; no shield; and the bot toggles when
+// the silencer state differs from (PrefersSilencer || skill > 0.7).
+const ok: SilencerView = {
+  defusing: false,
+  reloading: false,
+  attacking: false,
+  hasSilencerWeapon: true,
+  sinceSawEnemy: SAFE_SILENCER_TICKS,
+  nearbyEnemies: 0,
+  secondaryReady: true,
+  silencerOn: false,
+  prefersSilencer: false,
+  skill: 0.8,
+  hasShield: false,
+}
+
+describe('silencerDecision (cs_bot_weapon.cpp:760-800)', () => {
+  it('the wait is 3.5 s', () => {
+    expect(SAFE_SILENCER_TICKS).toBe(Math.round(3.5 * TICK_RATE))
+  })
+  it('a qualifying bot with skill over 0.7 and the silencer off toggles it on', () => {
+    expect(silencerDecision(ok)).toBe('toggle')
+  })
+  it('each gate disqualifies on its own', () => {
+    expect(silencerDecision({ ...ok, defusing: true })).toBe('none')
+    expect(silencerDecision({ ...ok, reloading: true })).toBe('none')
+    expect(silencerDecision({ ...ok, attacking: true })).toBe('none')
+    expect(silencerDecision({ ...ok, hasSilencerWeapon: false })).toBe('none')
+    expect(silencerDecision({ ...ok, sinceSawEnemy: SAFE_SILENCER_TICKS - 1 })).toBe('none')
+    expect(silencerDecision({ ...ok, nearbyEnemies: 1 })).toBe('none')
+    expect(silencerDecision({ ...ok, secondaryReady: false })).toBe('none')
+    expect(silencerDecision({ ...ok, hasShield: true })).toBe('none')
+  })
+  it('the 3.5 s boundary: strictly under waits, exactly 3.5 s may toggle', () => {
+    expect(silencerDecision({ ...ok, sinceSawEnemy: SAFE_SILENCER_TICKS - 1 })).toBe('none')
+    expect(silencerDecision({ ...ok, sinceSawEnemy: SAFE_SILENCER_TICKS })).toBe('toggle')
+  })
+  it('want-on is prefers OR skill > 0.7 (0.7 itself is not over)', () => {
+    expect(silencerDecision({ ...ok, skill: 0.7 })).toBe('none')
+    expect(silencerDecision({ ...ok, skill: 0.71 })).toBe('toggle')
+    expect(silencerDecision({ ...ok, skill: 0.1, prefersSilencer: true })).toBe('toggle')
+  })
+  it('a bot that already has what it wants leaves the silencer alone, and takes it off when it no longer wants it', () => {
+    expect(silencerDecision({ ...ok, silencerOn: true })).toBe('none')
+    expect(silencerDecision({ ...ok, silencerOn: true, skill: 0.5 })).toBe('toggle')
+    expect(silencerDecision({ ...ok, skill: 0.5 })).toBe('none')
+  })
+})
+
+const prof = (skill: number, prefersSilencer = false) => ({
+  skill,
+  aggression: 0.5,
+  reactionTime: 0.2,
+  attackDelay: 0,
+  legacy: false,
+  prefersSilencer,
+})
+function solo(weaponId: string) {
+  const g = new Game(loadArena(), 5)
+  g.awaitingStart = false
+  g.addPlayer(1, 'a', 'T', true)
+  g.step()
+  g.freezeUntilTick = 0
+  g.phase = 'live'
+  const a = g.players.get(1) as Player
+  a.move.pos = [-1544, -1030, 224]
+  a.move.onGround = true
+  const gun = newGun(weaponId)
+  gun.reserve = 90
+  a.guns[1] = gun
+  a.slot = 1
+  return { g, a, gun }
+}
+function run(weaponId: string, p: ReturnType<typeof prof>, ticks = 40, setup?: (a: Player) => void) {
+  const { g, a, gun } = solo(weaponId)
+  setup?.(a)
+  const rng = new Rng(3)
+  for (let i = 0; i < ticks; i++) {
+    botThink(g, a, rng, p)
+    g.step()
+  }
+  return gun
+}
+
+describe('silencer wired into botThink', () => {
+  it('a skill 0.9 bot with a quiet field puts the m4a1 silencer on', () => {
+    expect(run('m4a1', prof(0.9)).silenced).toBe(true)
+  })
+  it('works for the usp too', () => {
+    expect(run('usp', prof(0.9)).silenced).toBe(true)
+  })
+  it('a skill 0.5 bot that does not prefer it leaves it off', () => {
+    expect(run('m4a1', prof(0.5)).silenced).toBe(false)
+  })
+  it('a skill 0.5 bot that prefers it puts it on', () => {
+    expect(run('m4a1', prof(0.5, true)).silenced).toBe(true)
+  })
+  it('a weapon without a silencer is left alone (no toggle input)', () => {
+    expect(run('ak47', prof(0.9)).silenced).toBe(false)
+  })
+  it('a bot that saw an enemy under 3.5 s ago does not touch it', () => {
+    const gun = run('m4a1', prof(0.9), 20, (a) => {
+      const m = botMemOf(a)
+      if (m) m.lastEngaged = 0
+    })
+    expect(gun.silenced).toBe(false)
+  })
+  it('a closed secondary-attack timer blocks the toggle', () => {
+    const { g, a, gun } = solo('m4a1')
+    gun.nextSecondaryTick = g.tick + 10_000
+    const rng = new Rng(3)
+    for (let i = 0; i < 40; i++) {
+      botThink(g, a, rng, prof(0.9))
+      g.step()
+    }
+    expect(gun.silenced).toBe(false)
+  })
+})
