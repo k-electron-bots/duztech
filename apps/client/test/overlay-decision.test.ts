@@ -68,3 +68,13 @@ describe('decideOverlay (headless per-frame overlay decision)', () => {
     })
   })
 })
+
+it('a corrupt negative scoped level hides both overlays and reports the level', () => {
+  // Defensive pin: an out-of-domain snapshot value must not show either overlay
+  // (level > 0 gates the scope overlay; !scoped gates the crosshair).
+  expect(decideOverlay({ alive: true, scoped: -1, weapon: 'awp' })).toEqual({
+    crosshairVisible: false,
+    scopeOverlayVisible: false,
+    scopedLevel: -1,
+  })
+})
