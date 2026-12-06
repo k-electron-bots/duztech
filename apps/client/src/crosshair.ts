@@ -1,18 +1,161 @@
-// Crosshair gap from the sim's real shot cone. The reference crosshair is drawn by closed client code, so
-// the pixel curve is [U] (issue #53): fixed-length 4-line cross, gap = cone angle x screen pixels per
-// radian of vertical FOV, 4 px minimum. The cone itself (PlayerSnap.spread) is the sim's currentSpread:
-// air / moving / ducked / standing and shot accuracy all come from there, never a client heuristic.
+// Dynamic crosshair, ported from the legacy reference path [R cs16-client]:
+// cl_dll/ammo.cpp DrawCrosshair() (the FillRGBA legacy path), GetWeaponAccuracyFlags,
+// the Distances table and the iWeaponSpeed switch (ammo.cpp:1199-1289, 1620-1730).
+// The retail client.dll may differ, so the retail match stays [U]; this module is the
+// cs16-client source recomputed.
+//
+// The reference crosshair does NOT track the true shot cone. It is an independent HUD
+// approximation: a per-weapon base gap and per-shot increment (Distances), stance
+// multipliers (duck/run/air/silencer/burst), and a recovery that runs once per REDRAWN
+// frame (frame-rate dependent in the source; ported faithfully). The gap/length are
+// pixels at 640px width, scaled linearly by screen width (m_iCrosshairScaleBase).
+// The kick is driven by the confirmed shot count (g_iShotsFired): the reference learns
+// of shots from the server weapon message, so the replica counts own CONFIRMED shot
+// events - the kick lands at snapshot arrival, not at the predicted click.
 
-export const MIN_GAP_PX = 4
-
-/** spread = half-width of the shot cone in unit-direction space (tan of the half-angle). */
-export function crosshairGapPx(spread: number, screenHeightPx: number, vFovDeg: number): number {
-  const rad = Number.isFinite(spread) ? Math.atan(Math.max(0, spread)) : 0
-  const pxPerRad = screenHeightPx / ((vFovDeg * Math.PI) / 180)
-  return Math.max(MIN_GAP_PX, rad * pxPerRad)
+/** Distances + accuracy flags per in-map weapon (Distances[weaponid-1], ammo.cpp:1199;
+ *  flags per GetWeaponAccuracyFlags, ammo.cpp:1243; speed thresholds ammo.cpp:1643-1658). */
+interface XhairSpec {
+  base: number
+  delta: number
+  /** Ducked on ground halves the base (ACCURACY_DUCK). */
+  duck: boolean
+  /** Speed >= runSpeed grows the base 1.5x (ACCURACY_RUN). runSpeed 0 = always when not ducked
+   *  (the source leaves iWeaponSpeed at 0 for the pistols, so a standing pistol crosshair is
+   *  already 1.5x - faithful quirk, not a bug). */
+  run: boolean
+  runSpeed: number
+  /** Airborne doubles the base (ACCURACY_JUMP/AIR). */
+  air: boolean
+  /** Extra 1.4x when the inaccurate flag is set (silenced USP/M4A1). */
+  inaccurate: boolean
+  /** Extra 1.4x when the very-inaccurate flag is set (burst Glock). */
+  veryInaccurate: boolean
 }
 
-/** Drawn only for a living player who is not scoped (the scope overlay replaces it). */
-export function crosshairVisible(me: { alive: boolean; scoped: number } | undefined): boolean {
-  return !!me && me.alive && !me.scoped
+const SPECS: Record<string, XhairSpec> = {
+  knife: {
+    base: 7,
+    delta: 3,
+    duck: false,
+    run: false,
+    runSpeed: 0,
+    air: false,
+    inaccurate: false,
+    veryInaccurate: false,
+  },
+  usp: {
+    base: 8,
+    delta: 3,
+    duck: true,
+    run: true,
+    runSpeed: 0,
+    air: true,
+    inaccurate: true,
+    veryInaccurate: false,
+  },
+  glock: {
+    base: 8,
+    delta: 3,
+    duck: true,
+    run: true,
+    runSpeed: 0,
+    air: true,
+    inaccurate: false,
+    veryInaccurate: true,
+  },
+  m4a1: {
+    base: 4,
+    delta: 3,
+    duck: false,
+    run: true,
+    runSpeed: 140,
+    air: true,
+    inaccurate: true,
+    veryInaccurate: false,
+  },
+}
+
+/** Weapons that draw NO crosshair in the reference (ammo.cpp:1624-1631 early return), scoped or not. */
+const NO_CROSSHAIR = new Set(['awp'])
+
+export interface XhairState {
+  /** m_flCrosshairDistance: the running gap in 640-width pixels. */
+  dist: number
+  /** m_iAlpha: recovers +2 per redraw, drops 40 per shot (min 120). */
+  alpha: number
+  /** m_iAmmoLastCheck: confirmed shot count at the last redraw. */
+  lastShots: number
+}
+
+export function newXhairState(): XhairState {
+  return { dist: 0, alpha: 255, lastShots: 0 }
+}
+
+export interface XhairFrame {
+  ducked: boolean
+  onGround: boolean
+  /** Horizontal speed in u/s (g_flPlayerSpeed in the source). */
+  speed: number
+  silenced: boolean
+  burst: boolean
+  /** Confirmed own-shot count (client-side g_iShotsFired: reset on weapon switch). */
+  shots: number
+}
+
+export interface XhairOut {
+  /** Gap from screen center to the near end of each arm, px at this width. */
+  gapPx: number
+  /** Arm length, px at this width: (dist - stanceBase) * 0.5 + 5 (source iLength). */
+  lenPx: number
+  /** 0..1 arm opacity (m_iAlpha/255). */
+  alpha: number
+  /** The stance-adjusted base gap this frame, px at 640 width (for tests). */
+  base: number
+}
+
+const MAX_DIST = 15
+
+/** One redraw of the legacy accumulator (ammo.cpp:1674-1697). Called once per rendered frame. */
+export function xhairStep(
+  st: XhairState,
+  weapon: string,
+  f: XhairFrame,
+  screenW: number,
+): XhairOut | null {
+  const spec = SPECS[weapon]
+  if (!spec || NO_CROSSHAIR.has(weapon)) return null
+  let base = spec.base
+  if (spec.air || spec.duck || spec.run) {
+    if (f.onGround || !spec.air) {
+      if (f.ducked && spec.duck) base *= 0.5
+      else if (spec.run && f.speed >= spec.runSpeed) base *= 1.5
+    } else base *= 2
+    if (spec.inaccurate && f.silenced) base *= 1.4
+    if (spec.veryInaccurate && f.burst) base *= 1.4
+  }
+  if (st.lastShots >= f.shots) {
+    st.dist -= st.dist * 0.013 + 0.1
+    st.alpha += 2
+  } else {
+    st.dist = Math.min(st.dist + spec.delta, MAX_DIST)
+    st.alpha = Math.max(st.alpha - 40, 120)
+  }
+  st.lastShots = f.shots
+  st.dist = Math.max(st.dist, base)
+  if (st.alpha > 255) st.alpha = 255
+  const scale = screenW / 640
+  return {
+    gapPx: st.dist * scale,
+    lenPx: ((st.dist - base) * 0.5 + 5) * scale,
+    alpha: st.alpha / 255,
+    base,
+  }
+}
+
+/** Drawn for a living, unscoped player whose weapon has a crosshair (the scope overlay replaces it). */
+export function crosshairVisible(
+  me: { alive: boolean; scoped: number; weapon: string } | undefined,
+): boolean {
+  return !!me && me.alive && !me.scoped && !NO_CROSSHAIR.has(me.weapon)
 }

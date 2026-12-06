@@ -14,7 +14,7 @@ import * as THREE from 'three'
 import { buildCmd, keepaliveCmd } from './cmd'
 import { ammoText } from './hud-ammo'
 import { AimTracker } from './aim-name'
-import { crosshairGapPx, crosshairVisible } from './crosshair'
+import { crosshairVisible, newXhairState, xhairStep } from './crosshair'
 import { RadarTracker, drawRadar, radarVisible } from './radar'
 import {
   newScopeTrack,
@@ -381,6 +381,7 @@ function handleEvent(e: NetEvent, m: Extract<ServerMsg, { t: 'snap' }>) {
       // My own shot: plays only if the local prediction did not already show it (never doubles).
       const mine = m.players.find((p) => p.id === myId)
       if (mine) fireFeedback.onShotEvent(mine, performance.now())
+      xhairShots++
     } else {
       const shooter = m.players.find((p) => p.id === e.id)
       if (shooter) {
@@ -1211,8 +1212,12 @@ const scopeTrack = newScopeTrack()
 const radarTracker = new RadarTracker()
 const radarCanvas = $('radar') as HTMLCanvasElement
 const radarCtx = radarCanvas.getContext('2d')
-const ARM_L = 10 // crosshair arm length px
-const ARM_W = 2
+const ARM_W = 2 // crosshair arm thickness px (arm length comes from the legacy model)
+// Legacy dynamic crosshair state [R cs16-client] and the client-side g_iShotsFired: own
+// CONFIRMED shots, reset on weapon switch (the reference reads the per-weapon message).
+const xhair = newXhairState()
+let xhairShots = 0
+let xhairWeapon = ''
 const crossArms = Array.from($('cross').children) as HTMLElement[]
 function setArm(el: HTMLElement | undefined, l: number, t: number, w: number, h: number) {
   if (!el) return
@@ -1250,11 +1255,34 @@ function hud(me: PlayerSnap | undefined) {
   const showCross = crosshairVisible(me)
   $('cross').style.display = showCross ? 'block' : 'none'
   if (showCross) {
-    const gap = crosshairGapPx(me.spread, view.height, camera.fov)
-    setArm(crossArms[0], -gap - ARM_L, -ARM_W / 2, ARM_L, ARM_W)
-    setArm(crossArms[1], gap, -ARM_W / 2, ARM_L, ARM_W)
-    setArm(crossArms[2], -ARM_W / 2, -gap - ARM_L, ARM_W, ARM_L)
-    setArm(crossArms[3], -ARM_W / 2, gap, ARM_W, ARM_L)
+    if (me.weapon !== xhairWeapon) {
+      xhairWeapon = me.weapon
+      xhairShots = 0
+    }
+    const xh = xhairStep(
+      xhair,
+      me.weapon,
+      {
+        ducked: me.ducked,
+        onGround: me.onGround,
+        speed: Math.hypot(predSt.pred.vel[0], predSt.pred.vel[1]),
+        silenced: me.silenced,
+        burst: me.burst,
+        shots: xhairShots,
+      },
+      view.width,
+    )
+    if (xh) {
+      const gap = xh.gapPx
+      const len = xh.lenPx
+      for (const a of crossArms) {
+        if (a) a.style.opacity = xh.alpha.toFixed(2)
+      }
+      setArm(crossArms[0], -gap - len, -ARM_W / 2, len, ARM_W)
+      setArm(crossArms[1], gap, -ARM_W / 2, len, ARM_W)
+      setArm(crossArms[2], -ARM_W / 2, -gap - len, ARM_W, len)
+      setArm(crossArms[3], -ARM_W / 2, gap, ARM_W, len)
+    }
   }
   // Row 1.138: the name under the crosshair (mp_playerid 0: teammates and enemies); hidden when scoped or dead.
   const aimName = $('aimname')
