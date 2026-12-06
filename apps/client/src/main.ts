@@ -1,3 +1,4 @@
+import { sceneStats } from './scene-stats'
 import { lookFor } from './appearance'
 import { lockPromptVisible, shouldRequestLock } from './pointerlock'
 import { autobalForFill, botsFromQuery, botsMsg, levelOptions, maxOptions } from './botsetup'
@@ -801,6 +802,17 @@ addEventListener('mousemove', (e) => {
     })
   },
   diag: () => diag,
+  // Playtest seam: GPU resource counts (renderer.info) and scene object counts, computed only when called.
+  resources: () => ({
+    memory: { ...renderer.info.memory },
+    render: { ...renderer.info.render },
+    programs: renderer.info.programs?.length ?? 0,
+    scene: sceneStats(scene),
+    decals: decalMeshes.size,
+    puffs: puffSprites.size,
+    tracers: tracers.length,
+    tpShells: tpShellMeshes.size,
+  }),
   // Row E13: the browser-reported output-latency fields (null ctx before the first user gesture).
   audioLatency: () => audioLatencyInfo(browserCtx()),
   state: () => ({
