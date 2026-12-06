@@ -1345,3 +1345,9 @@ Relayed by Main. Row 1.102 stays OPEN, under adjudication. The mechanism is a hy
 DECIDED 2026-12-05 (judge, verbatim): "#415 approved 2026-12-05 (judge-verified): roundflow-natural dwell 5.0167s and roundflow restart control 3.0166s both confirmed from raw CSVs; 3x35 AK taps; natural keeps AK, restart strips. it.fails shape approved (known-red inventory: CT.health 57v65, respawn pos, loadout, ammo latch). 1.102 ReGameDLL-side evidence now committed-fixture tier; retail probe + ruled fallback remain the open path."
 
 Applied after #415 merged (ee1b6d9): row 1.102 cites the fixtures. Status stays OPEN, under adjudication. Checked by me: the roundflow fixture files exist on main; I did not recompute the dwell values from the CSVs.
+
+## 1.65 own sun bake implemented (2026-12-05)
+
+Relayed by Main (picker lane outcome): #418 merged (7ab16c5, reviewer-approved head e626a2a). World lighting is baked from the frozen constants in packages/sim/src/lightbake.ts, with a horizontal sun and shadows off by default. The reviewer verified the constants are defined once and unchanged, and that no existing sim file was modified.
+
+Applied: row 1.65 notes the implementation. Status stays OPEN, UNCHECKED, because the judge's match test (24 probe pairs, four a priori thresholds) has not been run and reference-side data is still unavailable (E33). The constant values are not copied into the ledger. Not checked by the ledger writer: the bake output or the diff of #418.
