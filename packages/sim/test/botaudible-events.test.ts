@@ -10,7 +10,7 @@ import type { Vec3 } from '../src/vec'
 // Row 1.193 [R]. Source: game_shared/bot/bot_util.cpp:746-752 IsGameEventAudible puts reloaded, zoomed, fired on empty and
 // landed-from-height at range 1100, low priority, non-hostile. Raised at: player.cpp:2756 (reload START, SetAnimation
 // PLAYER_RELOAD), player.cpp:5431 (fall damage dealt), wpn_*.cpp SecondaryAttack (zoom, awp scout g3sg1 sg550), wpn_*.cpp
-// PrimaryAttack empty clip (every gun). sg552 and aug raise zoom only under REGAMEDLL_FIXES: not ported.
+// PrimaryAttack empty clip (every gun). sg552 and aug raise zoom under REGAMEDLL_FIXES, which the oracle builds with (Karim 12-04): ported.
 const map = loadArena()
 function duel() {
   const g = new Game(map, 1)
@@ -91,7 +91,7 @@ describe('where the events come from', () => {
     startReload(g, 500)
     expect(g.reloadStartTick).toBe(100)
   })
-  it('zoom raises the event per toggle for awp scout g3sg1 sg550, none while gated', () => {
+  it('zoom raises the event per toggle for awp scout g3sg1 sg550 (sg552 and aug below), none while gated', () => {
     for (const id of ['awp', 'scout', 'g3sg1', 'sg550']) {
       const g = newGun(id)
       secondaryAttack(g, 1000)
@@ -102,12 +102,27 @@ describe('where the events come from', () => {
       expect(g.zoomEventTick, id).toBe(1100)
     }
   })
-  it('sg552 and aug raise none (REGAMEDLL_FIXES only), nor does a silencer or burst toggle', () => {
-    for (const id of ['sg552', 'aug', 'm4a1', 'glock18']) {
+  it('sg552 and aug raise it too (REGAMEDLL_FIXES, which the oracle builds with), a silencer or burst toggle does not', () => {
+    for (const id of ['sg552', 'aug']) {
+      const g = newGun(id)
+      secondaryAttack(g, 1000)
+      expect(g.zoomEventTick, id).toBe(1000)
+    }
+    for (const id of ['m4a1', 'glock18']) {
       const g = newGun(id)
       secondaryAttack(g, 1000)
       expect(g.zoomEventTick, id).toBe(-1)
     }
+  })
+  it('a landing is heard only when it dealt at least 1 damage (REGAMEDLL_FIXES: flFallDamage >= 1, player.cpp:5416)', () => {
+    const { g, t, ct } = duel()
+    ct.move.pos = at(t, 300)
+    const fall = (dmg: number) =>
+      ({ t: 'fall', id: 2, dmg, velocity: 600, killed: false }) as unknown as GameEvent
+    botHear(g, [fall(0.99)], new Rng(1))
+    expect(senseOf(t).heard).toBeNull()
+    botHear(g, [fall(1)], new Rng(1))
+    expect(senseOf(t).heard).not.toBeNull()
   })
   it('the game emits reload and zoom events', () => {
     const g = new Game(map, 5)
