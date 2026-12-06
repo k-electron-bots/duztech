@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest'
 import { botMemOf, botThink } from '../src/bot'
+import { noteSeen } from '../src/botwatch'
 import { SAFE_SILENCER_TICKS, type SilencerView, silencerDecision } from '../src/botsilencer'
 import { TICK_RATE } from '../src/constants'
 import { Game, type Player } from '../src/game'
@@ -84,6 +85,11 @@ function solo(weaponId: string) {
   a.slot = 1
   return { g, a, gun }
 }
+// The bot is held at its start every tick, so it never walks into the far enemy and the scene stays quiet.
+const pin = (a: Player) => {
+  a.move.pos = [-1544, -1030, 224]
+  a.move.vel = [0, 0, 0]
+}
 // Safe time (15 + 5 x aggression s, knife out) has to pass first: a bot with its knife out has no silencer to touch.
 const SETTLE = 2200
 function run(
@@ -95,6 +101,7 @@ function run(
   const { g, a, gun } = solo(weaponId)
   const rng = new Rng(3)
   for (let i = 0; i < ticks; i++) {
+    pin(a)
     each?.(a, g)
     botThink(g, a, rng, p)
     g.step()
@@ -131,11 +138,46 @@ describe('silencer wired into botThink', () => {
     const rng = new Rng(3)
     let presses = 0
     for (let i = 0; i < SETTLE; i++) {
+      pin(a)
       botThink(g, a, rng, prof(0.9))
       if (a.input.scope) presses++
       g.step()
     }
     expect(gun.silenced).toBe(false)
     expect(presses).toBe(0)
+  })
+  // Gates the sight gate does not subsume: each must stop attack2 on its own (zero presses, silencer stays off).
+  const presses = (each: (a: Player, g: Game, gun: ReturnType<typeof newGun>) => void) => {
+    const { g, a, gun } = solo('m4a1')
+    const rng = new Rng(3)
+    let n = 0
+    for (let i = 0; i < SETTLE; i++) {
+      pin(a)
+      each(a, g, gun)
+      botThink(g, a, rng, prof(0.9))
+      // The bot's memory only exists after its first think, so the stamp in the nearby test lands from tick 2 on.
+      if (i >= 2 && a.input.scope) n++
+      g.step()
+    }
+    return { n, silenced: gun.silenced }
+  }
+  it('a reload in flight (long after the last fight) blocks the toggle', () => {
+    const r = presses((_a, g, gun) => {
+      gun.reloadDoneTick = g.tick + 10_000
+    })
+    expect(r).toEqual({ n: 0, silenced: false })
+  })
+  it('a nearby enemy heard or stamped but not recently engaged blocks the toggle', () => {
+    const r = presses((a, g) => {
+      const m = botMemOf(a)
+      if (m) noteSeen(m.watch, 2, true, g.tick) // lastEngaged stays old: only the nearby count gates
+    })
+    expect(r).toEqual({ n: 0, silenced: false })
+  })
+  it('an open deploy timer blocks the toggle', () => {
+    const r = presses((_a, g, gun) => {
+      gun.deployUntilTick = g.tick + 10_000
+    })
+    expect(r).toEqual({ n: 0, silenced: false })
   })
 })
