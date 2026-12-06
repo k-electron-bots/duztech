@@ -28,14 +28,14 @@ const set = (g: Game, id: number, over: Partial<PlayerInput>) => {
   if (!p) throw new Error('x')
   p.input = { ...p.input, ...over }
 }
-const aim = (g: Game) => {
+const aim = (g: Game, zoff = 40) => {
   const a = g.players.get(1)
   const b = g.players.get(2)
   if (!a || !b) throw new Error('x')
   const e = g.eyePos(a)
   const dx = b.move.pos[0] - e[0]
   const dy = b.move.pos[1] - e[1]
-  const dz = b.move.pos[2] + 40 - e[2]
+  const dz = b.move.pos[2] + zoff - e[2]
   return {
     yaw: (Math.atan2(dy, dx) * 180) / Math.PI,
     pitch: (-Math.atan2(dz, Math.hypot(dx, dy)) * 180) / Math.PI,
@@ -153,7 +153,7 @@ describe('shotguns through Game (1.158)', () => {
     const hits: Extract<GameEvent, { t: 'hit' }>[] = []
     for (let shot = 0; shot < 40 && !hits.some((h) => h.group === 'chest'); shot++) {
       if (a.guns[1]) a.guns[1].ammo = 8
-      a.input = { ...a.input, fire: true, firePresses: 1, cmd: { ...a.input.cmd, ...aim(g) } }
+      a.input = { ...a.input, fire: true, firePresses: 1, cmd: { ...a.input.cmd, ...aim(g, 52) } } // calibrated 12-05: aim at the chest band (z 47..57.76); centreline pellets meet the provisional arm rear reach first
       for (const e of g.step()) if (e.t === 'hit') hits.push(e)
       a.input = { ...a.input, fire: false, firePresses: 0 }
       for (let i = 0; i < 90; i++) g.step()

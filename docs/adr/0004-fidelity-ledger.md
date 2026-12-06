@@ -1112,3 +1112,236 @@ DECIDED 2026-12-05 (judge, verbatim): "Ruling 2026-12-05 (provenance resolution)
 Applied: 1.21 tier 2 (pointer wording updated); 1.23 back to VERIFIED with the issue #3 values copied into the row
 (I fetched the comment and confirmed the values); 1.16 core parts, 1.80 and 1.32 at TESTED tier 2; 1.201 note carries
 the confirmation. Note: the 1.16 core parts moved from VERIFIED to tier 2, which supersedes the 1.16 split in the earlier entry.
+
+## Row 1.44 revised (2026-12-05)
+
+DECIDED 2026-12-05 (judge, verbatim): "Ruling 2026-12-05 (1.44 revised): origin comparison was circular (dump vs own derivative); [R](data) stands for origins and angles. Upgrade requires independent second-source extraction of the reference entity lump (code path other than parse.py/ec543ef), origins AND angles, 38/38 exact. First resolve whether arena.bsp is the reference map file; if not, the reference BSP is required. All-zero angles must be explained: extraction bug (spawn-facing divergence, fix from reference then verify) or genuine reference zeros."
+
+Applied: row 1.44 is [R](data). This supersedes the origins-only VERIFIED (data-identity) wording in the
+earlier VERIFIED-audit entry. 1.105 stays VERIFIED (data-identity); the bucket now has one row.
+
+## Row 1.201 provisional (2026-12-05)
+
+DECIDED 2026-12-05 (judge, verbatim): "Ruling 2026-12-05 (1.201 provisional): tier 3 held PROVISIONAL pending commit of the 6 tap-pair CSVs as fixtures. Pass = files committed AND raw-capture character (jittered server traces per #253 pattern) AND rig mtimes in the 12-04 oracle window. Fail = glock semi 16, glock burst 51, famas burst 56/shape, deagle interval 23 downgrade to tier 2. 1.142 confirmed solid (fixtures loaded by weapon-oracle.test.ts)."
+
+Applied: row 1.201 marked PROVISIONAL tier 3; this supersedes the earlier "confirmed" wording on that row. Row 1.142
+is unchanged. The final label waits for the judge's inspection of the fixture PR.
+
+## Row 1.44 final (2026-12-05)
+
+DECIDED 2026-12-05 (judge, verbatim): "1.44 VERIFIED (data-identity), origins AND angles, full row. Evidence: independent tokenizer parse of reference zip lump 0 (GameBanana 94361, MD5 per ADR 0003, BSP sha256 4e949f6f...c2fc), 38/38 spawns classname+origin+angles, 87/88 entities identical, sole diff worldspawn wad blanked (no gameplay effect). All-zero angles genuine reference data. Durable verification record required before label lands; row cites it. Spawn-facing semantics stay with 1.123. arena.bsp byte-identity check tracked under map-geometry lineage (1.105), does not gate 1.44."
+
+Applied: row 1.44 is VERIFIED (data-identity) and cites docs/fidelity/spawn-data-verification.md (8f6b66f). This
+supersedes the "1.44 revised" entry above. The data-identity bucket holds 1.105 and 1.44.
+
+## Row 1.201 confirmed (2026-12-05)
+
+DECIDED 2026-12-05 (judge, verbatim): "1.201 VERIFIED tier 3 CONFIRMED 2026-12-05: provisional hold released after direct fixture inspection (#364). All 6 tap-pair CSV pairs present, raw-capture character verified against #253 pattern (jitter, noise, 26-col format), behavioral content matches claimed gates (deagle pair 23-24, glock semi 16, glock/famas burst triples), fixtures referenced by name in weapon-timing-source/glock-burst/famas-burst tests. Nit: test comments misattribute fixtures to #253, actual PR #364."
+
+Applied after #364 merged (30e1b96): the PROVISIONAL marking is removed from row 1.201 and the four labels are tier 3.
+This supersedes the "1.201 provisional" entry above.
+
+## Knife hull probe rulings (2026-12-05)
+
+DECIDED 2026-12-05 (judge, verbatim): "Knife hull probe ruled 2026-12-05 (#365 fixtures, tier 3): (1) hull-fallback hits pay generic x1 only - 14-file up-aim band all 15.0; sim fix approved (meleeHullTrace drops hitgroup assignment); backstab angle multiplier unaffected. (2) starts-overlapping hull (frac>=1, pHit set) is a MISS - ported quirk, sim replicates the whiff per compliance rule. (3) hitgroup multipliers confirmed on knife line hits only (stomach 15x1.25=18). (4) FTRACE_KNIFE grazing divergence documented, not replicated - grazing band excluded from byte-exact verdicts (non-reproducible in the original); hull-band damage verdicts are the pins. (5) melee rows restored to fixture-backed VERIFIED; backstab boundary pinned at y36.8/36.9 and c22.9/c23 (195 vs 65), stab base 65 fixture-confirmed."
+
+Applied after #365 merged (5110d7a): rows 1.166 and 1.29 are VERIFIED (tier 3) with "fix in flight" notes for items 1 and 2
+until the implementer's PR merges. Item 4 is documented, not replicated. I relayed the ruling and did not re-derive it from
+the fixtures.
+
+## Ledger integrity: stray pipes in row notes (2026-12-05)
+
+The tally parser splits rows on "|". Thirteen rows had literal pipes in their notes (logical or, absolute-value bars, a
+code quote), which split the row into extra cells: 1.107, 1.10, 1.76, 1.26, 1.84, 1.86, 1.51, 1.120, 1.162, 1.172, 1.175,
+1.195, 1.196. Only 1.86 was misbucketed (its [R] status was read from a notes fragment and counted as REPLICA PORTED, now
+[R] source-read). The pipes in the notes are now the broken bar character so the rows keep one notes cell. Net tally
+movement: REPLICA PORTED 67 -> 66, [R] source-read 29 -> 30. Rule for ledger writers: no literal "|" inside a row.
+
+## HITBOX_SET calibration (2026-12-05)
+
+DECIDED 2026-12-05 (judge, verbatim): "HITBOX_SET calibration RULED 2026-12-05: direction (a) - calibrate from reference model (behavior/numbers, not art; model never committed). Probe must deliver full per-bone hitgroup box dims + idle pose envelope (min/max head-box z across frames) + pinned static pose convention (idle frame 0, standing and ducked). Post-calibration dims label VERIFIED (data-identity). Acceptance = the 10 parked melee pins (-15..-28 swing, -20/-42 stab) pass byte-exact; no loosening. Grazing-band exclusion per FTRACE_KNIFE ruling stands. All hitgroup calls provisional until this lands."
+
+Applied: the provisional note is on the rows that depend on hitbox geometry: 1.94 (hit geometry [U]), 1.32 (hitgroup
+multipliers), 1.17 (arms fold into the chest group), 1.166 and 1.29 (melee hitgroups). Statuses are unchanged. Rows whose
+rig numbers were measured at a fixed aim by hitgroup outcome (1.33, 1.35, 1.106, 1.119) were not edited; their measured
+values stand, but which box a ray hits in the replica depends on the same placeholder dims.
+
+Follow-up 2026-12-05 (judge via Main): rows 1.33, 1.35, 1.106 and 1.119 carry a HITBOX_SET dependency note, statuses
+unchanged, so the post-calibration re-check is visible on each.
+
+Row 1.88 (2026-12-05, judge via Main): the VERIFIED audit confirmed tier 3 (rig, the binary overrides the source read).
+The stale "REPLICA PORTED, independent verification pending" wording was dropped from the status cell. Bucket move:
+REPLICA PORTED -> VERIFIED.
+
+## Melee pins landed, pointer sweep (2026-12-05)
+
+Row 1.166: fixture pins landed in #367 (af794fc), 29 live and 10 parked. Both sim fixes merged in #367, so the "fix in
+flight" markings are removed from 1.166 and 1.29. Reviewer caveats recorded on the row: the generic-x1 fix is pinned
+red-first by a unit test and not by fixtures (only stab n50/n60 fixtures fail on old code); the skip-whole-body rule
+is broader than the evidence.
+
+Standing-rule sweep of bare "#N" citations: 1.39 legs-no-flinch now cites issue #32, which quotes the values (legs
+punch 0, stomach flinch -3.874). 1.33 start-in-solid cites issue #71 correction comment 7393480139, with the values
+already quoted in the row; the original #71 body measurement was invalidated by the orchestrator (target fell out of
+the world) and the row already says so. The #68 sandbag chain (32>31>15>14) is quoted in issue #68.
+
+## Sweep cluster 4 (2026-12-05, relayed by Main)
+
+Row 1.133: the unstick open is closed by source read, with the port in PR #379, in review and not merged when recorded.
+Update the row when it merges. Row 1.134: no source-readable opens left, all remaining opens are rig-blocked probe
+candidates. Statuses unchanged on both rows.
+
+## Sweep cluster 5 (2026-12-05, relayed by Main)
+
+Row 1.160: stale "independent verification pending" wording dropped (rig-VERIFIED with exact floats and replay pins);
+bucket move REPLICA PORTED -> VERIFIED. Row 1.171: no change (Karim-ruled DEVIATION, pinned). Row 1.175: source-read
+facts and the humans-only reasoning recorded on the row; the upgrade of the [U] to recorded reasoning is the
+implementer's recommendation, not yet a ruling, so the label is unchanged.
+
+## Row 1.175 ruled (2026-12-05)
+
+DECIDED 2026-12-05 (judge, verbatim): "1.175 ruled 2026-12-05: humans-only filter ACCEPTED as recorded-reasoning [R] (accepted-model consequence). Source BalanceTeams has no bot/human filter (highest USERID moves, VIP excluded); under config-managed fillBots per-side pins, totals cannot diverge, only humans create real imbalance, and a moved bot is re-leveled by refill (no-op). Conditions recorded: pick order within humans stays highest-USERID/latest-joiner; equivalence depends on per-side bot pins - unpinned bots reopen the row. No code change."
+
+Applied: humans-only movers on row 1.175 are labelled [R] source-read + accepted-model-consequence. The room-setting
+[U] items are unchanged. Condition 1 (pick-order confirmation) is pending from the implementer.
+
+## Sweep cluster 6 and 1.175 conditions (2026-12-05, relayed by Main)
+
+Map-gun sweep converged. Row moves: 1.159 -> part VERIFIED (in scope M4A1 9 and AWP 146, USP/Glock/knife via 1.194, rest
+off-map OOS); 1.147 -> VERIFIED in scope (stale "stand+move only" text superseded); 1.121 -> part VERIFIED (rig 12-04
+occupied slot, described in the row without a named artifact); 1.142 -> VERIFIED, stale pending wording dropped.
+1.27 source-CONFIRMED (held semi trigger, reload during the click lock), port still not VERIFIED. 1.168, 1.24, 1.26,
+1.84, 1.120, 1.178-1.181: residuals recorded as rig-blocked or live-play probe candidates. 1.175 condition 1 confirmed by
+the implementer (descending-id sort, cap trunc(diff/2)); both judge conditions are satisfied.
+
+Judge 2026-12-05 (via Main): the conservative calls on 1.159 and 1.121 stand as part VERIFIED. 1.121 upgrade path: a
+session record or re-run of the occupied-slot test from the measurement agent, then that part earns tier 3.
+
+## HITBOX acceptance gate stands (2026-12-05)
+
+DECIDED 2026-12-05 (judge, verbatim): "HITBOX acceptance gate STANDS (2026-12-05): 34/39 not accepted. swing38: iterate per #386's measured stomach residual (extend stomach bottom to -6.8 rel z, evidence-based). Stab 24u band: first verify sim uses pinned idle1 frame-0 boxes not all-frames union; if already frame-0, label the band a systematic knife-line-path divergence (deterministic, distinct from the RNG graze exclusion) with 4 pins parked and a characterization probe queued. Stab whiffs are deterministic reference behavior - NOT eligible for the FTRACE_KNIFE grazing exclusion, which rests on non-reproducibility. No hand-tuning to targets."
+
+Recorded on row 1.166. The calibration PR has not shipped. Hitbox rows keep their current labels until the gate passes
+or the judge accepts the H2 outcome.
+
+## AWP 1.21 restored, HITBOX_SET derivation accepted, 1.133 caveats (2026-12-05)
+
+DECIDED 2026-12-05 (judge, verbatim): "1.21 VERIFIED tier 3 restored 2026-12-05 (#385 fixtures, judge-inspected): 113@512 scoped, 114@24, bolt 146f, clip 10, reload +251f all fixture-demonstrated; zoom chain/rezoom via awprezoom-20261203 artifact (1.23); maxspeed 210/150 labeled [R] source constants; reload-unzooms-to-90 needs session-record citation else [R]; unscoped spread 0.081 stays [R]. HITBOX_SET derivation accepted (#386): dims VERIFIED (data-identity) via committed parser + record; pose pin idle1 frame 0 standing; ducked pose engine-side, rig probe queued; stomach 2.3u residual and right-arm envelope recorded open; acceptance gate = 10 parked melee pins byte-exact post-calibration."
+
+Judge's verification notes: bolt 146f confirmed by clip drops at frames 299/445; reload input at 459/460, refill at 710 = exactly 251; 114@24u is formula-consistent (floor(115 x 0.99^0.047)), no conflict with the harness's 115 at distance 0. Pose-dependent verdicts stay gated on the 10 parked melee pins passing byte-exact post-calibration.
+
+Applied after #385 (09d33c8) and #386 (b2fdc9a) merged: row 1.21 is VERIFIED tier 3 and cites the committed fixtures;
+row 1.94 carries the derivation note and keeps its status. Row 1.133: #379 merged (1952499a), two reviewer caveats
+recorded (world-first overlap gate; up to about 5 frames of MINTIME delay on the first flail), status unchanged.
+1.23 and 1.83 were cross-checked below.
+
+## Measurement rig rebuilt and validated (2026-12-05)
+
+Relayed by Main, from the successor agent: the rig was rebuilt per rig/harness-recipe. It was validated by reproducing the
+committed zoomfire and zoomreload out-CSVs in every column except absolute time. The reference map is GameBanana 94361
+(aim_duztec_bbd06.zip, md5 82d3367a524a86ff01a9c204650784bf), which matches ADR 0003. It serves the rig, and the
+predecessor's coordinates work unchanged. No row labels change. The map file is not committed.
+
+## HITBOX calibration sequencing and named divergence labels (2026-12-05)
+
+DECIDED 2026-12-05 (judge, verbatim): "HITBOX calibration sequencing ruled 2026-12-05: commit frame-0 table + stomach z0 29.2 with 5 parked pins - 4 stabs under 'systematic knife-line-path divergence (deterministic whiff band)' (characterization probe queued, H2 confirmed, H1 refuted byte-identical frame-0), swing38 under 'union-envelope approximation divergence' (fix queued: per-bone rotated bone-space traces per #386 mechanism notes; no hand-tuning). Per-bone PR acceptance: 34/34 current passes hold + swing38 back to 18; if still failing, aim-blend residual and knife-path hypotheses reopen. Gate re-scoped: named-label parks with queued follow-ups count toward acceptance."
+
+Two new named divergence labels, for use on the hitbox rows when the calibration PR ships:
+- systematic knife-line-path divergence (deterministic whiff band): 4 stab pins parked. The characterization probe goes to the measurement queue.
+- union-envelope approximation divergence: swing38 parked. The per-bone fix stays with the implementer.
+
+Relayed by Main: the calibration PR comes from the implementer with the 5 labeled parks. No row labels change until it merges.
+
+## #387, #388, #390 verdicts applied (2026-12-05)
+
+DECIDED 2026-12-05 (judge, verbatim): "#387 PASS (usp pair gap 15-16 fixture-backed, awp 146 and m3 88 re-confirmed). 1.32 VERIFIED tier 3 (#388: 132/33/41/24 at 40u, trunc-before-multiply demonstrated, arms [R]). 1.80 stays tier-2 quoted: ladder 33@40/26@256/26@512 with 256 off-model (expected 30) recorded open; denser ladder 64/128/384 + DUZ_TRACE queued; 40u and 512u both fit 0.79, suspect the 256 setup's effective distance. 1.21 full VERIFIED stands: reload-unzooms-to-90 evidenced by #390 tier-(b) record (raw fov logs requested, non-blocking); maxspeed 210 measured-supported, 150 stays [R]."
+
+Relayed by Main: the judge confirmed 132 = 33 x 4, so truncate-before-multiply is demonstrated and the value is not 133. #390 README row numbers were cross-checked against its own independent CSV measurement.
+
+Applied after #387 (5a78e6d), #388 (7ffe63f) and #390 (27e3a25) merged: row 1.32 is VERIFIED tier 3 for the usp hitgroup multipliers (hitbox geometry stays gated, see row 1.94); row 1.80 stays tier 2 with the 256u anomaly recorded open; row 1.201 cites #387 for the usp pin; row 1.21 reload-unzooms-to-90 cites #390.
+
+## 1.80 range falloff part-VERIFIED (2026-12-05)
+
+DECIDED 2026-12-05 (judge, verbatim): "1.80 part-VERIFIED tier 3 (#395 ladder, judge-inspected): falloff mechanism VERIFIED - int(base x rangeMod^(traveled/500)), trunc at range step pre-multiplier, traveled-distance basis; USP rangeMod 0.79 measured (8 points); dual base 34/USP_DAMAGE_SIL 30 explains the 256u anomaly. Other guns' rangeMods stay tier-2 until laddered. /500 replaces any /512 doc or sim constant. Conditions: commit raw trace logs; queue deterministic silencer-state probe; standing rule - harness sets m_iWeaponState explicitly per capture. #390: fov.log files still absent from main (c67c25b), push for real."
+
+Relayed by Main: the judge re-derived the fit independently (all 8 points exact; base 34 on six rows, 30 silenced on the 64/128/512 rows). The missing .fov.log and .trace.log files were caused by the repo .gitignore ignoring *.log. The fix is #397, which commits all 10 as .txt (judge inspecting, not merged at this entry). The raw-log conditions on 1.80 and 1.21 stay open until it merges.
+
+Applied after #395 merged (cea9721): row 1.80 is part VERIFIED. Checked by me: sim damage.ts already uses traveled/500. No /512 falloff constant found in sim code or docs.
+
+## #397 raw trace logs committed, 1.80 and 1.21 conditions closed (2026-12-05)
+
+DECIDED 2026-12-05 (judge, verbatim): "#397 merged-approved 2026-12-05: 10 raw trace files committed as .txt (gitignore *.log root cause). 1.80 and 1.21 evidence upgraded to committed-fixture tier: 8 DUZBULLET ladder traces match usp-ladder.md verbatim; AWP fov traces carry 90/40 sequences + maxspeed 210/150 measured lines. 1.21's 150-zoomed maxspeed note closed."
+
+Applied after #397 merged (4cdd6a3): the raw-log conditions on rows 1.80 and 1.21 are closed. Checked by me: 10 .txt files present (8 usp-ladder trace, 2 awp fov). The fov files show 90/40 sequences with maxspeed 210 and 150. The silencer-state probe and the harness m_iWeaponState rule on 1.80 stay open. Statuses unchanged.
+
+## Bot-guard re-baseline ruled conditional (2026-12-05)
+
+DECIDED 2026-12-05 (judge, verbatim): "Bot-guard re-baseline CONDITIONAL 2026-12-05: no re-baseline before a causal-isolation probe (sim-only: pinned victim, skill-0.6 bot, 256/512/1024u, placeholder vs calibrated boxes; hit-rate ratio must track box frontal-area ratio). Tracks -> re-baseline approved with documented cause, 12-04 precedent. Diverges -> investigate first. Body-jam inherits pacing's verdict (hitboxes cannot move hulls; downstream crowding chain); confirm #400 touches no hull/motion code. Seed-3 outlier: re-pin tail tripwire from independent budget, never swallow via mean bound. Kill trend 72->35->19 is a correction toward real geometry - record that framing."
+
+Relayed by Main: the implementer is running the probe. #400 stays open with its two red suites until the probe resolves. Recorded framing: the kill trend 72 to 35 to 19 is a correction toward real geometry. No row labels change, and no coverage row is edited by this entry.
+
+## Bot-guard re-baseline approved (2026-12-05)
+
+DECIDED 2026-12-05 (judge, verbatim): "Bot-guard re-baseline APPROVED 2026-12-05: probe showed no hidden bug (frontal fixed-geometry lethality unchanged, boxes not misplaced, dims-only diff); roam kill drop 35->19 attributed to engagement-composition effects of calibrated real geometry, leading channel rear leg-volume (0.62, small n, recorded as unproven). Guards re-measured on #400 geometry with probe numbers in comments; seed-3 tail re-pinned via independent budget; body-jam inherits and re-pins same runs. One more geometry re-baseline expected when per-bone lands, then geometry-driven re-baselines end. Instrumented roam logging recommended as standing guard form."
+
+Relayed by Main: the implementer is re-measuring and re-pinning. #400 merges once green, with the reviewer verdict pending in parallel. Labels: the rear leg-volume channel (0.62) is UNPROVEN (small n), an attribution and not a measurement of cause. One more geometry re-baseline is expected when the per-bone fix lands. No coverage row is edited by this entry.
+
+## Seed-12 hold-pile deadlock ruled a bot product bug (2026-12-05)
+
+DECIDED 2026-12-05 (judge, verbatim): "Seed-12 ruled 2026-12-05: real teammate hold-pile deadlock (bot product bug, not fidelity, no guard move). #400 lands first; seed 12 quarantined from the pooled catastrophic-jam guard (comment + fix-PR pointer, expiry = fix lands), assertion stays live for 59 seeds; statistical re-pin proceeds on the 59-seed pool. Fix owned by bots lane per judge spec: deterministic 2-bot red test on seed-12 geometry, deterministic id-tiebreak yield, no RNG, bound justified from anti-pile constants, acceptance includes unchanged pooled jam distribution."
+
+Relayed by Main: the implementer is quarantining seed 12 and re-pinning on the 59-seed pool, and the bots lane has the fix spec. #400 goes back to review after. This is a bot product bug and not a fidelity item, so no coverage row is edited and no guard moves. The quarantine expires when the fix lands.
+
+## Seed-12 root cause and approved fix (2026-12-05)
+
+DECIDED 2026-12-05 (judge, verbatim): "Seed-12 root cause (instrumented): teammate overlap freeze (1.133, source-ported, untouched) + PM_CheckStuck flail escape requires jump/duck/attack input bots never give; causal confirmation via forced jump. Fix approved: lower-id bot presses jump on jam-detect (30 ticks) + teammate overlap; deterministic id-tiebreak; touching-only jams untouched. Red test 5s bound vs 2445-tick freeze. Lands after #400; seed-12 guard quarantine expires on green repro. ADR/row wording: fix targets the flail-escape affordance, not anti-pile. Review gate: 60-seed with/without distribution shows only overlap escapes change."
+
+Relayed by Main: this supersedes the judge's earlier anti-pile hypothesis in the seed-12 ruling above, which stays as recorded history. Row 1.133 stays as ported and is untouched. The fix is a bots-lane product change, not a fidelity change. Nothing here is fixed yet: the fix lands after #400, and the quarantine expires on a green repro.
+
+## 1.80 divisor grounding corrected (2026-12-05)
+
+DECIDED 2026-12-05 (judge, verbatim): "1.80 divisor grounding corrected 2026-12-05: /500 is [R] source-verified (FireBullets3, cbase.cpp:1432, Q_pow(flRangeModifier, flCurrentDistance/500)) - not capture-derived. Ladder/AWP/wall-chain captures are consistent but non-discriminating (int absorbs 480-520). No standalone long-ladder task; one max-range point folded opportunistically into future ladders. #406 approved pending one comment fix (source citation replaces capture citations)."
+
+Relayed by Main: row 1.80 evidence chain is divisor 500 = [R] source; form, rangeMod 0.79, trunc-at-range-step and dual base 34/30 = VERIFIED tier 3 (ladder and hitgroup captures). This corrects the earlier 1.80 entry, which presented /500 as measured. Status stays part VERIFIED. #406 merge hash not yet received at this entry.
+
+## HITBOX calibration shipped (2026-12-05)
+
+Relayed by Main: #400 merged (6441987383, hitbox calibration, bot-guard re-baseline, seed-12 quarantine), with #406 (a3372b02, USP ladder replay and divisor source anchor). Judge gate passed per the re-scoped acceptance: 8 swing pins byte-exact plus 5 labeled parks with queued follow-ups. This closes the sequencing, bot-guard approval and seed-12 quarantine entries above.
+
+Applied to the ledger: row 1.94 is part VERIFIED. Dims for head, chest, stomach (x, y, top), legs and left arm are VERIFIED (data-identity) from the derivation record; the stomach z0 29.2 is interim; the right arm is provisional; the ducked pose is uncalibrated; hulls are [R]. Row 1.166 carries the two named parks (knife-line-path: stabn20, stabn42, stabn50, stabn60; union-envelope approximation: swing38) with their follow-ups. Rows 1.29 and 1.32 carry the shipped note. Rows 1.33, 1.35, 1.106 and 1.119 carry the dependency note: calibration landed, no re-check run by the ledger writer, statuses unchanged.
+
+Still open: per-bone bone-space tracing (implementer PR), the stab characterization probe (measurement queue), the right-arm rig graze capture, the ducked-pose rig probe, one more bot-guard geometry re-baseline when per-bone lands, and the seed-12 fix (bots lane, quarantine expires on its green repro).
+
+## 1.94 part VERIFIED confirmed, post-calibration replay dispatched (2026-12-05)
+
+DECIDED 2026-12-05 (judge, verbatim): "1.94 part VERIFIED confirmed 2026-12-05 (data-identity validated parts; stomach z0 interim; right arm provisional; ducked uncalibrated; hulls [R]). Post-calibration replay of 1.33/1.35/1.106/1.119 dispatched with outcome rule: pass = label keeps; fail = do not revert calibration, characterize (union-approximation artifact vs real divergence) and re-open the geometry-dependent part until per-bone or characterization. These re-checks are part of the calibration acceptance surface."
+
+Relayed by Main: the judge confirmed the part VERIFIED scoping on row 1.94 as applied in #408 (915a1cd). The replay of rows 1.33, 1.35, 1.106 and 1.119 is dispatched and has no result yet. Those rows keep the dependency note from #408 and their statuses until the replay reports. Pass keeps the label. Fail does not revert the calibration: the failure is characterized as a union-approximation artifact or a real divergence, and the geometry-dependent part is re-opened until per-bone or characterization.
+
+## Seed-12 fix landed, quarantine removed (2026-12-05)
+
+Relayed by Main: #411 merged (33c8330), the seed-12 hold-pile fix per the judge's spec, reviewer-verified. The lower-id bot presses jump on jam-detect plus teammate overlap, deterministic. The seed-12 quarantine is removed on main and seed 12 is green in the 60-seed pooled run. Row 1.133 is untouched. This closes the two seed-12 entries above. It is a bots-lane product fix, not a fidelity change, so no coverage row is edited. Not checked by the ledger writer: the 60-seed run itself and the with/without distribution gate.
+
+## 1.102 round-end dwell under adjudication (2026-12-05)
+
+DECIDED 2026-12-05 (judge, relayed by Main, summarized not verbatim): the ReGameDLL dwell is source-verified 5.0 for both flavors (gamerules.h:46 ROUND_BEGIN_DELAY = 5.0f; game.cpp:123 mp_round_restart_delay default 5), and the rig 5.017 is consistent. The retail value is open: the old 3.0 captures are possibly restart-flavored (the restart capture measured 3.017). A retail-DLL natural-elimination probe is queued. If retail = 5, row 1.102 is VERIFIED 5.0 and the sim moves to 5.0. If retail = 3, Karim gets an escalation with the judge recommendation of 3s. The sim holds 3.0 in the interim.
+
+Applied: row 1.102 status is OPEN, under adjudication, and the earlier VERIFIED (dwell 3.0s) label is withdrawn pending the probe. Tally effect: VERIFIED 41 to 40, OPEN plus one. Not checked by the ledger writer: the cited source lines and the rig numbers.
+
+## 1.102 ruling, verbatim (2026-12-05)
+
+DECIDED 2026-12-05 (judge, verbatim; replaces the summary in the entry above, which is kept as history): "1.102 ruled 2026-12-05: ReGameDLL dwell source-verified 5.0 both flavors (gamerules.h:46 ROUND_BEGIN_DELAY=5.0f; game.cpp:123 mp_round_restart_delay default 5); rig 5.017 consistent. Retail value open: old 3.0 captures possibly restart-flavored (restart capture 3.017). Retail-DLL natural-elimination probe queued. Retail=5 -> 1.102 VERIFIED 5.0, sim moves to 5.0. Retail=3 -> Karim escalation (12-04 vs 12-05 conflict) with judge recommendation 3s. Sim holds 3.0 interim."
+
+Relayed by Main: OPEN / under adjudication is the right status word, and the row holds that bucket until the probe returns. The only row change is the added "(12-04 vs 12-05 conflict)" wording.
+
+## 1.102 update, 3.0s path identified (2026-12-05)
+
+DECIDED 2026-12-05 (judge, verbatim): "1.102 update 2026-12-05: ReGameDLL 3.0s path identified - join-induced game-commencing draw, Round_End->Round_Start 3.0s exactly, repeatable; gives the artifact hypothesis a mechanism. Retail probe (Metamod+AMXX fake clients, bounded, stop-on-refusal) decides. Fallback if probe fails/refused: dwell = ReGameDLL 5s (source + rig verified), Karim FYI-only with override offer. Elimination-dwell salvage carries the rebuilt-rig z caveat (capture stands; replay harness gap recorded)."
+
+Relayed by Main. Row 1.102 stays OPEN, under adjudication. The mechanism is a hypothesis support, not a retail measurement, so no label moves.
+
+## 1.102 round-flow fixtures committed (2026-12-05)
+
+DECIDED 2026-12-05 (judge, verbatim): "#415 approved 2026-12-05 (judge-verified): roundflow-natural dwell 5.0167s and roundflow restart control 3.0166s both confirmed from raw CSVs; 3x35 AK taps; natural keeps AK, restart strips. it.fails shape approved (known-red inventory: CT.health 57v65, respawn pos, loadout, ammo latch). 1.102 ReGameDLL-side evidence now committed-fixture tier; retail probe + ruled fallback remain the open path."
+
+Applied after #415 merged (ee1b6d9): row 1.102 cites the fixtures. Status stays OPEN, under adjudication. Checked by me: the roundflow fixture files exist on main; I did not recompute the dwell values from the CSVs.
