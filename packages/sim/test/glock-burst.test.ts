@@ -53,7 +53,7 @@ describe('glock burst mode: toggle', () => {
   it('pins the numbers: 3 rounds 1 tick (10 ms) apart, 0.3 s toggle gate, 0.51 s burst gate, 16-frame semi cycle (oracle tap-pairs)', () => {
     const w = weapon('glock18')
     expect(w.burst).toEqual({ rounds: 3, spacingTicks: 1, gateTicks: 51, toggleTicks: 30 })
-    // Oracle 12-04 tap-pairs (#253): weapons-pair-glock semi gate 16, weapons-burst-glock burst
+    // Oracle 12-04 tap-pairs (#364): weapons-pair-glock semi gate 16, weapons-burst-glock burst
     // gate 51 - both one frame past the float64 floor, the float32 countdown shift class.
     expect(w.cycleTicks).toBe(16)
     expect(Math.round((60 / w.rpm) * 100)).toBe(15) // rpm kept for display; cycleTicks wins
@@ -431,7 +431,7 @@ describe('burst follow-up damage through the real game loop (#107 r1)', () => {
     const e = g.eyePos(a)
     const dx = b.move.pos[0] - e[0]
     const dy = b.move.pos[1] - e[1]
-    const dz = b.move.pos[2] + 55 - e[2] // high chest: the fixed seed-0 follow-up draw lands ~7u low at 333u
+    const dz = b.move.pos[2] + 57 - e[2] // high chest: the fixed seed-0 follow-up draw lands low at 333u (calibrated 12-05: chest z 47..57.76; aim window probed 57..61)
     a.input = {
       ...a.input,
       fire: true,

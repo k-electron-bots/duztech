@@ -108,6 +108,24 @@ describe('fidelity-coverage.md tally', () => {
     expect(rows.filter((r) => !classify(r.status)).map((r) => r.id)).toEqual([])
   })
 
+  it('no row has more cells than its table header (a literal "|" in the notes splits the row and misbuckets it)', () => {
+    let hdrLen = 4
+    const over: string[] = []
+    for (const line of md.split('\n')) {
+      if (line.startsWith('| # |')) {
+        hdrLen = line.split('|').slice(1, -1).length
+        continue
+      }
+      const m = /^\| (1\.\d+[a-z]?) \|/.exec(line)
+      if (!m) continue
+      const cells = line.split('|').slice(1, -1)
+      // Trailing empty cells are harmless; a non-empty cell past the header means a stray pipe.
+      while (cells.length > hdrLen && !(cells[cells.length - 1] ?? '').trim()) cells.pop()
+      if (cells.length > hdrLen) over.push(`${m[1]} (${cells.length} cells, header ${hdrLen})`)
+    }
+    expect(over).toEqual([])
+  })
+
   it('the tally block equals the one derived from the rows', () => {
     const want = `${START}\n${buildTally(md)}\n${END}`
     if (process.env.UPDATE_TALLY) {

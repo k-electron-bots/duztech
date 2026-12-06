@@ -1,0 +1,3 @@
+DUZBULLET dist=246.72 frac=0.06024 hg=2 dmgpost=30 ent=2 base=34 rm=0.790
+DUZTRACEK t=22.525 frac=1.000 hg=0 ent=0
+DUZTRACE t=22.525 frac=1.000 hg=0 hit=1 ent=0 end=-1152.0,-704.0,-11.7 src=-1152.0,-640.0,-11.0

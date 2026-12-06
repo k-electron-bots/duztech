@@ -95,6 +95,14 @@ describe('bots body-blocking each other', () => {
   // event, cause a295a66 graph regen under corrected lip friction d7880c5.
   // Follow-up (not blocking): seeds 28 and 37 are a reproducible lane artifact; done when no seed is persistently
   // over its per-seed ceiling across a repeated 60-seed run, fixing the graph generator if the piles come from lane costs.
+  // RE-MEASURE 12-05 (#400 calibrated hitboxes, judge-approved; hitboxes are trace targets and #400 touches no hull or
+  // motion code, so this is fight-timing reshuffle, not a physics change). 60 seeds, 3 sim minutes: jam mean 0.0061,
+  // stand mean 0.0180, 1 of 60 over the tail line (seed 12). On the 59-seed pool without seed 12: jam mean 0.0042, stand
+  // mean 0.0150, max jam 0.0230, max stand 0.0669, tail 0 of 59. Distribution is at or better than the 12-05 baseline
+  // (0.0080 / 0.0209 / 5 of 60), so the means (0.012 / 0.030), the catastrophic lines (0.10 / 0.20) and the tail limit
+  // (10, pinned against the baseline rate 5/60, not against this better run) are UNMOVED: no guard is loosened.
+  // Seed 12 (judge ruling 12-05) was quarantined here for a teammate overlap pile (bots 2 and 4 frozen from 18 s). The
+  // fix lands in bot.ts (the lower id jumps out of the overlap, botpile-tiebreak.test.ts) and seed 12 is back in the pool.
   const POOLED = { maxJam: 0.1, maxStand: 0.2, meanJam: 0.012, meanStand: 0.03, tail: 10 }
   type Row = { jam: number; stand: number }
   function pooledFailures(rows: Row[]): string[] {

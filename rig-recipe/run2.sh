@@ -1,0 +1,4 @@
+#!/bin/bash
+# usage: run.sh IN.csv OUT.csv [map] [seconds]
+cd ~/rig/hlds; . ~/rig/env.sh; export LD_LIBRARY_PATH=$PWD:$L DUZ_IN=$1 DUZ_OUT=$2 DUZ_T0=${DUZ_T0:-0}; rm -f $2
+(sleep 18; echo log on; echo mp_logecho 1; echo bot_add_t; echo bot_add_ct; sleep 1; [ -n "$DUZ_BOTSTOP" ] && echo bot_stop 1; sleep 1; echo mp_freezetime; [ -n "$DUZ_KILL" ] && echo bot_kill; sleep 1; [ -n "$DUZ_RESTART" ] && echo sv_restartround 1; sleep ${4:-25}; echo status; echo quit) | timeout 110 ./hlds_linux -game cstrike +maxplayers 8 +sv_lan 1 +mp_freezetime ${DUZ_FREEZE:-0} +host_framerate 0.01 +clockwindow 1000  +map ${3:-de_dust2} -norestart -nomaster -console > /tmp/srv.log 2>&1

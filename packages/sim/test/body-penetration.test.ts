@@ -121,7 +121,7 @@ describe('traceShotMulti through players on the open diagonal', () => {
     expect(r.terminal).toMatchObject({ kind: 'none', dist: 250 })
   })
 
-  it('one player, stacked boxes - a vertical ray chains head -> stomach: the 42u jump from the head entry (z 72) lands at z 30, inside the stomach box (M4A1 pen 2 = one pass)', () => {
+  it('one player, stacked boxes - a vertical ray chains head -> legs: the 42u jump from the head entry (z 68.48, calibrated 12-05) lands at z 26.48, inside the right-leg envelope (M4A1 pen 2 = one pass)', () => {
     const b = at(0, 2)
     const r = traceShotMulti(
       arena.world,
@@ -132,8 +132,8 @@ describe('traceShotMulti through players on the open diagonal', () => {
       8192,
       spec('m4a1'),
     )
-    expect(r.hits.map((h) => h.group)).toEqual(['head', 'stomach'])
-    expect(r.terminal).toMatchObject({ kind: 'player', target: 2, group: 'stomach' })
+    expect(r.hits.map((h) => h.group)).toEqual(['head', 'legs'])
+    expect(r.terminal).toMatchObject({ kind: 'player', target: 2, group: 'legs' })
   })
 })
 
