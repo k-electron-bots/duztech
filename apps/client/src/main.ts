@@ -58,7 +58,7 @@ import {
   parseSensitivity,
   saveSensitivity,
 } from './sensitivity'
-import { connectLocal, connectWs, type Transport } from './net'
+import { connectWs, type Transport } from './net'
 import { updateViewCamera, type ViewPunch } from './punch'
 import { scoreRowsHtml } from './scoreboard'
 import {
@@ -1325,7 +1325,7 @@ function hud(me: PlayerSnap | undefined) {
     ) / 100
   const clock = `${Math.floor(left / 60)}:${String(Math.floor(left % 60)).padStart(2, '0')}`
   $('top').innerHTML =
-    `Room <b>${code}</b> &middot; <span style="color:#f86">RED</span> ${lastSnap.score.T} : ${lastSnap.score.CT} <span style="color:#6af">BLUE</span> &middot; ${clock}${host && code !== 'LOCAL' ? ' &middot; host' : ''}`
+    `Room <b>${code}</b> &middot; <span style="color:#f86">RED</span> ${lastSnap.score.T} : ${lastSnap.score.CT} <span style="color:#6af">BLUE</span> &middot; ${clock}${host ? ' &middot; host' : ''}`
   const t = performance.now()
   while (feed.length && (feed[0] as (typeof feed)[number]).die < t) feed.shift()
   // Slice 7: your own kill's entry highlights briefly (the kill-confirmation).
@@ -1430,12 +1430,11 @@ const nameVal = () =>
   (
     $<HTMLInputElement>('name').value.trim() || `Player${Math.floor(Math.random() * 900 + 100)}`
   ).slice(0, 16)
-async function go(kind: 'practice' | 'create' | 'join') {
+async function go(kind: 'create' | 'join') {
   $('msg').textContent = ''
   scopeTrackReset(scopeTrack)
   try {
-    if (kind === 'practice') net = connectLocal(nameVal())
-    else net = await connectWs()
+    net = await connectWs()
     net.onmsg = onMsg
     if (kind === 'create') net.send({ t: 'create', name: nameVal() })
     if (kind === 'join') {
@@ -1446,19 +1445,13 @@ async function go(kind: 'practice' | 'create' | 'join') {
     $('msg').textContent = (e as Error).message
   }
 }
-if (new URLSearchParams(location.search).has('autostart')) {
-  const q = new URLSearchParams(location.search)
-  $<HTMLInputElement>('name').value = q.get('name') ?? 'Tester'
-  go('practice')
-}
-$('practice').onclick = () => go('practice')
 $('create').onclick = () => go('create')
 $('join').onclick = () => go('join')
 $('code').onkeydown = (e) => {
   if (e.key === 'Enter' && !e.repeat) go('join')
 }
 $('name').onkeydown = (e) => {
-  if (e.key === 'Enter' && !e.repeat) go('practice')
+  if (e.key === 'Enter' && !e.repeat) go('create')
 }
 setInterval(() => net?.send({ t: 'ping', c: Date.now() }), 2000)
 frame()

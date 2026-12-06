@@ -6,8 +6,7 @@
   "dependencies": {
     "three": "^0.170.0",
     "@duztech/sim": "workspace:*",
-    "@duztech/protocol": "workspace:*",
-    "@duztech/room": "workspace:*"
+    "@duztech/protocol": "workspace:*"
   },
   "devDependencies": {
     "vite": "^5.4.0",
