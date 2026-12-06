@@ -45,6 +45,9 @@ describe('motionOffset', () => {
     expect(q1.dip).toBeLessThan(0) // first screw pulse dips
     expect(q3.dip).toBeLessThan(0) // second pulse dips too
     expect(Math.sign(q1.roll)).not.toBe(Math.sign(q3.roll)) // the pulses work in opposite rolls
+    // Two pulses, not one: the dip returns to ~0 at the window midpoint (a single-pulse sin(pi x)
+    // dip is at full amplitude there).
+    expect(motionOffset('attach', 3130 / 2, 3130).dip).toBeCloseTo(0, 1)
     expect(motionOffset('detach', 3130 - 1, 3130).dip).toBeCloseTo(0, 1)
   })
 })
@@ -94,6 +97,14 @@ describe('ViewMotionTracker', () => {
   it('a weapon appearing already silenced draws instead of attaching', () => {
     const t = new ViewMotionTracker()
     t.onSnapshot(me('usp', false, true), 1000)
+    expect(t.current()).toEqual({ kind: 'draw', startMs: 1000, durationMs: 750 })
+  })
+  it('a silenced weapon that keeps arriving silenced never false-starts an attach', () => {
+    // Pins the silenced carry on the weapon-CHANGE branch: without it the second identical
+    // snapshot reads as a silenced edge and starts a phantom 3.13 s attach over the draw.
+    const t = new ViewMotionTracker()
+    t.onSnapshot(me('usp', false, true), 1000) // appears silenced: draw
+    t.onSnapshot(me('usp', false, true), 1100) // identical state: still the draw
     expect(t.current()).toEqual({ kind: 'draw', startMs: 1000, durationMs: 750 })
   })
   it('a steady silenced state restarts nothing', () => {
