@@ -25,6 +25,8 @@ export interface MatchMeta {
   floodGuard: 'off' | 'on'
   loadout: string
   seed: number
+  /** Label rule the policies were trained with, when any (copied from the weights file). */
+  labelRule?: string
   policies: string[]
 }
 
