@@ -1,0 +1,27 @@
+DUZRND t=17.7982 term=0 freeze=0 win=0 restartT=0.000 rstart=9.007 d1=2 h1=100 acct1=800 d2=-1 h2=-1 acct2=-1 ori1=-1152.0,-896.0,-3.0 ori2=0.0,0.0,0.0
+DUZRND t=17.8086 term=0 freeze=0 win=0 restartT=0.000 rstart=9.007 d1=0 h1=100 acct1=800 d2=-1 h2=-1 acct2=-1 ori1=-1152.0,-896.0,-3.0 ori2=0.0,0.0,0.0
+DUZRND t=18.7899 term=0 freeze=0 win=0 restartT=0.000 rstart=9.007 d1=0 h1=100 acct1=800 d2=2 h2=100 acct2=800 ori1=-1152.0,-896.0,-28.0 ori2=-1152.0,-896.0,-3.0
+L 12/06/2026 - 17:11:11: World triggered "Game_Commencing"
+L 12/06/2026 - 17:11:11: World triggered "Game_Commencing" (CT "0") (T "0")
+L 12/06/2026 - 17:11:11: World triggered "Round_End"
+DUZRND t=18.8008 term=1 freeze=0 win=3 restartT=21.801 rstart=9.007 d1=0 h1=100 acct1=800 d2=0 h2=100 acct2=800 ori1=-1152.0,-896.0,-28.0 ori2=-2368.0,-672.0,1.0
+DUZRND t=21.1397 term=1 freeze=0 win=3 restartT=21.801 rstart=9.007 d1=0 h1=100 acct1=90 d2=0 h2=100 acct2=800 ori1=-1152.0,-896.0,-28.0 ori2=-2368.0,-672.0,-28.0
+DUZRND t=21.8075 term=0 freeze=1 win=0 restartT=0.000 rstart=21.808 d1=0 h1=100 acct1=800 d2=0 h2=100 acct2=800 ori1=-1088.0,-832.0,-3.0 ori2=-2368.0,-416.0,1.0
+L 12/06/2026 - 17:11:14: World triggered "Round_Start"
+DUZRND t=21.8176 term=0 freeze=0 win=0 restartT=0.000 rstart=21.818 d1=0 h1=100 acct1=800 d2=0 h2=100 acct2=800 ori1=-1088.0,-832.0,-3.0 ori2=-2368.0,-416.0,1.0
+DUZKILL a ent=2 t=22.0039
+L 12/06/2026 - 17:11:14: Team "TERRORIST" triggered "Terrorists_Win" (CT "0") (T "1")
+L 12/06/2026 - 17:11:14: World triggered "Round_End"
+DUZRND t=22.0039 term=1 freeze=0 win=2 restartT=27.004 rstart=21.818 d1=0 h1=100 acct1=800 d2=1 h2=0 acct2=800 ori1=-1088.0,-832.0,-14.8 ori2=-2368.0,-416.0,-28.0
+DUZRND t=22.1806 term=1 freeze=0 win=2 restartT=27.004 rstart=21.818 d1=0 h1=100 acct1=800 d2=2 h2=0 acct2=800 ori1=-1088.0,-832.0,-28.0 ori2=-2209.8,-416.0,-28.0
+DUZRND t=25.1368 term=1 freeze=0 win=2 restartT=27.004 rstart=21.818 d1=0 h1=100 acct1=90 d2=2 h2=0 acct2=800 ori1=-1088.0,-832.0,-28.0 ori2=-2209.8,-416.0,-28.0
+DUZRND t=25.1567 term=1 freeze=0 win=2 restartT=27.004 rstart=21.818 d1=0 h1=100 acct1=90 d2=2 h2=1 acct2=800 ori1=-1088.0,-832.0,-28.0 ori2=-2209.8,-416.0,-28.0
+DUZKILL b ent=1 t=26.5084
+DUZRND t=26.5084 term=1 freeze=0 win=2 restartT=27.004 rstart=21.818 d1=1 h1=0 acct1=90 d2=2 h2=1 acct2=800 ori1=-1166.7,-667.8,-28.0 ori2=-2209.8,-416.0,-28.0
+DUZRND t=27.0097 term=0 freeze=1 win=0 restartT=0.000 rstart=27.010 d1=0 h1=100 acct1=3090 d2=0 h2=100 acct2=2200 ori1=-1024.0,-896.0,-3.0 ori2=-2304.0,-448.0,1.0
+L 12/06/2026 - 17:11:19: World triggered "Round_Start"
+DUZRND t=27.0199 term=0 freeze=0 win=0 restartT=0.000 rstart=27.020 d1=0 h1=100 acct1=3090 d2=0 h2=100 acct2=2200 ori1=-1024.0,-896.0,-3.0 ori2=-2304.0,-448.0,1.0
+DUZRND t=29.0620 term=0 freeze=0 win=0 restartT=0.000 rstart=27.020 d1=0 h1=100 acct1=40 d2=0 h2=100 acct2=65 ori1=-1024.0,-896.0,-28.0 ori2=-2304.0,-448.0,-28.0
+DUZRND t=35.1142 term=0 freeze=0 win=0 restartT=0.000 rstart=27.020 d1=0 h1=99 acct1=40 d2=0 h2=100 acct2=65 ori1=-1451.4,-651.0,-28.0 ori2=-2304.0,-448.0,-28.0
+L 12/06/2026 - 17:11:42: World triggered "Round_Draw" (CT "0") (T "1")
+L 12/06/2026 - 17:11:42: World triggered "Round_End"
