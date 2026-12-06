@@ -62,3 +62,20 @@ export function knifeAttack(
   if (!preyFacingMe) return 'secondary'
   return rng.range(0, 100) < KNIFE_STAB_CHANCE ? 'secondary' : 'primary'
 }
+
+/** HalfHumanWidth (bot.h): half the player hull width, 16 u. */
+export const HALF_HUMAN_WIDTH = 16
+
+/**
+ * The aim gate of FireWeaponAtEnemy (cs_bot_weapon.cpp:61-79): fire only when the 2D dot of the view yaw direction with the
+ * direction to the aim spot exceeds cos(atan(halfSize / range)), halfSize 2 * HalfHumanWidth (32 u), HalfHumanWidth (16 u)
+ * for a sniper rifle. Closer targets subtend larger angles: about 4.6 degrees at 400 u, 1.8 at 1000. `yawErrDeg` is the angle
+ * between the view yaw and the aim spot, `range2d` the 2D distance to the aim spot. At range 0 the direction vector is zero,
+ * the dot is 0 and the gate stays shut (cos(90 degrees) is a hair above 0). [R]
+ */
+export function onTargetGate(yawErrDeg: number, range2d: number, sniper: boolean): boolean {
+  const half = sniper ? HALF_HUMAN_WIDTH : 2 * HALF_HUMAN_WIDTH
+  const tol = Math.cos(Math.atan(half / range2d))
+  const dot = range2d > 0 ? Math.cos((yawErrDeg * Math.PI) / 180) : 0
+  return dot > tol
+}
