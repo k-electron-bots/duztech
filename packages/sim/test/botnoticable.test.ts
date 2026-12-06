@@ -38,8 +38,12 @@ describe('noticeChance (exact formula, percent)', () => {
     expect(noticeChance({ ...base, range: 650, speed: 100, skill: 0.5 })).toBeCloseTo(26.25, 10)
   })
   it('walking crouched is 90 close and 60 far; crouched motionless is 80 close and 5 far', () => {
-    expect(noticeChance({ ...base, range: 100, speed: 100, crouching: true, deltaT: 0.25 })).toBeCloseTo(90, 10)
-    expect(noticeChance({ ...base, range: 2000, speed: 100, crouching: true, deltaT: 0.25 })).toBeCloseTo(60, 10)
+    expect(
+      noticeChance({ ...base, range: 100, speed: 100, crouching: true, deltaT: 0.25 }),
+    ).toBeCloseTo(90, 10)
+    expect(
+      noticeChance({ ...base, range: 2000, speed: 100, crouching: true, deltaT: 0.25 }),
+    ).toBeCloseTo(60, 10)
     expect(noticeChance({ ...base, range: 100, crouching: true, deltaT: 0.25 })).toBeCloseTo(80, 10)
     expect(noticeChance({ ...base, range: 2000, crouching: true, deltaT: 0.25 })).toBeCloseTo(5, 10)
   })
@@ -55,9 +59,20 @@ describe('noticeChance (exact formula, percent)', () => {
     expect(noticeChance({ ...base, range: 2000, speed: 200, deltaT: 0.25 })).toBeCloseTo(75, 10)
   })
   it('there is always a 0.1 percent chance (floor)', () => {
-    const tiny = { ...base, parts: { ...full, chest: false, left: false, right: false, feet: false }, crouching: true, skill: 0, deltaT: 0.01 }
+    const tiny = {
+      ...base,
+      parts: { ...full, chest: false, left: false, right: false, feet: false },
+      crouching: true,
+      skill: 0,
+      deltaT: 0.01,
+    }
     expect(noticeChance(tiny)).toBeCloseTo(0.1, 10)
-    expect(noticeChance({ ...base, parts: { chest: false, head: false, left: false, right: false, feet: false } })).toBeCloseTo(0.1, 10)
+    expect(
+      noticeChance({
+        ...base,
+        parts: { chest: false, head: false, left: false, right: false, feet: false },
+      }),
+    ).toBeCloseTo(0.1, 10)
   })
 })
 
