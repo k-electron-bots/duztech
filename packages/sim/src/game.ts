@@ -243,6 +243,10 @@ export type GameEvent =
   | { t: 'pickup'; id: number; weapon: string }
   | { t: 'drop'; id: number; weapon: string }
   | { t: 'dry'; id: number }
+  /** A reload began (row 1.193: bots hear it). */
+  | { t: 'reload'; id: number }
+  /** A scope toggled (row 1.193: bots hear it). */
+  | { t: 'zoom'; id: number }
   | { t: 'roundEnd'; winner: RoundWinner }
 
 export type RoundWinner = TeamId | 'draw'
@@ -887,6 +891,9 @@ export class Game {
           autoReload(g, this.tick, inp.fire)
           if (!inp.fire) shotgunIdle(g, this.tick)
         }
+        // Row 1.193 [R]: the quiet events bots hear (reload start, zoom toggle).
+        if (g.reloadStartTick === this.tick) ev.push({ t: 'reload', id: p.id })
+        if (g.zoomEventTick === this.tick) ev.push({ t: 'zoom', id: p.id })
       }
       // Not updated while frozen (the freeze branch `continue`s above): a button held through the
       // freeze reads as a fresh press on the first live tick. Matches a held key at unfreeze. INTERPRETATION.

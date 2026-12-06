@@ -52,17 +52,28 @@ export function botHear(game: Game, events: readonly GameEvent[], rng: Rng): voi
     }
     // Row 1.198 [R] (cs_bot_event.cpp:268-272): a gun noise (fired, fired on empty, reload) from a bot's current enemy makes a
     // bot holding a knife run for 5 s. The event goes to each bot; only the one fighting the sender reacts.
-    if (e.t === 'shot' || e.t === 'dry' || (e.t as string) === 'reload') {
-      const senderId = (e as { id: number }).id
+    if (e.t === 'shot' || e.t === 'dry' || e.t === 'reload') {
+      const senderId = e.id
       for (const p of game.players.values()) {
         if (!p.bot || !p.alive || senseOf(p).enemyId !== senderId) continue
         if (game.gun(p)?.weaponId === 'knife')
           senseOf(p).forceRunUntil = game.tick + KNIFE_FORCE_RUN_SECONDS * TICK_RATE
       }
     }
-    if (e.t !== 'step' && e.t !== 'shot') continue
+    if (
+      e.t !== 'step' &&
+      e.t !== 'shot' &&
+      e.t !== 'reload' &&
+      e.t !== 'dry' &&
+      e.t !== 'zoom' &&
+      e.t !== 'fall'
+    )
+      continue
     const src = game.players.get(e.id)
-    if (!src || !src.alive) continue
+    // A landing that kills the faller is still heard: the source raises the event after TakeDamage (player.cpp:5431).
+    if (!src || (!src.alive && e.t !== 'fall')) continue
+    // REGAMEDLL_FIXES (the oracle's build): the landing event needs flFallDamage >= 1 (player.cpp:5416).
+    if (e.t === 'fall' && e.dmg < 1) continue
     // Both events are placed at the source player's origin (OnAudibleEvent uses pPlayer->pev->origin).
     const at: Vec3 = src.move.pos
     // A footstep event needs the player running: horizontal speed over 150 (player.cpp:2915-2923).
@@ -78,7 +89,9 @@ export function botHear(game: Game, events: readonly GameEvent[], rng: Rng): voi
     const a = audible(
       e.t === 'step'
         ? e
-        : { t: 'shot', weaponId: game.gun(src)?.weaponId ?? '', silenced: e.silenced },
+        : e.t === 'shot'
+          ? { t: 'shot', weaponId: game.gun(src)?.weaponId ?? '', silenced: e.silenced }
+          : { t: e.t === 'fall' ? 'land' : e.t },
     )
     if (!a) continue
     for (const p of game.players.values()) {
