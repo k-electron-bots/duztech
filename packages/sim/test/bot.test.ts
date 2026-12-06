@@ -9,28 +9,42 @@ import { loadArena } from '../src/maps/arena'
 import { Rng } from '../src/rng'
 
 describe('bots seam', () => {
-  it('6v6 bots fight for 60 simulated seconds: kills happen, nobody goes NaN or out of the map', () => {
-    const map = loadArena()
-    const g = new Game(map, 11)
-    g.awaitingStart = false
-    const rng = new Rng(3)
-    for (let i = 0; i < 6; i++) {
-      g.addPlayer(i + 1, `t${i}`, 'T', true)
-      g.addPlayer(i + 101, `ct${i}`, 'CT', true)
+  // Pooled over 30 seeds (seed i, rng seed i), 6v6, 60 simulated seconds, bot skill 0.6. Replaces the single fixed-seed
+  // pin (kills > 3 on seed 11), which any behavior port could flip by moving one trajectory.
+  // Measured kill distribution per seed, 1..30:
+  //   before threat stickiness: 3 4 3 1 1 3 5 1 3 6 4 7 4 5 4 3 5 5 4 5 4 3 5 4 3 3 5 8 3 4  (sum 118, mean 3.9, min 1, max 8)
+  //   after threat stickiness:  5 6 6 5 6 3 5 7 4 4 4 5 7 6 6 4 5 2 5 2 5 5 6 4 3 4 4 3 3 7  (sum 141, mean 4.7, min 2, max 7)
+  // Pins (judge ruling): mean >= 3 (headroom 1.7 under the after-mean, 0.9 under the before-mean), mean <= 8 as an upper
+  // tripwire, and no seed with zero kills (min >= 1; observed min 2 after, 1 before). Every player stays finite and inside
+  // the arena on every seed.
+  it('6v6 bots fight for 60 simulated seconds: kills happen (pooled over 30 seeds), nobody goes NaN or out of the map', () => {
+    const kills: number[] = []
+    for (let seed = 1; seed <= 30; seed++) {
+      const g = new Game(loadArena(), seed)
+      g.awaitingStart = false
+      const rng = new Rng(seed)
+      for (let i = 0; i < 6; i++) {
+        g.addPlayer(i + 1, `t${i}`, 'T', true)
+        g.addPlayer(i + 101, `ct${i}`, 'CT', true)
+      }
+      let k = 0
+      for (let t = 0; t < 60 * 60; t++) {
+        for (const p of g.players.values()) botThink(g, p, rng, 0.6)
+        for (const e of g.step()) if (e.t === 'kill') k++
+      }
+      kills.push(k)
+      for (const p of g.players.values()) {
+        expect(p.move.pos.every(Number.isFinite)).toBe(true)
+        expect(p.move.pos[2]).toBeGreaterThan(-400)
+        expect(p.move.pos[0]).toBeGreaterThan(-3100)
+        expect(p.move.pos[0]).toBeLessThan(-480)
+      }
     }
-    let kills = 0
-    for (let t = 0; t < 60 * 60; t++) {
-      for (const p of g.players.values()) botThink(g, p, rng, 0.6)
-      for (const e of g.step()) if (e.t === 'kill') kills++
-    }
-    expect(kills).toBeGreaterThan(3)
-    for (const p of g.players.values()) {
-      expect(p.move.pos.every(Number.isFinite)).toBe(true)
-      expect(p.move.pos[2]).toBeGreaterThan(-400)
-      expect(p.move.pos[0]).toBeGreaterThan(-3100)
-      expect(p.move.pos[0]).toBeLessThan(-480)
-    }
-  })
+    const mean = kills.reduce((a, b) => a + b, 0) / kills.length
+    expect(mean).toBeGreaterThanOrEqual(3)
+    expect(mean).toBeLessThanOrEqual(8)
+    expect(Math.min(...kills)).toBeGreaterThanOrEqual(1)
+  }, 120000)
 
   it('a bot never fires while its commanded yaw is far off the enemy it sees (path-following yaw)', () => {
     let off = 0
