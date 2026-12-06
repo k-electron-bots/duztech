@@ -1339,3 +1339,9 @@ Relayed by Main: OPEN / under adjudication is the right status word, and the row
 DECIDED 2026-12-05 (judge, verbatim): "1.102 update 2026-12-05: ReGameDLL 3.0s path identified - join-induced game-commencing draw, Round_End->Round_Start 3.0s exactly, repeatable; gives the artifact hypothesis a mechanism. Retail probe (Metamod+AMXX fake clients, bounded, stop-on-refusal) decides. Fallback if probe fails/refused: dwell = ReGameDLL 5s (source + rig verified), Karim FYI-only with override offer. Elimination-dwell salvage carries the rebuilt-rig z caveat (capture stands; replay harness gap recorded)."
 
 Relayed by Main. Row 1.102 stays OPEN, under adjudication. The mechanism is a hypothesis support, not a retail measurement, so no label moves.
+
+## 1.102 round-flow fixtures committed (2026-12-05)
+
+DECIDED 2026-12-05 (judge, verbatim): "#415 approved 2026-12-05 (judge-verified): roundflow-natural dwell 5.0167s and roundflow restart control 3.0166s both confirmed from raw CSVs; 3x35 AK taps; natural keeps AK, restart strips. it.fails shape approved (known-red inventory: CT.health 57v65, respawn pos, loadout, ammo latch). 1.102 ReGameDLL-side evidence now committed-fixture tier; retail probe + ruled fallback remain the open path."
+
+Applied after #415 merged (ee1b6d9): row 1.102 cites the fixtures. Status stays OPEN, under adjudication. Checked by me: the roundflow fixture files exist on main; I did not recompute the dwell values from the CSVs.
