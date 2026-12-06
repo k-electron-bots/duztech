@@ -1423,3 +1423,9 @@ DECIDED 2026-12-05 (judge ledger text, verbatim, relayed by Main): "KARIM DEVIAT
 Judge flags for the affected rows (relayed by Main): the model and appearance menu row becomes an explicit KARIM DEVIATION; rows 1.205 and 1.186 menu-sitter exclusions become moot; row 1.187 late-join window is unchanged; the row 1.86 audit line "Appearance picker not ported (art, exempt)" is superseded. One product edge went to Karim as FYI at 10:40 PM: own-team pick's stock Kill() loses its reason without models, default harmless no-op unless he objects (no reply yet).
 
 Applied: row 1.205 status is DEVIATION (this moves it from the [R]/PORTED bucket to the open/deviation bucket, as 1.206 does), 1.186, 1.187 and 1.86 carry notes. The code retirement is the implementer's lane and was not confirmed merged at this entry.
+
+## Per-bone hitboxes landed on main (2026-12-05)
+
+Relayed by Main: the per-bone integration branch merged to main (merge commit 1833ae2, follow-up c19e2e0, a comment nit with judge wording). Per-bone hitboxes landed: 11 AimPose classes, frame-0 tables, inverse-rigid-bone trace, duck z-scale, pose from the victim's wielded weapon; engine-faithful melee hull trace; bot guards re-baselined once for the final geometry; seed-12 quarantine lifted; swing38 parked as an accepted named divergence. The judge is flipping the master-list hitbox row to VERIFIED (text not yet received).
+
+Ledger writer checks on main: hitbox-geometry plus melee-oracle-fixtures 47/47 green. melee-oracle-fixtures has 39 pins, 34 live and 5 parked. The four stab pins (stabn20, -42, -50, -60) still sit under the knife-line-path parked set, and they fail when un-parked, so they are not passing on main. That conflicts with the relayed "39/39 under poses". Raised with Main; no label changed. Row 1.94's label is not changed until the judge text for the flip arrives.
