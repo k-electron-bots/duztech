@@ -140,7 +140,7 @@ describe('burst cut short (predictor pending cleanup)', () => {
     fb.onShotEvent(me({ weapon: 'glock18' }), deployMs('glock18') + 110)
     expect(calls).toEqual(['view:glock18:false', 'shell:glock18:-64', 'sfx:fire_glock18:1']) // not swallowed
   })
-  it('an empty magazine trims leftover burst predictions', () => {
+  it('an empty magazine does not replay in-flight burst predictions', () => {
     const { calls, fx } = rig()
     const fb = new FireFeedback(fx)
     fb.onTick(0, false, false, me({ weapon: 'glock18', burst: true, ammo: 3 }), false)
@@ -151,19 +151,36 @@ describe('burst cut short (predictor pending cleanup)', () => {
       me({ weapon: 'glock18', burst: true, ammo: 3 }),
       false,
     )
-    // server fired only 2 rounds (mag had 3, one was spent before the burst): snapshot now says 1
+    // Production order (review #519 r1): the events and the ammo count ride the same snap, so the
+    // events confirm BEFORE the count drops. The server fired only 2 of the 3 predicted rounds
+    // (the mag ran dry); both were predicted, so both confirm silently.
+    fb.onShotEvent(me({ weapon: 'glock18' }), deployMs('glock18') + 60)
+    fb.onShotEvent(me({ weapon: 'glock18' }), deployMs('glock18') + 70)
     fb.onTick(
-      deployMs('glock18') + 2,
+      deployMs('glock18') + 72,
       false,
       false,
       me({ weapon: 'glock18', burst: true, ammo: 1 }),
       false,
     )
-    fb.onShotEvent(me({ weapon: 'glock18' }), deployMs('glock18') + 60)
-    fb.onShotEvent(me({ weapon: 'glock18' }), deployMs('glock18') + 70)
-    const plays = calls.filter((c) => c.startsWith('view:')).length
-    // press tick + the third event (the first event confirms silently; the leftover prediction was trimmed)
-    expect(plays).toBe(2)
+    let plays = calls.filter((c) => c.startsWith('view:')).length
+    expect(plays, 'press only: no replays of predicted rounds').toBe(1)
+    // Tooling order (the DUZ_LOSS_RATE / DUZ_JITTER_MS path, no client tick dedupe): the count
+    // lands while events are still in flight. The pre-fix clamp truncated the queue and replayed
+    // the late events; both must still confirm silently.
+    const t1 = deployMs('glock18') + 2500
+    fb.onTick(t1, true, true, me({ weapon: 'glock18', burst: true, ammo: 3 }), false)
+    fb.onTick(t1 + 2, false, false, me({ weapon: 'glock18', burst: true, ammo: 1 }), false)
+    fb.onShotEvent(me({ weapon: 'glock18' }), t1 + 60)
+    fb.onShotEvent(me({ weapon: 'glock18' }), t1 + 70)
+    plays = calls.filter((c) => c.startsWith('view:')).length
+    expect(plays, 'jittered count + late events: still no replays').toBe(2)
+    // the orphaned third-round prediction expires instead of swallowing a later shot's event
+    const t2 = deployMs('glock18') + 4200
+    fb.onTick(t2, true, true, me({ weapon: 'glock18', burst: true, ammo: 30 }), false)
+    fb.onShotEvent(me({ weapon: 'glock18' }), t2 + 60)
+    plays = calls.filter((c) => c.startsWith('view:')).length
+    expect(plays, 'post-expiry press plays once; its event confirms silently').toBe(3)
   })
 })
 
