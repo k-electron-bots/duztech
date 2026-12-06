@@ -27,6 +27,7 @@ describe('room: disconnect and reconnect around rounds', () => {
 
   it('a reconnecting player gets a new id, sits unteamed, spawns at once in freeze, waits as dead in a live round past the respawn window', () => {
     const room = new Room('TESTZ', 1)
+    room.setFillBots(false)
     const a = room.join('a', conn) as number
     room.setTeam(a, 'T')
     const c = room.join('c', conn) as number

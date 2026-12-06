@@ -1,0 +1,2 @@
+DUZKNIFE Stab LINE frac=1.000 hg=0 ent=0
+DUZKNIFE Stab FINAL frac=1.000 hg=0 ent=2

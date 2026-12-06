@@ -1,0 +1,2 @@
+DUZKNIFE Stab LINE frac=0.629 hg=3 ent=2
+DUZKNIFE Stab FINAL frac=0.629 hg=3 ent=2

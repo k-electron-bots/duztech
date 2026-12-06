@@ -1,6 +1,6 @@
 import { lookFor } from './appearance'
 import { lockPromptVisible, shouldRequestLock } from './pointerlock'
-import { botsFromQuery, botsMsg, countOptions, levelOptions } from './botsetup'
+import { autobalForFill, botsFromQuery, botsMsg, levelOptions, maxOptions } from './botsetup'
 import type { Cmd, NetEvent, PlayerSnap, ServerMsg } from '@duztech/protocol'
 import {
   eyeHeight,
@@ -1352,10 +1352,10 @@ function start() {
   const q = new URLSearchParams(location.search)
   if (host) {
     const b = botsFromQuery(q)
-    $<HTMLSelectElement>('botsT').innerHTML = countOptions(b.T)
-    $<HTMLSelectElement>('botsCT').innerHTML = countOptions(b.CT)
+    $<HTMLSelectElement>('teammax').innerHTML = maxOptions(b.max)
+    $<HTMLInputElement>('fillbots').checked = b.fill
     $<HTMLSelectElement>('botlevel').innerHTML = levelOptions(b.difficulty)
-    syncAutobal() // with ?bots=0 the checkbox starts disabled
+    syncAutobal() // with the fill off the checkbox starts disabled
     net?.send(b)
   }
   // No lock here: the team overlay opens next and needs a free mouse; Join Red/Blue takes the lock.
@@ -1380,24 +1380,33 @@ document.addEventListener('pointerlockchange', () => {
 const sendBots = () =>
   net?.send(
     botsMsg(
-      $<HTMLSelectElement>('botsT').value,
-      $<HTMLSelectElement>('botsCT').value,
+      $<HTMLSelectElement>('teammax').value,
+      $<HTMLInputElement>('fillbots').checked,
       $<HTMLSelectElement>('botlevel').value,
       $<HTMLInputElement>('autobal').checked,
     ),
   )
+let autobalChoice = true // the user's own pick, restored when the fill comes back on [R default on]
 const syncAutobal = () => {
-  const any =
-    Number($<HTMLSelectElement>('botsT').value) + Number($<HTMLSelectElement>('botsCT').value) > 0
-  $<HTMLInputElement>('autobal').disabled = !any
-  if (!any) $<HTMLInputElement>('autobal').checked = false
+  const filling = $<HTMLInputElement>('fillbots').checked
+  $<HTMLSelectElement>('botlevel').disabled = !filling
+  const box = $<HTMLInputElement>('autobal')
+  box.disabled = !filling
+  box.checked = autobalForFill(filling, autobalChoice)
 }
-for (const id of ['botsT', 'botsCT', 'botlevel'])
+for (const id of ['teammax', 'botlevel'])
   $<HTMLSelectElement>(id).onchange = () => {
     syncAutobal()
     sendBots()
   }
-$<HTMLInputElement>('autobal').onchange = sendBots
+$<HTMLInputElement>('fillbots').onchange = () => {
+  syncAutobal()
+  sendBots()
+}
+$<HTMLInputElement>('autobal').onchange = () => {
+  autobalChoice = $<HTMLInputElement>('autobal').checked
+  sendBots()
+}
 
 /** Pregame overlay: team picking while waiting for both teams, switching during freeze. */
 function updateTeamsOverlay(now: number) {

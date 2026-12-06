@@ -41,11 +41,11 @@ export const ClientMsg = z.discriminatedUnion('t', [
   z.object({ t: z.literal('create'), name: PlayerName }),
   z.object({ t: z.literal('join'), code: RoomCode, name: PlayerName }),
   z.object({ t: z.literal('input'), cmds: z.array(CmdSchema).min(1).max(10) }),
-  /** Host only (spec 007): bots per side 0..5 (a team holds 6) and an optional difficulty 0..3 (EASY..EXPERT). */
+  /** Host only (spec 007): one team max size 1..6 for both teams, whether empty slots fill with bots, and an optional difficulty 0..3 (EASY..EXPERT). */
   z.object({
     t: z.literal('bots'),
-    T: z.number().int().min(0).max(5),
-    CT: z.number().int().min(0).max(5),
+    max: z.number().int().min(1).max(6),
+    fill: z.boolean(),
     difficulty: z.number().int().min(0).max(3).optional(),
     /** mp_autoteambalance; the room only applies it while it has bots. */
     autobalance: z.boolean().optional(),

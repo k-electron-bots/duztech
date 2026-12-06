@@ -9,7 +9,7 @@ describe('weapon boxes are replicated in snapshots (issue #44)', () => {
     const msgs: ServerMsg[] = []
     const id = room.join('a', { send: (m: ServerMsg) => msgs.push(m) } as never) as number
     room.setTeam(id, 'CT')
-    room.setBots(1)
+    room.setTeamMax(1)
     room.tick()
     room.game.freezeUntilTick = 0
     for (let t = 0; t < 10; t++) room.tick()
