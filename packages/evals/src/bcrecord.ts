@@ -63,7 +63,10 @@ export function recordBotMatch(o: RecordOpts): Sample[] {
   const adapters = new Map<number, AdapterState>()
   const prev = new Map<number, { yaw: number; pitch: number }>()
   // Clean bot command captured just before each step, and the noise burst state per bot.
-  const clean = new Map<number, { cmd: UserCmd; fire: boolean; reload: boolean; scope: boolean; slot: number }>()
+  const clean = new Map<
+    number,
+    { cmd: UserCmd; fire: boolean; reload: boolean; scope: boolean; slot: number }
+  >()
   const burst = new Map<number, { left: number; rate: number }>()
   const nr = rng(o.seed ^ 0x5eed)
   const g = room.game

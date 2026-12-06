@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { recordBotMatch } from '../src/bcrecord'
+import { HAZARD_WEIGHT, isHazard, recordBotMatch } from '../src/bcrecord'
 import { FEATURES, OUTPUTS, rng } from '../src/policy'
 import { lossAndGrad, trainBC } from '../src/train'
 
@@ -49,4 +49,14 @@ describe('bot recorder', () => {
     // Slot targets are a one-hot over 3 classes.
     expect(a.every((s) => s.y.slice(9).reduce((x, z) => x + z, 0) === 1)).toBe(true)
   }, 60_000)
+  it('DART noise is deterministic, reaches water, labels with the clean command and weights hazard samples', () => {
+    const a = recordBotMatch({ seed: 101, ticks: 6000, difficulty: 2, noise: 0.02 })
+    const b = recordBotMatch({ seed: 101, ticks: 6000, difficulty: 2, noise: 0.02 })
+    expect(JSON.stringify(a)).toBe(JSON.stringify(b))
+    const clean = recordBotMatch({ seed: 101, ticks: 6000, difficulty: 2 })
+    const wet = (d: typeof a) => d.filter((s) => (s.x.at(-3) as number) > 0).length
+    expect(wet(a)).toBeGreaterThan(wet(clean))
+    for (const s of a) expect(s.w ?? 1).toBe(isHazard(s.x) ? HAZARD_WEIGHT : 1)
+    for (const s of a) for (const v of s.y) expect(Number.isFinite(v)).toBe(true)
+  })
 })

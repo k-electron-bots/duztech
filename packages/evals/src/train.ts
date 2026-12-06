@@ -95,7 +95,9 @@ export interface TrainOpts {
 }
 
 export function trainBC(data: Sample[], o: TrainOpts): { weights: Weights; losses: number[] } {
-  const w = o.init ? (JSON.parse(JSON.stringify(o.init)) as Weights) : initWeights(o.seed, o.hidden ?? [64])
+  const w = o.init
+    ? (JSON.parse(JSON.stringify(o.init)) as Weights)
+    : initWeights(o.seed, o.hidden ?? [64])
   const r = rng(o.seed ^ 0xabcdef)
   const lr = o.lr ?? 0.003
   const batch = o.batch ?? 64
