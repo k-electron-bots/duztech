@@ -1,0 +1,6 @@
+DUZINV t=16.427 ent=1 spawn [2]wid=17,clip=20 [3]wid=29,clip=-1 active=17 acct=800
+DUZFOV t=16.706 ent=1 pevfov=90.0 m_iFOV=90.0 maxspeed=250.0
+L 12/06/2026 - 17:02:40: World triggered "Restart_Round_(1_second)"
+L 12/06/2026 - 17:02:41: World triggered "Round_Start"
+L 12/06/2026 - 17:03:19: World triggered "Round_Draw" (CT "0") (T "0")
+L 12/06/2026 - 17:03:19: World triggered "Round_End"
