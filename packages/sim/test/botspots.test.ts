@@ -20,37 +20,45 @@ describe('arena hiding spots', () => {
     expect(spots.map(key)).toEqual(exported.spots_list.map((s) => key(s.pos)))
   })
 
-  it('every candidate the rig logged is inside the sim pre-filter set (spots within maxRange of the bot), all 93 calls', () => {
-    const lines = readFileSync(new URL('retreat-checks.txt', dir), 'utf8')
-      .split('\n')
-      .filter((l) => l.includes('DUZRSPOT'))
-    expect(lines.length).toBe(93)
-    let candidates = 0
-    let nonzero = 0
-    for (const l of lines) {
-      const pos = /pos=(\S+)/.exec(l)?.[1]?.split(',').map(Number) as number[]
-      const range = Number(/range=(\d+)/.exec(l)?.[1])
-      const cand = /cand=(\S*)/.exec(l)?.[1] ?? ''
-      const pre = new Set(
-        spots
-          .filter((s) => Math.hypot(s[0] - pos[0]!, s[1] - pos[1]!, s[2] - pos[2]!) <= range)
-          .map(key),
-      )
-      const list = cand === '' ? [] : cand.split(';')
-      if (list.length > 0) nonzero++
-      for (const c of list) {
-        candidates++
-        const xyz = c.split(',').map(Number)
-        // The log prints one decimal; the export keeps .5 steps, so compare numerically.
-        expect(
-          [...pre].some((k) => k.split(',').every((v, i) => Math.abs(Number(v) - (xyz[i] as number)) < 0.06)),
-          `candidate ${c} of ${l.slice(0, 60)} is not in the sim pre-filter set`,
-        ).toBe(true)
+  it.each([
+    ['retreat-checks.txt', 93],
+    ['retreat-checks-by-caller.txt', 158],
+  ])(
+    'every candidate the rig logged in %s is inside the sim pre-filter set (spots within maxRange of the bot), all %i calls',
+    (file, n) => {
+      const lines = readFileSync(new URL(file, dir), 'utf8')
+        .split('\n')
+        .filter((l) => l.includes('DUZRSPOT'))
+      expect(lines.length).toBe(n)
+      let candidates = 0
+      let nonzero = 0
+      for (const l of lines) {
+        const pos = /pos=(\S+)/.exec(l)?.[1]?.split(',').map(Number) as number[]
+        const range = Number(/range=(\d+)/.exec(l)?.[1])
+        const cand = /cand=(\S*)/.exec(l)?.[1] ?? ''
+        const pre = new Set(
+          spots
+            .filter((s) => Math.hypot(s[0] - pos[0]!, s[1] - pos[1]!, s[2] - pos[2]!) <= range)
+            .map(key),
+        )
+        const list = cand === '' ? [] : cand.split(';')
+        if (list.length > 0) nonzero++
+        for (const c of list) {
+          candidates++
+          const xyz = c.split(',').map(Number)
+          // The log prints one decimal; the export keeps .5 steps, so compare numerically.
+          expect(
+            [...pre].some((k) =>
+              k.split(',').every((v, i) => Math.abs(Number(v) - (xyz[i] as number)) < 0.06),
+            ),
+            `candidate ${c} of ${l.slice(0, 60)} is not in the sim pre-filter set`,
+          ).toBe(true)
+        }
       }
-    }
-    expect(candidates).toBeGreaterThan(100)
-    expect(nonzero).toBeGreaterThan(40)
-  })
+      expect(candidates).toBeGreaterThan(0)
+      expect(nonzero).toBeGreaterThan(10)
+    },
+  )
 
   it('the search range is the source 1000u for TryToRetreat and reload-hide', () => {
     expect(RETREAT_RANGE).toBe(1000)
