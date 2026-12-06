@@ -202,20 +202,12 @@ const LIVE_GROUP: Record<number, HitGroup> = {
   6: 'legs',
   7: 'legs',
 }
-const liveCache = new Map<string, PoseBox[]>()
 /** The live pose boxes for a body, or null when the body is not on the live path (not onehanded, ducked, no gait). */
 export function liveBoxes(b: Body): PoseBox[] | null {
   const pc = b.pose ?? DEFAULT_POSE
   if (!b.gait || b.ducked || (pc !== 'onehanded' && pc !== 'rifle')) return null
   const g = b.gait
-  const key = `${pc}|${g.b0}|${g.b1}|${g.yaw}|${g.anglesX}|${g.seq}`
-  let v = liveCache.get(key)
-  if (!v) {
-    if (liveCache.size > 512) liveCache.clear()
-    v = poseBoxes(g.b0, g.b1, g.yaw, g.anglesX, g.seq, pc)
-    liveCache.set(key, v)
-  }
-  return v
+  return poseBoxes(g.b0, g.b1, g.yaw, g.anglesX, g.seq, pc)
 }
 
 export interface ShotHit {

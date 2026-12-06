@@ -2,7 +2,7 @@ import { readFileSync, readdirSync } from 'node:fs'
 import { dirname, resolve } from 'node:path'
 import { fileURLToPath } from 'node:url'
 import { describe, expect, it } from 'vitest'
-import { poseBoxes, TRACE_HITBOX_EPSILON, traceLive } from '../src/pose'
+import { poseBoxes, poseBoxesUncached, TRACE_HITBOX_EPSILON, traceLive } from '../src/pose'
 
 // Gate A in TS: the 41 melee-stab-linepath LINE cells against the live pose function. Mirrors
 // tools/mdl/live_pose_gate.py (same eye, gait = the pin-teleport recipe (h = -10.437, flip past 120), b0/b1 level
@@ -64,5 +64,28 @@ describe('live pose, per-class grid', () => {
     // torso/legs come from the gait and the shared spine chain below the aim switch: head box still near z 68.7
     const headZ = (bx: typeof a) => bx.find((x) => x.group === 1)?.t[2] ?? Number.NaN
     expect(Math.abs(headZ(b) - headZ(a))).toBeLessThan(3)
+  })
+})
+
+describe('poseBoxes cache determinism', () => {
+  it('cached equals uncached over a seeded stream of gait/aim states (both classes, all gait seqs)', () => {
+    let x = 12345
+    const rnd = () => {
+      x = (Math.imul(x, 1103515245) + 12345) >>> 0
+      return x / 2 ** 32
+    }
+    for (let i = 0; i < 400; i++) {
+      const b0 = Math.floor(rnd() * 256)
+      const b1 = Math.floor(rnd() * 256)
+      const yaw = rnd() * 720 - 360
+      const ax = rnd() * 40 - 20
+      const seq = 1 + Math.floor(rnd() * 5)
+      const cls = rnd() < 0.5 ? 'onehanded' : 'rifle'
+      // call the cache twice so a stale or aliased entry would show
+      poseBoxes(b0, b1, yaw + 1, ax, seq, cls)
+      expect(poseBoxes(b0, b1, yaw, ax, seq, cls)).toEqual(
+        poseBoxesUncached(b0, b1, yaw, ax, seq, cls),
+      )
+    }
   })
 })

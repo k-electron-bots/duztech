@@ -135,14 +135,12 @@ function aimLocals(b0: number, b1: number, grid: typeof ONEHANDED_GRID): Blended
  * Hitbox bone transforms for a standing onehanded victim.
  * gaitSeq: pev->gaitsequence (1 = idle1). anglesX = pev->angles.x (= -v_angle.x / 3 for players).
  */
-export function poseBoxes(
+function chainMats(
   b0: number,
   b1: number,
-  gaitYaw: number,
-  anglesX: number,
-  gaitSeq = 1,
-  poseClass: LivePoseClass = 'onehanded',
-): PoseBox[] {
+  gaitSeq: number,
+  poseClass: LivePoseClass,
+): { r: number[]; t: number[] }[] {
   const g = POSE_GRIDS[poseClass] as typeof ONEHANDED_GRID
   const gaitLocals = (g.gaits as Record<number, { locals: readonly Local[] }>)[gaitSeq]
   if (!gaitLocals) throw new Error(`no gait sequence ${gaitSeq}`)
@@ -169,6 +167,52 @@ export function poseBoxes(
     }
     mats.push({ r, t })
   }
+  return mats
+}
+
+const matsCache = new Map<string, { r: number[]; t: number[] }[]>()
+
+/**
+ * Same as poseBoxes with the bone chain recomputed every call (the reference for the cache's determinism pin).
+ */
+export function poseBoxesUncached(
+  b0: number,
+  b1: number,
+  gaitYaw: number,
+  anglesX: number,
+  gaitSeq = 1,
+  poseClass: LivePoseClass = 'onehanded',
+): PoseBox[] {
+  return finishBoxes(chainMats(b0, b1, gaitSeq, poseClass), gaitYaw, anglesX, poseClass)
+}
+
+export function poseBoxes(
+  b0: number,
+  b1: number,
+  gaitYaw: number,
+  anglesX: number,
+  gaitSeq = 1,
+  poseClass: LivePoseClass = 'onehanded',
+): PoseBox[] {
+  // The bone chain depends only on the integer aim blends, the gait sequence and the class (<= 256*256*9*2
+  // keys, a handful live in practice); gaitYaw and angles.x are a rigid rotation applied per call.
+  const key = `${poseClass}|${gaitSeq}|${b0}|${b1}`
+  let mats = matsCache.get(key)
+  if (!mats) {
+    if (matsCache.size > 4096) matsCache.clear()
+    mats = chainMats(b0, b1, gaitSeq, poseClass)
+    matsCache.set(key, mats)
+  }
+  return finishBoxes(mats, gaitYaw, anglesX, poseClass)
+}
+
+function finishBoxes(
+  mats: { r: number[]; t: number[] }[],
+  gaitYaw: number,
+  anglesX: number,
+  poseClass: LivePoseClass,
+): PoseBox[] {
+  const g = POSE_GRIDS[poseClass] as typeof ONEHANDED_GRID
   const cy = Math.cos((gaitYaw * Math.PI) / 180)
   const sy = Math.sin((gaitYaw * Math.PI) / 180)
   const cp = Math.cos((anglesX * Math.PI) / 180)
