@@ -1141,8 +1141,10 @@ export function botThink(game: Game, p: Player, rng: Rng, who: number | BotProfi
     wantScope = true
   const scopeNow = wantScope && !m.scopeSent // attack2 acts on the press edge
   m.scopeSent = scopeNow
-  // Do not move while reloading unless an enemy is in view (cs_bot_update.cpp:789).
-  if (reloading0 && !engaging) {
+  // Do not move while reloading unless an enemy is in view (cs_bot_update.cpp:789). A jump edge in flight is exempt: the edges
+  // are our own layer [U] (the reference bot has none, so this exemption has no oracle counterpart), and zeroing the run eats the
+  // press at jumpAt while the follower's tick counter keeps running, so the bot runs off the lip without jumping.
+  if (reloading0 && !engaging && !midJump) {
     resetStuck(m.stuck, p.move.pos)
     cmd = { ...cmd, forward: 0, side: 0, jump: false }
   }
