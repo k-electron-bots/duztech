@@ -36,3 +36,8 @@ Rig: ReGameDLL source build (rig patch with DUZKNIFE trace) on retail HLDS, aim_
 - Distance at pitch 0: LINE frac 0.400 (16u), 0.525 (20), 0.650 (24), 0.775 (28), 0.900 (32), all hg 2. frac rises about 0.031 per 1u of distance (x32 reach = 1.0u per u). The reach interpretation is not verified here. At 36u the LINE misses (1.0) and the FINAL hull fallback hits at frac 0.124 (hg 0, ent 2).
 - Pitch 20: 20u 0.489 hg2, 24u 0.599 hg2, 28u 0.718 hg3, 32u 0.835 hg3.
 - Limits: single sample per cell, no yaw sweep, victim in ref_aim_onehanded as recorded in the out CSV only.
+
+## Labels
+- Geometry (LINE/FINAL frac, hitgroup, entity): VERIFIED, binary-logged DUZKNIFE trace from the ReGameDLL source build.
+- Damage landing: OPEN. Victim hp was pinned at 100 in these captures, so no row here shows whether a stab damaged the victim. An unpinned rerun is queued.
+- Yaw symmetry: ASSUMPTION. Every capture uses attacker yaw 0 with the victim at yaw 0; nothing here shows that results mirror for other yaws or victim body orientations.
