@@ -17,7 +17,7 @@ export interface RoundSample {
 }
 export interface KillSample {
   dist2d: number
-  /** Shots the killer fired at the victim between first hit attempt and the kill. */
+  /** Shots the killer fired since their previous kill (or the round start) up to this kill. */
   shotsToKill: number
   hitgroup: string
 }

@@ -46,7 +46,7 @@ describe('MatchLogger', () => {
         { t: 'hit', id: 0, target: 1, group: 'head', dmg: 100, killed: true },
       ]),
     )
-    l.snap(snap(702, [shot])) // same event, another seat's snapshot: dropped
+    l.snap(snap(702, [shot])) // different tick (702 vs 700): counted as a new shot. The duplicate shot at 700 is deduped by tick+content
     const kill: NetEvent = { t: 'kill', killer: 0, victim: 1, weapon: 'usp', headshot: true }
     l.snap(snap(705, [kill]))
     l.snap(snap(900, [{ t: 'roundEnd', winner: 'T' }], { roundWinner: 'T' }))
