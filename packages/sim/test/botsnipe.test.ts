@@ -14,6 +14,10 @@ import { newGun } from '../src/gun'
 import { loadArena } from '../src/maps/arena'
 import { Rng } from '../src/rng'
 import type { Vec3 } from '../src/vec'
+import { noticeAlways } from '../src/botnoticable'
+
+// Legacy duel setups assume an enemy in view is noticed at once: this suite opts out of the IsNoticable roll (row 1.196).
+noticeAlways()
 
 // AdjustZoom (cs_bot_weapon.cpp:238-285), attack-state scope wait and sniper min range (states/cs_bot_attack.cpp:309-350),
 // pre-zoom (cs_bot_vision.cpp:446-468), fire gate (cs_bot_weapon.cpp:42-48), unscope (cs_bot_update.cpp:590), aim lead

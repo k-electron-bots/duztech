@@ -4,6 +4,10 @@ import { Game, type Player, type TeamId } from '../src/game'
 import { newGun } from '../src/gun'
 import { loadArena } from '../src/maps/arena'
 import { Rng } from '../src/rng'
+import { noticeAlways } from '../src/botnoticable'
+
+// Legacy duel setups assume an enemy in view is noticed at once: this suite opts out of the IsNoticable roll (row 1.196).
+noticeAlways()
 
 // The anti-pile hold (bot.ts [U], B4c jam investigation): an engaged bot pushing the attack range band holds
 // while a teammate at its shoulder is nearer the enemy, instead of grinding into the pile.
