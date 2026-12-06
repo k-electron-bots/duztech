@@ -21,8 +21,19 @@ const restart = (r: Room) => {
 }
 
 describe('autobalance', () => {
-  it('is off by default: an uneven human split stays uneven across restarts', () => {
+  it('is on by default [R mp_autoteambalance source default; Karim 2026-12-06]: an uneven split balances', () => {
     const r = mk()
+    expect(r.autoBalance).toBe(true)
+    const ids = [join(r, 'T'), join(r, 'T'), join(r, 'T')]
+    r.setTeamMax(1)
+    r.tick() // quota: one CT bot -> 3v1, counted unbalanced
+    restart(r)
+    expect(r.game.players.get(ids[2] as number)?.team).toBe('CT') // the newest human moved
+  })
+
+  it('setAutoBalance(false) opts the room out: an uneven human split stays uneven across restarts', () => {
+    const r = mk()
+    r.setAutoBalance(false)
     r.setTeamMax(1)
     for (let i = 0; i < 3; i++) join(r, 'T')
     r.tick() // quota: one CT bot -> 3v1

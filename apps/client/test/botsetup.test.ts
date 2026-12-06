@@ -8,14 +8,14 @@ describe('host bot setup', () => {
       max: 4,
       fill: true,
       difficulty: 3,
-      autobalance: false,
+      autobalance: true, // default on [R mp_autoteambalance]
     })
     expect(botsMsg(9, true, 7)).toEqual({
       t: 'bots',
       max: 6,
       fill: true,
       difficulty: 3,
-      autobalance: false,
+      autobalance: true,
     })
     expect(botsMsg(0, false, -1)).toEqual({
       t: 'bots',
@@ -29,16 +29,16 @@ describe('host bot setup', () => {
       max: 6,
       fill: true,
       difficulty: 0,
-      autobalance: false,
+      autobalance: true,
     })
   })
-  it('defaults: team max 6, fill on, Normal', () => {
+  it('defaults: team max 6, fill on, Normal, auto balance on', () => {
     expect(botsFromQuery(new URLSearchParams(''))).toEqual({
       t: 'bots',
       max: 6,
       fill: true,
       difficulty: 1,
-      autobalance: false,
+      autobalance: true,
     })
   })
   it('query: ?max sets the team max, ?fill=0 turns the fill off, ?level picks the difficulty', () => {
@@ -47,7 +47,7 @@ describe('host bot setup', () => {
       max: 3,
       fill: true,
       difficulty: 2,
-      autobalance: false,
+      autobalance: true,
     })
     expect(botsFromQuery(new URLSearchParams('max=3&fill=0'))).toEqual({
       t: 'bots',
@@ -63,7 +63,7 @@ describe('host bot setup', () => {
       max: 2,
       fill: true,
       difficulty: 1,
-      autobalance: false,
+      autobalance: true,
     })
     expect(botsFromQuery(new URLSearchParams('bots=0'))).toEqual({
       t: 'bots',
@@ -82,9 +82,10 @@ describe('host bot setup', () => {
 })
 
 describe('auto balance flag', () => {
-  it('is only sent on while the fill is on', () => {
+  it('defaults on and is only sent on while the fill is on', () => {
+    expect(botsMsg(4, true, 1).autobalance).toBe(true) // default [R mp_autoteambalance]
     expect(botsMsg(4, true, 1, true).autobalance).toBe(true)
-    expect(botsMsg(4, false, 1, true).autobalance).toBe(false)
-    expect(botsMsg(4, true, 1).autobalance).toBe(false)
+    expect(botsMsg(4, true, 1, false).autobalance).toBe(false) // the checkbox can turn it off
+    expect(botsMsg(4, false, 1, true).autobalance).toBe(false) // never on without bots
   })
 })

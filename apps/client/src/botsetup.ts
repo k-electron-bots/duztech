@@ -19,7 +19,7 @@ export function botsMsg(
   max: unknown,
   fill: unknown,
   difficulty: unknown,
-  autobalance: unknown = false,
+  autobalance: unknown = true, // [R mp_autoteambalance: the source default is on]
 ): BotsMsg {
   const msg = {
     t: 'bots' as const,
