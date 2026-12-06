@@ -1,0 +1,48 @@
+import sys,collections,json,statistics,math
+# usage: exchange.py LOG ; window t=30..150. DUZS: t id team x y z dead hp armor att vis eid nid nd wid clip
+T0,T1=30.0,150.0
+def run(p):
+    F=collections.defaultdict(list);D=[]
+    for l in open(p,errors='ignore'):
+        if l.startswith('DUZS '):
+            f=l.split()
+            if len(f)<17: continue
+            t=float(f[1])
+            if T0<=t<=T1: F[int(f[2])].append((t,int(f[3]),int(f[8]),int(f[9]),int(f[10]),int(f[11]),int(f[12]),int(f[13]),float(f[14]),int(f[15]),int(f[16]),int(f[7])))
+        elif l.startswith('DUZDMG '):
+            d=dict(x.split('=') for x in l.split()[1:])
+            t=float(d['t'])
+            if T0<=t<=T1: D.append((t,int(d['victim']),int(d['attacker']),float(d['dmg']),float(d['dist']),int(d['type'])))
+    return F,D
+# f: 0 t,1 team,2 hp,3 armor? (see below)
+def main(p):
+    F,D=run(p)
+    # frame idx: 0 t,1 team,2 hp,3 armor,4 att,5 vis,6 eid,7 nid,8 nd,9 wid,10 clip,11 dead,12 nd?
+    out=[];tot_shots=0
+    for b,fr in F.items():
+        i=0;n=len(fr)
+        def eng(f): return f[11]==0 and (f[4]==1 or f[5]==1) and f[8]>=800
+        while i<n:
+            if not eng(fr[i]): i+=1;continue
+            j=i
+            while j+1<n and eng(fr[j+1]) and fr[j+1][0]-fr[j][0]<0.1: j+=1
+            t0,t1=fr[i][0],fr[j][0]
+            shots=0
+            for k in range(i+1,j+1):
+                if fr[k][9]==fr[k-1][9] and fr[k][10]<fr[k-1][10]: shots+=fr[k-1][10]-fr[k][10]
+            dealt=[d for d in D if d[2]==b and t0<=d[0]<=t1+0.2 and d[5]&2 and d[4]>=0]
+            dealt_far=[d for d in dealt if d[4]>=800]
+            taken=[d for d in D if d[1]==b and t0<=d[0]<=t1+0.2 and d[2]!=b and d[4]>=0]
+            out.append(dict(bot=b,t0=t0,dur=round(t1-t0,2),shots=shots,hits=len(dealt),hits_far=len(dealt_far),dmg_dealt=sum(d[3] for d in dealt),dmg_taken=sum(d[3] for d in taken),dist=round(statistics.mean(f[8] for f in fr[i:j+1]))))
+            i=j+1
+    return out,D
+if __name__=='__main__':
+    allr=[]
+    for p in sys.argv[1:]:
+        o,D=main(p);allr+=o
+        long=[x for x in o if x['dur']>=3]
+        print(p,'stretches',len(o),'>=3s',len(long),'shots',sum(x['shots'] for x in o),'hits',sum(x['hits'] for x in o),'dmg dealt',sum(x['dmg_dealt'] for x in o),'total bullet dmg events (any dist)',len(D),'dmg(any)',sum(d[3] for d in D))
+    L=[x for x in allr if x['dur']>=3]
+    sh=sum(x['shots'] for x in L);hi=sum(x['hits'] for x in L)
+    print('ALL stretches',len(allr),'>=3s',len(L),'shots',sh,'hits',hi,'hit rate',round(hi/sh,3) if sh else None,'dmg',sum(x['dmg_dealt'] for x in L),'dur',round(sum(x['dur'] for x in L),1))
+    for x in sorted(allr,key=lambda x:-x['dur'])[:8]: print(x)
