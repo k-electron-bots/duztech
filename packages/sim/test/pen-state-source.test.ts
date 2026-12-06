@@ -34,7 +34,10 @@ describe('FireBullets3 penetration state (row 1.168)', () => {
   it('the wall after a player pass jumps with power 42 (floor(42 x 0.25) = 10, not 11) and uses modifier 0.75, not 0.5', () => {
     const r = traceShotMulti(
       planes([{ x: 300, material: 'concrete' }]),
-      ORG,
+      // Calf height, not ORG's chest height: a chest ray now crosses the arm AND the chest of
+      // the same body (two traces, two pass counts), which would spend the AWP's count 3 before
+      // the far body. One bone per body keeps this test on its row-1.168 question.
+      [0, 0, -49], // feet at -64: mid-calf (z 15), one legs bone per body
       DIR,
       [body(100), body(400, 3)],
       1,
