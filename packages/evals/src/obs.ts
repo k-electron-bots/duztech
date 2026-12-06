@@ -14,7 +14,7 @@
  */
 import { EYE_DUCK, EYE_STAND, type RayWorld } from '@duztech/sim'
 
-export const OBS_VERSION = 2
+export const OBS_VERSION = 3
 
 /** View frustum half angles in degrees: about 100 horizontal (judge ruling), 4:3 view for the vertical. */
 export const OBS_HALF_FOV_H = 50
@@ -36,12 +36,14 @@ export const HEAR_QUIET = 1100 // [R] reload start, dry click, zoom toggle, land
 export const HEAR_MAP_WIDE = Number.POSITIVE_INFINITY
 
 /**
- * TERRAIN (v2, judge ruling): three scalars, fixed probe, no configuration.
+ * TERRAIN (v3, judge ruling): six scalars, fixed probes, no configuration.
  *  - selfWater: water level at the agent's own feet position, 0..3 (dry, feet, waist, eyes) divided by 3.
  *  - aheadWater: the same level at a probe TERRAIN_PROBE units horizontally ahead of the feet along the VIEW YAW
- *    (pitch ignored), same height and same ducked state as the agent.
- *  - aheadDrop: (floor height under self - floor height at the probe) / 100, clamped to [-1, 1]; positive means the
- *    floor falls away ahead.
+ *    (pitch ignored), same height and same ducked state as the agent. Forward only.
+ *  - dropF, dropR, dropB, dropL: (floor height under self - floor height at the probe) / 100, clamped to [-1, 1];
+ *    positive means the floor falls away. The probe is TERRAIN_PROBE units from the feet at view yaw +0 (F),
+ *    -90 (R), +180 (B) and +90 (L). Pitch is ignored. Replaces v2's forward-only aheadDrop (which was blind to a
+ *    rim at the sides and back, where the dominant self-death happened).
  * Floor height at (x, y) is the z of the first surface met by a ray straight down from TERRAIN_STEP above the
  * agent's feet, up to TERRAIN_REACH down. No surface found: the agent's own floor falls back to its feet z, and the
  * probe floor falls back to own floor - TERRAIN_REACH (a void saturates the drop at 1). A probe start inside solid
@@ -64,7 +66,10 @@ export interface Terrain {
 export interface TerrainObs {
   selfWater: number
   aheadWater: number
-  aheadDrop: number
+  dropF: number
+  dropR: number
+  dropB: number
+  dropL: number
 }
 
 export type V3 = [number, number, number]
@@ -268,21 +273,30 @@ export function sight(
   return any ? flags : null
 }
 
-/** The three terrain scalars for one player, from a native Terrain. */
+/** The six terrain scalars for one player, from a native Terrain. */
 export function terrainObs(t: Terrain, me: ViewPlayer): TerrainObs {
-  const y = rad(me.yaw)
-  const probe: V3 = [
-    me.pos[0] + TERRAIN_PROBE * Math.cos(y),
-    me.pos[1] + TERRAIN_PROBE * Math.sin(y),
-    me.pos[2],
-  ]
+  const at = (off: number): V3 => {
+    const y = rad(me.yaw + off)
+    return [
+      me.pos[0] + TERRAIN_PROBE * Math.cos(y),
+      me.pos[1] + TERRAIN_PROBE * Math.sin(y),
+      me.pos[2],
+    ]
+  }
   const from = me.pos[2] + TERRAIN_STEP
   const own = t.floorZ(me.pos[0], me.pos[1], from, TERRAIN_REACH) ?? me.pos[2]
-  const ahead = t.floorZ(probe[0], probe[1], from, TERRAIN_REACH) ?? own - TERRAIN_REACH
+  const drop = (p: V3): number => {
+    const floor = t.floorZ(p[0], p[1], from, TERRAIN_REACH) ?? own - TERRAIN_REACH
+    return Math.max(-1, Math.min(1, (own - floor) / TERRAIN_DROP_SCALE))
+  }
+  const ahead = at(0)
   return {
     selfWater: t.waterLevel(me.pos, me.ducked) / 3,
-    aheadWater: t.waterLevel(probe, me.ducked) / 3,
-    aheadDrop: Math.max(-1, Math.min(1, (own - ahead) / TERRAIN_DROP_SCALE)),
+    aheadWater: t.waterLevel(ahead, me.ducked) / 3,
+    dropF: drop(ahead),
+    dropR: drop(at(-90)),
+    dropB: drop(at(180)),
+    dropL: drop(at(90)),
   }
 }
 

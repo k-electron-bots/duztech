@@ -1,16 +1,16 @@
-import { type RayWorld, loadArena } from '@duztech/sim'
+import { loadArena, type RayWorld } from '@duztech/sim'
 import { describe, expect, it } from 'vitest'
 import { simTerrain } from '../src/duztech-adapter'
-import { ARENA_CASES } from './terrain-fixture'
 import {
+  observe as observeWith,
+  rayVisibility,
   type Terrain,
+  terrainObs,
   type ViewPlayer,
   type ViewSound,
   type WorldView,
-  observe as observeWith,
-  rayVisibility,
-  terrainObs,
 } from '../src/obs'
+import { ARENA_CASES } from './terrain-fixture'
 
 // Seam: observe() is the only thing a policy sees. These tests pin what must NOT reach it.
 
@@ -171,7 +171,7 @@ describe('body points and boundaries', () => {
   })
 })
 
-describe('terrain scalars (OBS v2)', () => {
+describe('terrain scalars (OBS v3)', () => {
   const me = (o: Partial<ViewPlayer> = {}) => P(1, 'T', [0, 0, 0], o)
   /** Water below z = -100 for x >= 100; floor at 0 for x < 100, -60 for 100 <= x < 300, nothing beyond; a wall at y >= 200. */
   const stub = (calls: { duck: boolean[] } = { duck: [] }): Terrain => ({
@@ -184,22 +184,47 @@ describe('terrain scalars (OBS v2)', () => {
 
   it('probes 40u along the view yaw, ignores pitch, and normalizes water by 3', () => {
     const t = stub()
-    expect(terrainObs(t, me())).toEqual({ selfWater: 0, aheadWater: 0, aheadDrop: 0 })
+    expect(terrainObs(t, me())).toEqual({
+      selfWater: 0,
+      aheadWater: 0,
+      dropF: 0,
+      dropR: 0,
+      dropB: 0,
+      dropL: 0,
+    })
     const near = terrainObs(t, me({ pos: [70, 0, 0] }))
     expect(near.aheadWater).toBeCloseTo(1 / 3) // probe at x = 110: water level 1
-    expect(near.aheadDrop).toBeCloseTo(0.6)
+    expect(near.dropF).toBeCloseTo(0.6)
     const pitched = terrainObs(t, me({ pos: [70, 0, 0], pitch: 80 }))
     expect(pitched).toEqual(near)
     const sideways = terrainObs(t, me({ pos: [70, 0, 0], yaw: 90 }))
     expect(sideways.aheadWater).toBe(0)
-    expect(sideways.aheadDrop).toBe(0)
+    expect(sideways.dropF).toBe(0)
+    expect(sideways.dropR).toBeCloseTo(0.6) // facing +y: right is +x, probe at x = 110 is 60 lower
+  })
+
+  it('rotates the four drop probes with the view yaw: F +0, R -90, B +180, L +90', () => {
+    // Floor 0 inside 30u of the origin; beyond it east falls 50, north 30, west 20, south 10.
+    const t: Terrain = {
+      waterLevel: () => 0,
+      floorZ: (x, y) => (x >= 30 ? -50 : y >= 30 ? -30 : x <= -30 ? -20 : y <= -30 ? -10 : 0),
+    }
+    const d = (yaw: number) => {
+      const o = terrainObs(t, me({ yaw }))
+      return [o.dropF, o.dropR, o.dropB, o.dropL].map((v) => Math.round(v * 10) / 10)
+    }
+    expect(d(0)).toEqual([0.5, 0.1, 0.2, 0.3]) // F east, R south, B west, L north
+    expect(d(90)).toEqual([0.3, 0.5, 0.1, 0.2])
+    expect(d(180)).toEqual([0.2, 0.3, 0.5, 0.1])
+    expect(d(270)).toEqual([0.1, 0.2, 0.3, 0.5])
+    expect(terrainObs(t, me({ yaw: 0, pitch: 80 }))).toEqual(terrainObs(t, me({ yaw: 0 })))
   })
 
   it('saturates a void at 1, reads a wall as a small rise, and passes the duck state', () => {
     const calls = { duck: [] as boolean[] }
     const t = stub(calls)
-    expect(terrainObs(t, me({ pos: [280, 0, -60] })).aheadDrop).toBe(1) // probe at x = 320: no floor
-    expect(terrainObs(t, me({ pos: [0, 170, 0], yaw: 90 })).aheadDrop).toBeCloseTo(-0.18)
+    expect(terrainObs(t, me({ pos: [280, 0, -60] })).dropF).toBe(1) // probe at x = 320: no floor
+    expect(terrainObs(t, me({ pos: [0, 170, 0], yaw: 90 })).dropF).toBeCloseTo(-0.18)
     terrainObs(t, me({ ducked: true }))
     expect(calls.duck.at(-1)).toBe(true)
     expect(terrainObs(t, me({ pos: [0, 0, 0] })).selfWater).toBe(0)
@@ -208,7 +233,14 @@ describe('terrain scalars (OBS v2)', () => {
 
   it('observe() carries the scalars', () => {
     const o = observe(openWorld, V([P(1, 'T', [70, 0, 0])]))
-    expect(Object.keys(o.terrain).sort()).toEqual(['aheadDrop', 'aheadWater', 'selfWater'])
+    expect(Object.keys(o.terrain).sort()).toEqual([
+      'aheadWater',
+      'dropB',
+      'dropF',
+      'dropL',
+      'dropR',
+      'selfWater',
+    ])
   })
 
   describe('native sim terrain on the arena (fixture for the reference adapter)', () => {
@@ -218,7 +250,10 @@ describe('terrain scalars (OBS v2)', () => {
         const got = terrainObs(t, me({ pos: c.feet, yaw: c.yaw, ducked: c.ducked ?? false }))
         expect(got.selfWater).toBeCloseTo(c.expect.selfWater)
         expect(got.aheadWater).toBeCloseTo(c.expect.aheadWater)
-        expect(got.aheadDrop).toBeCloseTo(c.expect.aheadDrop)
+        expect(got.dropF).toBeCloseTo(c.expect.dropF)
+        expect(got.dropR).toBeCloseTo(c.expect.dropR)
+        expect(got.dropB).toBeCloseTo(c.expect.dropB)
+        expect(got.dropL).toBeCloseTo(c.expect.dropL)
       })
     }
   })

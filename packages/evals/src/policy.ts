@@ -3,14 +3,14 @@
  * Weights are plain JSON (tens of KB). The same weights and the same seed give the same inputs on either game,
  * because features come only from the shared Observation.
  */
-import { type Action, type Policy, emptyAction } from './client'
+import { type Action, emptyAction, type Policy } from './client'
 import { OBS_VERSION, type Observation } from './obs'
 
 export const MAX_TURN_DEG = 30
 export const N_ENEMIES = 2
 export const N_MATES = 2
 export const N_SOUNDS = 2
-export const FEATURES = 12 + N_ENEMIES * 9 + N_MATES * 4 + N_SOUNDS * 5 + 3
+export const FEATURES = 12 + N_ENEMIES * 9 + N_MATES * 4 + N_SOUNDS * 5 + 6
 export const OUTPUTS = 12
 
 export interface Layer {
@@ -113,7 +113,8 @@ export function features(o: Observation): number[] {
     if (!n) f.push(0, 0, 0, 0, 0)
     else f.push(1, n.fwd / 2000, n.right / 2000, n.up / 500, n.kind === 'shot' ? 1 : 0)
   }
-  f.push(o.terrain.selfWater, o.terrain.aheadWater, o.terrain.aheadDrop)
+  const t = o.terrain
+  f.push(t.selfWater, t.aheadWater, t.dropF, t.dropR, t.dropB, t.dropL)
   return f
 }
 
