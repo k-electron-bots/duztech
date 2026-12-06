@@ -57,6 +57,8 @@ export function botHear(game: Game, events: readonly GameEvent[], rng: Rng): voi
     const src = game.players.get(e.id)
     // A landing that kills the faller is still heard: the source raises the event after TakeDamage (player.cpp:5431).
     if (!src || (!src.alive && e.t !== 'fall')) continue
+    // REGAMEDLL_FIXES (the oracle's build): the landing event needs flFallDamage >= 1 (player.cpp:5416).
+    if (e.t === 'fall' && e.dmg < 1) continue
     // Both events are placed at the source player's origin (OnAudibleEvent uses pPlayer->pev->origin).
     const at: Vec3 = src.move.pos
     // A footstep event needs the player running: horizontal speed over 150 (player.cpp:2915-2923).

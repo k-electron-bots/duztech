@@ -316,8 +316,8 @@ export function secondaryAttack(g: GunState, tick: number): void {
   } else if (w.scope) {
     g.scoped = g.scoped >= w.scope.length ? 0 : g.scoped + 1
     g.nextSecondaryTick = tick + ZOOM_COOLDOWN_TICKS
-    // Row 1.193 [R]: awp, scout, g3sg1 and sg550 raise EVENT_WEAPON_ZOOMED; sg552 and aug only under REGAMEDLL_FIXES.
-    if (w.id !== 'sg552' && w.id !== 'aug') g.zoomEventTick = tick
+    // Row 1.193 [R]: every scope toggle raises EVENT_WEAPON_ZOOMED (sg552 and aug under REGAMEDLL_FIXES, which the oracle builds with).
+    g.zoomEventTick = tick
   }
 }
 
