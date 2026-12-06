@@ -5,7 +5,11 @@ import { motionOffset, ViewMotionTracker } from '../src/viewmotion'
 // Durations come from the sim weapon def (deployTicks, reload seconds, cycleTicks); the motion
 // shapes themselves are [U] (closed reference client).
 
-const me = (weapon: string, reloading = false) => ({ weapon, reloading })
+const me = (weapon: string, reloading = false, silenced = false) => ({
+  weapon,
+  reloading,
+  silenced,
+})
 
 describe('motionOffset', () => {
   it('is zero outside the motion window', () => {
@@ -32,6 +36,19 @@ describe('motionOffset', () => {
     const reload = Math.abs(motionOffset('reload', 1525, 3050).roll)
     expect(bolt).toBeGreaterThan(0)
     expect(bolt).toBeLessThan(reload)
+  })
+  it('attach/detach pulse twice across the window and settle at zero', () => {
+    expect(motionOffset('attach', -1, 3130)).toEqual({ dip: 0, roll: 0 })
+    expect(motionOffset('attach', 3130, 3130)).toEqual({ dip: 0, roll: 0 })
+    const q1 = motionOffset('attach', 3130 / 8, 3130)
+    const q3 = motionOffset('attach', (5 * 3130) / 8, 3130)
+    expect(q1.dip).toBeLessThan(0) // first screw pulse dips
+    expect(q3.dip).toBeLessThan(0) // second pulse dips too
+    expect(Math.sign(q1.roll)).not.toBe(Math.sign(q3.roll)) // the pulses work in opposite rolls
+    // Two pulses, not one: the dip returns to ~0 at the window midpoint (a single-pulse sin(pi x)
+    // dip is at full amplitude there).
+    expect(motionOffset('attach', 3130 / 2, 3130).dip).toBeCloseTo(0, 1)
+    expect(motionOffset('detach', 3130 - 1, 3130).dip).toBeCloseTo(0, 1)
   })
 })
 
@@ -64,6 +81,57 @@ describe('ViewMotionTracker', () => {
     t.onSnapshot(me('m4a1', true), 2000)
     t.onSnapshot(me('m4a1', false), 3000)
     expect(t.current()).toBeNull()
+  })
+  it('a silencer attach edge starts the attach motion for the USP toggle time (3.13 s [R])', () => {
+    const t = new ViewMotionTracker()
+    t.onSnapshot(me('usp'), 1000)
+    t.onSnapshot(me('usp', false, true), 2000)
+    expect(t.current()).toEqual({ kind: 'attach', startMs: 2000, durationMs: 3130 })
+  })
+  it('a silencer detach edge starts the detach motion for the M4A1 toggle time (2.0 s [R])', () => {
+    const t = new ViewMotionTracker()
+    t.onSnapshot(me('m4a1', false, true), 1000) // appears silenced: draw only
+    t.onSnapshot(me('m4a1', false, false), 2000)
+    expect(t.current()).toEqual({ kind: 'detach', startMs: 2000, durationMs: 2000 })
+  })
+  it('a weapon appearing already silenced draws instead of attaching', () => {
+    const t = new ViewMotionTracker()
+    t.onSnapshot(me('usp', false, true), 1000)
+    expect(t.current()).toEqual({ kind: 'draw', startMs: 1000, durationMs: 750 })
+  })
+  it('a silenced weapon that keeps arriving silenced never false-starts an attach', () => {
+    // Pins the silenced carry on the weapon-CHANGE branch: without it the second identical
+    // snapshot reads as a silenced edge and starts a phantom 3.13 s attach over the draw.
+    const t = new ViewMotionTracker()
+    t.onSnapshot(me('usp', false, true), 1000) // appears silenced: draw
+    t.onSnapshot(me('usp', false, true), 1100) // identical state: still the draw
+    expect(t.current()).toEqual({ kind: 'draw', startMs: 1000, durationMs: 750 })
+  })
+  it('a steady silenced state restarts nothing', () => {
+    const t = new ViewMotionTracker()
+    t.onSnapshot(me('usp'), 1000)
+    t.onSnapshot(me('usp', false, true), 2000)
+    t.onSnapshot(me('usp', false, true), 2100)
+    t.onSnapshot(me('usp', false, true), 2200)
+    expect(t.current()).toEqual({ kind: 'attach', startMs: 2000, durationMs: 3130 })
+  })
+  it('a toggle landing on the same snap as a reload start does not lose the reload flag', () => {
+    // Pins the reloading carry inside the silenced-edge branch: without it, repeating the
+    // silenced+reloading snapshot reads as a reload RISING edge and the reload motion replaces
+    // the attach.
+    const t = new ViewMotionTracker()
+    t.onSnapshot(me('usp'), 1000) // unsilenced, not reloading
+    t.onSnapshot(me('usp', true, true), 2000) // toggle + reload start on the same snap
+    expect(t.current()).toEqual({ kind: 'attach', startMs: 2000, durationMs: 3130 })
+    t.onSnapshot(me('usp', true, true), 2100) // same state: no reload rising edge
+    expect(t.current()).toEqual({ kind: 'attach', startMs: 2000, durationMs: 3130 })
+  })
+  it('death resets the silenced state: the same gun still silenced draws fresh', () => {
+    const t = new ViewMotionTracker()
+    t.onSnapshot(me('usp', false, true), 1000)
+    t.onSnapshot(undefined, 2000)
+    t.onSnapshot(me('usp', false, true), 3000)
+    expect(t.current()).toEqual({ kind: 'draw', startMs: 3000, durationMs: 750 })
   })
   it('a weapon change during a reload replaces it with the draw', () => {
     const t = new ViewMotionTracker()
