@@ -22,6 +22,11 @@ export interface MatchOpts {
   meta: MatchMeta
   /** Lockstep only: stop once the server has run this many ticks. */
   maxTicks?: number
+  /** Called with every snapshot any agent receives (host and others), before the logger. */
+  onSnapAny?: (
+    agent: number,
+    snap: Extract<import('@duztech/protocol').ServerMsg, { t: 'snap' }>,
+  ) => void
   /** Give up after this many wall-clock ms. */
   timeoutMs: number
 }
@@ -52,7 +57,10 @@ export async function runMatch(o: MatchOpts): Promise<MatchResult> {
       onObs: (obs, tick) => {
         if (obs.enemies.length) logger.noteContact(tick)
       },
-      onSnap: (sn) => logger.snap(sn),
+      onSnap: (sn) => {
+        o.onSnapAny?.(i, sn)
+        logger.snap(sn)
+      },
     }
     return new AgentClient(opts)
   }
