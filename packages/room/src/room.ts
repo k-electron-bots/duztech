@@ -102,7 +102,6 @@ export class Room {
     this.game.removePlayer(id)
     if (this.hostId === id) this.hostId = this.seats.keys().next().value ?? 0
     if (this.seats.size === 0) this.idleSince = Date.now()
-    if (!this.game.awaitingStart) this.fillBots()
   }
 
   /**
@@ -158,7 +157,6 @@ export class Room {
     } else {
       if (!this.game.switchTeam(id, team)) return false
     }
-    if (!this.game.awaitingStart) this.fillBots()
     return true
   }
 
@@ -208,7 +206,6 @@ export class Room {
     const t = typeof spec === 'number' ? spec : spec.T
     const ct = typeof spec === 'number' ? spec : spec.CT
     this.botCounts = { T: clamp(t), CT: clamp(ct) }
-    if (!this.game.awaitingStart) this.fillBots()
   }
 
   autoBalance = false
@@ -282,15 +279,21 @@ export class Room {
    */
   private fillBots(): void {
     const humanInGame = [...this.game.players.values()].some((p) => !p.bot)
-    for (const team of ['T', 'CT'] as TeamId[]) {
-      const want = humanInGame ? this.botCounts[team] : 0
-      while (this.bots(team).length > want) this.removeOneBot(team)
-      while (this.bots(team).length < want && this.game.teamCounts()[team] < 6) {
+    const want = (team: TeamId) => (humanInGame ? this.botCounts[team] : 0)
+    // One action per call, as the source MaintainBotQuota: a kick returns, an add ends the call [R :1017-1075]. The
+    // call rate is one per Room tick; the reference interval is not measured and not claimed.
+    for (const team of ['T', 'CT'] as TeamId[])
+      if (this.bots(team).length > want(team)) {
+        this.removeOneBot(team)
+        return
+      }
+    for (const team of ['T', 'CT'] as TeamId[])
+      if (this.bots(team).length < want(team) && this.game.teamCounts()[team] < 6) {
         const id = 1000 + this.nextId++
         this.game.addPlayer(id, `Bot ${id - 1000}`, team, true)
         this.botProfiles.set(id, pickProfile(this.botDifficulty, this.profileRng))
+        return
       }
-    }
   }
 
   /** One 100 Hz tick. */
@@ -305,6 +308,7 @@ export class Room {
     for (const s of this.seats.values())
       if (now - s.lastCmdAt > SILENCE_TIMEOUT_MS) drops.push(s.id)
     for (const id of drops) this.leave(id)
+    const waiting = g.awaitingStart
     if (g.awaitingStart) {
       // Bots fill in only once at least one human has picked a team, so a match never
       // starts bots-only. The gate: both teams need at least one player (bots count).
@@ -399,6 +403,7 @@ export class Room {
         }
       }
     }
+    if (!waiting) this.fillBots() // one call per tick, whichever branch ran it
     for (const p of g.players.values())
       if (p.bot) botThink(g, p, this.botRng, this.botProfiles.get(p.id) ?? 0.4)
     for (const seat of this.seats.values()) {

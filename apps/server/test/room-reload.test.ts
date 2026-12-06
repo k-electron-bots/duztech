@@ -26,6 +26,7 @@ describe('room input handling', () => {
     const id = room.join('a', { send: () => {} } as never) as number
     room.setTeam(id, 'T')
     room.setBots(1)
+    room.tick() // the quota trickles in one bot per tick (row 1.174a); the CT bot lands next tick
     room.tick() // gate opens, freeze begins
     room.game.freezeUntilTick = 0
     const p = room.game.players.get(id)
@@ -47,6 +48,7 @@ describe('room input handling', () => {
     const id = room.join('a', { send: () => {} } as never) as number
     room.setTeam(id, 'T')
     room.setBots(1)
+    room.tick() // the quota trickles in one bot per tick (row 1.174a); the CT bot lands next tick
     room.tick() // gate opens, freeze begins
     room.game.freezeUntilTick = 0
     room.tick()
@@ -88,6 +90,7 @@ describe('room fire press edges (issue #37)', () => {
     const id = room.join('a', { send: () => {} } as never) as number
     room.setTeam(id, 'T')
     room.setBots(1)
+    room.tick() // the quota trickles in one bot per tick (row 1.174a); the CT bot lands next tick
     room.tick()
     room.game.freezeUntilTick = 0
     room.tick()

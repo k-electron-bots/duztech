@@ -34,7 +34,7 @@ describe('autobalance', () => {
     r.setAutoBalance(true)
     const ids = [join(r, 'T'), join(r, 'T'), join(r, 'T')]
     r.setBots({ T: 1, CT: 1 })
-    r.tick()
+    for (let i = 0; i < 3; i++) r.tick() // the quota trickles in one bot per tick (row 1.174a)
     // the match-start round was 4v1 on teams: counted unbalanced
     expect(count(r, 'T', false)).toBe(4)
     restart(r) // balance: diff 3 -> 1 player moves, the newest

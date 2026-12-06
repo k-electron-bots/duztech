@@ -2,6 +2,10 @@ import { describe, expect, it } from 'vitest'
 import { Room } from '../src/room'
 
 // Spec 007: per-side bot counts (0..5), difficulty, bot_join_after_player, bot_auto_vacate.
+/** The quota adds or kicks one bot per tick (row 1.174a), so a settled room needs a few ticks. */
+const settle = (r: Room) => {
+  for (let i = 0; i < 12; i++) r.tick()
+}
 const mk = () => new Room('BCDFG', 7, () => 0)
 const join = (r: Room, name = 'h', team?: 'T' | 'CT') => {
   const id = r.join(name, { send() {} }) as number
@@ -18,7 +22,7 @@ describe('per-side bot fill', () => {
     const r = mk()
     r.setBots({ T: 2, CT: 3 })
     const h = join(r, 'h', 'T')
-    r.tick()
+    settle(r)
     expect(humans(r, 'T')).toBe(1)
     expect(bots(r, 'T')).toBe(2)
     expect(bots(r, 'CT')).toBe(3)
@@ -29,9 +33,10 @@ describe('per-side bot fill', () => {
     const r = mk()
     r.setBots({ T: 2, CT: 2 })
     const h = join(r, 'h', 'T')
-    r.tick()
+    settle(r)
     expect(bots(r, 'CT')).toBe(2)
     r.leave(h)
+    settle(r)
     expect(bots(r, 'T') + bots(r, 'CT')).toBe(0)
   })
 
@@ -39,7 +44,7 @@ describe('per-side bot fill', () => {
     const r = mk()
     r.setBots(4)
     join(r, 'h', 'CT')
-    r.tick()
+    settle(r)
     expect([bots(r, 'T'), bots(r, 'CT')]).toEqual([4, 4])
   })
 
@@ -47,7 +52,7 @@ describe('per-side bot fill', () => {
     const r = mk()
     r.setBots({ T: 9, CT: -3 })
     join(r, 'h', 'T')
-    r.tick()
+    settle(r)
     expect([bots(r, 'T'), bots(r, 'CT')]).toEqual([5, 0])
     expect(r.botCounts).toEqual({ T: 5, CT: 0 })
   })
@@ -65,8 +70,9 @@ describe('per-side bot fill', () => {
     const r = mk()
     r.setBots({ T: 5, CT: 5 })
     join(r, 'h', 'T')
-    r.tick()
+    settle(r)
     r.setBots({ T: 2, CT: 0 })
+    settle(r)
     expect([bots(r, 'T'), bots(r, 'CT'), humans(r, 'T')]).toEqual([2, 0, 1])
   })
 
@@ -74,9 +80,9 @@ describe('per-side bot fill', () => {
     const r = mk()
     r.setBots({ T: 1, CT: 1 })
     join(r, 'h', 'T')
-    r.tick()
+    settle(r)
     r.setBots({ T: 3, CT: 4 })
-    r.tick()
+    settle(r)
     expect([bots(r, 'T'), bots(r, 'CT')]).toEqual([3, 4])
   })
 
@@ -84,7 +90,7 @@ describe('per-side bot fill', () => {
     const r = mk()
     r.setBots({ T: 3, CT: 3 })
     join(r, 'a', 'T')
-    r.tick()
+    settle(r)
     join(r, 'b', 'T')
     expect([bots(r, 'T'), humans(r, 'T')]).toEqual([3, 2])
   })
@@ -93,13 +99,13 @@ describe('per-side bot fill', () => {
     const r = mk()
     r.setBots({ T: 5, CT: 5 })
     join(r, 'a', 'T')
-    r.tick()
+    settle(r)
     expect([bots(r, 'T'), humans(r, 'T')]).toEqual([5, 1])
     const b = join(r, 'b')
     expect(r.setTeam(b, 'T')).toBe(true)
     expect([bots(r, 'T'), humans(r, 'T')]).toEqual([4, 2])
-    r.tick()
-    r.tick()
+    settle(r)
+    settle(r)
     expect(bots(r, 'T') + humans(r, 'T')).toBe(6) // the vacated slot is not refilled while the side is full
   })
 
@@ -107,13 +113,13 @@ describe('per-side bot fill', () => {
     const r = mk()
     r.setBots({ T: 5, CT: 5 })
     const a = join(r, 'a', 'T')
-    r.tick()
+    settle(r)
     const b = join(r, 'b')
     r.setTeam(b, 'T')
     r.leave(a)
     r.leave(b)
     const c = join(r, 'c', 'CT')
-    r.tick()
+    settle(r)
     expect(c).toBeGreaterThan(0)
     expect(bots(r, 'T')).toBe(5)
   })
@@ -122,7 +128,7 @@ describe('per-side bot fill', () => {
     const r = mk()
     r.setBots({ T: 5, CT: 5 })
     for (let i = 0; i < 4; i++) join(r, `h${i}`, 'T')
-    r.tick()
+    settle(r)
     expect(bots(r, 'T') + humans(r, 'T')).toBeLessThanOrEqual(6)
   })
 })
@@ -136,7 +142,7 @@ describe('bot difficulty', () => {
     r.setBotDifficulty(3)
     r.setBots({ T: 3, CT: 3 })
     join(r, 'h', 'T')
-    r.tick()
+    settle(r)
     for (const p of r.game.players.values()) {
       if (!p.bot) continue
       expect(r.botProfileOf(p.id)?.skill).toBeGreaterThanOrEqual(0.9)
@@ -147,7 +153,7 @@ describe('bot difficulty', () => {
     r.setBotDifficulty(3)
     r.setBots({ T: 3, CT: 3 })
     join(r, 'h', 'T')
-    r.tick()
+    settle(r)
     r.setBotDifficulty(0)
     for (const p of r.game.players.values()) {
       if (!p.bot) continue
@@ -169,7 +175,7 @@ describe('room passes the drawn profile to botThink', () => {
     r.game.awaitingStart = false
     r.setBots({ T: 1, CT: 0 })
     const h = join(r, 'h', 'CT')
-    r.tick()
+    settle(r)
     const bot = [...r.game.players.values()].find((p) => p.bot)
     const human = r.game.players.get(h)
     if (!bot || !human) throw new Error('setup')
@@ -197,11 +203,12 @@ describe('removing a bot drops its profile', () => {
     const r = mk()
     r.setBots({ T: 3, CT: 0 })
     join(r, 'h', 'CT')
-    r.tick()
+    settle(r)
     const ids = [...r.game.players.values()].filter((p) => p.bot).map((p) => p.id)
     expect(ids.length).toBe(3)
     expect(ids.every((id) => r.botProfileOf(id) !== undefined)).toBe(true)
     r.setBots({ T: 1, CT: 0 })
+    settle(r)
     const gone = ids.filter((id) => !r.game.players.has(id))
     expect(gone.length).toBe(2)
     for (const id of gone) expect(r.botProfileOf(id)).toBeUndefined()
@@ -231,7 +238,7 @@ describe('bot hearing wiring', () => {
       human.move.vel = [250, 0, 0]
       return [...events, { t: 'step', id: h, volume: 0.65, surface: 'concrete' }] as never
     }
-    r.tick()
+    settle(r)
     expect(senseOf(bot).heard).not.toBeNull()
   })
 })
