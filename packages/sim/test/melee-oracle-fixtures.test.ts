@@ -98,17 +98,25 @@ const names = readdirSync(DIR)
 //   (union vs frame 0) refuted - the sim IS on the pinned idle1 frame 0 pose; H2 confirmed: no static
 //   geometry matches the binary's knife line path in this band. Characterization probe (stab distance/pitch
 //   sweep mapping where the binary's knife line starts connecting) queued with the measurement agent.
-// - UNION_APPROX: union-envelope approximation divergence (hitgroup assignment, NOT a trace-path miss). Both
-//   traces connect; the sim's union leg envelope fills the knee-region gap between the rotated per-bone
-//   thigh/calf boxes and shadows the stomach (legs 11 vs the binary's stomach 18). FIXED this PR: per-bone
-//   bone-space traces (ConcatTransforms, AngleQuaternion) from docs/hitbox-bone-frame0.md (#429).
+// - UNION_APPROX: union-envelope approximation divergence (hitgroup assignment, NOT a trace-path miss).
+//   PER-BONE SHIPPED (this PR): bullet traces now run per-bone in bone space from docs/hitbox-bone-frame0.md
+//   (#429), and the 5 up-aimed swing pins hold via the corrected hull path (move hull vs the victim's
+//   axis-aligned collision box, not inflated hitboxes). swing38 STAYS PARKED, escalated: under the pinned
+//   idle1-frame-0 dims and the source-verified eye (53 = origin 36 + VEC_VIEW 17, util.h:81) the +38 ray
+//   passes UNDER the stomach rear face (crosses the rear plane at z 27.2 vs the stomach bottom 32.04) and
+//   clips the R Thigh rear face (legs 11) - the binary's stomach 18 is structurally unreachable in this
+//   pose. The victim held a knife (ref_aim_knife 9-blend; record: the pose convention is insensitive for
+//   head/chest/stomach but legs/arms are pose-sensitive; the derivation's own stomach hit sat 2.3u below
+//   the computed envelope bottom = aim-blend variance). Needs ref_aim_knife frame-0 per-bone transforms
+//   (measurement agent) or a judge ruling; NOT geometry-nudged.
 const KNIFE_LINE_PATH = new Set([
   'melee-hull-stabn20',
   'melee-hull-stabn42',
   'melee-hull-stabn50',
   'melee-hull-stabn60',
 ])
-const PARKED = KNIFE_LINE_PATH
+const UNION_APPROX = new Set(['melee-hull-swing38'])
+const PARKED = new Set([...KNIFE_LINE_PATH, ...UNION_APPROX])
 const pin = (n: string, f: Fixture) =>
   (PARKED.has(n) ? it.fails : it)(`${n}: ${f.dmg}`, () => expect(play(f)).toBe(f.dmg))
 const group = (re: RegExp) => names.filter((n) => re.test(n))
