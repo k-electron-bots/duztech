@@ -3,7 +3,7 @@ import type { ServerMsg } from '@duztech/protocol'
 import { updateDeadView } from '../src/dead-view'
 import { Observer, type ObserverInput } from '../src/observer'
 import { ROUND_BANNER, bannerState, roundRestarted } from '../src/round-banner'
-import { FirePredictor, type FireState } from '../src/shot-fx'
+import { FirePredictor, type FireState, deployMs } from '../src/shot-fx'
 
 // Client wedge fuzz, phase 2 remainder (sibling of wedge-fuzz.test.ts): death-cam / observer
 // transitions (dead-view.ts), round-banner state (round-banner.ts), and prediction-vs-snapshot
@@ -21,13 +21,15 @@ import { FirePredictor, type FireState } from '../src/shot-fx'
 // while a later snap's lower ammo still lands, pending > ammo, the clamp truncated the NEWEST
 // predictions, and their late/reordered events replayed (double fx). Fixed: clamp only for
 // ammo < 0 (the no-clip knife case it was written for) - harmless on a clean link, more correct
-// under the tooling. Anchored by the directed snapshot-refresh regression test below.
-// Floors (8 dead-view seeds, 6 banner seeds, 6 divergence seeds):
+// under the tooling. Anchored by the directed snapshot-refresh regression test in fire-feedback.test.ts.
+// Floors (8 dead-view seeds, 6 banner seeds, 12 divergence seeds: 6 m4a1 semi + 6 glock18 burst):
 //  dead-view: episodes > 15, attacker episodes > 15, hover episodes > 8, pose-gap frames > 3,
 //    boundary frames (+/-40 ms around the 3 s edge) > 10;
 //  round-banner: banner frames > 100, countdown frames > 100, restart transitions > 15, distinct
 //    countdown seconds >= 4, not-playing frames > 20, clock-skew frames > 5;
-//  divergence: predicts > 200, confirms > 150, dropped confirms > 3.
+//  divergence (per weapon): m4a1 predicts > 200, confirms > 150, dropped confirms > 3;
+//    glock18 predicts > 50, confirms > 150, dropped confirms > 3 (burst gate 0.51 s caps
+//    presses near 117/seed at the 60 s stream length; floors are half the estimate).
 // No duplicate or reordered events: the game socket is ordered and reliable, so shot events
 // can't repeat or pass each other. A duplicate/reordered event would eat a later prediction's
 // pending slot (confirm shifts the oldest), and any match-oldest queue behaves that way - out of
@@ -308,37 +310,55 @@ describe('client wedge fuzz 2: round-banner random snap streams', () => {
 })
 
 describe('client wedge fuzz 2: prediction-vs-snapshot divergence', () => {
-  const cov = { predicts: 0, confirms: 0, drops: 0 }
-  for (let seed = 1; seed <= 6; seed++) {
-    it(`seed ${seed}: no double plays, bounded pending, expiry recovery`, () => {
-      const rng = mulberry32(seed * 6001)
-      const p = new FirePredictor()
-      const st = (ammo: number): FireState => ({
-        alive: true,
-        weapon: 'm4a1',
-        ammo,
-        reloading: false,
-        silenced: false,
-        burst: false,
-      })
-      let now = 0
-      let serverAmmo = 30
-      let snapshotAmmo = 30
-      // server event queue: a confirm for a real predicted shot, possibly late; drops model the
-      // server rejecting the shot (no event ever arrives: the prediction must expire, not wedge)
-      const queue: { due: number; forPredicted: boolean }[] = []
-      let lastDue = 0 // ordered socket: latency jitters, but events never pass each other
-      const TICKS = 4000
-      for (let i = 0; i < TICKS; i++) {
-        now += 8 + rng() * 14
-        // local click stream
-        if (rng() < 0.3 && serverAmmo > 0) {
-          const fired = p.predict(now, true, true, st(snapshotAmmo), false)
-          if (fired) {
-            cov.predicts++
-            serverAmmo-- // the server counts the shot now; the snapshot only learns via its event
+  const cov = {
+    m4a1: { predicts: 0, confirms: 0, drops: 0 },
+    glock18: { predicts: 0, confirms: 0, drops: 0 },
+  }
+  const runStream = (seed: number, weaponId: 'm4a1' | 'glock18') => {
+    const BURST = weaponId === 'glock18'
+    const MAG = BURST ? 20 : 30 // glock18 mag 20 [R] weapons table
+    const rng = mulberry32(seed * 6001)
+    const p = new FirePredictor()
+    const st = (ammo: number): FireState => ({
+      alive: true,
+      weapon: weaponId,
+      ammo,
+      reloading: false,
+      silenced: false,
+      burst: BURST,
+    })
+    // Server-side mirror of the predictor's pending queue: timestamps of rounds the server
+    // accepted but whose events are still in flight. Expired with the same 1.5 s rule (literal
+    // pinned: PREDICT_EXPIRY_MS is module-private) at the same call sites, so the burst round
+    // count below is exactly what the predictor gated on.
+    const mirror: number[] = []
+    const mirrorExpire = (t: number) => {
+      while (mirror.length && t - (mirror[0] as number) > 1500) mirror.shift()
+    }
+    let now = 0
+    let serverAmmo = MAG
+    let snapshotAmmo = MAG
+    // server event queue: a confirm for a real predicted shot, possibly late; drops model the
+    // server rejecting the shot (no event ever arrives: the prediction must expire, not wedge)
+    const queue: { due: number; forPredicted: boolean }[] = []
+    let lastDue = 0 // ordered socket: latency jitters, but events never pass each other
+    const TICKS = 4000
+    for (let i = 0; i < TICKS; i++) {
+      now += 8 + rng() * 14
+      // local click stream
+      if (rng() < 0.3 && serverAmmo > 0) {
+        mirrorExpire(now)
+        const fired = p.predict(now, true, true, st(snapshotAmmo), false)
+        if (fired) {
+          cov[weaponId].predicts++
+          // One press is one round semi, up to three in burst: the server counts the rounds
+          // now; the snapshot only learns via their events.
+          const rounds = BURST ? Math.min(3, snapshotAmmo - mirror.length) : 1
+          serverAmmo -= rounds
+          for (let r = 0; r < rounds; r++) {
+            mirror.push(now)
             if (rng() < 0.05) {
-              cov.drops++ // server rejected the shot: no event ever comes
+              cov[weaponId].drops++ // server rejected the round: no event ever comes
             } else {
               const due = Math.max(now + 20 + rng() * 200, lastDue + 1)
               lastDue = due
@@ -346,48 +366,85 @@ describe('client wedge fuzz 2: prediction-vs-snapshot divergence', () => {
             }
           }
         }
-        // due server events
-        for (let k = queue.length - 1; k >= 0; k--) {
-          const q = queue[k]
-          if (q && now >= q.due) {
-            queue.splice(k, 1)
-            cov.confirms++
-            const playNow = p.confirm(now)
-            if (q.forPredicted) {
-              // a confirm inside the expiry window matches the prediction: never plays twice
-              expect(playNow, `t${i}: predicted shot confirmed inside 1.5 s must not replay`).toBe(
-                false,
-              )
-              snapshotAmmo = serverAmmo // the event carries the server's count
-            }
+      }
+      // due server events
+      for (let k = queue.length - 1; k >= 0; k--) {
+        const q = queue[k]
+        if (q && now >= q.due) {
+          queue.splice(k, 1)
+          cov[weaponId].confirms++
+          mirrorExpire(now)
+          const playNow = p.confirm(now)
+          if (q.forPredicted) {
+            // a confirm inside the expiry window matches the prediction: never plays twice
+            expect(playNow, `t${i}: predicted shot confirmed inside 1.5 s must not replay`).toBe(
+              false,
+            )
+            mirror.shift() // the oldest in-flight round's event landed
+            snapshotAmmo = serverAmmo // the event carries the server's count
           }
         }
-        // production order (review #519 r1): events and the ammo count ride the SAME snap and are
-        // handled synchronously, so the count moves only when a confirm lands - never floats free
-        if (serverAmmo === 0 && rng() < 0.05) {
-          serverAmmo = 30 // reload completes server-side
-        }
       }
-      // must-recover: let the stream's leftovers expire, then local exhaustion must clear too
-      let t = now + 1600
-      let predicts = 0
-      // end of the magazine with the server rejecting every shot (no events): three predictions
-      // pile up against the 3-round mag and the 4th press is refused. Expiry is what frees the
-      // trigger afterwards - remove it and this tail goes red. (A full 30-round pile-up is
-      // impossible at the real fire cycle: the mag outlasts the 1.5 s expiry window.)
-      for (let k = 0; k < 5; k++) {
-        if (p.predict(t, true, true, st(3), false)) predicts++
-        t += 100
+      // production order (review #519 r1): events and the ammo count ride the SAME snap and are
+      // handled synchronously, so the count moves only when a confirm lands - never floats free
+      if (serverAmmo === 0 && rng() < 0.05) {
+        serverAmmo = MAG // reload completes server-side
       }
-      expect(predicts, 'the pending cap stops the trigger at the magazine remainder').toBe(3)
-      t += 1600 // past PREDICT_EXPIRY_MS
-      const recovered = p.predict(t, true, true, st(30), false)
-      expect(recovered, 'expired predictions free the trigger').toBe(true)
-    })
+    }
+    // must-recover: let the stream's leftovers expire, then local exhaustion must clear too
+    let t = now + 1600
+    let predicts = 0
+    // end of the magazine with the server rejecting every shot (no events): three predictions
+    // pile up against the 3-round mag and the 4th press is refused. Expiry is what frees the
+    // trigger afterwards - remove it and this tail goes red. (A full 30-round pile-up is
+    // impossible at the real fire cycle: the mag outlasts the 1.5 s expiry window.)
+    for (let k = 0; k < 5; k++) {
+      if (p.predict(t, true, true, st(3), false)) predicts++
+      t += 100
+    }
+    // Semi: three presses land against the 3-round remainder. Burst: the FIRST press predicts
+    // all three rounds at once, then the gate and the empty remainder refuse the rest.
+    expect(predicts, 'the pending cap stops the trigger at the magazine remainder').toBe(
+      BURST ? 1 : 3,
+    )
+    t += 1600 // past PREDICT_EXPIRY_MS
+    const recovered = p.predict(t, true, true, st(MAG), false)
+    expect(recovered, 'expired predictions free the trigger').toBe(true)
+  }
+  for (let seed = 1; seed <= 6; seed++) {
+    it(`m4a1 seed ${seed}: no double plays, bounded pending, expiry recovery`, () =>
+      runStream(seed, 'm4a1'))
+  }
+  for (let seed = 1; seed <= 6; seed++) {
+    it(`glock18 burst seed ${seed}: no double plays, bounded pending, expiry recovery`, () =>
+      runStream(seed, 'glock18'))
   }
   it('stream coverage beats the a-priori floors', () => {
-    expect(cov.predicts, 'predicts').toBeGreaterThan(200)
-    expect(cov.confirms, 'confirms').toBeGreaterThan(150)
-    expect(cov.drops, 'dropped confirms').toBeGreaterThan(3)
+    expect(cov.m4a1.predicts, 'm4a1 predicts').toBeGreaterThan(200)
+    expect(cov.m4a1.confirms, 'm4a1 confirms').toBeGreaterThan(150)
+    expect(cov.m4a1.drops, 'm4a1 dropped confirms').toBeGreaterThan(3)
+    expect(cov.glock18.predicts, 'glock18 predicts').toBeGreaterThan(50)
+    expect(cov.glock18.confirms, 'glock18 confirms').toBeGreaterThan(150)
+    expect(cov.glock18.drops, 'glock18 dropped confirms').toBeGreaterThan(3)
+  })
+})
+
+describe('FirePredictor confirm expiry', () => {
+  it('confirm() expires a stale entry: an unpredicted event plays instead of matching the dead prediction', () => {
+    // Mutation pin: deleting the expire() call inside confirm() turns this red - the late event
+    // would shift the 1.7 s-old dead entry and go silent (an action with no feedback).
+    const p = new FirePredictor()
+    const st: FireState = {
+      alive: true,
+      weapon: 'm4a1',
+      ammo: 30,
+      reloading: false,
+      silenced: false,
+      burst: false,
+    }
+    p.predict(0, false, false, st, false) // weapon appears: the deploy gate starts now
+    const t0 = deployMs('m4a1') + 100 // past the deploy gate so the press predicts
+    expect(p.predict(t0, true, true, st, false)).toBe(true) // server rejects it: no event ever comes
+    expect(p.confirm(t0 + 1700)).toBe(true) // past the 1.5 s expiry: an unpredicted event must play
   })
 })
