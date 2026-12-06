@@ -140,7 +140,7 @@ describe('burst cut short (predictor pending cleanup)', () => {
     fb.onShotEvent(me({ weapon: 'glock18' }), deployMs('glock18') + 110)
     expect(calls).toEqual(['view:glock18:false', 'shell:glock18:-64', 'sfx:fire_glock18:1']) // not swallowed
   })
-  it('an empty magazine trims leftover burst predictions', () => {
+  it('an empty magazine does not replay in-flight burst predictions', () => {
     const { calls, fx } = rig()
     const fb = new FireFeedback(fx)
     fb.onTick(0, false, false, me({ weapon: 'glock18', burst: true, ammo: 3 }), false)
@@ -151,7 +151,9 @@ describe('burst cut short (predictor pending cleanup)', () => {
       me({ weapon: 'glock18', burst: true, ammo: 3 }),
       false,
     )
-    // server fired only 2 rounds (mag had 3, one was spent before the burst): snapshot now says 1
+    // the server fired only 2 of the 3 predicted rounds (the mag ran dry): the snapshot refresh
+    // drops to 1 while both shot events are still in flight. Both were predicted, so both confirm
+    // silently - trimming the queue to the snapshot count used to replay the second one (double fx).
     fb.onTick(
       deployMs('glock18') + 2,
       false,
@@ -161,9 +163,14 @@ describe('burst cut short (predictor pending cleanup)', () => {
     )
     fb.onShotEvent(me({ weapon: 'glock18' }), deployMs('glock18') + 60)
     fb.onShotEvent(me({ weapon: 'glock18' }), deployMs('glock18') + 70)
-    const plays = calls.filter((c) => c.startsWith('view:')).length
-    // press tick + the third event (the first event confirms silently; the leftover prediction was trimmed)
-    expect(plays).toBe(2)
+    let plays = calls.filter((c) => c.startsWith('view:')).length
+    expect(plays, 'press only: no replays of predicted rounds').toBe(1)
+    // the orphaned third-round prediction expires instead of swallowing a later shot's event
+    const t2 = deployMs('glock18') + 1700
+    fb.onTick(t2, true, true, me({ weapon: 'glock18', burst: true, ammo: 30 }), false)
+    fb.onShotEvent(me({ weapon: 'glock18' }), t2 + 60)
+    plays = calls.filter((c) => c.startsWith('view:')).length
+    expect(plays, 'post-expiry press plays once; its event confirms silently').toBe(2)
   })
 })
 
