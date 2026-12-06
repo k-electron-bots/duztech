@@ -77,8 +77,9 @@ Owner decisions already made (do not re-open):
 15. As a sniper, carrying the AWP caps me at 210 u/s, 150 while zoomed.
 16. As a Blue player, my spawn USP does 34 damage at rangeMod 0.79 with a
     12-round magazine, 15-frame semi cycle, and 2.7 s reload.
-17. As a player, I can fit the USP's silencer (3.0 s toggle, harness-confirmed
-    against the stock binary) trading damage 34 -> 30 for a different spread
+17. As a player, I can fit the USP's silencer (3.13 s toggle,
+    USP_ADJUST_SIL_TIME under REGAMEDLL_FIXES, weapons.h:518-522; the oracle
+    builds with FIXES on) trading damage 34 -> 30 for a different spread
     table (0.15 standing factor vs 0.10 unsilenced).
 18. As a player, USP accuracy is time-based: shots closer than 0.3 s apart
     degrade accuracy toward the 0.6 floor; slower shots recover toward 0.92.
@@ -293,10 +294,10 @@ it ships unmarked):
   unsilenced.
 - Cycle 15 frames (0.15 s) both modes. Semi-auto: a held trigger does not
   re-fire (shotsFired > 1 blocks); pistols reset the counter on release.
-- Silencer attach/detach: 3.0 s under the plain source constant, 3.13 s under
-  the alternate source branch - the harness measures the toggle duration
-  against the stock binary and the spec value is whichever matches; until then
-  both stay out of the unmarked numbers.
+- Silencer attach/detach: 3.13 s VERIFIED (oracle rig,
+  docs/usp-silencer-toggle.md, oracle/usp-silencer/usp-sil2);
+  USP_ADJUST_SIL_TIME under REGAMEDLL_FIXES, weapons.h:518-522 (the oracle
+  builds with FIXES and ADD on, judge-ruled 12-06; the stock branch is 3.0 s).
 - Accuracy is time-based (not shot-count): acc inits 0.92 on deploy; per shot
   acc -= (0.3 - dtSinceLastShot) * 0.275, clamped to [0.6, 0.92]. Rapid fire
   (dt < 0.3) degrades; slow fire recovers toward 0.92.

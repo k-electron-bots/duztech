@@ -3,12 +3,14 @@
 // server shot events confirm silently; gun-state changes play deploy/reload sounds. Presentation only.
 
 import { type GunView, type SoundId, fireSoundId, stateSounds } from './sfx'
-import { FirePredictor, type FireState } from './shot-fx'
+import { FirePredictor, type FireState, deployMs } from './shot-fx'
 
 export interface FireFx {
   viewFire(weapon: string, silenced: boolean, nowMs: number): void
   eject(weapon: string, feetZ: number): void
   play(id: SoundId, vol: number): void
+  /** A predicted knife attack: start the viewmodel swing/stab motion. */
+  swing(stab: boolean, nowMs: number): void
 }
 
 export interface Me extends FireState {
@@ -20,6 +22,8 @@ export class FireFeedback {
   private timers: ReturnType<typeof setTimeout>[] = []
   private prevGun: GunView | undefined
   private weapon = ''
+  private knifePrimaryReadyAt = 0
+  private knifeSecondaryReadyAt = 0
 
   constructor(private readonly fx: FireFx) {}
 
@@ -34,6 +38,8 @@ export class FireFeedback {
     pressed: boolean,
     me: Me | undefined,
     frozen: boolean,
+    /** attack2 press edge: the stab impulse while the knife is out (row 1.166). */
+    attack2Pressed = false,
   ): void {
     if (!me || !me.alive || me.weapon !== this.weapon) this.cancelFollowUps()
     // The predictor hears every tick, death included: it drops the weapon on death, so a respawn reads as
@@ -41,9 +47,39 @@ export class FireFeedback {
     const fired = this.predictor.predict(nowMs, fire, pressed, me, frozen)
     if (!me?.alive) {
       this.weapon = ''
+      this.knifePrimaryReadyAt = 0
+      this.knifeSecondaryReadyAt = 0
       return
     }
+    const weaponChanged = me.weapon !== this.weapon
     this.weapon = me.weapon
+    // Knife (row 1.166): no shot prediction - there is no flash, kick or brass. The whoosh and the
+    // viewmodel motion present on the press, gated per button like the sim's own gates (game.ts
+    // melee): a swing re-arms attack1 at +0.35 s and attack2 at +0.5 s; a stab re-arms both at
+    // +1.0 s. Those are the miss timings - a swing that hits re-arms attack1 at +0.4 s in the
+    // reference, unknowable at predict time, [U]. Held attack1 re-presents on the primary cadence;
+    // the stab is a press impulse, as in the sim. Hit/hitwall sounds wait for the server event
+    // (the client does not predict traces).
+    if (me.weapon === 'knife') {
+      if (weaponChanged) {
+        this.knifePrimaryReadyAt = nowMs + deployMs('knife')
+        this.knifeSecondaryReadyAt = nowMs + deployMs('knife')
+      }
+      if (!frozen) {
+        if (attack2Pressed && nowMs >= this.knifeSecondaryReadyAt) {
+          this.knifePrimaryReadyAt = nowMs + 1000
+          this.knifeSecondaryReadyAt = nowMs + 1000
+          this.fx.play('knife_swing', 1)
+          this.fx.swing(true, nowMs)
+        } else if (fire && nowMs >= this.knifePrimaryReadyAt) {
+          this.knifePrimaryReadyAt = nowMs + 350
+          this.knifeSecondaryReadyAt = nowMs + 500
+          this.fx.play('knife_swing', 1)
+          this.fx.swing(false, nowMs)
+        }
+      }
+      return
+    }
     if (fired) {
       this.fireFx(me, nowMs)
       for (const d of this.predictor.takeFollowUps()) {

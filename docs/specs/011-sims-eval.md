@@ -10,7 +10,7 @@ distributions that differ between the two games point at a fidelity gap. Match l
 Policies are small MLPs (tens of KB) that run per decision step. They are not bots: they see only what a player may
 see and emit only the inputs a human client sends. There is no buy action on either side.
 
-## Observation contract (frozen at OBS_VERSION 2)
+## Observation contract (frozen at OBS_VERSION 3)
 Implemented once in `packages/evals/src/obs.ts`, fed by per-game adapters through a neutral `WorldView`.
 - Own state: always.
 - Enemies: view frustum (about 100 degrees horizontal on a 4:3 view) and current line of sight to the head, chest or
@@ -35,6 +35,15 @@ configuration. Each game supplies native traces (replica: the movement code's wa
 reference: the engine's waterlevel and floor trace). The shared fixture is `test/terrain-fixture.ts`: the replica
 test pins it, and the reference adapter must reproduce the same scalars at the same coordinates. A mismatch is a map
 geometry finding for the judge. Features grow from 48 to 51, so older weights are void and models are retrained.
+
+Version 3 (judge ruling after the drowning diagnosis: every drowning happened on the rim while strafing or walking
+backward, which a forward-only probe cannot see) replaces `aheadDrop` with `dropF`, `dropR`, `dropB`, `dropL`. Each is
+the v2 `aheadDrop` computation (same step 18, reach 1000, scale 100, clamp [-1, 1], same fallbacks) at a probe 40u from
+the feet at view yaw +0 (F), -90 (R), +180 (B) and +90 (L); pitch is ignored. `selfWater` and `aheadWater` are
+unchanged (forward-only water probe). Terrain is now six scalars (selfWater, aheadWater, dropF, dropR, dropB, dropL),
+so features grow from 51 to 54, v2 weights are void and models are retrained from scratch. Native traces on both
+sides. The fixture adds rim cases at the ledge edge (x -1920, y -500) at yaws 0, 90, 180 and 270 plus one diagonal
+(yaw 45); each pins all four drop scalars, so a probe that is dropped or mis-rotated fails them.
 
 Any change bumps OBS_VERSION and needs judge sign-off. Both adapters must pass the same fixture tests.
 

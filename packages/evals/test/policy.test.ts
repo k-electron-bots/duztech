@@ -1,25 +1,25 @@
 import { loadArena } from '@duztech/sim'
-import { simTerrain } from '../src/duztech-adapter'
 import { afterEach, beforeAll, describe, expect, it } from 'vitest'
 import { startServer } from '../../../apps/server/src/server'
+import { simTerrain } from '../src/duztech-adapter'
 import type { MatchMeta } from '../src/logger'
+import type { Observation } from '../src/obs'
 import { runMatch } from '../src/orchestrator'
 import {
-  FEATURES,
-  OUTPUTS,
-  type Weights,
   agentSeed,
   decode,
+  FEATURES,
   features,
   forward,
   mlpPolicy,
+  OUTPUTS,
   randomWeights,
   rng,
+  type Weights,
 } from '../src/policy'
-import type { Observation } from '../src/obs'
 
 const obs = (o: Partial<Observation> = {}): Observation => ({
-  v: 2,
+  v: 3,
   self: {
     pos: [100, 200, 0],
     vel: [250, 0, 0],
@@ -38,7 +38,7 @@ const obs = (o: Partial<Observation> = {}): Observation => ({
   enemies: [],
   mates: [],
   sounds: [],
-  terrain: { selfWater: 0, aheadWater: 0, aheadDrop: 0 },
+  terrain: { selfWater: 0, aheadWater: 0, dropF: 0, dropR: 0, dropB: 0, dropL: 0 },
   frozen: false,
   liveTicks: 5,
   ...o,
@@ -48,7 +48,7 @@ describe('mlp policy', () => {
   it('forward pass matches a hand-computed tiny net', () => {
     const w: Weights = {
       version: 1,
-      obsVersion: 2,
+      obsVersion: 3,
       layers: [
         {
           w: [
@@ -64,12 +64,33 @@ describe('mlp policy', () => {
     // hidden = relu([1*1+2*2+0.5, -1]) = [5.5, 0]; out = 5.5
     expect(forward(w, [1, 2])).toEqual([5.5])
   })
+  it('refuses weights from another observation contract (v2-shaped weights throw)', () => {
+    const ok = randomWeights(1)
+    expect(() => mlpPolicy(ok, 1)).not.toThrow()
+    expect(() => mlpPolicy({ ...ok, obsVersion: 2 }, 1)).toThrow(/OBS_VERSION 2/)
+    const narrow = {
+      ...ok,
+      layers: ok.layers.map((l, i) => (i === 0 ? { ...l, w: l.w.map((r) => r.slice(0, 51)) } : l)),
+    }
+    expect(() => mlpPolicy(narrow, 1)).toThrow(/51 wide/)
+  })
   it('features have a fixed length with and without enemies, and carry no hidden-player data', () => {
     expect(features(obs())).toHaveLength(FEATURES)
-    expect(FEATURES).toBe(51)
+    expect(FEATURES).toBe(54)
     expect(
-      features(obs({ terrain: { selfWater: 1, aheadWater: 1 / 3, aheadDrop: -0.5 } })).slice(-3),
-    ).toEqual([1, 1 / 3, -0.5])
+      features(
+        obs({
+          terrain: {
+            selfWater: 1,
+            aheadWater: 1 / 3,
+            dropF: -0.5,
+            dropR: 0.25,
+            dropB: 0.5,
+            dropL: 1,
+          },
+        }),
+      ).slice(-6),
+    ).toEqual([1, 1 / 3, -0.5, 0.25, 0.5, 1])
     const e = {
       fwd: 400,
       right: 0,
@@ -121,7 +142,7 @@ describe('end to end: mlp agents, lockstep, logged aggregate', () => {
     const w = randomWeights(3)
     const meta: MatchMeta = {
       game: 'duztech',
-      obsVersion: 2,
+      obsVersion: 3,
       tickHz: 100,
       decisionHz: 20,
       cmdsPerMessage: 5,

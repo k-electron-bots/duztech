@@ -1,8 +1,8 @@
 import { loadArena } from '@duztech/sim'
-import { simTerrain } from '../src/duztech-adapter'
 import { afterEach, beforeAll, describe, expect, it } from 'vitest'
 import { startServer } from '../../../apps/server/src/server'
-import { type Policy, emptyAction } from '../src/client'
+import { emptyAction, type Policy } from '../src/client'
+import { simTerrain } from '../src/duztech-adapter'
 import { runMatch } from '../src/orchestrator'
 
 // Seam: lockstep drives the same real-socket path faster than real time, and is deterministic: the same seeds and
@@ -43,7 +43,7 @@ async function run(maxTicks: number) {
     rounds: 99,
     meta: {
       game: 'duztech',
-      obsVersion: 2,
+      obsVersion: 3,
       tickHz: 100,
       decisionHz: 20,
       cmdsPerMessage: 5,

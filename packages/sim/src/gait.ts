@@ -1,0 +1,130 @@
+import type { Vec3 } from './vec'
+
+/**
+ * Per-player gait state (row 1.94 pose path). Port of ReGameDLL CBasePlayer::StudioEstimateGait,
+ * CalculateYawBlend, StudioPlayerBlend and CalculatePitchBlend (regamedll/dlls/player.cpp:9004-9179),
+ * run once per tick from StudioProcessGait (PostThink end, :5520). [R] source, REGAMEDLL_FIXES build
+ * (the |diff| < 0.1 zeroing reads the float diff, not its int truncation).
+ *
+ * The model is rotated by gaitYaw, not by the view yaw, and the aim pose is picked by blend0/blend1.
+ * Consumers (damage.ts toBodyFrame, pose blend) are NOT wired yet: they wait for the measured pose tables.
+ *
+ * Unmeasured: m_flYawModifier has no initializer in the source (engine-zeroed private data), so it
+ * starts at 0 and the stationary turn is frozen until a latch value (0.05 within +-5, 3.5 beyond +-90)
+ * is seen. The moving branch ships [R] (no walking-victim bone dump). Origin is the sim's feet
+ * position (the source's pev->origin is the hull centre; only the 5 u/s speed gate and the xy
+ * direction are used, and the hull-centre offset is constant while standing).
+ */
+export interface GaitState {
+  /** m_flGaityaw, degrees. */
+  yaw: number
+  /** m_flGaitMovement: distance moved this tick (0 when stationary). */
+  movement: number
+  /** m_flYawModifier. */
+  yawModifier: number
+  /** m_prevgaitorigin. */
+  prevOrigin: Vec3
+  /** pev->blending[0]: aim yaw blend, 0..255. */
+  blend0: number
+  /** pev->blending[1]: aim pitch blend, 0..255. */
+  blend1: number
+}
+
+/** Player::Spawn reset (player.cpp:5795-5798). */
+export const newGaitState = (): GaitState => ({
+  yaw: 0,
+  movement: 0,
+  yawModifier: 0,
+  prevOrigin: [0, 0, 0],
+  blend0: 0,
+  blend1: 0,
+})
+
+const clampDt = (dt: number): number => (dt < 0 ? 0 : dt > 1 ? 1 : dt)
+const trunc = Math.trunc
+
+/** StudioEstimateGait (:9004-9111). Mutates yaw/movement/yawModifier/prevOrigin. */
+export function estimateGait(s: GaitState, origin: Vec3, viewYaw: number, dtIn: number): void {
+  const dt = clampDt(dtIn)
+  if (dt === 0) {
+    s.movement = 0
+    return
+  }
+  let vx = origin[0] - s.prevOrigin[0]
+  let vy = origin[1] - s.prevOrigin[1]
+  const vz = origin[2] - s.prevOrigin[2]
+  s.prevOrigin = [origin[0], origin[1], origin[2]]
+  s.movement = Math.hypot(vx, vy, vz)
+  if (s.movement / dt < 5) {
+    s.movement = 0
+    vx = 0
+    vy = 0
+  }
+  if (!vx && !vy) {
+    let diff = viewYaw - s.yaw
+    let flYaw = diff % 360
+    diff = diff - trunc(diff / 360) * 360
+    if (diff > 180) diff -= 360
+    if (diff < -180) diff += 360
+    if (flYaw < -180) flYaw += 360
+    else if (flYaw > 180) flYaw -= 360
+    if (flYaw > -5 && flYaw < 5) s.yawModifier = 0.05
+    if (flYaw < -90 || flYaw > 90) s.yawModifier = 3.5
+    if (dt < 0.25) diff *= dt * s.yawModifier
+    else diff *= dt
+    if (Math.abs(diff) < 0.1) diff = 0
+    s.yaw += diff
+    s.yaw -= trunc(s.yaw / 360) * 360
+    s.movement = 0
+  } else {
+    s.yaw = (Math.atan2(vy, vx) * 180) / Math.PI
+    if (s.yaw > 180) s.yaw = 180
+    if (s.yaw < -180) s.yaw = -180
+  }
+}
+
+/** StudioPlayerBlend + CalculatePitchBlend (:9087-9120). anglesX is pev->angles.x = v_angle.x / -3. */
+export function pitchBlend(anglesX: number): number {
+  const range = trunc(Math.fround(Math.fround(anglesX) * 3))
+  if (range <= -45) return 255
+  if (range >= 45) return 0
+  return trunc(Math.fround((45 - range) * Math.fround(255 / 90)))
+}
+
+/** CalculateYawBlend (:9124-9179), after estimateGait. May flip yaw/movement by 180 when moving. */
+export function yawBlend(s: GaitState, viewYaw: number): number {
+  let flYaw = (viewYaw - s.yaw) % 360
+  if (flYaw < -180) flYaw += 360
+  else if (flYaw > 180) flYaw -= 360
+  if (s.movement !== 0) {
+    if (flYaw > 120) {
+      s.yaw -= 180
+      s.movement = -s.movement
+      flYaw -= 180
+    } else if (flYaw < -120) {
+      s.yaw += 180
+      s.movement = -s.movement
+      flYaw += 180
+    }
+  }
+  flYaw = (flYaw / 90) * 128 + 127
+  if (flYaw > 255) flYaw = 255
+  else if (flYaw < 0) flYaw = 0
+  return trunc(255 - flYaw)
+}
+
+/**
+ * One StudioProcessGait tick (the gait-frame advance is animation-only and not ported).
+ * viewYaw = pev->angles.y; viewPitch = v_angle.x (positive down), so pev->angles.x = -viewPitch / 3.
+ */
+export function stepGait(
+  s: GaitState,
+  origin: Vec3,
+  viewYaw: number,
+  viewPitch: number,
+  dt: number,
+): void {
+  estimateGait(s, origin, viewYaw, dt)
+  s.blend0 = yawBlend(s, viewYaw)
+  s.blend1 = pitchBlend(-viewPitch / 3)
+}

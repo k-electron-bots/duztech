@@ -9,6 +9,10 @@
  * is z -255.97. Water fills the trench with its surface at z -72, so every dry floor is above the water and a
  * floor-standing agent never has dry feet with water ahead. Hence the "probe only" case, whose feet sit inside the
  * ledge solid (not a reachable pose) purely to pin the water probe. Heights below are feet z.
+ *
+ * The four drop scalars (dropF/R/B/L) are probes at view yaw +0, -90, +180, +90. Any mutation that drops or
+ * mis-rotates a probe (wrong offset, wrong sign, swapped sides, forward-only) turns a rim case red. Side values
+ * other than the rim cases (dropB -0.18 and dropR 0.64) are measured sim map geometry, pinned as found.
  */
 import type { TerrainObs, V3 } from '../src/obs'
 
@@ -26,74 +30,106 @@ export const ARENA_CASES: TerrainCase[] = [
     name: 'ledge, 35u short of the edge (x -1920): the 40u probe is past it, drop saturates at 1 (a 30u probe would read 0)',
     feet: [-1955, -500, -63.96875],
     yaw: 0,
-    expect: { selfWater: 0, aheadWater: 0, aheadDrop: 1 },
+    expect: { selfWater: 0, aheadWater: 0, dropF: 1, dropR: 0, dropB: 0, dropL: 0 },
   },
   {
     name: 'ledge, 45u short of the edge: the 40u probe is still on the ledge, level (a 50u probe would read 1)',
     feet: [-1965, -500, -63.96875],
     yaw: 0,
-    expect: { selfWater: 0, aheadWater: 0, aheadDrop: 0 },
+    expect: { selfWater: 0, aheadWater: 0, dropF: 0, dropR: 0, dropB: -0.18, dropL: 0 },
   },
   {
     name: 'ledge, 20u short of the edge, facing it',
     feet: [-1940, -500, -63.96875],
     yaw: 0,
-    expect: { selfWater: 0, aheadWater: 0, aheadDrop: 1 },
+    expect: { selfWater: 0, aheadWater: 0, dropF: 1, dropR: 0, dropB: 0, dropL: 0 },
   },
   {
     name: 'same ledge facing away: level',
     feet: [-1940, -500, -63.96875],
     yaw: 180,
-    expect: { selfWater: 0, aheadWater: 0, aheadDrop: 0 },
+    expect: { selfWater: 0, aheadWater: 0, dropF: 0, dropR: 0, dropB: 1, dropL: 0 },
   },
   {
     name: 'probe only: feet in the ledge solid at z -80 (dry), the 40u probe is in the water at feet level only',
     feet: [-1930, -500, -80],
     yaw: 0,
-    expect: { selfWater: 0, aheadWater: 1 / 3, aheadDrop: 1 },
+    expect: { selfWater: 0, aheadWater: 1 / 3, dropF: 1, dropR: 0, dropB: 0, dropL: 0 },
   },
   {
     name: 'feet-only water (level 1)',
     feet: [-1880, -500, -76],
     yaw: 0,
-    expect: { selfWater: 1 / 3, aheadWater: 1 / 3, aheadDrop: 0 },
+    expect: { selfWater: 1 / 3, aheadWater: 1 / 3, dropF: 0, dropR: 0, dropB: 0, dropL: 0 },
   },
   {
     name: 'waist-deep standing (level 2)',
     feet: [-1880, -500, -112],
     yaw: 0,
-    expect: { selfWater: 2 / 3, aheadWater: 2 / 3, aheadDrop: 0 },
+    expect: { selfWater: 2 / 3, aheadWater: 2 / 3, dropF: 0, dropR: 0, dropB: 0, dropL: 0 },
   },
   {
     name: 'ducked at z -100: duck centre and eyes (18, +12) are wet, level 3 (standing reads 1)',
     feet: [-1880, -500, -100],
     yaw: 0,
     ducked: true,
-    expect: { selfWater: 1, aheadWater: 1, aheadDrop: 0 },
+    expect: { selfWater: 1, aheadWater: 1, dropF: 0, dropR: 0, dropB: 0, dropL: 0 },
   },
   {
     name: 'standing at the same z -100: level 1',
     feet: [-1880, -500, -100],
     yaw: 0,
-    expect: { selfWater: 1 / 3, aheadWater: 1 / 3, aheadDrop: 0 },
+    expect: { selfWater: 1 / 3, aheadWater: 1 / 3, dropF: 0, dropR: 0, dropB: 0, dropL: 0 },
   },
   {
     name: 'ducked at z -88: level 2 (standing reads 1)',
     feet: [-1880, -500, -88],
     yaw: 0,
     ducked: true,
-    expect: { selfWater: 2 / 3, aheadWater: 2 / 3, aheadDrop: 0 },
+    expect: { selfWater: 2 / 3, aheadWater: 2 / 3, dropF: 0, dropR: 0, dropB: 0, dropL: 0 },
   },
   {
     name: 'trench floor: eyes under water here and one probe ahead',
     feet: [-1880, -500, -255.96875],
     yaw: 0,
-    expect: { selfWater: 1, aheadWater: 1, aheadDrop: 0 },
+    expect: { selfWater: 1, aheadWater: 1, dropF: 0, dropR: 0, dropB: 0, dropL: 0 },
   },
   {
     name: 'dry flat ground',
     feet: [-2040, -500, 0.03125],
     yaw: 90,
-    expect: { selfWater: 0, aheadWater: 0, aheadDrop: 0 },
+    expect: { selfWater: 0, aheadWater: 0, dropF: 0, dropR: 0.64, dropB: 0, dropL: 0 },
+  },
+  // Rim cases (bisected ledge edge x -1920 at y -500; 5u west of it, so exactly one probe direction crosses the
+  // edge per yaw). Each yaw pins all four drop scalars: a mutation that drops or mis-rotates a probe goes red here.
+  {
+    name: 'rim yaw 0: only forward drops',
+    feet: [-1925, -500, -63.96875],
+    yaw: 0,
+    expect: { selfWater: 0, aheadWater: 0, dropF: 1, dropR: 0, dropB: 0, dropL: 0 },
+  },
+  {
+    name: 'rim yaw 90 (facing +y): the edge is on the right',
+    feet: [-1925, -500, -63.96875],
+    yaw: 90,
+    expect: { selfWater: 0, aheadWater: 0, dropF: 0, dropR: 1, dropB: 0, dropL: 0 },
+  },
+  {
+    name: 'rim yaw 180 (facing away from the trench): the edge is behind',
+    feet: [-1925, -500, -63.96875],
+    yaw: 180,
+    expect: { selfWater: 0, aheadWater: 0, dropF: 0, dropR: 0, dropB: 1, dropL: 0 },
+  },
+  {
+    name: 'rim yaw 270 (facing -y): the edge is on the left',
+    feet: [-1925, -500, -63.96875],
+    yaw: 270,
+    expect: { selfWater: 0, aheadWater: 0, dropF: 0, dropR: 0, dropB: 0, dropL: 1 },
+  },
+  {
+    name: 'rim diagonal yaw 45: forward and right cross the edge, back and left do not',
+    feet: [-1925, -500, -63.96875],
+    yaw: 45,
+    expect: { selfWater: 0, aheadWater: 0, dropF: 1, dropR: 1, dropB: 0, dropL: 0 },
   },
 ]

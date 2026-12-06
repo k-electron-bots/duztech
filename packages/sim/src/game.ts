@@ -19,6 +19,7 @@ import {
 } from './constants'
 import { CONTENTS_WATER, type Hull } from './bsp'
 import { forwardOf } from './vec'
+import { type GaitState, newGaitState, stepGait } from './gait'
 import { AIM_POSE_BY_WEAPON, DEFAULT_POSE } from './hitbox-bones'
 import {
   type Body,
@@ -158,6 +159,8 @@ export interface Player {
   team: TeamId
   bot: boolean
   move: PlayerMove
+  /** Gait state (StudioProcessGait port, gait.ts): gaitYaw and the aim blends. Not yet read by damage.ts. */
+  gait: GaitState
   step: StepState
   /** Footstep timer (row 1.51). */
   guns: Partial<Record<1 | 2 | 3, GunState>>
@@ -234,6 +237,13 @@ export type GameEvent =
       from: [number, number, number]
     }
   | { t: 'kill'; killer: number; victim: number; weapon: string; headshot: boolean }
+  /**
+   * A knife attack, hit or miss (row 1.166): the replica of the reference's per-swing weapon
+   * event (PLAYBACK_EVENT_FULL, wpn_knife.cpp:113) - every swing/stab broadcasts one, so clients
+   * present the swing (whoosh + viewmodel motion) and bots/evals can observe it. `hit` is what
+   * the trace stopped on: 'player' (line or hull), 'world', or 'none' (clean miss).
+   */
+  | { t: 'melee'; id: number; stab: boolean; hit: 'none' | 'world' | 'player'; from: Vec3 }
   | { t: 'fall'; id: number; dmg: number; velocity: number; killed: boolean }
   | { t: 'drown'; id: number; dmg: number; killed: boolean }
   | { t: 'step'; id: number; volume: number; surface: StepSurface }
@@ -318,6 +328,7 @@ export class Game {
       team,
       bot,
       move: newPlayerMove([0, 0, 0]),
+      gait: newGaitState(),
       step: newStepState(),
       guns: {},
       slot: 2,
@@ -488,6 +499,7 @@ export class Game {
     const yaw = this.map.spawnYaw[p.team][ix] as number // the spawn entity's angles (row 1.123)
     p.move = newPlayerMove(best, yaw)
     p.move.yaw = yaw
+    p.gait = newGaitState() // Spawn resets gaitYaw 0, prev origin (0,0,0) (player.cpp:5795-5798)
     p.step = newStepState() // a fresh pmove: the step timer does not carry across spawns/rounds
     p.drownSince = null
     p.drownTicks = 0
@@ -911,6 +923,10 @@ export class Game {
       if (pos) ev.push({ t: 'radar', id: p.id, team: p.team, pos })
     }
 
+    // StudioProcessGait runs at the end of PostThink for every living player (player.cpp:5520).
+    for (const p of this.players.values())
+      if (p.alive) stepGait(p.gait, p.move.pos, p.move.yaw, p.move.pitch, DT)
+
     this.stepBoxes()
     if (this.phase === 'live' || this.phase === 'freeze') {
       this.checkElimination(ev, this.winCheckEvent)
@@ -1170,6 +1186,20 @@ export class Game {
     const sec = stab ? (traceHit ? 110 : 100) : 50
     g.nextFireTick = Math.max(g.nextFireTick, this.tick + pri)
     g.nextSecondaryTick = Math.max(g.nextSecondaryTick, this.tick + sec)
+    // One sim event per swing, hit or miss. The reference broadcasts no per-swing event:
+    // CKnife::WeaponAnimation (NOXREF, wpn_knife.cpp:103; the PLAYBACK_EVENT_FULL at :113) is
+    // uncalled, so cs16-client EV_Knife never fires in the real game. The reference presents a
+    // swing through SendWeaponAnim plus server EMIT_SOUND: knife_slash1/2 only on a miss (:342
+    // swing, :527 stab), knife_hit1-4 on a player-hit swing (:414-417), knife_stab.wav on a
+    // player-hit stab (:601), knife_hitwall1 on a world hit (:458, :641). This event replicates
+    // those sound/anim outcomes for clients and evals; it is not a replica of an event at :113.
+    ev.push({
+      t: 'melee',
+      id: p.id,
+      stab,
+      hit: hit.kind === 'none' ? 'none' : hit.kind,
+      from: [...from],
+    })
   }
 
   /**
