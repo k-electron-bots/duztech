@@ -63,9 +63,15 @@ const slerp = (p: Q, qIn: Q, t: number): Q => {
 const q2m = (q: Q): number[] => {
   const [x, y, z, w] = q
   return [
-    1 - 2 * (y * y + z * z), 2 * (x * y - z * w), 2 * (x * z + y * w),
-    2 * (x * y + z * w), 1 - 2 * (x * x + z * z), 2 * (y * z - x * w),
-    2 * (x * z - y * w), 2 * (y * z + x * w), 1 - 2 * (x * x + y * y),
+    1 - 2 * (y * y + z * z),
+    2 * (x * y - z * w),
+    2 * (x * z + y * w),
+    2 * (x * y + z * w),
+    1 - 2 * (x * x + z * z),
+    2 * (y * z - x * w),
+    2 * (x * z - y * w),
+    2 * (y * z + x * w),
+    1 - 2 * (x * x + y * y),
   ]
 }
 const mm = (a: number[], b: number[]): number[] => {
@@ -154,7 +160,11 @@ export function poseBoxes(
     if (par >= 0) {
       const p = mats[par] as { r: number[]; t: number[] }
       const pt = mv(p.r, t)
-      t = [(pt[0] as number) + (p.t[0] as number), (pt[1] as number) + (p.t[1] as number), (pt[2] as number) + (p.t[2] as number)]
+      t = [
+        (pt[0] as number) + (p.t[0] as number),
+        (pt[1] as number) + (p.t[1] as number),
+        (pt[2] as number) + (p.t[2] as number),
+      ]
       r = mm(p.r, r)
     }
     mats.push({ r, t })
@@ -166,20 +176,25 @@ export function poseBoxes(
   const Ry = [cp, 0, sp, 0, 1, 0, -sp, 0, cp]
   const Rz = [cy, -sy, 0, sy, cy, 0, 0, 0, 1]
   const W = mm(Rz, Ry)
-  return (g.hitboxes as readonly { group: number; bone: number; min: readonly number[]; max: readonly number[] }[]).map(
-    (h) => {
-      const m = mats[h.bone] as { r: number[]; t: number[] }
-      const t = mv(W, m.t)
-      return {
-        group: h.group,
-        bone: h.bone,
-        r: mm(W, m.r),
-        t: [t[0] as number, t[1] as number, (t[2] as number) + 36] as [number, number, number],
-        min: h.min,
-        max: h.max,
-      }
-    },
-  )
+  return (
+    g.hitboxes as readonly {
+      group: number
+      bone: number
+      min: readonly number[]
+      max: readonly number[]
+    }[]
+  ).map((h) => {
+    const m = mats[h.bone] as { r: number[]; t: number[] }
+    const t = mv(W, m.t)
+    return {
+      group: h.group,
+      bone: h.bone,
+      r: mm(W, m.r),
+      t: [t[0] as number, t[1] as number, (t[2] as number) + 36] as [number, number, number],
+      min: h.min,
+      max: h.max,
+    }
+  })
 }
 
 /**

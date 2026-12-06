@@ -14,8 +14,21 @@ describe('live pose, gate A (line cells)', () => {
   const cells = files.flatMap((f) => {
     const n = f.replace('.trace.txt', '')
     const m = n.match(/^(stab|unp|ext-y180|y180)-d(\d+)-p(-?\d+)$/)
-    const line = readFileSync(resolve(DIR, f), 'utf8').match(/DUZKNIFE Stab LINE frac=([\d.]+) hg=(\d+)/)
-    return m && line ? [{ n, kind: m[1] as string, d: Number(m[2]), p: Number(m[3]), frac: Number(line[1]), hg: Number(line[2]) }] : []
+    const line = readFileSync(resolve(DIR, f), 'utf8').match(
+      /DUZKNIFE Stab LINE frac=([\d.]+) hg=(\d+)/,
+    )
+    return m && line
+      ? [
+          {
+            n,
+            kind: m[1] as string,
+            d: Number(m[2]),
+            p: Number(m[3]),
+            frac: Number(line[1]),
+            hg: Number(line[2]),
+          },
+        ]
+      : []
   })
   it('finds the 41 cells', () => expect(cells.length).toBe(41))
   for (const c of cells) {
@@ -45,9 +58,11 @@ describe('live pose, per-class grid', () => {
     const a = poseBoxes(113, 127, 0, 0, 1, 'onehanded')
     const b = poseBoxes(113, 127, 0, 0, 1, 'rifle')
     expect(b.length).toBe(a.length)
-    const arm = (bx: typeof a) => bx.filter((x) => x.group === 4 || x.group === 5).map((x) => x.t.join(','))
+    const arm = (bx: typeof a) =>
+      bx.filter((x) => x.group === 4 || x.group === 5).map((x) => x.t.join(','))
     expect(arm(b)).not.toEqual(arm(a))
     // torso/legs come from the gait and the shared spine chain below the aim switch: head box still near z 68.7
-    expect(Math.abs((b.find((x) => x.group === 1) as { t: number[] }).t[2]! - (a.find((x) => x.group === 1) as { t: number[] }).t[2]!)).toBeLessThan(3)
+    const headZ = (bx: typeof a) => bx.find((x) => x.group === 1)?.t[2] ?? Number.NaN
+    expect(Math.abs(headZ(b) - headZ(a))).toBeLessThan(3)
   })
 })

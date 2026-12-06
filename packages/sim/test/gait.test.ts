@@ -118,13 +118,22 @@ describe('gait: blends', () => {
 
 // Judge-requested boundary pins (#509): one per surviving mutation class. Expected values are hand-derived
 // from player.cpp:9004-9179.
-const moveTo = (s: GaitState, from: [number, number, number], to: [number, number, number], view: number) => {
+const moveTo = (
+  s: GaitState,
+  from: [number, number, number],
+  to: [number, number, number],
+  view: number,
+) => {
   stepGait(s, from, view, 0, DT)
   stepGait(s, to, view, 0, DT)
 }
 describe('gait: boundary pins', () => {
   it('speed gate: exactly 5.0 u/s is moving (not < 5), 4.9 is stationary, 5.5 is moving', () => {
-    for (const [speed, moving] of [[5.0, true], [4.9, false], [5.5, true]] as const) {
+    for (const [speed, moving] of [
+      [5.0, true],
+      [4.9, false],
+      [5.5, true],
+    ] as const) {
       const s = newGaitState()
       moveTo(s, [0, 0, 0], [0, (speed * DT * 1e6) / 1e6, 0], 90)
       expect(s.yaw, `speed ${speed}`).toBe(moving ? 90 : 0)
@@ -164,7 +173,11 @@ describe('gait: boundary pins', () => {
     expect(n.yaw).toBeCloseTo(-3.185, 9)
   })
   it('flip boundary, moving +x (heading 0): view 119/120 no flip, 121 flips yaw -180 and negates movement', () => {
-    for (const [view, flips] of [[119, false], [120, false], [121, true]] as const) {
+    for (const [view, flips] of [
+      [119, false],
+      [120, false],
+      [121, true],
+    ] as const) {
       const s = newGaitState()
       moveTo(s, [0, 0, 0], [0.25, 0, 0], view)
       expect(s.yaw, `view ${view}`).toBe(flips ? -180 : 0)
@@ -172,7 +185,11 @@ describe('gait: boundary pins', () => {
     }
   })
   it('flip boundary, other side: view -119/-120 no flip, -121 flips yaw +180 and negates movement', () => {
-    for (const [view, flips] of [[-119, false], [-120, false], [-121, true]] as const) {
+    for (const [view, flips] of [
+      [-119, false],
+      [-120, false],
+      [-121, true],
+    ] as const) {
       const s = newGaitState()
       moveTo(s, [0, 0, 0], [0.25, 0, 0], view)
       expect(s.yaw, `view ${view}`).toBe(flips ? 180 : 0)
@@ -239,7 +256,7 @@ describe('gait: rig pin-teleport replay', () => {
   it('post-restart prev (0,0,0) -> pin heading -142.125: view 180 keeps it, view 0 flips to 37.875', () => {
     expect(replay([0, 0, 0], 180)).toBeCloseTo(-142.125, 3)
     // the source leaves -322.125 (the stationary wrap only trims |yaw| >= 360): the same angle as 37.875
-    const diff = (((replay([0, 0, 0], 0) - 37.875 + 180) % 360) + 360) % 360 - 180
+    const diff = ((((replay([0, 0, 0], 0) - 37.875 + 180) % 360) + 360) % 360) - 180
     expect(Math.abs(diff)).toBeLessThan(0.001)
   })
 })
