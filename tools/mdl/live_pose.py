@@ -101,8 +101,10 @@ def pose_mats(path, cell=3.88833, yaw=-10.4):
         if b['parent'] >= 0: m = H.concat(mats[b['parent']], m)
         mats.append(m)
     cy, sy = math.cos(math.radians(yaw)), math.sin(math.radians(yaw))
+    cp, sp = math.cos(math.radians(model_pitch)), math.sin(math.radians(model_pitch))
+    Ry = [[cp, 0, sp, 0], [0, 1, 0, 0], [-sp, 0, cp, 0]]
     Rz = [[cy, -sy, 0, 0], [sy, cy, 0, 0], [0, 0, 1, 0]]
-    mats = [H.concat(Rz, m) for m in mats]
+    mats = [H.concat(Rz, H.concat(Ry, m)) for m in mats]
     for m in mats: m[2][3] += 36.0
     return d, bones, hbs, mats
 
@@ -121,6 +123,64 @@ def ts_block(path, **kw):
         lines.append('      min: [%s], max: [%s] },' % (', '.join('%.4f' % v for v in h['bbmin']), ', '.join('%.4f' % v for v in h['bbmax'])))
     lines.append('  ],')
     return '\n'.join(lines)
+
+
+# ---- continuous pose function (judge: gaitYaw port + 3x3 aim grid), source: ReGameDLL player.cpp
+# CalculateYawBlend / CalculatePitchBlend.  blend0 = 255 - clamp((aimYaw - gaitYaw)/90*128 + 127);
+# blend1 = clamp((45 - int(pitch*3)) * 255/90).  Aim seq sub-anim = 3*row + col, col = 2*b0/255, row = 2*b1/255 (row direction
+# for pitch is the part still to verify with a pitched dump; level aim b1=127 -> row ~1 is verified).
+def blends(aim_yaw, gait_yaw, pitch):
+    fy = math.fmod(aim_yaw - gait_yaw, 360.0)
+    if fy < -180: fy += 360
+    elif fy > 180: fy -= 360
+    fy = max(0.0, min(255.0, fy / 90.0 * 128 + 127))
+    b0 = int(255.0 - fy)
+    rng = float(int(pitch * 3.0))
+    if rng <= -45: b1 = 255
+    elif rng >= 45: b1 = 0
+    else: b1 = int((45.0 - rng) * (255.0 / 90.0))
+    return b0, b1
+
+def grid_locals(path, seqname='ref_aim_onehanded'):
+    d, bones, hbs, seqs = H.load(path)
+    aim = next(s for s in seqs if s['label'] == seqname)
+    gait = next(s for s in seqs if s['label'] == 'idle1')
+    nb = len(bones)
+    cells = [local(d, bones, aim['animindex'] + c*nb*12, aim['numframes'], 0) for c in range(9)]
+    gl = local(d, bones, gait['animindex'], gait['numframes'], 0)
+    return d, bones, hbs, cells, gl
+
+def pose_grid(path, b0, b1, gait_yaw, model_pitch=0.0, seqname='ref_aim_onehanded', row_flip=False, cache={}):
+    """model_pitch = pev->angles.x (= -v_angle.x/3 for players); rotates the model about the entity origin
+    about the y axis (verified: pitched dumps v_angle -30/+30 fit at 0.009/0.032u rms with row=2*b1/255, no row flip)."""
+    key = (path, seqname)
+    if key not in cache: cache[key] = grid_locals(path, seqname)
+    d, bones, hbs, cells, gl = cache[key]
+    col = 2.0 * b0 / 255.0
+    row = 2.0 * (255 - b1 if row_flip else b1) / 255.0
+    c0 = min(int(col), 1); wc = col - c0
+    r0 = min(int(row), 1); wr = row - r0
+    top = blend(cells[3*r0 + c0], cells[3*r0 + c0 + 1], wc)
+    bot = blend(cells[3*(r0+1) + c0], cells[3*(r0+1) + c0 + 1], wc) if wr > 1e-9 else top
+    al = blend(top, bot, wr) if wr > 1e-9 else top
+    loc = []; copy = 1
+    for i, b in enumerate(bones):
+        if b['name'] == 'Bip01 Spine': copy = 0
+        elif b['parent'] >= 0 and bones[b['parent']]['name'] == 'Bip01 Pelvis': copy = 1
+        loc.append(gl[i] if copy else al[i])
+    mats = []
+    for b, (pos, ang) in zip(bones, loc):
+        m = H.quat_mat(H.angle_quat(ang[1], ang[0], ang[2]))
+        m[0][3], m[1][3], m[2][3] = pos
+        if b['parent'] >= 0: m = H.concat(mats[b['parent']], m)
+        mats.append(m)
+    cy, sy = math.cos(math.radians(gait_yaw)), math.sin(math.radians(gait_yaw))
+    cp, sp = math.cos(math.radians(model_pitch)), math.sin(math.radians(model_pitch))
+    Ry = [[cp, 0, sp, 0], [0, 1, 0, 0], [-sp, 0, cp, 0]]
+    Rz = [[cy, -sy, 0, 0], [sy, cy, 0, 0], [0, 0, 1, 0]]
+    mats = [H.concat(Rz, H.concat(Ry, m)) for m in mats]
+    for m in mats: m[2][3] += 36.0
+    return d, bones, hbs, mats
 
 if __name__ == '__main__':
     a = sys.argv
