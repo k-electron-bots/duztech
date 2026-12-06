@@ -1457,3 +1457,7 @@ Judge text (relayed by Main): 1.174 host controls are a Karim deviation. Per-sid
 ## FIXES/ADD sweep corrections (2026-12-06)
 
 Judge ruling relayed by Main, cites verified by the judge. Four text corrections, no code change. Rows 1.156 (live SG550 ADD branch wpn_sg550.cpp:191-195), 1.160 (fall damage FIXES gate player.cpp:5410-5412, self attacker :5421-5423, health delta unchanged), 1.137 (live ADD case player.cpp:2447-2455), 1.86 (FIXES unassigned-team deny path client.cpp:1896-1903). Sweep result: 48 gated non-bots rows, 44 clean, 2 mismatches (1.156, 1.160), 1 stale cite (1.137), 1 text gap (1.86). Corrections are appended to the rows; the earlier row text is left in place and marked superseded.
+
+## Karim decisions: bot host controls landed, autobalance default (2026-12-06)
+
+KARIM (2026-12-06, relayed by Main): autobalance defaults on, matching the source default; the earlier off-by-default [U] is superseded (rows 1.86, 1.101, 1.175). Row 1.174 host controls landed in #464 (main a5ca374): team max size (default 6) plus a "fill empty slots with bots" toggle with a difficulty dropdown (default fill ON), no auto-seat or auto-assign team button, and the Practice vs bots home button removed. The 1.174 status moves to a recorded deviation (host controls only). Row E30 text replaced: the in-page practice placement was removed in #469, so there is no second placement to compare and the parity target is moot; status stays UNCHECKED, owner may close it.
