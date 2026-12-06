@@ -63,7 +63,7 @@ describe('server seam (real websockets)', () => {
     const w = (await a.next((m) => m.t === 'welcome')) as Extract<ServerMsg, { t: 'welcome' }>
     expect(w.code).toMatch(/^[BCDFGHJKLMNPQRSTVWXZ]{5}$/)
     expect(w.host).toBe(true)
-    a.send({ t: 'bots', T: 0, CT: 0 })
+    a.send({ t: 'bots', max: 6, fill: false })
     const b = await client()
     b.send({ t: 'join', code: w.code, name: 'Friend' })
     const wb = (await b.next((m) => m.t === 'welcome')) as Extract<ServerMsg, { t: 'welcome' }>
@@ -101,7 +101,7 @@ describe('server seam (real websockets)', () => {
     const a = await client()
     a.send({ t: 'create', name: 'Mover' })
     const w = (await a.next((m) => m.t === 'welcome')) as Extract<ServerMsg, { t: 'welcome' }>
-    a.send({ t: 'bots', T: 0, CT: 1 })
+    a.send({ t: 'bots', max: 1, fill: true })
     a.send({ t: 'team', team: 'T' })
     const first = (await a.next(
       (m) =>
@@ -140,13 +140,13 @@ describe('server seam (real websockets)', () => {
     a.ws.close()
   }, 20000)
 
-  it('host can fill 5 bots a side and a joiner takes a bot slot instead of being refused', async () => {
+  it('host fills both sides to the team max and a joiner takes a bot slot instead of being refused', async () => {
     const a = await client()
     a.send({ t: 'create', name: 'Host' })
     const w = (await a.next((m) => m.t === 'welcome')) as Extract<ServerMsg, { t: 'welcome' }>
-    a.send({ t: 'bots', T: 5, CT: 5 })
+    a.send({ t: 'bots', max: 6, fill: true })
     a.send({ t: 'team', team: 'T' })
-    const full = (await a.next((m) => m.t === 'snap' && m.players.length === 11)) as Extract<
+    const full = (await a.next((m) => m.t === 'snap' && m.players.length === 12)) as Extract<
       ServerMsg,
       { t: 'snap' }
     >
@@ -158,7 +158,7 @@ describe('server seam (real websockets)', () => {
     const after = (await b.next(
       (m) => m.t === 'snap' && m.players.some((p) => p.name === 'Late'),
     )) as Extract<ServerMsg, { t: 'snap' }>
-    expect(after.players.length).toBe(11) // the joiner on a full side kicked a bot [R bot_auto_vacate]
+    expect(after.players.length).toBe(12) // the joiner on a full side kicked a bot [R bot_auto_vacate]
     expect(after.players.filter((p) => p.team === 'T')).toHaveLength(6)
     expect(after.players.filter((p) => !p.bot)).toHaveLength(2)
     expect(after.players.find((p) => p.name === 'Late')?.team).toBe('T')
@@ -171,7 +171,7 @@ describe('server seam (real websockets)', () => {
     const a = await client()
     a.send({ t: 'create', name: 'Host' })
     const w = (await a.next((m) => m.t === 'welcome')) as Extract<ServerMsg, { t: 'welcome' }>
-    a.send({ t: 'bots', T: 0, CT: 1, autobalance: true })
+    a.send({ t: 'bots', max: 1, fill: true, autobalance: true })
     a.send({ t: 'team', team: 'T' })
     await a.next((m) => m.t === 'snap' && m.players.some((p) => p.bot), 12000) // the CT bot is in before the others join
     const others = []
@@ -188,19 +188,23 @@ describe('server seam (real websockets)', () => {
     await a.next((m) => m.t === 'snap' && !m.waiting && m.players.length === 4, 12000)
     expect(room.autoBalance).toBe(true)
     // a non-host sender cannot switch it off or change the bots
-    others[0]?.send({ t: 'bots', T: 3, CT: 3, autobalance: false })
+    others[0]?.send({ t: 'bots', max: 3, fill: false, autobalance: false })
     await new Promise((r) => setTimeout(r, 300))
     expect(room.autoBalance).toBe(true)
-    expect(room.botCounts).toEqual({ T: 0, CT: 1 })
+    expect(room.teamMax).toBe(1)
+    expect(room.fillBotsOn).toBe(true)
     // the match began before the third human sat down: the next restart counts 3v1 as unbalanced, the one after moves
     room.game.startRound()
     room.game.startRound()
+    // Balance moves the newest human to CT; with the team max at 1 the fill then prunes the CT bot.
     const snap = (await a.next(
-      (m) => m.t === 'snap' && m.players.some((p) => p.name === 'Three' && p.team === 'CT'),
+      (m) =>
+        m.t === 'snap' &&
+        m.players.some((p) => p.name === 'Three' && p.team === 'CT') &&
+        m.players.filter((p) => p.team === 'CT').length === 1,
       5000,
     )) as Extract<ServerMsg, { t: 'snap' }>
     expect(snap.players.filter((p) => p.team === 'T')).toHaveLength(2)
-    expect(snap.players.filter((p) => p.team === 'CT')).toHaveLength(2)
     expect(snap.players.find((p) => p.name === 'Host')?.team).toBe('T')
     a.ws.close()
     for (const c of others) c.ws.close()

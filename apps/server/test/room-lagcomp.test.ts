@@ -67,7 +67,7 @@ describe('server-measured rewind cap (#52)', () => {
     const { room, id, rtt } = setup()
     room.setTeam(id, 'T')
     rtt(100)
-    room.setBots(1)
+    room.setTeamMax(1)
     room.tick()
     expect(room.game.players.get(id)?.maxRewindTicks).toBe(23)
   })
@@ -90,7 +90,7 @@ describe('server-measured rewind cap (#52)', () => {
 
     const live = setup()
     live.room.setTeam(live.id, 'T')
-    live.room.setBots(1)
+    live.room.setTeamMax(1)
     live.room.tick() // the quota trickles in one bot per tick (row 1.174a); the CT bot lands next tick
     live.room.tick()
     expect(live.room.game.awaitingStart).toBe(false)
