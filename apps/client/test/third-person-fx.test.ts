@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest'
 import { MUZZLE_FLASH_MS } from '../src/shot-fx'
-import { muzzleWorld, ThirdPersonFx } from '../src/third-person-fx'
+import { MAX_TP_SHELLS, muzzleWorld, ThirdPersonFx } from '../src/third-person-fx'
 
 // Issue #53 slice 4: muzzle flash and brass for OTHER players' shots, driven by the server 'shot'
 // event plus the shooter's snapshot weapon/pos/yaw. [R] flash intensities and brass schedule come
@@ -102,5 +102,21 @@ describe('third-person brass', () => {
     expect(z1).toBeLessThan(z0 + 7) // gravity dragged the toss below a free rise
     fx.onTick(1700, 1600) // casings age by frame dt: 100 + 1600 ms > 1.5 s life
     expect(fx.shells.length).toBe(0)
+  })
+})
+
+describe('third-person brass cap (visual bound for slow devices)', () => {
+  it('never holds more than MAX_TP_SHELLS live casings; the oldest drop first', () => {
+    const fx = new ThirdPersonFx(() => 0.5)
+    let t = 0
+    for (let i = 0; i < MAX_TP_SHELLS + 30; i++) {
+      // distinct x per shot so each casing is identifiable
+      fx.onShot(t, 'm4a1', false, [i, 0, 64], 0)
+      t += 400 // past the eject delay, inside the shell life: nothing expires by age
+      fx.onTick(t, 1)
+    }
+    expect(fx.shells.length).toBe(MAX_TP_SHELLS)
+    const xs = fx.shells.map((s) => s.shell.pos[0] as number)
+    expect(Math.min(...xs)).toBeGreaterThan(35 + 29) // the first 30 casings were dropped
   })
 })
