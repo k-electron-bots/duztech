@@ -121,11 +121,14 @@ describe('traceShotMulti through players on the open diagonal', () => {
     expect(r.terminal).toMatchObject({ kind: 'none', dist: 250 })
   })
 
-  it('one player, stacked boxes - a vertical ray chains head -> legs: the 42u jump from the head entry (z 68.48, calibrated 12-05) lands at z 26.48, inside the right-leg envelope (M4A1 pen 2 = one pass)', () => {
+  it('one player, stacked boxes - a vertical ray chains head -> legs: the 42u jump from the head entry (z 68.70, per-bone seq 19 Bip01 Head top) lands at z 26.70, inside the R Thigh box (M4A1 pen 2 = one pass)', () => {
     const b = at(0, 2)
+    // Re-derived 12-05: the column is x -1.8 (body frame) - inside both the head (x [-2.98,2.22])
+    // and the R Thigh (x [-9.15,-0.60], y [-7.00,2.82], z [18.42,35.42]); the centre column now
+    // passes BETWEEN the per-bone thighs (docs/hitbox-bone-armed-frame0.md, seq 19).
     const r = traceShotMulti(
       arena.world,
-      [b.pos[0], b.pos[1], b.pos[2] + 172],
+      [b.pos[0] - 1.8, b.pos[1], b.pos[2] + 172],
       [0, 0, -1],
       [b],
       1,
