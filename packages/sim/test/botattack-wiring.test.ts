@@ -4,6 +4,10 @@ import { Game, type Player } from '../src/game'
 import { newGun } from '../src/gun'
 import { loadArena } from '../src/maps/arena'
 import { Rng } from '../src/rng'
+import { noticeAlways } from '../src/botnoticable'
+
+// Legacy duel setups assume an enemy in view is noticed at once: this suite opts out of the IsNoticable roll (row 1.196).
+noticeAlways()
 
 // Spec 010 B1: the attack state's inputs as botThink supplies them (watch counts, sniper flag, range decision).
 const map = loadArena()

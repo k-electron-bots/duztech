@@ -6,6 +6,10 @@ import { Game, type GameEvent, type Player } from '../src/game'
 import { newGun } from '../src/gun'
 import { loadArena } from '../src/maps/arena'
 import { Rng } from '../src/rng'
+import { noticeAlways } from '../src/botnoticable'
+
+// Legacy duel setups assume an enemy in view is noticed at once: this suite opts out of the IsNoticable roll (row 1.196).
+noticeAlways()
 
 // Row 1.198 knife branch [R]. Source: cs_bot_weapon.cpp:96-120 FireWeaponAtEnemy with a knife: swing only inside 75 (2D
 // distance to the aim spot), ForceRun(5 s), attack SECONDARY (backstab) when the prey is facing away (IsPlayerFacingMe,

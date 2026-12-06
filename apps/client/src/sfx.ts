@@ -91,6 +91,14 @@ export function stepSoundId(surface: string): SoundId {
   return (SOUND_IDS as readonly string[]).includes(id) ? (id as SoundId) : 'step_concrete'
 }
 
+/** Dry-fire click volume for an event: full for me, the distance curve for everyone else
+ * (reference PlayEmptySound is server-emitted, audible in earshot; the sim's bots already hear
+ * it - botsense.ts). null = inaudible (another player whose position is unknown). */
+export function dryEventVol(id: number, myId: number, dist: number | null): number | null {
+  if (id === myId) return 1
+  return dist === null ? null : distanceGain(dist)
+}
+
 export function hitSoundId(group: string): SoundId {
   return group === 'head' ? 'hit_head' : 'hit'
 }

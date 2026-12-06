@@ -5,6 +5,10 @@ import { loadArena } from '../src/maps/arena'
 import { roamPlan } from '../src/botroam'
 import { type NavNode, navFor } from '../src/nav'
 import { Rng } from '../src/rng'
+import { noticeAlways } from '../src/botnoticable'
+
+// Legacy duel setups assume an enemy in view is noticed at once: this suite opts out of the IsNoticable roll (row 1.196).
+noticeAlways()
 
 /** Ticks until any bot has a clear line of sight to an enemy (after the freeze). Bots must find each other by roaming. */
 function firstContact(seed: number): { los: number; kills: number[]; hits: number; share: number } {

@@ -1,5 +1,6 @@
 import { afterEach, describe, expect, it, vi } from 'vitest'
 import {
+  dryEventVol,
   SOUND_IDS,
   SOUND_SPECS,
   Sfx,
@@ -177,5 +178,22 @@ describe('browser audio context (autoplay policy)', () => {
     })
     const { browserCtx } = await import('../src/sfx')
     expect(browserCtx()).toBe(ctx)
+  })
+})
+
+describe('dry-fire event volume (detector net: an empty click is audible in earshot)', () => {
+  it('own click plays at full volume', () => {
+    expect(dryEventVol(7, 7, null)).toBe(1)
+  })
+  it('another player plays on the distance curve, quieter farther out', () => {
+    const near = dryEventVol(8, 7, 100)
+    const far = dryEventVol(8, 7, 800)
+    expect(near).not.toBeNull()
+    expect(far).not.toBeNull()
+    expect(near as number).toBeGreaterThan(far as number)
+    expect(far as number).toBeGreaterThan(0)
+  })
+  it('another player with an unknown position is inaudible', () => {
+    expect(dryEventVol(8, 7, null)).toBeNull()
   })
 })

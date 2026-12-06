@@ -70,6 +70,11 @@ export class FirePredictor {
   private weaponId = ''
   private readyAt = 0
   private silenced = false
+  /** Per-weapon fire locks. Server-side these live on each GunState (nextFireTick holds the bolt,
+   * burst gate and silencer-toggle lock) and a weapon switch does NOT reset them (switchSlot), so
+   * the USP's 3.13 s toggle lock still bites after a switch away and back. Without this memory the
+   * predictor armed a shot the sim refused: phantom flash/kick/sound, never confirmed. */
+  private locks = new Map<string, number>()
 
   predict(
     nowMs: number,
@@ -81,13 +86,15 @@ export class FirePredictor {
     this.expire(nowMs)
     if (!me || !me.alive) {
       this.weaponId = ''
+      this.locks.clear() // a fresh life spawns fresh guns: no lock carries over
       return false
     }
     if (me.weapon !== this.weaponId) {
+      if (this.weaponId) this.locks.set(this.weaponId, this.readyAt)
       this.weaponId = me.weapon
       // A pending burst belonged to the old gun: its leftovers must not swallow this gun's shot events.
       this.pending.length = 0
-      this.readyAt = nowMs + deployMs(me.weapon)
+      this.readyAt = Math.max(nowMs + deployMs(me.weapon), this.locks.get(me.weapon) ?? 0)
       this.silenced = !!me.silenced
     } else if (!!me.silenced !== this.silenced) {
       // Silencer attach/detach is the secondary attack and blocks firing for its toggle time [R].
@@ -98,9 +105,12 @@ export class FirePredictor {
     // A burst cut short leaves extra pending entries that would swallow a later real shot's event: a reload
     // stops the follow-ups server-side, and a short magazine fires fewer rounds than were predicted.
     if (me.reloading) this.pending.length = 0
-    // No-clip weapons report ammo -1 (source WEAPON_NOCLIP m_iClip): clamp so an empty pending list
-    // on the knife frame can't take a negative length.
-    if (this.pending.length > me.ammo) this.pending.length = Math.max(0, me.ammo)
+    // No-clip weapons report ammo -1 (source WEAPON_NOCLIP m_iClip): no prediction state for them.
+    // Clamping pending to ammo for real guns is wrong: pending holds shots the server already counted
+    // but whose events are still in flight, and a snapshot refresh can lower ammo below that in-flight
+    // count (spray outruns the snapshot). Truncating dropped the NEWEST predictions; their events then
+    // arrived to an empty queue and played again (double fx at the end of a spray).
+    if (me.ammo < 0) this.pending.length = 0
     // Freeze [R]: weapon switching and aim work, firing does not (no phantom flash, kick or brass).
     if (frozen || !fire || me.reloading || nowMs < this.readyAt || me.weapon === 'knife')
       return false

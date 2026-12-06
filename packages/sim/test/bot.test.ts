@@ -1,4 +1,4 @@
-import { describe, expect, it } from 'vitest'
+import { beforeEach, describe, expect, it } from 'vitest'
 import { HIT_HOLD, botMemOf, botThink, jumpRingClear, visibleEnemy } from '../src/bot'
 import { JUMP_FLOOR_RING, floorRingClear, newAgent } from '../src/botnav'
 import { type NavNode, navFor } from '../src/nav'
@@ -7,6 +7,11 @@ import { enemyDeathAware } from '../src/botnotice'
 import { Game, type Player } from '../src/game'
 import { loadArena } from '../src/maps/arena'
 import { Rng } from '../src/rng'
+import { noticeAlways, noticeLive } from '../src/botnoticable'
+
+// Legacy duel setups assume an enemy in view is noticed at once: they opt out of the IsNoticable roll (row 1.196). The pooled fight
+// smoke below turns it back on, so that test runs the production path.
+beforeEach(() => noticeAlways())
 
 describe('bots seam', () => {
   // Pooled over 30 seeds (seed i, rng seed i), 6v6, 60 simulated seconds, bot skill 0.6. Replaces the single fixed-seed
@@ -18,6 +23,7 @@ describe('bots seam', () => {
   // tripwire, and no seed with zero kills (min >= 1; observed min 2 after, 1 before). Every player stays finite and inside
   // the arena on every seed.
   it('6v6 bots fight for 60 simulated seconds: kills happen (pooled over 30 seeds), nobody goes NaN or out of the map', () => {
+    noticeLive()
     const kills: number[] = []
     for (let seed = 1; seed <= 30; seed++) {
       const g = new Game(loadArena(), seed)
