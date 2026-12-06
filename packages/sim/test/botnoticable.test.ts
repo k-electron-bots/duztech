@@ -1,4 +1,5 @@
 import { describe, expect, it } from 'vitest'
+import { botMemOf, botThink } from '../src/bot'
 import {
   ATTENTION_TICKS,
   COVER_CHANCE,
@@ -7,7 +8,6 @@ import {
   noticeChance,
   noticeConfig,
 } from '../src/botnoticable'
-import { botMemOf, botThink } from '../src/bot'
 import { Game, type Player } from '../src/game'
 import { loadArena } from '../src/maps/arena'
 import { Rng } from '../src/rng'
