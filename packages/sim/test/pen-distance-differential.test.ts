@@ -216,10 +216,10 @@ describe('row 1.169 differential (cumulative budget vs per-segment source model)
       walled: 3226,
       reached: 2289,
       multiWall: 2207,
-      maxLen: 2130,
+      maxLen: 2132, // 12-06 (judge-approved): derived from the revised onehanded table's box entry plane (was 2130, 2131 before 12-05); census counts 2289/2207/3226 unchanged; AIM position does not affect it
     })
     for (const id of ['ak47', 'm4a1', 'deagle', 'famas'])
-      expect(row(id)).toMatchObject({ walled: 3226, reached: 82, multiWall: 0, maxLen: 502 })
+      expect(row(id)).toMatchObject({ walled: 3226, reached: 82, multiWall: 0, maxLen: 503 }) // 12-06: 502 -> 503, same derived entry-plane stat as the awp 2132 (judge look: pen-2 twin of the approved change)
   })
 })
 

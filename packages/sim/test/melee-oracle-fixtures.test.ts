@@ -91,13 +91,8 @@ const play = (f: Fixture): number => {
 const names = readdirSync(DIR)
   .filter((n) => n.endsWith('.out.csv'))
   .map((n) => n.replace('.out.csv', ''))
-// PARKED 12-05 (judge-ruled named labels; shipping parked under a named, characterized label with a queued
+// PARKED 12-05 (judge-ruled named label; shipping parked under a named, characterized label with a queued
 // follow-up counts toward the acceptance gate, per the judge):
-// - KNIFE_LINE_PATH: systematic knife-line-path divergence (deterministic whiff band). The binary's up-aimed
-//   24u stab line never connects (whiff, 0); the sim's line catches the head envelope (backstab 195). H1
-//   (union vs frame 0) refuted - the sim IS on the pinned idle1 frame 0 pose; H2 confirmed: no static
-//   geometry matches the binary's knife line path in this band. Characterization probe (stab distance/pitch
-//   sweep mapping where the binary's knife line starts connecting) queued with the measurement agent.
 // - UNION_APPROX: union-envelope approximation divergence (hitgroup assignment, NOT a trace-path miss).
 //   PER-BONE SHIPPED (this PR): bullet traces run per-bone in bone space from docs/hitbox-bone-armed-frame0.md
 //   (#437), victims at their wielded weapon's ref_aim class, and the 5 up-aimed swing pins hold via the
