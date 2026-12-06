@@ -192,8 +192,9 @@ export interface Player {
   /** m_bTeamChanged (client.cpp:1982/2174): set by every team switch, cleared at round restart; a DEAD player with it set is denied another change. */
   teamChanged: boolean
   /**
-   * m_iModelName slot, 1..4 per team (HandleMenu_ChooseAppearance, client.cpp:1656-1790): T 1 terror, 2 leet, 3 arctic,
-   * 4 guerilla; CT 1 urban, 2 gsg9, 3 sas, 4 gign. 0 = none chosen yet. Cosmetic: no sim rule reads it.
+   * Appearance slot 1..4 per team (m_iModelName, client.cpp:1656-1790). With the Choose Appearance menu
+   * retired (Karim deviation) it is always set at creation - the random variant assignment, never 0.
+   * Cosmetic: no sim rule reads it.
    */
   appearance: number
   /** m_iNumSpawns: spawns this round (reset at the round restart). Above 0, FPlayerCanRespawn refuses (row 1.187). */

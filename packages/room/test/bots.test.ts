@@ -266,6 +266,24 @@ describe('chooseteam assigns a random appearance (menu retired, Karim deviation)
     expect(p?.appearance).toBeLessThanOrEqual(4)
     expect(p?.alive).toBe(true) // no joinclass gate
   })
+  it('an own-team pick by a DEAD player who already changed is also a no-op, not a refusal (review blocker)', () => {
+    const r = new Room('OWNDED', 3, () => 0)
+    r.game.awaitingStart = false
+    const a = r.join('a', { send: () => {} }) as number
+    const b = r.join('b', { send: () => {} }) as number
+    r.setTeam(a, 'T')
+    r.setTeam(b, 'CT')
+    for (let i = 0; i < 400; i++) r.tick()
+    const p = r.game.players.get(a)
+    expect(p?.alive).toBe(true)
+    expect(r.setTeam(a, 'CT')).toBe(true) // living cross-team switch: dies, m_bTeamChanged set
+    expect(p?.alive).toBe(false)
+    expect(p?.teamChanged).toBe(true)
+    expect(r.teamRefusalMessage(a, 'CT')).toBeNull() // own team: silent, no "once per death"
+    expect(r.setTeam(a, 'CT')).toBe(true)
+    expect(p?.team).toBe('CT')
+    expect(p?.deaths).toBe(1) // only the switch kill
+  })
   it('an own-team pick is a harmless no-op: the living player is not killed', () => {
     const r = new Room('OWNTM', 3, () => 0)
     r.game.awaitingStart = false

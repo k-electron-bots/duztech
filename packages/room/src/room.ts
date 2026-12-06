@@ -110,12 +110,13 @@ export class Room {
    * a new player is refused if dest + 1 > other + 2; a switching player if dest + 1 > other + 2 - 1
    * (the mover leaves their old team). Same team is always allowed. Counts include bots.
    * Autobalance between rounds is an opt-in room setting (setAutoBalance, balanceTeams); off by default.
-   * An own-team pick is the model-change path (client.cpp:2063); only the once-per-death limit can refuse it.
+   * An own-team pick is a harmless no-op (Karim deviation, menu retired): it is never refused, not even by
+   * the once-per-death limit, so it must be checked BEFORE teamChangeDenied.
    */
   teamRefusal(id: number, team: TeamId): 'changed' | 'unbalanced' | 'full' | null {
     const p = this.game.players.get(id)
-    if (p && this.game.teamChangeDenied(p)) return 'changed'
     if (p && p.team === team) return null
+    if (p && this.game.teamChangeDenied(p)) return 'changed'
     const other: TeamId = team === 'T' ? 'CT' : 'T'
     const c = this.game.teamCounts()
     const limit = p ? 1 : 2

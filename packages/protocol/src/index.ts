@@ -87,7 +87,7 @@ export interface PlayerSnap {
   jumpHeld: boolean
   jumpSlow: number
   alive: boolean
-  /** Appearance slot 1..4 within the team (0 = none chosen yet). Cosmetic. */
+  /** Appearance slot 1..4 (random variant assigned at creation; the Choose Appearance menu is retired). */
   appearance?: number
   health: number
   armor: number
