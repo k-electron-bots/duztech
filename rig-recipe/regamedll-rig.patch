@@ -90,7 +90,7 @@ index 45269d5..28cf70d 100644
  	{
  		if (fFirst)
 diff --git a/regamedll/game_shared/bot/bot.cpp b/regamedll/game_shared/bot/bot.cpp
-index 52d1f4d..bb824fc 100644
+index 52d1f4d..1c48bb8 100644
 --- a/regamedll/game_shared/bot/bot.cpp
 +++ b/regamedll/game_shared/bot/bot.cpp
 @@ -254,6 +254,8 @@ bool CBot::IsUsingScope() const
@@ -131,7 +131,7 @@ index 52d1f4d..bb824fc 100644
 +		static int duzRow2 = -1;
 +		// DUZ: run a zero command through pmove so the passive bot keeps a live pose (bones, gravity,
 +		// ONGROUND) at the pinned origin; without this, hitbox traces use a stale spawn pose and miss.
-+		{ PLAYER_RUN_MOVE(edict(), pev->v_angle, 0.0f, 0.0f, 0.0f, 0, 0, adjustedMSec); }
++		{ static int duzV2Btn = getenv("DUZ_V2_BTN") ? atoi(getenv("DUZ_V2_BTN")) : 0; PLAYER_RUN_MOVE(edict(), pev->v_angle, 0.0f, 0.0f, 0.0f, (unsigned short)duzV2Btn, 0, adjustedMSec); }
 +		if (duzOut && duzRow > 0 && duzRow2 != duzRow) { duzRow2 = duzRow; fprintf(duzOut, "%d,%d,%.4f,%.4f,%.4f,%.4f,%.4f,%.4f,%.4f,%.4f,%.4f,%.0f,%.0f,%d,%d", duzRow - 1, ENTINDEX(edict()), gpGlobals->time, pev->origin.x, pev->origin.y, pev->origin.z, pev->velocity.x, pev->velocity.y, pev->velocity.z, pev->v_angle.x, pev->v_angle.y, pev->health, pev->armorvalue, pev->flags, 0); { CBasePlayerWeapon *w = m_pActiveItem ? (CBasePlayerWeapon *)m_pActiveItem : nullptr; fprintf(duzOut, ",%.5f,%d,%d,%.4f,%.4f,%d,%.4f,%d,%d,%.4f,%d\n", w ? w->m_flAccuracy : -1.0f, w ? w->m_iShotsFired : -1, w ? w->m_iClip : -1, pev->punchangle.x, pev->punchangle.y, w ? w->m_iId : -1, w ? (w->m_flNextPrimaryAttack) : -1.0f, (int)pev->button, (int)m_bCanShoot, (float)m_flNextAttack, (w && w->m_iPrimaryAmmoType >= 0) ? m_rgAmmo[w->m_iPrimaryAmmoType] : -1); } fflush(duzOut); }
 +		ResetCommand(); return;
 +	}
