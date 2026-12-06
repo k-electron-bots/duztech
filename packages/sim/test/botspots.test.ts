@@ -1,3 +1,4 @@
+import { execFileSync } from 'node:child_process'
 import { readFileSync } from 'node:fs'
 import { describe, expect, it } from 'vitest'
 import { RETREAT_RANGE } from '../src/botreload'
@@ -15,6 +16,16 @@ const spots = loadArena().hidingSpots
 const key = (p: readonly number[]) => `${p[0]},${p[1]},${p[2]}`
 
 describe('arena hiding spots', () => {
+  it('the committed data is byte-identical to what scripts/gen-hiding-spots.mjs writes (staleness fails here)', () => {
+    const root = new URL('../../../', import.meta.url).pathname
+    expect(() =>
+      execFileSync('node', ['scripts/gen-hiding-spots.mjs', '--check'], {
+        cwd: root,
+        stdio: 'pipe',
+      }),
+    ).not.toThrow()
+  })
+
   it('the replica list is the committed export, spot for spot (scripts/gen-hiding-spots.mjs)', () => {
     expect(spots.length).toBe(exported.spots)
     expect(spots.map(key)).toEqual(exported.spots_list.map((s) => key(s.pos)))

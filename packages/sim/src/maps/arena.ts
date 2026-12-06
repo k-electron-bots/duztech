@@ -32,7 +32,7 @@ export interface GameMap {
   /** Per-spawn facing from the entity's angles ("pitch yaw roll"), index-parallel to spawns (row 1.123). */
   spawnYaw: { T: number[]; CT: number[] }
   pickups: MapPickup[]
-  /** Nav hiding spots (the source reads the .nav hiding-spot lists; this arena's are empty, row 1.192). */
+  /** Nav hiding spots (the .nav hiding-spot lists, loaded from the rig export by scripts/gen-hiding-spots.mjs). */
   hidingSpots: Vec3[]
   bounds: { min: Vec3; max: Vec3 }
   sunColor: [number, number, number]

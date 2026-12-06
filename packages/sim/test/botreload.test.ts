@@ -2,6 +2,7 @@ import { describe, expect, it } from 'vitest'
 import { botThink } from '../src/bot'
 import {
   findNearbyRetreatSpot,
+  spotClosestToEnemy,
   hideToReloadWantsSpot,
   spotOccupied,
   type ReloadView,
@@ -126,9 +127,9 @@ describe('findNearbyRetreatSpot (cs_bot.cpp:874-890, cs_bot.h:1485-1530)', () =>
       picks++
       return 0
     }
-    expect(findNearbyRetreatSpot([[1001, 0, 0]], [0, 0, 0], no, no, pick)).toBeNull()
+    expect(findNearbyRetreatSpot([[1001, 0, 0]], [0, 0, 0], no, no, no, pick)).toBeNull()
     expect(picks).toBe(0)
-    expect(findNearbyRetreatSpot([[1000, 0, 0]], [0, 0, 0], no, no, pick)).toEqual([1000, 0, 0])
+    expect(findNearbyRetreatSpot([[1000, 0, 0]], [0, 0, 0], no, no, no, pick)).toEqual([1000, 0, 0])
     expect(picks).toBe(1)
   })
   it('occupied and enemy-visible spots are skipped, and the pick indexes the survivors', () => {
@@ -143,6 +144,7 @@ describe('findNearbyRetreatSpot (cs_bot.cpp:874-890, cs_bot.h:1485-1530)', () =>
         [0, 0, 0],
         (p) => p[0] === 10,
         (p) => p[0] === 20,
+        () => false,
         (n) => n - 1,
       ),
     ).toEqual([30, 0, 0])
@@ -152,6 +154,7 @@ describe('findNearbyRetreatSpot (cs_bot.cpp:874-890, cs_bot.h:1485-1530)', () =>
         spots,
         [0, 0, 0],
         (p) => p[0] === 10,
+        () => false,
         () => false,
         () => 0,
       ),
@@ -164,6 +167,7 @@ describe('findNearbyRetreatSpot (cs_bot.cpp:874-890, cs_bot.h:1485-1530)', () =>
         [0, 0, 0],
         no,
         (p) => p[2] === 36,
+        () => false,
         () => 0,
       ),
     ).toBeNull()
@@ -173,9 +177,37 @@ describe('findNearbyRetreatSpot (cs_bot.cpp:874-890, cs_bot.h:1485-1530)', () =>
         [0, 0, 0],
         no,
         (p) => p[2] !== 36,
+        () => false,
         () => 0,
       ),
     ).toEqual([10, 0, 0])
+  })
+  it('third filter (cs_bot.h:1521-1523): a spot whose closest player is an enemy is dropped; the pick indexes the survivors', () => {
+    const spots: Vec3[] = [
+      [10, 0, 0],
+      [20, 0, 0],
+      [30, 0, 0],
+    ]
+    expect(
+      findNearbyRetreatSpot(
+        spots,
+        [0, 0, 0],
+        no,
+        no,
+        (p) => p[0] === 10,
+        () => 0,
+      ),
+    ).toEqual([20, 0, 0])
+    expect(
+      findNearbyRetreatSpot(
+        [[10, 0, 0]],
+        [0, 0, 0],
+        no,
+        no,
+        () => true,
+        () => 0,
+      ),
+    ).toBeNull()
   })
 })
 
@@ -465,5 +497,31 @@ describe('a reload does not eat the press of a jump edge in flight', () => {
     rifle.reloadDoneTick = 2000
     botThink(g, a, rng, prof)
     expect([a.input.cmd.forward, a.input.cmd.side, a.input.cmd.jump]).toEqual([0, 0, false])
+  })
+})
+
+describe('spotClosestToEnemy (UTIL_GetClosestPlayer bot_util.cpp:290-319, cs_bot.h:1521-1523)', () => {
+  const me = { pos: [0, 0, 0] as Vec3, isSelf: true, isEnemy: false }
+  const mate = (x: number) => ({ pos: [x, 0, 0] as Vec3, isSelf: false, isEnemy: false })
+  const foe = (x: number) => ({ pos: [x, 0, 0] as Vec3, isSelf: false, isEnemy: true })
+  it('an enemy is the closest living player: dropped', () => {
+    expect(spotClosestToEnemy([me, mate(500), foe(90)], [100, 0, 0])).toBe(true)
+  })
+  it('a teammate is the closest: kept, however near an enemy is second', () => {
+    expect(spotClosestToEnemy([me, mate(95), foe(110)], [100, 0, 0])).toBe(false)
+  })
+  it('the bot itself counts: self closest keeps the spot (no self exclusion in the source), and self is not skipped for the enemy test', () => {
+    expect(spotClosestToEnemy([me, foe(400)], [10, 0, 0])).toBe(false)
+    expect(spotClosestToEnemy([me, foe(400)], [390, 0, 0])).toBe(true)
+  })
+  it('ties keep the first in the list (strict <), and distance is 3D', () => {
+    expect(spotClosestToEnemy([mate(50), foe(150)], [100, 0, 0])).toBe(false)
+    expect(spotClosestToEnemy([foe(50), mate(150)], [100, 0, 0])).toBe(true)
+    expect(
+      spotClosestToEnemy([{ pos: [0, 0, 90], isSelf: false, isEnemy: true }, mate(80)], [0, 0, 0]),
+    ).toBe(false)
+  })
+  it('no living player at all: nobody owns the spot, it is kept', () => {
+    expect(spotClosestToEnemy([], [100, 0, 0])).toBe(false)
   })
 })
