@@ -186,3 +186,51 @@ describe('review pins', () => {
     expect(r2.on).toBe(false)
   })
 })
+
+describe('dying phase chases the attacker (rows 1.89/1.137 [R]: Killed sets OBS_CHASE_FREE with the attacker as target)', () => {
+  const deathAt = (
+    ms: number,
+    attackerId: number | null,
+    attackerPos: [number, number, number] | null,
+  ) =>
+    updateDeadView(new Observer(), false, {
+      nowMs: ms,
+      dtSec: 0.01,
+      deadAtMs: 1000,
+      deathPos: [100, 0, 0],
+      input: { ...none },
+      players,
+      myId: 1,
+      attackerId,
+      targetPose: (id) =>
+        id === 2 && attackerPos ? { pos: attackerPos, yaw: 0, pitch: 0, ducked: false } : null,
+    }).view
+  it('frames the attacker during the 0-3 s dying window, not the death spot', () => {
+    // Killer (id 2) at [500, 0, 64] facing yaw 0 (+x): chase framing sits 110 back, 70 up.
+    const v = deathAt(2000, 2, [500, 0, 64])
+    expect(v.kind).toBe('deathcam')
+    expect(v.target).toBe(2)
+    expect(v.pos[0]).toBeCloseTo(390, 5) // 500 - 110: with the attacker, nowhere near the death spot
+    expect(v.pos[2]).toBeCloseTo(134, 5) // 64 + 70
+    expect(v.dir[0]).toBeGreaterThan(0) // looking forward at the killer, not down at the corpse
+  })
+  it('follows the attacker as they move', () => {
+    const a = deathAt(2000, 2, [500, 0, 64])
+    const b = deathAt(2100, 2, [620, 0, 64])
+    expect(b.pos[0] - a.pos[0]).toBeCloseTo(120, 5)
+  })
+  it('keeps the fixed hover for a suicide or world death (no attacker)', () => {
+    const v = deathAt(2000, null, null)
+    expect(v.kind).toBe('deathcam')
+    expect(v.target).toBeNull()
+    expect(v.pos).toEqual([60, 0, 120]) // the recorded [U] hover: 40 back, 120 up from deathPos
+  })
+  it('keeps the fixed hover while the attacker is off the snapshot', () => {
+    const v = deathAt(2000, 2, null)
+    expect(v.pos).toEqual([60, 0, 120])
+  })
+  it('hands over to the plain observer at 3.0 s even with an attacker known', () => {
+    const v = deathAt(4100, 2, [500, 0, 64])
+    expect(v.kind).toBe('roam') // first join: m_iObserverLastMode = OBS_ROAMING
+  })
+})
