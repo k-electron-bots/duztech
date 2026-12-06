@@ -15,4 +15,12 @@ describe('renderDisabled (?norender test-harness flag)', () => {
     expect(renderDisabled('?norender=0')).toBe(false)
     expect(renderDisabled('?norender=false')).toBe(false)
   })
+  it('treats garbage values as on (any value except 0/false)', () => {
+    expect(renderDisabled('?norender=yes')).toBe(true)
+    expect(renderDisabled('?norender=')).toBe(true)
+  })
+  it('repeated params: the first one wins', () => {
+    expect(renderDisabled('?norender=0&norender=1')).toBe(false)
+    expect(renderDisabled('?norender=1&norender=0')).toBe(true)
+  })
 })
