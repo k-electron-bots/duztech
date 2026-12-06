@@ -14,14 +14,20 @@ const mk = () => {
   g.step() // both spawn
   return { g, a, b }
 }
-const aimAt = (g: Game, from: number, to: number): Pick<PlayerInput['cmd'], 'yaw' | 'pitch'> => {
+const aimAt = (
+  g: Game,
+  from: number,
+  to: number,
+  dzAim = 64,
+  lateral = 0,
+): Pick<PlayerInput['cmd'], 'yaw' | 'pitch'> => {
   const s = g.players.get(from)
   const t = g.players.get(to)
   if (!s || !t) throw new Error('x')
   const e = g.eyePos(s)
   const dx = t.move.pos[0] - e[0]
-  const dy = t.move.pos[1] - e[1]
-  const dz = t.move.pos[2] + 64 - e[2]
+  const dy = t.move.pos[1] + lateral - e[1]
+  const dz = t.move.pos[2] + dzAim - e[2]
   return {
     yaw: (Math.atan2(dy, dx) * 180) / Math.PI,
     pitch: (-Math.atan2(dz, Math.hypot(dx, dy)) * 180) / Math.PI,
@@ -37,7 +43,8 @@ describe('damage direction origin (row 1.41)', () => {
     for (let i = 0; i < 80; i++) g.step() // past the deploy delay
     const hits: GameEvent[] = []
     for (let i = 0; i < 20 && hits.length === 0; i++) {
-      const aim = aimAt(g, 2, 1)
+      // re-aimed 12-06 for the live pose: head cells measured by first-hit grid (z60 x lateral -10..-3, z64 x -6..-3); (z60, lateral -6); was z64 centre
+      const aim = aimAt(g, 2, 1, 60, -6)
       b.input = { ...b.input, fire: i % 5 === 0, cmd: { ...b.input.cmd, ...aim } }
       for (const e of g.step()) if (e.t === 'hit') hits.push(e)
     }
