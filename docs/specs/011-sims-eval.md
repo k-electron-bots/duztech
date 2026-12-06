@@ -14,7 +14,7 @@ see and emit only the inputs a human client sends. There is no buy action on eit
 Implemented once in `packages/evals/src/obs.ts`, fed by per-game adapters through a neutral `WorldView`.
 - Own state: always.
 - Enemies: view frustum (about 100 degrees horizontal on a 4:3 view) and current line of sight to the head, chest or
-  feet. No memory of past sightings in v1. Dead players are never listed. A hidden enemy leaves no id, position or
+  feet (sample heights from the published reverse-engineered bot vision: head, chest at the player origin, feet; standing 61/36/2, ducked 43/18/4 above the feet). No memory of past sightings in v1. Dead players are never listed. A hidden enemy leaves no id, position or
   count (test: no-leak).
 - Teammates: same sight rule, plus the radar list the adapter supplies (stock radar rules).
 - Sounds: enemy sources only, as events with type and the TRUE source position (no hearing-error model). Ranges:
@@ -24,6 +24,7 @@ Implemented once in `packages/evals/src/obs.ts`, fed by per-game adapters throug
 - Visibility source is native per game: sim map geometry on the replica (`rayVisibility`), the stock engine's own
   visibility on the reference side. Never gate one game with the other's geometry, or map mismatches get hidden
   instead of measured. The semantics around it (field set, cone, ranges) are the one shared function.
+Range boundaries are inclusive (distance <= range), like the room's footstep range.
 Any change bumps OBS_VERSION and needs judge sign-off. Both adapters must pass the same fixture tests.
 
 Loadout: a gated test-only give-weapon hook is approved (env-gated, hard-disabled in production). The same weapon-id

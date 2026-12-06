@@ -132,3 +132,35 @@ describe('sound gating (judge table)', () => {
     expect(at(1150, [{ kind: 'reload', sourceId: 2 }])).toHaveLength(0)
   })
 })
+
+describe('body points and boundaries', () => {
+  it('a ducked mate is sampled at the duck chest height (feet + 18), not the standing one', () => {
+    const mk = (ducked: boolean) =>
+      observe(openWorld, V([P(1, 'T', [0, 0, 0]), P(3, 'T', [300, 0, 0], { ducked })], [], [3]))
+        .mates[0]
+    const stand = mk(false)
+    const duck = mk(true)
+    expect(stand?.up).toBeCloseTo(36 - 53)
+    expect(duck?.up).toBeCloseTo(18 - 53)
+  })
+  it('only the head is clear when a low wall hides the body of a standing enemy', () => {
+    const lowWall: RayWorld = {
+      raycast(o, d, max) {
+        // blocks any ray that crosses x = 150 below z = 45
+        const t = (150 - o[0]) / d[0]
+        return t > 0 && t < max && o[2] + d[2] * t < 45 ? t : max
+      },
+    }
+    const o = observe(lowWall, V([P(1, 'T', [0, 0, 0]), P(2, 'CT', [300, 0, 0])]))
+    expect(o.enemies[0]?.parts).toEqual([true, false, false])
+  })
+  it('range boundary is inclusive, like the room step range', () => {
+    const at = (x: number) =>
+      observe(
+        openWorld,
+        V([P(1, 'T', [0, 0, 0]), P(2, 'CT', [x, 0, 0])], [{ kind: 'step', sourceId: 2 }]),
+      ).sounds.length
+    expect(at(1250)).toBe(1)
+    expect(at(1250.5)).toBe(0)
+  })
+})

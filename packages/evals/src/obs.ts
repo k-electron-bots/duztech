@@ -11,7 +11,7 @@
  *  - Sounds come only from enemies, only inside the audible range table below, at the true source position.
  *  - Hidden players leave no trace: no id, no position, no count.
  */
-import type { RayWorld } from '@duztech/sim'
+import { EYE_DUCK, EYE_STAND, type RayWorld } from '@duztech/sim'
 
 export const OBS_VERSION = 1
 
@@ -20,12 +20,13 @@ export const OBS_HALF_FOV_H = 50
 export const OBS_HALF_FOV_V =
   (Math.atan(Math.tan((OBS_HALF_FOV_H * Math.PI) / 180) * 0.75) * 180) / Math.PI
 
-/** Eye height above the feet origin, from the sim constants (EYE_STAND, EYE_DUCK). */
-export const EYE_STAND = 53
-export const EYE_DUCK = 30
-/** Body sample heights above the feet origin: head, chest, feet. [R] same spots the reference bot vision tests. */
-export const BODY_POINTS_STAND = [62, 35, 4]
-export const BODY_POINTS_DUCK = [37, 20, 4]
+/**
+ * Body sample heights above the feet: head, chest (the player origin), feet. [R] the reference bot vision
+ * (botaimspot.ts enemyParts, cs_bot_vision.cpp IsVisible): chest at the origin (feet + 36 standing, + 18 ducked),
+ * head 25 above it, feet 34 below it standing and 14 below it ducked. Eye heights come from the sim constants.
+ */
+export const BODY_POINTS_STAND = [61, 36, 2]
+export const BODY_POINTS_DUCK = [43, 18, 4]
 
 /** Sound range table (judge ruling, same on both games). Unsilenced shots are heard map-wide on the arena. */
 export const HEAR_STEP = 1250 // [R] room.ts STEP_HEAR_RANGE
@@ -142,6 +143,9 @@ const wrap = (d: number) => {
   return x
 }
 
+const bodyPoints = (p: ViewPlayer): [number, number, number] =>
+  (p.ducked ? BODY_POINTS_DUCK : BODY_POINTS_STAND) as [number, number, number]
+
 const eyeOf = (p: ViewPlayer): V3 => [
   p.pos[0],
   p.pos[1],
@@ -245,11 +249,7 @@ export function observe(see: Visibility, view: WorldView): Observation {
       const flags = sight(see, me, o)
       if (o.team !== me.team) {
         if (!flags) continue
-        const chest: V3 = [
-          o.pos[0],
-          o.pos[1],
-          (o.pos[2] + (o.ducked ? BODY_POINTS_DUCK : BODY_POINTS_STAND)[1]) as number,
-        ]
+        const chest: V3 = [o.pos[0], o.pos[1], o.pos[2] + bodyPoints(o)[1]]
         const f = toEyeFrame(eye, me.yaw, me.pitch, chest)
         enemies.push({
           fwd: f.fwd,
@@ -263,7 +263,7 @@ export function observe(see: Visibility, view: WorldView): Observation {
           ducked: o.ducked,
         })
       } else if (flags || radar.has(o.id)) {
-        const chest: V3 = [o.pos[0], o.pos[1], o.pos[2] + 35]
+        const chest: V3 = [o.pos[0], o.pos[1], o.pos[2] + bodyPoints(o)[1]]
         const f = toEyeFrame(eye, me.yaw, me.pitch, chest)
         mates.push({ fwd: f.fwd, right: f.right, up: f.up, seen: flags !== null, health: o.health })
       }
@@ -277,7 +277,7 @@ export function observe(see: Visibility, view: WorldView): Observation {
       if (!src || src.team === me.team) continue
       if (!src.alive && s.kind !== 'land') continue
       const d = Math.hypot(src.pos[0] - me.pos[0], src.pos[1] - me.pos[1], src.pos[2] - me.pos[2])
-      if (!(d < audibleRange(s))) continue
+      if (d > audibleRange(s)) continue // inclusive, like the room's step range (<=)
       const at: V3 = src.pos
       const f = toEyeFrame(eye, me.yaw, me.pitch, at)
       sounds.push({ kind: s.kind, fwd: f.fwd, right: f.right, up: f.up, dist: d })
