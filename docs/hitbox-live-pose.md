@@ -81,3 +81,19 @@ Reset: `SetAnimation` sets `pev->frame = 0` when the desired aim sequence differ
 Hitbox sampling: f = pev->frame*(numframes-1)/256, lerp/slerp floor..floor+1 (fits 0.005-0.1u). 
 Verified on the rig (DUZ_FRAMELOG logs every `StudioFrameAdvance` of the victim, bone dump off; oracle/live-pose-classes/fr-knife-framelog.trace.txt): `m_flFrameRate` = 102.4 for knife seq 75 (and 7680 = 30*256/1 for the 2-frame onehanded aim seq 19). Every logged step satisfies `frame += interval * rate` exactly (e.g. interval 0.01011 -> +1.035; 0.030 -> +3.072; 0.035 -> +3.584). So the source formula is confirmed for the first four ticks after the weapon switch, where interval ~ 0.0101 s (one server frame) and frame starts at 0 on the sequence change.
 Rig artifact (not game behavior): later, the passive victim's think runs at interleaved `gpGlobals->time` values (the time goes backwards between calls, `animtime` lags it), so `interval = time - animtime` becomes 0.027-0.05 s and the per-header frame steps look 3-20x too large. The earlier bone dumps (frame deltas aliased/growing) were this artifact, not a different rate. The pose uses whatever pev->frame the engine holds, so the fits (0.005-0.1u) are unaffected; the sim should advance the aim frame by `dt * fps*256/(numframes-1)` per server frame with frame reset to 0 on an aim-sequence change (source above).
+
+### Class fit table (live dumps, b1=127, gait seq 1; rms in u, pre-restart / post-restart)
+
+| class | aim seq | frames | fit | table |
+|---|---|---|---|---|
+| rifle (M4A1) | 33 | 2 | 0.009 / 0.082 (+ pitch rows 0.009-0.11) | pose-grid-rifle.ts |
+| ak47 (also galil) | 80 | 2 | 0.009 / 0.082 | pose-grid-ak47.ts |
+| mp5navy | 39 | 2 | 0.007 / 0.088 | pose-grid-mp5.ts |
+| shotgun (m3) | 45 | 2 | 0.007 / 0.094 | pose-grid-shotgun.ts |
+| m249 | 51 | 2 | 0.011 / 0.080 | pose-grid-m249.ts |
+| hegrenade | 56 | 2 | 0.007 / 0.066 | pose-grid-grenade.ts |
+| c4 | 62 | 2 | 0.010 / 0.046 | pose-grid-c4.ts |
+| knife | 75 | 31 | 0.005 / 0.080 | pose-grid-knife.ts |
+| dualpistols (elite) | 26 | 31 | 0.011 / 0.098 | pose-grid-elite.ts |
+
+Not yet dumped: carbine seq 13 (m4a1 uses rifle 33; no stock weapon found that selects it), shield sequences (85-98), crouch aim variants (crouch_aim_*; ducked victim), the second dualpistols seq 69, sg550/awp classes if distinct.
