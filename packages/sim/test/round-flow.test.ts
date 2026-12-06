@@ -43,13 +43,13 @@ const stepN = (g: Game, n: number) => {
 const spawnsOf = (team: 'T' | 'CT') => map.spawns[team].map((s) => s.join(','))
 
 describe('round flow: states and timing', () => {
-  it('pins the reference numbers: freeze 6 s, dwell 3.0 s, round timer 5 min, 2 spare mags', () => {
+  it('pins the reference numbers: freeze 6 s, dwell 5.0 s, round timer 5 min, 2 spare mags', () => {
     expect([
       FREEZE_SECONDS,
       ROUND_END_DWELL_SECONDS,
       ROUND_TIME_SECONDS,
       DEFAULT_SPARE_MAGS,
-    ]).toEqual([6, 3, 300, 2])
+    ]).toEqual([6, 5, 300, 2])
   })
 
   it('starts in freeze and goes live after exactly FREEZE_SECONDS (6 s)', () => {
@@ -61,7 +61,7 @@ describe('round flow: states and timing', () => {
     expect(g.phase).toBe('live')
   })
 
-  it('round end dwell is exactly 3.0 s from the deciding kill, then a new freeze round starts', () => {
+  it('round end dwell is exactly 5.0 s from the deciding kill, then a new freeze round starts', () => {
     const { g, t, ct } = setup()
     live(g)
     kill(ct[0], ct[1])
@@ -73,7 +73,7 @@ describe('round flow: states and timing', () => {
     expect(g.phase).toBe('dwell')
     g.step()
     expect(g.phase).toBe('freeze')
-    expect(g.tick - decided).toBe(300)
+    expect(g.tick - decided).toBe(500)
     expect(t[0].alive && ct[0].alive).toBe(true)
   })
 

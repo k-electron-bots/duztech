@@ -16,7 +16,7 @@ Ammo reset behavior is what the reference does (measured below), not a guess.
 ## State machine
 
 ```
-GAME_COMMENCE (first join) --> FREEZE --> LIVE --> (elimination) --> ROUND_END_DWELL (3.0s) --> FREEZE --> LIVE --> ...
+GAME_COMMENCE (first join) --> FREEZE --> LIVE --> (elimination) --> ROUND_END_DWELL (5.0s) --> FREEZE --> LIVE --> ...
 ```
 
 ### Game commence

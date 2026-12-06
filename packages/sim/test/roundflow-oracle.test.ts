@@ -204,7 +204,10 @@ describe('round-end dwell vs the natural-elimination capture (row 1.102)', () =>
     const respawnRow = ent2.findIndex((r, i) => i > deathRow && (r[C('health')] as number) > 0)
     expect(deathRow).toBeGreaterThan(0)
     expect(respawnRow).toBeGreaterThan(deathRow)
-    const oracleDwell = (ent2[respawnRow]![T] as number) - (ent2[deathRow]![T] as number)
+    const death = ent2[deathRow]
+    const respawn = ent2[respawnRow]
+    if (!death || !respawn) throw new Error('roundflow-natural: death/respawn rows missing')
+    const oracleDwell = (respawn[T] as number) - (death[T] as number)
     expect(oracleDwell).toBeCloseTo(5.0167, 2)
 
     const g = new Game(loadArena(), 1)
@@ -215,7 +218,8 @@ describe('round-end dwell vs the natural-elimination capture (row 1.102)', () =>
     g.freezeUntilTick = 0
     g.phase = 'live'
     p.guns = { 1: newGun('ak47'), 3: newGun('knife') }
-    const ak = p.guns[1]!
+    const ak = p.guns[1]
+    if (!ak) throw new Error('ak slot empty')
     ak.reserve = 90
     ak.yawDir = -1
     p.slot = 1
@@ -229,8 +233,9 @@ describe('round-end dwell vs the natural-elimination capture (row 1.102)', () =>
     let killTick = -1
     let respawnTick = -1
     for (let i = 0; i < ent1.length; i++) {
-      const row = inp[i]!
-      const oc = ent2[i]!
+      const row = inp[i]
+      const oc = ent2[i]
+      if (!row || !oc) throw new Error('roundflow-natural: short capture')
       // The CT never ran physics on the oracle (see header): pin it while alive; a respawn resets it.
       if (ct.alive) {
         ct.move.pos = [oc[C('ox')] as number, oc[C('oy')] as number, (oc[C('oz')] as number) - 36]
