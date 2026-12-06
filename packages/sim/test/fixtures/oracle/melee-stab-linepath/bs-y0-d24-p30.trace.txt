@@ -1,0 +1,4 @@
+DUZKNIFE Stab LINE frac=0.609 hg=3 ent=2
+DUZKNIFE2 Stab LINE src=(-1176.000,-896.000,-10.969) end=(-1159.130,-896.000,-20.708) startsolid=0 allsolid=0 plane=(-0.902,0.257,0.345) attv=(30.000,0.000,0.000) vic_org=(-1152.000,-896.000,-27.969) vic_ang=(-0.000,0.000,0.000) vic_vang=(0.000,0.000,0.000) vic_seq=19 vic_frame=49.29 vic_gait=-10.437
+DUZKNIFE Stab FINAL frac=0.609 hg=3 ent=2
+DUZKNIFE2 Stab FINAL src=(-1176.000,-896.000,-10.969) end=(-1159.130,-896.000,-20.708) startsolid=0 allsolid=0 plane=(-0.902,0.257,0.345) attv=(30.000,0.000,0.000) vic_org=(-1152.000,-896.000,-27.969) vic_ang=(-0.000,0.000,0.000) vic_vang=(0.000,0.000,0.000) vic_seq=19 vic_frame=49.29 vic_gait=-10.437
