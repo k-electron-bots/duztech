@@ -90,10 +90,12 @@ export interface TrainOpts {
   batch?: number
   lr?: number
   hidden?: number[]
+  /** Continue from these weights (Adam state restarts). */
+  init?: Weights
 }
 
 export function trainBC(data: Sample[], o: TrainOpts): { weights: Weights; losses: number[] } {
-  const w = initWeights(o.seed, o.hidden ?? [64])
+  const w = o.init ? (JSON.parse(JSON.stringify(o.init)) as Weights) : initWeights(o.seed, o.hidden ?? [64])
   const r = rng(o.seed ^ 0xabcdef)
   const lr = o.lr ?? 0.003
   const batch = o.batch ?? 64
@@ -119,7 +121,8 @@ export function trainBC(data: Sample[], o: TrainOpts): { weights: Weights; losse
       for (let k = 0; k < n; k++) {
         const d = data[idx[s + k] as number] as Sample
         const acts = forwardCache(w, d.x)
-        let delta = lossAndGrad(acts[acts.length - 1] as number[], d.y).g
+        const sw = d.w ?? 1
+        let delta = lossAndGrad(acts[acts.length - 1] as number[], d.y).g.map((v2) => v2 * sw)
         for (let l = w.layers.length - 1; l >= 0; l--) {
           const layer = at(w.layers, l)
           const inp = acts[l] as number[]

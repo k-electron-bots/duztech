@@ -1,0 +1,56 @@
+/**
+ * Test-only, shard-based behavior cloning, so volume is not limited by one call's wall time.
+ *   record <dir> <seedFrom> <seedTo> <ticks> <noise> [noiseLen]   one JSON shard per seed (noise 0 = clean bots)
+ *   train  <out.json> <epochs> <dir> [init.json] [hidden]          train on every shard in dir; init continues a run
+ * Run from apps/server: tsx ../../packages/evals/scripts/bc-shards.ts ...
+ * The last shard (highest seed) is held out for the reported held-out loss.
+ */
+import { mkdirSync, readFileSync, readdirSync, writeFileSync } from 'node:fs'
+import { type Sample, recordBotMatch } from '../src/bcrecord'
+import type { Weights } from '../src/policy'
+import { meanLoss, trainBC } from '../src/train'
+
+const [cmd, ...a] = process.argv.slice(2)
+if (cmd === 'record') {
+  const [dir = '/tmp/shards', from = '1', to = '1', ticks = '15000', noise = '0', len = '30'] = a
+  mkdirSync(dir, { recursive: true })
+  for (let seed = Number(from); seed <= Number(to); seed++) {
+    const t0 = Date.now()
+    const d = recordBotMatch({
+      seed: 100 + seed,
+      ticks: Number(ticks),
+      difficulty: 2,
+      noise: Number(noise),
+      noiseLen: Number(len),
+    })
+    writeFileSync(`${dir}/s${String(seed).padStart(4, '0')}.json`, JSON.stringify(d))
+    const hz = d.filter((s) => (s.w ?? 1) > 1).length
+    console.log(JSON.stringify({ seed, samples: d.length, hazardSamples: hz, ms: Date.now() - t0 }))
+  }
+} else if (cmd === 'train') {
+  const [out = 'bc.json', epochs = '10', dir = '/tmp/shards', init, hidden = '64'] = a
+  const files = readdirSync(dir)
+    .filter((f) => f.endsWith('.json'))
+    .sort()
+  const load = (f: string) => JSON.parse(readFileSync(`${dir}/${f}`, 'utf8')) as Sample[]
+  const held = load(files[files.length - 1] as string)
+  const data = files.slice(0, -1).flatMap(load)
+  const { weights, losses } = trainBC(data, {
+    seed: 1,
+    epochs: Number(epochs),
+    hidden: [Number(hidden)],
+    init: init ? (JSON.parse(readFileSync(init, 'utf8')) as Weights) : undefined,
+  })
+  console.log(
+    JSON.stringify({
+      shards: files.length,
+      samples: data.length,
+      lossFirst: losses[0],
+      lossLast: losses[losses.length - 1],
+      heldOutLoss: meanLoss(weights, held),
+    }),
+  )
+  writeFileSync(out, JSON.stringify(weights))
+} else {
+  console.log('usage: record|train, see the file header')
+}
