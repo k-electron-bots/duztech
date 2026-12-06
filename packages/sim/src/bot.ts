@@ -49,6 +49,7 @@ import {
   reloadDecision,
   shouldRearm,
 } from './botreload'
+import { silencerDecision } from './botsilencer'
 import {
   clearSurprise,
   isSurprised,
@@ -1027,6 +1028,27 @@ export function botThink(game: Game, p: Player, rng: Rng, who: number | BotProfi
     if (r2 < KNIFE_RANGE) m.mustRunUntil = game.tick + KNIFE_FORCE_RUN_SECONDS * TICK_RATE
   }
   if (knifeAct === 'secondary') wantScope = true
+  // Silencer check [R] (cs_bot_weapon.cpp:760-800, botsilencer.ts): attack2 on the m4a1 or usp toggles it. The secondary timer is
+  // the gun's nextSecondaryTick and the deploy gate [U]; the replica has no shield and no bomb defusing, so those gates are off.
+  const sgun = p.guns[p.slot]
+  if (
+    sgun?.weaponId &&
+    weapon(sgun.weaponId).silencer &&
+    silencerDecision({
+      defusing: false,
+      reloading: reloading0,
+      attacking,
+      hasSilencerWeapon: true,
+      sinceSawEnemy: sinceSaw,
+      nearbyEnemies: Math.min(enemiesRemaining, watchCounts(m.watch, game.tick).enemies),
+      secondaryReady: game.tick >= sgun.nextSecondaryTick && game.tick >= sgun.deployUntilTick,
+      silencerOn: sgun.silenced,
+      prefersSilencer: prof.prefersSilencer === true,
+      skill,
+      hasShield: false,
+    }) === 'toggle'
+  )
+    wantScope = true
   const scopeNow = wantScope && !m.scopeSent // attack2 acts on the press edge
   m.scopeSent = scopeNow
   // Do not move while reloading unless an enemy is in view (cs_bot_update.cpp:789).
