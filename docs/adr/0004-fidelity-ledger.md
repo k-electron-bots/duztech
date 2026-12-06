@@ -1333,3 +1333,9 @@ Applied: row 1.102 status is OPEN, under adjudication, and the earlier VERIFIED 
 DECIDED 2026-12-05 (judge, verbatim; replaces the summary in the entry above, which is kept as history): "1.102 ruled 2026-12-05: ReGameDLL dwell source-verified 5.0 both flavors (gamerules.h:46 ROUND_BEGIN_DELAY=5.0f; game.cpp:123 mp_round_restart_delay default 5); rig 5.017 consistent. Retail value open: old 3.0 captures possibly restart-flavored (restart capture 3.017). Retail-DLL natural-elimination probe queued. Retail=5 -> 1.102 VERIFIED 5.0, sim moves to 5.0. Retail=3 -> Karim escalation (12-04 vs 12-05 conflict) with judge recommendation 3s. Sim holds 3.0 interim."
 
 Relayed by Main: OPEN / under adjudication is the right status word, and the row holds that bucket until the probe returns. The only row change is the added "(12-04 vs 12-05 conflict)" wording.
+
+## 1.102 update, 3.0s path identified (2026-12-05)
+
+DECIDED 2026-12-05 (judge, verbatim): "1.102 update 2026-12-05: ReGameDLL 3.0s path identified - join-induced game-commencing draw, Round_End->Round_Start 3.0s exactly, repeatable; gives the artifact hypothesis a mechanism. Retail probe (Metamod+AMXX fake clients, bounded, stop-on-refusal) decides. Fallback if probe fails/refused: dwell = ReGameDLL 5s (source + rig verified), Karim FYI-only with override offer. Elimination-dwell salvage carries the rebuilt-rig z caveat (capture stands; replay harness gap recorded)."
+
+Relayed by Main. Row 1.102 stays OPEN, under adjudication. The mechanism is a hypothesis support, not a retail measurement, so no label moves.
