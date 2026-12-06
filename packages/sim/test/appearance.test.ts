@@ -107,4 +107,20 @@ describe('choose appearance', () => {
     expect(g.phase).toBe('live')
     expect(g.score).toEqual({ T: 0, CT: 0 })
   })
+  it('a first-time joiner picking does not request a win check; an already-joined player does', () => {
+    const g = mk()
+    const flag = () => (g as unknown as { winCheckEvent: boolean }).winCheckEvent
+    const q = g.addPlayer(3, 'c', 'CT')
+    g.openAppearanceMenu(3)
+    ;(g as unknown as { winCheckEvent: boolean }).winCheckEvent = false
+    g.chooseAppearance(3, 1)
+    expect(q.numSpawns === 0 && !q.joinTried).toBe(true)
+    expect(flag()).toBe(false)
+    const p = g.players.get(1)
+    if (!p) throw new Error('setup')
+    p.joinTried = true
+    g.openAppearanceMenu(1)
+    g.chooseAppearance(1, 2)
+    expect(flag()).toBe(g.phase === 'live' || g.phase === 'freeze')
+  })
 })
