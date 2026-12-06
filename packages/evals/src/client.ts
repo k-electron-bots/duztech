@@ -22,6 +22,7 @@ export interface Action {
   fire: boolean
   reload: boolean
   scope: boolean
+  /** Protocol slot: 0 no change, 1 primary, 2 pistol, 3 knife. */
   slot: 0 | 1 | 2 | 3
 }
 export type Policy = (obs: Observation, step: number) => Action
@@ -44,6 +45,8 @@ export interface AgentOpts {
   code?: string
   /** Called with every observation the agent builds (loggers use it to note first contact). */
   onObs?: (obs: Observation, tick: number) => void
+  /** Called with every snapshot the agent receives (loggers feed on all seats). */
+  onSnap?: (s: Snap) => void
 }
 
 export class AgentClient {
@@ -121,6 +124,7 @@ export class AgentClient {
 
   private onSnap(s: Snap): void {
     this.snaps++
+    this.o.onSnap?.(s)
     this.lastSnap = s
     if (s.roundWinner && s.roundWinner !== this.lastWinner) this.roundsSeen++
     this.lastWinner = s.roundWinner
