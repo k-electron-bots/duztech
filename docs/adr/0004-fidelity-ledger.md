@@ -1437,3 +1437,7 @@ DECIDED 2026-12-06 (judge, verbatim): "Row 1.94 (judge ruling, 12-06, merge 1833
 Melee count (judge, relayed by Main): main line is 34 live plus 5 parked = 39, and "39/39" meant 34 live passes plus 5 it.fails parks failing as expected. The five parks are 4 KNIFE_LINE_PATH (stabn20, -42, -50, -60) and 1 UNION_APPROX (swing38, accepted named divergence #444), each with queued or documented follow-ups. The judge ruled that a park under a named, characterized label with a queued follow-up counts toward the acceptance gate. This resolves the count question the ledger writer raised in #447.
 
 Applied: row 1.94 status is VERIFIED (per-bone), replacing part VERIFIED, with the ducked pose and the onehanded default carried as not flipped. Row 1.166 records the count resolution. Not checked by the ledger writer: the slab-computed distance constants and the issue #68 5/6 ARM hits.
+
+## Appearance menu code retirement merged (2026-12-06)
+
+Relayed by Main: merge commit 36a4ef7ab697c7f161cf5e3f1486763965b293af (costume-random-variant 3e04fcf merged on top of 5ed4681), reviewed and approved. Implements the 1.205 Karim deviation as recorded: random variant 1 to 4 of the team color assigned at creation for all players from a dedicated RNG stream; menu, joinclass and menu-sitter gating retired; own-team pick is a harmless no-op (living and dead, Room-level pin); cross-team living switch keeps Kill() semantics. Row 1.205 notes the merge and its status text no longer says the code retirement is unconfirmed. The ledger writer did not read the diff.
