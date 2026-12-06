@@ -177,7 +177,7 @@ describe('predictor gates (#55 review)', () => {
     expect(p.predict(1400, true, true, me({ weapon: 'awp' }))).toBe(false)
     expect(p.predict(1460, true, true, me({ weapon: 'awp' }))).toBe(true)
   })
-  it('a silencer toggle blocks firing for the toggle time (M4A1 2.0 s, USP 3.0 s)', () => {
+  it('a silencer toggle blocks firing for the toggle time (M4A1 2.0 s, USP 3.13 s)', () => {
     const p = new FirePredictor()
     p.predict(0, false, false, me())
     expect(p.predict(1000, false, false, me({ silenced: true }))).toBe(false) // toggle seen
@@ -186,8 +186,8 @@ describe('predictor gates (#55 review)', () => {
     const q = new FirePredictor()
     q.predict(0, false, false, me({ weapon: 'usp' }))
     q.predict(1000, false, false, me({ weapon: 'usp', silenced: true }))
-    expect(q.predict(3900, true, true, me({ weapon: 'usp', silenced: true }))).toBe(false)
-    expect(q.predict(4100, true, true, me({ weapon: 'usp', silenced: true }))).toBe(true)
+    expect(q.predict(4120, true, true, me({ weapon: 'usp', silenced: true }))).toBe(false)
+    expect(q.predict(4140, true, true, me({ weapon: 'usp', silenced: true }))).toBe(true)
   })
 })
 
