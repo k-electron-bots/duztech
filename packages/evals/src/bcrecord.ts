@@ -49,6 +49,29 @@ export const avoidDropRule =
 export const avoidDropName = (minDrop: number) =>
   `avoid-drop>=${minDrop} (v3, any probe): move away from the drop (F->back, R->left, B->forward, L->right), no turn, fire 0, jump 0`
 
+/**
+ * Motion-gated variant (judge-allowed, same constraints): only the axis that is carrying the agent toward a drop is
+ * overridden. Body-frame velocity is features 0 (forward) and 1 (right), scaled by 250; "toward" means a component
+ * above MOTION_TOWARD (0.2 = 50 u/s) in the direction of a probe with drop >= minDrop. The overridden axis is
+ * labeled to move away (forward -1/+1, side -1/+1); everything else keeps the bot's label, including aim and fire.
+ */
+export const MOTION_TOWARD = 0.2
+export const avoidDropMotionRule =
+  (minDrop: number) =>
+  (x: number[], y: number[]): number[] => {
+    const t = terrainTail(x)
+    const vf = x[0] ?? 0
+    const vr = x[1] ?? 0
+    const o = [...y]
+    if ((t.f >= minDrop && vf > MOTION_TOWARD) || (t.b >= minDrop && vf < -MOTION_TOWARD))
+      o[0] = vf > 0 ? -1 : 1
+    if ((t.r >= minDrop && vr > MOTION_TOWARD) || (t.l >= minDrop && vr < -MOTION_TOWARD))
+      o[1] = vr > 0 ? -1 : 1
+    return o
+  }
+export const avoidDropMotionName = (minDrop: number) =>
+  `avoid-drop-motion>=${minDrop} (v3): when moving toward a probe with a drop, label that axis move-away; other outputs keep the bot label`
+
 export const isHazard = (x: number[]): boolean => {
   const t = terrainTail(x)
   return Math.max(t.f, t.r, t.b, t.l) > 0.2 || t.aw > 0 || t.sw > 0

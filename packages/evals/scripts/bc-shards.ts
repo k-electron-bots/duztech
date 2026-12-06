@@ -6,7 +6,14 @@
  * The last shard (highest seed) is held out for the reported held-out loss.
  */
 import { mkdirSync, readFileSync, readdirSync, writeFileSync } from 'node:fs'
-import { type Sample, avoidDropName, avoidDropRule, recordBotMatch } from '../src/bcrecord'
+import {
+  type Sample,
+  avoidDropMotionName,
+  avoidDropMotionRule,
+  avoidDropName,
+  avoidDropRule,
+  recordBotMatch,
+} from '../src/bcrecord'
 import type { Weights } from '../src/policy'
 import { meanLoss, trainBC } from '../src/train'
 
@@ -44,7 +51,8 @@ if (cmd === 'record') {
         })
   // AVOID_DROP: relabel samples with aheadDrop >= value to "stop and turn away" (see bcrecord.ts avoidDropRule).
   const ad = process.env.AVOID_DROP ? Number(process.env.AVOID_DROP) : null
-  const rule = ad === null ? null : avoidDropRule(ad)
+  const motion = process.env.AVOID_MODE === 'motion'
+  const rule = ad === null ? null : motion ? avoidDropMotionRule(ad) : avoidDropRule(ad)
   const relabel = (d: Sample[]): Sample[] =>
     rule ? d.map((s) => ({ ...s, y: rule(s.x, s.y) })) : d
   const load = (f: string) =>
@@ -66,7 +74,8 @@ if (cmd === 'record') {
       heldOutLoss: meanLoss(weights, held),
     }),
   )
-  if (ad !== null) weights.train = { labelRule: avoidDropName(ad) }
+  if (ad !== null)
+    weights.train = { labelRule: motion ? avoidDropMotionName(ad) : avoidDropName(ad) }
   writeFileSync(out, JSON.stringify(weights))
 } else {
   console.log('usage: record|train, see the file header')
