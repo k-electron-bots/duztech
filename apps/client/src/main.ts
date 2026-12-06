@@ -14,7 +14,7 @@ import * as THREE from 'three'
 import { buildCmd, keepaliveCmd } from './cmd'
 import { ammoText } from './hud-ammo'
 import { AimTracker } from './aim-name'
-import { crosshairGapPx, crosshairVisible } from './crosshair'
+import { crosshairVisible, newXhairState, xhairStep } from './crosshair'
 import { RadarTracker, drawRadar, radarVisible } from './radar'
 import {
   newScopeTrack,
@@ -379,6 +379,8 @@ function handleEvent(e: NetEvent, m: Extract<ServerMsg, { t: 'snap' }>) {
     impactDecals.spawn(e.worldHits ?? [], performance.now())
     if (e.id === myId) {
       // My own shot: plays only if the local prediction did not already show it (never doubles).
+      // The crosshair counter does NOT increment here: g_iShotsFired counts the client-side fire
+      // event (EV_IsLocal), which the prediction already played - the echo is FEV_NOTHOST.
       const mine = m.players.find((p) => p.id === myId)
       if (mine) fireFeedback.onShotEvent(mine, performance.now())
     } else {
@@ -812,6 +814,10 @@ muzzlePoint.castShadow = false
 scene.add(muzzlePoint)
 const fireFeedback = new FireFeedback({
   viewFire: (weapon, silenced, nowMs) => {
+    // g_iShotsFired++ (ammo.cpp:52, event_*.cpp under EV_IsLocal): the crosshair kick counts the
+    // PLAYED fire event - predicted shots, burst follow-ups and the rare unpredicted server event
+    // all land here, exactly once each. Never reset on weapon switch (the source resets nothing).
+    xhairShots++
     viewModel.fire(weapon, silenced, nowMs)
     {
       const d = camera.getWorldDirection(new THREE.Vector3())
@@ -1211,8 +1217,12 @@ const scopeTrack = newScopeTrack()
 const radarTracker = new RadarTracker()
 const radarCanvas = $('radar') as HTMLCanvasElement
 const radarCtx = radarCanvas.getContext('2d')
-const ARM_L = 10 // crosshair arm length px
-const ARM_W = 2
+const ARM_W = 1 // crosshair arm thickness px (the source fills 1 px wide, ammo.cpp:1716-1729)
+// Legacy dynamic crosshair state [R cs16-client] and the client-side g_iShotsFired counter:
+// incremented by the FireFeedback viewFire sink (the predicted fire event), wrapped > 600 -> 1
+// after each redraw (ammo.cpp:1685), never reset on weapon switch.
+const xhair = newXhairState()
+let xhairShots = 0
 const crossArms = Array.from($('cross').children) as HTMLElement[]
 function setArm(el: HTMLElement | undefined, l: number, t: number, w: number, h: number) {
   if (!el) return
@@ -1250,11 +1260,32 @@ function hud(me: PlayerSnap | undefined) {
   const showCross = crosshairVisible(me)
   $('cross').style.display = showCross ? 'block' : 'none'
   if (showCross) {
-    const gap = crosshairGapPx(me.spread, view.height, camera.fov)
-    setArm(crossArms[0], -gap - ARM_L, -ARM_W / 2, ARM_L, ARM_W)
-    setArm(crossArms[1], gap, -ARM_W / 2, ARM_L, ARM_W)
-    setArm(crossArms[2], -ARM_W / 2, -gap - ARM_L, ARM_W, ARM_L)
-    setArm(crossArms[3], -ARM_W / 2, gap, ARM_W, ARM_L)
+    const xh = xhairStep(
+      xhair,
+      me.weapon,
+      {
+        ducked: me.ducked,
+        onGround: me.onGround,
+        // g_flPlayerSpeed = pev->velocity.Length(): the 3D length, z included.
+        speed: Math.hypot(predSt.pred.vel[0], predSt.pred.vel[1], predSt.pred.vel[2]),
+        silenced: me.silenced,
+        burst: me.burst,
+        shots: xhairShots,
+      },
+      view.width,
+    )
+    if (xhairShots > 600) xhairShots = 1 // the source wraps the counter at the redraw (ammo.cpp:1685)
+    if (xh) {
+      const gap = xh.gapPx
+      const len = xh.lenPx
+      for (const a of crossArms) {
+        if (a) a.style.opacity = xh.alpha.toFixed(2)
+      }
+      setArm(crossArms[0], -gap - len, -ARM_W / 2, len, ARM_W)
+      setArm(crossArms[1], gap, -ARM_W / 2, len, ARM_W)
+      setArm(crossArms[2], -ARM_W / 2, -gap - len, ARM_W, len)
+      setArm(crossArms[3], -ARM_W / 2, gap, ARM_W, len)
+    }
   }
   // Row 1.138: the name under the crosshair (mp_playerid 0: teammates and enemies); hidden when scoped or dead.
   const aimName = $('aimname')
