@@ -104,6 +104,17 @@ describe('ViewMotionTracker', () => {
     t.onSnapshot(me('usp', false, true), 2200)
     expect(t.current()).toEqual({ kind: 'attach', startMs: 2000, durationMs: 3130 })
   })
+  it('a toggle landing on the same snap as a reload start does not lose the reload flag', () => {
+    // Pins the reloading carry inside the silenced-edge branch: without it, repeating the
+    // silenced+reloading snapshot reads as a reload RISING edge and the reload motion replaces
+    // the attach.
+    const t = new ViewMotionTracker()
+    t.onSnapshot(me('usp'), 1000) // unsilenced, not reloading
+    t.onSnapshot(me('usp', true, true), 2000) // toggle + reload start on the same snap
+    expect(t.current()).toEqual({ kind: 'attach', startMs: 2000, durationMs: 3130 })
+    t.onSnapshot(me('usp', true, true), 2100) // same state: no reload rising edge
+    expect(t.current()).toEqual({ kind: 'attach', startMs: 2000, durationMs: 3130 })
+  })
   it('death resets the silenced state: the same gun still silenced draws fresh', () => {
     const t = new ViewMotionTracker()
     t.onSnapshot(me('usp', false, true), 1000)
