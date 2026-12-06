@@ -116,9 +116,113 @@ describe('gait: blends', () => {
   })
 })
 
-// Rig victim pin (measurement lane, gait-y180-d28.trace.txt): the harness teleports the origin in one
-// frame, so StudioEstimateGait takes the MOVING branch once (gaityaw = atan2 of the jump), the yaw blend
-// flips by 180 when the view is more than 120 off, then the origin is static and the stationary branch freezes it.
+// Judge-requested boundary pins (#509): one per surviving mutation class. Expected values are hand-derived
+// from player.cpp:9004-9179.
+const moveTo = (s: GaitState, from: [number, number, number], to: [number, number, number], view: number) => {
+  stepGait(s, from, view, 0, DT)
+  stepGait(s, to, view, 0, DT)
+}
+describe('gait: boundary pins', () => {
+  it('speed gate: exactly 5.0 u/s is moving (not < 5), 4.9 is stationary, 5.5 is moving', () => {
+    for (const [speed, moving] of [[5.0, true], [4.9, false], [5.5, true]] as const) {
+      const s = newGaitState()
+      moveTo(s, [0, 0, 0], [0, (speed * DT * 1e6) / 1e6, 0], 90)
+      expect(s.yaw, `speed ${speed}`).toBe(moving ? 90 : 0)
+    }
+  })
+  it('initial yawModifier 0 freeze: offset 60 over 250 ticks leaves yaw 0 AND the modifier unlatched', () => {
+    const s = newGaitState()
+    still(s, 60, 250)
+    expect(s.yaw).toBe(0)
+    expect(s.yawModifier).toBe(0)
+  })
+  it('+-5 latch boundary: 4.99 latches 0.05, exactly 5 does not (strict)', () => {
+    const a = newGaitState()
+    still(a, 4.99, 1)
+    expect(a.yawModifier).toBe(0.05)
+    const b = newGaitState()
+    still(b, 5, 1)
+    expect(b.yawModifier).toBe(0)
+    const c = newGaitState()
+    still(c, -5, 1)
+    expect(c.yawModifier).toBe(0)
+  })
+  it('+-90 latch boundary: 89 and 90 stay unlatched (yaw 0), 91 latches 3.5 and steps 91*0.035', () => {
+    for (const v of [89, 90, -89, -90]) {
+      const s = newGaitState()
+      still(s, v, 1)
+      expect(s.yawModifier, `view ${v}`).toBe(0)
+      expect(s.yaw).toBe(0)
+    }
+    const p = newGaitState()
+    still(p, 91, 1)
+    expect(p.yawModifier).toBe(3.5)
+    expect(p.yaw).toBeCloseTo(3.185, 9)
+    const n = newGaitState()
+    still(n, -91, 1)
+    expect(n.yawModifier).toBe(3.5)
+    expect(n.yaw).toBeCloseTo(-3.185, 9)
+  })
+  it('flip boundary, moving +x (heading 0): view 119/120 no flip, 121 flips yaw -180 and negates movement', () => {
+    for (const [view, flips] of [[119, false], [120, false], [121, true]] as const) {
+      const s = newGaitState()
+      moveTo(s, [0, 0, 0], [0.25, 0, 0], view)
+      expect(s.yaw, `view ${view}`).toBe(flips ? -180 : 0)
+      expect(s.movement).toBeCloseTo(flips ? -0.25 : 0.25, 12)
+    }
+  })
+  it('flip boundary, other side: view -119/-120 no flip, -121 flips yaw +180 and negates movement', () => {
+    for (const [view, flips] of [[-119, false], [-120, false], [-121, true]] as const) {
+      const s = newGaitState()
+      moveTo(s, [0, 0, 0], [0.25, 0, 0], view)
+      expect(s.yaw, `view ${view}`).toBe(flips ? 180 : 0)
+      expect(s.movement).toBeCloseTo(flips ? -0.25 : 0.25, 12)
+    }
+  })
+  it('after a flip blend0 uses the shifted offset: view 121 -> offset -59 -> blend0 = trunc(255-clamp(-59/90*128+127))', () => {
+    const s = newGaitState()
+    moveTo(s, [0, 0, 0], [0.25, 0, 0], 121)
+    expect(s.blend0).toBe(211) // 255 - 43.089
+  })
+  it('pitchBlend boundaries: -46/-45 clamp 255, -44 -> 252; 44 -> 2, 45/46 clamp 0', () => {
+    expect(pitchBlend(-46 / 3 - 0.01)).toBe(255)
+    expect(pitchBlend(-15)).toBe(255)
+    expect(pitchBlend(-14.9)).toBe(252)
+    expect(pitchBlend(14.9)).toBe(2)
+    expect(pitchBlend(15)).toBe(0)
+    expect(pitchBlend(15.1)).toBe(0)
+  })
+  it('360 seam, diff > 180 shift: yaw 10 view 350 (modifier 3.5) steps -20*0.035 -> 9.3; yaw 350 view 10 -> 350.7', () => {
+    const a = newGaitState()
+    a.yaw = 10
+    a.yawModifier = 3.5
+    still(a, 350, 1)
+    expect(a.yaw).toBeCloseTo(9.3, 9)
+    const b = newGaitState()
+    b.yaw = 350
+    b.yawModifier = 3.5
+    still(b, 10, 1)
+    expect(b.yaw).toBeCloseTo(350.7, 9)
+  })
+  it('360 seam, trailing yaw wrap: 359.9 + 0.1785 wraps to 0.0785; -359.9 - 0.1785 wraps to -0.0785', () => {
+    const a = newGaitState()
+    a.yaw = 359.9
+    a.yawModifier = 3.5
+    still(a, 5, 1)
+    expect(a.yaw).toBeCloseTo(0.0785, 9)
+    const b = newGaitState()
+    b.yaw = -359.9
+    b.yawModifier = 3.5
+    still(b, -5, 1)
+    expect(b.yaw).toBeCloseTo(-0.0785, 9)
+  })
+  it('diff just past 180 takes the short way: view 180.5 from yaw 0 steps -179.5*0.035 = -6.2825', () => {
+    const s = newGaitState()
+    still(s, 180.5, 1)
+    expect(s.yaw).toBeCloseTo(-6.2825, 9)
+  })
+})
+
 describe('gait: rig pin-teleport replay', () => {
   const replay = (from: [number, number, number], view: number) => {
     const s = newGaitState()

@@ -14,15 +14,10 @@ import * as THREE from 'three'
 import { buildCmd, keepaliveCmd } from './cmd'
 import { ammoText } from './hud-ammo'
 import { AimTracker } from './aim-name'
-import { crosshairVisible, newXhairState, xhairStep } from './crosshair'
+import { newXhairState, xhairStep } from './crosshair'
+import { decideOverlay } from './overlay-decision'
 import { RadarTracker, drawRadar, radarVisible } from './radar'
-import {
-  newScopeTrack,
-  scopedLevel,
-  scopeToggleInput,
-  scopeTrackReset,
-  scopeTrackUpdate,
-} from './scope'
+import { newScopeTrack, scopeToggleInput, scopeTrackReset, scopeTrackUpdate } from './scope'
 import { PainCompass, showsPainDirection } from './damage-direction'
 import { FireFeedback } from './fire-feedback'
 import { ImpactDecals, decalPosition, puffAlpha, type Decal, type Puff } from './impact-decals'
@@ -1253,11 +1248,14 @@ function hud(me: PlayerSnap | undefined) {
         lastSnap.players,
       ),
     )
-  const sl = scopedLevel(me)
-  $('scope').style.display = sl ? 'block' : 'none'
+  // One pure decision for both overlays (overlay-decision.ts): the sims lane's headless
+  // detector and this render path share it, so they can never drift.
+  const overlay = decideOverlay(me)
+  const sl = overlay.scopedLevel
+  $('scope').style.display = overlay.scopeOverlayVisible ? 'block' : 'none'
   // Scope in/out sound only for the player's own zoom toggle; forced unscopes and death stay silent.
   for (const s of scopeTrackUpdate(scopeTrack, sl, performance.now())) sfx.play(s, 1)
-  const showCross = crosshairVisible(me)
+  const showCross = overlay.crosshairVisible
   $('cross').style.display = showCross ? 'block' : 'none'
   if (showCross) {
     const xh = xhairStep(
