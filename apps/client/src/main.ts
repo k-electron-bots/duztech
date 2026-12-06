@@ -96,7 +96,7 @@ import { newBobState, viewBob } from './viewbob'
 import { ViewModel } from './viewmodel'
 import { cameraFovDeg, cameraZoomFovDeg, layoutViewport } from './viewport'
 import { TickClock, sampleAt, viewTickAt } from './interp'
-import { bannerState } from './round-banner'
+import { bannerState, roundRestarted } from './round-banner'
 import { ViewMotionTracker } from './viewmotion'
 import { buildMap } from './world3d'
 import {
@@ -341,7 +341,7 @@ function onMsg(m: ServerMsg) {
     }
   } else if (m.t === 'snap') {
     // Round restart (the dwell ended): the reference clears its decals, so the replica does too.
-    if (lastSnap?.roundWinner != null && m.roundWinner == null) impactDecals.clear()
+    if (roundRestarted(lastSnap, m)) impactDecals.clear()
     lastSnap = m
     lastSnapAt = performance.now()
     snaps.push(m)

@@ -37,3 +37,12 @@ export function bannerState(
   if (left > 0) return { visible: true, text: `Round starts in ${Math.ceil(left)}` }
   return { visible: false, text: '' }
 }
+
+/**
+ * True exactly on the snapshot that ends the dwell (winner set -> cleared). Row E12 /
+ * the round-loop spec: the reference clears its decals at the round restart, so the
+ * client wipes its impact decals on this transition only.
+ */
+export function roundRestarted(prev: Snap | null, next: Snap): boolean {
+  return prev != null && prev.roundWinner != null && next.roundWinner == null
+}
