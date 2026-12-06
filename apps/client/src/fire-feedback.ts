@@ -22,7 +22,8 @@ export class FireFeedback {
   private timers: ReturnType<typeof setTimeout>[] = []
   private prevGun: GunView | undefined
   private weapon = ''
-  private knifeReadyAt = 0
+  private knifePrimaryReadyAt = 0
+  private knifeSecondaryReadyAt = 0
 
   constructor(private readonly fx: FireFx) {}
 
@@ -46,25 +47,33 @@ export class FireFeedback {
     const fired = this.predictor.predict(nowMs, fire, pressed, me, frozen)
     if (!me?.alive) {
       this.weapon = ''
-      this.knifeReadyAt = 0
+      this.knifePrimaryReadyAt = 0
+      this.knifeSecondaryReadyAt = 0
       return
     }
     const weaponChanged = me.weapon !== this.weapon
     this.weapon = me.weapon
     // Knife (row 1.166): no shot prediction - there is no flash, kick or brass. The whoosh and the
-    // viewmodel motion present on the press, and held attack1 re-presents on the sim's refire
-    // cadence (the 0.35 s miss cadence; a hit's 0.40 is unknowable at predict time, [U]). The stab
-    // is a press impulse, as in the sim. Hit/hitwall sounds wait for the server event (the client
-    // does not predict traces).
+    // viewmodel motion present on the press, gated per button like the sim's own gates (game.ts
+    // melee): a swing re-arms attack1 at +0.35 s and attack2 at +0.5 s; a stab re-arms both at
+    // +1.0 s. Those are the miss timings - a swing that hits re-arms attack1 at +0.4 s in the
+    // reference, unknowable at predict time, [U]. Held attack1 re-presents on the primary cadence;
+    // the stab is a press impulse, as in the sim. Hit/hitwall sounds wait for the server event
+    // (the client does not predict traces).
     if (me.weapon === 'knife') {
-      if (weaponChanged) this.knifeReadyAt = nowMs + deployMs('knife')
-      if (!frozen && nowMs >= this.knifeReadyAt) {
-        if (attack2Pressed) {
-          this.knifeReadyAt = nowMs + 1000
+      if (weaponChanged) {
+        this.knifePrimaryReadyAt = nowMs + deployMs('knife')
+        this.knifeSecondaryReadyAt = nowMs + deployMs('knife')
+      }
+      if (!frozen) {
+        if (attack2Pressed && nowMs >= this.knifeSecondaryReadyAt) {
+          this.knifePrimaryReadyAt = nowMs + 1000
+          this.knifeSecondaryReadyAt = nowMs + 1000
           this.fx.play('knife_swing', 1)
           this.fx.swing(true, nowMs)
-        } else if (fire) {
-          this.knifeReadyAt = nowMs + 350
+        } else if (fire && nowMs >= this.knifePrimaryReadyAt) {
+          this.knifePrimaryReadyAt = nowMs + 350
+          this.knifeSecondaryReadyAt = nowMs + 500
           this.fx.play('knife_swing', 1)
           this.fx.swing(false, nowMs)
         }

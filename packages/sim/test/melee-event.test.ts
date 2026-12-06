@@ -2,10 +2,14 @@ import { describe, expect, it } from 'vitest'
 import { Game, type GameEvent, type Player } from '../src/game'
 import { loadArena } from '../src/maps/arena'
 
-// Row 1.166 [R]: every knife attack broadcasts one event (PLAYBACK_EVENT_FULL, wpn_knife.cpp:113),
-// hit or miss, swing or stab. Clients present the swing from it; evals observe it. `hit` is what
-// the trace stopped on. Mutations this file is known to go red under (demonstrated locally):
-// dropping the miss push, hardcoding stab:false or hit:'none', or pushing only on damage.
+// Row 1.166 [R]: every knife attack carries one sim event, hit or miss, swing or stab. The
+// reference broadcasts no per-swing event: CKnife::WeaponAnimation (wpn_knife.cpp:103-117) is
+// NOXREF and uncalled, so cs16-client EV_Knife never fires in the real game; what this event
+// replicates are the reference's sound/anim outcomes (slash1/2 on a miss only, knife_hit1-4 /
+// knife_stab on a player hit, knife_hitwall1 on a world hit). Clients present the swing from it;
+// evals observe it. `hit` is what the trace stopped on. Mutations this file is known to go red
+// under (demonstrated locally): dropping the miss push, hardcoding stab:false or hit:'none', or
+// pushing only on damage.
 const FLOOR = -64
 const A: [number, number, number] = [-2350, -416, FLOOR]
 const mk = () => {

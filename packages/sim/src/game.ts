@@ -1186,7 +1186,13 @@ export class Game {
     const sec = stab ? (traceHit ? 110 : 100) : 50
     g.nextFireTick = Math.max(g.nextFireTick, this.tick + pri)
     g.nextSecondaryTick = Math.max(g.nextSecondaryTick, this.tick + sec)
-    // One event per swing, hit or miss (wpn_knife.cpp:113).
+    // One sim event per swing, hit or miss. The reference broadcasts no per-swing event:
+    // CKnife::WeaponAnimation (NOXREF, wpn_knife.cpp:103; the PLAYBACK_EVENT_FULL at :113) is
+    // uncalled, so cs16-client EV_Knife never fires in the real game. The reference presents a
+    // swing through SendWeaponAnim plus server EMIT_SOUND: knife_slash1/2 only on a miss (:342
+    // swing, :527 stab), knife_hit1-4 on a player-hit swing (:414-417), knife_stab.wav on a
+    // player-hit stab (:601), knife_hitwall1 on a world hit (:458, :641). This event replicates
+    // those sound/anim outcomes for clients and evals; it is not a replica of an event at :113.
     ev.push({
       t: 'melee',
       id: p.id,

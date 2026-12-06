@@ -16,6 +16,7 @@ import { ammoText } from './hud-ammo'
 import { AimTracker } from './aim-name'
 import { newXhairState, xhairStep } from './crosshair'
 import { decideOverlay } from './overlay-decision'
+import { meleeEventSounds } from './melee-feedback'
 import { RadarTracker, drawRadar, radarVisible } from './radar'
 import { newScopeTrack, scopeToggleInput, scopeTrackReset, scopeTrackUpdate } from './scope'
 import { PainCompass, showsPainDirection } from './damage-direction'
@@ -404,14 +405,12 @@ function handleEvent(e: NetEvent, m: Extract<ServerMsg, { t: 'snap' }>) {
       }
     }
   } else if (e.t === 'melee') {
-    // Knife attacks (wpn_knife.cpp:113 event): a remote swing plays its whoosh positionally
-    // (one's own whoosh was predicted at the press, so it does not double). The hit/hitwall
-    // sound comes from the event for everyone - the client does not predict traces.
+    // Knife attacks: the sound mapping (reference outcomes, own-id dedupe) lives in
+    // melee-feedback.ts. Hit sounds come from the event for everyone - the client does not
+    // predict traces.
     const c = camera.position
     const vol = distanceGain(Math.hypot(e.from[0] - c.x, e.from[1] - c.y, e.from[2] - c.z))
-    if (e.id !== myId) sfx.play('knife_swing', vol)
-    if (e.hit === 'player') sfx.play('knife_hit', vol)
-    else if (e.hit === 'world') sfx.play('knife_hitwall', vol)
+    for (const id of meleeEventSounds(e, myId)) sfx.play(id, vol)
   } else if (e.t === 'kill') {
     // The dying view chases the killer (rows 1.89/1.137); a suicide has no attacker to chase.
     if (e.victim === myId) deathAttacker = e.killer !== myId ? e.killer : null

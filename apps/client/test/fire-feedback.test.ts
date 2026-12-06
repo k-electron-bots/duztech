@@ -211,6 +211,27 @@ describe('knife attack presentation (row 1.166)', () => {
     expect(calls[3]).toBe(`swing:true:${t0 + 1000}`)
   })
 
+  it('a swing re-arms attack1 at +350 but attack2 only at +500, matching the sim gates', () => {
+    // Judge review of #510: a single 350 ms gate let a stab press at 350-500 ms predict a whoosh
+    // and motion the sim (secondary gate +0.5 s) rejects. Primary and secondary are gated apart.
+    const { calls, fx } = rig()
+    const fb = new FireFeedback(fx)
+    const t0 = deployMs('knife') + 1
+    fb.onTick(0, false, false, knife(), false)
+    fb.onTick(t0, true, true, knife(), false) // swing: primary +350, secondary +500
+    expect(calls.length).toBe(2)
+    fb.onTick(t0 + 350, false, false, knife(), false, true) // stab edge: secondary not ready
+    expect(calls.length).toBe(2)
+    fb.onTick(t0 + 400, true, false, knife(), false) // a held swing at +400: primary ready, presents
+    expect(calls.length).toBe(4)
+    expect(calls[3]).toBe(`swing:false:${t0 + 400}`)
+    fb.onTick(t0 + 500, false, false, knife(), false, true) // the stab presents once +500 lands
+    expect(calls.length).toBe(4) // the +400 swing re-armed the secondary gate to +900
+    fb.onTick(t0 + 900, false, false, knife(), false, true)
+    expect(calls.length).toBe(6)
+    expect(calls[5]).toBe(`swing:true:${t0 + 900}`)
+  })
+
   it('freeze blocks the presentation; death clears the cadence so respawn re-deploys', () => {
     const { calls, fx } = rig()
     const fb = new FireFeedback(fx)
