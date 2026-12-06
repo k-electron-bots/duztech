@@ -69,7 +69,7 @@ def pick_rule():
     B = sorted(confirmed['B'], key=lambda p: sp.W(p['att']))[:1]
     C = sorted(confirmed['C'], key=lambda p: sp.W(p['vic']))
     D = sorted(confirmed['D'], key=lambda p: -sp.dist(p['att'], p['vic']))[:1]
-    return A + B + ([C[0], C[-1]] if C else []) + D
+    return A + B + ([C[0]] if len(C) == 1 else [C[0], C[-1]] if C else []) + D
 subset = pick_rule()
 for k in 'ABCD':
     zs = [p['vic'][2] for p in confirmed[k]]
