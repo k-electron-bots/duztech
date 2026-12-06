@@ -212,6 +212,20 @@ def grid_ts(path, seqname='ref_aim_onehanded', const='ONEHANDED_GRID'):
         out.append('    %d: { label: \'%s\', locals: [%s] },' % (gi, sd['label'], ', '.join(f(x) for x in gl_i)))
     out.append('  },')
     out.append('  hitboxes: [' + ', '.join("{ group: %d, bone: %d, min: [%s], max: [%s] }" % (h['group'], h['bone'], ', '.join('%.4f' % v for v in h['bbmin']), ', '.join('%.4f' % v for v in h['bbmax'])) for h in hbs if h['group'] != 8) + '],')
+    aim = next(x for x in _seqs if x['label'] == seqname); nf = aim['numframes']
+    if nf > 2:
+        import base64, struct
+        V = [[[v for pa in local(d, bones, aim['animindex'] + c*nb*12, nf, fr) for v in (list(pa[0]) + list(pa[1]))] for fr in range(nf)] for c in range(9)]
+        idx = []; dat = []
+        for c in range(9):
+            for ch in range(nb*6):
+                ser = [V[c][fr][ch] for fr in range(nf)]
+                if max(ser) - min(ser) > 5e-4: idx.append(c*nb*6 + ch); dat += ser
+        out.append('  // ANIMATED aim sequence: pev->frame advances (CBaseAnimating::StudioFrameAdvance); sample f = pev->frame*(frames-1)/256, lerp/slerp floor..floor+1.')
+        out.append('  // animIdx[k] = cell*numBones*6 + bone*6 + channel(0..5 = x,y,z, ang0..2) of `cells` replaced per frame by animData[k*frames + frame] (float32 LE, base64).')
+        out.append('  frames: %d,' % nf)
+        out.append('  animIdx: [%s],' % ', '.join(map(str, idx)))
+        out.append("  animData: '%s'," % base64.b64encode(struct.pack('<%df' % len(dat), *dat)).decode())
     out.append('} as const'); return '\n'.join(out)
 
 if __name__ == '__main__':

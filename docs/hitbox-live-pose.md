@@ -73,3 +73,10 @@ Same pose model, only the aim sequence changes (`pose_grid(..., seqname=)`; fit 
 | dualpistols (elite) | 26 | 31 | 0.011 / 0.098 (with pev->frame) |
 
 Animated aim sequences (knife, dualpistols: 31 frames) ARE animated on the server: sample frame f = pev->frame*(numframes-1)/256 with lerp/slerp between floor and floor+1 (StudioSetupBones interpolation). Frame 0 only leaves 0.3-1.5u rms error; interpolated fits 0.005-0.1u; non-interpolated 0.07-0.16u. The gait sequence stays frame 0 only (walk dumps).
+
+### Aim-frame phase (pev->frame) for animated aim sequences
+
+Source (ReGameDLL, /regamedll/dlls): `CBasePlayer::PostThink` calls `StudioFrameAdvance()` every server frame (player.cpp ~4009 / 5466). `CBaseAnimating::StudioFrameAdvance` (animating.cpp:14-42): `dt = time - animtime` (0 if dt <= 0.001; 0 when animtime was 0), `pev->frame += dt * m_flFrameRate * pev->framerate`, wrap `frame -= int(frame/256)*256` when `m_fSequenceLoops`, else clamp to 255 and set finished. `m_flFrameRate = fps*256/(numframes-1)` from `GetSequenceInfo` (animation.cpp:220-245, set by `ResetSequenceInfo`). So knife (12 fps, 31 frames) = 102.4 frame units/s (2.5 s loop), dualpistols (10 fps) = 85.33/s (3.0 s loop).
+Reset: `SetAnimation` sets `pev->frame = 0` when the desired aim sequence differs from `pev->sequence` or the sequence does not loop (player.cpp ~2813, 2836, 2851, 3108-3127), then `ResetSequenceInfo`.
+Hitbox sampling: f = pev->frame*(numframes-1)/256, lerp/slerp floor..floor+1 (fits 0.005-0.1u). 
+Status: the formulas above are from source. NOT yet verified against the dumps: the dump period aliases the 2.5 s loop (frame delta between dumps is a constant 188.416 mod 256 though the logged times vary by +-2 ms), so a finer-sampled dump (every server frame for ~3 s) is still needed to confirm the rate and that the rig does not call StudioFrameAdvance more than once per frame.
