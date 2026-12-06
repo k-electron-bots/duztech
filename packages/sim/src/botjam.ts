@@ -17,6 +17,17 @@ export const JAM_STRIKE_WINDOW = 400
 /** A player this close (u, horizontal) with a floor within 72u of height can be what blocks. Hulls are 32u wide. */
 export const JAM_RANGE = 44
 
+/** Hull box width (u): two bodies overlap sideways when both horizontal gaps are under it. [U] derived from the hull */
+export const HULL_OVERLAP_W = 32
+/** Standing hull height (u): the vertical overlap limit. A ducked pair overlaps over less, so this is the loose side. [U] */
+export const HULL_OVERLAP_H = 72
+
+/** True when two player origins put their hull boxes inside each other. */
+export const hullOverlap = (a: readonly number[], b: readonly number[]): boolean =>
+  Math.abs((a[0] as number) - (b[0] as number)) < HULL_OVERLAP_W &&
+  Math.abs((a[1] as number) - (b[1] as number)) < HULL_OVERLAP_W &&
+  Math.abs((a[2] as number) - (b[2] as number)) < HULL_OVERLAP_H
+
 export interface JamMem {
   ticks: number
   phase: 'none' | 'side' | 'back'

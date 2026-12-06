@@ -60,7 +60,7 @@ import {
   surpriseDelayTicks,
   type PanicMem,
 } from './botpanic'
-import { JAM_RANGE, type JamMem, jamStep, newJam } from './botjam'
+import { JAM_RANGE, type JamMem, hullOverlap, jamStep, newJam } from './botjam'
 import { type StuckMem, newStuck, resetStuck, stuckStep } from './botstuck'
 import { CLEAR_SAMPLE_TICKS, clearedFor, noteEntered } from './botcleared'
 import { acquireUpdate, acquiredFor, newAcquire, type AcquireMem } from './botacquire'
@@ -764,7 +764,10 @@ export function botThink(game: Game, p: Player, rng: Rng, who: number | BotProfi
       }
     }
     // An engaged bot pushing along the attack state's range band jams against a teammate the same way a routed one does.
-    const routed = (roamCmd !== null || engaging) && !midJump && p.move.onGround
+    // An overlapped player's ground state is frozen (rig 12-04), so a grounded test alone leaves a frozen overlapped pair
+    // with no jam and no tiebreak: a hull-overlapped nearest mate counts as routed whatever the ground state. [U]
+    const overlapped = mateBlocker !== null && hullOverlap(mateBlocker.move.pos, p.move.pos)
+    const routed = (roamCmd !== null || engaging) && !midJump && (p.move.onGround || overlapped)
     const speed = Math.hypot(p.move.vel[0], p.move.vel[1])
     const j = jamStep(m.jam, game.tick, routed && cmd.forward > 0, speed, near)
     if (routed && (j.side !== 0 || j.forward !== null)) {
@@ -788,11 +791,7 @@ export function botThink(game: Game, p: Player, rng: Rng, who: number | BotProfi
     // pushing for the rest of the round (seed 12). The lower id presses jump: the overlap escape (row 1.133) frees
     // it and the other keeps its own commands. No random choice, so the pile breaks the same way every time.
     if (routed && mateBlocker && p.id < mateBlocker.id && (j.side !== 0 || j.forward !== null)) {
-      const ov =
-        Math.abs(mateBlocker.move.pos[0] - p.move.pos[0]) < 32 &&
-        Math.abs(mateBlocker.move.pos[1] - p.move.pos[1]) < 32 &&
-        Math.abs(mateBlocker.move.pos[2] - p.move.pos[2]) < 72
-      if (ov) cmd = { ...cmd, jump: true }
+      if (hullOverlap(mateBlocker.move.pos, p.move.pos)) cmd = { ...cmd, jump: true }
     }
     if (j.replan) {
       m.roam.agent = null
