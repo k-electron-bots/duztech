@@ -118,3 +118,46 @@ describe('sniper preference wired into botThink', () => {
     expect(r.foe).toBe(r.near)
   })
 })
+
+// Pooled seam-free fight (30 seeds, 4v4, 60 s, skill 0.6): the guard loadouts carry no sniper rifles, so this is the one
+// fight that runs the preference. T bots carry an awp, CT bots an awp or an ak47 by id parity, so awp bots see awp foes and rifle foes together. A-priori bars, written before the first run: an awp
+// kills in one body hit and the bots meet often in the arena, so mean kills >= 2 per fight (floor, with headroom under
+// the rifle-fight mean of about 4), mean <= 12 as an upper tripwire, no seed with zero kills in more than 3 of 30 seeds, and
+// every player stays finite and inside the arena.
+describe('sniper-rifle bots in a pooled fight', () => {
+  it('4v4 awp and mixed awp-ak47 for 60 s: kills happen, nobody goes NaN or out of the map', () => {
+    const kills: number[] = []
+    for (let seed = 1; seed <= 30; seed++) {
+      const g = new Game(loadArena(), seed)
+      g.awaitingStart = false
+      const rng = new Rng(seed)
+      for (let i = 0; i < 4; i++) {
+        g.addPlayer(i + 1, `t${i}`, 'T', true)
+        g.addPlayer(i + 101, `ct${i}`, 'CT', true)
+      }
+      for (const p of g.players.values()) {
+        const w = newGun(p.team === 'T' || p.id % 2 === 0 ? 'awp' : 'ak47')
+        w.reserve = 90
+        p.guns[1] = w
+        p.slot = 1
+      }
+      let k = 0
+      for (let t = 0; t < 60 * 60; t++) {
+        for (const p of g.players.values()) botThink(g, p, rng, 0.6)
+        for (const e of g.step()) if (e.t === 'kill') k++
+      }
+      kills.push(k)
+      for (const p of g.players.values()) {
+        expect(p.move.pos.every(Number.isFinite)).toBe(true)
+        expect(p.move.pos[2]).toBeGreaterThan(-400)
+        expect(p.move.pos[0]).toBeGreaterThan(-3100)
+        expect(p.move.pos[0]).toBeLessThan(-480)
+      }
+    }
+    console.log('SNKILLS', kills.join(' '))
+    const mean = kills.reduce((a, b) => a + b, 0) / kills.length
+    expect(mean).toBeGreaterThanOrEqual(2)
+    expect(mean).toBeLessThanOrEqual(12)
+    expect(kills.filter((k) => k === 0).length).toBeLessThanOrEqual(3)
+  }, 120000)
+})
