@@ -202,6 +202,9 @@ export function attackerSeen(game: Game, eye: Vec3, yaw: number, t: Player): boo
  * (botprofile.ts) adds reaction time, attack delay, aggression and the source aim-error model; a plain number keeps the
  * old behavior.
  */
+/** Counters for tests: how often the sniper preference picked a threat, and how often that differed from the closest-threat choice. No effect on behavior. */
+export const sniperStats = { picks: 0, changed: 0 }
+
 export function botThink(game: Game, p: Player, rng: Rng, who: number | BotProfile = 0.5): void {
   const prof = typeof who === 'number' ? legacyProfile(who) : who
   const skill = prof.skill
@@ -388,6 +391,8 @@ export function botThink(game: Game, p: Player, rng: Rng, who: number | BotProfi
     const pick = pickSniperThreat(botSniper, infos)
     const chosen = pick === null ? undefined : seenThreats.find((t) => t.o.id === pick)
     if (chosen) {
+      sniperStats.picks++
+      if (chosen.o !== best) sniperStats.changed++
       best = chosen.o
       bestD = chosen.d
       bestSeen = true

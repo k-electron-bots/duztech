@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { botMemOf, botThink } from '../src/bot'
+import { botMemOf, botThink, sniperStats } from '../src/bot'
 import {
   CLOSE_COMBAT_RANGE,
   lookingAtMe,
@@ -127,6 +127,8 @@ describe('sniper preference wired into botThink', () => {
 describe('sniper-rifle bots in a pooled fight', () => {
   it('4v4 awp and mixed awp-ak47 for 60 s: kills happen, nobody goes NaN or out of the map', () => {
     const kills: number[] = []
+    sniperStats.picks = 0
+    sniperStats.changed = 0
     for (let seed = 1; seed <= 30; seed++) {
       const g = new Game(loadArena(), seed)
       g.awaitingStart = false
@@ -135,14 +137,16 @@ describe('sniper-rifle bots in a pooled fight', () => {
         g.addPlayer(i + 1, `t${i}`, 'T', true)
         g.addPlayer(i + 101, `ct${i}`, 'CT', true)
       }
-      for (const p of g.players.values()) {
-        const w = newGun(p.team === 'T' || p.id % 2 === 0 ? 'awp' : 'ak47')
-        w.reserve = 90
-        p.guns[1] = w
-        p.slot = 1
-      }
       let k = 0
       for (let t = 0; t < 60 * 60; t++) {
+        // Bots buy a rifle on their first thinks, so hand out the awps after that settles (tick 300).
+        if (t === 300)
+          for (const p of g.players.values()) {
+            const w = newGun(p.team === 'T' || p.id % 2 === 0 ? 'awp' : 'ak47')
+            w.reserve = 90
+            p.guns[1] = w
+            p.slot = 1
+          }
         for (const p of g.players.values()) botThink(g, p, rng, 0.6)
         for (const e of g.step()) if (e.t === 'kill') k++
       }
@@ -154,7 +158,17 @@ describe('sniper-rifle bots in a pooled fight', () => {
         expect(p.move.pos[0]).toBeLessThan(-480)
       }
     }
-    console.log('SNKILLS', kills.join(' '))
+    console.log(
+      'SNKILLS',
+      kills.join(' '),
+      'picks',
+      sniperStats.picks,
+      'changed',
+      sniperStats.changed,
+    )
+    // A-priori (written before the run): the path must fire and must change a choice, pooled over the 30 fights.
+    expect(sniperStats.picks).toBeGreaterThanOrEqual(10)
+    expect(sniperStats.changed).toBeGreaterThanOrEqual(1)
     const mean = kills.reduce((a, b) => a + b, 0) / kills.length
     expect(mean).toBeGreaterThanOrEqual(2)
     expect(mean).toBeLessThanOrEqual(12)
