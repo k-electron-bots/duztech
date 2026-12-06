@@ -172,7 +172,7 @@ const shotSpacing = (id: string): number => {
 }
 describe('1.159 fire cycle per weapon', () => {
   // Rig anchors recorded in the ledger: M4A1 9 frames, USP semi 15, AWP 146. Glock semi 16 per
-  // the oracle tap-pair capture (#253, weapons-pair-glock: presses at +14/+15 refused, +16 fires).
+  // the oracle tap-pair capture (#364, weapons-pair-glock: presses at +14/+15 refused, +16 fires).
   it('rig anchors: m4a1 9, usp 15, glock18 16 (oracle tap-pair), awp 146', () => {
     expect(shotSpacing('m4a1')).toBe(9)
     expect(shotSpacing('usp')).toBe(15)

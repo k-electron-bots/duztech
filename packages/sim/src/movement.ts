@@ -62,6 +62,8 @@ export interface UserCmd {
   jump: boolean
   duck: boolean
   walk: boolean
+  /** +attack button state; the movement layer reads it only for the stuck flail gate (pm_shared.cpp:1796). */
+  attack?: boolean
   yaw: number
   pitch: number
   seed?: number // 0-255 bullet-spread seed, as the reference takes from each client command
@@ -145,21 +147,67 @@ const INSIDE_TOL = 1e-4 // float slack: resting exactly at the epsilon face must
  * hulls, so a point ray against x,y +-32 and z from (other feet - mover height) to (other feet +
  * other height). Returns the world-trace shape (fraction, normal) or null on a miss.
  */
+function pointInBox(lo: Vec3, hi: Vec3, p: Vec3): boolean {
+  for (let i = 0; i < 3; i++)
+    if (
+      !(
+        (p[i] as number) > (lo[i] as number) + INSIDE_TOL &&
+        (p[i] as number) < (hi[i] as number) - INSIDE_TOL
+      )
+    )
+      return false
+  return true
+}
+
+/** The mover's hull at `pos` overlaps player box b (the Minkowski inside test of boxTrace). */
+function insidePlayerBox(c: Ctx, b: PlayerBox, pos: Vec3): boolean {
+  const moverH = 2 * c.hull.offsetZ
+  const otherH = b.ducked ? 36 : 72
+  const lo: Vec3 = [b.pos[0] - 2 * PLAYER_HALF_XY, b.pos[1] - 2 * PLAYER_HALF_XY, b.pos[2] - moverH]
+  const hi: Vec3 = [b.pos[0] + 2 * PLAYER_HALF_XY, b.pos[1] + 2 * PLAYER_HALF_XY, b.pos[2] + otherH]
+  return pointInBox(lo, hi, pos)
+}
+
+/**
+ * PM_CheckStuck's player-overlap escape (pm_shared.cpp:1794-1824): stuck inside another player and
+ * pressing jump, duck or attack (cmd.buttons & (IN_JUMP|IN_DUCK|IN_ATTACK), blocking physent a
+ * player), the engine grid-searches z = 0..72 step 18 (outer loop), then x then y in {-8,0,+8},
+ * and teleports the origin to the first spot where PM_TestPlayerPosition reports free. Runs once
+ * per move frame before categorizing, as the reference runs PM_CheckStuck at the top of
+ * PM_PlayerMove (:3185-3193). NOT PORTED: the 54-entry stuck table (:1693-1791) is +-0.125
+ * network-precision nudges, dead code for the sim's exact origins; the client-only precision loop
+ * (:1731-1760); the 0.05 s PM_CHECKSTUCK_MINTIME retry throttle (a successful teleport needs no
+ * throttle). Approximation: the reference gates the flail on the FIRST stuck entity being a
+ * player; the sim flails whenever any player box overlaps (world-plus-player double overlap is
+ * unreachable at arena spawns).
+ */
+function flailUnstick(c: Ctx, cmd: UserCmd): void {
+  if (!(cmd.jump || cmd.duck || cmd.attack)) return
+  const m = c.m
+  if (!c.others.some((b) => insidePlayerBox(c, b, m.pos))) return
+  const o = c.hull.offsetZ
+  for (let z = 0; z <= 72; z += 18)
+    for (let x = -8; x <= 8; x += 8)
+      for (let y = -8; y <= 8; y += 8) {
+        const test: Vec3 = [m.pos[0] + x, m.pos[1] + y, m.pos[2] + z]
+        if (c.others.some((b) => insidePlayerBox(c, b, test))) continue
+        const tr = c.bsp.trace(
+          c.hull,
+          [test[0], test[1], test[2] + o],
+          [test[0], test[1], test[2] + o],
+        )
+        if (tr.startSolid || tr.allSolid) continue
+        m.pos = test
+        return
+      }
+}
+
 function boxTrace(c: Ctx, b: PlayerBox, from: Vec3, to: Vec3) {
   const moverH = 2 * c.hull.offsetZ
   const otherH = b.ducked ? 36 : 72
   const lo: Vec3 = [b.pos[0] - 2 * PLAYER_HALF_XY, b.pos[1] - 2 * PLAYER_HALF_XY, b.pos[2] - moverH]
   const hi: Vec3 = [b.pos[0] + 2 * PLAYER_HALF_XY, b.pos[1] + 2 * PLAYER_HALF_XY, b.pos[2] + otherH]
-  let inside = true
-  for (let i = 0; i < 3; i++)
-    if (
-      !(
-        (from[i] as number) > (lo[i] as number) + INSIDE_TOL &&
-        (from[i] as number) < (hi[i] as number) - INSIDE_TOL
-      )
-    )
-      inside = false
-  if (inside) return { inside: true as const }
+  if (pointInBox(lo, hi, from)) return { inside: true as const }
   let tmin = Number.NEGATIVE_INFINITY
   let tmax = Number.POSITIVE_INFINITY
   let axis = -1
@@ -201,7 +249,8 @@ function ptrace(c: Ctx, from: Vec3, to: Vec3) {
     const h = boxTrace(c, b, from, to)
     if (!h) continue
     if (h.inside) {
-      // Started inside a player: stuck, nothing resolves (rig: no push-out, input moves nobody).
+      // Started inside a player: stuck. Only the flail grid resolves it (flailUnstick, ported
+      // from PM_CheckStuck); without jump/duck/attack nothing moves the mover (rig: no push-out).
       return Object.assign(tr, {
         allSolid: true,
         startSolid: true,
@@ -606,6 +655,8 @@ export function stepPlayer(
   }
   // The duck collision hull applies from key press to unduck (bInDuck), not from the ducked flag.
   const c: Ctx = { bsp, others, m, dt, hull: hullFor(bsp, m.ducking) }
+  // PM_CheckStuck runs at the top of PM_PlayerMove, before PM_CategorizePosition and PM_Duck.
+  flailUnstick(c, cmd)
   // The command scaling reads the duck state from before this frame's duck update (the reference
   // clamps the command in CheckParameters, before PM_Duck): the release frame is still scaled 0.333.
   const duckScaled = cmd.duck || m.ducking || m.ducked

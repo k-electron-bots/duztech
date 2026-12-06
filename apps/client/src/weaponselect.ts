@@ -20,7 +20,7 @@ export function slotKey(
   if (key < 1 || key > 3) return { state }
   const slot = key as Slot
   const has = held.includes(slot)
-  if (fastSwitch && has) return { state: state, send: slot } // single weapon per bucket: direct
+  if (fastSwitch && has) return { state: null, send: slot } // a stale wheel highlight must not survive // single weapon per bucket: direct
   if (has) return { state: slot }
   return { state: fastSwitch ? null : 'menu' }
 }
@@ -66,6 +66,18 @@ export function confirmSelect(state: SelectState): {
   return { state: null, send: state, swallowed: true }
 }
 
+/**
+ * The list closes by itself after a few seconds without input, so a stale highlight cannot swallow the
+ * next shot (it sent "switch to knife" instead of firing after a wheel-up from the AWP). Stock closes
+ * the list on a timer; the value is INFERRED at 3 s with a pinned band of 2-5 s (judge 12-05): it lives in the
+ * closed client.dll, and cs16-client uses a divergent 3-frame flash (ammo.cpp:399). One stock-client timing
+ * re-pins it. Every highlight move restarts the clock.
+ */
+export const SELECT_TIMEOUT_MS = 3000
+export function expireSelect(state: SelectState, since: number, now: number): SelectState {
+  return state !== null && now - since >= SELECT_TIMEOUT_MS ? null : state
+}
+
 /** UserCmd_Close: escape drops the highlight. */
 export function closeSelect(_state: SelectState): SelectState {
   return null
@@ -93,12 +105,15 @@ export function saveAutoSwitch(v: 0 | 1, s?: Store): void {
     store(s)?.setItem('duzAutoSwitch', String(v))
   } catch {}
 }
-/** hud_fastswitch, stock default 0 (cs16-client ammo.cpp:281): a slot key highlights, a click confirms. */
+/**
+ * hud_fastswitch: stock default is 0 (cs16-client ammo.cpp:281, a slot key highlights and a click confirms).
+ * Karim-approved deviation 12-05: default ON (slot keys switch at once); an explicit OFF is honored.
+ */
 export function loadFastSwitch(s?: Store): boolean {
   try {
-    return store(s)?.getItem('duzFastSwitch') === '1'
+    return store(s)?.getItem('duzFastSwitch') !== '0'
   } catch {
-    return false
+    return true
   }
 }
 export function saveFastSwitch(v: boolean, s?: Store): void {

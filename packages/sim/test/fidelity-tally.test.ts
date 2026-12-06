@@ -21,6 +21,8 @@ export const BUCKETS = [
   ['partVerified', 'part-verified'],
   ['ported', 'REPLICA PORTED (independent verification pending or reviewed)'],
   ['sourceRead', '[R]/[E]/[U] source-read, enumerated or unknown, not rig-verified'],
+  ['tested', 'TESTED tier 2 (executable pins, not VERIFIED)'],
+  ['dataIdentity', 'VERIFIED (data-identity, static data vs reference artifact)'],
   ['verified', 'VERIFIED (incl. constants-verified and rig-verified)'],
   ['checked', 'CHECKED (map data or review)'],
 ] as const
@@ -38,6 +40,8 @@ export function classify(status: string): Bucket | null {
   if (/accept(ed)?[- ]as[- ]unknown(?! candidate)/i.test(s)) return 'accepted'
   if (/\bPORTED\b|replica ported/i.test(s)) return 'ported'
   if (/^\[/.test(s)) return 'sourceRead'
+  if (/^TESTED/.test(s)) return 'tested'
+  if (/^VERIFIED \(data-identity\)/.test(s)) return 'dataIdentity'
   if (/VERIFIED/.test(s)) return 'verified'
   if (/\[[REU]\]/.test(s)) return 'sourceRead'
   if (/^CHECKED/.test(s)) return 'checked'
@@ -89,7 +93,7 @@ export function buildTally(md: string): string {
       BUCKETS.map(([k, label]) => `${label} ${counts.get(k)?.length ?? 0}`).join(' | ') +
       `${unclassified.length ? ` | UNCLASSIFIED ${unclassified.join(', ')}` : ''}.`,
     '> Regenerate: `UPDATE_TALLY=1 pnpm --filter @duztech/sim exec vitest run test/fidelity-tally.test.ts`.',
-    '> Rule order (first match wins): PRODUCT CALL, OOS/DNP, superseded/N/A, GAP, OPEN/ticketed/deviation, part VERIFIED, accepted-as-unknown, PORTED, status starting with [R]/[E]/[U], VERIFIED, [R]/[E]/[U] anywhere, CHECKED.',
+    '> Rule order (first match wins): PRODUCT CALL, OOS/DNP, superseded/N/A, GAP, OPEN/ticketed/deviation, part VERIFIED, accepted-as-unknown, PORTED, status starting with [R]/[E]/[U], TESTED, VERIFIED (data-identity), VERIFIED, [R]/[E]/[U] anywhere, CHECKED.',
   ]
   return lines.join('\n')
 }
@@ -102,6 +106,24 @@ describe('fidelity-coverage.md tally', () => {
     const ids = rows.map((r) => r.id)
     expect(new Set(ids).size).toBe(ids.length)
     expect(rows.filter((r) => !classify(r.status)).map((r) => r.id)).toEqual([])
+  })
+
+  it('no row has more cells than its table header (a literal "|" in the notes splits the row and misbuckets it)', () => {
+    let hdrLen = 4
+    const over: string[] = []
+    for (const line of md.split('\n')) {
+      if (line.startsWith('| # |')) {
+        hdrLen = line.split('|').slice(1, -1).length
+        continue
+      }
+      const m = /^\| (1\.\d+[a-z]?) \|/.exec(line)
+      if (!m) continue
+      const cells = line.split('|').slice(1, -1)
+      // Trailing empty cells are harmless; a non-empty cell past the header means a stray pipe.
+      while (cells.length > hdrLen && !(cells[cells.length - 1] ?? '').trim()) cells.pop()
+      if (cells.length > hdrLen) over.push(`${m[1]} (${cells.length} cells, header ${hdrLen})`)
+    }
+    expect(over).toEqual([])
   })
 
   it('the tally block equals the one derived from the rows', () => {
@@ -129,6 +151,8 @@ describe('fidelity-coverage.md tally', () => {
     expect(classify('REPLICA DIVERGENCE RECORDED (not fixed)')).toBe('open')
     expect(classify('REPLICA PORTED, DIVERGENCE RECORDED')).toBe('ported')
     expect(classify('OOS / DNP confirmed')).toBe('oos')
+    expect(classify('TESTED (tier 2), audit')).toBe('tested')
+    expect(classify('VERIFIED (data-identity), spawn coordinates only')).toBe('dataIdentity')
     expect(classify('something new')).toBeNull()
   })
 })

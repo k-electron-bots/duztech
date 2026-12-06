@@ -1,4 +1,5 @@
 import { appearanceKey, LOOKS, lookFor } from './appearance'
+import { lockPromptVisible, shouldRequestLock } from './pointerlock'
 import { botsFromQuery, botsMsg, countOptions, levelOptions } from './botsetup'
 import type { Cmd, NetEvent, PlayerSnap, ServerMsg } from '@duztech/protocol'
 import {
@@ -31,6 +32,7 @@ import { FLASH_MS, flashDmgFor, flashOpacity } from './damage-flash'
 import {
   type SelectState,
   closeSelect,
+  expireSelect,
   confirmSelect,
   loadAutoSwitch,
   loadFastSwitch,
@@ -524,14 +526,17 @@ addEventListener('keydown', (e) => {
   }
   if (appearanceTeam === null && (k === 'Digit1' || k === 'Digit2' || k === 'Digit3')) {
     // HUD list position is [U] (stock: top-left beside the radar). Rows 1.178-1.182 weapon select: stock SelectSlot (hud_fastswitch on: direct; off: highlight, click confirms).
+    expireWsel()
     const r = slotKey(wsel, Number(k.slice(5)), heldSlots(), fastSwitch)
     wsel = r.state
+    wselSince = performance.now()
     if (r.send) input.setSlot(r.send)
   }
   if (appearanceTeam !== null) {
     const slot = appearanceKey(k)
     if (slot !== null && !e.repeat) {
       net?.send({ t: 'appearance', slot })
+      acquireLock() // the key press is a gesture: take the mouse back after the picker
       return
     }
   }
@@ -544,11 +549,16 @@ addEventListener('keydown', (e) => {
   if (k === 'KeyM' && !e.repeat) {
     teamMenuOpen = !teamMenuOpen
     if (teamMenuOpen) document.exitPointerLock()
+    else acquireLock() // closing the menu with M: the key press is the gesture
   }
   // Stock default binds: [ invprev, ] invnext (same highlight move as the wheel), ENTER +attack, END centerview.
   // A focused team-overlay button or select owns Enter, the arrows and the brackets (same exclusion as MOUSE1).
   const inForm = !!(e.target as HTMLElement | null)?.closest?.('#teams,#sensPanel,button,select')
-  if (!inForm && !e.repeat && mySnap()?.alive) wsel = bracketKey(k, wsel, activeSlot(), heldSlots())
+  if (!inForm && !e.repeat && mySnap()?.alive) {
+    expireWsel()
+    wsel = bracketKey(k, wsel, activeSlot(), heldSlots())
+    wselSince = performance.now()
+  }
   if (k === 'Enter' && !e.repeat && !inForm) {
     enterHeld = true
     pressAttack()
@@ -568,6 +578,12 @@ addEventListener('keyup', (e) => {
 })
 // ---------- weapon selection (wheel / slot keys / confirm), see weaponselect.ts ----------
 let wsel: SelectState = null
+let wselSince = 0
+let wselRound = -1 // freezeUntil of the round the highlight belongs to
+/** Idle highlight closes (weaponselect.ts SELECT_TIMEOUT_MS); every highlight move restarts the clock. */
+function expireWsel() {
+  wsel = expireSelect(wsel, wselSince, performance.now())
+}
 let fastSwitch = loadFastSwitch()
 input.setAutoSwitch(loadAutoSwitch())
 const optAuto = $<HTMLInputElement>('optAuto')
@@ -585,7 +601,13 @@ optFast.onchange = () => {
 }
 function drawWsel(me: PlayerSnap) {
   const el = $('wsel')
+  expireWsel()
   if (!me.alive) wsel = null
+  // A new round (freeze deadline moved) drops a highlight left from the last one.
+  if (lastSnap && lastSnap.freezeUntil !== wselRound) {
+    wselRound = lastSnap.freezeUntil
+    wsel = null
+  }
   if (wsel === null) {
     el.textContent = ''
     return
@@ -619,6 +641,8 @@ addEventListener(
     if (!playing || document.pointerLockElement !== renderer.domElement) return
     e.preventDefault()
     if (!mySnap()?.alive) return
+    expireWsel()
+    wselSince = performance.now()
     // mwheelup = invprev, mwheeldown = invnext (stock bindings)
     wsel =
       e.deltaY < 0
@@ -631,6 +655,7 @@ addEventListener(
 let enterHeld = false
 let mouse1Held = false
 function pressAttack() {
+  expireWsel()
   const c = confirmSelect(wsel)
   wsel = c.state
   if (c.send) input.setSlot(c.send)
@@ -685,7 +710,33 @@ for (const el of sensInputs) {
   })
 }
 showSens()
+const overlayOpen = () =>
+  $('teams').style.display === 'flex' || $('appearance').style.display === 'flex'
+/** Ask for the mouse lock; only valid inside a user gesture (click or key), so call it from those handlers. */
+function acquireLock() {
+  const st = {
+    playing,
+    locked: document.pointerLockElement === renderer.domElement,
+    overlayOpen: false,
+  }
+  if (!shouldRequestLock(st)) return
+  try {
+    void (
+      renderer.domElement.requestPointerLock() as unknown as Promise<void> | undefined
+    )?.catch?.(() => {})
+  } catch {}
+}
+const syncLockHint = () => {
+  $('lockhint').style.display = lockPromptVisible({
+    playing,
+    locked: document.pointerLockElement === renderer.domElement,
+    overlayOpen: overlayOpen(),
+  })
+    ? 'block'
+    : 'none'
+}
 const syncSensPanel = () => {
+  syncLockHint()
   $('sensPanel').style.display =
     playing && document.pointerLockElement !== renderer.domElement ? 'block' : 'none'
 }
@@ -1317,6 +1368,7 @@ function start() {
     syncAutobal() // with ?bots=0 the checkbox starts disabled
     net?.send(b)
   }
+  // No lock here: the team overlay opens next and needs a free mouse; Join Red/Blue takes the lock.
   $('tcode').textContent = code
   $('hostrow').style.display = host ? 'block' : 'none'
 }
@@ -1325,10 +1377,12 @@ let teamMenuOpen = false
 $('joinT').onclick = () => {
   net?.send({ t: 'team', team: 'T' })
   teamMenuOpen = false
+  acquireLock()
 }
 $('joinCT').onclick = () => {
   net?.send({ t: 'team', team: 'CT' })
   teamMenuOpen = false
+  acquireLock()
 }
 document.addEventListener('pointerlockchange', () => {
   if (document.pointerLockElement === renderer.domElement) teamMenuOpen = false
@@ -1375,7 +1429,10 @@ function updateAppearanceOverlay() {
   rows.push('<button type="button" data-slot="0">5. Auto-select</button>')
   $('apbody').innerHTML = rows.join('')
   for (const b of Array.from($('apbody').querySelectorAll('button')))
-    b.onclick = () => net?.send({ t: 'appearance', slot: Number(b.dataset.slot) })
+    b.onclick = () => {
+      net?.send({ t: 'appearance', slot: Number(b.dataset.slot) })
+      acquireLock()
+    }
 }
 /** Pregame overlay: team picking while waiting for both teams, switching during freeze. */
 function updateTeamsOverlay(now: number) {

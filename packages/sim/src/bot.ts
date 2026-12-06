@@ -518,7 +518,11 @@ export function botThink(game: Game, p: Player, rng: Rng, who: number | BotProfi
   ) {
     m.camp = { round: game.freezeUntilTick, state: 'none', node: -1, until: 0 }
     const prim = p.guns[1]
-    if (prim && weapon(prim.weaponId).cls === 'sniper' && rng.next() < CAMP_CHANCE) {
+    // Source: GetFriendsRemaining() && IsSniper() && roll < 10 (cs_bot_idle.cpp deathmatch branch); friends are
+    // living teammates other than the bot (bot.cpp:429-454). [R]
+    let friends = 0
+    for (const o of game.players.values()) if (o.alive && o !== p && o.team === p.team) friends++
+    if (friends > 0 && prim && weapon(prim.weaponId).cls === 'sniper' && rng.next() < CAMP_CHANCE) {
       const nav = navFor(game.map)
       const from = nav.nearest(p.move.pos, 96)
       const spot = from >= 0 ? campSpot(game.map, nav, roamPlan(nav), from, rng) : -1
@@ -614,6 +618,8 @@ export function botThink(game: Game, p: Player, rng: Rng, who: number | BotProfi
   // Body-block unstick: a bot on a route that keeps pushing into another player steps right, then backs off and replans.
   {
     let near = false
+    // The nearest teammate in reach is who the pile tiebreak is against: the lower id yields (see below).
+    let mateBlocker: Player | null = null
     for (const o of game.players.values()) {
       if (o === p || !o.alive) continue
       if (
@@ -621,7 +627,7 @@ export function botThink(game: Game, p: Player, rng: Rng, who: number | BotProfi
         Math.abs(o.move.pos[2] - p.move.pos[2]) < 72
       ) {
         near = true
-        break
+        if (o.team === p.team && !mateBlocker) mateBlocker = o
       }
     }
     // An engaged bot pushing along the attack state's range band jams against a teammate the same way a routed one does.
@@ -633,13 +639,27 @@ export function botThink(game: Game, p: Player, rng: Rng, who: number | BotProfi
       const sd = j.side !== 0 ? j.side : cmd.side
       // A sidestep or back-off must not walk the bot off a lip: floor 30u and 60u along the step. [U]
       const yr = (cmd.yaw * Math.PI) / 180
-      const wx = Math.cos(yr) * f + Math.sin(yr) * sd
-      const wy = Math.sin(yr) * f - Math.cos(yr) * sd
-      const wl = Math.hypot(wx, wy)
-      const floor = (d: number) =>
-        wl < 0.01 ||
-        m.roam.probe(p.move.pos[0] + (wx / wl) * d, p.move.pos[1] + (wy / wl) * d, p.move.pos[2])
-      if (floor(30) && floor(60)) cmd = { ...cmd, side: sd, forward: f }
+      const safe = (ff: number, ss: number) => {
+        const wx = Math.cos(yr) * ff + Math.sin(yr) * ss
+        const wy = Math.sin(yr) * ff - Math.cos(yr) * ss
+        const wl = Math.hypot(wx, wy)
+        const floor = (d: number) =>
+          wl < 0.01 ||
+          m.roam.probe(p.move.pos[0] + (wx / wl) * d, p.move.pos[1] + (wy / wl) * d, p.move.pos[2])
+        return floor(30) && floor(60)
+      }
+      if (safe(f, sd)) cmd = { ...cmd, side: sd, forward: f }
+    }
+    // Pile tiebreak [U]: two teammates that end up overlapped (a slope or lane squeeze can leave their boxes 1u
+    // inside each other) cannot move at all, and with a wall beside them the usual wiggle never jumps, so both sat
+    // pushing for the rest of the round (seed 12). The lower id presses jump: the overlap escape (row 1.133) frees
+    // it and the other keeps its own commands. No random choice, so the pile breaks the same way every time.
+    if (routed && mateBlocker && p.id < mateBlocker.id && (j.side !== 0 || j.forward !== null)) {
+      const ov =
+        Math.abs(mateBlocker.move.pos[0] - p.move.pos[0]) < 32 &&
+        Math.abs(mateBlocker.move.pos[1] - p.move.pos[1]) < 32 &&
+        Math.abs(mateBlocker.move.pos[2] - p.move.pos[2]) < 72
+      if (ov) cmd = { ...cmd, jump: true }
     }
     if (j.replan) {
       m.roam.agent = null

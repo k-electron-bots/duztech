@@ -801,7 +801,15 @@ export class Game {
         // and m_bCanShoot=false (multiplay_gamerules.cpp:3752), no FL_FROZEN; the replica pins
         // maxspeed 0 (rig measured 0.0 on fake clients) - divergence flagged for the harness
         // (ledger 1.45). The step timer still counts down (PM_ReduceTimers runs frozen or not).
-        if (!inp.hold) stepPlayer(this.map.bsp, p.move, inp.cmd, 0, undefined, this.bodiesFor(p))
+        if (!inp.hold)
+          stepPlayer(
+            this.map.bsp,
+            p.move,
+            { ...inp.cmd, attack: inp.fire },
+            0,
+            undefined,
+            this.bodiesFor(p),
+          )
         stepCountdown(p.step, 1000 / TICK_RATE)
         // CWeaponBox::Touch has no freeze gate (weapons.cpp:2012-2036): a frozen player standing on a resting box takes it.
         this.touchBoxes(p, ev)
@@ -813,7 +821,7 @@ export class Game {
         stepPlayer(
           this.map.bsp,
           p.move,
-          inp.cmd,
+          { ...inp.cmd, attack: inp.fire },
           g?.scoped ? Math.min(this.weaponSpeed(p), this.zoomSpeed(p)) : this.weaponSpeed(p),
           undefined,
           this.bodiesFor(p),
@@ -1164,12 +1172,15 @@ export class Game {
       if (victim?.alive && victim.team !== p.team) {
         let base = stab ? KNIFE_STAB_DAMAGE : KNIFE_SWING_DAMAGE
         if (stab) {
-          // Backstab (wpn_knife.cpp:566-577): attacker aim forward 2D vs the victim's BODY forward 2D.
-          // The source gate is strictly greater; the >= mutant is boundary-only and no real angle
-          // pair produces an exactly-0.80 float dot, so it is pinned here by comment, not a test.
+          // Backstab (wpn_knife.cpp:566-577): attacker aim forward 2D, normalized, against the victim's
+          // pev->angles forward 2D, which is NOT renormalized. pev->angles pitch is the view pitch / 3
+          // (rig-verified on retail HLDS, row 1.166), so the victim side shrinks by cos(pitch / 3):
+          // the gate is cos(pitch/3) * cos(yawDiff) > 0.80, strictly greater (the >= mutant is
+          // boundary-only and no real angle pair gives an exactly-0.80 float dot).
           const af = Game.norm2(dir)
-          const vf = Game.norm2(forwardOf(victim.move.yaw, 0))
-          if (af && vf && af[0] * vf[0] + af[1] * vf[1] > KNIFE_BACKSTAB_DOT)
+          const vp = Math.cos(((victim.move.pitch / 3) * Math.PI) / 180)
+          const vy = (victim.move.yaw * Math.PI) / 180
+          if (af && af[0] * vp * Math.cos(vy) + af[1] * vp * Math.sin(vy) > KNIFE_BACKSTAB_DOT)
             base *= KNIFE_BACKSTAB_MULT
         }
         const r = computeDamage(weapon('knife'), hit.group ?? 'chest', 0, victim, base, 1)
@@ -1188,12 +1199,21 @@ export class Game {
     g.nextSecondaryTick = Math.max(g.nextSecondaryTick, this.tick + sec)
   }
 
-  /** The source's hull-trace fallback: victim hitboxes inflated by the duck-hull half extents. */
+  /**
+   * The source's hull-trace fallback: victim hitboxes inflated by the duck-hull half extents.
+   * Two rig-verified rules (retail HLDS hull probe, judge-ruled 12-05, row 1.166):
+   * - A hull-path hit pays the generic x1 multiplier (swing 15, stab 65), never a hitgroup (60/18/11): the
+   *   hit is reported as 'chest' (x1), whatever inflated box the ray entered.
+   * - PORTED ORIGINAL-ENGINE QUIRK, do not "repair": a hull trace that STARTS overlapping the victim
+   *   (frac >= 1.0 with startsolid, so no hit) is a MISS. Close-range up-aimed stabs whiff entirely.
+   */
   private meleeHullTrace(selfId: number, from: Vec3, dir: Vec3, range: number): ShotHit | null {
     let best: ShotHit | null = null
     for (const b of this.bodies(this.tick)) {
       if (b.id === selfId || !b.alive) continue
       const lr = toBodyFrame(b, from, dir) // the boxes turn with the victim's facing
+      let t: number | null = null
+      let startsInside = false
       for (const hb of hitboxesLocal(b.ducked)) {
         const box: Box = [
           hb.box[0] - KNIFE_HULL_XY,
@@ -1203,10 +1223,21 @@ export class Game {
           hb.box[4] + KNIFE_HULL_XY,
           hb.box[5] + KNIFE_HULL_Z,
         ]
-        const t = rayBox(lr.o, lr.d, box)
-        if (t !== null && t <= range && (!best || t < best.dist))
-          best = { kind: 'player', target: b.id, group: hb.group, dist: t }
+        const o = lr.o
+        if (
+          o[0] > box[0] &&
+          o[0] < box[3] &&
+          o[1] > box[1] &&
+          o[1] < box[4] &&
+          o[2] > box[2] &&
+          o[2] < box[5]
+        )
+          startsInside = true
+        const tt = rayBox(lr.o, lr.d, box)
+        if (tt !== null && tt <= range && (t === null || tt < t)) t = tt
       }
+      if (startsInside || t === null) continue
+      if (!best || t < best.dist) best = { kind: 'player', target: b.id, group: 'chest', dist: t }
     }
     return best
   }

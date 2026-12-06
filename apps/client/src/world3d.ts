@@ -2,6 +2,7 @@ import renderData from '@duztech/sim/src/maps/arena-render.json'
 import type { GameMap } from '@duztech/sim'
 import * as THREE from 'three'
 import { addLights, shadowQuality } from './lighting'
+import { bakePoly } from './bakedworld'
 import { applyProcedural, isRiserFace } from './texfx'
 
 // Flat color per source texture (ADR 0004: textures are not redistributed; geometry is exact).
@@ -22,17 +23,22 @@ const baseName = (n: string) => n.replace(/^[-!+]\d?/, '').replace(/^\d/, '')
 /** Renders every face of the compiled map, exactly as measured (no merging, no simplification). */
 export function buildMap(_map: GameMap, scene: THREE.Scene): void {
   const byTex = new Map<string, number[]>()
+  const colByTex = new Map<string, number[]>()
   for (const poly of (renderData as { polys: { t: string; v: number[][] }[] }).polys) {
     const v = poly.v
     if (v.length < 3) continue
     let arr = byTex.get(poly.t)
-    if (!arr) {
+    let col = colByTex.get(poly.t)
+    if (!arr || !col) {
       arr = []
+      col = []
       byTex.set(poly.t, arr)
+      colByTex.set(poly.t, col)
     }
-    for (let i = 1; i < v.length - 1; i++) {
-      for (const k of [0, i, i + 1]) arr.push(...(v[k] as number[]))
-    }
+    // #336 (row 1.65): own sun bake as per-vertex grey on the 16u luxel grid; water stays unbaked-white.
+    const baked = bakePoly(v)
+    for (const x of baked.positions) arr.push(x)
+    for (const x of baked.colors) col.push(x)
   }
   for (const [tex, pos] of byTex) {
     const name = baseName(tex)
@@ -54,9 +60,12 @@ export function buildMap(_map: GameMap, scene: THREE.Scene): void {
       }
     }
     geo.setAttribute('aStep', new THREE.BufferAttribute(step, 1))
+    geo.setAttribute('color', new THREE.Float32BufferAttribute(colByTex.get(tex) as number[], 3))
     geo.computeVertexNormals()
-    const mat = new THREE.MeshLambertMaterial({
+    // Unlit: the bake carries world lighting (judge ruling, #336); real-time lights stay for avatars.
+    const mat = new THREE.MeshBasicMaterial({
       color: COLORS[name] ?? 0x999999,
+      vertexColors: true,
       side: THREE.DoubleSide,
       transparent: water,
       opacity: water ? 0.55 : 1,
