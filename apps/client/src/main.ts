@@ -18,6 +18,7 @@ import { newXhairState, xhairStep } from './crosshair'
 import { decideOverlay } from './overlay-decision'
 import { meleeEventSounds } from './melee-feedback'
 import { RadarTracker, drawRadar, radarVisible } from './radar'
+import { renderDisabled } from './render-flag'
 import { newScopeTrack, scopeToggleInput, scopeTrackReset, scopeTrackUpdate } from './scope'
 import { PainCompass, showsPainDirection } from './damage-direction'
 import { FireFeedback } from './fire-feedback'
@@ -278,7 +279,9 @@ const viewModel = new ViewModel()
 applyLayout()
 renderer.autoClear = false
 /** Render the world, then the held weapon on top with a cleared depth buffer. */
+const skipDraw = renderDisabled(location.search) // ?norender=1: test harness only, see render-flag.ts
 function draw() {
+  if (skipDraw) return
   renderer.clear()
   // #85 r3: half-rate shadow updates on low; avatars move, so it's a rate cut, not a freeze.
   renderer.shadowMap.needsUpdate = shadowMapNeedsUpdate(shadowFrame++, shadowQ)

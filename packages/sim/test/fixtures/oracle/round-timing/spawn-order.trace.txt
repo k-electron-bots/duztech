@@ -1,0 +1,41 @@
+L 12/06/2026 - 17:15:15: World triggered "Game_Commencing"
+L 12/06/2026 - 17:15:15: World triggered "Game_Commencing" (CT "0") (T "0")
+L 12/06/2026 - 17:15:15: World triggered "Round_End"
+L 12/06/2026 - 17:15:17: World triggered "Restart_Round_(1_second)"
+DUZRND t=23.1302 term=0 freeze=1 win=0 restartT=0.000 rstart=23.130 d1=0 h1=100 acct1=800 d2=0 h2=100 acct2=800 ori1=-1088.0,-832.0,-3.0 ori2=-2368.0,-416.0,1.0
+L 12/06/2026 - 17:15:18: World triggered "Round_Start"
+L 12/06/2026 - 17:15:20: World triggered "Restart_Round_(1_second)"
+DUZRND t=26.1456 term=0 freeze=1 win=0 restartT=0.000 rstart=26.146 d1=0 h1=100 acct1=800 d2=0 h2=100 acct2=800 ori1=-1024.0,-896.0,-3.0 ori2=-2304.0,-448.0,1.0
+L 12/06/2026 - 17:15:21: World triggered "Round_Start"
+L 12/06/2026 - 17:15:23: World triggered "Restart_Round_(1_second)"
+DUZRND t=29.1557 term=0 freeze=1 win=0 restartT=0.000 rstart=29.156 d1=0 h1=100 acct1=800 d2=0 h2=100 acct2=800 ori1=-1088.0,-896.0,-3.0 ori2=-2368.0,-480.0,1.0
+L 12/06/2026 - 17:15:24: World triggered "Round_Start"
+L 12/06/2026 - 17:15:26: World triggered "Restart_Round_(1_second)"
+DUZRND t=32.1743 term=0 freeze=1 win=0 restartT=0.000 rstart=32.174 d1=0 h1=100 acct1=800 d2=0 h2=100 acct2=800 ori1=-1152.0,-800.0,-3.0 ori2=-2304.0,-512.0,1.0
+L 12/06/2026 - 17:15:27: World triggered "Round_Start"
+L 12/06/2026 - 17:15:29: World triggered "Restart_Round_(1_second)"
+DUZRND t=35.1894 term=0 freeze=1 win=0 restartT=0.000 rstart=35.189 d1=0 h1=100 acct1=800 d2=0 h2=100 acct2=800 ori1=-1088.0,-768.0,-3.0 ori2=-2368.0,-544.0,1.0
+L 12/06/2026 - 17:15:30: World triggered "Round_Start"
+L 12/06/2026 - 17:15:32: World triggered "Restart_Round_(1_second)"
+DUZRND t=38.2013 term=0 freeze=1 win=0 restartT=0.000 rstart=38.201 d1=0 h1=100 acct1=800 d2=0 h2=100 acct2=800 ori1=-1024.0,-832.0,-3.0 ori2=-2304.0,-576.0,1.0
+L 12/06/2026 - 17:15:33: World triggered "Round_Start"
+L 12/06/2026 - 17:15:35: World triggered "Restart_Round_(1_second)"
+DUZRND t=41.2226 term=0 freeze=1 win=0 restartT=0.000 rstart=41.223 d1=0 h1=100 acct1=800 d2=0 h2=100 acct2=800 ori1=-1024.0,-768.0,-3.0 ori2=-2368.0,-608.0,1.0
+L 12/06/2026 - 17:15:36: World triggered "Round_Start"
+L 12/06/2026 - 17:15:38: World triggered "Restart_Round_(1_second)"
+DUZRND t=44.2415 term=0 freeze=1 win=0 restartT=0.000 rstart=44.241 d1=0 h1=100 acct1=800 d2=0 h2=100 acct2=800 ori1=-1024.0,-704.0,-3.0 ori2=-2240.0,-608.0,1.0
+L 12/06/2026 - 17:15:39: World triggered "Round_Start"
+L 12/06/2026 - 17:15:41: World triggered "Restart_Round_(1_second)"
+DUZRND t=47.2580 term=0 freeze=1 win=0 restartT=0.000 rstart=47.258 d1=0 h1=100 acct1=800 d2=0 h2=100 acct2=800 ori1=-1024.0,-640.0,-3.0 ori2=-2224.0,-672.0,1.0
+L 12/06/2026 - 17:15:42: World triggered "Round_Start"
+L 12/06/2026 - 17:15:44: World triggered "Restart_Round_(1_second)"
+DUZRND t=50.2732 term=0 freeze=1 win=0 restartT=0.000 rstart=50.273 d1=0 h1=100 acct1=800 d2=0 h2=100 acct2=800 ori1=-1024.0,-576.0,-3.0 ori2=-2224.0,-864.0,1.0
+L 12/06/2026 - 17:15:45: World triggered "Round_Start"
+L 12/06/2026 - 17:15:47: World triggered "Restart_Round_(1_second)"
+DUZRND t=53.2850 term=0 freeze=1 win=0 restartT=0.000 rstart=53.285 d1=0 h1=100 acct1=800 d2=0 h2=100 acct2=800 ori1=-1024.0,-512.0,-3.0 ori2=-2224.0,-800.0,1.0
+L 12/06/2026 - 17:15:48: World triggered "Round_Start"
+L 12/06/2026 - 17:15:50: World triggered "Restart_Round_(1_second)"
+DUZRND t=56.3022 term=0 freeze=1 win=0 restartT=0.000 rstart=56.302 d1=0 h1=100 acct1=800 d2=0 h2=100 acct2=800 ori1=-1088.0,-512.0,-3.0 ori2=-2240.0,-736.0,1.0
+L 12/06/2026 - 17:15:51: World triggered "Round_Start"
+L 12/06/2026 - 17:15:58: World triggered "Round_Draw" (CT "0") (T "0")
+L 12/06/2026 - 17:15:58: World triggered "Round_End"

@@ -4,7 +4,8 @@ import { Game, type GameEvent } from '../src/game'
 import { loadArena } from '../src/maps/arena'
 
 /**
- * Row 1.46 round-timer expiry, reviewed (source-derived) pending. Source: ReGameDLL_CS
+ * Row 1.46 round-timer expiry [R + oracle: with a 12 s round time, expiry ended nothing, docs/roundtime-spawns-oracle.md,
+ * PR #542]. Source: ReGameDLL_CS
  * multiplay_gamerules.cpp CheckRoundTimeExpired 3027-3112 and HasRoundTimeExpired 3170-3195. On a map
  * with no bomb target, hostage, escape zone or VIP zone every scenario branch is skipped (the
  * roundover cvar is REGAMEDLL_ADD only), so expiry has no winner, no banner and no score: it only

@@ -1,0 +1,9 @@
+# Round economy (no buying), oracle measurement
+
+Rig: as docs/round-timing-oracle.md, plus DUZ_KILLCT=1 (ent 1 Kill()s ent 2 one second into every round, so T wins 8 rounds in a row, CT loses 8). Fixture: packages/sim/test/fixtures/oracle/round-timing/loss-streak.trace.txt (+ run-obs-killct.sh). CT acct is logged at each Round_Start (freeze=1 line), before any buying.
+
+CT (loser) account at each round start: 800, 2200, 4100, 6500, 9400, 12800, 16000, 16000.
+Deltas: +1400, +1900, +2400, +2900, +3400, then clamped at 16000 (max money; +3400 would be 16200).
+Matches source (multiplay_gamerules.cpp:1903-1945): REWARD_LOSER_BONUS_DEFAULT 1400 (gamerules.h:140) is paid on the first loss; from the 2nd consecutive loss `m_iLoserBonus += REWARD_LOSER_BONUS_ADD (500)` while `m_iLoserBonus < REWARD_LOSER_BONUS_MAX (3000)` (gamerules.h:143, :142), so 1900, 2400, 2900, then 3400 (the check is against the pre-add value 2900 < 3000, so it overshoots the max once; 3400 is the cap value reached, and the next add is blocked). Winner gets REWARD_TERRORISTS_WIN 3000. The loser bonus resets to REWARD_LOSER_BONUS_MIN (1500, gamerules.h:141) when a team of 2+ losses wins a round (source only, not measured: T never lost here).
+
+Not measured: the winner's per-round delta (the T bot spends money during each round, so its round-start balance mixes the 3000 bonus with spending; the 3000 itself was shown in docs/round-timing-oracle.md from a base of 90 to 3090), the streak reset on a win, and per-kill reward. Per-kill reward is source only: REWARD_KILLED_ENEMY = 300 (gamerules.h:146), applied at multiplay_gamerules.cpp:4052 (killer->AddAccount(REWARD_KILLED_ENEMY, RT_ENEMY_KILLED)); a constant 300 is used on this path (REWARD_KILLED_ENEMY, not weapon dependent in this source; a grep for KillAward found no per-weapon award). Not measured on the rig. These sit behind the buy-less exemption.
