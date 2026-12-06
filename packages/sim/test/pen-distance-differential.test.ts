@@ -21,6 +21,10 @@ const ents = entities as unknown as {
 const pts: Vec3[] = [...ents.spawnsA, ...ents.spawnsB, ...ents.pickups.map((p) => p.origin)]
 const FEET = 36 // player origin is the hull centre
 const EYE = 53
+// Re-aimed 12-06 for the revised onehanded hitboxes: the target point sits AIM above the body's feet. It was EYE (53), which is
+// now the boundary of the chest (z 45..53) and the arm (53..55.5) box at lateral 0; the chest centre (49) keeps the target on
+// the same hitgroup (chest) as before. The oracle/replica comparison, the line sets and every assertion are unchanged.
+const AIM = 49
 
 const spec = (id: string): PenSpec => {
   const f = weapon(id).fire as { penetration: number; bullet: string }
@@ -110,7 +114,7 @@ function replica(
   const f = w.fire as { range: number }
   const body: Body = {
     id: 2,
-    pos: [tgt[0], tgt[1], tgt[2] - EYE],
+    pos: [tgt[0], tgt[1], tgt[2] - AIM],
     ducked: false,
     health: 100,
     armor: 0,
@@ -212,10 +216,10 @@ describe('row 1.169 differential (cumulative budget vs per-segment source model)
       walled: 3226,
       reached: 2289,
       multiWall: 2207,
-      maxLen: 2130,
+      maxLen: 2132, // 12-06 (judge-approved): derived from the revised onehanded table's box entry plane (was 2130, 2131 before 12-05); census counts 2289/2207/3226 unchanged; AIM position does not affect it
     })
     for (const id of ['ak47', 'm4a1', 'deagle', 'famas'])
-      expect(row(id)).toMatchObject({ walled: 3226, reached: 82, multiWall: 0, maxLen: 502 })
+      expect(row(id)).toMatchObject({ walled: 3226, reached: 82, multiWall: 0, maxLen: 503 }) // 12-06: 502 -> 503, same derived entry-plane stat as the awp 2132 (judge look: pen-2 twin of the approved change)
   })
 })
 
@@ -248,7 +252,7 @@ describe('row 1.169 jittered lines (seeded, off the spawn/pickup grid)', () => {
         for (const dx of [-16, 0, 16])
           for (const dy of [-16, 0, 16])
             for (const dz of [0, 36, 72])
-              if (arena.world.inside?.([tgt[0] + dx, tgt[1] + dy, tgt[2] - EYE + dz])) bad = true
+              if (arena.world.inside?.([tgt[0] + dx, tgt[1] + dy, tgt[2] - AIM + dz])) bad = true
         if (bad) continue
         const dt = Math.hypot(tgt[0] - org[0], tgt[1] - org[1], tgt[2] - org[2])
         if (dt < 64) continue

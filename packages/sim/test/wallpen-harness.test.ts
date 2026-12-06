@@ -34,7 +34,8 @@ import { type RayWorld, World } from '../src/world'
  * binary-logged 5/6 ARM hits (issue #68) confirm exactly that. The binary-logged hg 2 (chest)
  * outcomes here reconstruct SIDE-ON: victim facing reconstructed side-on (session records lost);
  * consistent across 8 pins; reopens if the armed-pose geometry probe revises onehanded frame-0.
- * Side-on near face along the z-53 ray = 6.23686 (Spine3 entry plane, computed from the seq 19
+ * RE-DERIVED 12-06 (live-pose lane revised the baked onehanded frame-0 table): the side-on near face along the z-53 ray is now 5.310743 (was 6.23686; probed with traceShot, body yaw 90, z 53 still chest), every position below moves by that same -0.926117 (6.23686 - 5.310743189). All distances, chains, gates and expected values are unchanged.
+ * Side-on near face along the z-53 ray = 5.310743 (Spine3 entry plane, computed from the seq 19
  * matrices). Superseded: the union-era "targets FACE the shooter" fit (yaw 180), which compensated
  * the union envelope's provisional right-arm rear reach.
  */
@@ -56,8 +57,11 @@ const body = (x: number, y: number, z: number, yaw = 0): Body => ({
 })
 // Eye height 53 above the z=224 ledge: the calibrated chest envelope spans 47..57.76 above the feet.
 const EYE_Z = 224 + 53
+// Re-aimed 12-06: the revised baked onehanded head box (yaw 0, no gait) spans z 55.5..57.5; the old head-height ray z 64 now
+// passes over it, so every z-64 head shot moves to its centre. Same hitgroup (head); positions, distances and expectations unchanged.
+const HEAD_Z = 56.5
 const shooterX = -2464 - 15.9 // 15.9u west of the wall entry face
-const targetX = -2456 + 16 + 6.23686 // side-on chest near face 16u past the exit face (per-bone Spine3 entry plane)
+const targetX = -2456 + 16 + 5.310743 // side-on chest near face 16u past the exit face (per-bone Spine3 entry plane)
 const shot = (id: string) =>
   traceShot(
     arena.world,
@@ -139,7 +143,7 @@ describe('thick walls (budget by jump)', () => {
       arena.world,
       [-2272 - 128, -496, -11],
       [1, 0, 0],
-      [body(-2264 + 156 + 6.23686, -496, -64, 90)], // side-on: hg 2 chest is binary-logged (rig D-rows); near face 156u past the retrace start (reconstructed side-on, session records lost; consistent across 8 pins; reopens if the armed-pose geometry probe revises onehanded frame-0)
+      [body(-2264 + 156 + 5.310743, -496, -64, 90)], // side-on: hg 2 chest is binary-logged (rig D-rows); near face 156u past the retrace start (reconstructed side-on, session records lost; consistent across 8 pins; reopens if the armed-pose geometry probe revises onehanded frame-0)
       1,
       8192,
       spec('m4a1'),
@@ -156,7 +160,7 @@ describe('thick walls (budget by jump)', () => {
       arena.world,
       [-2272 - 128, -496, -11],
       [1, 0, 0],
-      [body(-2264 + 156 + 6.23686, -496, -64, 90)], // side-on, same geometry as the M4 through-shot; hg NOT logged for this run (rig logs only "2/2 hits, 56 applied")
+      [body(-2264 + 156 + 5.310743, -496, -64, 90)], // side-on, same geometry as the M4 through-shot; hg NOT logged for this run (rig logs only "2/2 hits, 56 applied")
       1,
       8192,
       spec('awp'),
@@ -173,9 +177,17 @@ describe('thick walls (budget by jump)', () => {
     // No interior re-hit, no second dmgMod, one pen spent, however thick the block. Post-jump at
     // 108, free flight to the chest near face at 286: finalDist 178. Chain int(32x0.97^(100/500))=31,
     // int(31x0.5)=15, int(15x0.97^(178/500))=14. Target side-on (re-derived 12-05: per-bone onehanded
-    // side face 6.23686 = Spine3 entry plane along the z-53 ray - docs/hitbox-bone-armed-frame0.md seq 19).
+    // side face 5.310743 = Spine3 entry plane along the z-53 ray - docs/hitbox-bone-armed-frame0.md seq 19).
     const w = new World([[100, -50, 0, 164, 50, 200]])
-    const h = traceShot(w, [0, 0, 53], [1, 0, 0], [body(292.2369, 0, 0, 90)], 1, 8192, spec('m4a1'))
+    const h = traceShot(
+      w,
+      [0, 0, 53],
+      [1, 0, 0],
+      [body(291.310743, 0, 0, 90)],
+      1,
+      8192,
+      spec('m4a1'),
+    )
     expect(h).toMatchObject({ kind: 'player', group: 'chest' })
     const path = h.path as NonNullable<typeof h.path>
     expect(path.walls.length).toBe(1)
@@ -184,7 +196,7 @@ describe('thick walls (budget by jump)', () => {
   it('an AWP (pen 3) also passes the 64u block with ONE dmgMod, never the old interior chain', () => {
     // Chain int(115x0.99^(100/500))=114, int(114x0.5)=57, int(57x0.99^(178/500))=56.
     const w = new World([[100, -50, 0, 164, 50, 200]])
-    const h = traceShot(w, [0, 0, 64], [1, 0, 0], [body(300, 0, 0)], 1, 8192, spec('awp'))
+    const h = traceShot(w, [0, 0, HEAD_Z], [1, 0, 0], [body(300, 0, 0)], 1, 8192, spec('awp'))
     expect(h.kind).toBe('player')
     const path = h.path as NonNullable<typeof h.path>
     expect(path.walls.length).toBe(1)
@@ -199,7 +211,7 @@ describe('thick walls (budget by jump)', () => {
       [100, -50, 0, 116, 50, 200],
       [150, -50, 0, 166, 50, 200],
     ])
-    const h = traceShot(w, [0, 0, 64], [1, 0, 0], [body(300, 0, 0)], 1, 8192, spec('awp'))
+    const h = traceShot(w, [0, 0, HEAD_Z], [1, 0, 0], [body(300, 0, 0)], 1, 8192, spec('awp'))
     expect(h.kind).toBe('player')
     const path = h.path as NonNullable<typeof h.path>
     expect(path.walls.length).toBe(2)
@@ -212,7 +224,7 @@ describe('thick walls (budget by jump)', () => {
       [100, -50, 0, 116, 50, 200],
       [150, -50, 0, 166, 50, 200],
     ])
-    const h = traceShot(w, [0, 0, 64], [1, 0, 0], [body(300, 0, 0)], 1, 8192, spec('m4a1'))
+    const h = traceShot(w, [0, 0, HEAD_Z], [1, 0, 0], [body(300, 0, 0)], 1, 8192, spec('m4a1'))
     expect(h.kind).toBe('world')
     expect(h.dist).toBeCloseTo(150, 5)
   })
@@ -247,19 +259,19 @@ describe('thick walls (budget by jump)', () => {
       w,
       [0, 0, 53],
       [1, 0, 0],
-      [body(171.23686, 0, 0, 90)],
+      [body(170.310743, 0, 0, 90)],
       1,
       8192,
       spec('m4a1'),
     )
     expect(h.kind).toBe('player')
-    expect(h.dist).toBeCloseTo(165, 5) // near face at 171.23686-6.23686 (per-bone side face, seq 19 Spine3 entry plane), 1u past the exit face
+    expect(h.dist).toBeCloseTo(165, 5) // near face at 170.310743-5.310743 (per-bone side face, seq 19 Spine3 entry plane), 1u past the exit face
   })
   it('a 7.9u slab (box worlds have no trace inset, so 8u would sit exactly on the jump) is passed by an M4A1 but not by a pen-1 gun', () => {
     const w = new World([[100, -50, 0, 107.9, 50, 200]])
     const t = [body(140, 0, 0)]
-    expect(traceShot(w, [0, 0, 64], [1, 0, 0], t, 1, 8192, spec('m4a1')).kind).toBe('player')
-    expect(traceShot(w, [0, 0, 64], [1, 0, 0], t, 1, 8192, spec('usp')).kind).toBe('world')
+    expect(traceShot(w, [0, 0, HEAD_Z], [1, 0, 0], t, 1, 8192, spec('m4a1')).kind).toBe('player')
+    expect(traceShot(w, [0, 0, HEAD_Z], [1, 0, 0], t, 1, 8192, spec('usp')).kind).toBe('world')
   })
   it('two stacked 8u slabs: AWP (pen 3) passes both, M4A1 (pen 2) stops at the second', () => {
     const w = new World([
@@ -267,8 +279,8 @@ describe('thick walls (budget by jump)', () => {
       [150, -50, 0, 157.9, 50, 200],
     ])
     const t = [body(200, 0, 0)]
-    expect(traceShot(w, [0, 0, 64], [1, 0, 0], t, 1, 8192, spec('awp')).kind).toBe('player')
-    expect(traceShot(w, [0, 0, 64], [1, 0, 0], t, 1, 8192, spec('m4a1')).kind).toBe('world')
+    expect(traceShot(w, [0, 0, HEAD_Z], [1, 0, 0], t, 1, 8192, spec('awp')).kind).toBe('player')
+    expect(traceShot(w, [0, 0, HEAD_Z], [1, 0, 0], t, 1, 8192, spec('m4a1')).kind).toBe('world')
   })
 })
 
@@ -282,7 +294,7 @@ describe('1.169 segment reach: factors and the jump (boundary pins on synthetic 
       ]),
       [0, 0, 53],
       [1, 0, 0],
-      [body(w2 + 20.2369, 0, 0, 90)], // side-on; the near face stays at w2+14 (re-derived 12-05: per-bone onehanded side face 6.23686 = Spine3 entry plane along the z-53 centre-column ray, computed from the seq 19 matrices - docs/hitbox-bone-armed-frame0.md; side-on so the 42u pass jump clears the ~15u-deep body)
+      [body(w2 + 19.310743, 0, 0, 90)], // side-on; the near face stays at w2+14 (re-derived 12-05: per-bone onehanded side face 5.310743 = Spine3 entry plane along the z-53 centre-column ray, computed from the seq 19 matrices - docs/hitbox-bone-armed-frame0.md; side-on so the 42u pass jump clears the ~15u-deep body)
       1,
       max,
       awp,
@@ -307,7 +319,7 @@ describe('1.169 segment reach: factors and the jump (boundary pins on synthetic 
         new World([[w, -50, 0, w + 8, 50, 200]]),
         [0, 0, 53],
         [1, 0, 0],
-        [body(142.2369, 0, 0, 90), { ...body(w + 20.2369, 0, 0, 90), id: 3 }], // side-on: player 1's hit stays at 136, the wall body's near face at w+14 (re-derived 12-05: per-bone side face 6.23686 = Spine3 entry plane, seq 19)
+        [body(141.310743, 0, 0, 90), { ...body(w + 19.310743, 0, 0, 90), id: 3 }], // side-on: player 1's hit stays at 136, the wall body's near face at w+14 (re-derived 12-05: per-bone side face 5.310743 = Spine3 entry plane, seq 19)
         1,
         2000,
         awp,
@@ -318,7 +330,7 @@ describe('1.169 segment reach: factors and the jump (boundary pins on synthetic 
 })
 
 describe('1.169 player-pass gate: a segment longer than the gate (strictly) ends the bullet AFTER its hit lands', () => {
-  // The first player's chest side face sits 6.23686u short of its origin x (re-derived 12-05:
+  // The first player's chest side face sits 5.310743u short of its origin x (re-derived 12-05:
   // per-bone onehanded Spine3 entry plane along the z-53 centre-column ray, computed from the
   // seq 19 matrices - docs/hitbox-bone-armed-frame0.md; side-on so the 42u pass jump clears the
   // body). x = D + 6.2368 (rounded down 0.00006) puts the hit a hair under D: the rotated-box
@@ -330,7 +342,7 @@ describe('1.169 player-pass gate: a segment longer than the gate (strictly) ends
       w ?? new World([]),
       [0, 0, 53],
       [1, 0, 0],
-      [body(d1 + 6.2368, 0, 0, 90), { ...body(d1 + 106.2368, 0, 0, 90), id: 3 }],
+      [body(d1 + 5.3107, 0, 0, 90), { ...body(d1 + 105.3107, 0, 0, 90), id: 3 }],
       1,
       range,
       spec(id),
@@ -362,7 +374,7 @@ describe('1.169 player-pass gate: a segment longer than the gate (strictly) ends
         new World([[100, -50, 0, 107.9, 50, 200]]),
         [0, 0, 53],
         [1, 0, 0],
-        [body(x1 - 7.7631, 0, 0, 90), { ...body(x1 + 92.2369, 0, 0, 90), id: 3 }], // side-on: same hit distances as the union placements (re-derived 12-05: per-bone side face 6.23686 = Spine3 entry plane, seq 19)
+        [body(x1 - 8.689257, 0, 0, 90), { ...body(x1 + 91.310743, 0, 0, 90), id: 3 }], // side-on: same hit distances as the union placements (re-derived 12-05: per-bone side face 5.310743 = Spine3 entry plane, seq 19)
         1,
         8192,
         awp,
@@ -401,20 +413,20 @@ describe('penetration distance gate (1.169: ONE segment length, strictly greater
   const t = [body(140, 0, 0)]
   const m4 = spec('m4a1')
   it('a wall 100u from the segment start passes a gate of 100 and stops at a gate of 99', () => {
-    expect(traceShot(w, [0, 0, 64], [1, 0, 0], t, 1, 8192, { ...m4, distance: 100 }).kind).toBe(
+    expect(traceShot(w, [0, 0, HEAD_Z], [1, 0, 0], t, 1, 8192, { ...m4, distance: 100 }).kind).toBe(
       'player',
     )
-    expect(traceShot(w, [0, 0, 64], [1, 0, 0], t, 1, 8192, { ...m4, distance: 99 }).kind).toBe(
+    expect(traceShot(w, [0, 0, HEAD_Z], [1, 0, 0], t, 1, 8192, { ...m4, distance: 99 }).kind).toBe(
       'world',
     )
   })
   it('the 5.56mm 4000u gate: a wall 4000u away is penetrated, one 4001u away is not', () => {
     const at4000 = new World([[4000, -50, 0, 4007.9, 50, 200]])
-    expect(traceShot(at4000, [0, 0, 64], [1, 0, 0], [body(4040, 0, 0)], 1, 8192, m4).kind).toBe(
+    expect(traceShot(at4000, [0, 0, HEAD_Z], [1, 0, 0], [body(4040, 0, 0)], 1, 8192, m4).kind).toBe(
       'player',
     )
     const at4001 = new World([[4001, -50, 0, 4008.9, 50, 200]])
-    expect(traceShot(at4001, [0, 0, 64], [1, 0, 0], [body(4040, 0, 0)], 1, 8192, m4).kind).toBe(
+    expect(traceShot(at4001, [0, 0, HEAD_Z], [1, 0, 0], [body(4040, 0, 0)], 1, 8192, m4).kind).toBe(
       'world',
     )
   })
@@ -466,7 +478,15 @@ describe('reference material table (issue #5 comment 7376938972; table-driven, u
       ['metal', 5],
       ['wood', 17],
     ] as const) {
-      const h = traceShot(slab(m), [0, 0, 64], [1, 0, 0], [body(200, 0, 0)], 1, 8192, spec('m4a1'))
+      const h = traceShot(
+        slab(m),
+        [0, 0, HEAD_Z],
+        [1, 0, 0],
+        [body(200, 0, 0)],
+        1,
+        8192,
+        spec('m4a1'),
+      )
       expect(h.kind).toBe('player')
       const r = computeDamage(weapon('m4a1'), 'chest', 0, none, 32, 0.97, h.path)
       expect(r.health).toBe(want)
@@ -542,7 +562,7 @@ describe('the sandbag wall is dirt-class (issue #68, rig-measured 20261203)', ()
     // stops the bullet: a single solid never re-hits, so both pass. Chain int(32x0.97^(100/500))=31,
     // int(31x0.5)=15, int(15x0.97^(178/500))=14.
     const w = new World([[100, -50, 0, 116, 50, 200]])
-    const h = traceShot(w, [0, 0, 64], [1, 0, 0], [body(300, 0, 0)], 1, 8192, spec('m4a1'))
+    const h = traceShot(w, [0, 0, HEAD_Z], [1, 0, 0], [body(300, 0, 0)], 1, 8192, spec('m4a1'))
     expect(h.kind).toBe('player')
     expect((h.path as NonNullable<typeof h.path>).walls.length).toBe(1)
   })
@@ -555,7 +575,7 @@ describe('the sandbag wall is dirt-class (issue #68, rig-measured 20261203)', ()
         return dist === Number.POSITIVE_INFINITY ? null : { dist, material: 'dirt', inset: 0 }
       },
     }
-    const h = traceShot(w, [0, 0, 64], [1, 0, 0], [body(300, 0, 0)], 1, 8192, spec('m4a1'))
+    const h = traceShot(w, [0, 0, HEAD_Z], [1, 0, 0], [body(300, 0, 0)], 1, 8192, spec('m4a1'))
     expect(h.kind).toBe('player')
     expect((h.path as NonNullable<typeof h.path>).walls.length).toBe(1)
   })

@@ -55,6 +55,14 @@ describe('victimFlinch (pure rule)', () => {
 })
 
 const map = loadArena()
+// Re-aimed 12-06 for the LIVE pose (pose.ts; gait state after the teleport settle: gaitYaw 311.31, idle1, aim blends
+// b0 58 / b1 127 at victim yaw 0, gaitYaw 131.31 / b0 186 at yaw 90). The victim's horizontal aiming arm shadows the
+// torso at yaw 0, so the windows are measured by firing the same seeded setup over an aim grid (the shot's own
+// deviation included), then taking the centre of the same-hitgroup window:
+//   yaw 0, 50u:   chest z 47..48.5 x lateral -2..0   -> (48, -1);   stomach (live boxes, margin 1.5u) -> (30, lateral 9)
+//   yaw 90, 50u:  head, live-box largest region (margin 1u)        -> (57.5, lateral 10)
+//   yaw 0, 160u:  stomach z 43..45 x lateral 2..7                  -> (44, lateral 4)
+// Only the aim point moved: every assertion and expected value is the original.
 const setup = (zOffset: number, dist = 50, lateral = 0, victimYaw = 0) => {
   const g = new Game(map, 5)
   g.awaitingStart = false
@@ -90,7 +98,7 @@ const setup = (zOffset: number, dist = 50, lateral = 0, victimYaw = 0) => {
 
 describe('victim flinch wired into the game (issue #18)', () => {
   it('chest hit: victim view kicks up by 0.1 x 33 = 3.3 on the hit tick; roll and yaw untouched; global decay recovers it', () => {
-    const { g, gun, shoot } = setup(50)
+    const { g, gun, shoot } = setup(48, 50, -1)
     gun.punchYaw = 1.5
     gun.punchRoll = 2
     const hits = shoot()
@@ -106,14 +114,14 @@ describe('victim flinch wired into the game (issue #18)', () => {
   })
 
   it('REPLACES the existing pitch punch rather than adding to it', () => {
-    const { gun, shoot } = setup(50)
+    const { gun, shoot } = setup(48, 50, -1)
     gun.punchPitch = 5
     shoot()
     expect(gun.punchPitch).toBeCloseTo(3.3, 9)
   })
 
   it('stomach 41 (33 x 1.25 = 41.25) clamps at 4', () => {
-    const { gun, shoot } = setup(36)
+    const { gun, shoot } = setup(30, 50, 9)
     const hits = shoot()
     expect(hits[0]?.group).toBe('stomach')
     expect(gun.punchPitch).toBeCloseTo(4, 9)
@@ -125,7 +133,7 @@ describe('victim flinch wired into the game (issue #18)', () => {
   // seq 19 row "Bip01 Head": z 58.85..68.70).
   it('head without helmet: pitch 12 (clamped) and roll within +/-9, non-zero, seed-deterministic', () => {
     const run = () => {
-      const { gun, shoot } = setup(63.78, 50, 0, 90)
+      const { gun, shoot } = setup(57.5, 50, 10, 90)
       expect(shoot()[0]?.group).toBe('head')
       return [gun.punchPitch, gun.punchRoll]
     }
@@ -137,7 +145,7 @@ describe('victim flinch wired into the game (issue #18)', () => {
   })
 
   it('head with helmet: no flinch', () => {
-    const { a, gun, shoot } = setup(63.78, 50, 0, 90)
+    const { a, gun, shoot } = setup(57.5, 50, 10, 90)
     a.helmet = true
     a.armor = 100
     shoot()
@@ -145,7 +153,7 @@ describe('victim flinch wired into the game (issue #18)', () => {
   })
 
   it('chest with kevlar: no flinch (health still drops by the armored amount)', () => {
-    const { a, gun, shoot } = setup(50)
+    const { a, gun, shoot } = setup(48, 50, -1)
     a.armor = 100
     const hits = shoot()
     expect(hits[0]?.dmg).toBeLessThan(33)
@@ -161,7 +169,7 @@ describe('victim flinch wired into the game (issue #18)', () => {
   })
 
   it('flinch reads the FLOAT damage: USP stomach at 160u does 31 x 1.25 = 38.75 (38 hp), flinch -3.875 not -3.8', () => {
-    const { gun, shoot } = setup(45, 160, 5) // aims at the per-bone stomach (re-derived 12-05: Spine1 z [39.75,47.91], seq 19); the lateral 5 compensates the seeded draw's leftward deviation (probed window: z 43..47 x lateral 3..7)
+    const { gun, shoot } = setup(44, 160, 4) // stomach (re-aimed 12-06 on the live pose; centre of the measured stomach window z 43..45 x lateral 2..7 at d160)
     const hits = shoot()
     expect(hits).toEqual([{ group: 'stomach', dmg: 38 }])
     expect(gun.punchPitch).toBeCloseTo(3.875, 9)
@@ -169,7 +177,7 @@ describe('victim flinch wired into the game (issue #18)', () => {
 
   it('the head-flinch roll never shifts the shooter spread/recoil stream (separate rng)', () => {
     const yawSeries = (helmet: boolean) => {
-      const { g, a, shoot } = setup(63.78, 50, 0, 90)
+      const { g, a, shoot } = setup(57.5, 50, 10, 90)
       a.helmet = helmet
       const b = g.players.get(2)
       if (!b) throw new Error('no shooter')
@@ -186,14 +194,14 @@ describe('victim flinch wired into the game (issue #18)', () => {
   })
 
   it('a flinch never changes the shooter, only the victim', () => {
-    const { g, shoot } = setup(50)
+    const { g, shoot } = setup(48, 50, -1)
     shoot()
     const shooterGun = g.players.get(2)?.guns[2]
     expect(shooterGun?.punchRoll).toBe(0)
   })
 
   it('a killing blow leaves the victim punch at 0 (alive gate)', () => {
-    const { a, gun, shoot } = setup(50)
+    const { a, gun, shoot } = setup(48, 50, -1)
     a.health = 10
     gun.punchPitch = 0
     const hits = shoot()
@@ -203,7 +211,7 @@ describe('victim flinch wired into the game (issue #18)', () => {
   })
 
   it('the pool-zeroing shot does not flinch, the next shot does', () => {
-    const { g, a, gun, shoot } = setup(50)
+    const { g, a, gun, shoot } = setup(48, 50, -1)
     a.armor = 1
     shoot()
     expect(a.armor).toBe(0)
@@ -214,16 +222,16 @@ describe('victim flinch wired into the game (issue #18)', () => {
   })
 
   it('a head flinch ASSIGNS over an existing landing roll', () => {
-    const clean = setup(63.78, 50, 0, 90)
+    const clean = setup(57.5, 50, 10, 90)
     clean.shoot()
-    const { gun, shoot } = setup(63.78, 50, 0, 90)
+    const { gun, shoot } = setup(57.5, 50, 10, 90)
     gun.punchRoll = 8.5
     expect(shoot()[0]?.group).toBe('head')
     expect(gun.punchRoll).toBe(clean.gun.punchRoll) // same seed: identical to the roll with no prior landing roll
   })
 
   it('punch is the player view: a weapon switch carries it and it keeps decaying', () => {
-    const { g, a, gun, shoot } = setup(50)
+    const { g, a, gun, shoot } = setup(48, 50, -1)
     a.guns[1] = newGun('m4a1')
     gun.punchYaw = 2
     shoot()

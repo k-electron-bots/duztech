@@ -1,0 +1,31 @@
+log /tmp/stall-b2.log players 12 last t 150.0 alive bot-time s 826.8
+ bot 1 team 1 longest non-engaged stall 1.86 s at (30.0, 1.8600000000000014, -1345.5, -367.9, -28.0)
+ bot 2 team 2 longest non-engaged stall 0.16 s at (30.19, 0.1599999999999986, -1944.7, -625.1, -28.0)
+ bot 3 team 1 longest non-engaged stall 2.45 s at (60.41, 2.4500000000000046, -1680.0, -368.5, -188.5)
+ bot 4 team 2 longest non-engaged stall 3.65 s at (82.02, 3.6500000000000004, -1691.7, -919.6, -150.2)
+ bot 5 team 1 longest non-engaged stall 15.81 s at (62.63, 15.810000000000004, -1887.4, -473.1, -149.2)
+ bot 6 team 2 longest non-engaged stall 3.79 s at (70.83, 3.790000000000001, -2508.1, -229.1, -12.0)
+ bot 7 team 1 longest non-engaged stall 3.46 s at (53.86, 3.4600000000000026, -1680.0, -359.2, -189.3)
+ bot 8 team 2 longest non-engaged stall 8.93 s at (56.76, 8.930000000000009, -2656.0, -983.7, -28.0)
+ bot 9 team 1 longest non-engaged stall 2.52 s at (61.66, 2.520000000000005, -1886.1, -441.1, -101.0)
+ bot 10 team 2 longest non-engaged stall 8.76 s at (48.82, 8.76, -2578.8, 604.1, 260.0)
+ bot 11 team 1 longest non-engaged stall 5.3 s at (60.58, 5.300000000000006, -1883.4, -420.3, -128.6)
+ bot 12 team 2 longest non-engaged stall 1.23 s at (47.22, 1.2299999999999989, -2367.8, -333.6, -28.0)
+non-engaged longest per bot: median 3.5549999999999997 max 15.81
+engaged stretches 45 time 318.0 of alive 826.8 frac 0.385 nohit time 44.8 frac of bot-time 0.054
+engaged stretch durations: median 5.2199999999999935 p90 16.86 max 26.840000000000014
+long-range (>=800u, moved <50u) engaged stretches 8 median 3.0399999999999867 max 16.890000000000004 nohit 6
+   {'bot': 12, 't0': 30.33, 'dur': 16.890000000000004, 'hit': True, 'dist': 983.355137311951, 'disp': 41.100121654321136, 'x': -2367.9, 'y': -374.7, 'z': -28.0}
+   {'bot': 10, 't0': 33.18, 'dur': 10.600000000000003, 'hit': False, 'dist': 1177.070917530249, 'disp': 32.03529303752345, 'x': -2536.8, 'y': -265.2, 'z': -28.0}
+   {'bot': 4, 't0': 41.59, 'dur': 5.779999999999996, 'hit': False, 'dist': 918.013676326415, 'disp': 0.0, 'x': -2656.0, 'y': -992.0, 'z': -28.0}
+   {'bot': 6, 't0': 78.18, 'dur': 3.0399999999999867, 'hit': False, 'dist': 1030.4170343796557, 'disp': 20.96878632634713, 'x': -2550.2, 'y': 125.6, 'z': 260.0}
+   {'bot': 8, 't0': 46.19, 'dur': 0.6199999999999994, 'hit': False, 'dist': 838.9556758215806, 'disp': 21.411445537375535, 'x': -2114.5, 'y': -910.9, 'z': 36.0}
+top non-engaged stalls:
+  bot 5 t0 62.63 dur 15.81 at (-1887,-473,-149)
+  bot 8 t0 56.76 dur 8.93 at (-2656,-984,-28)
+  bot 10 t0 48.82 dur 8.76 at (-2579,604,260)
+  bot 10 t0 99.97 dur 7.66 at (-2396,670,260)
+  bot 8 t0 111.97 dur 5.62 at (-1904,-978,-140)
+  bot 11 t0 60.58 dur 5.30 at (-1883,-420,-129)
+  bot 6 t0 70.83 dur 3.79 at (-2508,-229,-12)
+  bot 4 t0 82.02 dur 3.65 at (-1692,-920,-150)

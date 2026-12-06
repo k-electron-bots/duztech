@@ -14,14 +14,20 @@ const mk = () => {
   g.step()
   return { g, a, b }
 }
-const aimAt = (g: Game, from: number, to: number): Pick<PlayerInput['cmd'], 'yaw' | 'pitch'> => {
+const aimAt = (
+  g: Game,
+  from: number,
+  to: number,
+  dzAim = 64,
+  lateral = 0,
+): Pick<PlayerInput['cmd'], 'yaw' | 'pitch'> => {
   const s = g.players.get(from)
   const t = g.players.get(to)
   if (!s || !t) throw new Error('x')
   const e = g.eyePos(s)
   const dx = t.move.pos[0] - e[0]
-  const dy = t.move.pos[1] - e[1]
-  const dz = t.move.pos[2] + 64 - e[2]
+  const dy = t.move.pos[1] + lateral - e[1]
+  const dz = t.move.pos[2] + dzAim - e[2]
   return {
     yaw: (Math.atan2(dy, dx) * 180) / Math.PI,
     pitch: (-Math.atan2(dz, Math.hypot(dx, dy)) * 180) / Math.PI,
@@ -97,7 +103,7 @@ describe('shot event world-impact reporting (#53 slice 6)', () => {
     a.move.pos = [-1500, -500, -64]
     b.move.pos = [-1450, -500, -64]
     for (let i = 0; i < 80; i++) g.step()
-    const shots = fireOnce(g, a, aimAt(g, 1, 2))
+    const shots = fireOnce(g, a, aimAt(g, 1, 2, 60, -1.5)) // re-aimed 12-06 onto the live head window (first-hit grid z60 x lateral -3..0); was z64
     expect(shots.length).toBe(1)
     expect(shots[0].worldHits).toEqual([])
   })

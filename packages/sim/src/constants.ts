@@ -50,3 +50,9 @@ export const KNIFE_SWING_RANGE = 48 // [R]
 export const KNIFE_STAB_RANGE = 32 // [R]
 export const KNIFE_HULL_XY = 16 // approximation: duck-hull fallback half extents (VEC_DUCK_HULL), applied by inflating hitboxes
 export const KNIFE_HULL_Z = 18 // approximation (see KNIFE_HULL_XY)
+// VERIFIED-by-fit (judge 2026-12-06): the binary's DUZKNIFE FINAL frac is (d-32)/32 - 0.001, fitting
+// all 7 reach cells exactly - .124/.249/.374/.499/.749/.874/.999 at d36/40/44/48/56/60/64
+// (stab-reach-frontstab.md) - the engine's hull-trace backoff (DIST_EPSILON = 1/32). Ported so the
+// "damage iff FINAL frac < 1.0" gate keeps the 64u cell a hit (binary frac 0.999) while 68u
+// (frac 1.0, ent -1) stays a miss.
+export const KNIFE_HULL_TRACE_EPS = 0.03125

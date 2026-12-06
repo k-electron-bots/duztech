@@ -1,6 +1,7 @@
 import {
   KNIFE_BACKSTAB_DOT,
   KNIFE_BACKSTAB_MULT,
+  KNIFE_HULL_TRACE_EPS,
   KNIFE_HULL_XY,
   KNIFE_HULL_Z,
   KNIFE_STAB_DAMAGE,
@@ -19,7 +20,7 @@ import {
 } from './constants'
 import { CONTENTS_WATER, type Hull } from './bsp'
 import { forwardOf } from './vec'
-import { type GaitState, newGaitState, stepGait } from './gait'
+import { type GaitState, gaitSequence, newGaitState, stepGait } from './gait'
 import { AIM_POSE_BY_WEAPON, DEFAULT_POSE } from './hitbox-bones'
 import {
   type Body,
@@ -33,11 +34,13 @@ import {
   fallDamage,
   shouldDoLargeFlinch,
   takeDamageImpulse,
+  hitboxContains,
   hitboxesLocal,
   toBodyFrame,
   traceShot,
   traceShotMulti,
   victimFlinch,
+  type HitGroup,
 } from './damage'
 import {
   type StepState,
@@ -294,6 +297,20 @@ export class Game {
   freezeUntilTick = 0
   /** Waiting for both teams to have at least one player before the match starts. */
   awaitingStart = true
+  /**
+   * Test hook (melee-stab-linepath.test.ts): the last melee trace in the source's terms -
+   * the LINE and FINAL (post-fallback) fractions over the knife range, the hitgroup, whether the
+   * duck-hull fallback produced the hit, and the stab's startsolid case. frac 1.0 = whiff.
+   */
+  lastMeleeTrace: {
+    stab: boolean
+    startSolid: boolean
+    lineFrac: number
+    lineGroup: HitGroup | null
+    finalFrac: number
+    finalGroup: HitGroup | null
+    viaHull: boolean
+  } | null = null
   private pickupTaken: boolean[]
   /** Shared PM_PlayStepSound iSkipStep (a function-static in the reference: one counter for the whole server). */
   private wadeSkip = { n: 0 }
@@ -645,6 +662,14 @@ export class Game {
         yaw: p.move.yaw, // [U] current facing, not rewound with the position history
         // Victim hitbox pose = the wielded weapon's ref_aim class (m_szAnimExtention, #437 doc).
         pose: AIM_POSE_BY_WEAPON[p.guns[p.slot]?.weaponId ?? ''] ?? DEFAULT_POSE,
+        // Live pose inputs (gaitYaw state, aim blends). gaitsequence per SetAnimation's tail (gait.ts gaitSequence).
+        gait: {
+          b0: p.gait.blend0,
+          b1: p.gait.blend1,
+          yaw: p.gait.yaw,
+          anglesX: -p.move.pitch / 3,
+          seq: gaitSequence(Math.hypot(p.move.vel[0], p.move.vel[1]), p.move.ducked),
+        },
         health: p.health,
         armor: p.armor,
         helmet: p.helmet,
@@ -1141,6 +1166,14 @@ export class Game {
    * (attack2): 32u, 65 dmg, backstab x3 when dot2D(attacker aim, victim body forward) > 0.80. The trace
    * follows the full aim vector (pitch included); a line trace that hits nothing falls back to a duck-hull trace,
    * approximated (not the real hull-vs-hitbox sweep) by hitboxes inflated 16 xy / 18 z. Damage takes the normal hitgroup+armor pipeline.
+   *
+   * Stab port 2026-12-06 (wpn_knife.cpp Stab :471-586, rig-verified via the melee-stab-linepath
+   * captures, judge-released): damage lands iff the FINAL trace frac < 1.0. A LINE trace that starts
+   * inside a victim hitbox (startsolid) is a frac-1.0 whiff - the point-blank front-stab whiff
+   * (stab-y180-contact.md d24) - and still runs the hull fallback, whose own startsolid is also a
+   * miss. The fallback's frac is (d-32)/32 minus the engine's hull-trace backoff (KNIFE_HULL_TRACE_EPS),
+   * reaching the victim out to 64u, missing at 68u. The startsolid rule is ported for the stab only:
+   * the swing's identical engine call is unmeasured (no swing startsolid capture).
    */
   private melee(p: Player, ev: GameEvent[], stab: boolean): void {
     const g = this.gun(p)
@@ -1148,15 +1181,44 @@ export class Game {
     const from = this.eyePos(p)
     const dir = forwardOf(p.input.cmd.yaw, p.input.cmd.pitch)
     const range = stab ? KNIFE_STAB_RANGE : KNIFE_SWING_RANGE
-    let hit = traceShot(this.map.world, from, dir, this.bodies(this.tick), p.id, range)
+    const bodies = this.bodies(this.tick)
+    let hit = traceShot(this.map.world, from, dir, bodies, p.id, range)
+    // Startsolid: the eye inside any player's hitbox makes the LINE trace a frac-1.0 whiff (stab only).
+    const startSolid =
+      stab &&
+      bodies.some(
+        (b) => b.id !== p.id && b.alive && hitboxContains(toBodyFrame(b, from, dir).o, b.ducked, b.pose),
+      )
+    if (startSolid) hit = { kind: 'none', dist: range }
+    const lineFrac = hit.kind === 'none' ? 1 : Math.min(1, hit.dist / range)
+    const lineGroup = hit.kind === 'player' ? (hit.group ?? null) : null
     // Hull fallback only when the line trace hit nothing at all (world or player hits skip it).
+    let viaHull = false
     if (hit.kind === 'none') {
       const hullHit = this.meleeHullTrace(p.id, from, dir, range)
-      if (hullHit) hit = hullHit
+      if (hullHit) {
+        hit = hullHit
+        viaHull = true
+      }
+    }
+    // FINAL frac: the hull fallback's contact reads KNIFE_HULL_TRACE_EPS early (the binary's -0.001 frac).
+    const finalFrac =
+      hit.kind === 'none'
+        ? 1
+        : Math.min(1, Math.max(0, (hit.dist - (viaHull ? KNIFE_HULL_TRACE_EPS : 0)) / range))
+    this.lastMeleeTrace = {
+      stab,
+      startSolid,
+      lineFrac,
+      lineGroup,
+      finalFrac,
+      finalGroup: hit.kind === 'player' ? (hit.group ?? null) : null,
+      viaHull,
     }
     // Hit timings key on ANY trace hit (world or player); damage needs a player below.
     const traceHit = hit.kind !== 'none'
-    const landed = hit.kind === 'player' && hit.target !== undefined
+    // Damage lands iff the FINAL frac < 1.0 (rig-verified: frac-1.0 trace "hits" deal nothing).
+    const landed = hit.kind === 'player' && hit.target !== undefined && finalFrac < 1
     if (landed) {
       const victim = this.players.get(hit.target as number)
       if (victim?.alive && victim.team !== p.team) {

@@ -126,9 +126,11 @@ describe('traceShotMulti through players on the open diagonal', () => {
     // Re-derived 12-05: the column is x -1.8 (body frame) - inside both the head (x [-2.98,2.22])
     // and the R Thigh (x [-9.15,-0.60], y [-7.00,2.82], z [18.42,35.42]); the centre column now
     // passes BETWEEN the per-bone thighs (docs/hitbox-bone-armed-frame0.md, seq 19).
+    // RE-AIMED 12-06 (live-pose lane, revised onehanded table): head and thigh now overlap in plan only in a sliver at body-frame
+    // x 8, y 4.5 (probed on a 1u grid; the old x -1.8 column is chest/stomach). Aim moved only; both groups and the chain are unchanged.
     const r = traceShotMulti(
       arena.world,
-      [b.pos[0] - 1.8, b.pos[1], b.pos[2] + 172],
+      [b.pos[0] + 8, b.pos[1] + 4.5, b.pos[2] + 172],
       [0, 0, -1],
       [b],
       1,
@@ -289,9 +291,11 @@ describe('Game loop: one bullet, two victims', () => {
     place(g, 4, 560)
     // Aim at the far chest; all three are collinear on the diagonal.
     const e = g.eyePos(a)
-    const dx = (g.players.get(3)?.move.pos[0] as number) - e[0]
-    const dy = (g.players.get(3)?.move.pos[1] as number) - e[1]
-    const dz = (g.players.get(3)?.move.pos[2] as number) + 51 - e[2]
+    // Re-aimed 12-06 for the live pose (same hitgroup, chest): the rig victims face the teleport heading, so the chest window
+    // on this diagonal is z 44..46 at lateral -10..-12 (perpendicular, 2D); aim z 45, lateral -11 (was the z 51 centre).
+    const dx = (g.players.get(3)?.move.pos[0] as number) + DIR[1] * 11 - e[0]
+    const dy = (g.players.get(3)?.move.pos[1] as number) - DIR[0] * 11 - e[1]
+    const dz = (g.players.get(3)?.move.pos[2] as number) + 45 - e[2]
     const yaw = (Math.atan2(dy, dx) * 180) / Math.PI
     const pitch = (-Math.atan2(dz, Math.hypot(dx, dy)) * 180) / Math.PI
     const hp4 = d.health
@@ -325,9 +329,9 @@ describe('Game loop: one bullet, two victims', () => {
     m.alive = false
     m.health = 0
     const e = g.eyePos(a)
-    const dx = c.move.pos[0] - e[0]
-    const dy = c.move.pos[1] - e[1]
-    const dz = c.move.pos[2] + 51 - e[2]
+    const dx = c.move.pos[0] + DIR[1] * 6 - e[0] // re-aimed 12-06 for the live pose: chest at z 45, lateral -6 (this rig's single-victim window is lateral -8..-4)
+    const dy = c.move.pos[1] - DIR[0] * 6 - e[1]
+    const dz = c.move.pos[2] + 45 - e[2]
     const yaw = (Math.atan2(dy, dx) * 180) / Math.PI
     const pitch = (-Math.atan2(dz, Math.hypot(dx, dy)) * 180) / Math.PI
     setInput(g, 1, yaw, pitch, true)

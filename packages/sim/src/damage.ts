@@ -2,6 +2,7 @@ import { FALL_DAMAGE_SCALE, FALL_SAFE_VELOCITY, HULL_DUCK, HULL_STAND } from './
 import type { Vec3 } from './vec'
 import { type Box, type RayWorld, rayBox } from './world'
 import { BONE_BOXES_BY_POSE, DEFAULT_POSE, type AimPose } from './hitbox-bones'
+import { type PoseBox, TRACE_HITBOX_EPSILON, poseBoxes, traceLive } from './pose'
 import {
   DEFAULT_MATERIAL,
   MATERIALS,
@@ -35,6 +36,11 @@ export interface Body {
    * capture did not record - both stock starting sidearms share that class.
    */
   pose?: AimPose
+  /**
+   * Live aim pose inputs (gait.ts state): when present on a standing onehanded body, bullet traces run
+   * the LIVE pose (pose.ts, rotated by gaitYaw) instead of the baked frame-0 table. anglesX = pev->angles.x.
+   */
+  gait?: { b0: number; b1: number; yaw: number; anglesX: number; seq: number }
   health: number
   armor: number
   helmet: boolean
@@ -181,11 +187,57 @@ export function traceHitboxes(
 /** Distance the bullet jumps past a flesh hit before retracing (FireBullets3 vecSrc = hit + dir x 42). [R] */
 const PLAYER_PASS_JUMP = 42
 
+/**
+ * Is the (body-frame) point inside any of the body's per-bone hitboxes? The knife's LINE trace
+ * startsolid case (wpn_knife.cpp Stab: a trace that starts inside the victim returns frac 1.0 -
+ * a whiff, rig-verified 2026-12-06, stab-y180-contact.md d24). Same bone-space transform and
+ * ducked z-scale as traceHitboxes.
+ */
+export function hitboxContains(o: Vec3, ducked: boolean, pose?: AimPose): boolean {
+  const s = (ducked ? HULL_DUCK : HULL_STAND) / HULL_STAND
+  const oz = o[2] / s
+  for (const hb of BONE_BOXES_BY_POSE[pose ?? DEFAULT_POSE]) {
+    const px = o[0] - hb.t[0]
+    const py = o[1] - hb.t[1]
+    const pz = oz - hb.t[2]
+    const bx = hb.r[0] * px + hb.r[1] * py + hb.r[2] * pz
+    const by = hb.r[3] * px + hb.r[4] * py + hb.r[5] * pz
+    const bz = hb.r[6] * px + hb.r[7] * py + hb.r[8] * pz
+    if (
+      bx >= (hb.min[0] as number) &&
+      bx <= (hb.max[0] as number) &&
+      by >= (hb.min[1] as number) &&
+      by <= (hb.max[1] as number) &&
+      bz >= (hb.min[2] as number) &&
+      bz <= (hb.max[2] as number)
+    )
+      return true
+  }
+  return false
+}
+
 /** iPenetrationPower after a non-BSP entity hit (cbase.cpp: iPenetrationPower = 42). */
 const PLAYER_PASS_POWER = 42
 
 /** Materials whose FireBullets3 switch case does not assign flDamageModifier (concrete, dirt = default case). */
 const KEEPS_MODIFIER: ReadonlySet<string> = new Set(['concrete', 'dirt'])
+
+const LIVE_GROUP: Record<number, HitGroup> = {
+  1: 'head',
+  2: 'chest',
+  3: 'stomach',
+  4: 'arms',
+  5: 'arms',
+  6: 'legs',
+  7: 'legs',
+}
+/** The live pose boxes for a body, or null when the body is not on the live path (not onehanded, ducked, no gait). */
+export function liveBoxes(b: Body): PoseBox[] | null {
+  const pc = b.pose ?? DEFAULT_POSE
+  if (!b.gait || b.ducked || (pc !== 'onehanded' && pc !== 'rifle')) return null
+  const g = b.gait
+  return poseBoxes(g.b0, g.b1, g.yaw, g.anglesX, g.seq, pc)
+}
 
 export interface ShotHit {
   kind: 'none' | 'world' | 'player'
@@ -286,8 +338,23 @@ export function traceShotMulti(
     let bestT = Math.min(worldDist, remaining)
     for (const b of bodies) {
       if (!b.alive || b.id === skipId) continue
-      const lr = toBodyFrame(b, traceFrom, dir)
-      const hit = traceHitboxes(lr.o, lr.d, b.ducked, b.pose, passed.get(b.id))
+      const live = liveBoxes(b)
+      let hit: { t: number; group: HitGroup; bone: number } | null
+      if (live) {
+        // Live pose: the boxes already carry the gait rotation, so the ray is only translated to the feet.
+        const lh = traceLive(
+          live,
+          [traceFrom[0] - b.pos[0], traceFrom[1] - b.pos[1], traceFrom[2] - b.pos[2]],
+          dir,
+          TRACE_HITBOX_EPSILON,
+          Number.POSITIVE_INFINITY,
+          passed.get(b.id),
+        )
+        hit = lh ? { t: lh.t, group: LIVE_GROUP[lh.group] ?? 'chest', bone: lh.bone } : null
+      } else {
+        const lr = toBodyFrame(b, traceFrom, dir)
+        hit = traceHitboxes(lr.o, lr.d, b.ducked, b.pose, passed.get(b.id))
+      }
       if (hit && hit.t + skip < bestT) {
         bestT = hit.t + skip
         best = { kind: 'player', dist: travelled + hit.t + skip, target: b.id, group: hit.group }
