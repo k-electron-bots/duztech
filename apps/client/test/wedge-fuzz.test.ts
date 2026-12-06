@@ -7,6 +7,7 @@ import {
   FOLLOW_COOLDOWN_S,
   type ObsPlayer,
   Observer,
+  type ObserverInput,
   SPEC_MAX_SPEED,
 } from '../src/observer'
 import {
@@ -629,6 +630,44 @@ describe('client wedge fuzz: Observer random streams', () => {
       expect(heldTarget, 'a follow target is acquired').toBe(true)
     })
   }
+  it('directed: a dead chase target is held for the corpse window, then dropped', () => {
+    // observer.cpp:298 HasTimePassedSinceDeath(2.0f): the follow target outlives its death by the
+    // corpse window (2 s), pinned from below AND above - a 2 -> 0 mutation must go red here.
+    const none: ObserverInput = {
+      jump: false,
+      attack: false,
+      attack2: false,
+      forward: 0,
+      side: 0,
+      yaw: 0,
+      pitch: 0,
+    }
+    const ob = new Observer()
+    const victim: ObsPlayer = { id: 2, alive: true, team: 'CT', pos: [100, 0, -64] }
+    const players: ObsPlayer[] = [
+      { id: 1, alive: false, team: 'T', pos: [0, 0, -64] },
+      victim,
+      { id: 3, alive: true, team: 'T', pos: [200, 0, -64] },
+    ]
+    let now = 0
+    const step = (dt: number, inp: ObserverInput = none) => {
+      now += dt
+      ob.think(now, dt, inp, players, 1)
+    }
+    ob.start(now, [0, 0, -64])
+    step(0.05, { ...none, attack: true })
+    expect(ob.target, 'attack press acquires the next valid target').toBe(2)
+    step(0.3, { ...none, jump: true })
+    expect(ob.mode).toBe('chase')
+    victim.alive = false
+    step(0.05)
+    const deathAt = now
+    while (now < deathAt + 1.9) step(0.05)
+    expect(ob.target, 'corpse still followed at death + 1.9 s').toBe(2)
+    while (now < deathAt + 2.3) step(0.05)
+    expect(ob.target, 'off the corpse by death + 2 s + follow cooldown + slack').toBe(3)
+  })
+
   it('stream coverage beats the a-priori floors', () => {
     expect(cov.modeChanges, 'mode changes').toBeGreaterThan(30)
     expect(cov.followTicks, 'chase/ineye ticks').toBeGreaterThan(500)
