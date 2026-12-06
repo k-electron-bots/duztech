@@ -100,17 +100,15 @@ const names = readdirSync(DIR)
 //   sweep mapping where the binary's knife line starts connecting) queued with the measurement agent.
 // - UNION_APPROX: union-envelope approximation divergence (hitgroup assignment, NOT a trace-path miss). Both
 //   traces connect; the sim's union leg envelope fills the knee-region gap between the rotated per-bone
-//   thigh/calf boxes and shadows the stomach (legs 11 vs the binary's stomach 18). Fix = per-bone bone-space
-//   traces (ConcatTransforms, AngleQuaternion) from the record's measured dims, queued as its own PR;
-//   acceptance = no regressions in the 34 passing pins + swing38 back to 18.
+//   thigh/calf boxes and shadows the stomach (legs 11 vs the binary's stomach 18). FIXED this PR: per-bone
+//   bone-space traces (ConcatTransforms, AngleQuaternion) from docs/hitbox-bone-frame0.md (#429).
 const KNIFE_LINE_PATH = new Set([
   'melee-hull-stabn20',
   'melee-hull-stabn42',
   'melee-hull-stabn50',
   'melee-hull-stabn60',
 ])
-const UNION_APPROX = new Set(['melee-hull-swing38'])
-const PARKED = new Set([...KNIFE_LINE_PATH, ...UNION_APPROX])
+const PARKED = KNIFE_LINE_PATH
 const pin = (n: string, f: Fixture) =>
   (PARKED.has(n) ? it.fails : it)(`${n}: ${f.dmg}`, () => expect(play(f)).toBe(f.dmg))
 const group = (re: RegExp) => names.filter((n) => re.test(n))
