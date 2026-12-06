@@ -95,7 +95,7 @@ function scene(botWeapon: string, farWeapon = 'awp') {
     near.move.pos = [a.move.pos[0] - 60, a.move.pos[1] + 400, a.move.pos[2]]
     far.move.pos = [a.move.pos[0] + 60, a.move.pos[1] + 900, a.move.pos[2]]
     for (const f of [near, far]) {
-      f.move.vel = [0, 0, 0]
+      f.move.vel = [0, 250, 0] // over 200 u/s: always noticed, so the IsNoticable roll (seam off) does not gate the scene
       f.move.yaw = 0 // looking away from the bot
       f.health = 100000
     }
