@@ -1327,3 +1327,9 @@ Relayed by Main: #411 merged (33c8330), the seed-12 hold-pile fix per the judge'
 DECIDED 2026-12-05 (judge, relayed by Main, summarized not verbatim): the ReGameDLL dwell is source-verified 5.0 for both flavors (gamerules.h:46 ROUND_BEGIN_DELAY = 5.0f; game.cpp:123 mp_round_restart_delay default 5), and the rig 5.017 is consistent. The retail value is open: the old 3.0 captures are possibly restart-flavored (the restart capture measured 3.017). A retail-DLL natural-elimination probe is queued. If retail = 5, row 1.102 is VERIFIED 5.0 and the sim moves to 5.0. If retail = 3, Karim gets an escalation with the judge recommendation of 3s. The sim holds 3.0 in the interim.
 
 Applied: row 1.102 status is OPEN, under adjudication, and the earlier VERIFIED (dwell 3.0s) label is withdrawn pending the probe. Tally effect: VERIFIED 41 to 40, OPEN plus one. Not checked by the ledger writer: the cited source lines and the rig numbers.
+
+## 1.102 ruling, verbatim (2026-12-05)
+
+DECIDED 2026-12-05 (judge, verbatim; replaces the summary in the entry above, which is kept as history): "1.102 ruled 2026-12-05: ReGameDLL dwell source-verified 5.0 both flavors (gamerules.h:46 ROUND_BEGIN_DELAY=5.0f; game.cpp:123 mp_round_restart_delay default 5); rig 5.017 consistent. Retail value open: old 3.0 captures possibly restart-flavored (restart capture 3.017). Retail-DLL natural-elimination probe queued. Retail=5 -> 1.102 VERIFIED 5.0, sim moves to 5.0. Retail=3 -> Karim escalation (12-04 vs 12-05 conflict) with judge recommendation 3s. Sim holds 3.0 interim."
+
+Relayed by Main: OPEN / under adjudication is the right status word, and the row holds that bucket until the probe returns. The only row change is the added "(12-04 vs 12-05 conflict)" wording.
