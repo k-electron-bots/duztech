@@ -204,16 +204,18 @@ describe('row 1.169 differential (cumulative budget vs per-segment source model)
     // reach 82 through one wall (their second wall never lets a bullet reach a target on these lines).
     // Longest reached line 2131u (AWP) against a source reach of (8192 - d) x 0.5 per wall, so the x0.5 shrink never binds.
     // (Calibrated 12-05: maxLen moved 2126 -> 2131 / 499 -> 503 with the idle1-frame0 envelopes; the
-    // reach census - 2289/2207/82 - is unchanged.)
+    // reach census - 2289/2207/82 - is unchanged. Per-bone 12-05: the longest lines' near faces are
+    // rotated-box entry planes now (2131 -> 2130 / 503 -> 502); the census is again unchanged - a
+    // re-measure of a derived stat, not a recorded outcome.)
     expect(row('awp')).toMatchObject({
       lines: 4794,
       walled: 3226,
       reached: 2289,
       multiWall: 2207,
-      maxLen: 2131,
+      maxLen: 2130,
     })
     for (const id of ['ak47', 'm4a1', 'deagle', 'famas'])
-      expect(row(id)).toMatchObject({ walled: 3226, reached: 82, multiWall: 0, maxLen: 503 })
+      expect(row(id)).toMatchObject({ walled: 3226, reached: 82, multiWall: 0, maxLen: 502 })
   })
 })
 

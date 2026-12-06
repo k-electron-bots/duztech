@@ -233,6 +233,7 @@ function shootOnce(
     aimZ?: number
     victimVel?: [number, number, number]
     victimYaw?: number
+    scope?: boolean
   } = {},
 ) {
   const { g, a, b } = mk()
@@ -250,7 +251,8 @@ function shootOnce(
     b.move.ducked = true
     b.move.ducking = true
   }
-  for (let i = 0; i < 80; i++) g.step() // past the deploy delay; b is idle so its vel decays...
+  for (let i = 0; i < 80; i++) g.step() // b is idle so its vel decays...
+  for (let w = 0; w < 200 && g.tick < (a.guns[1]?.deployUntilTick ?? 0); w++) g.step() // ...then past the deploy (the AWP's 1.45 s outlasts the 80-tick idle wait)
   // ...so re-apply the velocity (and duck state: 80 idle ticks unduck) right before the shot
   b.move.vel = opts.victimVel ? [...opts.victimVel] : [0, 0, 0]
   if (opts.ducked) {
@@ -259,6 +261,11 @@ function shootOnce(
   }
   // Fire single aimed shots until one lands (unscoped sniper spread can miss at 50u).
   for (let tries = 0; tries < 25; tries++) {
+    if (opts.scope && tries === 0) {
+      const pl = g.players.get(1)
+      if (!pl) throw new Error('x')
+      pl.input = { ...pl.input, scope: true } // scope edge (top-level field; consumed same tick, before tryFire)
+    }
     if (opts.ducked) {
       b.move.ducked = true
       b.move.ducking = true
@@ -311,7 +318,11 @@ describe('hit slowdown through real bullets (row 1.130)', () => {
   })
 
   it('a leg hit takes the small branch even against the AWP', () => {
-    const { b } = shootOnce('awp', { aimZ: 6, victimYaw: 90 }) // turned side-on: a leg box faces the shot (the legs leave a centre gap, row 1.94)
+    // Scoped, yaw 0 (back to the shooter): the z-6 centre line meets the R Calf (per-bone
+    // onehanded bone 47: y [-6.05,3.33] straddles the axis; the row 1.94 centre gap is in X at
+    // this yaw). Scoped because the calves are ~6u wide and unscoped AWP spread sprays the 25
+    // seeded tries around them; the union envelope's wider legs let the old side-on aim land.
+    const { b } = shootOnce('awp', { aimZ: 6, scope: true })
     expect(b.move.velMod).toBeCloseTo(SMALL_HIT_VEL_MOD + 0.01, 9)
     expect(speed3d(b.move.vel)).toBeLessThan(5)
   })

@@ -102,12 +102,14 @@ const names = readdirSync(DIR)
 //   PER-BONE SHIPPED (this PR): bullet traces run per-bone in bone space from docs/hitbox-bone-armed-frame0.md
 //   (#437), victims at their wielded weapon's ref_aim class, and the 5 up-aimed swing pins hold via the
 //   corrected hull path (move hull vs the victim's axis-aligned collision box, not inflated hitboxes).
-//   swing38 STAYS PARKED as a genuine residual (judge 12-05, #437 ruling): the victim holds a USP
-//   (ent 2 wid 16 in every committed two-entity capture) => ref_aim_onehanded, and the structural
-//   analysis re-run under onehanded center frame-0 still clips the R Thigh (t=40.63, entry z 27.97;
-//   no stomach box intersects the ray at any t) with the source-verified eye (53 = origin 36 +
-//   VEC_VIEW 17, util.h:81). Earns a characterization probe (pose frame/blend-cell evaluation, not a
-//   geometry nudge) per the ruling.
+//   swing38 STAYS PARKED as an ACCEPTED NAMED DIVERGENCE (judge 12-05, #444): "binary stomach 18
+//   (first hit, no flinch) vs sim R Thigh/legs 11 under ref_aim_onehanded; pose space exhausted
+//   (18 frame/blend poses + 2196 gait composites + 432 body-yaw poses; no stomach box on the +38
+//   path in ANY pose, closest 3.9-4.5u uniform); uniform-margin hypothesis falsified by the
+//   byte-exact backstab boundary pins (y36.8/36.9, c22.9/c23); residual suspects: binary
+//   trace-rule asymmetry invisible from outside, or unmodeled inter-cell bone blending / bone
+//   controllers." Reopens if (i) retail DLL trace introspection ever becomes available, or (ii) a
+//   SECOND stomach-vs-legs pattern appears anywhere.
 const KNIFE_LINE_PATH = new Set([
   'melee-hull-stabn20',
   'melee-hull-stabn42',
