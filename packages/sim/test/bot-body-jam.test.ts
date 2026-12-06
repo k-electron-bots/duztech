@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest'
 import { botThink } from '../src/bot'
+import { botHear } from '../src/botsense'
 import { Game } from '../src/game'
 import { loadArena } from '../src/maps/arena'
 import { Rng } from '../src/rng'
@@ -22,7 +23,8 @@ function jams(seed: number, minutes: number) {
   const total = minutes * 3600
   for (let t = 0; t < total; t++) {
     for (const p of g.players.values()) botThink(g, p, rng, 0.6)
-    g.step()
+    // As the room runs a tick: bots think, the game steps, then the bots hear that step's events (same rng).
+    botHear(g, g.step(), rng)
     if (t % 200 !== 0) continue // every 2 s of 100 Hz sim ticks
     for (const p of g.players.values()) {
       if (!p.alive) continue
@@ -111,7 +113,10 @@ describe('bots body-blocking each other', () => {
   // byte-identical and seed 12 measures the same both ways (0.0175/0.0506 - under per-bone geometry its
   // pile never forms, so the tiebreak never fires there). Conclusion: only overlap escapes change.
   // Quarantine question closed.
-  const POOLED = { maxJam: 0.1, maxStand: 0.2, meanJam: 0.012, meanStand: 0.03, tail: 10 }
+  // WIRED HARNESS (botHear called as the room does, shared rng): 60 seeds measure meanJam 0.0053, meanStand 0.0184,
+  // maxJam 0.0206, maxStand 0.0759, tail 1, no failures. Tripwires re-pinned from that: max and tail tightened (about 3x
+  // the observed max, tail 6), the means keep their old values (about 2x). Nothing is loosened.
+  const POOLED = { maxJam: 0.06, maxStand: 0.15, meanJam: 0.012, meanStand: 0.03, tail: 6 }
   type Row = { jam: number; stand: number }
   function pooledFailures(rows: Row[]): string[] {
     const out: string[] = []
@@ -139,10 +144,10 @@ describe('bots body-blocking each other', () => {
       'bulk jam',
       'bulk stand',
     ])
-    // a fat tail: 11 seeds over the old ceilings, mean still low
-    const tail = base.map((r, k) => (k < 11 ? { jam: 0.04, stand: 0.015 } : r))
+    // a fat tail: 7 seeds over the tail line, mean still low
+    const tail = base.map((r, k) => (k < 7 ? { jam: 0.04, stand: 0.015 } : r))
     expect(pooledFailures(tail)).toEqual(['tail'])
-    expect(pooledFailures(tail.map((r, k) => (k < 10 ? r : (base[0] as Row))))).toEqual([])
+    expect(pooledFailures(tail.map((r, k) => (k < 6 ? r : (base[0] as Row))))).toEqual([])
   })
 
   it('60 seeds of 6v6 pass the pooled guards', () => {
@@ -155,5 +160,5 @@ describe('bots body-blocking each other', () => {
       })
     }
     expect(pooledFailures(rows)).toEqual([])
-  }, 300000)
+  }, 900000)
 })
