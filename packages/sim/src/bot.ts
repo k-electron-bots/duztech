@@ -479,6 +479,7 @@ export function botThink(game: Game, p: Player, rng: Rng, who: number | BotProfi
   // A kill ends the fight (the reference stops attacking once it is aware of the death, before its ambush branch).
   if (m.wasEngaging && !engaging && m.lastFoe?.alive !== false) loseEnemy(m.attack, rng, game.tick)
   m.wasEngaging = engaging
+  senseOf(p).enemyId = engaging && best ? best.id : -1
   if (engaging) {
     if (m.fightSince < 0 || game.tick - m.lastEngaged > FIGHT_GAP) m.fightSince = game.tick
     m.lastEngaged = game.tick
@@ -620,7 +621,12 @@ export function botThink(game: Game, p: Player, rng: Rng, who: number | BotProfi
     side: unstick ? m.strafeDir : ambushHold ? 0 : (atk?.side ?? 0),
     jump: unstick ? game.tick % 20 === 0 : (atk?.jump ?? false),
     duck: !unstick && !ambushHold && (atk?.duck ?? false),
-    walk: engaging && bestD > 700 && skill > 0.4 && game.tick >= m.mustRunUntil,
+    walk:
+      engaging &&
+      bestD > 700 &&
+      skill > 0.4 &&
+      game.tick >= m.mustRunUntil &&
+      game.tick >= senseOf(p).forceRunUntil,
     yaw,
     pitch,
   }

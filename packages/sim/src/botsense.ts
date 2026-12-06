@@ -1,4 +1,5 @@
 import { audible } from './botaudible'
+import { KNIFE_FORCE_RUN_SECONDS } from './botfire'
 import { TICK_RATE } from './constants'
 import { addDeath, dangerFor } from './botdanger'
 import type { Game, GameEvent, Player } from './game'
@@ -25,12 +26,16 @@ export interface Clue {
 }
 export interface SenseMem {
   heard: Clue | null
+  /** Id of the enemy the bot is fighting (m_enemy), -1 for none; botThink keeps it current. */
+  enemyId: number
+  /** ForceRun: tick until which the bot may not walk, set by an enemy gun noise (cs_bot_event.cpp:268-272). */
+  forceRunUntil: number
 }
 const senses = new WeakMap<Player, SenseMem>()
 export function senseOf(p: Player): SenseMem {
   let s = senses.get(p)
   if (!s) {
-    s = { heard: null }
+    s = { heard: null, enemyId: -1, forceRunUntil: 0 }
     senses.set(p, s)
   }
   return s
@@ -44,6 +49,15 @@ export function botHear(game: Game, events: readonly GameEvent[], rng: Rng): voi
       const v = game.players.get(e.victim)
       if (v?.bot) addDeath(dangerFor(game, v.team), navFor(game.map), v.move.pos, game.tick)
       continue
+    }
+    // Row 1.198 [R] (cs_bot_event.cpp:268-272): a gun noise (fired, fired on empty, reload) from a bot's current enemy makes a
+    // bot holding a knife run for 5 s. The event goes to each bot; only the one fighting the sender reacts.
+    if (e.t === 'shot' || e.t === 'dry' || (e.t as string) === 'reload') {
+      for (const p of game.players.values()) {
+        if (!p.bot || !p.alive || senseOf(p).enemyId !== e.id) continue
+        if (game.gun(p)?.weaponId === 'knife')
+          senseOf(p).forceRunUntil = game.tick + KNIFE_FORCE_RUN_SECONDS * TICK_RATE
+      }
     }
     if (e.t !== 'step' && e.t !== 'shot') continue
     const src = game.players.get(e.id)

@@ -1,7 +1,8 @@
 import { describe, expect, it } from 'vitest'
 import { botMemOf, botThink } from '../src/bot'
 import { KNIFE_RANGE, KNIFE_STAB_CHANCE, knifeAttack } from '../src/botfire'
-import { Game, type Player } from '../src/game'
+import { botHear, senseOf } from '../src/botsense'
+import { Game, type GameEvent, type Player } from '../src/game'
 import { newGun } from '../src/gun'
 import { loadArena } from '../src/maps/arena'
 import { Rng } from '../src/rng'
@@ -41,6 +42,12 @@ describe('knifeAttack (pure)', () => {
     expect(sec / 20000).toBeLessThan(0.346)
   })
 })
+
+const hold = (foe: Player, a: Player, range: number) => {
+  foe.move.pos = [a.move.pos[0], a.move.pos[1] + range, a.move.pos[2]]
+  foe.move.vel = [0, 0, 0]
+  foe.health = 100000
+}
 
 function duel(range: number, victimYaw: number, seed = 5) {
   const g = new Game(loadArena(), seed)
@@ -124,5 +131,87 @@ describe('the bot with a knife, wired', () => {
     const until = botMemOf(a)?.mustRunUntil ?? 0
     expect(until).toBeGreaterThan(g.tick)
     expect(until - g.tick).toBeLessThanOrEqual(500)
+  })
+})
+
+// Row 1.198, found by the 1.193 sweep of the same event path. Source: cs_bot_event.cpp:268-272, OnEvent for
+// EVENT_WEAPON_FIRED, EVENT_WEAPON_FIRED_ON_EMPTY and EVENT_WEAPON_RELOADED: `if (m_enemy == pEntity && IsUsingKnife())
+// ForceRun(5.0f)`. The event goes to each bot, which acts only when the sender is its own current enemy.
+describe('ForceRun on the current enemy making a gun noise (cs_bot_event.cpp:268-272)', () => {
+  function trio() {
+    const g = new Game(loadArena(), 3)
+    g.awaitingStart = false
+    g.addPlayer(1, 'a', 'T', true)
+    g.addPlayer(2, 'b', 'CT', true)
+    g.addPlayer(3, 'c', 'CT', true)
+    g.addPlayer(4, 'd', 'T', true)
+    g.step()
+    const a = g.players.get(1) as Player
+    const mate = g.players.get(4) as Player
+    for (const p of [a, mate]) p.guns[1] = newGun('knife')
+    a.slot = 1
+    mate.slot = 1
+    return { g, a, mate, foe: g.players.get(2) as Player, other: g.players.get(3) as Player }
+  }
+  const ev = (t: 'shot' | 'dry' | 'reload', id: number) =>
+    t === 'shot'
+      ? ({
+          t,
+          id,
+          from: [0, 0, 0],
+          dirs: [],
+          ends: [],
+          worldHits: [],
+          silenced: false,
+        } as unknown as GameEvent)
+      : ({ t, id } as unknown as GameEvent)
+  for (const kind of ['shot', 'dry', 'reload'] as const) {
+    it(`a knife bot whose enemy fires a ${kind} event runs for 5 s`, () => {
+      const { g, a, foe } = trio()
+      senseOf(a).enemyId = foe.id
+      botHear(g, [ev(kind, foe.id)], new Rng(1))
+      expect(senseOf(a).forceRunUntil).toBe(g.tick + 500)
+    })
+  }
+  it('no ForceRun for a bot that is not holding a knife', () => {
+    const { g, a, foe } = trio()
+    a.slot = 2
+    senseOf(a).enemyId = foe.id
+    botHear(g, [ev('shot', foe.id)], new Rng(1))
+    expect(senseOf(a).forceRunUntil).toBe(0)
+  })
+  it('none when the sender is not the bot enemy, and none when it has no enemy', () => {
+    const { g, a, other } = trio()
+    senseOf(a).enemyId = 2
+    botHear(g, [ev('reload', other.id)], new Rng(1))
+    expect(senseOf(a).forceRunUntil).toBe(0)
+    senseOf(a).enemyId = -1
+    botHear(g, [ev('shot', 2)], new Rng(1))
+    expect(senseOf(a).forceRunUntil).toBe(0)
+  })
+  it('routed to the engaged bot only, not broadcast to a teammate', () => {
+    const { g, a, mate, foe } = trio()
+    senseOf(a).enemyId = foe.id
+    senseOf(mate).enemyId = -1
+    botHear(g, [ev('dry', foe.id)], new Rng(1))
+    expect(senseOf(a).forceRunUntil).toBeGreaterThan(0)
+    expect(senseOf(mate).forceRunUntil).toBe(0)
+  })
+  it('wired: a far engaged knife bot that would walk (over 700, skill over 0.4) runs after the noise', () => {
+    const walkAfter = (noise: boolean) => {
+      const { g, a, foe } = duel(800, -90)
+      const rng = new Rng(4)
+      let walk = true
+      for (let i = 0; i < 40; i++) {
+        hold(foe, a, 800)
+        botThink(g, a, rng, prof)
+        if (i === 20 && noise) botHear(g, [ev('shot', foe.id)], rng)
+        if (i === 25) walk = a.input.cmd.walk === true
+        g.step()
+      }
+      return walk
+    }
+    expect(walkAfter(false)).toBe(true)
+    expect(walkAfter(true)).toBe(false)
   })
 })
