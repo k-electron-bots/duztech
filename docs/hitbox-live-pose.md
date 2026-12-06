@@ -59,3 +59,17 @@ view differs by more than 120 deg and m_flGaitMovement != 0.
 - After that the origin is static so the stationary branch freezes the value (step < 0.1 deg).
 So the oracle victim poses are a harness artifact of the pin teleport; in real play gait yaw follows the sim's own movement (port of the moving + stationary branches).
 Cell victim-state recipe for fixtures: h = -10.437 (rows <= 361) or -142.125 (after the restart); gait = h, flipped +-180 when the view differs by more than 120.
+
+## Weapon classes (other aim sequences)
+
+Same pose model, only the aim sequence changes (`pose_grid(..., seqname=)`; fit tool `tools/mdl/live_pose_classfit.py trace seqname seqnum`; dumps in `oracle/live-pose-classes/`, victim weapon set with `DUZ_V2_GIVE`).
+
+| class | aim seq | frames | pre-restart rms / post-restart rms (u) |
+|---|---|---|---|
+| onehanded | 19 | 2 | 0.008-0.2 (see above) |
+| rifle (M4A1) b1=127 | 33 | 2 | 0.009 / 0.082 |
+| rifle pitch -30 (b1=42) / +30 (b1=212) | 33 | 2 | 0.009, 0.030 / 0.110, 0.081 |
+| knife | 75 | 31 | 0.005 / 0.080 (with pev->frame) |
+| dualpistols (elite) | 26 | 31 | 0.011 / 0.098 (with pev->frame) |
+
+Animated aim sequences (knife, dualpistols: 31 frames) ARE animated on the server: sample frame f = pev->frame*(numframes-1)/256 with lerp/slerp between floor and floor+1 (StudioSetupBones interpolation). Frame 0 only leaves 0.3-1.5u rms error; interpolated fits 0.005-0.1u; non-interpolated 0.07-0.16u. The gait sequence stays frame 0 only (walk dumps).
