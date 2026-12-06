@@ -243,3 +243,17 @@ describe('gait: rig pin-teleport replay', () => {
     expect(Math.abs(diff)).toBeLessThan(0.001)
   })
 })
+
+import { gaitSequence } from '../src/gait'
+describe('gait: gaitsequence selection (SetAnimation tail, player.cpp:3133-3170)', () => {
+  it('standing: idle 1 at 0, walk 3 above 0, run 4 above 135 (135 itself is walk)', () => {
+    expect(gaitSequence(0, false)).toBe(1)
+    expect(gaitSequence(0.1, false)).toBe(3)
+    expect(gaitSequence(135, false)).toBe(3)
+    expect(gaitSequence(135.01, false)).toBe(4)
+  })
+  it('ducking: crouchidle 2 at 0, crouchrun 5 otherwise', () => {
+    expect(gaitSequence(0, true)).toBe(2)
+    expect(gaitSequence(1, true)).toBe(5)
+  })
+})

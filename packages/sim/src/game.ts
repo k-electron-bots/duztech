@@ -19,7 +19,7 @@ import {
 } from './constants'
 import { CONTENTS_WATER, type Hull } from './bsp'
 import { forwardOf } from './vec'
-import { type GaitState, newGaitState, stepGait } from './gait'
+import { type GaitState, gaitSequence, newGaitState, stepGait } from './gait'
 import { AIM_POSE_BY_WEAPON, DEFAULT_POSE } from './hitbox-bones'
 import {
   type Body,
@@ -637,13 +637,13 @@ export class Game {
         yaw: p.move.yaw, // [U] current facing, not rewound with the position history
         // Victim hitbox pose = the wielded weapon's ref_aim class (m_szAnimExtention, #437 doc).
         pose: AIM_POSE_BY_WEAPON[p.guns[p.slot]?.weaponId ?? ''] ?? DEFAULT_POSE,
-        // Live pose inputs (gaitYaw state, aim blends). gaitsequence selection is not ported: idle1 (1).
+        // Live pose inputs (gaitYaw state, aim blends). gaitsequence per SetAnimation's tail (gait.ts gaitSequence).
         gait: {
           b0: p.gait.blend0,
           b1: p.gait.blend1,
           yaw: p.gait.yaw,
           anglesX: -p.move.pitch / 3,
-          seq: 1,
+          seq: gaitSequence(Math.hypot(p.move.vel[0], p.move.vel[1]), p.move.ducked),
         },
         health: p.health,
         armor: p.armor,

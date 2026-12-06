@@ -128,3 +128,20 @@ export function stepGait(
   s.blend0 = yawBlend(s, viewYaw)
   s.blend1 = pitchBlend(-viewPitch / 3)
 }
+
+/** model sequence numbers of the gait activities in urban.mdl (docs/hitbox-live-pose.md). */
+export const GAITSEQ = { idle: 1, crouchIdle: 2, walk: 3, run: 4, crouchRun: 5, jump: 6 } as const
+
+/**
+ * pev->gaitsequence as CBasePlayer::SetAnimation's tail selects it (player.cpp:3133-3170), grounded case:
+ * ducking -> crouch (5) when speed2D != 0 else crouchidle (2); standing -> run (4) above 135, walk (3)
+ * above 0, else idle (1). The hop/leap latch (seq 6/7, set only by an actual
+ * PLAYER_JUMP until landing) is NOT ported: a falling player without a jump takes this same formula in
+ * the source, and the airborne pose is unmeasured (6.8u rms). Swim/ladder are not modelled.
+ */
+export function gaitSequence(speed2D: number, ducking: boolean): number {
+  if (ducking) return speed2D !== 0 ? GAITSEQ.crouchRun : GAITSEQ.crouchIdle
+  if (speed2D > 135) return GAITSEQ.run
+  if (speed2D > 0) return GAITSEQ.walk
+  return GAITSEQ.idle
+}
