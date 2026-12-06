@@ -80,7 +80,7 @@ describe('gait: moving branch', () => {
     stepGait(s, [0, 0, 0], 180, 0, DT)
     stepGait(s, [0.5, 0, 0], 180, 0, DT) // heading 0, view 180: flYaw 180 > 120
     expect(s.yaw).toBeCloseTo(-180, 9)
-    expect(s.blend0).toBe(211) // 255 - 43.089
+    expect(s.blend0).toBe(Math.trunc(255 - 127)) // flYaw 0 -> 127
   })
 })
 
