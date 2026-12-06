@@ -10,7 +10,7 @@ import type { Rng } from './rng'
  * aggression under 1); the range band and the dodge states run only inside the dodge block (dodging, not a sniper, not
  * crouch-holding); states are steady, left, right (never the current one), jump only first, skill > 0.5, 33.3%, moving;
  * each lasts 0.3 to 1 s; no dodging beyond 2000u or when the enemy faces away.
- * [U] retreat is "back up for the timer" (the source walks to a hiding spot; that walk is not ported on this path, row 1.192); a jump is one press
+ * Retreat: the timer and the check are here; the spot search and the Hide state are in botretreat.ts. [U] a jump is one press
  * at the start of its state (the source calls Jump every frame); the do-while that picks a state different from the current one
  * is bounded at 16 draws and then steps to the next state (the source loop cannot end with a constant rng; never hit with a real one).
  */
@@ -88,6 +88,8 @@ export interface AttackMove {
   side: number
   jump: boolean
   duck: boolean
+  /** The retreat check fired this tick (the retreat timer restarted): the caller runs TryToRetreat (botretreat.ts). */
+  retreatCheck: boolean
 }
 
 /**
@@ -125,19 +127,20 @@ export function attackStep(
   }
   a.lastTick = tick
   const outCount = ctx?.outnumberedCount ?? (outnumbered ? 1 : 0)
+  let retreatCheck = false
   if (tick >= a.retreatUntil) {
     const pinned = tick > a.pinnedAt
-    if (pinned || (outnumbered && a.coward) || (outCount >= 2 && aggression < 1))
+    if (pinned || (outnumbered && a.coward) || (outCount >= 2 && aggression < 1)) {
       a.retreatUntil = tick + Math.round(rng.range(3, 15) * TICK_RATE)
+      retreatCheck = true
+    }
   }
-  const retreating = tick < a.retreatUntil
   a.side = 0
   a.jump = false
   let forward = 0
-  if (retreating) {
-    a.dodgeState = 0
-    forward = -1
-  } else if (a.dodges && !sniper && !a.crouchHold) {
+  // The retreat timer only gates the next check. The source moves the bot only when TryToRetreat finds a spot (it then
+  // leaves the attack state); a failed search leaves the attack and its dodging untouched (:211-214).
+  if (a.dodges && !sniper && !a.crouchHold) {
     // The dodge block (:489-534): the range band and the dodge states.
     if (skill < BAND_SKILL) {
       const mid = WANT_RANGE
@@ -166,6 +169,6 @@ export function attackStep(
     // A jump is one press at the start of its state, not held.
     else if (a.dodgeState === 3) a.jump = tick === a.start
   }
-  a.duck = a.crouchHold && !retreating
-  return { forward, side: a.side, jump: a.jump, duck: a.duck }
+  a.duck = a.crouchHold
+  return { forward, side: a.side, jump: a.jump, duck: a.duck, retreatCheck }
 }

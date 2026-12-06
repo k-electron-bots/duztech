@@ -334,8 +334,12 @@ describe('retreat and ambush', () => {
     const a = newAttack()
     const rng = constRng(v)
     const back: boolean[] = []
-    for (let t = 0; t < secs * T; t++)
-      back.push(attackStep(a, rng, t, 450, skill, false, true, true, ctx).forward === -1)
+    // The retreat timer (m_retreatTimer, running after each check) is the observable. Before the TryToRetreat port the
+    // check also pushed the bot backwards (forward -1, no source basis); that push is gone, the check and the timer are unchanged.
+    for (let t = 0; t < secs * T; t++) {
+      attackStep(a, rng, t, 450, skill, false, true, true, ctx)
+      back.push(t < a.retreatUntil)
+    }
     return back
   }
   const firstTrue = (xs: boolean[]) => xs.indexOf(true)
@@ -383,7 +387,7 @@ describe('retreat and ambush', () => {
         attackStep(a, rng, base + k, 450, 0.8, false, true, true, {
           outnumbered: false,
           aggression: 1,
-        }).forward === -1
+        }).retreatCheck
       )
         early = true
     expect(early).toBe(false)
@@ -405,7 +409,7 @@ describe('retreat and ambush', () => {
     expect(n / trials).toBeLessThan(0.39)
   })
 
-  it('a retreat ends a crouch-hold', () => {
+  it('a retreat timer alone keeps a crouch-hold (superseded: StandUp is on a found spot only)', () => {
     let checked = 0
     for (let seed = 1; seed <= 60; seed++) {
       const a = newAttack()
@@ -415,8 +419,10 @@ describe('retreat and ambush', () => {
           outnumbered: false,
           aggression: 1,
         })
+        // SUPERSEDED: the retreat timer no longer ends a crouch-hold by itself (the source stands the bot up only when
+        // TryToRetreat finds a spot, pinned in botretreat.test.ts). attackStep's duck now follows the crouch-hold flag.
         if (a.crouchHold && t < a.retreatUntil && t >= 7 * T) {
-          expect(m.duck).toBe(false)
+          expect(m.duck).toBe(true)
           checked++
         }
       }

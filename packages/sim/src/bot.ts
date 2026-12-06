@@ -20,6 +20,15 @@ import { enemyDeathAware, hidingHearsNoise, reactedClue } from './botnotice'
 import { clearClue, freshHeard, senseOf } from './botsense'
 import { type AttackMem, FIGHT_GAP, ambushing, attackStep, loseEnemy, newAttack } from './botattack'
 import {
+  type HideMem,
+  endHide,
+  hideTick,
+  isHiding,
+  isIgnoringEnemies,
+  newHide,
+  startHide,
+} from './botretreat'
+import {
   type Watch,
   isOutnumbered,
   newWatch,
@@ -97,6 +106,8 @@ interface BotMem {
   mustRunUntil: number
   roam: RoamMem
   attack: AttackMem
+  /** TryToRetreat's Hide state and IgnoreEnemies timer (botretreat.ts). */
+  hide: HideMem
   wasEngaging: boolean
   /** Tick the current fight began (sight gaps up to FIGHT_GAP ticks do not end it), -1 when none, and its last engaged tick. */
   fightSince: number
@@ -230,6 +241,7 @@ export function botThink(game: Game, p: Player, rng: Rng, who: number | BotProfi
       dead.scopeAt = -1e9
       dead.scopeSent = false
       dead.attack = newAttack()
+      dead.hide = newHide()
       dead.roam.agent = null
       dead.roam.target = -1
       resetStuck(dead.stuck, p.move.pos)
@@ -266,6 +278,7 @@ export function botThink(game: Game, p: Player, rng: Rng, who: number | BotProfi
       mustRunUntil: 0,
       roam: newRoam(game.map),
       attack: newAttack(),
+      hide: newHide(),
       wasEngaging: false,
       fightSince: -1,
       watch: newWatch(),
@@ -606,9 +619,11 @@ export function botThink(game: Game, p: Player, rng: Rng, who: number | BotProfi
     m.lastFoe = best
     if (best) seeEnemy(m.chase, best.move.pos, game.tick)
   }
-  let retreating = false
   const knifeOut = p.guns[p.slot]?.weaponId === 'knife'
-  if (engaging && best) {
+  // Hide state (TryToRetreat success): it ends when its duration is out; while IgnoreEnemies runs no attack starts.
+  if (m.hide.spot && game.tick >= m.hide.until) endHide(m.hide)
+  const ignoring = isIgnoringEnemies(m.hide, game.tick)
+  if (engaging && best && !ignoring) {
     const foe: Player = best
     // IsOutnumbered: friends seen in the last 3 s < enemies seen - 1 (cs_bot.cpp:659-673).
     const counts = watchCounts(m.watch, game.tick)
@@ -632,13 +647,56 @@ export function botThink(game: Game, p: Player, rng: Rng, who: number | BotProfi
         sniper: weapon(p.guns[p.slot]?.weaponId ?? 'knife').cls === 'sniper',
       },
     )
-    retreating = game.tick < m.attack.retreatUntil
-    if (retreating) forward = -1
     // The attack state decides at any range (cs_bot_attack.cpp:489-534): a bot that is not dodging stands and shoots, a
     // dodging one under skill 0.66 holds the range band. A knife bot runs at its victim (:225-262).
-    if (!knifeOut || retreating) forward = atk.forward
-    if (retreating) forward = -1
+    if (!knifeOut) forward = atk.forward
+    // Retreat check (cs_bot_attack.cpp:188-215): the timer already restarted; TryToRetreat looks for a spot (statemachine :257-276).
+    if (atk.retreatCheck) {
+      const spot = findNearbyRetreatSpot(
+        game.map.hidingSpots,
+        p.move.pos,
+        (pos) => {
+          const candidates: { pos: Vec3; isSelf: boolean }[] = []
+          for (const o of game.players.values()) {
+            if (!o.alive) continue
+            candidates.push({ pos: o.move.pos, isSelf: o === p })
+          }
+          return spotOccupied(candidates, pos)
+        },
+        (pos) => {
+          for (const o of game.players.values()) {
+            if (!o.alive || o.team === p.team) continue
+            const eye = game.eyePos(o)
+            const d = Math.hypot(pos[0] - eye[0], pos[1] - eye[1], pos[2] - eye[2])
+            if (d <= 0) return true
+            const dir: Vec3 = [(pos[0] - eye[0]) / d, (pos[1] - eye[1]) / d, (pos[2] - eye[2]) / d]
+            if (game.map.world.raycast(eye, dir, d) >= d) return true
+          }
+          return false
+        },
+        (pos) => {
+          const living: { pos: Vec3; isEnemy: boolean }[] = []
+          for (const o of game.players.values()) {
+            if (o.alive) living.push({ pos: o.move.pos, isEnemy: o.team !== p.team })
+          }
+          return spotClosestToEnemy(living, pos)
+        },
+        (n) => Math.floor(rng.next() * n),
+      )
+      if (spot) {
+        startHide(m.hide, spot, game.tick, rng)
+        m.attack.crouchHold = false // StandUp
+        atk = { ...atk, duck: false }
+        // A sniper equips its pistol so it can fire while retreating (:200-207).
+        if (weapon(p.guns[p.slot]?.weaponId ?? 'knife').cls === 'sniper') {
+          m.pistolHold = true
+          m.equipAt = game.tick
+        }
+      }
+    }
   }
+  const hideOn = isHiding(m.hide, game.tick)
+  const spotNow = hideOn ? hideTick(m.hide, p.move.pos) : { atSpot: false, crouch: false }
   // Round-start safe time: nothing in sight, so the bot runs with the knife out. Seeing an enemy ends it.
   const safe = !engaging && game.tick < game.freezeUntilTick + safeTimeTicks(prof.aggression)
   // Camping: once per round, when safe time is over, a sniper carrier camps 10% of the time.
@@ -680,7 +738,8 @@ export function botThink(game: Game, p: Player, rng: Rng, who: number | BotProfi
     )
       m.camp.state = 'none'
   }
-  const ambushHold = !engaging && (ambushing(m.attack, game.tick) || m.camp.state === 'hold')
+  const hideHold = hideOn && spotNow.atSpot
+  const ambushHold = hideHold || (!engaging && (ambushing(m.attack, game.tick) || m.camp.state === 'hold'))
   // A stationary hold is not stuck: the stuck-hop would send a bot at a bank into the pool.
   const unstick = game.tick < m.unstickUntil && !ambushHold
   // No enemy in sight: an unarmed bot with a free pickup in reach routes to it over the nav graph, otherwise it roams.
@@ -688,10 +747,12 @@ export function botThink(game: Game, p: Player, rng: Rng, who: number | BotProfi
   // A jump edge in flight is finished by the follower even when an enemy shows up: combat movement in the air
   // zeroes steering, and the run-up falls short of the far side (void falls, seeds 3 and 9 of the in-world test).
   const midJump = m.roam.agent !== null && m.roam.agent.f.jt >= 0
-  if (midJump || (!ambushHold && !retreating && (!engaging || knifeOut))) {
+  if (midJump || (!ambushHold && (!engaging || knifeOut || hideOn))) {
     let node = -1
     const nav = navFor(game.map)
-    if (pickupGoal) node = nav.nearest(pickupGoal, 96)
+    // Hide state: the route to the retreat spot (a bot that is engaged ignores the fight while it runs).
+    if (hideOn && m.hide.spot) node = nav.nearest(m.hide.spot, 160)
+    if (node < 0 && pickupGoal) node = nav.nearest(pickupGoal, 96)
     if (node < 0 && m.camp.state === 'go') node = m.camp.node
     // Hunt: go to where an enemy was last heard, then forget it. (Seen enemies are chased above.)
     const clue =
@@ -750,6 +811,8 @@ export function botThink(game: Game, p: Player, rng: Rng, who: number | BotProfi
     yaw,
     pitch,
   }
+  // The Hide state crouches within 200u of its spot (cs_bot_hide.cpp:371-374).
+  if (hideOn && spotNow.crouch) cmd = { ...cmd, duck: true }
   // Body-block unstick: a bot on a route that keeps pushing into another player steps right, then backs off and replans.
   {
     let near = false
