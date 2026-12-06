@@ -103,6 +103,14 @@ describe('bots body-blocking each other', () => {
   // (10, pinned against the baseline rate 5/60, not against this better run) are UNMOVED: no guard is loosened.
   // Seed 12 (judge ruling 12-05) was quarantined here for a teammate overlap pile (bots 2 and 4 frozen from 18 s). The
   // fix lands in bot.ts (the lower id jumps out of the overlap, botpile-tiebreak.test.ts) and seed 12 is back in the pool.
+  // SEED-12 FIX WITH/WITHOUT COMPARISON (judge 12-05 open question, run 12-05 on the per-bone stack): 60 seeds
+  // x 3 sim minutes each way. WITH the tiebreak: mean jam 0.0069, stand 0.0232, tail seeds 26/41, max jam
+  // 0.0300, max stand 0.0837. WITHOUT: mean jam 0.0078, stand 0.0247, tail seeds 6/26/41, max jam 0.0418,
+  // max stand 0.0837. Mann-Whitney z: jam -0.44, stand -0.40 (|z| < 2, indistinguishable). The deltas
+  // concentrate in the overlap-escape seeds (6: -0.0356/-0.0534, 16: -0.0201/-0.0361); most seeds are
+  // byte-identical and seed 12 measures the same both ways (0.0175/0.0506 - under per-bone geometry its
+  // pile never forms, so the tiebreak never fires there). Conclusion: only overlap escapes change.
+  // Quarantine question closed.
   const POOLED = { maxJam: 0.1, maxStand: 0.2, meanJam: 0.012, meanStand: 0.03, tail: 10 }
   type Row = { jam: number; stand: number }
   function pooledFailures(rows: Row[]): string[] {
