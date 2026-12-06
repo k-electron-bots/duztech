@@ -66,7 +66,7 @@ export function noticeChance(i: NoticeInput): number {
   let chance = (disposition * cover) / 100
   chance *= 0.5 + 0.5 * i.skill
   chance *= i.deltaT / NOTICE_QUANTUM
-  return chance < MIN_CHANCE ? MIN_CHANCE : chance
+  return Math.max(chance, MIN_CHANCE)
 }
 
 /** IsNoticable: a running player is always noticed with no roll, otherwise one 0..100 roll strictly under the chance. [R] */

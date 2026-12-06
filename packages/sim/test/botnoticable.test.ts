@@ -84,7 +84,12 @@ describe('isNoticable (roll)', () => {
   const fake = (v: number) => ({ range: () => v }) as unknown as Rng
   it('a running player (over 200 u/s) is always noticed and costs no roll', () => {
     let draws = 0
-    const rng = { range: () => (draws++, 99.99) } as unknown as Rng
+    const rng = {
+      range: () => {
+        draws++
+        return 99.99
+      },
+    } as unknown as Rng
     expect(isNoticable({ ...base, speed: 200.01 }, rng)).toBe(true)
     expect(draws).toBe(0)
   })
@@ -119,20 +124,20 @@ describe('isNoticable (roll)', () => {
 // roll with full cover; within 3 rolls (30 ticks) at most 1 - 0.984^3 = 4.7 percent of 200 seeds notice it, expected 9.4, sigma 3,
 // so the bar is 4 sigma: at most 21 of 200. A walking foe at 300u or closer is noticed within the first 3 rolls in at least 95 percent of seeds.
 const prof = { skill: 0.6, aggression: 1, reactionTime: 0.2, attackDelay: 0, legacy: false }
-function duel(range: number, foeSetup: (f: Player) => void) {
+function duel(range: number, foeSetup: (f: Player) => void, botId = 1, foeId = 2) {
   const g = new Game(loadArena(), 5)
   g.awaitingStart = false
-  g.addPlayer(1, 'a', 'T', true)
-  g.addPlayer(2, 'b', 'CT', false)
+  g.addPlayer(botId, 'a', 'T', true)
+  g.addPlayer(foeId, 'b', 'CT', false)
   g.step()
   g.freezeUntilTick = 0
   g.phase = 'live'
-  const a = g.players.get(1) as Player
+  const a = g.players.get(botId) as Player
   a.move.pos = [-1544, -1030, 224]
   a.move.onGround = true
   a.move.yaw = 90
   a.input.cmd = { ...a.input.cmd, yaw: 90 }
-  const foe = g.players.get(2) as Player
+  const foe = g.players.get(foeId) as Player
   const hold = () => {
     foe.move.pos = [a.move.pos[0], a.move.pos[1] + range, a.move.pos[2]]
     foe.move.yaw = -90
@@ -143,8 +148,15 @@ function duel(range: number, foeSetup: (f: Player) => void) {
   return { g, a, foe, hold }
 }
 /** Per tick: whether the bot's held notice result for the foe is true, and whether a roll entry exists. */
-function trace(range: number, setup: (f: Player) => void, seed: number, ticks: number) {
-  const { g, a, foe, hold } = duel(range, setup)
+function trace(
+  range: number,
+  setup: (f: Player) => void,
+  seed: number,
+  ticks: number,
+  botId = 1,
+  foeId = 2,
+) {
+  const { g, a, foe, hold } = duel(range, setup, botId, foeId)
   const rng = new Rng(seed)
   const out: { tick: number; has: boolean; noticed: boolean }[] = []
   for (let i = 0; i < ticks; i++) {
@@ -210,19 +222,60 @@ describe('IsNoticable wired into botThink (seam off)', () => {
       g.step()
     }
   })
-  it('the result is held between rolls: it only changes on the 10-tick attention tick (tick + id) % 10 === 0', () => {
-    let changes = 0
-    for (let seed = 1; seed <= 20; seed++) {
-      const { out, foe } = trace(650, (f) => (f.move.vel = [0, 100, 0]), seed, 100)
-      for (let i = 1; i < out.length; i++) {
-        const prev = out[i - 1] as { noticed: boolean; has: boolean }
-        const cur = out[i] as { tick: number; noticed: boolean; has: boolean }
-        if (cur.noticed !== prev.noticed || cur.has !== prev.has) {
-          changes++
-          expect((cur.tick + 1) % 10 === 0 || (cur.tick + 1 + foe.id - 1) % 10 === 0).toBe(true)
+  // Phase pin: the roll tick is exactly (tick + botId) % 10 === 0 (cs_bot.cpp think cadence), for bot ids 1, 3 and 7 with foe ids
+  // that differ from the bot id by an amount not divisible by 10, so a foe-id or off-by-one phase cannot pass.
+  for (const [botId, foeId] of [
+    [1, 2],
+    [3, 50],
+    [7, 31],
+  ] as const) {
+    it(`the held result changes only on the attention tick (tick + ${botId}) % 10 === 0 (bot ${botId}, foe ${foeId})`, () => {
+      let changes = 0
+      for (let seed = 1; seed <= 20; seed++) {
+        const { out } = trace(650, (f) => (f.move.vel = [0, 100, 0]), seed, 100, botId, foeId)
+        for (let i = 1; i < out.length; i++) {
+          const prev = out[i - 1] as { noticed: boolean; has: boolean }
+          const cur = out[i] as { tick: number; noticed: boolean; has: boolean }
+          if (cur.noticed !== prev.noticed || cur.has !== prev.has) {
+            changes++
+            expect((cur.tick + botId) % 10).toBe(0)
+          }
         }
+        // The first roll entry appears on the first attention tick at or after the first think.
+        const first = out.find((o) => o.has)
+        if (first) expect((first.tick + botId) % 10).toBe(0)
       }
+      expect(changes).toBeGreaterThan(0)
+    })
+  }
+  // Wired deltaT and crouch pins. Far (1100u) motionless foe, skill 0.6 (x0.8), deltaT 0.1 (x0.4), 400 seeds x 300 ticks = 30 rolls.
+  // The first draft assumed full cover and used 200 seeds x 100 ticks; it measured 4 vs 11 noticed, far under that estimate. The
+  // probe at this range reaches only the chest (cover 40 percent), so the per-roll chance is 5 * 0.4 * 0.8 * 0.4 = 0.64 percent
+  // crouched and 1.28 percent standing: P(noticed in 30 rolls) 17.5 and 32 percent, about 70 and 128 of 400 (sigma 8 and 9).
+  // Bars derived from that, then run: crouched <= 92 of 400; standing >= crouched + 25 (same seeds, same draws, expected gap 54;
+  // a wiring that ignores the crouch flag gives a gap of 0). A deltaT of 0.25 gives 1.6 percent crouched, about 152 of 400, over
+  // the first bar.
+  const farCount = (crouched: boolean) => {
+    let n = 0
+    for (let seed = 1; seed <= 400; seed++) {
+      const { out } = trace(
+        1100,
+        (f) => {
+          f.move.ducked = crouched
+          f.move.vel = [0, 0, 0]
+        },
+        seed,
+        300,
+      )
+      if (out.some((o) => o.noticed)) n++
     }
-    expect(changes).toBeGreaterThan(0)
+    return n
+  }
+  it('wired deltaT is 0.1 s and the crouch flag reaches the roll (30 rolls, 400 seeds)', () => {
+    const crouched = farCount(true)
+    const standing = farCount(false)
+    console.log('FARCOUNT crouched', crouched, 'standing', standing)
+    expect(crouched).toBeLessThanOrEqual(92)
+    expect(standing).toBeGreaterThanOrEqual(crouched + 25)
   })
 })
