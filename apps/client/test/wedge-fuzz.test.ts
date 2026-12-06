@@ -3,7 +3,6 @@ import { weapon } from '@duztech/sim'
 import { FireFeedback, type FireFx, type Me } from '../src/fire-feedback'
 import { FirePredictor, type FireState, cycleMs, deployMs } from '../src/shot-fx'
 import {
-  DEAD_TARGET_DROP_S,
   DYING_TIME_S,
   FOLLOW_COOLDOWN_S,
   type ObsPlayer,
@@ -36,7 +35,9 @@ import {
 //  - shot-fx: silencer-toggle lock removed -> no prediction inside the toggle window red
 //  - fire-feedback: knife primary gate constant 350 -> 0 -> knife cadence red
 //  - scope: own-toggle window check removed -> forced-unscope-stays-silent red
-//  - observer: SPEC_MAX_SPEED clamp removed -> roam speed bound red
+//  - observer: DEAD_TARGET_DROP_S 2 -> 0 -> follow target outlives the corpse window red
+//  - shot-fx (directed anchor): per-weapon fire locks reverted to one shared lock -> directed
+//    USP silencer-lock-survives-redeploy test red (the regression this branch fixes)
 const WEAPONS = ['m4a1', 'awp', 'usp', 'glock18', 'knife'] as const
 
 const mulberry32 = (seed: number) => {
