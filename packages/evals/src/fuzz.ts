@@ -21,6 +21,6 @@ export function fuzzPolicy(seed: number): Policy {
       a.scope = r() < 0.1
       a.slot = r() < 0.2 ? (([2, 3] as const)[Math.floor(r() * 2)] ?? 0) : 0
     }
-    return { ...a, jump: a.jump && hold === 0 ? true : a.jump }
+    return { ...a }
   }
 }

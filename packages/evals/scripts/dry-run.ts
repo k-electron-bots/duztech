@@ -69,7 +69,7 @@ for (let seed = Number(from); seed <= Number(to); seed++) {
   })
   srv.stop()
   writeFileSync(`${dir}/m${seed}.json`, JSON.stringify(res.aggregate))
-  writeFileSync(`${dir}/hits${seed}.json.txt`, JSON.stringify({ seed, hits: det.hits }, null, 1))
+  writeFileSync(`${dir}/hits${seed}.txt`, JSON.stringify({ seed, hits: det.hits }, null, 1))
   const byKind: Record<string, number> = {}
   for (const h of det.hits) byKind[h.kind] = (byKind[h.kind] ?? 0) + 1
   console.log(

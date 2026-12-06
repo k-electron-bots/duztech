@@ -23,6 +23,13 @@ type Snap = Extract<ServerMsg, { t: 'snap' }>
 export const STUCK_SWITCH_DECISIONS = 20 // 1 s at 20 Hz
 export const STUCK_MOVE_DECISIONS = 60 // 3 s
 export const FIRE_DEAD_DECISIONS = 20
+const DECISION_TICKS = 5
+/** Decisions a healthy weapon can stay silent under held presses: its refire cycle or deploy, whichever is longer, plus 10 decisions of margin (AWP ~146 ticks). */
+export const fireDeadWindow = (id: string): number => {
+  const w = weapon(id)
+  const ticks = Math.max(w.cycleTicks ?? 0, w.deployTicks ?? 145)
+  return Math.max(FIRE_DEAD_DECISIONS, Math.ceil(ticks / DECISION_TICKS) + 10)
+}
 export const FIRE_DEAD_PRESSES = 5
 export const STUCK_MOVE_SPEED = 5
 
@@ -97,7 +104,7 @@ export class Detectors {
     this.hits.push({ kind, agent, tick, detail })
   }
 
-  /** Forget an agent's runs (call on death or a new round). */
+  /** Forget an agent's runs (wired to the dead-to-alive edge in `snap`). */
   reset(agent: number): void {
     this.st.delete(agent)
   }
@@ -162,7 +169,7 @@ export class Detectors {
     } else {
       s.fireRun++
       if (a.fire && !s.lastFire) s.fireEdges++
-      if (s.fireRun >= FIRE_DEAD_DECISIONS && s.fireEdges >= FIRE_DEAD_PRESSES)
+      if (s.fireRun >= fireDeadWindow(me.weapon) && s.fireEdges >= FIRE_DEAD_PRESSES)
         this.hit(
           s,
           'fire-dead',
@@ -183,6 +190,9 @@ export class Detectors {
   snap(s: Snap): void {
     const seen = new Set<number>()
     for (const p of s.players) {
+      // A respawn or new round starts a new life: clear its runs and its once-per-life dedupe.
+      if (p.alive && this.wasAlive.get(p.id) === false) this.reset(p.id)
+      this.wasAlive.set(p.id, p.alive)
       const st = this.state(p.id)
       const nums = [...p.pos, ...p.vel, p.yaw, p.pitch, p.health, p.armor, p.ammo, p.reserve]
       if (nums.some((v) => !Number.isFinite(v)))
@@ -236,6 +246,7 @@ export class Detectors {
     }
   }
 
+  private wasAlive = new Map<number, boolean>()
   private deadFrom = new Map<number, { pos: [number, number, number]; n: number }>()
 
   /** Rendered client state per frame, once a headless export exists. A scoped sniper with no overlay is a hit. */
