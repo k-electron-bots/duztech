@@ -6,7 +6,7 @@
  * The last shard (highest seed) is held out for the reported held-out loss.
  */
 import { mkdirSync, readFileSync, readdirSync, writeFileSync } from 'node:fs'
-import { type Sample, recordBotMatch } from '../src/bcrecord'
+import { type Sample, avoidDropName, avoidDropRule, recordBotMatch } from '../src/bcrecord'
 import type { Weights } from '../src/policy'
 import { meanLoss, trainBC } from '../src/train'
 
@@ -32,7 +32,23 @@ if (cmd === 'record') {
   const files = readdirSync(dir)
     .filter((f) => f.endsWith('.json'))
     .sort()
-  const load = (f: string) => JSON.parse(readFileSync(`${dir}/${f}`, 'utf8')) as Sample[]
+  // Optional reweighting at train time: HAZ_DROP (aheadDrop threshold) and HAZ_W (weight), water always counts.
+  const hd = process.env.HAZ_DROP ? Number(process.env.HAZ_DROP) : null
+  const hw = Number(process.env.HAZ_W ?? '4')
+  const rew = (d: Sample[]): Sample[] =>
+    hd === null
+      ? d
+      : d.map((s) => {
+          const [sw = 0, aw = 0, ad = 0] = s.x.slice(-3)
+          return sw > 0 || aw > 0 || ad > hd ? { ...s, w: hw } : { x: s.x, y: s.y }
+        })
+  // AVOID_DROP: relabel samples with aheadDrop >= value to "stop and turn away" (see bcrecord.ts avoidDropRule).
+  const ad = process.env.AVOID_DROP ? Number(process.env.AVOID_DROP) : null
+  const rule = ad === null ? null : avoidDropRule(ad)
+  const relabel = (d: Sample[]): Sample[] =>
+    rule ? d.map((s) => ({ ...s, y: rule(s.x, s.y) })) : d
+  const load = (f: string) =>
+    relabel(rew(JSON.parse(readFileSync(`${dir}/${f}`, 'utf8')) as Sample[]))
   const held = load(files[files.length - 1] as string)
   const data = files.slice(0, -1).flatMap(load)
   const { weights, losses } = trainBC(data, {
@@ -50,6 +66,7 @@ if (cmd === 'record') {
       heldOutLoss: meanLoss(weights, held),
     }),
   )
+  if (ad !== null) weights.train = { labelRule: avoidDropName(ad) }
   writeFileSync(out, JSON.stringify(weights))
 } else {
   console.log('usage: record|train, see the file header')

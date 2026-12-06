@@ -47,6 +47,10 @@ for (let seed = Number(from); seed <= Number(to); seed++) {
       floodGuard: 'off',
       loadout: 'default',
       seed,
+      labelRule:
+        wa.train?.labelRule === wb.train?.labelRule
+          ? wa.train?.labelRule
+          : `A: ${wa.train?.labelRule ?? 'none'}; B: ${wb.train?.labelRule ?? 'none'}`,
       policies: Array.from({ length: 12 }, (_, i) => (i % 2 === 0 ? 'A-T' : 'B-CT')),
     },
     lockstep: { step: srv.step, tick: () => [...srv.rooms.values()][0]?.game.tick ?? 0 },

@@ -22,6 +22,8 @@ export interface Layer {
 export interface Weights {
   version: 1
   obsVersion: number
+  /** How the weights were trained, when a label rule or similar was applied (recorded for match meta). */
+  train?: { labelRule?: string }
   layers: Layer[]
 }
 

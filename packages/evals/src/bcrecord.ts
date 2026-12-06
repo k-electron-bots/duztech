@@ -21,6 +21,26 @@ export interface Sample {
 
 /** Weight of a sample whose observation shows a drop or water (aheadDrop > 0.2, or any water ahead or here). */
 export const HAZARD_WEIGHT = 4
+/**
+ * Label rule (judge-allowed): a deterministic function of the recorded observation only. When the floor ahead falls
+ * away by at least `minDrop` (aheadDrop >= minDrop), the label becomes "stop and turn away": forward 0, turn right at
+ * the maximum rate (dyaw +1 in output units), no fire or jump. Everything else keeps the bot's own label.
+ * The rule applies to every sample the same way and is recorded in the weights file.
+ */
+export const avoidDropRule =
+  (minDrop: number) =>
+  (x: number[], y: number[]): number[] => {
+    if ((x[x.length - 1] ?? 0) < minDrop) return y
+    const o = [...y]
+    o[0] = 0
+    o[2] = 1
+    o[4] = 0
+    o[5] = 0
+    return o
+  }
+export const avoidDropName = (minDrop: number) =>
+  `avoid-drop>=${minDrop}: forward 0, dyaw +1 (max right), fire 0, jump 0`
+
 export const isHazard = (x: number[]): boolean => {
   const [sw = 0, aw = 0, ad = 0] = x.slice(-3)
   return ad > 0.2 || aw > 0 || sw > 0
