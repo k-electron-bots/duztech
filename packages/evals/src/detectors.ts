@@ -51,6 +51,7 @@ interface AgentState {
   moveRun: number
   fireRun: number
   fireAmmo: number
+  fireWeapon: string
   fireEdges: number
   lastFire: boolean
   fired: Set<HitKind>
@@ -78,6 +79,7 @@ export class Detectors {
         moveRun: 0,
         fireRun: 0,
         fireAmmo: -1,
+        fireWeapon: '',
         fireEdges: 0,
         lastFire: false,
         fired: new Set(),
@@ -149,6 +151,10 @@ export class Detectors {
       !me.reloading &&
       obs.terrain.selfWater === 0 &&
       weapon(me.weapon).cls !== 'knife'
+    if (me.weapon !== s.fireWeapon) {
+      s.fireWeapon = me.weapon
+      s.fireAmmo = -1
+    }
     if (!canShoot || me.ammo < s.fireAmmo || s.fireAmmo < 0) {
       s.fireAmmo = canShoot ? me.ammo : -1
       s.fireRun = 0
