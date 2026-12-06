@@ -42,6 +42,8 @@ export interface AgentOpts {
   world: RayWorld
   /** Join this room, or create one when omitted. */
   code?: string
+  /** Called with every observation the agent builds (loggers use it to note first contact). */
+  onObs?: (obs: Observation, tick: number) => void
 }
 
 export class AgentClient {
@@ -129,6 +131,7 @@ export class AgentClient {
     this.nextDecision = s.tick + DECISION_EVERY_TICKS
     // The visibility closure reads players by id from the view it was built with, so build it per decision.
     const obs = observe(rayVisibility(this.o.world, view.players), view)
+    this.o.onObs?.(obs, s.tick)
     if (!me.alive) {
       this.sendCmds(emptyAction(), s.tick)
       return
