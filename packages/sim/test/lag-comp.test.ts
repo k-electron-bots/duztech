@@ -117,6 +117,11 @@ describe('lag compensation window (#49)', () => {
       const place = (tick: number) => {
         t.move.pos = [still || tick < S - 5 ? -700 : -2700, Y0, -64]
         t.move.vel = [0, 0, 0]
+        // Pin the shooter too: there is no floor under [-600, Y0], and 80 idle ticks let
+        // gravity drop the shooter ~200 u into the void (the union envelope was fat enough
+        // for the steep shot from below to still connect; the per-bone body is not).
+        s.move.pos = [-600, Y0, -64]
+        s.move.vel = [0, 0, 0]
       }
       while (g.tick + 1 < S) {
         place(g.tick + 1)
@@ -131,8 +136,8 @@ describe('lag compensation window (#49)', () => {
         firePresses: 1,
         cmd: {
           ...s.input.cmd,
-          // Calibrated 12-05: the seeded draw lands ~3u left of the centreline aim; the lateral 3
-          // recentres it (the calibrated envelopes are narrower than the placeholder ones).
+          // Calibrated 12-05: the seeded draw at the shot tick lands ~3u left of the centreline
+          // aim; the lateral 3 recentres it on the per-bone torso (stomach 20 dmg at this tick).
           yaw: (Math.atan2(Y0 + 3 - e[1], tx - e[0]) * 180) / Math.PI,
           pitch: (-Math.atan2(-64 + 50 - e[2], Math.abs(tx - e[0])) * 180) / Math.PI,
         },

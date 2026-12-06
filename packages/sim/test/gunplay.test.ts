@@ -97,7 +97,8 @@ describe('hit tracing', () => {
   it('hits the head box at eye height and the legs low', () => {
     const head = traceShot(world, [0, 0, 64], [1, 0, 0], [body], 1)
     expect(head).toMatchObject({ kind: 'player', target: 2, group: 'head' })
-    const legs = traceShot(world, [0, -8, 10], [1, 0, 0], [body], 1) // a leg box, left of the centreline (calibrated 12-05: both leg envelopes end below y +3.77)
+    // Per-bone legs at calf height span y [-6.05, +3.33]; y -8 slips under the envelopes.
+    const legs = traceShot(world, [0, -5.5, 10], [1, 0, 0], [body], 1)
     expect(legs.group).toBe('legs')
   })
   it('a wall in front blocks the shot, and the shooter is never hit', () => {

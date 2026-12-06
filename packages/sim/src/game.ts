@@ -14,10 +14,12 @@ import {
   TICK_RATE,
   FREEZE_SECONDS,
   GRAVITY,
+  HULL_DUCK,
   HULL_STAND,
 } from './constants'
 import { CONTENTS_WATER, type Hull } from './bsp'
 import { forwardOf } from './vec'
+import { AIM_POSE_BY_WEAPON, DEFAULT_POSE } from './hitbox-bones'
 import {
   type Body,
   type ShotHit,
@@ -634,6 +636,8 @@ export class Game {
         pos: rewound ?? p.move.pos,
         ducked: p.move.ducked,
         yaw: p.move.yaw, // [U] current facing, not rewound with the position history
+        // Victim hitbox pose = the wielded weapon's ref_aim class (m_szAnimExtention, #437 doc).
+        pose: AIM_POSE_BY_WEAPON[p.guns[p.slot]?.weaponId ?? ''] ?? DEFAULT_POSE,
         health: p.health,
         armor: p.armor,
         helmet: p.helmet,
@@ -1203,44 +1207,41 @@ export class Game {
   }
 
   /**
-   * The source's hull-trace fallback: victim hitboxes inflated by the duck-hull half extents.
-   * Two rig-verified rules (retail HLDS hull probe, judge-ruled 12-05, row 1.166):
+   * The source's hull-trace fallback: the engine's UTIL_TraceHull runs the move hull against the
+   * victim's axis-aligned collision box (pev->mins/maxs, x/y +/-16, z 0..HULL), NOT against hitboxes -
+   * expanded by the duck-hull half extents (16 xy / 18 z). Two rig-verified rules (retail HLDS hull
+   * probe, judge-ruled 12-05, row 1.166):
    * - A hull-path hit pays the generic x1 multiplier (swing 15, stab 65), never a hitgroup (60/18/11): the
-   *   hit is reported as 'chest' (x1), whatever inflated box the ray entered.
+   *   hit is reported as 'chest' (x1).
    * - PORTED ORIGINAL-ENGINE QUIRK, do not "repair": a hull trace that STARTS overlapping the victim
-   *   (frac >= 1.0 with startsolid, so no hit) is a MISS. Close-range up-aimed stabs whiff entirely.
+   *   (startsolid) is a MISS. Close-range up-aimed stabs whiff entirely.
    */
   private meleeHullTrace(selfId: number, from: Vec3, dir: Vec3, range: number): ShotHit | null {
     let best: ShotHit | null = null
     for (const b of this.bodies(this.tick)) {
       if (b.id === selfId || !b.alive) continue
-      const lr = toBodyFrame(b, from, dir) // the boxes turn with the victim's facing
-      let t: number | null = null
-      let startsInside = false
-      for (const hb of hitboxesLocal(b.ducked)) {
-        const box: Box = [
-          hb.box[0] - KNIFE_HULL_XY,
-          hb.box[1] - KNIFE_HULL_XY,
-          hb.box[2] - KNIFE_HULL_Z,
-          hb.box[3] + KNIFE_HULL_XY,
-          hb.box[4] + KNIFE_HULL_XY,
-          hb.box[5] + KNIFE_HULL_Z,
-        ]
-        const o = lr.o
-        if (
-          o[0] > box[0] &&
-          o[0] < box[3] &&
-          o[1] > box[1] &&
-          o[1] < box[4] &&
-          o[2] > box[2] &&
-          o[2] < box[5]
-        )
-          startsInside = true
-        const tt = rayBox(lr.o, lr.d, box)
-        if (tt !== null && tt <= range && (t === null || tt < t)) t = tt
-      }
-      if (startsInside || t === null) continue
-      if (!best || t < best.dist) best = { kind: 'player', target: b.id, group: 'chest', dist: t }
+      const h = b.ducked ? HULL_DUCK : HULL_STAND
+      const box: Box = [
+        b.pos[0] - 16 - KNIFE_HULL_XY,
+        b.pos[1] - 16 - KNIFE_HULL_XY,
+        b.pos[2] - KNIFE_HULL_Z,
+        b.pos[0] + 16 + KNIFE_HULL_XY,
+        b.pos[1] + 16 + KNIFE_HULL_XY,
+        b.pos[2] + h + KNIFE_HULL_Z,
+      ]
+      const o = from
+      if (
+        o[0] > box[0] &&
+        o[0] < box[3] &&
+        o[1] > box[1] &&
+        o[1] < box[4] &&
+        o[2] > box[2] &&
+        o[2] < box[5]
+      )
+        continue // startsolid quirk
+      const t = rayBox(from, dir, box)
+      if (t !== null && t <= range && (best === null || t < best.dist))
+        best = { kind: 'player', target: b.id, group: 'chest', dist: t }
     }
     return best
   }

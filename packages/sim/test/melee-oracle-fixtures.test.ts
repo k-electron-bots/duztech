@@ -98,11 +98,18 @@ const names = readdirSync(DIR)
 //   (union vs frame 0) refuted - the sim IS on the pinned idle1 frame 0 pose; H2 confirmed: no static
 //   geometry matches the binary's knife line path in this band. Characterization probe (stab distance/pitch
 //   sweep mapping where the binary's knife line starts connecting) queued with the measurement agent.
-// - UNION_APPROX: union-envelope approximation divergence (hitgroup assignment, NOT a trace-path miss). Both
-//   traces connect; the sim's union leg envelope fills the knee-region gap between the rotated per-bone
-//   thigh/calf boxes and shadows the stomach (legs 11 vs the binary's stomach 18). Fix = per-bone bone-space
-//   traces (ConcatTransforms, AngleQuaternion) from the record's measured dims, queued as its own PR;
-//   acceptance = no regressions in the 34 passing pins + swing38 back to 18.
+// - UNION_APPROX: union-envelope approximation divergence (hitgroup assignment, NOT a trace-path miss).
+//   PER-BONE SHIPPED (this PR): bullet traces run per-bone in bone space from docs/hitbox-bone-armed-frame0.md
+//   (#437), victims at their wielded weapon's ref_aim class, and the 5 up-aimed swing pins hold via the
+//   corrected hull path (move hull vs the victim's axis-aligned collision box, not inflated hitboxes).
+//   swing38 STAYS PARKED as an ACCEPTED NAMED DIVERGENCE (judge 12-05, #444): "binary stomach 18
+//   (first hit, no flinch) vs sim R Thigh/legs 11 under ref_aim_onehanded; pose space exhausted
+//   (18 frame/blend poses + 2196 gait composites + 432 body-yaw poses; no stomach box on the +38
+//   path in ANY pose, closest 3.9-4.5u uniform); uniform-margin hypothesis falsified by the
+//   byte-exact backstab boundary pins (y36.8/36.9, c22.9/c23); residual suspects: binary
+//   trace-rule asymmetry invisible from outside, or unmodeled inter-cell bone blending / bone
+//   controllers." Reopens if (i) retail DLL trace introspection ever becomes available, or (ii) a
+//   SECOND stomach-vs-legs pattern appears anywhere.
 const KNIFE_LINE_PATH = new Set([
   'melee-hull-stabn20',
   'melee-hull-stabn42',

@@ -79,9 +79,17 @@ describe('game seam', () => {
     expect(b.health).toBe(100)
   })
 
+  // Sim-constructed mechanism seam isolating the silencer path (toggle, 3.0 s fire block, silenced
+  // flag) - NOT a recorded capture, so the facing is the test's choice (judge 12-05 (3)); the
+  // expected damages are computed from base x4 at 50u, not quoted from a log.
   it('USP silencer through the game: secondary attack toggles, blocks fire 3.0 s, then hits at the silenced 30 base damage and flags the shot', () => {
     const { g, a, b } = mk()
     a.move.pos = [-1500, -500, -64]
+    // side-on: from the front the extended aiming arm (z to 57.9) clips a level head shot - the
+    // arms-horizontal onehanded layout (the sandbag rig binary-logged 5/6 arm that way, issue
+    // #68). Side-on the arm chain leaves the head line clear (as in victim-flinch.test.ts). Set
+    // via the input cmd: the step loop re-applies cmd.yaw to move.yaw every tick.
+    a.input = { ...a.input, cmd: { ...a.input.cmd, yaw: 90 } }
     b.move.pos = [-1450, -500, -64]
     a.armor = 0
     a.health = 100000
@@ -91,7 +99,17 @@ describe('game seam', () => {
     const shots: boolean[] = []
     const run = (n: number, input: Partial<PlayerInput>) => {
       for (let i = 0; i < n; i++) {
-        const aim = aimAt(g, 2, 1)
+        // Per-bone onehanded (docs/hitbox-bone-armed-frame0.md seq 19), victim side-on (yaw 90):
+        // the head centre lands at world (x +1.64, y -0.38, z +63.78) - aim there (the union
+        // envelope's wider head hid the offset).
+        const eye = g.eyePos(b)
+        const hx = a.move.pos[0] + 1.64
+        const hy = a.move.pos[1] - 0.38
+        const hz = a.move.pos[2] + 63.78
+        const aim = {
+          yaw: (Math.atan2(hy - eye[1], hx - eye[0]) * 180) / Math.PI,
+          pitch: (-Math.atan2(hz - eye[2], Math.hypot(hx - eye[0], hy - eye[1])) * 180) / Math.PI,
+        }
         b.input = { ...b.input, cmd: { ...b.input.cmd, ...aim }, ...input }
         for (const e of g.step()) {
           if (e.t === 'hit') hits.push(e.dmg)

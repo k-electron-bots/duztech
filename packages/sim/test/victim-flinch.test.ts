@@ -55,7 +55,7 @@ describe('victimFlinch (pure rule)', () => {
 })
 
 const map = loadArena()
-const setup = (zOffset: number, dist = 50, lateral = 0) => {
+const setup = (zOffset: number, dist = 50, lateral = 0, victimYaw = 0) => {
   const g = new Game(map, 5)
   g.awaitingStart = false
   const a = g.addPlayer(1, 'a', 'T') // victim, processed before the shooter so the tick's decay never touches the fresh flinch
@@ -66,6 +66,8 @@ const setup = (zOffset: number, dist = 50, lateral = 0) => {
   a.armor = 0
   a.helmet = false
   a.health = 1000 // a 132 head hit must not kill the victim
+  a.input = { ...a.input, cmd: { ...a.input.cmd, yaw: victimYaw } }
+  g.step() // settle the victim's body yaw (spawn yaw 0 faces the shooter; head aims go side-on, see below)
   const gun = a.guns[a.slot]
   if (!gun) throw new Error('victim has no gun')
   const e = g.eyePos(b)
@@ -117,9 +119,13 @@ describe('victim flinch wired into the game (issue #18)', () => {
     expect(gun.punchPitch).toBeCloseTo(4, 9)
   })
 
+  // Head-height aims are re-derived 12-05 under per-bone onehanded: the arms-horizontal layout
+  // (model truth, judge 12-05) shadows the head from a facing victim, so the victim stands SIDE-ON
+  // (yaw 90) and the aim is the measured head centre z 63.78 (docs/hitbox-bone-armed-frame0.md,
+  // seq 19 row "Bip01 Head": z 58.85..68.70).
   it('head without helmet: pitch 12 (clamped) and roll within +/-9, non-zero, seed-deterministic', () => {
     const run = () => {
-      const { gun, shoot } = setup(64)
+      const { gun, shoot } = setup(63.78, 50, 0, 90)
       expect(shoot()[0]?.group).toBe('head')
       return [gun.punchPitch, gun.punchRoll]
     }
@@ -131,7 +137,7 @@ describe('victim flinch wired into the game (issue #18)', () => {
   })
 
   it('head with helmet: no flinch', () => {
-    const { a, gun, shoot } = setup(64)
+    const { a, gun, shoot } = setup(63.78, 50, 0, 90)
     a.helmet = true
     a.armor = 100
     shoot()
@@ -147,7 +153,7 @@ describe('victim flinch wired into the game (issue #18)', () => {
   })
 
   it('legs: no flinch, and existing punch is left alone', () => {
-    const { gun, shoot } = setup(14, 50, -8) // lateral -8: a leg box (calibrated 12-05: both leg envelopes sit left of the centreline, y to -9.52)
+    const { gun, shoot } = setup(14, 50, -3) // lateral -3: a leg box (re-derived 12-05: per-bone onehanded L Calf y [-6.02,3.25] at z 14 - the union's y -9.52 reach is gone; probed window lateral -2..-5)
     gun.punchPitch = 2
     const hits = shoot()
     expect(hits[0]?.group).toBe('legs')
@@ -155,7 +161,7 @@ describe('victim flinch wired into the game (issue #18)', () => {
   })
 
   it('flinch reads the FLOAT damage: USP stomach at 160u does 31 x 1.25 = 38.75 (38 hp), flinch -3.875 not -3.8', () => {
-    const { gun, shoot } = setup(38.5, 160, 3) // aims at the calibrated stomach centre; the lateral 3 compensates the seeded draw's leftward deviation (calibrated stomach y [-6.51,4.55]; window probed: lateral 1..5 x z 38.5..41)
+    const { gun, shoot } = setup(45, 160, 5) // aims at the per-bone stomach (re-derived 12-05: Spine1 z [39.75,47.91], seq 19); the lateral 5 compensates the seeded draw's leftward deviation (probed window: z 43..47 x lateral 3..7)
     const hits = shoot()
     expect(hits).toEqual([{ group: 'stomach', dmg: 38 }])
     expect(gun.punchPitch).toBeCloseTo(3.875, 9)
@@ -163,7 +169,7 @@ describe('victim flinch wired into the game (issue #18)', () => {
 
   it('the head-flinch roll never shifts the shooter spread/recoil stream (separate rng)', () => {
     const yawSeries = (helmet: boolean) => {
-      const { g, a, shoot } = setup(64)
+      const { g, a, shoot } = setup(63.78, 50, 0, 90)
       a.helmet = helmet
       const b = g.players.get(2)
       if (!b) throw new Error('no shooter')
@@ -208,9 +214,9 @@ describe('victim flinch wired into the game (issue #18)', () => {
   })
 
   it('a head flinch ASSIGNS over an existing landing roll', () => {
-    const clean = setup(64)
+    const clean = setup(63.78, 50, 0, 90)
     clean.shoot()
-    const { gun, shoot } = setup(64)
+    const { gun, shoot } = setup(63.78, 50, 0, 90)
     gun.punchRoll = 8.5
     expect(shoot()[0]?.group).toBe('head')
     expect(gun.punchRoll).toBe(clean.gun.punchRoll) // same seed: identical to the roll with no prior landing roll

@@ -1367,3 +1367,59 @@ Relayed by Main: the sim change is delegated to the implementer, with the judge 
 ## 1.102 closed (2026-12-05)
 
 Relayed by Main: #428 merged (cab272741018c2275f1241cff360b7ec68c02b10). Sim ROUND_END_DWELL_SECONDS is 5.0 on main, and docs/fidelity/round-flow.md is updated per the judge's wording. Judge: "That closes 1.102." Applied: row 1.102 notes the sim now matches. Checked by me: constants.ts on main. Karim's FYI went out in the 8 PM rundown (by Main), with no reply recorded.
+
+## Post-calibration replay passed, root z corrected (2026-12-05)
+
+Relayed by Main, from the implementer (main cab2727, after #400): the post-calibration replay of rows 1.33, 1.35, 1.106 and 1.119 passed on all four, with no fixture flips. Per the judge's rule (pass = label keeps), labels are unchanged: 1.33, 1.35 and 1.106 keep VERIFIED, and 1.119 keeps its part VERIFIED label. Suite counts are recorded on each row. Supporting suites green (relayed): hitbox-geometry 8/8, gunplay 19/19, group-a-source-118-159 66/66, shot-impacts 5/5, pen-distance-differential. No new evidence for the union-envelope or per-bone items. The ledger writer did not rerun any of these suites.
+
+Also relayed: #432 (9e3c815) corrected docs/hitbox-calibration.md line 11, root Bip01 bind-pose z 38.19 versus idle1 frame 0 38.32. Row 1.94 points to it.
+
+## Per-bone branch ruling, knife hull mechanism, standing rule (2026-12-05)
+
+DECIDED 2026-12-05 (judge, CONDENSED by Main, not verbatim): "RULING (per-bone branch): armed-victim rig captures are binary ground truth; pin flips under idle1 per-bone are the sim evaluating rays against the wrong pose for victims the binary had in ref_aim_<weapon> - re-pinning oracle outcomes to idle1-per-bone output is rejected (oracle outcomes are the target; tolerances/pins never move to fit sim output). Branch per-bone-hitboxes is the integration branch, does NOT merge until: (1) every oracle pin green on main today green again under armed poses against the same captures (no re-capture, no re-pin; failures get named-divergence characterization, not parks); (2) melee 34 pins hold, knife hull-fallback fix retained, swing38 re-evaluated under ref_aim_knife (stays parked, blocked-on armed-pose); (3) bot guards re-baselined once after armed poses land, then geometry re-baselines end; (4) no tolerance loosening. Armed-pose transforms commissioned from the measurement lane (ref_aim_<weapon class> frame 0, standing, center aim cell, per victim weapon class)."
+
+Judge mechanism note, VERIFIED per the judge (condensed by Main): "engine TraceHull runs the move hull against the victim's axis-aligned collision box (pev mins/maxs expanded by duck-hull half extents), NOT inflated hitboxes - the fix restored the 5 up-aimed swing 15 pins that the provisional rear-reaching right-arm union envelope had falsely carried as line hits."
+
+STANDING RULE (judge, condensed by Main): "for future hitbox-adjacent capture work: per-bone is pose-exact; union envelopes were pose-tolerant; armed-victim captures require armed-pose transforms."
+
+Applied: notes on rows 1.94, 1.166 and 1.29; statuses unchanged. Because the text is condensed, send the verbatim judge text if a verbatim record is wanted. The ledger writer cites no artifact for the hull mechanism note and did not check the branch.
+
+Correction to the per-bone ruling entry above (relayed by Main): the knife hull fix is not on main. It lives on the unmerged integration branch per-bone-hitboxes (implementation ee55c12). The 5 up-aimed swing 15 pins it restores are in the melee fixtures already on main. The hull mechanism note stays judge-stated, and its main-line artifact lands when the integration branch merges. Row 1.166 now says so.
+
+## Victim pose ruled ref_aim_onehanded, capture-harness rule (2026-12-05)
+
+DECIDED 2026-12-05 (judge, CONDENSED by Main, not verbatim): (1) Victim pose in every committed two-entity oracle fixture is ref_aim_onehanded (ent 2 wid 16 = USP throughout; knife wid 29 is always the attacker). The implementer's swing38 knife-pose assumption was wrong; swing38's unreachability analysis re-runs under onehanded before any residual characterization. #437 stands (emitter validated). (2) Unrecorded-victim pins (wallpen-harness ledge-wall, statue96-m4/awp, sandbag, 1.169 reach/gate, victim-flinch, body-pen vertical chain) use ref_aim_onehanded as a LABELED ASSUMPTION: "victim pose assumed ref_aim_onehanded (victim weapon unrecorded; both stock sidearms share the class)". Pins still failing under onehanded with matching damage chains earn named-divergence characterization - pose first, mechanism second. (3) New capture-harness rule: future two-entity captures require ent 2 wid column; session notes naming hitgroup expectations must record the victim's held weapon. #437 (5818d7e) is on main as the armed-pose data source for row 1.94's per-bone item.
+
+Applied: the label on rows 1.33, 1.119 and 1.169, the pose correction on 1.166 (supersedes the ref_aim_knife wording in the per-bone ruling entry above), and the ruling plus harness rule on 1.94. No statuses changed. The victim-flinch pin is not labeled because I could not tie it to a coverage row. Not checked by the ledger writer: the fixtures' wid columns.
+
+Addendum to the victim pose entry above (relayed by Main, mapping from the implementer): the victim-flinch pins (packages/sim/test/victim-flinch.test.ts, issue #18, docs/fidelity/damage-victim-effects.md) map to rows 1.37 and 1.39, which now carry the ref_aim_onehanded labeled assumption. The two pins that flipped under idle1 per-bone are the 1.37 "USP stomach at 160u reads FLOAT damage 38.75" pin (the sim now catches legs) and the 1.39 "legs: no flinch" pin (the sim now catches no box on that ray). Row 1.38 (head flinch) is pure-rule and unaffected. Also relayed: #439 (bb5f89a) fixed pyc hygiene.
+
+Correction to the addendum above: it was merged in #440 before the row edits applied (the row edit script failed on 1.39, which has no trailing pipe). The labels on rows 1.37 and 1.39 land in the PR that follows it.
+
+## Facing reconstruction approved with four conditions; swing38 named divergence (2026-12-05)
+
+DECIDED 2026-12-05 (judge, CONDENSED by Main, not verbatim): facing reconstruction approved for the ~18 unrecorded-victim pins (union-era yaw 180 was fitted to the union artifact, not capture data; facing is an unrecorded capture CONDITION; reconstruction from recorded outcomes is legitimate) under four conditions: (a) multi-constraint bar - the derived arrangement must reproduce hitgroup + finalDist + damage simultaneously; (b) consistency across the set - one coherent arrangement (e.g. spawn angles, check 1.44 byte-exact spawn data) or resistors go to named-divergence; (c) independent anchor per derived facing; (d) hg provenance per pin - damage-inferred hg flipping between damage-equal groups downgrades the pin to assert damage (provenance correction, not loosening); binary-logged hg is a hard constraint. swing38 named divergence recorded: "swing38: binary stomach 18 vs sim legs 11 under ref_aim_onehanded frame-0 center"; probe commissioned (frame sweep first). Melee 39/39 under poses (38 + parked swing38) accepted. Bot-guard re-baseline single and last. Branch unmerged pending acceptance surface.
+
+Applied: notes on rows 1.94 and 1.166, statuses unchanged. The 39/39 melee count is a result on the unmerged per-bone branch, so main-line counts on 1.166 stay 34 live and 5 parked until it merges. The ledger writer did not check the branch.
+
+## Class A/B harness-constant and facing rulings (2026-12-05)
+
+DECIDED 2026-12-05 (judge, CONDENSED by Main, not verbatim): Class A harness-constant re-derivation blessed (constants from the measured doc only with per-line derivation comments; recorded outcomes failing under measured constants go to named-divergence, no nudging; binary-recorded boundary distances like backstab 36.8/36.9 stay the assertion). Class B decision tree: archive yaw found -> measured facing wins, and front/back failure then indicts the armed-pose geometry (merges with swing38 probe); archive lost -> side-on reconstruction accepted as labeled assumption, mandatory comment "victim facing reconstructed side-on (session records lost); consistent across N pins; reopens if the armed-pose geometry probe revises onehanded frame-0". Sandbag downgrade per condition (d) only after the issue #68 hg check. swing38 probe widened to validate the onehanded arms-horizontal frame-0 layout across all frames/blends. Sequence: classification, probe, single bot-guard re-baseline, acceptance report; branch unmerged.
+
+Applied: notes on rows 1.94 and 1.166, statuses unchanged. No pin is downgraded by this entry. The sandbag downgrade waits on the issue #68 hitgroup check. The ledger writer did not check the branch or the archive.
+
+## swing38 accepted named divergence (2026-12-05)
+
+DECIDED 2026-12-05 (judge, verbatim): "1.166 addendum (2026-12-05, judge-ruled): swing38 (+38 deg up-swing, binary stomach 18) is an ACCEPTED NAMED DIVERGENCE after pose-space exhaustion (#444 probe: no model pose puts a stomach box on the ray; first-hit so no flinch; uniform margin falsified by boundary pins). Sim keeps measured per-bone geometry; divergence recorded, not fixed. Reopen on retail trace introspection or a second stomach/legs pattern."
+
+Judge side note (condensed by Main): the probe shows the arms-horizontal layout is model truth (invariant across all 18 aim poses AND idle1), not an emitter artifact. With the archive confirmed absent, front/back-facing chest shots at armed victims genuinely pass through arm boxes in model space, so the binary's logged chest values and the side-on reconstruction remain the coherent read. The reopen trigger on those Class B pins: any revision of the armed-box layout. This closes the earlier flag on the arms-horizontal layout.
+
+Applied: notes on rows 1.166 and 1.94, statuses unchanged. Not checked by the ledger writer: the #444 probe output.
+
+## KARIM DEVIATION: appearance menu removed (2026-12-05)
+
+DECIDED 2026-12-05 (judge ledger text, verbatim, relayed by Main): "KARIM DEVIATION (2026-12-05, verbatim): 'I think we can drop costume selection and just assign a random variant of the color that we have as a selection right now.' The 1.6 model-selection menu (HandleMenu_ChooseAppearance / joinclass) is REMOVED: no appearance menu at any point; each player is assigned a random variant of their team color on join. Retired with it: menu-gated spawning, joinclass command path, the own-team model-change path, menu-sitter exclusions in spawnable counts and the TeamExterminationCheck gate, and the #338/#421-era tests. Random variant assignment is cosmetic only (art, exempt) - appearance value no longer gates spawn, win checks or respawn."
+
+Judge flags for the affected rows (relayed by Main): the model and appearance menu row becomes an explicit KARIM DEVIATION; rows 1.205 and 1.186 menu-sitter exclusions become moot; row 1.187 late-join window is unchanged; the row 1.86 audit line "Appearance picker not ported (art, exempt)" is superseded. One product edge went to Karim as FYI at 10:40 PM: own-team pick's stock Kill() loses its reason without models, default harmless no-op unless he objects (no reply yet).
+
+Applied: row 1.205 status is DEVIATION (this moves it from the [R]/PORTED bucket to the open/deviation bucket, as 1.206 does), 1.186, 1.187 and 1.86 carry notes. The code retirement is the implementer's lane and was not confirmed merged at this entry.

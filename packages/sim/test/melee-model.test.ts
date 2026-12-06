@@ -47,22 +47,39 @@ describe('melee model (row 1.166)', () => {
     expect(b.health).toBe(85)
   })
 
-  it('swing line trace reaches 48 from the eye; the duck-hull fallback extends reach by 16', () => {
-    // Calibrated 12-05: from behind, the first box the ray meets at eye height is the (PROVISIONAL)
-    // right-arm envelope's rear reach (x -34.88): the line hits while the victim centre is within
-    // 48+34.88 = 82.88, the 16u-inflated hull fallback out to 98.88.
+  it('swing line trace reaches 48 from the eye; the duck-hull fallback extends reach past the hitboxes', () => {
+    // Re-derived 12-05 under per-bone onehanded (docs/hitbox-bone-armed-frame0.md, seq 19): from
+    // behind, the first box the eye-height ray meets is the R Hand rear face (table row "19 | 44 |
+    // Bip01 R Hand": world x reach -35.12 - the union's PROVISIONAL -34.88 is now measured model
+    // truth, judge 12-05: the arms-horizontal layout is invariant across aim poses). Line hits
+    // while the victim centre is within 48+35.12 = 83.12. The hull fallback (victim collision box
+    // +/-16 + duck-hull 16, judge-ruled 12-05) reaches 48+32 = 80 - shorter than the line here, so
+    // its on-ray extension shows only when the hitboxes sit inside the collision box (side-on
+    // below, and the off-ray pin further down).
     const { g, a, b } = mk()
     place(b, A[0] + 82, A[1], FLOOR)
     faceAndSwing(g, a)
     expect(b.health).toBe(85)
-    const { g: g2, a: a2, b: b2 } = mk()
-    place(b2, A[0] + 98, A[1], FLOOR)
-    faceAndSwing(g2, a2)
-    expect(b2.health).toBe(85)
     const { g: g3, a: a3, b: b3 } = mk()
-    place(b3, A[0] + 99, A[1], FLOOR)
+    place(b3, A[0] + 84, A[1], FLOOR)
     faceAndSwing(g3, a3)
     expect(b3.health).toBe(100)
+    // Fallback extension: a side-on victim's chest side face is 7.63 from the centre (seq 19 Bip01
+    // Spine2 y extent), so the line reaches 48+7.63 = 55.63 while the hull reaches 48+32 = 80.
+    const { g: g2, a: a2, b: b2 } = mk()
+    place(b2, A[0] + 79, A[1], FLOOR)
+    input(b2, 90, 0, false)
+    input(a2, 0, 0, false)
+    g2.step() // let the body yaw settle
+    faceAndSwing(g2, a2)
+    expect(b2.health).toBe(85) // hull path: line misses at 79-7.63 = 71.37 > 48
+    const { g: g4, a: a4, b: b4 } = mk()
+    place(b4, A[0] + 81, A[1], FLOOR)
+    input(b4, 90, 0, false)
+    input(a4, 0, 0, false)
+    g4.step()
+    faceAndSwing(g4, a4)
+    expect(b4.health).toBe(100) // past 80: the hull reaches 81-32 = 49 > 48
   })
 
   it('the trace follows pitch: a swing aimed up at a raised victim hits (old model was horizontal-only)', () => {
@@ -76,7 +93,7 @@ describe('melee model (row 1.166)', () => {
     expect(b.health).toBe(82) // trunc(15 x 1.25) = 18
   })
 
-  it('stab line trace reaches 32 (shorter than the swing); the duck-hull fallback extends to 32+5.92+16 ~ 54 (calibrated chest face)', () => {
+  it('stab line trace reaches 32 (shorter than the swing); the duck-hull fallback extends to 32+34.61 ~ 67 (per-bone L Hand front face)', () => {
     const { g, a, b } = mk()
     place(b, A[0] + 30, A[1], FLOOR)
     input(b, 180, 0, false) // facing the attacker: no backstab
@@ -85,10 +102,12 @@ describe('melee model (row 1.166)', () => {
     input(a, 0, 0, false, true)
     g.step()
     expect(b.health).toBe(35)
-    // Fallback reach boundary: the 16u-inflated chest face is within 32 while the centre is at most
-    // 32+5.92+16 = 53.92 (calibrated chest envelope, front face x 5.92).
+    // Fallback reach boundary, re-derived 12-05 under per-bone onehanded (docs/hitbox-bone-armed-frame0.md,
+    // seq 19 row "Bip01 L Hand": front face x 34.61, z 52.50..57.10 covers the eye-height ray): the
+    // line hits the extended aiming hand while the victim centre is within 32+34.61 = 66.61 (x1 arms
+    // pays the same 65 as chest). The hull fallback reaches 32+32 = 64 - shorter than the line here.
     const { g: g2, a: a2, b: b2 } = mk()
-    place(b2, A[0] + 53, A[1], FLOOR)
+    place(b2, A[0] + 66, A[1], FLOOR)
     input(b2, 180, 0, false)
     input(a2, 0, 0, false)
     g2.step()
@@ -96,7 +115,7 @@ describe('melee model (row 1.166)', () => {
     g2.step()
     expect(b2.health).toBe(35)
     const { g: g3, a: a3, b: b3 } = mk()
-    place(b3, A[0] + 54, A[1], FLOOR)
+    place(b3, A[0] + 67, A[1], FLOOR)
     input(b3, 180, 0, false)
     input(a3, 0, 0, false)
     g3.step()
@@ -167,24 +186,27 @@ describe('melee model (row 1.166)', () => {
   })
 
   it('hitgroups apply: a head swing is 60 (15 x 4), a head stab kills (65 x 4 = 260)', () => {
-    // Calibrated 12-05: aim from the FRONT. From behind, the provisional right-arm envelope (rear reach
-    // -34.88, z to 58.57) shadows head-height rays - open item in docs/hitbox-calibration.md.
+    // Re-derived 12-05 under per-bone onehanded (docs/hitbox-bone-armed-frame0.md, seq 19): the
+    // arms-horizontal layout (model truth, judge 12-05) shadows the head from the front AND the
+    // back at swing range - the L arm band (world x -34.61..-2.10, z to 59.34) and the mirrored R
+    // arm cover every approach below the head bottom 58.85 - so the victim stands SIDE-ON and the
+    // aim is the measured head centre z 63.78 (seq 19 row "Bip01 Head": z 58.85..68.70).
     const { g, a, b } = mk()
     place(b, A[0] + 40, A[1], FLOOR)
-    input(b, 180, 0, false) // facing the attacker: only the head sits at head height from the front
+    input(b, 90, 0, false) // side-on: the arms extend along the victim's facing axis, off the ray
     input(a, 0, 0, false)
     g.step() // let the body yaw settle
     const eye = g.eyePos(a)
-    const dz = b.move.pos[2] + 65 - eye[2] // head box centre
+    const dz = b.move.pos[2] + 63.78 - eye[2] // per-bone head box centre
     faceAndSwing(g, a, 0, (-Math.atan2(dz, 40) * 180) / Math.PI)
     expect(b.health).toBe(40)
     const { g: g2, a: a2, b: b2 } = mk()
     place(b2, A[0] + 30, A[1], FLOOR)
-    input(b2, 180, 0, false)
+    input(b2, 90, 0, false)
     input(a2, 0, 0, false)
     g2.step()
     const e2 = g2.eyePos(a2)
-    const dz2 = b2.move.pos[2] + 65 - e2[2]
+    const dz2 = b2.move.pos[2] + 63.78 - e2[2]
     input(a2, 0, (-Math.atan2(dz2, 30) * 180) / Math.PI, false, true)
     g2.step()
     expect(b2.alive).toBe(false)
@@ -291,29 +313,35 @@ describe('melee model (row 1.166)', () => {
     expect(a2.guns[3]?.nextSecondaryTick).toBe(t1 + 100)
   })
 
-  it('the duck-hull z extent (18): a ray 17u over the head box connects, ~22u does not', () => {
+  it('the duck-hull z extent (18): a ray within 18u over the collision-box top connects, past it does not', () => {
     // The trace reads the start-of-tick position snapshot, so a victim placed below the floor for
-    // one tick is traced where placed (gravity acts after). Calibrated head box top = feet + 68.48,
-    // eye = 53: feet at FLOOR - 32 put the head top ~16.5u under the ray - inside the 18u z inflation.
+    // one tick is traced where placed (gravity acts after). Re-derived 12-05 under the judge-ruled
+    // hull (victim collision box z 0..72 + 18 inflation => catches rays up to feet+90; the eye must
+    // be OUTSIDE the box or the startsolid quirk whiffs - hence 40u out, past the +/-32 xy slab):
+    // victim 20 below puts the level ray at feet+73, 17u inside the inflated top (and over the
+    // per-bone head top 68.70, seq 19 Bip01 Head, so the line misses); 40 below puts it at feet+93.
     const { g, a, b } = mk()
-    place(b, A[0] + 30, A[1], FLOOR - 32)
+    place(b, A[0] + 40, A[1], FLOOR - 20)
     faceAndSwing(g, a)
     expect(b.health).toBe(85) // hull path pays generic x1 (15), never the head hitgroup (60); see the hull-path pins
     const { g: g2, a: a2, b: b2 } = mk()
-    place(b2, A[0] + 30, A[1], FLOOR - 32)
-    faceAndSwing(g2, a2, 0, -10) // ~22u over the head box at the victim: past the 18u z inflation
+    place(b2, A[0] + 40, A[1], FLOOR - 40)
+    faceAndSwing(g2, a2)
     expect(b2.health).toBe(100)
   })
 
   // Row 1.166, retail HLDS hull probe (judge-ruled 12-05).
   it('hull-path hits pay generic x1: swing 15 and stab 65, reported as chest, never head/stomach/legs', () => {
     for (const stab of [false, true]) {
-      // ~16.5u over the calibrated head box (top = feet + 68.48): the line misses, the inflated head
-      // box catches the hull trace
+      // Re-derived 12-05 under the judge-ruled hull (collision box +/-16 + duck-hull 16): the eye
+      // must be OUTSIDE the box (startsolid quirk) and the line must miss. A side-on victim 20
+      // below at 40u: the level ray passes at feet+73 - over the per-bone head top 68.70 (seq 19
+      // Bip01 Head, docs/hitbox-bone-armed-frame0.md) so the line misses, inside the inflated box
+      // top feet+90 so the hull connects.
       const { g, a, b } = mk()
-      place(b, A[0] + 30, A[1], FLOOR - 32)
+      place(b, A[0] + 40, A[1], FLOOR - 20)
       b.health = 200
-      input(b, 180, 0, false) // facing the attacker: no backstab multiplier in the way
+      input(b, 90, 0, false) // side-on, facing axis off the ray; no backstab multiplier in the way
       input(a, 0, 0, false)
       g.step()
       let ev: GameEvent[]
@@ -329,22 +357,23 @@ describe('melee model (row 1.166)', () => {
   })
 
   it('PORTED ORIGINAL-ENGINE QUIRK: a hull trace that starts overlapping the victim is a miss (up-aimed close stab whiffs)', () => {
-    // Calibrated 12-05: at dx 36 the eye is inside the 16u-inflated right-arm envelope (plain rear reach
-    // 34.88 < 36 < 50.88 inflated) but outside every plain box; the line aimed 85 deg up passes over the
-    // arm box (z ~66 at the rear plane, above its 58.57 top). The original engine reports frac >= 1.0 for
-    // a start-solid hull trace, so the stab does nothing.
+    // Re-derived 12-05 under the judge-ruled hull (victim collision box +/-16 xy + duck-hull 16/18,
+    // NOT inflated hitboxes): at 30u the eye is inside the +/-32 xy slab (and the z range), so the
+    // hull trace starts solid. The stab aimed 85 deg up passes over every hitbox (line misses), and
+    // the original engine reports frac >= 1.0 for a start-solid hull trace, so the stab does nothing.
     // Do not "repair" this: it is player-experienceable 1.6 behavior (judge 12-05).
     const { g, a, b } = mk()
-    place(b, A[0] + 36, A[1], FLOOR)
+    place(b, A[0] + 30, A[1], FLOOR)
     input(a, 0, -85, false, true)
     const ev = g.step()
     expect(hits(ev)).toEqual([])
     expect(b.health).toBe(100)
-    // control: the same stab from 30u (eye outside the inflated box) aimed so the hull trace catches the
-    // head box connects (calibrated head top = feet + 68.48, so the victim drops 32, not 36)
+    // control: the same stab with the eye OUTSIDE the collision box connects via the hull - a
+    // side-on victim at 41u (chest side face 7.63, seq 19 Bip01 Spine2: line misses at 41-7.63 =
+    // 33.37 > 32; the hull reaches 41-32 = 9 <= 32), reported chest at the generic x1 (65).
     const { g: g2, a: a2, b: b2 } = mk()
-    place(b2, A[0] + 30, A[1], FLOOR - 32)
-    input(b2, 180, 0, false)
+    place(b2, A[0] + 41, A[1], FLOOR)
+    input(b2, 90, 0, false)
     input(a2, 0, 0, false)
     g2.step()
     input(a2, 0, 0, false, true)

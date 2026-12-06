@@ -1,6 +1,7 @@
 import { FALL_DAMAGE_SCALE, FALL_SAFE_VELOCITY, HULL_DUCK, HULL_STAND } from './constants'
 import type { Vec3 } from './vec'
 import { type Box, type RayWorld, rayBox } from './world'
+import { BONE_BOXES_BY_POSE, DEFAULT_POSE, type AimPose } from './hitbox-bones'
 import {
   DEFAULT_MATERIAL,
   MATERIALS,
@@ -28,6 +29,12 @@ export interface Body {
   ducked: boolean
   /** Facing, degrees (same convention as the move yaw). The hitboxes are body-oriented; absent = 0 (model faces +x). */
   yaw?: number
+  /**
+   * Victim ref_aim pose class (the wielded weapon's m_szAnimExtention, per docs/hitbox-bone-armed-frame0.md).
+   * Absent = DEFAULT_POSE (onehanded): LABELED ASSUMPTION (judge 12-05, #438) for victims whose weapon a
+   * capture did not record - both stock starting sidearms share that class.
+   */
+  pose?: AimPose
   health: number
   armor: number
   helmet: boolean
@@ -46,7 +53,10 @@ export interface Body {
  * so duck geometry stays uncalibrated pending the rig probe; do not guess an offset. OPEN (recorded
  * in the derivation): the right-arm idle1 envelope evaluates asymmetric (x reaching -34.88) and is
  * PROVISIONAL until a rig graze capture validates it. The engine traces per-bone boxes; the union
- * envelopes below are an approximation inside the envelope boundary.
+ * Engine note: bullet traces run PER-BONE in bone space (traceHitboxes below, from
+ * docs/hitbox-bone-frame0.md, #429); the union envelopes below remain only for the melee hull
+ * fallback (meleeHullTrace), where the engine also inflates each per-bone box - the union is an
+ * approximation inside the envelope boundary, accepted for the hull path by the row 1.166 pins.
  */
 const HITBOX_SET: readonly {
   group: HitGroup
@@ -95,6 +105,77 @@ export function toBodyFrame(b: Pick<Body, 'pos' | 'yaw'>, o: Vec3, d: Vec3): { o
     o: [ox * c + oy * sn, -ox * sn + oy * c, o[2] - b.pos[2]],
     d: [d[0] * c + d[1] * sn, -d[0] * sn + d[1] * c, d[2]],
   }
+}
+
+/**
+ * Bullet-trace hit geometry, per bone like the engine (docs/hitbox-calibration.md "Notes for the sim";
+ * transforms from docs/hitbox-bone-armed-frame0.md, #437): the body-frame ray is transformed by the
+ * inverse (rigid) bone matrix - R^T(p - t) - and slab-clipped against the bone-space AABB; the nearest
+ * entry wins. The pose is the victim's ref_aim class (frame 0, center blend cell = level aim; the aim
+ * blend's off-center cells and bone controllers are NOT evaluated - the record's measured dims are the
+ * center cell). Supersedes the union envelopes for rays; they stay only for the melee hull fallback.
+ * Ducked still scales world z by the hull fraction (the lowering is engine-side, not model animation -
+ * uncalibrated, do not guess an offset): equivalent to tracing the unscaled geometry with the ray's z
+ * stretched by 1/s, which preserves the ray parameter t. skipBones excludes bones this bullet already
+ * passed through (same role as the old per-box `passed` keys).
+ */
+export function traceHitboxes(
+  o: Vec3,
+  d: Vec3,
+  ducked: boolean,
+  pose?: AimPose,
+  skipBones?: ReadonlySet<number>,
+): { t: number; group: HitGroup; bone: number } | null {
+  const s = (ducked ? HULL_DUCK : HULL_STAND) / HULL_STAND
+  const oz = o[2] / s
+  const dz = d[2] / s
+  let best: { t: number; group: HitGroup; bone: number } | null = null
+  for (const hb of BONE_BOXES_BY_POSE[pose ?? DEFAULT_POSE]) {
+    if (skipBones?.has(hb.bone)) continue
+    const px = o[0] - hb.t[0]
+    const py = o[1] - hb.t[1]
+    const pz = oz - hb.t[2]
+    // bone space: p_b = R^T (p - t), d_b = R^T d (R orthonormal, so t keeps body-frame units)
+    const bo = [
+      hb.r[0] * px + hb.r[1] * py + hb.r[2] * pz,
+      hb.r[3] * px + hb.r[4] * py + hb.r[5] * pz,
+      hb.r[6] * px + hb.r[7] * py + hb.r[8] * pz,
+    ]
+    const bd = [
+      hb.r[0] * d[0] + hb.r[1] * d[1] + hb.r[2] * dz,
+      hb.r[3] * d[0] + hb.r[4] * d[1] + hb.r[5] * dz,
+      hb.r[6] * d[0] + hb.r[7] * d[1] + hb.r[8] * dz,
+    ]
+    const mn = hb.min as readonly number[]
+    const mx = hb.max as readonly number[]
+    // slab clip, same semantics as rayBox: entry distance >= 0 (0 when starting inside), null on a miss
+    let tmin = 0
+    let tmax = Number.POSITIVE_INFINITY
+    let miss = false
+    for (let a = 0; a < 3; a++) {
+      const da = bd[a] as number
+      const oa = bo[a] as number
+      if (Math.abs(da) < 1e-9) {
+        if (oa < (mn[a] as number) || oa > (mx[a] as number)) {
+          miss = true
+          break
+        }
+      } else {
+        let t1 = ((mn[a] as number) - oa) / da
+        let t2 = ((mx[a] as number) - oa) / da
+        if (t1 > t2) [t1, t2] = [t2, t1]
+        tmin = Math.max(tmin, t1)
+        tmax = Math.min(tmax, t2)
+        if (tmin > tmax) {
+          miss = true
+          break
+        }
+      }
+    }
+    if (!miss && (best === null || tmin < best.t))
+      best = { t: tmin, group: hb.group, bone: hb.bone }
+  }
+  return best
 }
 
 /** Distance the bullet jumps past a flesh hit before retracing (FireBullets3 vecSrc = hit + dir x 42). [R] */
@@ -173,7 +254,7 @@ export function traceShotMulti(
   let dmgModifier = 0.5
   const walls: PenWall[] = []
   const hits: ShotHit[] = []
-  const passed = new Set<string>() // `${bodyId}:${boxIndex}` boxes the bullet already went through
+  const passed = new Map<number, Set<number>>() // bodyId -> bones the bullet already went through
   for (;;) {
     const remaining = reach
     // Rig-VERIFIED (#71, corrected 20261203): a segment starting inside solid ignores the
@@ -200,23 +281,17 @@ export function traceShotMulti(
         })()
     const worldDist = surf ? skip + surf.dist : Number.POSITIVE_INFINITY
     let best: ShotHit | null = null
-    let bestKey = ''
+    let bestBone = -1
     // Bodies are bounded by the same maxDist as the world trace (a weapon's range caps every hit).
     let bestT = Math.min(worldDist, remaining)
     for (const b of bodies) {
       if (!b.alive || b.id === skipId) continue
-      const boxes = hitboxesLocal(b.ducked)
       const lr = toBodyFrame(b, traceFrom, dir)
-      for (let ix = 0; ix < boxes.length; ix++) {
-        const hb = boxes[ix] as { group: HitGroup; box: Box }
-        const key = `${b.id}:${ix}`
-        if (passed.has(key)) continue
-        const t = rayBox(lr.o, lr.d, hb.box)
-        if (t !== null && t + skip < bestT) {
-          bestT = t + skip
-          best = { kind: 'player', dist: travelled + t + skip, target: b.id, group: hb.group }
-          bestKey = key
-        }
+      const hit = traceHitboxes(lr.o, lr.d, b.ducked, b.pose, passed.get(b.id))
+      if (hit && hit.t + skip < bestT) {
+        bestT = hit.t + skip
+        best = { kind: 'player', dist: travelled + hit.t + skip, target: b.id, group: hit.group }
+        bestBone = hit.bone
       }
     }
     if (best) {
@@ -235,7 +310,9 @@ export function traceShotMulti(
       // Non-BSP entity hit: iPenetrationPower = 42, flDamageModifier = 0.75, kept for later walls (row 1.168).
       power = PLAYER_PASS_POWER
       dmgModifier = PLAYER_PASS_MULT
-      passed.add(bestKey)
+      const pb = passed.get(best.target as number) ?? new Set<number>()
+      pb.add(bestBone)
+      passed.set(best.target as number, pb)
       // Source FireBullets3 (cbase.cpp): after a non-BSP entity hit the next segment starts at the hit
       // point + 42 along the ray (never the box exit), so a ray cannot re-hit the same body from the
       // side (42u > the 32u hull width) and one ray gives one hit per victim in practice.
