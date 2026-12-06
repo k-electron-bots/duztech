@@ -31,13 +31,15 @@ export interface MatchMeta {
 export interface MatchAggregate extends CellSample {
   meta: MatchMeta
   ticks: number
+  /** Live ticks of a round still running when the match stopped (0 when none). Not a round sample: the replica has no round timer, so a round only ends when a team is eliminated. */
+  openRoundTicks: number
 }
 
 export class MatchLogger {
-  private seen = new Set<string>()
+  private seen = new Map<string, number>() // event key -> tick
   private rounds: RoundSample[] = []
   private kills: KillSample[] = []
-  private policies: Record<string, { kills: number; deaths: number }> = {}
+  private policies: Record<string, { kills: number; deaths: number; selfDeaths: number }> = {}
   private speeds: number[] = []
   private liveStart: number | null = null
   private contact: number | null = null
@@ -82,10 +84,12 @@ export class MatchLogger {
       const key = `${s.tick}:${JSON.stringify(e)}`
       // The same event reaches several seats in different snapshots at the same tick; count it once.
       if (this.seen.has(key)) continue
-      this.seen.add(key)
+      this.seen.set(key, s.tick)
       this.event(e, s)
     }
-    if (this.seen.size > 20000) this.seen = new Set([...this.seen].slice(-5000))
+    // Duplicates only arrive for the same tick, so keys older than a second can go without any chance of a re-count.
+    if (this.seen.size > 20000)
+      for (const [k, t] of this.seen) if (t < s.tick - 100) this.seen.delete(k)
   }
 
   private event(e: NetEvent, s: Snap): void {
@@ -105,6 +109,7 @@ export class MatchLogger {
         const pk = this.score(k)
         const pv = this.score(v)
         if (e.killer !== e.victim) pk.kills++
+        else pv.selfDeaths++ // fall, water or world damage: counted as a death, never as a kill
         pv.deaths++
         if (killer && victim && e.killer !== e.victim) {
           this.kills.push({
@@ -132,10 +137,10 @@ export class MatchLogger {
     }
   }
 
-  private score(name: string): { kills: number; deaths: number } {
+  private score(name: string): { kills: number; deaths: number; selfDeaths: number } {
     let p = this.policies[name]
     if (!p) {
-      p = { kills: 0, deaths: 0 }
+      p = { kills: 0, deaths: 0, selfDeaths: 0 }
       this.policies[name] = p
     }
     return p
@@ -145,6 +150,7 @@ export class MatchLogger {
     return {
       meta: this.meta,
       ticks: this.lastTick,
+      openRoundTicks: this.liveStart === null ? 0 : this.lastTick - this.liveStart,
       rounds: this.rounds,
       kills: this.kills,
       policies: this.policies,

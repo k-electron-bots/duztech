@@ -24,6 +24,8 @@ export interface KillSample {
 export interface PolicyScore {
   kills: number
   deaths: number
+  /** Deaths with killer == victim (fall, water, world). Included in deaths, never in kills. */
+  selfDeaths?: number
 }
 export interface CellSample {
   rounds: RoundSample[]

@@ -53,9 +53,37 @@ describe('MatchLogger', () => {
     const r = l.result()
     expect(r.rounds).toEqual([{ winner: 'T', lengthTicks: 300, firstContactTicks: 50 }])
     expect(r.kills).toEqual([{ dist2d: 300, shotsToKill: 2, hitgroup: 'head' }])
-    expect(r.policies.p0).toEqual({ kills: 1, deaths: 1 })
+    expect(r.policies.p0).toEqual({ kills: 1, deaths: 1, selfDeaths: 0 })
     expect(r.speeds.length).toBe(2)
     expect(r.meta.latency).toBe('zero')
     expect(JSON.stringify(r).length).toBeLessThan(10_000)
+  })
+
+  it('counts a self or world death as a death and a self death, never as a kill', () => {
+    const l = new MatchLogger(meta, () => 'p0')
+    l.snap(snap(700, [{ t: 'kill', killer: 1, victim: 1, weapon: 'world', headshot: false }]))
+    const r = l.result()
+    expect(r.kills).toEqual([])
+    expect(r.policies.p0).toEqual({ kills: 0, deaths: 1, selfDeaths: 1 })
+  })
+
+  it('reports a still-running round as open ticks instead of dropping it silently', () => {
+    const l = new MatchLogger(meta, () => 'p0')
+    l.snap(snap(600, []))
+    l.snap(snap(1600, []))
+    const r = l.result()
+    expect(r.rounds).toEqual([])
+    expect(r.openRoundTicks).toBe(1000)
+  })
+
+  it('trimming the dedup memory never re-counts an event of the same tick', () => {
+    const l = new MatchLogger(meta, () => 'p0')
+    const shot: NetEvent = { t: 'shot', id: 0, from: [0, 0, 0], ends: [] }
+    for (let t = 0; t < 25000; t++)
+      l.snap(snap(1000 + t, [{ ...shot, id: 0, from: [t, 0, 0] } as NetEvent]))
+    const last = 1000 + 24999
+    l.snap(snap(last, [{ ...shot, from: [24999, 0, 0] } as NetEvent])) // same event, another seat
+    l.snap(snap(1000 + 25000, [{ t: 'kill', killer: 0, victim: 1, weapon: 'usp', headshot: false }]))
+    expect(l.result().kills[0]?.shotsToKill).toBe(25000)
   })
 })

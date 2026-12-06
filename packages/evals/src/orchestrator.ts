@@ -1,8 +1,9 @@
 import { AgentClient, type AgentOpts, type Policy } from './client'
 import { type MatchAggregate, type MatchMeta, MatchLogger } from './logger'
+import { SNAP_EVERY } from '@duztech/room'
 import type { RayWorld } from '@duztech/sim'
 
-const SNAP_EVERY_TICKS = 5
+const SNAP_EVERY_TICKS = SNAP_EVERY
 
 export interface MatchOpts {
   url: string

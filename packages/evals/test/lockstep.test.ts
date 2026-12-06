@@ -68,7 +68,7 @@ describe('lockstep 12-agent match', () => {
     const a = await run(3000) // 30 s of game time
     const b = await run(3000)
     for (const ag of a.res.agents) expect(ag.errors).toEqual([])
-    expect(a.res.ticks).toBeGreaterThanOrEqual(2995)
+    expect(a.res.ticks).toBe(3000)
     expect(a.res.endState).toBe(b.res.endState)
     console.log(
       `lockstep: 3000 ticks in ${a.ms} ms (${((3000 * 10) / a.ms).toFixed(1)}x real time)`,
