@@ -13,14 +13,20 @@ const mk = () => {
   g.step() // both spawn: the first round is still in freeze
   return { g, a, b }
 }
-const aimAt = (g: Game, from: number, to: number): Pick<PlayerInput['cmd'], 'yaw' | 'pitch'> => {
+const aimAt = (
+  g: Game,
+  from: number,
+  to: number,
+  dzAim = 64,
+  lateral = 0,
+): Pick<PlayerInput['cmd'], 'yaw' | 'pitch'> => {
   const s = g.players.get(from)
   const t = g.players.get(to)
   if (!s || !t) throw new Error('x')
   const e = g.eyePos(s)
   const dx = t.move.pos[0] - e[0]
-  const dy = t.move.pos[1] - e[1]
-  const dz = t.move.pos[2] + 64 - e[2]
+  const dy = t.move.pos[1] + lateral - e[1]
+  const dz = t.move.pos[2] + dzAim - e[2]
   return {
     yaw: (Math.atan2(dy, dx) * 180) / Math.PI,
     pitch: (-Math.atan2(dz, Math.hypot(dx, dy)) * 180) / Math.PI,
@@ -66,7 +72,8 @@ describe('game seam', () => {
     b.armor = 0
     const kills: string[] = []
     for (let i = 0; i < 700 && b.alive; i++) {
-      const aim = aimAt(g, 1, 2)
+      // re-aimed 12-06 for the live pose: head window at 50u, victim yaw 0, measured by first-shot grid (head cells z 58..62 x lateral 0..2; centre z 60, lateral 1); was z 64 centre
+      const aim = aimAt(g, 1, 2, 60, 1)
       a.input = { ...a.input, fire: i % 2 === 0, cmd: { ...a.input.cmd, ...aim } }
       for (const e of g.step()) if (e.t === 'kill') kills.push(`${e.killer}>${e.victim}`)
     }
@@ -103,9 +110,10 @@ describe('game seam', () => {
         // the head centre lands at world (x +1.64, y -0.38, z +63.78) - aim there (the union
         // envelope's wider head hid the offset).
         const eye = g.eyePos(b)
-        const hx = a.move.pos[0] + 1.64
-        const hy = a.move.pos[1] - 0.38
-        const hz = a.move.pos[2] + 63.78
+        // Re-aimed 12-06 for the live pose: head window side-on at 50u (live-box largest head region, margin 1u): lateral +10, z 57.5
+        const hx = a.move.pos[0]
+        const hy = a.move.pos[1] + 10
+        const hz = a.move.pos[2] + 57.5
         const aim = {
           yaw: (Math.atan2(hy - eye[1], hx - eye[0]) * 180) / Math.PI,
           pitch: (-Math.atan2(hz - eye[2], Math.hypot(hx - eye[0], hy - eye[1])) * 180) / Math.PI,
@@ -199,7 +207,8 @@ describe('game seam', () => {
       g.step()
       a.input = { ...a.input, fire: false }
       for (let i = 0; i < 60; i++) {
-        const aim = aimAt(g, 1, 2)
+        // re-aimed 12-06 for the live pose: chest (14 through the wall) is measured at z 54..58 x lateral -8..4; centre z 56, lateral -2 (was z 64)
+        const aim = aimAt(g, 1, 2, 56, -2)
         a.input = { ...a.input, fire: i % 20 === 0, cmd: { ...a.input.cmd, ...aim } }
         for (const e of g.step()) if (e.t === 'hit') hits.push(e.dmg)
       }
@@ -221,8 +230,8 @@ describe('game seam', () => {
     a.move.pos = [-1500, -500, -64]
     b.move.pos = [-1450, -500, -64]
     for (let i = 0; i < 200; i++) {
-      a.input = { ...a.input, fire: i % 2 === 0, cmd: { ...a.input.cmd, ...aimAt(g, 1, 2) } }
-      g.step()
+      a.input = { ...a.input, fire: i % 2 === 0, cmd: { ...a.input.cmd, ...aimAt(g, 1, 2, 60, 1) } }
+      g.step() // aim re-aimed 12-06 onto the live head window (z 60, lateral 1) so the shots still land
     }
     expect(b.health).toBe(100)
   })
