@@ -11,7 +11,7 @@ export const N_ENEMIES = 2
 export const N_MATES = 2
 export const N_SOUNDS = 2
 export const FEATURES = 12 + N_ENEMIES * 9 + N_MATES * 4 + N_SOUNDS * 5
-export const OUTPUTS = 11
+export const OUTPUTS = 12
 
 export interface Layer {
   /** out x in. */
@@ -118,7 +118,7 @@ export function features(o: Observation): number[] {
 
 const sig = (x: number) => 1 / (1 + Math.exp(-x))
 
-/** Network outputs -> an Action. Continuous: forward, side, dyaw, dpitch. Bernoulli (seeded): fire, jump, duck, reload, scope. Slot: argmax of 2 logits. */
+/** Network outputs -> an Action. Continuous: forward, side, dyaw, dpitch. Bernoulli (seeded): fire, jump, duck, reload, scope. Slot: argmax of 3 logits over the protocol values 0 (no change), 2 (pistol), 3 (knife); the default loadout has no primary. */
 export function decode(out: number[], r: () => number): Action {
   const a = emptyAction()
   a.forward = clamp(out[0] ?? 0)
@@ -130,7 +130,9 @@ export function decode(out: number[], r: () => number): Action {
   a.duck = r() < sig(out[6] ?? -9)
   a.reload = r() < sig(out[7] ?? -9)
   a.scope = r() < sig(out[8] ?? -9)
-  a.slot = (out[9] ?? 0) >= (out[10] ?? 0) ? 1 : 2 // pistol or knife; no primary in the default loadout
+  const sl = [out[9] ?? 0, out[10] ?? 0, out[11] ?? 0]
+  const best = sl.indexOf(Math.max(...sl))
+  a.slot = ([0, 2, 3] as const)[best] as 0 | 2 | 3
   return a
 }
 

@@ -89,11 +89,13 @@ describe('mlp policy', () => {
     expect(run(1)).not.toEqual(run(2))
     expect(JSON.stringify(w).length).toBeLessThan(60_000)
   })
-  it('decode bounds the continuous outputs and picks only slots the default loadout has', () => {
+  it('decode bounds the continuous outputs and picks only slot values the protocol has for the default loadout (0 keep, 2 pistol, 3 knife)', () => {
     const a = decode(Array(OUTPUTS).fill(50), rng(1))
     expect(a.forward).toBe(1)
     expect(Math.abs(a.dyaw)).toBeLessThanOrEqual(30)
-    expect([1, 2]).toContain(a.slot)
+    expect([0, 2, 3]).toContain(a.slot)
+    expect(decode([0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 5, 0], rng(1)).slot).toBe(2)
+    expect(decode([0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 5], rng(1)).slot).toBe(3)
   })
   it('agent seeds are stable and distinct', () => {
     expect(agentSeed(1, 2, 3)).toBe(agentSeed(1, 2, 3))
