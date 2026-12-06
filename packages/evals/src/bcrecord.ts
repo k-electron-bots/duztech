@@ -6,15 +6,24 @@
  */
 import type { ServerMsg } from '@duztech/protocol'
 import { Room } from '@duztech/room'
-import { loadArena } from '@duztech/sim'
+import { type UserCmd, loadArena } from '@duztech/sim'
 import { AdapterState, simTerrain } from './duztech-adapter'
 import { observe, rayVisibility } from './obs'
-import { FEATURES, MAX_TURN_DEG, OUTPUTS, features } from './policy'
+import { FEATURES, MAX_TURN_DEG, OUTPUTS, features, rng } from './policy'
 
 type Snap = Extract<ServerMsg, { t: 'snap' }>
 export interface Sample {
   x: number[]
   y: number[]
+  /** Loss weight, default 1. Raised near ledges and water so recovery states count. */
+  w?: number
+}
+
+/** Weight of a sample whose observation shows a drop or water (aheadDrop > 0.2, or any water ahead or here). */
+export const HAZARD_WEIGHT = 4
+export const isHazard = (x: number[]): boolean => {
+  const [sw = 0, aw = 0, ad = 0] = x.slice(-3)
+  return ad > 0.2 || aw > 0 || sw > 0
 }
 
 const wrap = (d: number) => ((((d + 180) % 360) + 360) % 360) - 180
@@ -25,6 +34,14 @@ export interface RecordOpts {
   ticks: number
   /** Bot difficulty 0..3. */
   difficulty?: number
+  /**
+   * DART-style action noise. Per bot and tick, chance of starting a burst of `noiseLen` ticks in which the EXECUTED
+   * command walks forward while turning at a fixed random rate. The label stays the bot's own clean command, so the
+   * data covers states a noisy or imperfect agent reaches (ledges, water) with the bot's recovery as the answer.
+   * 0 or unset: no noise. Test-only; the bots, room and sim are untouched (the game's step is wrapped on the instance).
+   */
+  noise?: number
+  noiseLen?: number
 }
 
 export function recordBotMatch(o: RecordOpts): Sample[] {
@@ -45,6 +62,36 @@ export function recordBotMatch(o: RecordOpts): Sample[] {
   if (o.difficulty !== undefined) room.setBotDifficulty(o.difficulty)
   const adapters = new Map<number, AdapterState>()
   const prev = new Map<number, { yaw: number; pitch: number }>()
+  // Clean bot command captured just before each step, and the noise burst state per bot.
+  const clean = new Map<number, { cmd: UserCmd; fire: boolean; reload: boolean; scope: boolean; slot: number }>()
+  const burst = new Map<number, { left: number; rate: number }>()
+  const nr = rng(o.seed ^ 0x5eed)
+  const g = room.game
+  const step = g.step.bind(g)
+  g.step = () => {
+    for (const p of g.players.values()) {
+      if (!p.bot || !p.alive) continue
+      const c = p.input.cmd
+      clean.set(p.id, {
+        cmd: { ...c },
+        fire: p.input.fire,
+        reload: p.input.reload,
+        scope: p.input.scope,
+        slot: p.input.slot,
+      })
+      if (!o.noise) continue
+      let b = burst.get(p.id)
+      if (!b && nr() < o.noise) {
+        b = { left: o.noiseLen ?? 30, rate: (nr() < 0.5 ? -1 : 1) * (0.5 + nr() * 2.5) }
+        burst.set(p.id, b)
+      }
+      if (b) {
+        p.input.cmd = { ...c, forward: 1, side: 0, yaw: c.yaw + b.rate }
+        if (--b.left <= 0) burst.delete(p.id)
+      }
+    }
+    return step()
+  }
   const out: Sample[] = []
   let lastTick = -1
   for (let t = 0; t < o.ticks; t++) {
@@ -63,27 +110,30 @@ export function recordBotMatch(o: RecordOpts): Sample[] {
         prev.delete(p.id)
         continue
       }
-      const cmd = gp.input.cmd
+      const lab = clean.get(p.id)
+      if (!lab) continue
+      const cmd = lab.cmd
       const before = prev.get(p.id)
-      prev.set(p.id, { yaw: cmd.yaw, pitch: cmd.pitch })
+      // The previous EXECUTED view (noised when a burst ran), so the label is the turn the bot wants from where we are.
+      prev.set(p.id, { yaw: gp.input.cmd.yaw, pitch: gp.input.cmd.pitch })
       if (!before) continue
       const dyaw = wrap(cmd.yaw - before.yaw)
       const dpitchUp = -(cmd.pitch - before.pitch) // protocol pitch is positive down
-      const slot = gp.input.slot === 2 ? 1 : gp.input.slot === 3 ? 2 : 0
+      const slot = lab.slot === 2 ? 1 : lab.slot === 3 ? 2 : 0
       const y = new Array<number>(OUTPUTS).fill(0)
       y[0] = clamp(cmd.forward)
       y[1] = clamp(cmd.side)
       y[2] = clamp(dyaw / MAX_TURN_DEG)
       y[3] = clamp(dpitchUp / MAX_TURN_DEG)
-      y[4] = gp.input.fire ? 1 : 0
+      y[4] = lab.fire ? 1 : 0
       y[5] = cmd.jump ? 1 : 0
       y[6] = cmd.duck ? 1 : 0
-      y[7] = gp.input.reload ? 1 : 0
-      y[8] = gp.input.scope ? 1 : 0
+      y[7] = lab.reload ? 1 : 0
+      y[8] = lab.scope ? 1 : 0
       y[9 + slot] = 1
       const x = features(observe(rayVisibility(world, view.players), view))
       if (x.length !== FEATURES) throw new Error('feature length drift')
-      out.push({ x, y })
+      out.push(isHazard(x) ? { x, y, w: HAZARD_WEIGHT } : { x, y })
     }
   }
   return out
