@@ -1325,7 +1325,7 @@ function hud(me: PlayerSnap | undefined) {
     ) / 100
   const clock = `${Math.floor(left / 60)}:${String(Math.floor(left % 60)).padStart(2, '0')}`
   $('top').innerHTML =
-    `Room <b>${code}</b> &middot; <span style="color:#f86">RED</span> ${lastSnap.score.T} : ${lastSnap.score.CT} <span style="color:#6af">BLUE</span> &middot; ${clock}${host && code !== 'LOCAL' ? ' &middot; host' : ''}`
+    `Room <b>${code}</b> &middot; <span style="color:#f86">RED</span> ${lastSnap.score.T} : ${lastSnap.score.CT} <span style="color:#6af">BLUE</span> &middot; ${clock}${host ? ' &middot; host' : ''}`
   const t = performance.now()
   while (feed.length && (feed[0] as (typeof feed)[number]).die < t) feed.shift()
   // Slice 7: your own kill's entry highlights briefly (the kill-confirmation).
