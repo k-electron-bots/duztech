@@ -14,6 +14,7 @@ import {
   preyFacingBot,
   knifeOutInSafeTime,
 } from './botfire'
+import { ATTENTION_TICKS, type VisibleParts, isNoticable, noticeConfig } from './botnoticable'
 import { keepCurrentThreat } from './botthreat'
 import { enemyDeathAware, hidingHearsNoise, reactedClue } from './botnotice'
 import { clearClue, freshHeard, senseOf } from './botsense'
@@ -103,6 +104,8 @@ interface BotMem {
   lastEngaged: number
   /** The enemy last fought: a kill ends the fight without an ambush. */
   lastFoe: Player | null
+  /** IsNoticable results held between attention updates (botnoticable.ts), by enemy id. */
+  noticed: Map<number, boolean>
   /** Tick the enemy it was fighting was first noticed dead, or -1. */
   foeDiedAt: number
   /** A spot the view is turning toward while the walk goes on (botlook.ts). */
@@ -168,23 +171,22 @@ const wrap = (a: number) => ((((a + 180) % 360) + 360) % 360) - 180
  * across the line to the bot. [R] No smoke or blindness test [U].
  */
 export function attackerSeen(game: Game, eye: Vec3, yaw: number, t: Player): boolean {
+  const v = visibleParts(game, eye, yaw, t)
+  return v.chest || v.head || v.feet || v.left || v.right
+}
+
+/** The five IsVisible probes (cs_bot_vision.cpp:256-300), each tested for view cone and a clear line. [R] */
+export function visibleParts(game: Game, eye: Vec3, yaw: number, t: Player): VisibleParts {
   const o = t.move.pos
   const fz = o[2] - (t.move.ducked ? 14 : 34)
   const l = Math.hypot(o[0] - eye[0], o[1] - eye[1])
   const px = l > 0 ? -(o[1] - eye[1]) / l : 0
   const py = l > 0 ? (o[0] - eye[0]) / l : 0
-  const spots: Vec3[] = [
-    [o[0], o[1], o[2]],
-    [o[0], o[1], o[2] + 25],
-    [o[0], o[1], fz],
-    [o[0] + px * 13, o[1] + py * 13, o[2]],
-    [o[0] - px * 13, o[1] - py * 13, o[2]],
-  ]
-  for (const s of spots) {
-    if (!inViewCone(yaw, eye, s)) continue
+  const see = (s: Vec3): boolean => {
+    if (!inViewCone(yaw, eye, s)) return false
     const d = Math.hypot(s[0] - eye[0], s[1] - eye[1], s[2] - eye[2])
     if (d < 1e-6) return true
-    if (
+    return (
       game.map.world.raycast(
         eye,
         [(s[0] - eye[0]) / d, (s[1] - eye[1]) / d, (s[2] - eye[2]) / d],
@@ -192,9 +194,14 @@ export function attackerSeen(game: Game, eye: Vec3, yaw: number, t: Player): boo
       ) >=
       d - 1
     )
-      return true
   }
-  return false
+  return {
+    chest: see([o[0], o[1], o[2]]),
+    head: see([o[0], o[1], o[2] + 25]),
+    feet: see([o[0], o[1], fz]),
+    left: see([o[0] + px * 13, o[1] + py * 13, o[2]]),
+    right: see([o[0] - px * 13, o[1] - py * 13, o[2]]),
+  }
 }
 
 /**
@@ -260,6 +267,7 @@ export function botThink(game: Game, p: Player, rng: Rng, who: number | BotProfi
       watchRound: -1,
       lastEngaged: -1000,
       lastFoe: null,
+      noticed: new Map(),
       foeDiedAt: -1,
       look: newLook(),
       chase: newChase(),
@@ -304,6 +312,8 @@ export function botThink(game: Game, p: Player, rng: Rng, who: number | BotProfi
   let bestD = Number.POSITIVE_INFINITY
   let bestSeen = false
   const seenThreats: { o: Player; range: number; d: number }[] = []
+  const attentionTick = (game.tick + p.id) % ATTENTION_TICKS === 0
+  const noticedNow = new Map<number, boolean>()
   for (const o of game.players.values()) {
     if (!o.alive || o.team === p.team) continue
     const dx = o.move.pos[0] - eye[0]
@@ -313,9 +323,36 @@ export function botThink(game: Game, p: Player, rng: Rng, who: number | BotProfi
     // Sight is a view cone [R]; the enemy it is already fighting stays seen while the line is clear (cs_bot_update.cpp
     // checks only line of sight for the current enemy).
     const current = m.wasEngaging && m.lastFoe === o
-    const seen =
+    let seen =
       (current || inViewCone(p.move.yaw, eye, o.move.pos)) &&
       game.map.world.raycast(eye, [dx / d, dy / d, dz / d], d) >= d - 1
+    // IsNoticable (cs_bot_vision.cpp:773-782, REGAMEDLL_ADD [R]): every visible enemy except the current threat must also be
+    // noticed. The roll is made once per attention interval (ATTENTION_TICKS, the 10 Hz full think, deltaT 0.1 s) and held
+    // in between; an enemy that first shows up between rolls is not noticed until the next one [U].
+    if (seen && !current && !noticeConfig.always) {
+      if (attentionTick) {
+        const parts = visibleParts(game, eye, p.move.yaw, o)
+        noticedNow.set(
+          o.id,
+          isNoticable(
+            {
+              parts,
+              range: Math.hypot(
+                o.move.pos[0] - p.move.pos[0],
+                o.move.pos[1] - p.move.pos[1],
+                o.move.pos[2] - p.move.pos[2],
+              ),
+              speed: Math.hypot(o.move.vel[0], o.move.vel[1], o.move.vel[2]),
+              crouching: o.move.ducked,
+              skill,
+              deltaT: ATTENTION_TICKS / TICK_RATE,
+            },
+            rng,
+          ),
+        )
+      }
+      seen = (attentionTick ? noticedNow : m.noticed).get(o.id) === true
+    }
     if (seen) {
       noteSeen(m.watch, o.id, true, game.tick)
       // Origin-to-origin range, the metric IsSignificantlyCloser uses (cs_bot.h:1376).
@@ -335,6 +372,7 @@ export function botThink(game: Game, p: Player, rng: Rng, who: number | BotProfi
       bestSeen = seen
     }
   }
+  if (attentionTick) m.noticed = noticedNow
   // Threat stickiness (cs_bot_vision.cpp:988-1006, REGAMEDLL_ADD [R]): the enemy it was fighting stays the target while still
   // visible and no other visible enemy is under 0.7 of its range. [U] the current threat is taken as the last engaged enemy.
   if (m.wasEngaging && m.lastFoe?.alive) {

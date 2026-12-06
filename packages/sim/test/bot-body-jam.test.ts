@@ -105,6 +105,14 @@ describe('bots body-blocking each other', () => {
   // (10, pinned against the baseline rate 5/60, not against this better run) are UNMOVED: no guard is loosened.
   // Seed 12 (judge ruling 12-05) was quarantined here for a teammate overlap pile (bots 2 and 4 frozen from 18 s). The
   // fix lands in bot.ts (the lower id jumps out of the overlap, botpile-tiebreak.test.ts) and seed 12 is back in the pool.
+  // IsNoticable port (row 1.196 [R], #518), seam off. A-PRIORI DIRECTION (stated before measuring): a bot must now also notice a
+  // visible enemy (one roll per 10 ticks), so bots stand and wait beside a mate with a visible-but-unnoticed enemy more, and
+  // fights have fewer kills. Direction: stand up, kills down, jam about flat. Measured, wired guard (botHear, shared rng, 60 seeds),
+  // main -> branch: meanJam .0053 -> .0078, meanStand .0153 -> .0271, maxJam .0270 -> .0370, maxStand .0645 -> .0799, tail 0 -> 2.
+  // Fight kills over 30 seeds 141 -> 120 (mean 4.7 -> 4.0). Stand windows 387 -> 776; independent review classed 511 (66%) as a
+  // bot waiting beside a mate with a visible-but-unnoticed enemy, 57 as noticed or engaged, 208 as no enemy visible (115 before).
+  // The +93 in the no-visible class (seeds 38, 41, 48, 47, 17) is not proven to be non-nav; follow-up: classify seeds 38 and 48
+  // by nav state. The pins (meanStand .03, tail 10) are unmoved: the shift is the expected direction and stays inside them.
   // SEED-12 FIX WITH/WITHOUT COMPARISON (judge 12-05 open question, run 12-05 on the per-bone stack): 60 seeds
   // x 3 sim minutes each way. WITH the tiebreak: mean jam 0.0069, stand 0.0232, tail seeds 26/41, max jam
   // 0.0300, max stand 0.0837. WITHOUT: mean jam 0.0078, stand 0.0247, tail seeds 6/26/41, max jam 0.0418,
