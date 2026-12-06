@@ -96,6 +96,7 @@ import { newBobState, viewBob } from './viewbob'
 import { ViewModel } from './viewmodel'
 import { cameraFovDeg, cameraZoomFovDeg, layoutViewport } from './viewport'
 import { TickClock, sampleAt, viewTickAt } from './interp'
+import { bannerState } from './round-banner'
 import { ViewMotionTracker } from './viewmotion'
 import { buildMap } from './world3d'
 import {
@@ -460,13 +461,6 @@ function showDamageFlash(dmg: number): void {
   $('flash').style.opacity = flashOpacity(dmg).toFixed(2)
   setTimeout(() => ($('flash').style.opacity = '0'), FLASH_MS)
 }
-
-/** Round-end banner copy from the reference message set [R]. */
-const ROUND_BANNER = {
-  T: 'Terrorists Win!',
-  CT: 'Counter-Terrorists Win!',
-  draw: 'Round Draw!',
-} as const
 
 const maxSpeedFor = (id: string) => weapon(id).speed
 /** Locally predicted weapon switch (judge 2026-12-05 [R]: the reference's SelectItem applies the
@@ -934,17 +928,10 @@ function frame() {
   updateTeamsOverlay(now)
   renderPainCompass(now)
   if (lastSnap) {
-    const estTick = lastSnap.tick + ((now - lastSnapAt) / 1000) * 100
-    const left = (lastSnap.freezeUntil - estTick) / 100
     const fz = $('freeze')
-    const banner = lastSnap.roundWinner && ROUND_BANNER[lastSnap.roundWinner]
-    if (playing && banner) {
-      fz.style.display = 'block'
-      fz.textContent = banner
-    } else if (left > 0 && playing) {
-      fz.style.display = 'block'
-      fz.textContent = `Round starts in ${Math.ceil(left)}`
-    } else fz.style.display = 'none'
+    const bs = bannerState(lastSnap, lastSnapAt, now, playing)
+    fz.style.display = bs.visible ? 'block' : 'none'
+    if (bs.visible) fz.textContent = bs.text
   }
   prevT = now
   if (!playing || !lastSnap) {
