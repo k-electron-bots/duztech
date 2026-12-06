@@ -357,7 +357,9 @@ export function botThink(game: Game, p: Player, rng: Rng, who: number | BotProfi
   // Sniper preference (cs_bot_vision.cpp:787-844, :1008-1024, REGAMEDLL_ADD [R]): after stickiness, a bot carrying a sniper rifle
   // goes for the sniper threat unless a close-combat threat looks at it. The source's close range is on SQUARED distance.
   if (!stuck && seenThreats.length > 0) {
-    const botSniper = Object.values(p.guns).some((g) => !!g && weapon(g.weaponId).cls === 'sniper')
+    const botSniper = Object.values(p.guns).some(
+      (g) => !!g?.weaponId && weapon(g.weaponId).cls === 'sniper',
+    )
     const infos = seenThreats.map((t) => {
       const gun = t.o.guns[t.o.slot]
       const eye = game.eyePos(t.o)
@@ -373,7 +375,7 @@ export function botThink(game: Game, p: Player, rng: Rng, who: number | BotProfi
       return {
         id: t.o.id,
         distSq: t.range * t.range,
-        sniper: !!gun && weapon(gun.weaponId).cls === 'sniper',
+        sniper: !!gun?.weaponId && weapon(gun.weaponId).cls === 'sniper',
         lookingAtMe: lookingAtMe(
           t.o.move.yaw + (gun?.punchYaw ?? 0),
           t.o.move.pos[0] - p.move.pos[0],
