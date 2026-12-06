@@ -508,3 +508,41 @@ describe('enemy-death awareness pins', () => {
     expect(fireFar).toBe(false)
   })
 })
+
+// Row 1.213: the aim gate is range dependent (cs_bot_weapon.cpp:61-79, onTargetGate in botfire.ts). The yaw error is read here
+// against the foe's origin, not the aim spot, so each bound is the source tolerance atan(32/range) plus the spot's sideways
+// offset on the body (up to ~16u) and the lead, rounded up: 400u 4.57 -> 6.5, 800u 2.29 -> 3.0, 1200u 1.53 -> 2.8. The old
+// fixed 4 + (1 - skill) * 6 deg (7 at skill 0.5) fired up to 8.6 / 7.8 / 5.9 deg off at those ranges (measured before the change).
+describe('the aim gate narrows with range (row 1.213)', () => {
+  const wrap = (d: number) => ((((d + 180) % 360) + 360) % 360) - 180
+  it.each([
+    [400, 6.5],
+    [800, 3.0],
+    [1200, 2.8],
+  ])(
+    'a skill 0.5 rifle at %iu never fires more than %f deg off the foe',
+    (range, bound) => {
+      let fires = 0
+      let maxErr = 0
+      for (let seed = 1; seed <= 8; seed++) {
+        const { g, a, foe, hold } = duel('m4a1', range)
+        const rng = new Rng(seed)
+        for (let i = 0; i < 600; i++) {
+          hold()
+          botThink(g, a, rng, prof(0.5))
+          if (a.input.fire) {
+            fires++
+            const yaw =
+              (Math.atan2(foe.move.pos[1] - a.move.pos[1], foe.move.pos[0] - a.move.pos[0]) * 180) /
+              Math.PI
+            maxErr = Math.max(maxErr, Math.abs(wrap(yaw - a.input.cmd.yaw)))
+          }
+          g.step()
+        }
+      }
+      expect(fires).toBeGreaterThan(100)
+      expect(maxErr).toBeLessThan(bound)
+    },
+    60000,
+  )
+})
