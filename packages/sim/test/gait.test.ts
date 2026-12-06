@@ -115,3 +115,27 @@ describe('gait: blends', () => {
     expect(s.movement).toBe(0)
   })
 })
+
+// Rig victim pin (measurement lane, gait-y180-d28.trace.txt): the harness teleports the origin in one
+// frame, so StudioEstimateGait takes the MOVING branch once (gaityaw = atan2 of the jump), the yaw blend
+// flips by 180 when the view is more than 120 off, then the origin is static and the stationary branch freezes it.
+describe('gait: rig pin-teleport replay', () => {
+  const replay = (from: [number, number, number], view: number) => {
+    const s = newGaitState()
+    s.prevOrigin = [...from]
+    const pin: [number, number, number] = [-1152, -896, -27.9688]
+    for (let i = 0; i < 300; i++) stepGait(s, pin, view, 0, DT)
+    return s.yaw
+  }
+  const spawnPre: [number, number, number] = [-1152 - 1216, -896 + 224, -27.9688]
+  it('pre-restart heading atan2(-224, 1216) = -10.437: view 0 keeps it, view 180 flips to 169.563', () => {
+    expect(replay(spawnPre, 0)).toBeCloseTo(-10.437, 3)
+    expect(replay(spawnPre, 180)).toBeCloseTo(169.563, 3)
+  })
+  it('post-restart prev (0,0,0) -> pin heading -142.125: view 180 keeps it, view 0 flips to 37.875', () => {
+    expect(replay([0, 0, 0], 180)).toBeCloseTo(-142.125, 3)
+    // the source leaves -322.125 (the stationary wrap only trims |yaw| >= 360): the same angle as 37.875
+    const diff = (((replay([0, 0, 0], 0) - 37.875 + 180) % 360) + 360) % 360 - 180
+    expect(Math.abs(diff)).toBeLessThan(0.001)
+  })
+})
