@@ -1,3 +1,15 @@
+diff --git a/regamedll/dlls/animating.cpp b/regamedll/dlls/animating.cpp
+index 9e104f2..6981264 100644
+--- a/regamedll/dlls/animating.cpp
++++ b/regamedll/dlls/animating.cpp
+@@ -27,6 +27,7 @@ float CBaseAnimating::StudioFrameAdvance(float flInterval)
+ 	if (pev->animtime == 0.0f)
+ 		flInterval = 0;
+ 
++	{ static const char *fl = getenv("DUZ_FRAMELOG"); if (fl && (pev->flags & FL_CLIENT)) printf("DUZFRAME t=%.4f ent=%d seq=%d frame_before=%.4f interval=%.5f rate=%.4f framerate=%.3f animtime=%.4f\n", gpGlobals->time, ENTINDEX(edict()), pev->sequence, pev->frame, flInterval, m_flFrameRate, pev->framerate, pev->animtime); }
+ 	pev->frame += flInterval * m_flFrameRate * pev->framerate;
+ 	pev->animtime = gpGlobals->time;
+ 
 diff --git a/regamedll/dlls/bot/cs_bot_init.cpp b/regamedll/dlls/bot/cs_bot_init.cpp
 index 2db6b02..aba4724 100644
 --- a/regamedll/dlls/bot/cs_bot_init.cpp
