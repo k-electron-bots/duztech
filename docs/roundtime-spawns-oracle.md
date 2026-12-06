@@ -10,4 +10,10 @@ Source: multiplay_gamerules.cpp:3027-3112 CheckRoundTimeExpired. On a map with n
 
 ## Spawn selection
 
-12 forced restarts (sv_restartround 1, one per 3 s), logged origin at each Round_Start. T (ent1) spawns came from x -1152..-1024, y -896..-512 at z=-3; CT (ent2) from x -2368..-2224, y -864..-416 at z=1. Positions differ every round (12 rounds: all T origins distinct except none repeated; all CT origins distinct). Sequence is in spawn-order.trace.txt. Teams spawn in their own region, one spawn per player per round, and the choice is not constant or a fixed cycle over these 12 rounds; whether it is random or a rotation of the spawn list was not determined (one run, no seed control). Source for selection: EntSelectSpawnPoint in the gamerules (not yet cited here).
+12 forced restarts (sv_restartround 1, one per 3 s), logged origin at each Round_Start. T (ent1) spawns: x -1152..-1024, y -896..-512 at origin z=-3; CT (ent2): x -2368..-2224, y -864..-416 at z=1. All 12 distinct per team, in team-specific regions. Sequence: spawn-order.trace.txt.
+
+It is a rotation, not random. Per the judge: oracle T origins match sim T spawn list entries 1..12 consecutively, CT entries 0..11 consecutively. Source: forward do/while walk in entity order from the team's last spot, skipping invalid spots (player.cpp:5560-5605, g_pLastTerroristSpawn / g_pLastCTSpawn at :5629-5631); sim spawn() game.ts:463-497 matches.
+
+## Spawn height: the player spawns above the floor and falls
+
+Origin is the hull centre (feet = origin - 36). player.cpp:6231 sets `pev->origin = spawnSpot->v.origin + Vector(0, 0, 1)`; the map's T spawns sit about 25 u above the standing floor (CT about 29 u). Measured (oracle/plateau-lip restart fixture, lip-void-west-restart.out.csv, rows 429-452, 100 Hz): respawn at origin z=-3.04 (feet -39), flags 8200 (airborne), vz -8 at the first row growing -8 per row, z -4.0 at row 433, -7.0 at 438, -12.0 at 443, -19.0 at 448, lands at row 452 (t=21.343) at z=-27.9688 (feet -63.97), flags 8712 (on ground), vz 0. So the oracle player is airborne for 24 frames (0.24 s) after every respawn (T; CT falls from z=1, longer), while the sim spawn list z is -63.97 feet, i.e. the sim spawns already on the floor with no fall. Player-visible difference: 0.24 s of falling, no damage (health 100 at landing).
