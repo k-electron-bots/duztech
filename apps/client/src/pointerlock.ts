@@ -6,7 +6,7 @@
 export interface LockState {
   playing: boolean
   locked: boolean
-  /** The team menu or the appearance picker is open: those own the mouse, no prompt. */
+  /** The team menu is open: it owns the mouse, no prompt. */
   overlayOpen: boolean
 }
 

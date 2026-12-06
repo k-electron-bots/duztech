@@ -81,9 +81,7 @@ describe('E32: multi-client room flow (real websockets)', () => {
     const wb = (await b.next((m) => m.t === 'welcome')) as Extract<ServerMsg, { t: 'welcome' }>
     expect(wb.code).toBe(wa.code)
     a.send({ t: 'team', team: 'T' })
-    a.send({ t: 'appearance', slot: 0 })
     b.send({ t: 'team', team: 'CT' })
-    b.send({ t: 'appearance', slot: 0 })
     const started = (await b.next(
       (m) => m.t === 'snap' && !m.waiting && m.players.length === 2,
     )) as Snap
@@ -94,7 +92,6 @@ describe('E32: multi-client room flow (real websockets)', () => {
     c.send({ t: 'join', code: wa.code, name: 'Late' })
     const wc = (await c.next((m) => m.t === 'welcome')) as Extract<ServerMsg, { t: 'welcome' }>
     c.send({ t: 'team', team: 'CT' })
-    c.send({ t: 'appearance', slot: 0 })
     const withLate = (await a.next(
       (m) => m.t === 'snap' && m.players.some((p) => p.id === wc.id && p.team === 'CT'),
     )) as Snap

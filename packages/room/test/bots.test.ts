@@ -252,36 +252,31 @@ describe('one team change per death message', () => {
   })
 })
 
-describe('chooseteam opens the appearance menu (real command path)', () => {
-  it('setTeam with menu=true leaves the player unspawned until setAppearance', () => {
+describe('chooseteam assigns a random appearance (menu retired, Karim deviation)', () => {
+  it('setTeam leaves the player with an appearance slot in 1..4 and spawns without a pick', () => {
     const r = new Room('APPRN', 3, () => 0)
     r.game.awaitingStart = false
     const a = r.join('a', { send: () => {} }) as number
     const b = r.join('b', { send: () => {} }) as number
-    r.setTeam(a, 'T', true)
-    r.setTeam(b, 'CT', true)
+    r.setTeam(a, 'T')
+    r.setTeam(b, 'CT')
     for (let i = 0; i < 400; i++) r.tick()
-    expect(r.game.players.get(a)?.alive).toBe(false)
-    expect(r.setAppearance(a, 2)).toBe(true)
-    expect(r.setAppearance(a, 2)).toBe(false) // menu closed
-    expect(r.game.players.get(a)?.appearance).toBe(2)
+    const p = r.game.players.get(a)
+    expect(p?.appearance).toBeGreaterThanOrEqual(1)
+    expect(p?.appearance).toBeLessThanOrEqual(4)
+    expect(p?.alive).toBe(true) // no joinclass gate
   })
-  it('an own-team pick (menu=true) is the model-change path: it opens the menu, spawn waits for the pick', () => {
+  it('an own-team pick is a harmless no-op: the living player is not killed', () => {
     const r = new Room('OWNTM', 3, () => 0)
     r.game.awaitingStart = false
     const a = r.join('a', { send: () => {} }) as number
-    r.setTeam(a, 'T', true)
-    expect(r.setAppearance(a, 1)).toBe(true)
+    r.setTeam(a, 'T')
     for (let i = 0; i < 400; i++) r.tick()
     const p = r.game.players.get(a)
     expect(p?.alive).toBe(true)
-    expect(r.setTeam(a, 'T', true)).toBe(true) // own team: allowed, kills the living player
+    expect(r.setTeam(a, 'T')).toBe(true) // own team: no-op (judge addendum on #338)
     expect(p?.team).toBe('T')
-    expect(p?.alive).toBe(false)
-    expect(p?.appearanceMenu).toBe(true)
-    for (let i = 0; i < 400; i++) r.tick()
-    expect(p?.alive).toBe(false) // menu open: no respawn
-    expect(r.setAppearance(a, 4)).toBe(true)
-    expect(p?.appearance).toBe(4)
+    expect(p?.alive).toBe(true)
+    expect(p?.deaths).toBe(0)
   })
 })

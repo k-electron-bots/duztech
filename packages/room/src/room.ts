@@ -142,12 +142,7 @@ export class Room {
     return null
   }
 
-  /**
-   * `menu`: the real chooseteam command path (HandleMenu_ChooseTeam opens Menu_ChooseAppearance after every
-   * successful pick). The server and the practice transport pass true; direct callers (fixtures) get the
-   * team change without the model step.
-   */
-  setTeam(id: number, team: TeamId, menu = false): boolean {
+  setTeam(id: number, team: TeamId): boolean {
     const s = this.seats.get(id)
     if (!s) return false
     const p = this.game.players.get(id)
@@ -162,15 +157,8 @@ export class Room {
     } else {
       if (!this.game.switchTeam(id, team)) return false
     }
-    if (menu) this.game.openAppearanceMenu(id)
     if (!this.game.awaitingStart) this.fillBots()
     return true
-  }
-
-  /** joinclass: the Choose Appearance pick. False when no menu is open (#Command_Not_Available). */
-  setAppearance(id: number, slot: number): boolean {
-    if (!this.seats.has(id)) return false
-    return this.game.chooseAppearance(id, slot)
   }
 
   private nextNonce = 1
@@ -321,7 +309,7 @@ export class Room {
       // starts bots-only. The gate: both teams need at least one player (bots count).
       if ([...g.players.values()].some((p) => !p.bot)) {
         this.fillBots()
-        const c = g.spawnableCounts() // NeededPlayersCheck counts m_iNumSpawnable*: a menu sitter is not ready
+        const c = g.teamCounts() // NeededPlayersCheck: the source counted spawnable (non-menu) members; the menu is retired
         if (c.T >= 1 && c.CT >= 1) {
           g.awaitingStart = false
           this.pending.push(...g.startRound().map(toNet))
@@ -446,7 +434,6 @@ export class Room {
         jumpSlow: p.move.jumpSlow,
         alive: p.alive,
         appearance: p.appearance,
-        menu: p.appearanceMenu,
         health: Math.round(p.health),
         armor: Math.floor(p.armor + 1e-6),
         weapon: gun?.weaponId ?? 'knife',

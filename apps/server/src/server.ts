@@ -151,16 +151,10 @@ export function startServer(port: number, opts: LagOpts & { collectTickTimes?: b
           if (msg.difficulty !== undefined) s.room.setBotDifficulty(msg.difficulty)
           if (msg.autobalance !== undefined) s.room.setAutoBalance(msg.autobalance)
           return undefined
-        case 'appearance': {
-          if (!s.room || s.id === undefined) return undefined
-          if (!s.room.setAppearance(s.id, msg.slot))
-            conn.send({ t: 'error', message: 'Command not available.' })
-          return undefined
-        }
         case 'team': {
           if (!s.room || s.id === undefined) return undefined
           const message = s.room.teamRefusalMessage(s.id, msg.team)
-          const ok = s.room.setTeam(s.id, msg.team, true)
+          const ok = s.room.setTeam(s.id, msg.team)
           if (!ok) conn.send({ t: 'error', message: message ?? 'That team is full (6 players)' })
           return undefined
         }

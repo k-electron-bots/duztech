@@ -38,11 +38,8 @@ export function connectLocal(name: string): Transport {
     if (m.t === 'input') room.pushInput(id, m.cmds)
     else if (m.t === 'team') {
       const message = room.teamRefusalMessage(id, m.team)
-      if (!room.setTeam(id, m.team, true))
+      if (!room.setTeam(id, m.team))
         t.onmsg({ t: 'error', message: message ?? 'That team is full (6 players)' })
-    } else if (m.t === 'appearance') {
-      if (!room.setAppearance(id, m.slot))
-        t.onmsg({ t: 'error', message: 'Command not available.' })
     } else if (m.t === 'bots') {
       room.setBots({ T: m.T, CT: m.CT })
       if (m.difficulty !== undefined) room.setBotDifficulty(m.difficulty)

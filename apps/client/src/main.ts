@@ -1,4 +1,4 @@
-import { appearanceKey, LOOKS, lookFor } from './appearance'
+import { lookFor } from './appearance'
 import { lockPromptVisible, shouldRequestLock } from './pointerlock'
 import { botsFromQuery, botsMsg, countOptions, levelOptions } from './botsetup'
 import type { Cmd, NetEvent, PlayerSnap, ServerMsg } from '@duztech/protocol'
@@ -524,21 +524,13 @@ addEventListener('keydown', (e) => {
     diagOn = !diagOn
     $('diag').style.display = diagOn ? 'block' : 'none'
   }
-  if (appearanceTeam === null && (k === 'Digit1' || k === 'Digit2' || k === 'Digit3')) {
+  if (k === 'Digit1' || k === 'Digit2' || k === 'Digit3') {
     // HUD list position is [U] (stock: top-left beside the radar). Rows 1.178-1.182 weapon select: stock SelectSlot (hud_fastswitch on: direct; off: highlight, click confirms).
     expireWsel()
     const r = slotKey(wsel, Number(k.slice(5)), heldSlots(), fastSwitch)
     wsel = r.state
     wselSince = performance.now()
     if (r.send) input.setSlot(r.send)
-  }
-  if (appearanceTeam !== null) {
-    const slot = appearanceKey(k)
-    if (slot !== null && !e.repeat) {
-      net?.send({ t: 'appearance', slot })
-      acquireLock() // the key press is a gesture: take the mouse back after the picker
-      return
-    }
   }
   if (k === 'KeyQ') input.setLastInv() // bind q "lastinv" (stock CS default)
   if (k === 'Escape') {
@@ -710,8 +702,7 @@ for (const el of sensInputs) {
   })
 }
 showSens()
-const overlayOpen = () =>
-  $('teams').style.display === 'flex' || $('appearance').style.display === 'flex'
+const overlayOpen = () => $('teams').style.display === 'flex'
 /** Ask for the mouse lock; only valid inside a user gesture (click or key), so call it from those handlers. */
 function acquireLock() {
   const st = {
@@ -937,7 +928,6 @@ function frame() {
     el.textContent = `build ${__BUILD_SHA__} | fps ${diag.fps.toFixed(0)} worst ${diag.worstFrameMs.toFixed(0)}ms | predSt.pending ${predSt.pending.length} | err ${diag.lastErr.toFixed(1)} max ${diag.maxErr.toFixed(1)} | smooth ${diag.corrections} snap ${diag.snaps}\n${recent}`
   }
   updateTeamsOverlay(now)
-  updateAppearanceOverlay()
   renderPainCompass(now)
   if (lastSnap) {
     const estTick = lastSnap.tick + ((now - lastSnapAt) / 1000) * 100
@@ -1409,35 +1399,10 @@ for (const id of ['botsT', 'botsCT', 'botlevel'])
   }
 $<HTMLInputElement>('autobal').onchange = sendBots
 
-/** Choose Appearance menu (joinclass): opens from the snapshot's `menu` flag, i.e. after a team pick, until a pick lands. */
-let appearanceTeam: string | null = null
-function updateAppearanceOverlay() {
-  const me = playing ? lastSnap?.players.find((p) => p.id === myId) : undefined
-  const open = !!me?.menu
-  $('appearance').style.display = open ? 'flex' : 'none'
-  if (!open || !me) {
-    appearanceTeam = null
-    return
-  }
-  if (appearanceTeam === me.team) return
-  appearanceTeam = me.team
-  document.exitPointerLock()
-  $('apteam').textContent = me.team === 'T' ? '(Red)' : '(Blue)'
-  const rows = LOOKS[me.team].map(
-    (l, i) => `<button type="button" data-slot="${i + 1}">${i + 1}. ${l.label}</button>`,
-  )
-  rows.push('<button type="button" data-slot="0">5. Auto-select</button>')
-  $('apbody').innerHTML = rows.join('')
-  for (const b of Array.from($('apbody').querySelectorAll('button')))
-    b.onclick = () => {
-      net?.send({ t: 'appearance', slot: Number(b.dataset.slot) })
-      acquireLock()
-    }
-}
 /** Pregame overlay: team picking while waiting for both teams, switching during freeze. */
 function updateTeamsOverlay(now: number) {
   const meNow = lastSnap?.players.find((p) => p.id === myId)
-  const show = playing && !!lastSnap && !meNow?.menu && (lastSnap.waiting || !meNow || teamMenuOpen)
+  const show = playing && !!lastSnap && (lastSnap.waiting || !meNow || teamMenuOpen)
   $('teams').style.display = show ? 'flex' : 'none'
   if (!show || !lastSnap) return
   const snap = lastSnap
