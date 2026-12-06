@@ -65,6 +65,20 @@ describe('team max + fill with bots', () => {
     expect([humans(r, 'T'), bots(r, 'T')]).toEqual([2, 4])
   })
 
+  it('join prune at a partial side (M=3): the fill branch, not auto_vacate, removes the surplus bot', () => {
+    const r = mk()
+    r.setTeamMax(3)
+    join(r, 'h', 'T')
+    settle(r)
+    expect([humans(r, 'T'), bots(r, 'T')]).toEqual([1, 2]) // T holds its 3 seats
+    join(r, 'b', 'T') // the side is not full: no auto_vacate kick, the human just takes a seat
+    expect([humans(r, 'T'), bots(r, 'T')]).toEqual([2, 2])
+    r.tick() // want(T) = 3 - 2 = 1: the fill prunes the surplus, one per tick
+    expect([humans(r, 'T'), bots(r, 'T')]).toEqual([2, 1])
+    settle(r)
+    expect([humans(r, 'T'), bots(r, 'T')]).toEqual([2, 1])
+  })
+
   it('tops up as humans leave', () => {
     const r = mk()
     const a = join(r, 'a', 'T')

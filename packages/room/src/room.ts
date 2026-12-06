@@ -64,7 +64,6 @@ export class Room {
   private botRng: Rng
   private pending: NetEvent[] = []
   hostId = 0
-  /** Bots wanted per side, 0..5 each (spec 007). */
   /** One team max size for both teams (Karim 2026-12-06, spec 007 reshape): 1..6, default 6. */
   teamMax = 6
   /** Fill empty slots with bots: each side is topped up to teamMax minus its humans, pruned as humans join. */
@@ -215,7 +214,8 @@ export class Room {
     this.fillBotsOn = on === true
   }
 
-  autoBalance = false
+  // [R mp_autoteambalance: the source default is on; Karim 2026-12-06 matched it]
+  autoBalance = true
   private unbalancedRounds = 0
 
   /** mp_autoteambalance, chosen at room creation. Only acts in a room that has bots [U: the source default is on]. */
@@ -228,7 +228,7 @@ export class Room {
    * Round restart (multiplay_gamerules.cpp RestartRound ~1735-1770, BalanceTeams 1543-1640) [R]: if a previous round
    * ended unbalanced, the bigger team gives diff/2 players (at most 4), newest first (highest id, the source's
    * highest userid); then |CT-T| >= 2, counted at restart before balancing, counts the round as unbalanced. Counts include bots. [U] only humans move
-   * (bots are refilled to the host's per-side numbers), and the setting does nothing without bots.
+   * (the fill then tops the sides back up to the team max), and the setting does nothing without bots.
    */
   private balanceTeams(): void {
     const hasBots = [...this.game.players.values()].some((p) => p.bot)
@@ -280,9 +280,10 @@ export class Room {
     this.botProfiles.delete(b.id)
   }
   /**
-   * Keep each side at its bot number (spec 007). Bots count apart from humans [R bot_quota_mode normal]; a side tops up
-   * only while it has fewer than 6 players [R cs_bot_manager.cpp:1017-1031]. With no human in the game the wanted number
-   * is 0 [R bot_join_after_player = 1, :954-962]. Surplus bots are kicked [R :1033-1075].
+   * Fill each side with bots to the team max minus its humans (spec 007, Karim 2026-12-06 reshape): bots are pruned as
+   * humans join and topped up as they leave, a side tops up only while it has fewer than 6 players
+   * [R cs_bot_manager.cpp:1017-1031]. With no human in the game the wanted number is 0 [R bot_join_after_player = 1,
+   * :954-962]. Surplus bots are kicked [R :1033-1075]; humans are never pruned.
    */
   private fillBots(): void {
     const humanInGame = [...this.game.players.values()].some((p) => !p.bot)
