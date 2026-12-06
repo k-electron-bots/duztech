@@ -1,4 +1,5 @@
 import { AgentClient, type AgentOpts, type Policy } from './client'
+import { type MatchAggregate, type MatchMeta, MatchLogger } from './logger'
 import type { RayWorld } from '@duztech/sim'
 
 const SNAP_EVERY_TICKS = 5
@@ -13,6 +14,8 @@ export interface MatchOpts {
   playMs?: number
   /** Test-only lockstep: advance the server ourselves, one snapshot interval at a time, and wait for every agent. */
   lockstep?: { step: (n: number) => void; tick: () => number }
+  /** Match conditions to log. `policies` names are used for per-policy K/D; seat i plays `meta.policies[i]`. */
+  meta: MatchMeta
   /** Lockstep only: stop once the server has run this many ticks. */
   maxTicks?: number
   /** Give up after this many wall-clock ms. */
@@ -26,10 +29,13 @@ export interface MatchResult {
   /** Exact end state of the last snapshot the host saw: players' pos/health/kills, for determinism checks. */
   endState: string
   ticks: number
+  aggregate: MatchAggregate
 }
 
 /** Seat 12 agents over real sockets (host creates, the rest join by code) and run until `rounds` rounds have ended. */
 export async function runMatch(o: MatchOpts): Promise<MatchResult> {
+  const ids = new Map<number, number>() // seat id -> seat index
+  const logger = new MatchLogger(o.meta, (id) => o.meta.policies[ids.get(id) ?? -1] ?? 'unknown')
   const mk = (i: number, code?: string): AgentClient => {
     const opts: AgentOpts = {
       url: o.url,
@@ -38,6 +44,10 @@ export async function runMatch(o: MatchOpts): Promise<MatchResult> {
       policy: o.policies[i] as Policy,
       world: o.world,
       code,
+      onObs: (obs, tick) => {
+        if (obs.enemies.length) logger.noteContact(tick)
+      },
+      onSnap: (sn) => logger.snap(sn),
     }
     return new AgentClient(opts)
   }
@@ -52,6 +62,7 @@ export async function runMatch(o: MatchOpts): Promise<MatchResult> {
     await a.connect()
     await a.welcomed
   }
+  for (const [i, a] of agents.entries()) ids.set(a.id, i)
   const t0 = Date.now()
   if (o.lockstep) await new Promise((r) => setTimeout(r, 50)) // let the team picks land before stepping
   try {
@@ -82,6 +93,7 @@ export async function runMatch(o: MatchOpts): Promise<MatchResult> {
         host.lastSnap?.players.map((p) => [p.id, p.pos, p.health, p.kills, p.ammo]) ?? [],
       ),
       ticks: host.lastSnap?.tick ?? 0,
+      aggregate: logger.result(),
     }
   } finally {
     for (const a of agents) a.close()
