@@ -19,31 +19,39 @@ export interface Sample {
   w?: number
 }
 
-/** Weight of a sample whose observation shows a drop or water (aheadDrop > 0.2, or any water ahead or here). */
+/** Weight of a sample whose observation shows a drop or water (any drop scalar > 0.2, or any water ahead or here). */
 export const HAZARD_WEIGHT = 4
+/** Terrain tail of the feature vector (OBS v3): selfWater, aheadWater, dropF, dropR, dropB, dropL. */
+const terrainTail = (x: number[]) => {
+  const [sw = 0, aw = 0, f = 0, r = 0, b = 0, l = 0] = x.slice(-6)
+  return { sw, aw, f, r, b, l }
+}
 /**
- * Label rule (judge-allowed): a deterministic function of the recorded observation only. When the floor ahead falls
- * away by at least `minDrop` (aheadDrop >= minDrop), the label becomes "stop and turn away": forward 0, turn right at
- * the maximum rate (dyaw +1 in output units), no fire or jump. Everything else keeps the bot's own label.
- * The rule applies to every sample the same way and is recorded in the weights file.
+ * Label rule (judge-allowed, v3): a deterministic function of the recorded observation only. When the floor falls
+ * away by at least `minDrop` in any probe direction, the label becomes "step away from the drop": forward -1 if the
+ * drop is ahead (+1 if only behind), side -1 (left) if the drop is on the right (+1 if only on the left), no fire
+ * or jump, no turn. Everything else keeps the bot's own label. The rule applies to every sample the same way and is
+ * recorded in the weights file.
  */
 export const avoidDropRule =
   (minDrop: number) =>
   (x: number[], y: number[]): number[] => {
-    if ((x[x.length - 1] ?? 0) < minDrop) return y
+    const t = terrainTail(x)
+    if (Math.max(t.f, t.r, t.b, t.l) < minDrop) return y
     const o = [...y]
-    o[0] = 0
-    o[2] = 1
+    o[0] = t.f >= minDrop ? -1 : t.b >= minDrop ? 1 : 0
+    o[1] = t.r >= minDrop ? -1 : t.l >= minDrop ? 1 : 0
+    o[2] = 0
     o[4] = 0
     o[5] = 0
     return o
   }
 export const avoidDropName = (minDrop: number) =>
-  `avoid-drop>=${minDrop}: forward 0, dyaw +1 (max right), fire 0, jump 0`
+  `avoid-drop>=${minDrop} (v3, any probe): move away from the drop (F->back, R->left, B->forward, L->right), no turn, fire 0, jump 0`
 
 export const isHazard = (x: number[]): boolean => {
-  const [sw = 0, aw = 0, ad = 0] = x.slice(-3)
-  return ad > 0.2 || aw > 0 || sw > 0
+  const t = terrainTail(x)
+  return Math.max(t.f, t.r, t.b, t.l) > 0.2 || t.aw > 0 || t.sw > 0
 }
 
 const wrap = (d: number) => ((((d + 180) % 360) + 360) % 360) - 180

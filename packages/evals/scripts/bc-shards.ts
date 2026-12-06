@@ -32,15 +32,15 @@ if (cmd === 'record') {
   const files = readdirSync(dir)
     .filter((f) => f.endsWith('.json'))
     .sort()
-  // Optional reweighting at train time: HAZ_DROP (aheadDrop threshold) and HAZ_W (weight), water always counts.
+  // Optional reweighting at train time: HAZ_DROP (any drop scalar threshold) and HAZ_W (weight), water always counts.
   const hd = process.env.HAZ_DROP ? Number(process.env.HAZ_DROP) : null
   const hw = Number(process.env.HAZ_W ?? '4')
   const rew = (d: Sample[]): Sample[] =>
     hd === null
       ? d
       : d.map((s) => {
-          const [sw = 0, aw = 0, ad = 0] = s.x.slice(-3)
-          return sw > 0 || aw > 0 || ad > hd ? { ...s, w: hw } : { x: s.x, y: s.y }
+          const [sw = 0, aw = 0, ...dr] = s.x.slice(-6)
+          return sw > 0 || aw > 0 || Math.max(...dr) > hd ? { ...s, w: hw } : { x: s.x, y: s.y }
         })
   // AVOID_DROP: relabel samples with aheadDrop >= value to "stop and turn away" (see bcrecord.ts avoidDropRule).
   const ad = process.env.AVOID_DROP ? Number(process.env.AVOID_DROP) : null
