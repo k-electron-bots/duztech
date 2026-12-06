@@ -19,5 +19,7 @@ Fixtures: drop-held-m4a1.trace.txt, drop-ammo.trace.txt, drop-self.trace.txt (sa
 
 - Held primary: ent2 is given a weapon_m4a1 first (items 22 16 29, hasprimary 1). The ak47 box lands (fl=512, row 30) and stays: still on the floor at row 139+ (1.1 s) with ent2 standing on it; ent2 does not pick it up and its list stays 22 16 29. Consistent with the m_bHasPrimary check in the pickup path.
 - Dropper re-touching its own drop: ent1 is teleported onto the landed box at row 36 (no owner delay in the rig); row 37 (next frame) the box is gone and ent1 holds the ak47 again (items 28 29, hasprimary 1). So there is no pickup delay for the dropper after landing in this build.
-- Ammo on pickup: ent2 (no primary) ammo before and after: slot 6 = 24 both. The picked-up ak47 comes with no reserve ammo granted (the dropper keeps its own, 1=30 2=90 4=90 5=24 6=36 8=21 10=90 unchanged): consistent with bPackAmmo false unless mp_ammodrop >= 2 (player.cpp:8530-8545). The weapon's clip was not logged.
+- Ammo on pickup: slot 2 (ak47 7.62) is absent from ent2's nonzero-ammo log before and after the pickup (rows 29-33), so zero reserve is granted; the dropper's slot 2 stays 90. (Slot 6 = 24 in the log is the usp ammo, unrelated.) Consistent with bPackAmmo false unless mp_ammodrop >= 2 (player.cpp:8530-8545). The weapon's clip was not logged.
 - Item kill delay: not measured on the rig. Source: CreateWeaponBox sets nextthink = time + CGameRules::GetItemKillDelay() (player.cpp:1393-1397, :8530-8545).
+
+The sim's WEAPON_BOX_LIFETIME_TICKS = 300 * TICK_RATE (game.ts:118) matches the oracle default: GetItemKillDelay() returns item_staytime (gamerules.h:964-967), mp_item_staytime default 300 (game.cpp:133).
