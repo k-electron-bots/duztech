@@ -213,7 +213,7 @@ if __name__ == '__main__':
     if '--ts' in a:
         print(ts_block(a[1], **kw))
     if '--grid-ts' in a:
-        print(grid_ts(a[1]))
+        print(grid_ts(a[1], a[a.index('--seq')+1], a[a.index('--const')+1]) if '--seq' in a else grid_ts(a[1]))
     if '--bones' in a:
         d, bones, hbs, mats = pose_mats(a[1], **kw)
         for i, m in enumerate(mats):
