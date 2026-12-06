@@ -19,6 +19,7 @@ import {
 } from './constants'
 import { CONTENTS_WATER, type Hull } from './bsp'
 import { forwardOf } from './vec'
+import { type GaitState, newGaitState, stepGait } from './gait'
 import { AIM_POSE_BY_WEAPON, DEFAULT_POSE } from './hitbox-bones'
 import {
   type Body,
@@ -158,6 +159,8 @@ export interface Player {
   team: TeamId
   bot: boolean
   move: PlayerMove
+  /** Gait state (StudioProcessGait port, gait.ts): gaitYaw and the aim blends. Not yet read by damage.ts. */
+  gait: GaitState
   step: StepState
   /** Footstep timer (row 1.51). */
   guns: Partial<Record<1 | 2 | 3, GunState>>
@@ -318,6 +321,7 @@ export class Game {
       team,
       bot,
       move: newPlayerMove([0, 0, 0]),
+      gait: newGaitState(),
       step: newStepState(),
       guns: {},
       slot: 2,
@@ -488,6 +492,7 @@ export class Game {
     const yaw = this.map.spawnYaw[p.team][ix] as number // the spawn entity's angles (row 1.123)
     p.move = newPlayerMove(best, yaw)
     p.move.yaw = yaw
+    p.gait = newGaitState() // Spawn resets gaitYaw 0, prev origin (0,0,0) (player.cpp:5795-5798)
     p.step = newStepState() // a fresh pmove: the step timer does not carry across spawns/rounds
     p.drownSince = null
     p.drownTicks = 0
@@ -910,6 +915,10 @@ export class Game {
       const pos = radarStep(p.radar, this.tick, p.move.pos)
       if (pos) ev.push({ t: 'radar', id: p.id, team: p.team, pos })
     }
+
+    // StudioProcessGait runs at the end of PostThink for every living player (player.cpp:5520).
+    for (const p of this.players.values())
+      if (p.alive) stepGait(p.gait, p.move.pos, p.move.yaw, p.move.pitch, DT)
 
     this.stepBoxes()
     if (this.phase === 'live' || this.phase === 'freeze') {
