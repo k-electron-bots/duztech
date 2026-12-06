@@ -1,0 +1,151 @@
+DUZDROP dropping t=19.0338 ent2org=-1032.0,-896.0,-28.0
+DUZDROP t=19.0338 n=1 box org=-1142.0,-896.0,-28.0 vel=400.0,0.0,0.0 fl=0 | p1 hasprim=0 x=-1152.0 items 29 | p2 hasprim=0 x=-1032.0 items
+DUZDROP t=19.0437 n=2 box org=-1138.0,-896.0,-28.0 vel=400.0,0.0,-8.0 fl=0 | p1 hasprim=0 x=-1152.0 items 29 | p2 hasprim=0 x=-1032.0 items 16 29
+DUZDROP t=19.0543 n=3 box org=-1133.8,-896.0,-28.2 vel=400.0,0.0,-16.4 fl=0 | p1 hasprim=0 x=-1152.0 items 29 | p2 hasprim=0 x=-1032.0 items 16 29
+DUZDROP t=19.0652 n=4 box org=-1129.4,-896.0,-28.5 vel=400.0,0.0,-25.2 fl=0 | p1 hasprim=0 x=-1152.0 items 29 | p2 hasprim=0 x=-1032.0 items 16 29
+DUZDROP t=19.0752 n=5 box org=-1125.4,-896.0,-28.8 vel=400.0,0.0,-33.2 fl=0 | p1 hasprim=0 x=-1152.0 items 29 | p2 hasprim=0 x=-1032.0 items 16 29
+DUZDROP t=19.0853 n=6 box org=-1121.4,-896.0,-29.2 vel=400.0,0.0,-41.2 fl=0 | p1 hasprim=0 x=-1152.0 items 29 | p2 hasprim=0 x=-1032.0 items 16 29
+DUZDROP t=19.0962 n=7 box org=-1117.0,-896.0,-29.8 vel=400.0,0.0,-49.9 fl=0 | p1 hasprim=0 x=-1152.0 items 29 | p2 hasprim=0 x=-1032.0 items 16 29
+DUZDROP t=19.1062 n=8 box org=-1113.0,-896.0,-30.4 vel=400.0,0.0,-57.9 fl=0 | p1 hasprim=0 x=-1152.0 items 29 | p2 hasprim=0 x=-1032.0 items 16 29
+DUZDROP t=19.1162 n=9 box org=-1109.0,-896.0,-31.0 vel=400.0,0.0,-65.9 fl=0 | p1 hasprim=0 x=-1152.0 items 29 | p2 hasprim=0 x=-1032.0 items 16 29
+DUZDROP t=19.1272 n=10 box org=-1104.6,-896.0,-31.8 vel=400.0,0.0,-74.7 fl=0 | p1 hasprim=0 x=-1152.0 items 29 | p2 hasprim=0 x=-1032.0 items 16 29
+DUZDROP t=19.1372 n=11 box org=-1100.6,-896.0,-32.7 vel=400.0,0.0,-82.7 fl=0 | p1 hasprim=0 x=-1152.0 items 29 | p2 hasprim=0 x=-1032.0 items 16 29
+DUZDROP t=19.1474 n=12 box org=-1096.6,-896.0,-33.6 vel=400.0,0.0,-90.9 fl=0 | p1 hasprim=0 x=-1152.0 items 29 | p2 hasprim=0 x=-1032.0 items 16 29
+DUZDROP t=19.1574 n=13 box org=-1092.6,-896.0,-34.6 vel=400.0,0.0,-98.9 fl=0 | p1 hasprim=0 x=-1152.0 items 29 | p2 hasprim=0 x=-1032.0 items 16 29
+DUZDROP t=19.1683 n=14 box org=-1088.2,-896.0,-35.8 vel=400.0,0.0,-107.6 fl=0 | p1 hasprim=0 x=-1152.0 items 29 | p2 hasprim=0 x=-1032.0 items 16 29
+DUZDROP t=19.1783 n=15 box org=-1084.2,-896.0,-36.9 vel=400.0,0.0,-115.6 fl=0 | p1 hasprim=0 x=-1152.0 items 29 | p2 hasprim=0 x=-1032.0 items 16 29
+DUZDROP t=19.1883 n=16 box org=-1080.2,-896.0,-38.2 vel=400.0,0.0,-123.6 fl=0 | p1 hasprim=0 x=-1152.0 items 29 | p2 hasprim=0 x=-1032.0 items 16 29
+DUZDROP t=19.1983 n=17 box org=-1076.2,-896.0,-39.5 vel=400.0,0.0,-131.6 fl=0 | p1 hasprim=0 x=-1152.0 items 29 | p2 hasprim=0 x=-1032.0 items 16 29
+DUZDROP t=19.2085 n=18 box org=-1072.1,-896.0,-40.9 vel=400.0,0.0,-139.7 fl=0 | p1 hasprim=0 x=-1152.0 items 29 | p2 hasprim=0 x=-1032.0 items 16 29
+DUZDROP t=19.2185 n=19 box org=-1068.1,-896.0,-42.4 vel=400.0,0.0,-147.8 fl=0 | p1 hasprim=0 x=-1152.0 items 29 | p2 hasprim=0 x=-1032.0 items 16 29
+DUZDROP t=19.2285 n=20 box org=-1064.1,-896.0,-43.9 vel=400.0,0.0,-155.8 fl=0 | p1 hasprim=0 x=-1152.0 items 29 | p2 hasprim=0 x=-1032.0 items 16 29
+DUZDROP t=19.2385 n=21 box org=-1060.1,-896.0,-45.6 vel=400.0,0.0,-163.8 fl=0 | p1 hasprim=0 x=-1152.0 items 29 | p2 hasprim=0 x=-1032.0 items 16 29
+DUZDROP t=19.2485 n=22 box org=-1056.1,-896.0,-47.3 vel=400.0,0.0,-171.8 fl=0 | p1 hasprim=0 x=-1152.0 items 29 | p2 hasprim=0 x=-1032.0 items 16 29
+DUZDROP t=19.2585 n=23 box org=-1052.1,-896.0,-49.1 vel=400.0,0.0,-179.8 fl=0 | p1 hasprim=0 x=-1152.0 items 29 | p2 hasprim=0 x=-1032.0 items 16 29
+DUZDROP t=19.2686 n=24 box org=-1048.1,-896.0,-51.0 vel=400.0,0.0,-187.9 fl=0 | p1 hasprim=0 x=-1152.0 items 29 | p2 hasprim=0 x=-1032.0 items 16 29
+DUZDROP t=19.2787 n=25 box org=-1044.1,-896.0,-53.0 vel=400.0,0.0,-195.9 fl=0 | p1 hasprim=0 x=-1152.0 items 29 | p2 hasprim=0 x=-1032.0 items 16 29
+DUZDROP t=19.2887 n=26 box org=-1040.0,-896.0,-55.0 vel=400.0,0.0,-203.9 fl=0 | p1 hasprim=0 x=-1152.0 items 29 | p2 hasprim=0 x=-1032.0 items 16 29
+DUZDROP t=19.2989 n=27 box org=-1036.0,-896.0,-57.2 vel=400.0,0.0,-212.1 fl=0 | p1 hasprim=0 x=-1152.0 items 29 | p2 hasprim=0 x=-1032.0 items 16 29
+DUZDROP t=19.3089 n=28 box org=-1032.0,-896.0,-59.4 vel=400.0,0.0,-220.1 fl=0 | p1 hasprim=0 x=-1152.0 items 29 | p2 hasprim=0 x=-1032.0 items 16 29
+DUZDROP t=19.3189 n=29 box org=-1028.0,-896.0,-61.6 vel=400.0,0.0,-228.1 fl=0 | p1 hasprim=0 x=-1152.0 items 29 | p2 hasprim=0 x=-1032.0 items 16 29
+DUZDROP t=19.3292 n=30 box org=-1024.0,-896.0,-64.0 vel=0.0,0.0,0.0 fl=512 | p1 hasprim=0 x=-1152.0 items 29 | p2 hasprim=0 x=-1032.0 items 16 29
+DUZDROP t=19.3402 n=31 box gone | p1 hasprim=0 x=-1152.0 items 29 | p2 hasprim=1 x=-1032.0 items 28 16 29
+DUZDROP t=19.3503 n=32 box gone | p1 hasprim=0 x=-1152.0 items 29 | p2 hasprim=1 x=-1032.0 items 28 16 29
+DUZDROP t=19.3603 n=33 box gone | p1 hasprim=0 x=-1152.0 items 29 | p2 hasprim=1 x=-1032.0 items 28 16 29
+DUZDROP t=19.3712 n=34 box gone | p1 hasprim=0 x=-1152.0 items 29 | p2 hasprim=1 x=-1032.0 items 28 16 29
+DUZDROP t=19.3813 n=35 box gone | p1 hasprim=0 x=-1152.0 items 29 | p2 hasprim=1 x=-1032.0 items 28 16 29
+DUZDROP t=19.3913 n=36 box gone | p1 hasprim=0 x=-1152.0 items 29 | p2 hasprim=1 x=-1032.0 items 28 16 29
+DUZDROP t=19.4014 n=37 box gone | p1 hasprim=0 x=-1152.0 items 29 | p2 hasprim=1 x=-1032.0 items 28 16 29
+DUZDROP t=19.4115 n=38 box gone | p1 hasprim=0 x=-1152.0 items 29 | p2 hasprim=1 x=-1032.0 items 28 16 29
+DUZDROP t=19.4217 n=39 box gone | p1 hasprim=0 x=-1152.0 items 29 | p2 hasprim=1 x=-1032.0 items 28 16 29
+DUZDROP t=19.4319 n=40 box gone | p1 hasprim=0 x=-1152.0 items 29 | p2 hasprim=1 x=-1032.0 items 28 16 29
+DUZDROP t=19.4421 n=41 box gone | p1 hasprim=0 x=-1152.0 items 29 | p2 hasprim=1 x=-1032.0 items 28 16 29
+DUZDROP t=19.4521 n=42 box gone | p1 hasprim=0 x=-1152.0 items 29 | p2 hasprim=1 x=-1032.0 items 28 16 29
+DUZDROP t=19.4621 n=43 box gone | p1 hasprim=0 x=-1152.0 items 29 | p2 hasprim=1 x=-1032.0 items 28 16 29
+DUZDROP t=19.4731 n=44 box gone | p1 hasprim=0 x=-1152.0 items 29 | p2 hasprim=1 x=-1032.0 items 28 16 29
+DUZDROP t=19.4831 n=45 box gone | p1 hasprim=0 x=-1152.0 items 29 | p2 hasprim=1 x=-1032.0 items 28 16 29
+DUZDROP t=19.4932 n=46 box gone | p1 hasprim=0 x=-1152.0 items 29 | p2 hasprim=1 x=-1032.0 items 28 16 29
+DUZDROP t=19.5031 n=47 box gone | p1 hasprim=0 x=-1152.0 items 29 | p2 hasprim=1 x=-1032.0 items 28 16 29
+DUZDROP t=19.5131 n=48 box gone | p1 hasprim=0 x=-1152.0 items 29 | p2 hasprim=1 x=-1032.0 items 28 16 29
+DUZDROP t=19.5231 n=49 box gone | p1 hasprim=0 x=-1152.0 items 29 | p2 hasprim=1 x=-1032.0 items 28 16 29
+DUZDROP t=19.5331 n=50 box gone | p1 hasprim=0 x=-1152.0 items 29 | p2 hasprim=1 x=-1032.0 items 28 16 29
+DUZDROP t=19.5431 n=51 box gone | p1 hasprim=0 x=-1152.0 items 29 | p2 hasprim=1 x=-1032.0 items 28 16 29
+DUZDROP t=19.5531 n=52 box gone | p1 hasprim=0 x=-1152.0 items 29 | p2 hasprim=1 x=-1032.0 items 28 16 29
+DUZDROP t=19.5630 n=53 box gone | p1 hasprim=0 x=-1152.0 items 29 | p2 hasprim=1 x=-1032.0 items 28 16 29
+DUZDROP t=19.5739 n=54 box gone | p1 hasprim=0 x=-1152.0 items 29 | p2 hasprim=1 x=-1032.0 items 28 16 29
+DUZDROP t=19.5839 n=55 box gone | p1 hasprim=0 x=-1152.0 items 29 | p2 hasprim=1 x=-1032.0 items 28 16 29
+DUZDROP t=19.5948 n=56 box gone | p1 hasprim=0 x=-1152.0 items 29 | p2 hasprim=1 x=-1032.0 items 28 16 29
+DUZDROP t=19.6049 n=57 box gone | p1 hasprim=0 x=-1152.0 items 29 | p2 hasprim=1 x=-1032.0 items 28 16 29
+DUZDROP t=19.6148 n=58 box gone | p1 hasprim=0 x=-1152.0 items 29 | p2 hasprim=1 x=-1032.0 items 28 16 29
+DUZDROP t=19.6247 n=59 box gone | p1 hasprim=0 x=-1152.0 items 29 | p2 hasprim=1 x=-1032.0 items 28 16 29
+DUZDROP t=19.6348 n=60 box gone | p1 hasprim=0 x=-1152.0 items 29 | p2 hasprim=1 x=-1032.0 items 28 16 29
+DUZDROP t=19.6449 n=61 box gone | p1 hasprim=0 x=-1152.0 items 29 | p2 hasprim=1 x=-1032.0 items 28 16 29
+DUZDROP t=19.6553 n=62 box gone | p1 hasprim=0 x=-1152.0 items 29 | p2 hasprim=1 x=-1032.0 items 28 16 29
+DUZDROP t=19.6653 n=63 box gone | p1 hasprim=0 x=-1152.0 items 29 | p2 hasprim=1 x=-1032.0 items 28 16 29
+DUZDROP t=19.6752 n=64 box gone | p1 hasprim=0 x=-1152.0 items 29 | p2 hasprim=1 x=-1032.0 items 28 16 29
+DUZDROP t=19.6852 n=65 box gone | p1 hasprim=0 x=-1152.0 items 29 | p2 hasprim=1 x=-1032.0 items 28 16 29
+DUZDROP t=19.6954 n=66 box gone | p1 hasprim=0 x=-1152.0 items 29 | p2 hasprim=1 x=-1032.0 items 28 16 29
+DUZDROP t=19.7054 n=67 box gone | p1 hasprim=0 x=-1152.0 items 29 | p2 hasprim=1 x=-1032.0 items 28 16 29
+DUZDROP t=19.7163 n=68 box gone | p1 hasprim=0 x=-1152.0 items 29 | p2 hasprim=1 x=-1032.0 items 28 16 29
+DUZDROP t=19.7263 n=69 box gone | p1 hasprim=0 x=-1152.0 items 29 | p2 hasprim=1 x=-1032.0 items 28 16 29
+DUZDROP t=19.7363 n=70 box gone | p1 hasprim=0 x=-1152.0 items 29 | p2 hasprim=1 x=-1032.0 items 28 16 29
+DUZDROP t=19.7463 n=71 box gone | p1 hasprim=0 x=-1152.0 items 29 | p2 hasprim=1 x=-1032.0 items 28 16 29
+DUZDROP t=19.7563 n=72 box gone | p1 hasprim=0 x=-1152.0 items 29 | p2 hasprim=1 x=-1032.0 items 28 16 29
+DUZDROP t=19.7664 n=73 box gone | p1 hasprim=0 x=-1152.0 items 29 | p2 hasprim=1 x=-1032.0 items 28 16 29
+DUZDROP t=19.7763 n=74 box gone | p1 hasprim=0 x=-1152.0 items 29 | p2 hasprim=1 x=-1032.0 items 28 16 29
+DUZDROP t=19.7872 n=75 box gone | p1 hasprim=0 x=-1152.0 items 29 | p2 hasprim=1 x=-1032.0 items 28 16 29
+DUZDROP t=19.7972 n=76 box gone | p1 hasprim=0 x=-1152.0 items 29 | p2 hasprim=1 x=-1032.0 items 28 16 29
+DUZDROP t=19.8072 n=77 box gone | p1 hasprim=0 x=-1152.0 items 29 | p2 hasprim=1 x=-1032.0 items 28 16 29
+DUZDROP t=19.8172 n=78 box gone | p1 hasprim=0 x=-1152.0 items 29 | p2 hasprim=1 x=-1032.0 items 28 16 29
+DUZDROP t=19.8272 n=79 box gone | p1 hasprim=0 x=-1152.0 items 29 | p2 hasprim=1 x=-1032.0 items 28 16 29
+DUZDROP t=19.8371 n=80 box gone | p1 hasprim=0 x=-1152.0 items 29 | p2 hasprim=1 x=-1032.0 items 28 16 29
+DUZDROP t=19.8472 n=81 box gone | p1 hasprim=0 x=-1152.0 items 29 | p2 hasprim=1 x=-1032.0 items 28 16 29
+DUZDROP t=19.8573 n=82 box gone | p1 hasprim=0 x=-1152.0 items 29 | p2 hasprim=1 x=-1032.0 items 28 16 29
+DUZDROP t=19.8673 n=83 box gone | p1 hasprim=0 x=-1152.0 items 29 | p2 hasprim=1 x=-1032.0 items 28 16 29
+DUZDROP t=19.8774 n=84 box gone | p1 hasprim=0 x=-1152.0 items 29 | p2 hasprim=1 x=-1032.0 items 28 16 29
+DUZDROP t=19.8874 n=85 box gone | p1 hasprim=0 x=-1152.0 items 29 | p2 hasprim=1 x=-1032.0 items 28 16 29
+DUZDROP t=19.8975 n=86 box gone | p1 hasprim=0 x=-1152.0 items 29 | p2 hasprim=1 x=-1032.0 items 28 16 29
+DUZDROP t=19.9076 n=87 box gone | p1 hasprim=0 x=-1152.0 items 29 | p2 hasprim=1 x=-1032.0 items 28 16 29
+DUZDROP t=19.9176 n=88 box gone | p1 hasprim=0 x=-1152.0 items 29 | p2 hasprim=1 x=-1032.0 items 28 16 29
+DUZDROP t=19.9276 n=89 box gone | p1 hasprim=0 x=-1152.0 items 29 | p2 hasprim=1 x=-1032.0 items 28 16 29
+DUZDROP t=19.9377 n=90 box gone | p1 hasprim=0 x=-1152.0 items 29 | p2 hasprim=1 x=-1032.0 items 28 16 29
+DUZDROP t=19.9486 n=91 box gone | p1 hasprim=0 x=-1152.0 items 29 | p2 hasprim=1 x=-1032.0 items 28 16 29
+DUZDROP t=19.9587 n=92 box gone | p1 hasprim=0 x=-1152.0 items 29 | p2 hasprim=1 x=-1032.0 items 28 16 29
+DUZDROP t=19.9687 n=93 box gone | p1 hasprim=0 x=-1152.0 items 29 | p2 hasprim=1 x=-1032.0 items 28 16 29
+DUZDROP t=19.9787 n=94 box gone | p1 hasprim=0 x=-1152.0 items 29 | p2 hasprim=1 x=-1032.0 items 28 16 29
+DUZDROP t=19.9887 n=95 box gone | p1 hasprim=0 x=-1152.0 items 29 | p2 hasprim=1 x=-1032.0 items 28 16 29
+DUZDROP t=19.9997 n=96 box gone | p1 hasprim=0 x=-1152.0 items 29 | p2 hasprim=1 x=-1032.0 items 28 16 29
+DUZDROP t=20.0097 n=97 box gone | p1 hasprim=0 x=-1152.0 items 29 | p2 hasprim=1 x=-1032.0 items 28 16 29
+DUZDROP t=20.0199 n=98 box gone | p1 hasprim=0 x=-1152.0 items 29 | p2 hasprim=1 x=-1032.0 items 28 16 29
+DUZDROP t=20.0301 n=99 box gone | p1 hasprim=0 x=-1152.0 items 29 | p2 hasprim=1 x=-1032.0 items 28 16 29
+DUZDROP t=20.0403 n=100 box gone | p1 hasprim=0 x=-1152.0 items 29 | p2 hasprim=1 x=-1032.0 items 28 16 29
+DUZDROP t=20.0505 n=101 box gone | p1 hasprim=0 x=-1152.0 items 29 | p2 hasprim=1 x=-1032.0 items 28 16 29
+DUZDROP t=20.0606 n=102 box gone | p1 hasprim=0 x=-1152.0 items 29 | p2 hasprim=1 x=-1032.0 items 28 16 29
+DUZDROP t=20.0709 n=103 box gone | p1 hasprim=0 x=-1152.0 items 29 | p2 hasprim=1 x=-1032.0 items 28 16 29
+DUZDROP t=20.0812 n=104 box gone | p1 hasprim=0 x=-1152.0 items 29 | p2 hasprim=1 x=-1032.0 items 28 16 29
+DUZDROP t=20.0915 n=105 box gone | p1 hasprim=0 x=-1152.0 items 29 | p2 hasprim=1 x=-1032.0 items 28 16 29
+DUZDROP t=20.1019 n=106 box gone | p1 hasprim=0 x=-1152.0 items 29 | p2 hasprim=1 x=-1032.0 items 28 16 29
+DUZDROP t=20.1124 n=107 box gone | p1 hasprim=0 x=-1152.0 items 29 | p2 hasprim=1 x=-1032.0 items 28 16 29
+DUZDROP t=20.1226 n=108 box gone | p1 hasprim=0 x=-1152.0 items 29 | p2 hasprim=1 x=-1032.0 items 28 16 29
+DUZDROP t=20.1328 n=109 box gone | p1 hasprim=0 x=-1152.0 items 29 | p2 hasprim=1 x=-1032.0 items 28 16 29
+DUZDROP t=20.1429 n=110 box gone | p1 hasprim=0 x=-1152.0 items 29 | p2 hasprim=1 x=-1032.0 items 28 16 29
+DUZDROP t=20.1531 n=111 box gone | p1 hasprim=0 x=-1152.0 items 29 | p2 hasprim=1 x=-1032.0 items 28 16 29
+DUZDROP t=20.1634 n=112 box gone | p1 hasprim=0 x=-1152.0 items 29 | p2 hasprim=1 x=-1032.0 items 28 16 29
+DUZDROP t=20.1736 n=113 box gone | p1 hasprim=0 x=-1152.0 items 29 | p2 hasprim=1 x=-1032.0 items 28 16 29
+DUZDROP t=20.1838 n=114 box gone | p1 hasprim=0 x=-1152.0 items 29 | p2 hasprim=1 x=-1032.0 items 28 16 29
+DUZDROP t=20.1940 n=115 box gone | p1 hasprim=0 x=-1152.0 items 29 | p2 hasprim=1 x=-1032.0 items 28 16 29
+DUZDROP t=20.2042 n=116 box gone | p1 hasprim=0 x=-1152.0 items 29 | p2 hasprim=1 x=-1032.0 items 28 16 29
+DUZDROP t=20.2142 n=117 box gone | p1 hasprim=0 x=-1152.0 items 29 | p2 hasprim=1 x=-1032.0 items 28 16 29
+DUZDROP t=20.2243 n=118 box gone | p1 hasprim=0 x=-1152.0 items 29 | p2 hasprim=1 x=-1032.0 items 28 16 29
+DUZDROP t=20.2344 n=119 box gone | p1 hasprim=0 x=-1152.0 items 29 | p2 hasprim=1 x=-1032.0 items 28 16 29
+DUZDROP t=20.2445 n=120 box gone | p1 hasprim=0 x=-1152.0 items 29 | p2 hasprim=1 x=-1032.0 items 28 16 29
+DUZDROP t=20.2548 n=121 box gone | p1 hasprim=0 x=-1152.0 items 29 | p2 hasprim=1 x=-1032.0 items 28 16 29
+DUZDROP t=20.2650 n=122 box gone | p1 hasprim=0 x=-1152.0 items 29 | p2 hasprim=1 x=-1032.0 items 28 16 29
+DUZDROP t=20.2752 n=123 box gone | p1 hasprim=0 x=-1152.0 items 29 | p2 hasprim=1 x=-1032.0 items 28 16 29
+DUZDROP t=20.2853 n=124 box gone | p1 hasprim=0 x=-1152.0 items 29 | p2 hasprim=1 x=-1032.0 items 28 16 29
+DUZDROP t=20.2955 n=125 box gone | p1 hasprim=0 x=-1152.0 items 29 | p2 hasprim=1 x=-1032.0 items 28 16 29
+DUZDROP t=20.3057 n=126 box gone | p1 hasprim=0 x=-1152.0 items 29 | p2 hasprim=1 x=-1032.0 items 28 16 29
+DUZDROP t=20.3158 n=127 box gone | p1 hasprim=0 x=-1152.0 items 29 | p2 hasprim=1 x=-1032.0 items 28 16 29
+DUZDROP t=20.3259 n=128 box gone | p1 hasprim=0 x=-1152.0 items 29 | p2 hasprim=1 x=-1032.0 items 28 16 29
+DUZDROP t=20.3361 n=129 box gone | p1 hasprim=0 x=-1152.0 items 29 | p2 hasprim=1 x=-1032.0 items 28 16 29
+DUZDROP t=20.3463 n=130 box gone | p1 hasprim=0 x=-1152.0 items 29 | p2 hasprim=1 x=-1032.0 items 28 16 29
+DUZDROP t=20.3565 n=131 box gone | p1 hasprim=0 x=-1152.0 items 29 | p2 hasprim=1 x=-1032.0 items 28 16 29
+DUZDROP t=20.3666 n=132 box gone | p1 hasprim=0 x=-1152.0 items 29 | p2 hasprim=1 x=-1032.0 items 28 16 29
+DUZDROP t=20.3770 n=133 box gone | p1 hasprim=0 x=-1152.0 items 29 | p2 hasprim=1 x=-1032.0 items 28 16 29
+DUZDROP t=20.3874 n=134 box gone | p1 hasprim=0 x=-1152.0 items 29 | p2 hasprim=1 x=-1032.0 items 28 16 29
+DUZDROP t=20.3976 n=135 box gone | p1 hasprim=0 x=-1152.0 items 29 | p2 hasprim=1 x=-1032.0 items 28 16 29
+DUZDROP t=20.4080 n=136 box gone | p1 hasprim=0 x=-1152.0 items 29 | p2 hasprim=1 x=-1032.0 items 28 16 29
+DUZDROP t=20.4186 n=137 box gone | p1 hasprim=0 x=-1152.0 items 29 | p2 hasprim=1 x=-1032.0 items 28 16 29
+DUZDROP t=20.4287 n=138 box gone | p1 hasprim=0 x=-1152.0 items 29 | p2 hasprim=1 x=-1032.0 items 28 16 29
+DUZDROP t=20.4386 n=139 box gone | p1 hasprim=0 x=-1152.0 items 29 | p2 hasprim=1 x=-1032.0 items 28 16 29
+DUZDROP t=20.4487 n=140 box gone | p1 hasprim=0 x=-1152.0 items 29 | p2 hasprim=1 x=-1032.0 items 28 16 29
+DUZDROP t=20.4589 n=141 box gone | p1 hasprim=0 x=-1152.0 items 29 | p2 hasprim=1 x=-1032.0 items 28 16 29
+DUZDROP t=20.4692 n=142 box gone | p1 hasprim=0 x=-1152.0 items 29 | p2 hasprim=1 x=-1032.0 items 28 16 29
+DUZDROP t=20.4795 n=143 box gone | p1 hasprim=0 x=-1152.0 items 29 | p2 hasprim=1 x=-1032.0 items 28 16 29
+DUZDROP t=20.4897 n=144 box gone | p1 hasprim=0 x=-1152.0 items 29 | p2 hasprim=1 x=-1032.0 items 28 16 29
+DUZDROP t=20.4999 n=145 box gone | p1 hasprim=0 x=-1152.0 items 29 | p2 hasprim=1 x=-1032.0 items 28 16 29
+DUZDROP t=20.5103 n=146 box gone | p1 hasprim=0 x=-1152.0 items 29 | p2 hasprim=1 x=-1032.0 items 28 16 29
+DUZDROP t=20.5207 n=147 box gone | p1 hasprim=0 x=-1152.0 items 29 | p2 hasprim=1 x=-1032.0 items 28 16 29
+DUZDROP t=20.5308 n=148 box gone | p1 hasprim=0 x=-1152.0 items 29 | p2 hasprim=1 x=-1032.0 items 28 16 29
+DUZDROP t=20.5411 n=149 box gone | p1 hasprim=0 x=-1152.0 items 29 | p2 hasprim=1 x=-1032.0 items 28 16 29
+DUZDROP t=20.5513 n=150 box gone | p1 hasprim=0 x=-1152.0 items 29 | p2 hasprim=1 x=-1032.0 items 28 16 29
