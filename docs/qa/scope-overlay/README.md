@@ -14,6 +14,10 @@ on :5173), grants the AWP server-side, and captures the scope overlay states:
 
 Run: `cd apps/server && npx tsx ../../docs/qa/scope-overlay/shoot.mjs` from a
 directory where `playwright-core` resolves, with `npx vite --port 5173` serving
-`apps/client` (its stock proxy forwards /ws to :8080; `PORT` env overrides). The
-script starts the game server in-process, creates the room through the real UI
-(Create room -> Join Blue), and drives the Room server-side (harness shortcut).
+`apps/client`. The script starts the game server in-process on :8080, matching the
+stock vite proxy (apps/client/vite.config.ts hardcodes the /ws target to :8080);
+the `PORT` env moves the in-process server only when the proxy is pointed at the
+same port. The room is created through the real UI (Create room -> Join Blue) with
+`?bots=1` (a solo room never leaves the freeze; a full bot fight can end the round
+mid-run) plus god mode, and the AWP grant goes through the server-side Room
+(harness shortcut).
