@@ -202,3 +202,62 @@ describe('Attack replaces Hide once enemies are no longer ignored', () => {
     expect(m.hide.spot).toBeNull()
   })
 })
+
+// Ambush hide (cs_bot_attack.cpp:387-415, row 1.215): after losing the enemy, a 33.3% roll, then FindNearbyRetreatSpot(200). On
+// a spot: IgnoreEnemies 1 s, StandUp, Hide(spot, 3-15 s). With no spot only the check flag is set: the bot does not hold.
+describe('ambush hide after losing the enemy', () => {
+  const saved = map.hidingSpots
+  afterAll(() => {
+    map.hidingSpots = saved
+  })
+  /** Engage, then take the enemy out of sight and think a few ticks; reports the state the bot ended in. */
+  function lose(seed: number, spots: (g: Game, a: Player, b: Player) => Vec3[]) {
+    const { g, a, b } = setup()
+    map.hidingSpots = spots(g, a, b)
+    const rng = new Rng(seed)
+    for (let i = 0; i < 40; i++) botThink(g, a, rng, prof)
+    const m = botMemOf(a)
+    if (!m?.wasEngaging) throw new Error('setup: bot is not engaged')
+    b.move.pos = [-2900, 900, 224]
+    const t0 = g.tick
+    for (let i = 0; i < 8; i++) {
+      g.step()
+      botThink(g, a, rng, prof)
+    }
+    return { m, t0, g }
+  }
+  // within 200u of the bot; the enemy is moved far away before the check, so no enemy eye sees the spot
+  const near = (_g: Game, a: Player): Vec3[] => [
+    [a.move.pos[0] + 100, a.move.pos[1], a.move.pos[2] - 100],
+  ]
+  const far = (_g: Game, a: Player): Vec3[] => [
+    [a.move.pos[0] + 100, a.move.pos[1], a.move.pos[2] - 400],
+  ] // 412u: outside 200
+
+  it('no spot within 200u (empty list, or only a far spot): the bot never holds in ambush', () => {
+    for (const spots of [() => [] as Vec3[], far]) {
+      let holds = 0
+      for (let s = 1; s <= 60; s++) {
+        const { m } = lose(s, spots)
+        if (m.attack.ambushUntil > 0 || m.hide.spot !== null) holds++
+      }
+      expect(holds).toBe(0)
+    }
+  })
+
+  it('a spot within 200u: about a third of the losses start a Hide, IgnoreEnemies 1 s, hold 3 to 15 s', () => {
+    let hides = 0
+    const trials = 90
+    for (let s = 1; s <= trials; s++) {
+      const { m, t0 } = lose(s, near)
+      if (m.hide.spot === null) continue
+      hides++
+      expect(m.hide.ignoreUntil).toBeLessThanOrEqual(t0 + 8 + 100)
+      expect(m.hide.ignoreUntil).toBeGreaterThan(t0)
+      expect(m.hide.until - t0).toBeGreaterThanOrEqual(300 - 8)
+      expect(m.hide.until - t0).toBeLessThanOrEqual(1500 + 8)
+    }
+    expect(hides / trials).toBeGreaterThan(0.2)
+    expect(hides / trials).toBeLessThan(0.47)
+  })
+})

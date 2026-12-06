@@ -21,6 +21,8 @@ import { clearClue, freshHeard, senseOf } from './botsense'
 import { type AttackMem, FIGHT_GAP, ambushing, attackStep, loseEnemy, newAttack } from './botattack'
 import {
   type HideMem,
+  AMBUSH_SPOT_RANGE,
+  RETREAT_MAX_RANGE,
   endHide,
   hideTick,
   isHiding,
@@ -608,8 +610,55 @@ export function botThink(game: Game, p: Player, rng: Rng, who: number | BotProfi
     game.tick - m.seenSince > Math.round((prof.reactionTime + prof.attackDelay) * TICK_RATE)
   let forward = 1
   let atk: ReturnType<typeof attackStep> | null = null
+  const searchSpot = (range: number): Vec3 | null =>
+    findNearbyRetreatSpot(
+      game.map.hidingSpots,
+      p.move.pos,
+      (pos) => {
+        const candidates: { pos: Vec3; isSelf: boolean }[] = []
+        for (const o of game.players.values()) {
+          if (!o.alive) continue
+          candidates.push({ pos: o.move.pos, isSelf: o === p })
+        }
+        return spotOccupied(candidates, pos)
+      },
+      (pos) => {
+        for (const o of game.players.values()) {
+          if (!o.alive || o.team === p.team) continue
+          const eye = game.eyePos(o)
+          const d = Math.hypot(pos[0] - eye[0], pos[1] - eye[1], pos[2] - eye[2])
+          if (d <= 0) return true
+          const dir: Vec3 = [(pos[0] - eye[0]) / d, (pos[1] - eye[1]) / d, (pos[2] - eye[2]) / d]
+          if (game.map.world.raycast(eye, dir, d) >= d) return true
+        }
+        return false
+      },
+      (pos) => {
+        const living: { pos: Vec3; isEnemy: boolean }[] = []
+        for (const o of game.players.values()) {
+          if (o.alive) living.push({ pos: o.move.pos, isEnemy: o.team !== p.team })
+        }
+        return spotClosestToEnemy(living, pos)
+      },
+      (n) => Math.floor(rng.next() * n),
+      range,
+    )
   // A kill ends the fight (the reference stops attacking once it is aware of the death, before its ambush branch).
-  if (m.wasEngaging && !engaging && m.lastFoe?.alive !== false) loseEnemy(m.attack, rng, game.tick)
+  if (m.wasEngaging && !engaging && m.lastFoe?.alive !== false) {
+    loseEnemy(m.attack, rng, game.tick)
+    // Ambush hide (cs_bot_attack.cpp:395-410): a rolled ambush needs FindNearbyRetreatSpot(200); with a spot the bot
+    // ignores enemies for 1 s, stands up and Hides there for the rolled time; without one it does not hold at all.
+    if (ambushing(m.attack, game.tick)) {
+      const ticks = m.attack.ambushUntil - game.tick
+      m.attack.ambushUntil = 0
+      const spot = searchSpot(AMBUSH_SPOT_RANGE)
+      if (spot) {
+        startHide(m.hide, spot, game.tick, rng, TICK_RATE)
+        m.hide.until = game.tick + ticks
+        m.attack.crouchHold = false
+      }
+    }
+  }
   const engagedBefore = m.wasEngaging
   m.wasEngaging = engaging
   senseOf(p).enemyId = engaging && best ? best.id : -1
@@ -665,37 +714,7 @@ export function botThink(game: Game, p: Player, rng: Rng, who: number | BotProfi
     if (!knifeOut) forward = atk.forward
     // Retreat check (cs_bot_attack.cpp:188-215): the timer already restarted; TryToRetreat looks for a spot (statemachine :257-276).
     if (atk.retreatCheck) {
-      const spot = findNearbyRetreatSpot(
-        game.map.hidingSpots,
-        p.move.pos,
-        (pos) => {
-          const candidates: { pos: Vec3; isSelf: boolean }[] = []
-          for (const o of game.players.values()) {
-            if (!o.alive) continue
-            candidates.push({ pos: o.move.pos, isSelf: o === p })
-          }
-          return spotOccupied(candidates, pos)
-        },
-        (pos) => {
-          for (const o of game.players.values()) {
-            if (!o.alive || o.team === p.team) continue
-            const eye = game.eyePos(o)
-            const d = Math.hypot(pos[0] - eye[0], pos[1] - eye[1], pos[2] - eye[2])
-            if (d <= 0) return true
-            const dir: Vec3 = [(pos[0] - eye[0]) / d, (pos[1] - eye[1]) / d, (pos[2] - eye[2]) / d]
-            if (game.map.world.raycast(eye, dir, d) >= d) return true
-          }
-          return false
-        },
-        (pos) => {
-          const living: { pos: Vec3; isEnemy: boolean }[] = []
-          for (const o of game.players.values()) {
-            if (o.alive) living.push({ pos: o.move.pos, isEnemy: o.team !== p.team })
-          }
-          return spotClosestToEnemy(living, pos)
-        },
-        (n) => Math.floor(rng.next() * n),
-      )
+      const spot = searchSpot(RETREAT_MAX_RANGE)
       if (spot) {
         startHide(m.hide, spot, game.tick, rng)
         m.attack.crouchHold = false // StandUp
