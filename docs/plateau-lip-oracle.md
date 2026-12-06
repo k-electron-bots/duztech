@@ -19,10 +19,12 @@ Facts measured on the rig (aim_duztec.bsp, `~/rig/hlds/cstrike/maps/aim_duztec.b
 
 ## Addendum: fall through a round restart
 
-Same teleport (-2728,-216,300), zero input, plus `sv_restartround 1` issued mid-fall (DUZ_RESTART=1). Fixture: oracle/plateau-lip/lip-void-west-restart.{in,out}.csv, .log.txt.
+Same teleport (-2728,-216,300), zero input, plus `sv_restartround 1` issued mid-fall (DUZ_RESTART=1). Fixture: packages/sim/test/fixtures/oracle/plateau-lip/lip-void-west-restart.{in,out}.csv, .log.txt.
 
 - Row 428 (t=21.0988): z=-5779.9995, vz=-2000, health 100, wid 16 (usp as given). No kill before the restart.
 - Row 429 (t=21.1089), next tick: origin (-1088,-832,-3.04), vz=-8, health 100, wid 17 with clip 20 (default round loadout). Normal respawn at a deathmatch spawn, then settles to z=-27.9688 on the floor by row ~450 and stays (flags 8712 grounded/ducked-off, health 100 to row 2399).
 - Log: Restart_Round_(1_second), Round_Start, later Round_Draw/Round_End. No other events.
 
 So the only thing that returns a fallen bot is a round restart; a free-fall at z=-5780 recovers cleanly, nothing at larger |z| was observed (the restart came before z=-45000).
+
+Caveats: `sv_restartround` is an admin forced restart, not a natural round end (it goes through the same Round_Start respawn code). Nothing past z=-5780 was tested with a restart.
