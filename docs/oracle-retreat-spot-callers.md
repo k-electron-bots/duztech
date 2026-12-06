@@ -11,3 +11,5 @@ Measured counts (calls, none, found, found rate) are in the table below.
 | ambush | 50 | 15 | 30% |
 | retreat | 92 | 89 | 97% |
 | reload | 16 | 16 | 100% |
+
+Note: the earlier untagged runs found 51 of 67 (76%) at range 1000 (callers mixed). The four tagged runs found 105 of 108 (97%) for the two range-1000 callers combined. The gap is larger than binomial noise; the found rate depends on per-run occupancy and alive state (judge note, not re-measured).
