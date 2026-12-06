@@ -181,6 +181,35 @@ export function traceHitboxes(
 /** Distance the bullet jumps past a flesh hit before retracing (FireBullets3 vecSrc = hit + dir x 42). [R] */
 const PLAYER_PASS_JUMP = 42
 
+/**
+ * Is the (body-frame) point inside any of the body's per-bone hitboxes? The knife's LINE trace
+ * startsolid case (wpn_knife.cpp Stab: a trace that starts inside the victim returns frac 1.0 -
+ * a whiff, rig-verified 2026-12-06, stab-y180-contact.md d24). Same bone-space transform and
+ * ducked z-scale as traceHitboxes.
+ */
+export function hitboxContains(o: Vec3, ducked: boolean, pose?: AimPose): boolean {
+  const s = (ducked ? HULL_DUCK : HULL_STAND) / HULL_STAND
+  const oz = o[2] / s
+  for (const hb of BONE_BOXES_BY_POSE[pose ?? DEFAULT_POSE]) {
+    const px = o[0] - hb.t[0]
+    const py = o[1] - hb.t[1]
+    const pz = oz - hb.t[2]
+    const bx = hb.r[0] * px + hb.r[1] * py + hb.r[2] * pz
+    const by = hb.r[3] * px + hb.r[4] * py + hb.r[5] * pz
+    const bz = hb.r[6] * px + hb.r[7] * py + hb.r[8] * pz
+    if (
+      bx >= (hb.min[0] as number) &&
+      bx <= (hb.max[0] as number) &&
+      by >= (hb.min[1] as number) &&
+      by <= (hb.max[1] as number) &&
+      bz >= (hb.min[2] as number) &&
+      bz <= (hb.max[2] as number)
+    )
+      return true
+  }
+  return false
+}
+
 /** iPenetrationPower after a non-BSP entity hit (cbase.cpp: iPenetrationPower = 42). */
 const PLAYER_PASS_POWER = 42
 
