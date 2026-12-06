@@ -104,6 +104,23 @@ describe('own-shot feedback wiring', () => {
     fb.onGunState(me({ ammo: 30 })) // respawned with the same gun in the same state: fresh deploy
     expect(calls[3]).toBe('sfx:deploy:1') // treated as a fresh state, not a reload finish
   })
+
+  it('gun-state sounds: a silencer toggle plays once; a steady silenced state stays silent', () => {
+    // Guards the prevGun carry of `silenced`: without it the attach edge replays on every snapshot.
+    const { calls, fx } = rig()
+    const fb = new FireFeedback(fx)
+    fb.onGunState(me({ weapon: 'usp' })) // first snapshot: deploy only
+    expect(calls).toEqual(['sfx:deploy:1'])
+    fb.onGunState(me({ weapon: 'usp', silenced: true })) // attach edge
+    expect(calls).toEqual(['sfx:deploy:1', 'sfx:silencer_on:1'])
+    fb.onGunState(me({ weapon: 'usp', silenced: true })) // steady silenced: silent
+    fb.onGunState(me({ weapon: 'usp', silenced: true }))
+    expect(calls.length).toBe(2)
+    fb.onGunState(me({ weapon: 'usp' })) // detach edge
+    expect(calls[2]).toBe('sfx:silencer_off:1')
+    fb.onGunState(me({ weapon: 'usp' })) // steady unsilenced: silent
+    expect(calls.length).toBe(3)
+  })
 })
 
 describe('burst cut short (predictor pending cleanup)', () => {
