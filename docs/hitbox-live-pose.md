@@ -97,3 +97,7 @@ Rig artifact (not game behavior): later, the passive victim's think runs at inte
 | dualpistols (elite) | 26 | 31 | 0.011 / 0.098 | pose-grid-elite.ts |
 
 Not yet dumped: carbine seq 13 (m4a1 uses rifle 33; no stock weapon found that selects it), shield sequences (85-98), crouch aim variants (crouch_aim_*; ducked victim), the second dualpistols seq 69, sg550/awp classes if distinct.
+
+### Crouched (ducked) victim
+
+Rig hook DUZ_V2_BTN=4 (IN_DUCK on the passive victim's pmove command; runbd.sh). Ducked victim: gaitsequence 2 (crouch_idle, frame 0 only), aim seq = `crouch_aim_<class>`, and the gait yaw clamps to aim-45 (b0 = 64) in the pre-restart rows; post-restart the victim stood again (not used). Pose model unchanged (gait = gaits[2]); fits rms 0.000u for onehanded (16), rifle (30), mp5 (36), shotgun (42), m249 (48), grenade (58, 31 frames, frame-sampled), c4 (60), knife (73), ak47 (77), dualpistols/elite (22, 31 frames). Tables: packages/sim/src/pose-grid-crouch.ts (CROUCH_GRIDS: cells per class, animated classes carry frames/animIdx/animData). Not dumped (derived [R]): carbine (10), shield* (83-97). Dumps: oracle/live-pose-classes/cr-*.

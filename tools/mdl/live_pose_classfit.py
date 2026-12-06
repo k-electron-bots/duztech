@@ -17,7 +17,7 @@ for s in S:
     if os.environ.get('ALL') and len(seen)>40: break
     seen.add(k)
     W=np.array([s['b'][i] for i in range(53)])-s['org']+np.array([0,0,36.0])
-    d,b,h,m=L.pose_grid(p,s['b0'],s['b1'],0.0,s['ax'],seqname,False,s['fr'] if os.environ.get('FR') else 0.0,os.environ.get('INTERP','1')=='1')
+    d,b,h,m=L.pose_grid(p,s['b0'],s['b1'],0.0,s['ax'],seqname,False,s['fr'] if os.environ.get('FR') else 0.0,os.environ.get('INTERP','1')=='1',s['g'])
     A=np.array([[m[i][r][3] for r in range(3)] for i in range(53)])
     best=None
     for gy in np.arange(-180,180,0.125):

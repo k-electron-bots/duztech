@@ -141,12 +141,12 @@ def blends(aim_yaw, gait_yaw, pitch):
     else: b1 = int((45.0 - rng) * (255.0 / 90.0))
     return b0, b1
 
-def grid_locals(path, seqname='ref_aim_onehanded', pev_frame=0.0, interp=True):
+def grid_locals(path, seqname='ref_aim_onehanded', pev_frame=0.0, interp=True, gaitseq=1):
     """pev_frame = pev->frame (0..255). Multi-frame aim sequences (knife, dualpistols: 31 frames) are sampled at
     f = pev_frame*(numframes-1)/256 (StudioSetupBones), lerp/slerp between floor and floor+1 when interp."""
     d, bones, hbs, seqs = H.load(path)
     aim = next(s for s in seqs if s['label'] == seqname)
-    gait = next(s for s in seqs if s['label'] == 'idle1')
+    gait = seqs[gaitseq]
     nb = len(bones)
     nf = aim['numframes']
     f = pev_frame * (nf - 1) / 256.0
@@ -159,11 +159,11 @@ def grid_locals(path, seqname='ref_aim_onehanded', pev_frame=0.0, interp=True):
     gl = local(d, bones, gait['animindex'], gait['numframes'], 0)
     return d, bones, hbs, cells, gl
 
-def pose_grid(path, b0, b1, gait_yaw, model_pitch=0.0, seqname='ref_aim_onehanded', row_flip=False, pev_frame=0.0, interp=True, cache={}):
+def pose_grid(path, b0, b1, gait_yaw, model_pitch=0.0, seqname='ref_aim_onehanded', row_flip=False, pev_frame=0.0, interp=True, gaitseq=1, cache={}):
     """model_pitch = pev->angles.x (= -v_angle.x/3 for players); rotates the model about the entity origin
     about the y axis (verified: pitched dumps v_angle -30/+30 fit at 0.009/0.032u rms with row=2*b1/255, no row flip)."""
-    key = (path, seqname, round(pev_frame, 3), interp)
-    if key not in cache: cache[key] = grid_locals(path, seqname, pev_frame, interp)
+    key = (path, seqname, round(pev_frame, 3), interp, gaitseq)
+    if key not in cache: cache[key] = grid_locals(path, seqname, pev_frame, interp, gaitseq)
     d, bones, hbs, cells, gl = cache[key]
     col = 2.0 * b0 / 255.0
     row = 2.0 * (255 - b1 if row_flip else b1) / 255.0
