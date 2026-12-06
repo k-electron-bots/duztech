@@ -1,0 +1,231 @@
+import { ONEHANDED_GRID } from './pose-grid-data'
+
+/**
+ * LIVE onehanded pose (docs/hitbox-live-pose.md; recipe in pose-grid-data.ts header). Port of the
+ * measurement lane's tools/mdl/live_pose.py pose_grid: 3x3 aim grid at (b0, b1) with per-bone
+ * bilinear position + slerped rotation, gait seq idle frame 0 for pelvis and the hip subtrees, FK,
+ * then Ry(angles.x), Rz(gaitYaw) about the entity origin, z + 36.
+ */
+type Local = readonly [number, number, number, number, number, number]
+type Q = [number, number, number, number]
+export interface PoseBox {
+  group: number
+  bone: number
+  /** body-to-world rotation (row-major 3x3) and translation of the bone, entity-origin frame */
+  r: number[]
+  t: [number, number, number]
+  min: readonly number[]
+  max: readonly number[]
+}
+
+const angleQuat = (p: number, r: number, y: number): Q => {
+  const sy = Math.sin(y * 0.5)
+  const cy = Math.cos(y * 0.5)
+  const sp = Math.sin(p * 0.5)
+  const cp = Math.cos(p * 0.5)
+  const sr = Math.sin(r * 0.5)
+  const cr = Math.cos(r * 0.5)
+  return [
+    sr * cp * cy - cr * sp * sy,
+    sr * cp * sy + cr * sp * cy,
+    cr * cp * sy - sr * sp * cy,
+    cr * cp * cy + sr * sp * sy,
+  ]
+}
+const slerp = (p: Q, qIn: Q, t: number): Q => {
+  let q = qIn
+  let d2 = 0
+  let s2 = 0
+  for (let i = 0; i < 4; i++) {
+    d2 += ((p[i] as number) - (q[i] as number)) ** 2
+    s2 += ((p[i] as number) + (q[i] as number)) ** 2
+  }
+  if (d2 > s2) q = [-q[0], -q[1], -q[2], -q[3]]
+  const c = p[0] * q[0] + p[1] * q[1] + p[2] * q[2] + p[3] * q[3]
+  let a: number
+  let b: number
+  if (1 - c > 1e-6) {
+    const om = Math.acos(Math.max(-1, Math.min(1, c)))
+    const so = Math.sin(om)
+    a = Math.sin((1 - t) * om) / so
+    b = Math.sin(t * om) / so
+  } else {
+    a = 1 - t
+    b = t
+  }
+  return [a * p[0] + b * q[0], a * p[1] + b * q[1], a * p[2] + b * q[2], a * p[3] + b * q[3]]
+}
+const q2m = (q: Q): number[] => {
+  const [x, y, z, w] = q
+  return [
+    1 - 2 * (y * y + z * z), 2 * (x * y - z * w), 2 * (x * z + y * w),
+    2 * (x * y + z * w), 1 - 2 * (x * x + z * z), 2 * (y * z - x * w),
+    2 * (x * z - y * w), 2 * (y * z + x * w), 1 - 2 * (x * x + y * y),
+  ]
+}
+const mm = (a: number[], b: number[]): number[] => {
+  const o = new Array<number>(9).fill(0)
+  for (let i = 0; i < 3; i++)
+    for (let j = 0; j < 3; j++)
+      o[3 * i + j] =
+        (a[3 * i] as number) * (b[j] as number) +
+        (a[3 * i + 1] as number) * (b[3 + j] as number) +
+        (a[3 * i + 2] as number) * (b[6 + j] as number)
+  return o
+}
+const mv = (a: number[], v: number[]): number[] =>
+  [0, 1, 2].map(
+    (i) =>
+      (a[3 * i] as number) * (v[0] as number) +
+      (a[3 * i + 1] as number) * (v[1] as number) +
+      (a[3 * i + 2] as number) * (v[2] as number),
+  )
+
+interface Blended {
+  pos: [number, number, number]
+  q: Q
+}
+const quatOf = (l: Local): Q => angleQuat(l[4], l[3], l[5]) // HL ang order roll, pitch, yaw
+const lerpBone = (a: Blended, b: Blended, w: number): Blended => ({
+  pos: [0, 1, 2].map((k) => (a.pos[k] as number) * (1 - w) + (b.pos[k] as number) * w) as [
+    number,
+    number,
+    number,
+  ],
+  q: slerp(a.q, b.q, w),
+})
+const toBlended = (l: Local): Blended => ({ pos: [l[0], l[1], l[2]], q: quatOf(l) })
+
+/** (b0, b1) aim blends -> per-bone aim locals (bilinear over the 3x3 grid). */
+function aimLocals(b0: number, b1: number): Blended[] {
+  const col = (2 * b0) / 255
+  const row = (2 * b1) / 255
+  const c0 = Math.min(Math.trunc(col), 1)
+  const wc = col - c0
+  const r0 = Math.min(Math.trunc(row), 1)
+  const wr = row - r0
+  const cells = ONEHANDED_GRID.cells as unknown as Local[][]
+  const nb = ONEHANDED_GRID.parent.length
+  const out: Blended[] = []
+  for (let i = 0; i < nb; i++) {
+    const at = (r: number, c: number) => toBlended((cells[3 * r + c] as Local[])[i] as Local)
+    const top = lerpBone(at(r0, c0), at(r0, c0 + 1), wc)
+    if (wr <= 1e-9) {
+      out.push(top)
+      continue
+    }
+    const bot = lerpBone(at(r0 + 1, c0), at(r0 + 1, c0 + 1), wc)
+    out.push(lerpBone(top, bot, wr))
+  }
+  return out
+}
+
+/**
+ * Hitbox bone transforms for a standing onehanded victim.
+ * gaitSeq: pev->gaitsequence (1 = idle1). anglesX = pev->angles.x (= -v_angle.x / 3 for players).
+ */
+export function poseBoxes(
+  b0: number,
+  b1: number,
+  gaitYaw: number,
+  anglesX: number,
+  gaitSeq = 1,
+): PoseBox[] {
+  const g = ONEHANDED_GRID
+  const gaitLocals = (g.gaits as Record<number, { locals: readonly Local[] }>)[gaitSeq]
+  if (!gaitLocals) throw new Error(`no gait sequence ${gaitSeq}`)
+  const aim = aimLocals(b0, b1)
+  const mats: { r: number[]; t: number[] }[] = []
+  let copy = true
+  for (let i = 0; i < g.parent.length; i++) {
+    const name = g.names[i] as string
+    const par = g.parent[i] as number
+    if (name === 'Bip01 Spine') copy = false
+    else if (par >= 0 && g.names[par] === 'Bip01 Pelvis') copy = true
+    const l = copy ? toBlended(gaitLocals.locals[i] as Local) : (aim[i] as Blended)
+    let r = q2m(l.q)
+    let t: number[] = l.pos
+    if (par >= 0) {
+      const p = mats[par] as { r: number[]; t: number[] }
+      const pt = mv(p.r, t)
+      t = [(pt[0] as number) + (p.t[0] as number), (pt[1] as number) + (p.t[1] as number), (pt[2] as number) + (p.t[2] as number)]
+      r = mm(p.r, r)
+    }
+    mats.push({ r, t })
+  }
+  const cy = Math.cos((gaitYaw * Math.PI) / 180)
+  const sy = Math.sin((gaitYaw * Math.PI) / 180)
+  const cp = Math.cos((anglesX * Math.PI) / 180)
+  const sp = Math.sin((anglesX * Math.PI) / 180)
+  const Ry = [cp, 0, sp, 0, 1, 0, -sp, 0, cp]
+  const Rz = [cy, -sy, 0, sy, cy, 0, 0, 0, 1]
+  const W = mm(Rz, Ry)
+  return (g.hitboxes as readonly { group: number; bone: number; min: readonly number[]; max: readonly number[] }[]).map(
+    (h) => {
+      const m = mats[h.bone] as { r: number[]; t: number[] }
+      const t = mv(W, m.t)
+      return {
+        group: h.group,
+        bone: h.bone,
+        r: mm(W, m.r),
+        t: [t[0] as number, t[1] as number, (t[2] as number) + 36] as [number, number, number],
+        min: h.min,
+        max: h.max,
+      }
+    },
+  )
+}
+
+/**
+ * Line / bullet trace against the live boxes. `o` and `d` are in the
+ * +36 model offset handled here (o.z is height above the ENTITY ORIGIN, as the rig logs eye - origin).
+ * epsilon inflates every bone-space box on every axis (TRACE_HITBOX_EPSILON, judge-ruled 12-06).
+ * Returns the entry distance parameter t in units of |d| and the engine hitgroup, or null.
+ */
+export function traceLive(
+  boxes: PoseBox[],
+  o: readonly number[],
+  d: readonly number[],
+  epsilon: number,
+  tMax = Number.POSITIVE_INFINITY,
+): { t: number; group: number; bone: number } | null {
+  let best: { t: number; group: number; bone: number } | null = null
+  for (const b of boxes) {
+    // bone space: R^T (p - t)
+    const p = [(o[0] as number) - b.t[0], (o[1] as number) - b.t[1], (o[2] as number) - b.t[2]]
+    const rt = [b.r[0], b.r[3], b.r[6], b.r[1], b.r[4], b.r[7], b.r[2], b.r[5], b.r[8]] as number[]
+    const lo = mv(rt, p)
+    const ld = mv(rt, d as number[])
+    let t0 = 0
+    let t1 = tMax
+    let ok = true
+    for (let k = 0; k < 3; k++) {
+      const mn = (b.min[k] as number) - epsilon
+      const mx = (b.max[k] as number) + epsilon
+      const lk = lo[k] as number
+      const dk = ld[k] as number
+      if (Math.abs(dk) < 1e-12) {
+        if (lk < mn || lk > mx) {
+          ok = false
+          break
+        }
+      } else {
+        let a = (mn - lk) / dk
+        let c = (mx - lk) / dk
+        if (a > c) [a, c] = [c, a]
+        t0 = Math.max(t0, a)
+        t1 = Math.min(t1, c)
+        if (t0 > t1) {
+          ok = false
+          break
+        }
+      }
+    }
+    if (ok && (best === null || t0 < best.t)) best = { t: t0, group: b.group, bone: b.bone }
+  }
+  return best
+}
+
+/** Judge ruling 2026-12-06: one fitted tolerance on line/bullet traces vs player hitboxes, applied once at
+ *  trace time, never baked into the tables; the hull path stays separate. [R]-measured, cause open. */
+export const TRACE_HITBOX_EPSILON = 0.8
