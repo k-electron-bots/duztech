@@ -335,7 +335,7 @@ describe('bots seam', () => {
     throw new Error('no open jump edge with an enemy in sight found')
   })
 
-  it('an ambushing bot stands still and never runs the stuck-hop', () => {
+  it('an ambushing bot (a spot within 200u, now required: row 1.215) stands still at the spot and never runs the stuck-hop', () => {
     let held = 0
     for (let seed = 1; seed <= 30; seed++) {
       const g = new Game(loadArena(), 5)
@@ -346,6 +346,7 @@ describe('bots seam', () => {
       const a = g.players.get(1) as Player
       const b = g.players.get(2) as Player
       a.move.pos = [-1544, -1030, 224]
+      g.map.hidingSpots = [[-1544, -1030, 209]] // the ambush hide needs a spot (cs_bot_attack.cpp:404): 15u under the bot (inside the floor, so unseen), within the 20u arrival radius
       a.move.onGround = true
       a.input.cmd = { ...a.input.cmd, yaw: 90 }
       a.move.yaw = 90

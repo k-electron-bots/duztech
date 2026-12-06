@@ -155,11 +155,12 @@ export function findNearbyRetreatSpot(
   visibleToEnemy: (pos: Vec3) => boolean,
   closestToEnemy: (pos: Vec3) => boolean,
   pick: (count: number) => number,
+  maxRange: number = RETREAT_RANGE,
 ): Vec3 | null {
   const collected: Vec3[] = []
   for (const s of spots) {
     const d = Math.hypot(s[0] - origin[0], s[1] - origin[1], s[2] - origin[2])
-    if (d > RETREAT_RANGE) continue
+    if (d > maxRange) continue
     if (occupied(s)) continue
     if (visibleToEnemy([s[0], s[1], s[2] + SPOT_EYE_Z])) continue
     if (closestToEnemy(s)) continue
