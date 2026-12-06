@@ -25,6 +25,10 @@ export interface GunState {
   shellsLoaded: number
   /** Tick of the last dry-fire click (-1 = never). The game turns a click on the current tick into an event. */
   dryClickTick: number
+  /** Tick the last reload began (-1 = never): the source's reload event fires at the start, once (player.cpp:2756). */
+  reloadStartTick: number
+  /** Tick of the last zoom toggle that raises the bots' zoom event (-1 = never; the weapons' SecondaryAttack). */
+  zoomEventTick: number
   shots: number // consecutive-shot counter (integer; steps down one per 0.0225 s after the 0.4 s hold)
   /** Tick the next idle decay step lands (set on the trigger release edge; source m_flDecreaseShotsFired). */
   shotsDecreaseTick: number
@@ -69,6 +73,8 @@ export function newGun(id: string): GunState {
     shellIdleTick: 0,
     shellsLoaded: 0,
     dryClickTick: -1,
+    reloadStartTick: -1,
+    zoomEventTick: -1,
     shots: 0,
     shotsDecreaseTick: 0,
     lastShotTick: -1000,
@@ -228,6 +234,7 @@ function shotgunReloadStep(g: GunState, w: WeaponDef, tick: number): boolean {
   if (!sh || g.reserve <= 0 || g.ammo >= w.mag) return false
   if (g.shellState === 0) {
     g.shellState = 1
+    g.reloadStartTick = tick // SetAnimation(PLAYER_RELOAD) runs on the first step only (weapons.cpp DefaultShotgunReload)
     g.scoped = 0
     g.resumeScope = 0
     g.shellsLoaded = 0
@@ -275,6 +282,7 @@ export function startReload(g: GunState, tick: number): boolean {
   if (w.shell) return shotgunReloadStep(g, w, tick)
   if (g.reloadDoneTick || w.mag === 0 || g.ammo >= w.mag || g.reserve <= 0) return false
   g.reloadDoneTick = tick + countdownFrames(w.reload)
+  g.reloadStartTick = tick
   g.scoped = 0 // VERIFIED (AWP): reload while zoomed lands on fov 90
   g.resumeScope = 0
   // Source Reload(): the shot counter zeroes and m_flAccuracy returns to the weapon's base,
@@ -308,6 +316,8 @@ export function secondaryAttack(g: GunState, tick: number): void {
   } else if (w.scope) {
     g.scoped = g.scoped >= w.scope.length ? 0 : g.scoped + 1
     g.nextSecondaryTick = tick + ZOOM_COOLDOWN_TICKS
+    // Row 1.193 [R]: awp, scout, g3sg1 and sg550 raise EVENT_WEAPON_ZOOMED; sg552 and aug only under REGAMEDLL_FIXES.
+    if (w.id !== 'sg552' && w.id !== 'aug') g.zoomEventTick = tick
   }
 }
 

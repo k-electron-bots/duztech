@@ -317,7 +317,7 @@ export class Room {
         const c = g.teamCounts() // NeededPlayersCheck: the source counted spawnable (non-menu) members; the menu is retired
         if (c.T >= 1 && c.CT >= 1) {
           g.awaitingStart = false
-          this.pending.push(...g.startRound().map(toNet))
+          this.pending.push(...g.startRound().filter(quiet).map(toNet))
         }
       }
     }
@@ -414,7 +414,8 @@ export class Room {
     }
     const events = g.step()
     botHear(g, events, this.botRng)
-    for (const e of events) this.pending.push(toNet(e))
+    // reload and zoom are bot-hearing inputs only (row 1.193); the wire protocol does not carry them.
+    for (const e of events) if (e.t !== 'reload' && e.t !== 'zoom') this.pending.push(toNet(e))
     if (g.tick % SNAP_EVERY === 0) this.broadcast()
   }
 
@@ -534,10 +535,13 @@ export class Room {
   }
 }
 
+const quiet = (e: GameEvent): e is Exclude<GameEvent, { t: 'reload' | 'zoom' }> =>
+  e.t !== 'reload' && e.t !== 'zoom'
+
 /** [R] ATTN_NORM (0.8) over the engine's 1000 u nominal clip distance: how far a step carries. */
 const STEP_HEAR_RANGE = 1250
 
-function toNet(e: GameEvent): NetEvent {
+function toNet(e: Exclude<GameEvent, { t: 'reload' | 'zoom' }>): NetEvent {
   if (e.t === 'shot')
     return {
       t: 'shot',

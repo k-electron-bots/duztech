@@ -45,9 +45,18 @@ export function botHear(game: Game, events: readonly GameEvent[], rng: Rng): voi
       if (v?.bot) addDeath(dangerFor(game, v.team), navFor(game.map), v.move.pos, game.tick)
       continue
     }
-    if (e.t !== 'step' && e.t !== 'shot') continue
+    if (
+      e.t !== 'step' &&
+      e.t !== 'shot' &&
+      e.t !== 'reload' &&
+      e.t !== 'dry' &&
+      e.t !== 'zoom' &&
+      e.t !== 'fall'
+    )
+      continue
     const src = game.players.get(e.id)
-    if (!src || !src.alive) continue
+    // A landing that kills the faller is still heard: the source raises the event after TakeDamage (player.cpp:5431).
+    if (!src || (!src.alive && e.t !== 'fall')) continue
     // Both events are placed at the source player's origin (OnAudibleEvent uses pPlayer->pev->origin).
     const at: Vec3 = src.move.pos
     // A footstep event needs the player running: horizontal speed over 150 (player.cpp:2915-2923).
@@ -63,7 +72,9 @@ export function botHear(game: Game, events: readonly GameEvent[], rng: Rng): voi
     const a = audible(
       e.t === 'step'
         ? e
-        : { t: 'shot', weaponId: game.gun(src)?.weaponId ?? '', silenced: e.silenced },
+        : e.t === 'shot'
+          ? { t: 'shot', weaponId: game.gun(src)?.weaponId ?? '', silenced: e.silenced }
+          : { t: e.t === 'fall' ? 'land' : e.t },
     )
     if (!a) continue
     for (const p of game.players.values()) {
