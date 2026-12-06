@@ -1351,3 +1351,7 @@ Applied after #415 merged (ee1b6d9): row 1.102 cites the fixtures. Status stays 
 Relayed by Main (picker lane outcome): #418 merged (7ab16c5, reviewer-approved head e626a2a). World lighting is baked from the frozen constants in packages/sim/src/lightbake.ts, with a horizontal sun and shadows off by default. The reviewer verified the constants are defined once and unchanged, and that no existing sim file was modified.
 
 Applied: row 1.65 notes the implementation. Status stays OPEN, UNCHECKED, because the judge's match test (24 probe pairs, four a priori thresholds) has not been run and reference-side data is still unavailable (E33). The constant values are not copied into the ledger. Not checked by the ledger writer: the bake output or the diff of #418.
+
+## 1.205 chooseAppearance win-check gate recorded (2026-12-05)
+
+Relayed by Main: #419 merged (d77c01c), reviewer-approved and mutation-tested. winCheckEvent is set in chooseAppearance only when the player already joined (numSpawns > 0 or joinTried), the same predicate as teamChangeDenied and switchTeam. The merged tree passed sim shards 1-8, room 53 and tsc. The reviewer noted that rows 1.205 and 1.186 did not record the gate. Applied: a note on 1.205 with a cross-reference on 1.186. No label changes. Also relayed: #420 merged (verify_pairs.py on main), with the pick_rule duplicate-guard fix; the reviewer re-ran the real derived file and the human subset was identical (6 pairs). No coverage row cites it, so there is no row edit.
