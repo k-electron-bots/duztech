@@ -85,3 +85,7 @@ export const noticeConfig = { always: false }
 export function noticeAlways(): void {
   noticeConfig.always = true
 }
+/** Put the notice roll back on (the production path) for the rest of the file or until the next noticeAlways(). */
+export function noticeLive(): void {
+  noticeConfig.always = false
+}
