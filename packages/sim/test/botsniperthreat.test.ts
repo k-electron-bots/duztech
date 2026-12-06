@@ -1,11 +1,15 @@
 import { describe, expect, it } from 'vitest'
 import { botMemOf, botThink } from '../src/bot'
-import { CLOSE_COMBAT_RANGE, lookingAtMe, pickSniperThreat, type ThreatInfo } from '../src/botthreat'
+import {
+  CLOSE_COMBAT_RANGE,
+  lookingAtMe,
+  pickSniperThreat,
+  type ThreatInfo,
+} from '../src/botthreat'
 import { Game, type Player } from '../src/game'
 import { newGun } from '../src/gun'
 import { loadArena } from '../src/maps/arena'
 import { Rng } from '../src/rng'
-
 
 // Row 1.196 sniper preference [R] (REGAMEDLL_ADD): cs_bot_vision.cpp:787-844 picks the sniper threat, :1008-1024 prefers it when the
 // bot carries a sniper rifle itself (IsSniper, cs_bot_weapon.cpp:340), unless a threat in close combat is looking at the bot.
@@ -74,14 +78,14 @@ function scene(botWeapon: string) {
   a.input.cmd = { ...a.input.cmd, yaw: 90 }
   const bg = newGun(botWeapon)
   bg.reserve = 90
-  a.guns[0] = bg
-  a.slot = 0
+  a.guns[1] = bg
+  a.slot = 1
   const ng = newGun('ak47')
-  near.guns[0] = ng
-  near.slot = 0
+  near.guns[1] = ng
+  near.slot = 1
   const fg = newGun('awp')
-  far.guns[0] = fg
-  far.slot = 0
+  far.guns[1] = fg
+  far.slot = 1
   const hold = () => {
     near.move.pos = [a.move.pos[0] - 60, a.move.pos[1] + 400, a.move.pos[2]]
     far.move.pos = [a.move.pos[0] + 60, a.move.pos[1] + 900, a.move.pos[2]]

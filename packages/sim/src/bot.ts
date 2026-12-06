@@ -14,7 +14,7 @@ import {
   preyFacingBot,
   knifeOutInSafeTime,
 } from './botfire'
-import { keepCurrentThreat } from './botthreat'
+import { keepCurrentThreat, lookingAtMe, pickSniperThreat } from './botthreat'
 import { enemyDeathAware, hidingHearsNoise, reactedClue } from './botnotice'
 import { clearClue, freshHeard, senseOf } from './botsense'
 import { type AttackMem, FIGHT_GAP, ambushing, attackStep, loseEnemy, newAttack } from './botattack'
@@ -290,6 +290,7 @@ export function botThink(game: Game, p: Player, rng: Rng, who: number | BotProfi
     m.equipAt = -1e9
   }
   const eye = game.eyePos(p)
+  const eyeSelf = eye
   // Teammates in line of sight are stamped too (cs_bot_vision.cpp:735-745: a trace to their origin, no view cone; the trace aims at our feet-origin with 1u slack, the engine traces to the hull-centre origin [U]).
   for (const o of game.players.values()) {
     if (!o.alive || o === p || o.team !== p.team) continue
@@ -304,6 +305,7 @@ export function botThink(game: Game, p: Player, rng: Rng, who: number | BotProfi
   let bestD = Number.POSITIVE_INFINITY
   let bestSeen = false
   const seenThreats: { o: Player; range: number; d: number }[] = []
+  let stuck = false
   for (const o of game.players.values()) {
     if (!o.alive || o.team === p.team) continue
     const dx = o.move.pos[0] - eye[0]
@@ -348,6 +350,44 @@ export function botThink(game: Game, p: Player, rng: Rng, who: number | BotProfi
     ) {
       best = cur.o
       bestD = cur.d
+      bestSeen = true
+      stuck = true
+    }
+  }
+  // Sniper preference (cs_bot_vision.cpp:787-844, :1008-1024, REGAMEDLL_ADD [R]): after stickiness, a bot carrying a sniper rifle
+  // goes for the sniper threat unless a close-combat threat looks at it. The source's close range is on SQUARED distance.
+  if (!stuck && seenThreats.length > 0) {
+    const botSniper = Object.values(p.guns).some((g) => !!g && weapon(g.weaponId).cls === 'sniper')
+    const infos = seenThreats.map((t) => {
+      const gun = t.o.guns[t.o.slot]
+      const eye = game.eyePos(t.o)
+      const ed = Math.hypot(eye[0] - eyeSelf[0], eye[1] - eyeSelf[1], eye[2] - eyeSelf[2])
+      const eyeVisible =
+        ed > 0 &&
+        game.map.world.raycast(
+          eyeSelf,
+          [(eye[0] - eyeSelf[0]) / ed, (eye[1] - eyeSelf[1]) / ed, (eye[2] - eyeSelf[2]) / ed],
+          ed,
+        ) >=
+          ed - 1
+      return {
+        id: t.o.id,
+        distSq: t.range * t.range,
+        sniper: !!gun && weapon(gun.weaponId).cls === 'sniper',
+        lookingAtMe: lookingAtMe(
+          t.o.move.yaw + (gun?.punchYaw ?? 0),
+          t.o.move.pos[0] - p.move.pos[0],
+          t.o.move.pos[1] - p.move.pos[1],
+          t.o.move.pos[2] - p.move.pos[2],
+          eyeVisible,
+        ),
+      }
+    })
+    const pick = pickSniperThreat(botSniper, infos)
+    const chosen = pick === null ? undefined : seenThreats.find((t) => t.o.id === pick)
+    if (chosen) {
+      best = chosen.o
+      bestD = chosen.d
       bestSeen = true
     }
   }
