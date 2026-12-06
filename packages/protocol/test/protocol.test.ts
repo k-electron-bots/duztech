@@ -59,20 +59,21 @@ describe('protocol seam', () => {
 
 describe('bots message (spec 007)', () => {
   const parse = (m: unknown) => parseClientMsg(JSON.stringify(m))
-  it('carries a count per side (0..5) and an optional difficulty (0..3)', () => {
-    expect(parse({ t: 'bots', T: 2, CT: 5, difficulty: 3 })).toEqual({
+  it('carries the team max (1..6), the fill toggle and an optional difficulty (0..3)', () => {
+    expect(parse({ t: 'bots', max: 4, fill: true, difficulty: 3 })).toEqual({
       t: 'bots',
-      T: 2,
-      CT: 5,
+      max: 4,
+      fill: true,
       difficulty: 3,
     })
-    expect(parse({ t: 'bots', T: 0, CT: 0 })?.t).toBe('bots')
+    expect(parse({ t: 'bots', max: 1, fill: false })?.t).toBe('bots')
   })
-  it('rejects 6 bots on a side, negatives, fractions, a bad difficulty and the old perTeam shape', () => {
-    expect(parse({ t: 'bots', T: 6, CT: 0 })).toBeNull()
-    expect(parse({ t: 'bots', T: -1, CT: 0 })).toBeNull()
-    expect(parse({ t: 'bots', T: 1.5, CT: 0 })).toBeNull()
-    expect(parse({ t: 'bots', T: 1, CT: 1, difficulty: 4 })).toBeNull()
-    expect(parse({ t: 'bots', perTeam: 3 })).toBeNull()
+  it('rejects a max outside 1..6, fractions, a non-boolean fill, a bad difficulty and the old per-side shape', () => {
+    expect(parse({ t: 'bots', max: 0, fill: true })).toBeNull()
+    expect(parse({ t: 'bots', max: 7, fill: true })).toBeNull()
+    expect(parse({ t: 'bots', max: 1.5, fill: true })).toBeNull()
+    expect(parse({ t: 'bots', max: 3, fill: 1 })).toBeNull()
+    expect(parse({ t: 'bots', max: 3, fill: true, difficulty: 4 })).toBeNull()
+    expect(parse({ t: 'bots', T: 2, CT: 2 })).toBeNull()
   })
 })

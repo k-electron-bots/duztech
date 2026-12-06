@@ -21,7 +21,7 @@ const setup = () => {
   const t1 = seat('t1')
   const t2 = seat('t2')
   const c1 = seat('c1')
-  room.setBots(2)
+  room.setTeamMax(2)
   room.setTeam(t1, 'T')
   room.setTeam(t2, 'T')
   room.setTeam(c1, 'CT')

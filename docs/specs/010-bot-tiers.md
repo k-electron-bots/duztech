@@ -40,7 +40,7 @@ Each slice that checks out as already matching closes as a ledger note, not code
 
 ## Demo scenario for the recorder (Playwright, desktop, live build)
 
-1. Open the room with ?botsT=1&botsCT=0&level=0 (one Easy T bot), join CT, go to the open lane.
+1. Open the room with ?max=1&level=0 (team max 1: you join CT, the fill gives T exactly one Easy bot), join CT, go to the open lane.
 2. Watch the bot fight you for 30 s. Expected: Easy bot mostly stands and shoots, rarely strafes, no jumps.
 3. New room with level=3 (Expert). Expected: strafes left and right in 0.3 to 1 s steps, sometimes pauses, jumps when
    it first engages while moving, retreats when outnumbered (add a second human or bot to your side).
@@ -50,7 +50,7 @@ Demo clip: (pending)
 
 ### Micro-clips (5 to 15 s each, one change per clip; hosted by the changelog agent, linked here)
 
-- B1 non-dodging bot stands and shoots: room ?botsT=1&botsCT=0&level=0, join CT, stand in the open at about 900u from the
+- B1 non-dodging bot stands and shoots: room ?max=1&level=0, join CT, stand in the open at about 900u from the
   bot with an AWP-less loadout. Expected for 10 s: the Easy bot shoots from where it stands, no strafe, no closing in
   beyond the 275 to 525u band. Clip: (pending)
 - B1 Expert dodge steps: same room with level=3, 10 s in the open at 600u. Expected: strafe left or right every 0.3 to
@@ -61,7 +61,7 @@ Demo clip: (pending)
   the noise only after its reaction time (about 0.2 s at Expert, longer on Easy), not on the shot tick. Clip: (pending)
 - B2 hiding range: level=3 AWP bot holding a camp spot; run past at 900u, then at 300u. Expected: it holds for the far
   pass and leaves its spot for the near one (limit 100 + 400 x aggression). Clip: (pending)
-- B2b corpse overshoot: room ?botsT=1&botsCT=0&level=3, join CT, let the bot kill a teammate (or die to it first and
+- B2b corpse overshoot: room ?max=1&level=3, join CT, let the bot kill a teammate (or die to it first and
   spectate). Expected for 5 to 15 s: after the kill the Expert bot keeps shooting the body for about 1 - skill seconds
   (a beat at Expert, longer on Easy with level=0), then stops; a wall between the bot and the body stops it at once.
   Clip: (pending)

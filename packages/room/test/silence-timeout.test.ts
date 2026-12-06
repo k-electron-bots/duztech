@@ -29,13 +29,13 @@ const cmd = (seq: number, patch: Partial<Cmd> = {}): Cmd => ({
   ...patch,
 })
 
-/** A started 1v1 room with a mutable fake clock. bots=1 adds one bot per side (backfill test). */
+/** A started 1v1 room with a mutable fake clock. bots=N sets the team max (the fill tops each side up to it). */
 const setup = (bots = 0) => {
   let t = 0
   const room = new Room('BCDFG', 7, () => t)
   const a = room.join('a', { send() {} }) as number
   const b = room.join('b', { send() {} }) as number
-  if (bots) room.setBots(bots)
+  if (bots) room.setTeamMax(bots)
   room.setTeam(a, 'T')
   room.setTeam(b, 'CT')
   for (let i = 0; i < 900 && room.game.phase === 'freeze'; i++) room.tick()

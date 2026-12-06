@@ -8,7 +8,7 @@ function liveRoom() {
   const room = new Room('TEST', 5)
   const msgs: ServerMsg[] = []
   const id = room.join('Roller', { send: (m) => msgs.push(m) }) as number
-  room.setBots(1)
+  room.setTeamMax(1)
   room.setTeam(id, 'CT')
   for (let i = 0; i < 1500 && !(room.game.phase === 'live'); i++) room.tick()
   const me = room.game.players.get(id)

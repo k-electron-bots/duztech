@@ -1,7 +1,9 @@
 import { describe, expect, it } from 'vitest'
 import { Room } from '../src/room'
 
-// Spec 007: per-side bot counts (0..5), difficulty, bot_join_after_player, bot_auto_vacate.
+// Spec 007 (reshaped 2026-12-06, Karim + judge): one team max size M (1..6) and a fill-empty-slots-with-bots
+// toggle; the quota tops each side up to M minus its humans and prunes as humans join. bot_join_after_player,
+// bot_auto_vacate, difficulty and the one-per-tick cadence are unchanged.
 /** The quota adds or kicks one bot per tick (row 1.174a), so a settled room needs a few ticks. */
 const settle = (r: Room) => {
   for (let i = 0; i < 12; i++) r.tick()
@@ -17,87 +19,130 @@ const bots = (r: Room, team: 'T' | 'CT') =>
 const humans = (r: Room, team: 'T' | 'CT') =>
   [...r.game.players.values()].filter((p) => !p.bot && p.team === team).length
 
-describe('per-side bot fill', () => {
-  it('fills each side with its own number of bots, counted apart from humans', () => {
+describe('team max + fill with bots', () => {
+  it('defaults: M 6 and fill ON - one human on T gives a full 6v6', () => {
     const r = mk()
-    r.setBots({ T: 2, CT: 3 })
-    const h = join(r, 'h', 'T')
+    expect(r.teamMax).toBe(6)
+    expect(r.fillBotsOn).toBe(true)
+    join(r, 'h', 'T')
     settle(r)
+    expect([humans(r, 'T'), bots(r, 'T'), bots(r, 'CT')]).toEqual([1, 5, 6])
+  })
+
+  it('fills each side to M minus its humans', () => {
+    const r = mk()
+    r.setTeamMax(3)
+    join(r, 'h', 'T')
+    join(r, 'b', 'T')
+    settle(r)
+    expect([humans(r, 'T'), bots(r, 'T'), bots(r, 'CT')]).toEqual([2, 1, 3])
+  })
+
+  it('clamps M to 1..6', () => {
+    const r = mk()
+    r.setTeamMax(9)
+    expect(r.teamMax).toBe(6)
+    r.setTeamMax(0)
+    expect(r.teamMax).toBe(1)
+    r.setTeamMax(Number.NaN)
+    expect(r.teamMax).toBe(1) // invalid input keeps the current value
+  })
+
+  it('prunes one bot per tick as a human joins a side (join prune)', () => {
+    const r = mk()
+    join(r, 'h', 'T')
+    settle(r)
+    expect(bots(r, 'T')).toBe(5)
+    const before = bots(r, 'T') + bots(r, 'CT')
+    join(r, 'b', 'T')
+    const seen: number[] = []
+    for (let i = 0; i < 3; i++) {
+      r.tick()
+      seen.push(bots(r, 'T') + bots(r, 'CT'))
+    }
+    expect(seen).toEqual([before - 1, before - 1, before - 1]) // one human displaces exactly one bot, at once
+    settle(r)
+    expect([humans(r, 'T'), bots(r, 'T')]).toEqual([2, 4])
+  })
+
+  it('join prune at a partial side (M=3): the fill branch, not auto_vacate, removes the surplus bot', () => {
+    const r = mk()
+    r.setTeamMax(3)
+    join(r, 'h', 'T')
+    settle(r)
+    expect([humans(r, 'T'), bots(r, 'T')]).toEqual([1, 2]) // T holds its 3 seats
+    join(r, 'b', 'T') // the side is not full: no auto_vacate kick, the human just takes a seat
+    expect([humans(r, 'T'), bots(r, 'T')]).toEqual([2, 2])
+    r.tick() // want(T) = 3 - 2 = 1: the fill prunes the surplus, one per tick
+    expect([humans(r, 'T'), bots(r, 'T')]).toEqual([2, 1])
+    settle(r)
+    expect([humans(r, 'T'), bots(r, 'T')]).toEqual([2, 1])
+  })
+
+  it('tops up as humans leave', () => {
+    const r = mk()
+    const a = join(r, 'a', 'T')
+    join(r, 'b', 'T')
+    settle(r)
+    expect(bots(r, 'T')).toBe(4)
+    r.leave(a)
+    settle(r)
+    expect([humans(r, 'T'), bots(r, 'T')]).toEqual([1, 5])
+  })
+
+  it('fill OFF prunes every bot, one per tick, and adds none', () => {
+    const r = mk()
+    join(r, 'h', 'T')
+    settle(r)
+    const total = () => bots(r, 'T') + bots(r, 'CT')
+    expect(total()).toBe(11)
+    r.setFillBots(false)
+    const seen: number[] = []
+    for (let i = 0; i < 3; i++) {
+      r.tick()
+      seen.push(total())
+    }
+    expect(seen).toEqual([10, 9, 8]) // one kick per tick
+    settle(r)
+    settle(r)
+    expect(total()).toBe(0)
     expect(humans(r, 'T')).toBe(1)
-    expect(bots(r, 'T')).toBe(2)
-    expect(bots(r, 'CT')).toBe(3)
-    expect(h).toBeGreaterThan(0)
+  })
+
+  it('humans are never pruned: M below the human count of a side zeroes its bots, keeps its humans, no refusal', () => {
+    const r = mk()
+    join(r, 'a', 'T')
+    settle(r) // let CT fill first, or the limitteams rule refuses the third T join
+    join(r, 'b', 'T') // each join kicks a bot off the full side [R bot_auto_vacate]
+    join(r, 'c', 'T')
+    settle(r)
+    expect(humans(r, 'T')).toBe(3)
+    r.setTeamMax(2)
+    settle(r)
+    expect([humans(r, 'T'), bots(r, 'T')]).toEqual([3, 0])
+    expect(bots(r, 'CT')).toBe(2)
   })
 
   it('the last human leaving empties the bots [R bot_join_after_player]', () => {
     const r = mk()
-    r.setBots({ T: 2, CT: 2 })
     const h = join(r, 'h', 'T')
     settle(r)
-    expect(bots(r, 'CT')).toBe(2)
+    expect(bots(r, 'CT')).toBe(6)
     r.leave(h)
     settle(r)
     expect(bots(r, 'T') + bots(r, 'CT')).toBe(0)
   })
 
-  it('a plain number sets both sides', () => {
-    const r = mk()
-    r.setBots(4)
-    join(r, 'h', 'CT')
-    settle(r)
-    expect([bots(r, 'T'), bots(r, 'CT')]).toEqual([4, 4])
-  })
-
-  it('clamps each side to 0..5 (the team cap stays 6)', () => {
-    const r = mk()
-    r.setBots({ T: 9, CT: -3 })
-    join(r, 'h', 'T')
-    settle(r)
-    expect([bots(r, 'T'), bots(r, 'CT')]).toEqual([5, 0])
-    expect(r.botCounts).toEqual({ T: 5, CT: 0 })
-  })
-
   it('adds no bots until a human has picked a team [R bot_join_after_player = 1]', () => {
     const r = mk()
-    r.setBots({ T: 3, CT: 3 })
     join(r, 'lurker') // no team yet
     for (let i = 0; i < 5; i++) r.tick()
     expect(bots(r, 'T') + bots(r, 'CT')).toBe(0)
     expect(r.game.awaitingStart).toBe(true)
   })
 
-  it('lowering a side removes its bots, never humans; 0 removes all', () => {
-    const r = mk()
-    r.setBots({ T: 5, CT: 5 })
-    join(r, 'h', 'T')
-    settle(r)
-    r.setBots({ T: 2, CT: 0 })
-    settle(r)
-    expect([bots(r, 'T'), bots(r, 'CT'), humans(r, 'T')]).toEqual([2, 0, 1])
-  })
-
-  it('raising a side adds bots up to the new number', () => {
-    const r = mk()
-    r.setBots({ T: 1, CT: 1 })
-    join(r, 'h', 'T')
-    settle(r)
-    r.setBots({ T: 3, CT: 4 })
-    settle(r)
-    expect([bots(r, 'T'), bots(r, 'CT')]).toEqual([3, 4])
-  })
-
-  it('a human joining a side with room does not remove a bot [R: normal quota mode]', () => {
-    const r = mk()
-    r.setBots({ T: 3, CT: 3 })
-    join(r, 'a', 'T')
-    settle(r)
-    join(r, 'b', 'T')
-    expect([bots(r, 'T'), humans(r, 'T')]).toEqual([3, 2])
-  })
-
   it('a human picking a full side kicks one bot to make room [R bot_auto_vacate]', () => {
     const r = mk()
-    r.setBots({ T: 5, CT: 5 })
     join(r, 'a', 'T')
     settle(r)
     expect([bots(r, 'T'), humans(r, 'T')]).toEqual([5, 1])
@@ -105,28 +150,11 @@ describe('per-side bot fill', () => {
     expect(r.setTeam(b, 'T')).toBe(true)
     expect([bots(r, 'T'), humans(r, 'T')]).toEqual([4, 2])
     settle(r)
-    settle(r)
     expect(bots(r, 'T') + humans(r, 'T')).toBe(6) // the vacated slot is not refilled while the side is full
-  })
-
-  it('when the humans leave, the side is topped up again to its number', () => {
-    const r = mk()
-    r.setBots({ T: 5, CT: 5 })
-    const a = join(r, 'a', 'T')
-    settle(r)
-    const b = join(r, 'b')
-    r.setTeam(b, 'T')
-    r.leave(a)
-    r.leave(b)
-    const c = join(r, 'c', 'CT')
-    settle(r)
-    expect(c).toBeGreaterThan(0)
-    expect(bots(r, 'T')).toBe(5)
   })
 
   it('a side never exceeds 6 players', () => {
     const r = mk()
-    r.setBots({ T: 5, CT: 5 })
     for (let i = 0; i < 4; i++) join(r, `h${i}`, 'T')
     settle(r)
     expect(bots(r, 'T') + humans(r, 'T')).toBeLessThanOrEqual(6)
@@ -140,18 +168,21 @@ describe('bot difficulty', () => {
   it('gives each bot a profile of the chosen level', () => {
     const r = mk()
     r.setBotDifficulty(3)
-    r.setBots({ T: 3, CT: 3 })
+    r.setTeamMax(3)
     join(r, 'h', 'T')
     settle(r)
+    let n = 0
     for (const p of r.game.players.values()) {
       if (!p.bot) continue
+      n++
       expect(r.botProfileOf(p.id)?.skill).toBeGreaterThanOrEqual(0.9)
     }
+    expect(n).toBe(5)
   })
   it('changing the level redraws every bot [U]', () => {
     const r = mk()
     r.setBotDifficulty(3)
-    r.setBots({ T: 3, CT: 3 })
+    r.setTeamMax(3)
     join(r, 'h', 'T')
     settle(r)
     r.setBotDifficulty(0)
@@ -173,7 +204,7 @@ describe('room passes the drawn profile to botThink', () => {
     const r = new Room('BCDFG', 11, () => 0)
     r.setBotDifficulty(difficulty)
     r.game.awaitingStart = false
-    r.setBots({ T: 1, CT: 0 })
+    r.setTeamMax(1) // 1v1: one T bot, no CT bots
     const h = join(r, 'h', 'CT')
     settle(r)
     const bot = [...r.game.players.values()].find((p) => p.bot)
@@ -201,16 +232,16 @@ describe('room passes the drawn profile to botThink', () => {
 describe('removing a bot drops its profile', () => {
   it('lowering a side frees the removed bot profile', () => {
     const r = mk()
-    r.setBots({ T: 3, CT: 0 })
+    r.setTeamMax(3)
     join(r, 'h', 'CT')
     settle(r)
     const ids = [...r.game.players.values()].filter((p) => p.bot).map((p) => p.id)
-    expect(ids.length).toBe(3)
+    expect(ids.length).toBe(5)
     expect(ids.every((id) => r.botProfileOf(id) !== undefined)).toBe(true)
-    r.setBots({ T: 1, CT: 0 })
-    settle(r)
+    r.setTeamMax(1) // T loses both bots (its human stays), CT drops to one
+    for (let i = 0; i < 12; i++) r.tick()
     const gone = ids.filter((id) => !r.game.players.has(id))
-    expect(gone.length).toBe(2)
+    expect(gone.length).toBe(4)
     for (const id of gone) expect(r.botProfileOf(id)).toBeUndefined()
   })
 })
@@ -219,7 +250,7 @@ describe('bot hearing wiring', () => {
   it('Room.tick feeds the step events of game.step() to botHear: a CT bot hears a running T human', async () => {
     const { senseOf } = await import('@duztech/sim')
     const r = mk()
-    r.setBots({ T: 0, CT: 1 })
+    r.setTeamMax(1) // 1v1: one CT bot, no T bots
     const h = join(r, 'h', 'T')
     for (let i = 0; i < 5; i++) r.tick()
     const g = r.game
