@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { botsFromQuery, botsMsg, levelOptions, maxOptions } from '../src/botsetup'
+import { autobalForFill, botsFromQuery, botsMsg, levelOptions, maxOptions } from '../src/botsetup'
 
 describe('host bot setup', () => {
   it('builds the message from the controls and clamps the max to 1..6 / difficulty to 0..3', () => {
@@ -87,5 +87,10 @@ describe('auto balance flag', () => {
     expect(botsMsg(4, true, 1, true).autobalance).toBe(true)
     expect(botsMsg(4, true, 1, false).autobalance).toBe(false) // the checkbox can turn it off
     expect(botsMsg(4, false, 1, true).autobalance).toBe(false) // never on without bots
+  })
+  it("checkbox state follows the fill but keeps the user's choice", () => {
+    expect(autobalForFill(false, true)).toBe(false) // fill off forces the box off
+    expect(autobalForFill(true, true)).toBe(true) // fill back on restores the user's on
+    expect(autobalForFill(true, false)).toBe(false) // ...or their off
   })
 })

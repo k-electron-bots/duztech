@@ -40,6 +40,9 @@ export function botsFromQuery(q: URLSearchParams): BotsMsg {
   return botsMsg(max, fill, q.has('level') ? q.get('level') : DEFAULT_BOT_LEVEL)
 }
 
+/** The auto balance checkbox when the fill toggles: off while the fill is off, the user's own choice restored when the fill comes back on. */
+export const autobalForFill = (filling: boolean, choice: boolean): boolean => filling && choice
+
 /** The select options HTML for a 1..6 team max size. */
 export const maxOptions = (selected: number): string =>
   [1, 2, 3, 4, 5, 6]

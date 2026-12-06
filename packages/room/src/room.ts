@@ -110,7 +110,7 @@ export class Room {
    * Why a team pick would be refused, or null. mp_limitteams = 2 (multiplay_gamerules.cpp:2165-2188, [R]):
    * a new player is refused if dest + 1 > other + 2; a switching player if dest + 1 > other + 2 - 1
    * (the mover leaves their old team). Same team is always allowed. Counts include bots.
-   * Autobalance between rounds is an opt-in room setting (setAutoBalance, balanceTeams); off by default.
+   * Autobalance between rounds is a room setting (setAutoBalance, balanceTeams); on by default [R source default].
    * An own-team pick is a harmless no-op (Karim deviation, menu retired): it is never refused, not even by
    * the once-per-death limit, so it must be checked BEFORE teamChangeDenied.
    */
@@ -218,7 +218,7 @@ export class Room {
   autoBalance = true
   private unbalancedRounds = 0
 
-  /** mp_autoteambalance, chosen at room creation. Only acts in a room that has bots [U: the source default is on]. */
+  /** mp_autoteambalance, chosen at room creation. Only acts in a room that has bots. On by default [R: the source default is on; Karim 2026-12-06 matched it]. */
   setAutoBalance(on: boolean): void {
     this.autoBalance = on
     this.unbalancedRounds = 0

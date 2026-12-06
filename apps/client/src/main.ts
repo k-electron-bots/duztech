@@ -1,6 +1,6 @@
 import { lookFor } from './appearance'
 import { lockPromptVisible, shouldRequestLock } from './pointerlock'
-import { botsFromQuery, botsMsg, levelOptions, maxOptions } from './botsetup'
+import { autobalForFill, botsFromQuery, botsMsg, levelOptions, maxOptions } from './botsetup'
 import type { Cmd, NetEvent, PlayerSnap, ServerMsg } from '@duztech/protocol'
 import {
   eyeHeight,
@@ -1386,22 +1386,27 @@ const sendBots = () =>
       $<HTMLInputElement>('autobal').checked,
     ),
   )
+let autobalChoice = true // the user's own pick, restored when the fill comes back on [R default on]
 const syncAutobal = () => {
   const filling = $<HTMLInputElement>('fillbots').checked
   $<HTMLSelectElement>('botlevel').disabled = !filling
-  $<HTMLInputElement>('autobal').disabled = !filling
-  if (!filling) $<HTMLInputElement>('autobal').checked = false
+  const box = $<HTMLInputElement>('autobal')
+  box.disabled = !filling
+  box.checked = autobalForFill(filling, autobalChoice)
 }
 for (const id of ['teammax', 'botlevel'])
   $<HTMLSelectElement>(id).onchange = () => {
     syncAutobal()
     sendBots()
   }
-for (const id of ['fillbots', 'autobal'])
-  $<HTMLInputElement>(id).onchange = () => {
-    syncAutobal()
-    sendBots()
-  }
+$<HTMLInputElement>('fillbots').onchange = () => {
+  syncAutobal()
+  sendBots()
+}
+$<HTMLInputElement>('autobal').onchange = () => {
+  autobalChoice = $<HTMLInputElement>('autobal').checked
+  sendBots()
+}
 
 /** Pregame overlay: team picking while waiting for both teams, switching during freeze. */
 function updateTeamsOverlay(now: number) {
