@@ -135,6 +135,15 @@ export type NetEvent =
       from?: [number, number, number]
     }
   | { t: 'kill'; killer: number; victim: number; weapon: string; headshot: boolean }
+  /** A knife attack, hit or miss (wpn_knife.cpp:113 per-swing event): swing/stab, what the trace
+   *  stopped on, and the attacker's eye position for positional sound. */
+  | {
+      t: 'melee'
+      id: number
+      stab: boolean
+      hit: 'none' | 'world' | 'player'
+      from: [number, number, number]
+    }
   | { t: 'fall'; id: number; dmg: number; velocity: number; killed: boolean }
   | { t: 'drown'; id: number; dmg: number; killed: boolean }
   | { t: 'step'; id: number; volume: number; surface: string }

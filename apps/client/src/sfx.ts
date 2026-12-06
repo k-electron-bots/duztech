@@ -8,6 +8,9 @@ export const SOUND_IDS = [
   'fire_awp',
   'fire_silenced',
   'dry',
+  'knife_swing',
+  'knife_hit',
+  'knife_hitwall',
   'reload_start',
   'reload_clip',
   'deploy',
@@ -36,6 +39,12 @@ export interface SoundSpec {
 
 export const SOUND_SPECS: Record<SoundId, SoundSpec> = {
   fire_m4a1: { kind: 'noise', freq: 1800, endFreq: 300, durMs: 110, gain: 0.5 },
+  // [U] placeholders (reference samples are closed client art): whoosh per swing (EV_Knife always
+  // plays knife_miss1), a meaty thud on a player hit (knife_hit1-4), a short tock on a world hit
+  // (knife_hitwall1).
+  knife_swing: { kind: 'noise', freq: 900, endFreq: 2200, durMs: 180, gain: 0.35 },
+  knife_hit: { kind: 'noise', freq: 400, endFreq: 120, durMs: 90, gain: 0.5 },
+  knife_hitwall: { kind: 'noise', freq: 1400, endFreq: 700, durMs: 50, gain: 0.4 },
   fire_usp: { kind: 'noise', freq: 1500, endFreq: 250, durMs: 90, gain: 0.4 },
   fire_glock18: { kind: 'noise', freq: 2000, endFreq: 350, durMs: 80, gain: 0.4 },
   fire_awp: { kind: 'noise', freq: 900, endFreq: 100, durMs: 280, gain: 0.8 },

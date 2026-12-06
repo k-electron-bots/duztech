@@ -10,7 +10,7 @@
 import { weapon } from '@duztech/sim'
 import { deployMs } from './shot-fx'
 
-export type MotionKind = 'draw' | 'reload' | 'bolt'
+export type MotionKind = 'draw' | 'reload' | 'bolt' | 'swing' | 'stab'
 
 export interface Motion {
   kind: MotionKind
@@ -32,6 +32,14 @@ const DRAW_DIP = -14
 const RELOAD_DIP = -9
 const RELOAD_ROLL = 0.5
 const BOLT_ROLL = 0.3
+// [U] knife swing/stab (recorded procedural interpretations of the closed v_knife slash/stab
+// animations): the swing is a roll sweep across the body with a small raise-and-dip; the stab is
+// a slower forward-down thrust. Durations follow the sim's refire cadence (row 1.166): the swing
+// presents on the 0.35 s miss cadence (a hit's 0.40 is unknowable at predict time), the stab 1.0 s.
+const SWING_ROLL = 0.9
+const SWING_DIP = -5
+const STAB_DIP = -8
+const STAB_ROLL = 0.25
 
 /** Offset for a motion `sinceMs` into its run; zero outside [0, durationMs). */
 export function motionOffset(kind: MotionKind, sinceMs: number, durationMs: number): MotionOffset {
@@ -48,6 +56,18 @@ export function motionOffset(kind: MotionKind, sinceMs: number, durationMs: numb
       }
     case 'bolt':
       return { dip: 0, roll: BOLT_ROLL * Math.sin(Math.PI * x) + 0 }
+    case 'swing':
+      // Roll sweeps +A -> -A across the run (a slash across the body); dip rises then settles.
+      return {
+        dip: SWING_DIP * Math.sin(Math.PI * x) + 0,
+        roll: SWING_ROLL * (1 - 2 * smooth(x)) + 0,
+      }
+    case 'stab':
+      // A down-forward thrust that holds briefly then recovers (sin^2 keeps the mid-run weight).
+      return {
+        dip: STAB_DIP * Math.sin(Math.PI * x) * Math.sin(Math.PI * x) + 0,
+        roll: STAB_ROLL * Math.sin(Math.PI * x) + 0,
+      }
   }
 }
 
@@ -91,6 +111,13 @@ export class ViewMotionTracker {
       this.motion = null
     }
     this.reloading = me.reloading
+  }
+
+  /** Own knife attack (predicted, like shots): the swing/stab motion, on the sim's refire cadence. */
+  startSwing(stab: boolean, nowMs: number): void {
+    this.motion = stab
+      ? { kind: 'stab', startMs: nowMs, durationMs: 1000 }
+      : { kind: 'swing', startMs: nowMs, durationMs: 350 }
   }
 
   /** Own shot left the barrel: only the AWP works its bolt (through the whole 146-tick cycle). */

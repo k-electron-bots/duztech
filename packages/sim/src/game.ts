@@ -237,6 +237,13 @@ export type GameEvent =
       from: [number, number, number]
     }
   | { t: 'kill'; killer: number; victim: number; weapon: string; headshot: boolean }
+  /**
+   * A knife attack, hit or miss (row 1.166): the replica of the reference's per-swing weapon
+   * event (PLAYBACK_EVENT_FULL, wpn_knife.cpp:113) - every swing/stab broadcasts one, so clients
+   * present the swing (whoosh + viewmodel motion) and bots/evals can observe it. `hit` is what
+   * the trace stopped on: 'player' (line or hull), 'world', or 'none' (clean miss).
+   */
+  | { t: 'melee'; id: number; stab: boolean; hit: 'none' | 'world' | 'player'; from: Vec3 }
   | { t: 'fall'; id: number; dmg: number; velocity: number; killed: boolean }
   | { t: 'drown'; id: number; dmg: number; killed: boolean }
   | { t: 'step'; id: number; volume: number; surface: StepSurface }
@@ -1179,6 +1186,14 @@ export class Game {
     const sec = stab ? (traceHit ? 110 : 100) : 50
     g.nextFireTick = Math.max(g.nextFireTick, this.tick + pri)
     g.nextSecondaryTick = Math.max(g.nextSecondaryTick, this.tick + sec)
+    // One event per swing, hit or miss (wpn_knife.cpp:113).
+    ev.push({
+      t: 'melee',
+      id: p.id,
+      stab,
+      hit: hit.kind === 'none' ? 'none' : hit.kind,
+      from: [...from],
+    })
   }
 
   /**

@@ -121,3 +121,31 @@ describe('ViewMotionTracker', () => {
     expect(t.current(2000)).toBeNull()
   })
 })
+
+describe('knife swing/stab motion (row 1.166; [U] shapes, recorded interpretations)', () => {
+  it('startSwing sets a 350 ms swing and a 1000 ms stab (sim refire cadences)', () => {
+    const t = new ViewMotionTracker()
+    t.startSwing(false, 1000)
+    expect(t.current(1000)).toEqual({ kind: 'swing', startMs: 1000, durationMs: 350 })
+    expect(t.current(1350)).toBeNull()
+    t.startSwing(true, 2000)
+    expect(t.current(2000)).toEqual({ kind: 'stab', startMs: 2000, durationMs: 1000 })
+  })
+
+  it('the swing roll sweeps from +SWING_ROLL to -SWING_ROLL through the run', () => {
+    const at = (x: number) => motionOffset('swing', x * 350, 350)
+    expect(at(0).roll).toBeCloseTo(0.9, 5)
+    expect(at(0.5).roll).toBeCloseTo(0, 5)
+    expect(at(0.999).roll).toBeLessThan(-0.8)
+    expect(at(0).dip).toBeCloseTo(0, 5) // zero endpoints, like every motion
+    expect(at(0.5).dip).toBeCloseTo(-5, 5) // deepest mid-run
+  })
+
+  it('the stab holds its thrust through the middle and recovers by the end', () => {
+    const at = (x: number) => motionOffset('stab', x * 1000, 1000)
+    expect(at(0).dip).toBeCloseTo(0, 5)
+    expect(at(0.5).dip).toBeCloseTo(-8, 5) // sin^2 peaks mid-run
+    expect(at(0.25).dip).toBeCloseTo(-4, 5) // sin^2(pi/4) = 0.5
+    expect(at(0.999).dip).toBeCloseTo(0, 1)
+  })
+})

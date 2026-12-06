@@ -403,6 +403,15 @@ function handleEvent(e: NetEvent, m: Extract<ServerMsg, { t: 'snap' }>) {
         )
       }
     }
+  } else if (e.t === 'melee') {
+    // Knife attacks (wpn_knife.cpp:113 event): a remote swing plays its whoosh positionally
+    // (one's own whoosh was predicted at the press, so it does not double). The hit/hitwall
+    // sound comes from the event for everyone - the client does not predict traces.
+    const c = camera.position
+    const vol = distanceGain(Math.hypot(e.from[0] - c.x, e.from[1] - c.y, e.from[2] - c.z))
+    if (e.id !== myId) sfx.play('knife_swing', vol)
+    if (e.hit === 'player') sfx.play('knife_hit', vol)
+    else if (e.hit === 'world') sfx.play('knife_hitwall', vol)
   } else if (e.t === 'kill') {
     // The dying view chases the killer (rows 1.89/1.137); a suicide has no attacker to chase.
     if (e.victim === myId) deathAttacker = e.killer !== myId ? e.killer : null
@@ -827,6 +836,7 @@ const fireFeedback = new FireFeedback({
   },
   eject: (weapon, feetZ) => ejectShell(weapon, feetZ),
   play: (id, vol) => sfx.play(id, vol),
+  swing: (stab, nowMs) => viewMotion.startSwing(stab, nowMs),
 })
 // Third-person flash/brass (slice 4): logic in the tested module, meshes synced here each frame.
 const tpFx = new ThirdPersonFx()
@@ -870,7 +880,7 @@ function simTicks(dt: number) {
         viewTick: viewTickAt(tickClock, performance.now(), INTERP_MS),
       })
       // Own-shot flash and kick start now, on the local click (the server event confirms it later, never doubles it).
-      fireFeedback.onTick(performance.now(), inp.fire, inp.firePresses > 0, me, frozen)
+      fireFeedback.onTick(performance.now(), inp.fire, inp.firePresses > 0, me, frozen, inp.scope)
       // Empty slots fall back to the confirmed weapon, like the server's p.guns[...] check.
       if (cmd.slot >= 1 && cmd.slot <= 3) {
         const w = me.inv?.[(cmd.slot - 1) as 0 | 1 | 2]
