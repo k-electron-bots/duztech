@@ -1,4 +1,9 @@
 import { ONEHANDED_GRID } from './pose-grid-data'
+import { RIFLE_GRID } from './pose-grid-rifle'
+
+/** Per aim-class grid (ref_aim_* sequence); same bones, gaits and hitboxes, only the aim cells differ. */
+export const POSE_GRIDS = { onehanded: ONEHANDED_GRID, rifle: RIFLE_GRID } as const
+export type LivePoseClass = keyof typeof POSE_GRIDS
 
 /**
  * LIVE onehanded pose (docs/hitbox-live-pose.md; recipe in pose-grid-data.ts header). Port of the
@@ -97,15 +102,15 @@ const lerpBone = (a: Blended, b: Blended, w: number): Blended => ({
 const toBlended = (l: Local): Blended => ({ pos: [l[0], l[1], l[2]], q: quatOf(l) })
 
 /** (b0, b1) aim blends -> per-bone aim locals (bilinear over the 3x3 grid). */
-function aimLocals(b0: number, b1: number): Blended[] {
+function aimLocals(b0: number, b1: number, grid: typeof ONEHANDED_GRID): Blended[] {
   const col = (2 * b0) / 255
   const row = (2 * b1) / 255
   const c0 = Math.min(Math.trunc(col), 1)
   const wc = col - c0
   const r0 = Math.min(Math.trunc(row), 1)
   const wr = row - r0
-  const cells = ONEHANDED_GRID.cells as unknown as Local[][]
-  const nb = ONEHANDED_GRID.parent.length
+  const cells = grid.cells as unknown as Local[][]
+  const nb = grid.parent.length
   const out: Blended[] = []
   for (let i = 0; i < nb; i++) {
     const at = (r: number, c: number) => toBlended((cells[3 * r + c] as Local[])[i] as Local)
@@ -130,11 +135,12 @@ export function poseBoxes(
   gaitYaw: number,
   anglesX: number,
   gaitSeq = 1,
+  poseClass: LivePoseClass = 'onehanded',
 ): PoseBox[] {
-  const g = ONEHANDED_GRID
+  const g = POSE_GRIDS[poseClass] as typeof ONEHANDED_GRID
   const gaitLocals = (g.gaits as Record<number, { locals: readonly Local[] }>)[gaitSeq]
   if (!gaitLocals) throw new Error(`no gait sequence ${gaitSeq}`)
-  const aim = aimLocals(b0, b1)
+  const aim = aimLocals(b0, b1, g)
   const mats: { r: number[]; t: number[] }[] = []
   let copy = true
   for (let i = 0; i < g.parent.length; i++) {

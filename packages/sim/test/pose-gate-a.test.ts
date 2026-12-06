@@ -5,7 +5,7 @@ import { describe, expect, it } from 'vitest'
 import { poseBoxes, TRACE_HITBOX_EPSILON, traceLive } from '../src/pose'
 
 // Gate A in TS: the 41 melee-stab-linepath LINE cells against the live pose function. Mirrors
-// tools/mdl/live_pose_gate.py (same eye, same gait = view yaw - 10.55 hack for the rig bot, b0/b1 level
+// tools/mdl/live_pose_gate.py (same eye, gait = the pin-teleport recipe (h = -10.437, flip past 120), b0/b1 level
 // aim 113/127). Expected frac/hg come from the trace.txt fixtures, never re-typed.
 const DIR = resolve(dirname(fileURLToPath(import.meta.url)), 'fixtures/oracle/melee-stab-linepath')
 const GROUP: Record<number, number> = { 1: 1, 2: 2, 3: 3, 4: 4, 5: 5, 6: 6, 7: 7 }
@@ -21,7 +21,12 @@ describe('live pose, gate A (line cells)', () => {
   for (const c of cells) {
     it(c.n, () => {
       const yaw = c.kind.includes('y180') ? 180 : 0
-      const boxes = poseBoxes(113, 127, yaw - 10.55, 0)
+      // pin-teleport recipe (Main 12-06): the rig pin teleports the origin so the MOVING branch runs once,
+      // heading h = -10.437 (pre-restart); gait = h, flipped by 180 when the view is > 120 off it.
+      const h = -10.437
+      const dif = ((((yaw - h + 180) % 360) + 360) % 360) - 180
+      const gait = dif > 120 ? h - 180 : dif < -120 ? h + 180 : h
+      const boxes = poseBoxes(113, 127, gait, 0)
       const pr = (c.p * Math.PI) / 180
       const d = [Math.cos(pr) * 32, 0, -Math.sin(pr) * 32]
       const eye = [-c.d, 0, 53.0] // attacker eye in the victim feet frame (origin + 17, origin = feet + 36)
@@ -33,4 +38,16 @@ describe('live pose, gate A (line cells)', () => {
       expect(Math.abs(frac - c.frac)).toBeLessThan(0.04)
     })
   }
+})
+
+describe('live pose, per-class grid', () => {
+  it('rifle class selects RIFLE_GRID: same hitbox set, different arm boxes than onehanded', () => {
+    const a = poseBoxes(113, 127, 0, 0, 1, 'onehanded')
+    const b = poseBoxes(113, 127, 0, 0, 1, 'rifle')
+    expect(b.length).toBe(a.length)
+    const arm = (bx: typeof a) => bx.filter((x) => x.group === 4 || x.group === 5).map((x) => x.t.join(','))
+    expect(arm(b)).not.toEqual(arm(a))
+    // torso/legs come from the gait and the shared spine chain below the aim switch: head box still near z 68.7
+    expect(Math.abs((b.find((x) => x.group === 1) as { t: number[] }).t[2]! - (a.find((x) => x.group === 1) as { t: number[] }).t[2]!)).toBeLessThan(3)
+  })
 })
