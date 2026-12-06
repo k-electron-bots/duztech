@@ -91,6 +91,7 @@ function runRendered(
     },
     eject: () => {},
     play: () => {},
+    swing: () => {},
   })
 
   const meOf = () => {

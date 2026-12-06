@@ -8,6 +8,10 @@ export const SOUND_IDS = [
   'fire_awp',
   'fire_silenced',
   'dry',
+  'knife_swing',
+  'knife_hit',
+  'knife_stab',
+  'knife_hitwall',
   'reload_start',
   'reload_clip',
   'deploy',
@@ -36,6 +40,15 @@ export interface SoundSpec {
 
 export const SOUND_SPECS: Record<SoundId, SoundSpec> = {
   fire_m4a1: { kind: 'noise', freq: 1800, endFreq: 300, durMs: 110, gain: 0.5 },
+  // [U] placeholders (reference samples are closed client art). Reference sounds, all server
+  // EMIT_SOUND: knife_slash1/2 only on a miss (wpn_knife.cpp:342 swing, :527 stab), knife_hit1-4
+  // on a player-hit swing (:414-417), knife_stab.wav on a player-hit stab (:601), knife_hitwall1
+  // on a world hit (:458, :641). The client-event path (EV_Knife -> knife_miss1) never fires in
+  // the real game: CKnife::WeaponAnimation (wpn_knife.cpp:103-117) is NOXREF and uncalled.
+  knife_swing: { kind: 'noise', freq: 900, endFreq: 2200, durMs: 180, gain: 0.35 },
+  knife_hit: { kind: 'noise', freq: 400, endFreq: 120, durMs: 90, gain: 0.5 },
+  knife_stab: { kind: 'noise', freq: 300, endFreq: 80, durMs: 140, gain: 0.55 },
+  knife_hitwall: { kind: 'noise', freq: 1400, endFreq: 700, durMs: 50, gain: 0.4 },
   fire_usp: { kind: 'noise', freq: 1500, endFreq: 250, durMs: 90, gain: 0.4 },
   fire_glock18: { kind: 'noise', freq: 2000, endFreq: 350, durMs: 80, gain: 0.4 },
   fire_awp: { kind: 'noise', freq: 900, endFreq: 100, durMs: 280, gain: 0.8 },

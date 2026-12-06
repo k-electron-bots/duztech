@@ -23,6 +23,7 @@ function rig() {
     viewFire: (weapon, silenced, nowMs) => calls.push(`view:${weapon}:${silenced}`),
     eject: (weapon, feetZ) => calls.push(`shell:${weapon}:${feetZ}`),
     play: (id, vol) => calls.push(`sfx:${id}:${vol}`),
+    swing: (stab, nowMs) => calls.push(`swing:${stab}:${nowMs}`),
   }
   return { calls, fx }
 }
@@ -163,5 +164,116 @@ describe('burst cut short (predictor pending cleanup)', () => {
     const plays = calls.filter((c) => c.startsWith('view:')).length
     // press tick + the third event (the first event confirms silently; the leftover prediction was trimmed)
     expect(plays).toBe(2)
+  })
+})
+
+describe('knife attack presentation (row 1.166)', () => {
+  const knife = () => me({ weapon: 'knife', ammo: -1 })
+
+  it('a press presents the whoosh and the swing motion at once, after the deploy lock', () => {
+    const { calls, fx } = rig()
+    const fb = new FireFeedback(fx)
+    fb.onTick(0, false, false, knife(), false) // register the knife, start the deploy gate
+    fb.onTick(100, true, true, knife(), false) // inside the deploy lock: nothing
+    expect(calls).toEqual([])
+    fb.onTick(deployMs('knife') + 1, true, true, knife(), false)
+    expect(calls).toEqual([`sfx:knife_swing:1`, `swing:false:${deployMs('knife') + 1}`])
+  })
+
+  it('held attack1 re-presents on the 350 ms miss cadence', () => {
+    const { calls, fx } = rig()
+    const fb = new FireFeedback(fx)
+    const t0 = deployMs('knife') + 1
+    fb.onTick(0, false, false, knife(), false)
+    fb.onTick(t0, true, true, knife(), false)
+    fb.onTick(t0 + 100, true, false, knife(), false) // held, inside the cadence: nothing
+    expect(calls.length).toBe(2)
+    fb.onTick(t0 + 350, true, false, knife(), false)
+    expect(calls).toEqual([
+      'sfx:knife_swing:1',
+      `swing:false:${t0}`,
+      'sfx:knife_swing:1',
+      `swing:false:${t0 + 350}`,
+    ])
+  })
+
+  it('the stab edge presents the stab motion on the 1000 ms cadence, ahead of a held swing', () => {
+    const { calls, fx } = rig()
+    const fb = new FireFeedback(fx)
+    const t0 = deployMs('knife') + 1
+    fb.onTick(0, false, false, knife(), false)
+    fb.onTick(t0, false, false, knife(), false, true) // attack2 edge
+    expect(calls).toEqual(['sfx:knife_swing:1', `swing:true:${t0}`])
+    fb.onTick(t0 + 500, false, false, knife(), false, true) // another edge inside the cadence
+    expect(calls.length).toBe(2)
+    fb.onTick(t0 + 1000, false, false, knife(), false, true)
+    expect(calls.length).toBe(4)
+    expect(calls[3]).toBe(`swing:true:${t0 + 1000}`)
+  })
+
+  it('a stab locks the swing for the full 1000 ms: held fire presents nothing until it lapses', () => {
+    // Judge 12-06 (#510): pin the stab lock on the swing path. Held attack1 at +500..+1000 ms
+    // after a stab presents no second swing; +1100 and later does. Mutation-checked: halving the
+    // stab lock (1000 -> 500 in fire-feedback.ts) turns this red at the +500 check.
+    const { calls, fx } = rig()
+    const fb = new FireFeedback(fx)
+    const t0 = deployMs('knife') + 1
+    fb.onTick(0, false, false, knife(), false)
+    fb.onTick(t0, false, false, knife(), false, true) // stab: both gates +1000
+    expect(calls.length).toBe(2)
+    fb.onTick(t0 + 500, true, true, knife(), false) // held fire inside the lock: nothing
+    expect(calls.length).toBe(2)
+    fb.onTick(t0 + 999, true, false, knife(), false) // still inside: nothing
+    expect(calls.length).toBe(2)
+    fb.onTick(t0 + 1100, true, false, knife(), false) // lock lapsed: the swing presents
+    expect(calls.length).toBe(4)
+    expect(calls[3]).toBe(`swing:false:${t0 + 1100}`)
+  })
+
+  it('a swing re-arms attack1 at +350 but attack2 only at +500, matching the sim gates', () => {
+    // Judge review of #510: a single 350 ms gate let a stab press at 350-500 ms predict a whoosh
+    // and motion the sim (secondary gate +0.5 s) rejects. Primary and secondary are gated apart.
+    const { calls, fx } = rig()
+    const fb = new FireFeedback(fx)
+    const t0 = deployMs('knife') + 1
+    fb.onTick(0, false, false, knife(), false)
+    fb.onTick(t0, true, true, knife(), false) // swing: primary +350, secondary +500
+    expect(calls.length).toBe(2)
+    fb.onTick(t0 + 350, false, false, knife(), false, true) // stab edge: secondary not ready
+    expect(calls.length).toBe(2)
+    fb.onTick(t0 + 400, true, false, knife(), false) // a held swing at +400: primary ready, presents
+    expect(calls.length).toBe(4)
+    expect(calls[3]).toBe(`swing:false:${t0 + 400}`)
+    fb.onTick(t0 + 500, false, false, knife(), false, true) // the stab presents once +500 lands
+    expect(calls.length).toBe(4) // the +400 swing re-armed the secondary gate to +900
+    fb.onTick(t0 + 900, false, false, knife(), false, true)
+    expect(calls.length).toBe(6)
+    expect(calls[5]).toBe(`swing:true:${t0 + 900}`)
+  })
+
+  it('freeze blocks the presentation; death clears the cadence so respawn re-deploys', () => {
+    const { calls, fx } = rig()
+    const fb = new FireFeedback(fx)
+    const t0 = deployMs('knife') + 1
+    fb.onTick(0, false, false, knife(), false)
+    fb.onTick(t0, true, true, knife(), true) // frozen
+    expect(calls).toEqual([])
+    fb.onTick(t0, true, true, knife(), false)
+    expect(calls.length).toBe(2)
+    fb.onTick(t0 + 350, false, false, me({ alive: false, weapon: 'knife' }), false) // died
+    fb.onTick(t0 + 400, true, true, knife(), false) // respawned with the knife: deploy gate again
+    expect(calls.length).toBe(2)
+  })
+
+  it('switching to a gun stops knife presentation (and the gun predicts normally)', () => {
+    const { calls, fx } = rig()
+    const fb = new FireFeedback(fx)
+    const t0 = deployMs('knife') + 1
+    fb.onTick(0, false, false, knife(), false)
+    fb.onTick(t0, true, true, knife(), false)
+    expect(calls.length).toBe(2)
+    const t1 = t0 + 400
+    fb.onTick(t1, true, true, me(), false) // switched to m4a1 mid-hold: no knife swing
+    expect(calls.length).toBe(2)
   })
 })

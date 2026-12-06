@@ -16,6 +16,7 @@ import { ammoText } from './hud-ammo'
 import { AimTracker } from './aim-name'
 import { newXhairState, xhairStep } from './crosshair'
 import { decideOverlay } from './overlay-decision'
+import { meleeEventSounds } from './melee-feedback'
 import { RadarTracker, drawRadar, radarVisible } from './radar'
 import { newScopeTrack, scopeToggleInput, scopeTrackReset, scopeTrackUpdate } from './scope'
 import { PainCompass, showsPainDirection } from './damage-direction'
@@ -403,6 +404,13 @@ function handleEvent(e: NetEvent, m: Extract<ServerMsg, { t: 'snap' }>) {
         )
       }
     }
+  } else if (e.t === 'melee') {
+    // Knife attacks: the sound mapping (reference outcomes, own-id dedupe) lives in
+    // melee-feedback.ts. Hit sounds come from the event for everyone - the client does not
+    // predict traces.
+    const c = camera.position
+    const vol = distanceGain(Math.hypot(e.from[0] - c.x, e.from[1] - c.y, e.from[2] - c.z))
+    for (const id of meleeEventSounds(e, myId)) sfx.play(id, vol)
   } else if (e.t === 'kill') {
     // The dying view chases the killer (rows 1.89/1.137); a suicide has no attacker to chase.
     if (e.victim === myId) deathAttacker = e.killer !== myId ? e.killer : null
@@ -827,6 +835,7 @@ const fireFeedback = new FireFeedback({
   },
   eject: (weapon, feetZ) => ejectShell(weapon, feetZ),
   play: (id, vol) => sfx.play(id, vol),
+  swing: (stab, nowMs) => viewMotion.startSwing(stab, nowMs),
 })
 // Third-person flash/brass (slice 4): logic in the tested module, meshes synced here each frame.
 const tpFx = new ThirdPersonFx()
@@ -870,7 +879,7 @@ function simTicks(dt: number) {
         viewTick: viewTickAt(tickClock, performance.now(), INTERP_MS),
       })
       // Own-shot flash and kick start now, on the local click (the server event confirms it later, never doubles it).
-      fireFeedback.onTick(performance.now(), inp.fire, inp.firePresses > 0, me, frozen)
+      fireFeedback.onTick(performance.now(), inp.fire, inp.firePresses > 0, me, frozen, inp.scope)
       // Empty slots fall back to the confirmed weapon, like the server's p.guns[...] check.
       if (cmd.slot >= 1 && cmd.slot <= 3) {
         const w = me.inv?.[(cmd.slot - 1) as 0 | 1 | 2]
