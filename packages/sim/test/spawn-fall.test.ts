@@ -26,6 +26,26 @@ const rows = readFileSync(FIX, 'utf8')
     hp: Number(c[11]),
   }))
 
+// CT: round-timing/ct-replay-fall.out.csv, ent 1 rows 442-467 (first airborne row z 0.96, vz -8, lands 25 rows later at -27.9688, vz 0).
+const CTFIX = resolve(
+  dirname(fileURLToPath(import.meta.url)),
+  'fixtures/oracle/round-timing/ct-replay-fall.out.csv',
+)
+const ctRows = readFileSync(CTFIX, 'utf8')
+  .trim()
+  .split('\n')
+  .slice(1)
+  .map((l) => l.split(','))
+  .filter((c) => c[1] === '1' && Number(c[0]) >= 442 && Number(c[0]) <= 467)
+  .map((c) => ({
+    row: Number(c[0]),
+    x: Number(c[3]),
+    y: Number(c[4]),
+    oz: Number(c[5]),
+    vz: Number(c[8]),
+    flags: Number(c[13]),
+  }))
+
 const map = loadArena()
 const spawnT = () => {
   const g = new Game(map, 5)
@@ -68,5 +88,34 @@ describe('respawn height: the player spawns 25u above the floor and falls (oracl
       })
     }
     expect(p.health).toBe(100)
+  })
+
+  it('CT: the fall matches the oracle per frame (25 rows from z 0.96, landing -27.9688)', () => {
+    const first = ctRows[0] as (typeof ctRows)[number]
+    expect(ctRows).toHaveLength(26)
+    const g = new Game(map, 5)
+    g.awaitingStart = false
+    const p = g.addPlayer(1, 'a', 'CT')
+    g.step()
+    const n = map.spawnAir.CT.length
+    const ix = map.spawnAir.CT.findIndex((q) => q[0] === first.x && q[1] === first.y)
+    expect(ix).toBeGreaterThanOrEqual(0)
+    g.lastSpawn.CT = (ix - 1 + n) % n
+    g.spawn(p)
+    expect(p.move.pos[2] + 36).toBe(1)
+    for (const o of ctRows) {
+      g.step()
+      expect({
+        row: o.row,
+        z: Number((p.move.pos[2] + 36).toFixed(4)) + 0,
+        vz: p.move.vel[2],
+        ground: p.move.onGround,
+      }).toEqual({
+        row: o.row,
+        z: o.oz + 0, // the fixture prints -0.0000 once
+        vz: o.vz,
+        ground: o.flags === 8712,
+      })
+    }
   })
 })
