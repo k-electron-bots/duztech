@@ -17,6 +17,8 @@ import type { Vec3 } from './vec'
  * "no safe spots" branch.
  */
 export const RETREAT_MAX_RANGE = 1000
+/** FindNearbyRetreatSpot(200) of the ambush hide (cs_bot_attack.cpp:404). */
+export const AMBUSH_SPOT_RANGE = 200
 export const IGNORE_ENEMIES_TICKS = 10 * TICK_RATE
 export const HIDE_HOLD_MIN_S = 3
 export const HIDE_HOLD_MAX_S = 15
@@ -35,10 +37,16 @@ export const newHide = (): HideMem => ({ spot: null, until: 0, ignoreUntil: 0 })
 export const isHiding = (h: HideMem, tick: number): boolean => h.spot !== null && tick < h.until
 export const isIgnoringEnemies = (h: HideMem, tick: number): boolean => tick < h.ignoreUntil
 
-/** TryToRetreat success: IgnoreEnemies(10 s), Hide(spot, RANDOM(3, 15) s). */
-export function startHide(h: HideMem, spot: Vec3, tick: number, rng: Rng): void {
+/** TryToRetreat success (the ambush hide passes IgnoreEnemies(1) and its own range): IgnoreEnemies(10 s), Hide(spot, RANDOM(3, 15) s). */
+export function startHide(
+  h: HideMem,
+  spot: Vec3,
+  tick: number,
+  rng: Rng,
+  ignoreTicks: number = IGNORE_ENEMIES_TICKS,
+): void {
   h.spot = spot
-  h.ignoreUntil = tick + IGNORE_ENEMIES_TICKS
+  h.ignoreUntil = tick + ignoreTicks
   h.until = tick + Math.round(rng.range(HIDE_HOLD_MIN_S, HIDE_HOLD_MAX_S) * TICK_RATE)
 }
 
