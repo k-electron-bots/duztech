@@ -1,8 +1,8 @@
 import { describe, expect, it } from 'vitest'
 import { botMemOf, botThink } from '../src/bot'
 import {
-  SIGNIFICANT_RANGE_FRACTION,
   keepCurrentThreat,
+  SIGNIFICANT_RANGE_FRACTION,
   significantlyCloser,
 } from '../src/botthreat'
 import { Game, type Player } from '../src/game'
