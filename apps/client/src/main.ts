@@ -94,6 +94,7 @@ import { ViewModel } from './viewmodel'
 import { cameraFovDeg, cameraZoomFovDeg, layoutViewport } from './viewport'
 import { TickClock, sampleAt, viewTickAt } from './interp'
 import { bannerState, roundRestarted } from './round-banner'
+import { MODE_PRINT_MS, type ModeView, modePrint } from './mode-print'
 import { ViewMotionTracker } from './viewmotion'
 import { buildMap } from './world3d'
 import {
@@ -950,8 +951,10 @@ function frame() {
   if (lastSnap) {
     const fz = $('freeze')
     const bs = bannerState(lastSnap, lastSnapAt, now, playing)
-    fz.style.display = bs.visible ? 'block' : 'none'
-    if (bs.visible) fz.textContent = bs.text
+    // the round banner owns the center element; the fire-mode print shows only when it is idle
+    const printing = now < modePrintUntil
+    fz.style.display = bs.visible || printing ? 'block' : 'none'
+    fz.textContent = bs.visible ? bs.text : printing ? modePrintText : ''
   }
   prevT = now
   if (!playing || !lastSnap) {
@@ -1220,12 +1223,29 @@ function frame() {
     viewMotion.offset(now),
   )
   fireFeedback.onGunState(me?.alive ? me : undefined)
+  // Fire-mode center print (reference: HUD_PRINTCENTER on the Glock's attack2): the snapshot's
+  // burst edge is the only signal, the sim emits no event.
+  const curMode: ModeView | undefined = me?.alive
+    ? { weapon: me.weapon, burst: me.burst }
+    : undefined
+  if (curMode) {
+    const print = modePrint(prevMode, curMode)
+    if (print) {
+      modePrintText = print
+      modePrintUntil = now + MODE_PRINT_MS
+    }
+  }
+  prevMode = curMode
   // Capture the frame-boundary input AFTER the dead-view sample above (line ~1058): while dead the
   // observer controls own the live sampler's latches, exactly as before this change.
   input.captureFrame(frameInput)
   draw()
   hud(me)
 }
+
+let prevMode: ModeView | undefined
+let modePrintText = ''
+let modePrintUntil = 0
 
 const scopeTrack = newScopeTrack()
 const radarTracker = new RadarTracker()
