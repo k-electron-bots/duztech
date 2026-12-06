@@ -1,0 +1,16 @@
+longrange_dur 192.8
+longrange_n 52
+longrange_n10 7
+longrange_n10_ret 7
+longrange_n7 9
+longrange_n7_pinned 7
+longrange_n7_ret 7
+longrange_ret 10
+other_dur 1624.6
+other_n 266
+other_n10 52
+other_n10_ret 52
+other_n7 93
+other_n7_pinned 53
+other_n7_ret 69
+other_ret 96

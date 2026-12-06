@@ -596,6 +596,7 @@ export function botThink(game: Game, p: Player, rng: Rng, who: number | BotProfi
   let atk: ReturnType<typeof attackStep> | null = null
   // A kill ends the fight (the reference stops attacking once it is aware of the death, before its ambush branch).
   if (m.wasEngaging && !engaging && m.lastFoe?.alive !== false) loseEnemy(m.attack, rng, game.tick)
+  const engagedBefore = m.wasEngaging
   m.wasEngaging = engaging
   senseOf(p).enemyId = engaging && best ? best.id : -1
   if (engaging) {
@@ -893,7 +894,10 @@ export function botThink(game: Game, p: Player, rng: Rng, who: number | BotProfi
   // Stuck monitor and wiggle [R] (botstuck.ts). Done last so it overrides the route command, as the reference does, but
   // not mid-jump, not in the air, and only with floor all round (a wiggle step or jump must not carry a bot off a lip).
   // A bot that is not trying to move (a camper holding its spot) cannot be stuck: it would only wiggle off its post. [U]
-  const tryingToMove = cmd.forward !== 0 || cmd.side !== 0 || m.stuck.stuck
+  // Attacking resets the monitor every tick: OnEnter, OnUpdate and OnExit of the attack state call ResetStuckMonitor
+  // (cs_bot_attack.cpp:47, :158-159 "can't be stuck while attacking", :573). The exit tick is the first tick after the fight.
+  const attackTick = engaging || engagedBefore
+  const tryingToMove = !attackTick && (cmd.forward !== 0 || cmd.side !== 0 || m.stuck.stuck)
   if (!tryingToMove) resetStuck(m.stuck, p.move.pos)
   const wg = tryingToMove
     ? stuckStep(m.stuck, game.tick, p.move.pos, p.move.ducked, !p.move.onGround, rng)
@@ -1137,8 +1141,10 @@ export function botThink(game: Game, p: Player, rng: Rng, who: number | BotProfi
     wantScope = true
   const scopeNow = wantScope && !m.scopeSent // attack2 acts on the press edge
   m.scopeSent = scopeNow
-  // Do not move while reloading unless an enemy is in view (cs_bot_update.cpp:789).
-  if (reloading0 && !engaging) {
+  // Do not move while reloading unless an enemy is in view (cs_bot_update.cpp:789). A jump edge in flight is exempt: the edges
+  // are our own layer [U] (the reference bot has none, so this exemption has no oracle counterpart), and zeroing the run eats the
+  // press at jumpAt while the follower's tick counter keeps running, so the bot runs off the lip without jumping.
+  if (reloading0 && !engaging && !midJump) {
     resetStuck(m.stuck, p.move.pos)
     cmd = { ...cmd, forward: 0, side: 0, jump: false }
   }

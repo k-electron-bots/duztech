@@ -1,0 +1,27 @@
+attack enters 336
+crouch-and-hold at enter, enemy dist >750u: 46 of 181 = 0.254
+crouch-and-hold at enter, enemy dist <=750u: 16 of 155 = 0.103
+pinnedIn (s) at enter: min 7.00 median 8.36 max 9.98 (n=336)
+retreat_checks_coward 26
+retreat_checks_outnumbered 20
+retreat_checks_pinned 67
+retreat_result_coward_1 26
+retreat_result_outnumbered_1 20
+retreat_result_pinned_0 4
+retreat_result_pinned_1 63
+retreat check pinned delay after attack enter: n=65 median 8.39 min 7.12 max 14.79
+retreat check coward delay after attack enter: n=22 median 2.35 min 0.00 max 7.01
+retreat check outnumbered delay after attack enter: n=19 median 2.57 min 0.00 max 8.27
+pinned: delay minus pinnedIn at enter: median 0.07 min -0.00 max 5.62 (0 = fires exactly at the timestamp, >0 = retreat timer blocked it)
+successful retreats (TryToRetreat true): 109
+ displacement 2s after: n=107 median 96 p10 13 p90 320 u, moved >=100u: 0.50, under 20u: 0.18
+ displacement 5s after: n=106 median 172 p10 15 p90 647 u, moved >=100u: 0.62, under 20u: 0.13
+ displacement 10s after: n=94 median 230 p10 22 p90 775 u, moved >=100u: 0.72, under 20u: 0.09
+   {'t': 35.1027, 'id': 2, 'kind': 'outnumbered', 'dist': 576.0, 'd2': 0, 'd5': 0, 'd10': 110}
+   {'t': 35.2773, 'id': 10, 'kind': 'coward', 'dist': 502.0, 'd2': 412, 'd5': 570, 'd10': 464}
+   {'t': 35.5131, 'id': 4, 'kind': 'outnumbered', 'dist': 349.0, 'd2': 249, 'd5': 664, 'd10': 994}
+   {'t': 39.0564, 'id': 6, 'kind': 'coward', 'dist': 733.0, 'd2': 55, 'd5': 44, 'd10': 9}
+   {'t': 41.9584, 'id': 12, 'kind': 'pinned', 'dist': 1027.0, 'd2': 345, 'd5': 538, 'd10': 592}
+   {'t': 42.2203, 'id': 2, 'kind': 'coward', 'dist': 619.0, 'd2': 131, 'd5': 90, 'd10': 100}
+   {'t': 52.5548, 'id': 9, 'kind': 'pinned', 'dist': 96.0, 'd2': 320, 'd5': 364, 'd10': 346}
+   {'t': 53.181, 'id': 2, 'kind': 'pinned', 'dist': 384.0, 'd2': 411, 'd5': 551, 'd10': 596}
