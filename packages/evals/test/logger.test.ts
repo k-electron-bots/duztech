@@ -5,7 +5,7 @@ import { type MatchMeta, MatchLogger } from '../src/logger'
 type Snap = Extract<ServerMsg, { t: 'snap' }>
 const meta: MatchMeta = {
   game: 'duztech',
-  obsVersion: 1,
+  obsVersion: 2,
   tickHz: 100,
   decisionHz: 20,
   cmdsPerMessage: 5,

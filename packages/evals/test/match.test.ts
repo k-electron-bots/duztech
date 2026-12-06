@@ -1,4 +1,5 @@
 import { loadArena } from '@duztech/sim'
+import { simTerrain } from '../src/duztech-adapter'
 import { afterAll, beforeAll, describe, expect, it } from 'vitest'
 import { startServer } from '../../../apps/server/src/server'
 import { type Action, type Policy, emptyAction } from '../src/client'
@@ -41,11 +42,12 @@ describe('headless 12-agent match over the real protocol', () => {
     const res = await runMatch({
       url: `ws://localhost:${PORT}/ws`,
       world,
+      terrain: simTerrain(loadArena()),
       policies: Array.from({ length: 12 }, () => charger),
       rounds: 1,
       meta: {
         game: 'duztech',
-        obsVersion: 1,
+        obsVersion: 2,
         tickHz: 100,
         decisionHz: 20,
         cmdsPerMessage: 5,

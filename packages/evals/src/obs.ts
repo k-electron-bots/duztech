@@ -10,10 +10,11 @@
  *  - A teammate is listed when it passes the same sight test, or when it is in the radar list the adapter supplies.
  *  - Sounds come only from enemies, only inside the audible range table below, at the true source position.
  *  - Hidden players leave no trace: no id, no position, no count.
+ *  - Terrain (v2): exactly three scalars from the game's own water and floor traces, see TERRAIN below.
  */
 import { EYE_DUCK, EYE_STAND, type RayWorld } from '@duztech/sim'
 
-export const OBS_VERSION = 1
+export const OBS_VERSION = 2
 
 /** View frustum half angles in degrees: about 100 horizontal (judge ruling), 4:3 view for the vertical. */
 export const OBS_HALF_FOV_H = 50
@@ -33,6 +34,38 @@ export const HEAR_STEP = 1250 // [R] room.ts STEP_HEAR_RANGE
 export const HEAR_SILENCED = 500 // [U], a rig capture can tighten it
 export const HEAR_QUIET = 1100 // [R] reload start, dry click, zoom toggle, landing with fall damage >= 1 (row 1.193)
 export const HEAR_MAP_WIDE = Number.POSITIVE_INFINITY
+
+/**
+ * TERRAIN (v2, judge ruling): three scalars, fixed probe, no configuration.
+ *  - selfWater: water level at the agent's own feet position, 0..3 (dry, feet, waist, eyes) divided by 3.
+ *  - aheadWater: the same level at a probe TERRAIN_PROBE units horizontally ahead of the feet along the VIEW YAW
+ *    (pitch ignored), same height and same ducked state as the agent.
+ *  - aheadDrop: (floor height under self - floor height at the probe) / 100, clamped to [-1, 1]; positive means the
+ *    floor falls away ahead.
+ * Floor height at (x, y) is the z of the first surface met by a ray straight down from TERRAIN_STEP above the
+ * agent's feet, up to TERRAIN_REACH down. No surface found: the agent's own floor falls back to its feet z, and the
+ * probe floor falls back to own floor - TERRAIN_REACH (a void saturates the drop at 1). A probe start inside solid
+ * geometry reads as floor = the start height (a wall ahead looks like a small rise, never a drop).
+ * Each game supplies a native Terrain; the arithmetic here is shared.
+ */
+export const TERRAIN_PROBE = 40
+export const TERRAIN_STEP = 18
+export const TERRAIN_REACH = 1000
+export const TERRAIN_DROP_SCALE = 100
+
+export interface Terrain {
+  /** Water level 0..3 for a player standing with feet at `feet`, from the game's native water check. */
+  waterLevel(feet: V3, ducked: boolean): number
+  /** Floor z under (x, y), searched down from `fromZ` for at most `reach` units; null when nothing is hit.
+   *  A start inside solid geometry returns `fromZ`. */
+  floorZ(x: number, y: number, fromZ: number, reach: number): number | null
+}
+
+export interface TerrainObs {
+  selfWater: number
+  aheadWater: number
+  aheadDrop: number
+}
 
 export type V3 = [number, number, number]
 
@@ -77,6 +110,8 @@ export interface WorldView {
   /** Teammate ids the game's radar currently reveals to self (positions are read from `players`, rounded by the adapter). */
   radar: number[]
   round: RoundInfo
+  /** The game's native water and floor traces. */
+  terrain: Terrain
 }
 
 export interface SeenEnemy {
@@ -130,6 +165,7 @@ export interface Observation {
   enemies: SeenEnemy[]
   mates: SeenMate[]
   sounds: HeardSound[]
+  terrain: TerrainObs
   frozen: boolean
   liveTicks: number
 }
@@ -232,6 +268,24 @@ export function sight(
   return any ? flags : null
 }
 
+/** The three terrain scalars for one player, from a native Terrain. */
+export function terrainObs(t: Terrain, me: ViewPlayer): TerrainObs {
+  const y = rad(me.yaw)
+  const probe: V3 = [
+    me.pos[0] + TERRAIN_PROBE * Math.cos(y),
+    me.pos[1] + TERRAIN_PROBE * Math.sin(y),
+    me.pos[2],
+  ]
+  const from = me.pos[2] + TERRAIN_STEP
+  const own = t.floorZ(me.pos[0], me.pos[1], from, TERRAIN_REACH) ?? me.pos[2]
+  const ahead = t.floorZ(probe[0], probe[1], from, TERRAIN_REACH) ?? own - TERRAIN_REACH
+  return {
+    selfWater: t.waterLevel(me.pos, me.ducked) / 3,
+    aheadWater: t.waterLevel(probe, me.ducked) / 3,
+    aheadDrop: Math.max(-1, Math.min(1, (own - ahead) / TERRAIN_DROP_SCALE)),
+  }
+}
+
 /** Build one agent's observation. */
 export function observe(see: Visibility, view: WorldView): Observation {
   const me = view.players.find((p) => p.id === view.selfId)
@@ -302,6 +356,7 @@ export function observe(see: Visibility, view: WorldView): Observation {
     enemies,
     mates,
     sounds,
+    terrain: terrainObs(view.terrain, me),
     frozen: view.round.frozen,
     liveTicks: view.round.liveTicks,
   }

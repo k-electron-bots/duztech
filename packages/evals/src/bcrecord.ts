@@ -7,7 +7,7 @@
 import type { ServerMsg } from '@duztech/protocol'
 import { Room } from '@duztech/room'
 import { loadArena } from '@duztech/sim'
-import { AdapterState } from './duztech-adapter'
+import { AdapterState, simTerrain } from './duztech-adapter'
 import { observe, rayVisibility } from './obs'
 import { FEATURES, MAX_TURN_DEG, OUTPUTS, features } from './policy'
 
@@ -28,7 +28,9 @@ export interface RecordOpts {
 }
 
 export function recordBotMatch(o: RecordOpts): Sample[] {
-  const world = loadArena().world
+  const map = loadArena()
+  const world = map.world
+  const terrain = simTerrain(map)
   const room = new Room('RECRD', o.seed, () => 0)
   let snap: Snap | null = null
   const hid = room.join('recorder', {
@@ -53,7 +55,7 @@ export function recordBotMatch(o: RecordOpts): Sample[] {
     lastTick = s.tick
     for (const p of s.players) {
       if (!p.bot) continue
-      const ad = adapters.get(p.id) ?? new AdapterState()
+      const ad = adapters.get(p.id) ?? new AdapterState(terrain)
       adapters.set(p.id, ad)
       const view = ad.view(p.id, s) // always advance so sound state changes are seen
       const gp = room.game.players.get(p.id)

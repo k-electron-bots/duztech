@@ -10,7 +10,7 @@ distributions that differ between the two games point at a fidelity gap. Match l
 Policies are small MLPs (tens of KB) that run per decision step. They are not bots: they see only what a player may
 see and emit only the inputs a human client sends. There is no buy action on either side.
 
-## Observation contract (frozen at OBS_VERSION 1)
+## Observation contract (frozen at OBS_VERSION 2)
 Implemented once in `packages/evals/src/obs.ts`, fed by per-game adapters through a neutral `WorldView`.
 - Own state: always.
 - Enemies: view frustum (about 100 degrees horizontal on a 4:3 view) and current line of sight to the head, chest or
@@ -25,6 +25,17 @@ Implemented once in `packages/evals/src/obs.ts`, fed by per-game adapters throug
   visibility on the reference side. Never gate one game with the other's geometry, or map mismatches get hidden
   instead of measured. The semantics around it (field set, cone, ranges) are the one shared function.
 Range boundaries are inclusive (distance <= range), like the room's footstep range.
+Version 2 adds exactly three terrain scalars (judge ruling after the dry run showed every death was a water or fall
+death): `selfWater` (water level 0..3 at the agent's feet, divided by 3), `aheadWater` (same level at a probe 40u
+ahead along the view yaw, pitch ignored, same height and duck state), `aheadDrop` ((own floor z minus probe floor z)
+/ 100, clamped to [-1, 1], positive means the floor falls away). Floor z is the first surface met by a ray straight
+down from 18u above the feet, up to 1000u. No hit: own floor falls back to the feet z, the probe floor to own floor
+minus 1000 (a void gives 1). A probe start inside solid reads as floor = start height. The probe is fixed, with no
+configuration. Each game supplies native traces (replica: the movement code's water probe and the map ray;
+reference: the engine's waterlevel and floor trace). The shared fixture is `test/terrain-fixture.ts`: the replica
+test pins it, and the reference adapter must reproduce the same scalars at the same coordinates. A mismatch is a map
+geometry finding for the judge. Features grow from 48 to 51, so older weights are void and models are retrained.
+
 Any change bumps OBS_VERSION and needs judge sign-off. Both adapters must pass the same fixture tests.
 
 Loadout: a gated test-only give-weapon hook is approved (env-gated, hard-disabled in production). The same weapon-id

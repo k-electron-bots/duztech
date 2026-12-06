@@ -5,7 +5,7 @@
 import type { Cmd, ClientMsg, ServerMsg } from '@duztech/protocol'
 import WebSocket from 'ws'
 import { AdapterState } from './duztech-adapter'
-import { type Observation, observe, rayVisibility } from './obs'
+import { type Observation, type Terrain, observe, rayVisibility } from './obs'
 import type { RayWorld } from '@duztech/sim'
 
 type Snap = Extract<ServerMsg, { t: 'snap' }>
@@ -41,6 +41,7 @@ export interface AgentOpts {
   team: 'T' | 'CT'
   policy: Policy
   world: RayWorld
+  terrain: Terrain
   /** Join this room, or create one when omitted. */
   code?: string
   /** Called with every observation the agent builds (loggers use it to note first contact). */
@@ -65,14 +66,16 @@ export class AgentClient {
   private pitch = 0 // protocol convention: positive looks down
   private step = 0
   private nextDecision = 0
-  private adapter = new AdapterState()
+  private adapter: AdapterState
   private lastWinner: string | null = null
   private ready!: () => void
   readonly welcomed = new Promise<void>((r) => {
     this.ready = r
   })
 
-  constructor(private o: AgentOpts) {}
+  constructor(private o: AgentOpts) {
+    this.adapter = new AdapterState(o.terrain)
+  }
 
   connect(): Promise<void> {
     return new Promise((resolve, reject) => {

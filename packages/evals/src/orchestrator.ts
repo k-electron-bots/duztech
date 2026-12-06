@@ -1,4 +1,5 @@
 import { AgentClient, type AgentOpts, type Policy } from './client'
+import type { Terrain } from './obs'
 import { type MatchAggregate, type MatchMeta, MatchLogger } from './logger'
 import { SNAP_EVERY } from '@duztech/room'
 import type { RayWorld } from '@duztech/sim'
@@ -8,6 +9,8 @@ const SNAP_EVERY_TICKS = SNAP_EVERY
 export interface MatchOpts {
   url: string
   world: RayWorld
+  /** The game's native water and floor traces (obs.ts TERRAIN). */
+  terrain: Terrain
   /** One policy per seat, six per team; even seats are T, odd seats CT (alternating keeps the join limit happy). */
   policies: Policy[]
   rounds: number
@@ -44,6 +47,7 @@ export async function runMatch(o: MatchOpts): Promise<MatchResult> {
       team: i % 2 === 0 ? 'T' : 'CT',
       policy: o.policies[i] as Policy,
       world: o.world,
+      terrain: o.terrain,
       code,
       onObs: (obs, tick) => {
         if (obs.enemies.length) logger.noteContact(tick)
