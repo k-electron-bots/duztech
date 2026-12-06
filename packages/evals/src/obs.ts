@@ -53,8 +53,6 @@ export interface ViewPlayer {
   reserve: number
   reloading: boolean
   onGround: boolean
-  /** Milliseconds since this player last fired, or Infinity. */
-  msSinceFired: number
 }
 
 export type SoundKind = 'shot' | 'step' | 'reload' | 'dry' | 'zoom' | 'land'
