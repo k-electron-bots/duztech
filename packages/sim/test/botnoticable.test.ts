@@ -249,12 +249,12 @@ describe('IsNoticable wired into botThink (seam off)', () => {
     })
   }
   // Wired deltaT and crouch pins. Far (1100u) motionless foe, skill 0.6 (x0.8), deltaT 0.1 (x0.4), 400 seeds x 300 ticks = 30 rolls.
-  // The first draft assumed full cover and used 200 seeds x 100 ticks; it measured 4 vs 11 noticed, far under that estimate. The
-  // probe at this range reaches only the chest (cover 40 percent), so the per-roll chance is 5 * 0.4 * 0.8 * 0.4 = 0.64 percent
-  // crouched and 1.28 percent standing: P(noticed in 30 rolls) 17.5 and 32 percent, about 70 and 128 of 400 (sigma 8 and 9).
-  // Bars derived from that, then run: crouched <= 92 of 400; standing >= crouched + 25 (same seeds, same draws, expected gap 54;
-  // a wiring that ignores the crouch flag gives a gap of 0). A deltaT of 0.25 gives 1.6 percent crouched, about 152 of 400, over
-  // the first bar.
+  // The first draft assumed full cover and used 200 seeds x 100 ticks; it measured 4 vs 11 noticed, far under that estimate.
+  // Reviewer probe logs: with four probes reaching (chest, head, left, right: cover 90) the per-roll chance is 5 * 0.9 * 0.8 * 0.4 =
+  // 1.44 percent crouched and 2.88 percent standing (10 far), but the foe is visible on only about 16 of the 30 roll ticks, so the
+  // counts come out near 70 crouched and 124 standing of 400. Bars from the measurement: crouched <= 92 (a deltaT of 0.25 gives
+  // about 143), standing >= 100 (a deltaT of 0.05 gives about 70), and standing >= crouched + 25 on the same seeds (a wiring that
+  // ignores the crouch flag gives a gap of 0).
   const farCount = (crouched: boolean) => {
     let n = 0
     for (let seed = 1; seed <= 400; seed++) {
@@ -276,6 +276,7 @@ describe('IsNoticable wired into botThink (seam off)', () => {
     const standing = farCount(false)
     console.log('FARCOUNT crouched', crouched, 'standing', standing)
     expect(crouched).toBeLessThanOrEqual(92)
+    expect(standing).toBeGreaterThanOrEqual(100)
     expect(standing).toBeGreaterThanOrEqual(crouched + 25)
   })
 })
