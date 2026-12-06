@@ -23,6 +23,9 @@ GAME_COMMENCE (first join) --> FREEZE --> LIVE --> (elimination) --> ROUND_END_D
 
 - The round loop starts when the first player joins ("Game_Commencing",
   TerminateRound draw after the restart delay, then the first real round) [R].
+- The game-commencing/restart transition genuinely measures 3.0166s on the rig
+  (roundflow control fixture, kill -> respawn across a restart) - a different
+  transition from the elimination round-end dwell below, which is 5.0s.
 
 ### Freeze period
 
@@ -61,13 +64,13 @@ GAME_COMMENCE (first join) --> FREEZE --> LIVE --> (elimination) --> ROUND_END_D
 
 ### Round-end dwell
 
-- Kill of the last enemy -> round restart in 3.0s. VERIFIED on the binary,
-  four reproductions (kill -> respawn 2.9-3.0s; round-obs2, round-freeze2/3,
-  round-loadout rig captures).
-- DIVERGENCE: the published sources give mp_round_restart_delay = 5
-  (ROUND_BEGIN_DELAY 5.0). The binary's dwell is 3.0s; the binary is the
-  oracle. The 5s figure is a later-server-source default, not the reference
-  behavior.
+- Kill of the last enemy -> round restart in 5.0s. VERIFIED (row 1.102, judge
+  ruling 12-05): ReGameDLL ROUND_BEGIN_DELAY 5.0f (both build flavors) and
+  mp_round_restart_delay default 5 agree with the natural-elimination rig
+  capture (5.0167s death-to-respawn, roundflow-natural fixture). The old
+  2.9-3.0s captures (round-obs2, round-freeze2/3, round-loadout) are retired
+  as game-commencing/restart-flavored artifacts; that transition genuinely
+  measures 3.0166s and is documented under Game commence.
 
 ### Round restart
 
@@ -122,7 +125,7 @@ GAME_COMMENCE (first join) --> FREEZE --> LIVE --> (elimination) --> ROUND_END_D
 | --- | --- | --- | --- |
 | mp_freezetime | 6 | [R] | freeze movement block not rig-verifiable |
 | mp_roundtime | 5 | [R] + VERIFIED inert | expiry does nothing on this map (no scenarios) |
-| round-end dwell | 3.0s | VERIFIED | sources say 5; binary wins |
+| round-end dwell | 5.0s | VERIFIED | source + natural-elimination capture agree; old 3.0s captures retired |
 | mp_timelimit | 0 | [R] | map never rotates |
 | mp_maxrounds / mp_winlimit | 0 | [R] | endless rounds |
 | mp_autoteambalance / mp_limitteams | 1 / 2 | [R] | mp_limitteams ported; mp_autoteambalance ported as an opt-in host setting, off by default (row 1.175) |
@@ -131,7 +134,7 @@ GAME_COMMENCE (first join) --> FREEZE --> LIVE --> (elimination) --> ROUND_END_D
 ## Implementation notes (TS sim)
 
 - Round states as explicit sim states with tick-based timers:
-  freeze (6s) -> live (timer display only) -> dwell (3.0s) -> freeze.
+  freeze (6s) -> live (timer display only) -> dwell (5.0s) -> freeze.
 - Elimination check on every death event, in processing order; first team emptied loses (row 1.167).
 - Restart procedure: teleport every player to a team spawn point (spawn
   selection = the reference's spawn-pick logic, see coverage row 1.44),
@@ -152,7 +155,7 @@ GAME_COMMENCE (first join) --> FREEZE --> LIVE --> (elimination) --> ROUND_END_D
 ## Implementation status (PR for #19)
 
 Ported: state machine (freeze -> live -> dwell -> freeze), elimination as the
-only win path checked per death (first team emptied loses), 3.0s dwell, all-player teleport,
+only win path checked per death (first team emptied loses), 5.0s dwell, all-player teleport,
 survivor carry-over, default loadout for the dead, per-round pickup return,
 freeze movement/fire/reload block (aim and weapon switch allowed), no mid-round
 respawn except a first-time joiner within 20 s of the end of freeze (row 1.187), client death cam (3s, INTERPRETATION) then chase cam on a living
