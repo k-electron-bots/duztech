@@ -75,7 +75,7 @@ describe('E32: multi-client room flow (real websockets)', () => {
     const a = await client()
     a.send({ t: 'create', name: 'Host' })
     const wa = (await a.next((m) => m.t === 'welcome')) as Extract<ServerMsg, { t: 'welcome' }>
-    a.send({ t: 'bots', T: 0, CT: 0 })
+    a.send({ t: 'bots', max: 6, fill: false })
     const b = await client()
     b.send({ t: 'join', code: wa.code, name: 'Friend' })
     const wb = (await b.next((m) => m.t === 'welcome')) as Extract<ServerMsg, { t: 'welcome' }>

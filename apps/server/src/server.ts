@@ -147,7 +147,8 @@ export function startServer(port: number, opts: LagOpts & { collectTickTimes?: b
           return s.room && s.id !== undefined ? s.room.pushInput(s.id, msg.cmds) : undefined
         case 'bots':
           if (!s.room || s.id !== s.room.hostId) return undefined
-          s.room.setBots({ T: msg.T, CT: msg.CT })
+          s.room.setTeamMax(msg.max)
+          s.room.setFillBots(msg.fill)
           if (msg.difficulty !== undefined) s.room.setBotDifficulty(msg.difficulty)
           if (msg.autobalance !== undefined) s.room.setAutoBalance(msg.autobalance)
           return undefined

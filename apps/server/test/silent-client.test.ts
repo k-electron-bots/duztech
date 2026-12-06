@@ -69,6 +69,7 @@ describe('E34 server interplay: silent-but-connected client (hidden tab)', () =>
       setTimeout(() => reject(new Error('welcome timeout')), 5000)
     })
     a.send({ t: 'create', name: 'Hider' })
+    a.send({ t: 'bots', max: 6, fill: false }) // a humans-only room: no bot wanders into the measurement
     const b = await client(PORT)
     const welcomeA = await welcomeP
     const code = [...srv.rooms.keys()][0] as string

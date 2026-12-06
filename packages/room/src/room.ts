@@ -65,7 +65,10 @@ export class Room {
   private pending: NetEvent[] = []
   hostId = 0
   /** Bots wanted per side, 0..5 each (spec 007). */
-  botCounts: { T: number; CT: number } = { T: 0, CT: 0 }
+  /** One team max size for both teams (Karim 2026-12-06, spec 007 reshape): 1..6, default 6. */
+  teamMax = 6
+  /** Fill empty slots with bots: each side is topped up to teamMax minus its humans, pruned as humans join. */
+  fillBotsOn = true
   /** 0..3 = EASY, NORMAL, HARD, EXPERT [R bot_difficulty]. */
   botDifficulty: BotDifficulty = 1
   private botProfiles = new Map<number, BotProfile>()
@@ -200,12 +203,16 @@ export class Room {
     if (accepted) s.lastCmdAt = this.now()
   }
 
-  /** Bots per side (0..5 each; a plain number sets both). Spec 007. */
-  setBots(spec: number | { T: number; CT: number }): void {
-    const clamp = (n: number) => Math.max(0, Math.min(5, Math.trunc(Number.isFinite(n) ? n : 0)))
-    const t = typeof spec === 'number' ? spec : spec.T
-    const ct = typeof spec === 'number' ? spec : spec.CT
-    this.botCounts = { T: clamp(t), CT: clamp(ct) }
+  /** Team max size M, clamp 1..6 (invalid keeps the current value). Humans are never pruned: M below a
+   * side's human count just zeroes its bot target. */
+  setTeamMax(m: number): void {
+    if (!Number.isFinite(m)) return
+    this.teamMax = Math.max(1, Math.min(6, Math.trunc(m)))
+  }
+
+  /** Fill-empty-slots-with-bots toggle. Off: the quota prunes every bot (one per tick) and adds none. */
+  setFillBots(on: boolean): void {
+    this.fillBotsOn = on === true
   }
 
   autoBalance = false
@@ -279,7 +286,12 @@ export class Room {
    */
   private fillBots(): void {
     const humanInGame = [...this.game.players.values()].some((p) => !p.bot)
-    const want = (team: TeamId) => (humanInGame ? this.botCounts[team] : 0)
+    const humans = (team: TeamId) =>
+      [...this.game.players.values()].filter((p) => !p.bot && p.team === team).length
+    // Fill to teamMax minus the side's humans (never below zero); off, or no human in the game
+    // [R bot_join_after_player], prunes everything. Humans are never pruned.
+    const want = (team: TeamId) =>
+      this.fillBotsOn && humanInGame ? Math.max(0, this.teamMax - humans(team)) : 0
     // One action per call, as the source MaintainBotQuota: a kick returns, an add ends the call [R :1017-1075]. The
     // call rate is one per Room tick; the reference interval is not measured and not claimed.
     for (const team of ['T', 'CT'] as TeamId[])

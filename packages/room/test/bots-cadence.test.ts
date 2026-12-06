@@ -10,7 +10,7 @@ const total = (r: Room) => [...r.game.players.values()].filter((p) => p.bot).len
 describe('bot quota trickles in, one per tick [R structure]', () => {
   it('adds at most one bot per tick until the quota is met', () => {
     const r = mk()
-    r.setBots({ T: 2, CT: 3 })
+    r.setTeamMax(3) // T: 2 bots + 1 human, CT: 3 bots
     const h = r.join('h', { send() {} }) as number
     r.setTeam(h, 'T')
     const seen: number[] = []
@@ -24,17 +24,17 @@ describe('bot quota trickles in, one per tick [R structure]', () => {
 
   it('kicks at most one surplus bot per tick', () => {
     const r = mk()
-    r.setBots({ T: 3, CT: 3 })
+    r.setTeamMax(3) // T: 2 bots + 1 human, CT: 3 bots
     const h = r.join('h', { send() {} }) as number
     r.setTeam(h, 'T')
     for (let i = 0; i < 10; i++) r.tick()
-    expect(total(r)).toBe(6)
-    r.setBots({ T: 0, CT: 0 })
+    expect(total(r)).toBe(5)
+    r.setFillBots(false)
     const seen: number[] = []
     for (let i = 0; i < 3; i++) {
       r.tick()
       seen.push(total(r))
     }
-    expect(seen).toEqual([5, 4, 3])
+    expect(seen).toEqual([4, 3, 2])
   })
 })

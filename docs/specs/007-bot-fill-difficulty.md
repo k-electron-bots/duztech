@@ -1,15 +1,15 @@
 # 007 Bot fill and difficulty
 
-The room host picks how many bots fill each side and one of four difficulties. Humans can still join and replace bots.
+The room host picks one team max size for both teams, whether empty slots fill with bots, and one of four difficulties. Humans can still join and replace bots.
 Labels: [R] read from ReGameDLL_CS / the stock zBot BotProfile.db (regamedll/extra/zBot/bot_profiles.zip), [U] our own choice.
 
 ## Bot fill
-- Host setting: bots per side, T and CT, each 0 to 5 [U: the reference has one `bot_quota` and balances sides itself; two per-side numbers are Karim's ask]. Team cap stays 6 per side.
+- Host settings [U 2026-12-06, Karim: "instead of letting me add bot counts to teams, just have a 'team max size' that applies to both and 'fill empty slots with bots' that dynamically fills and prunes bots as player counts change"]: one team max size for both teams, 1 to 6, default 6; and a "fill empty slots with bots" toggle, on by default. Team cap stays 6 per side.
+- With the fill on, each side is topped up with bots to the team max minus its humans: bots are pruned as humans join and topped up as humans leave. With the fill off, every bot is pruned and none join. Humans are never pruned: if the max drops below a side's human count that side's bots go to zero and its humans stay (no refusal). [U; this supersedes the earlier per-side bot counts. The reference has one `bot_quota` and balances sides itself; the closest quota semantics are `bot_quota_mode match`, which counts humans toward the quota [R: cs_bot_manager.cpp:1017-1031].]
 - Bots only join once a human has picked a team [R bot_join_after_player = 1: cs_bot_manager.cpp:954-962]. A match never starts bots-only (the room's existing gate).
-- Bots are counted on their own (quota semantics of the default `bot_quota_mode normal` [R]: humans do not lower the bot count). A side is topped up with bots only while it has fewer bots than configured and fewer than 6 players [R: the manager adds a bot while below quota and a team is not full, cs_bot_manager.cpp:1017-1031].
 - A human who picks a full side (6) kicks one bot of that side to make room [R bot_auto_vacate = 1: client.cpp:2031, UTIL_KickBotFromTeam]. The bot_auto_vacate slot cap (cs_bot_manager.cpp:976) is irrelevant here. Without a bot to kick the side is full for them. The vacated slot is not refilled while the side is full; if the human leaves the side is topped up again.
 - Cadence [R structure, 1.174a]: quota maintenance adds or kicks at most one bot per call (cs_bot_manager.cpp:1017-1075: an add ends the call, a kick returns), and the room makes one call per tick, so a fill or a cut trickles in tick by tick. The reference interval between calls is not measured and not claimed. A kick wins over an add within a call.
-- Lowering a side's number removes bots from that side (a bot is removed, humans never). Setting 0 removes all bots of the side. [R: surplus bots are kicked to maintain quota, cs_bot_manager.cpp:1033-1075; the side choice is the host's here [U].]
+- Lowering the team max removes bots one per tick (a bot is removed, humans never). [R: surplus bots are kicked to maintain quota, cs_bot_manager.cpp:1033-1075.]
 - The existing team limit rule (mp_limitteams 2, teamRefusal) is unchanged and counts bots.
 
 ## Difficulty
@@ -28,9 +28,9 @@ Labels: [R] read from ReGameDLL_CS / the stock zBot BotProfile.db (regamedll/ext
 - Plain numeric skill still works: `botThink(game, p, rng, 0.4)` behaves as before (reaction (0.45 - 0.2 x skill) s, no attack delay, aggression 0.5).
 
 ## Auto team balance (mp_autoteambalance)
-- A host checkbox, sent with the bots message (`autobalance`), off by default [U: the source default is on]. Only the host's message applies it. It does nothing in a room without bots, and the checkbox is disabled when both bot counts are 0.
+- A host checkbox, sent with the bots message (`autobalance`), off by default [U: the source default is on]. Only the host's message applies it. It does nothing in a room without bots, and the checkbox is disabled while the fill is off.
 - [R] multiplay_gamerules.cpp RestartRound ~1735-1770 and BalanceTeams ~1543-1640. The teams are counted once at each round restart. If the previous round was already counted unbalanced, the bigger team gives diff / 2 players (at most 4), newest first (highest id, the source's highest userid). The unbalanced counter is then fed from the count taken before moving anyone: |CT - T| >= 2 adds one, anything else resets it. Moving players does not recount, as in the source.
-- Counts include bots. [U] only humans move; bots are refilled to the host's per-side numbers. The cap of 4 cannot bite with at most 6 per side.
+- Counts include bots. [U] only humans move; the fill then tops the sides back up to the team max. The cap of 4 cannot bite with at most 6 per side.
 - Tests: packages/room/test/autobalance.test.ts, apps/server/test/server.test.ts (real socket). Coverage row 1.175.
 
 ## Not changed
