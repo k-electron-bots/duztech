@@ -13,6 +13,7 @@ import { startServer } from '../../../apps/server/src/server'
 import { Detectors } from '../src/detectors'
 import { simTerrain } from '../src/duztech-adapter'
 import { fuzzPolicy } from '../src/fuzz'
+import { OBS_VERSION } from '../src/obs'
 import { runMatch } from '../src/orchestrator'
 import { agentSeed, mlpPolicy, randomWeights, type Weights } from '../src/policy'
 
@@ -54,7 +55,7 @@ for (let seed = Number(from); seed <= Number(to); seed++) {
     timeoutMs: 110_000,
     meta: {
       game: 'duztech',
-      obsVersion: 2,
+      obsVersion: OBS_VERSION,
       tickHz: 100,
       decisionHz: 20,
       cmdsPerMessage: 5,
