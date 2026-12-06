@@ -18,3 +18,5 @@ Measured (game time):
 - The 3 s Game_Commencing delay before the first round and the 5 s delay after a decided round are both seen in restartT.
 
 Caveats: the win-bonus and loss-bonus values (3000 / 1400) are read from the acct delta, not from the source cvars (not yet cited); timelimit draw (Round_Draw) was not measured (the run ended first); one seed, spawn selection order not characterized.
+
+Source cites for the bonuses: gamerules.h:130-131 REWARD_CTS_WIN / REWARD_TERRORISTS_WIN = 3000; gamerules.h:140 REWARD_LOSER_BONUS_DEFAULT = 1400; gamerules.h:143 REWARD_LOSER_BONUS_ADD = 500; multiplay_gamerules.cpp:1368 RR_TERRORISTS_WIN on no-bomb-target maps. These match the measured +3000 / +1400 deltas.
