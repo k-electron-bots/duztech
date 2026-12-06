@@ -79,6 +79,9 @@ describe('game seam', () => {
     expect(b.health).toBe(100)
   })
 
+  // Sim-constructed mechanism seam isolating the silencer path (toggle, 3.0 s fire block, silenced
+  // flag) - NOT a recorded capture, so the facing is the test's choice (judge 12-05 (3)); the
+  // expected damages are computed from base x4 at 50u, not quoted from a log.
   it('USP silencer through the game: secondary attack toggles, blocks fire 3.0 s, then hits at the silenced 30 base damage and flags the shot', () => {
     const { g, a, b } = mk()
     a.move.pos = [-1500, -500, -64]
