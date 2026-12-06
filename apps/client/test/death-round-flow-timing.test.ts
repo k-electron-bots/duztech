@@ -152,11 +152,25 @@ describe('restart transition', () => {
       4900,
     )
     expect(e.die).toBe(4900 + FEED_LIFE_MS)
+    // The outlives-the-dwell claim, pinned (reviewer catch: a FEED_LIFE_MS 6000 -> 4000
+    // mutation survived the comment-only version of this test).
+    expect(FEED_LIFE_MS).toBeGreaterThan(ROUND_END_DWELL_SECONDS * 1000)
     // The call-site pin: main.ts must not reset the feed (no clear anywhere, including the
-    // restart transition that does clear decals).
+    // restart transition that does clear decals). The die-gated shift in the render loop is
+    // the one allowed removal; any other removal shape (reset, splice, pop, fill, or a shift
+    // without the die guard) is a clear.
     const src = readFileSync(new URL('../src/main.ts', import.meta.url), 'utf8')
     expect(src).not.toMatch(/feed\.length\s*=\s*0/)
     expect(src).not.toMatch(/feed\.splice\(/)
-    expect(src).toMatch(/roundRestarted\(lastSnap, m\)\) impactDecals\.clear\(\)/)
+    expect(src).not.toMatch(/feed\.pop\(/)
+    expect(src).not.toMatch(/feed\.fill\(/)
+    const shiftLines = src.split('\n').filter((l) => l.includes('feed.shift('))
+    expect(shiftLines.length).toBeGreaterThan(0)
+    for (const l of shiftLines) expect(l).toMatch(/\.die\s*</)
+    // The restart transition wipes decals (loose: call site + a nearby clear, robust to
+    // reformatting).
+    const m = src.match(/roundRestarted\(lastSnap, m\)/)
+    expect(m).not.toBeNull()
+    expect(src.slice(m!.index, m!.index! + 120)).toMatch(/impactDecals\.clear\(\)/)
   })
 })
