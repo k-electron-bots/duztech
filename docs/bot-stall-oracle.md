@@ -39,3 +39,22 @@ Long-range standoffs (>= 800 u, moved < 50 u): a1 13 stretches, median 2.5 s, ma
 - "Hit exchanged" uses a health or armor drop; it misses a miss shot and counts a hit from a third party on the bot.
 - The 20 u threshold and the 800 u standoff range are my choices (judge asked for a stated threshold); different thresholds shift the numbers.
 - Four runs only; no seed control.
+
+## Bot profile values used (Duz1-Duz12)
+
+Rig BotProfile.db (cstrike/BotProfile.db): a `Default` block, an empty `Template Base`, and twelve profiles `Base DuzN` (N = 1..12), all with an empty body. Per the parser (game_shared/bot/bot_profile.cpp:~210-275) every profile starts as a copy of Default, then inherits the template (empty), so all twelve have the Default values:
+
+| attribute | file value | parsed value |
+|---|---|---|
+| Skill | 50 | m_skill 0.50 |
+| Aggression | 50 | m_aggression 0.50 |
+| ReactionTime | 0.5 | 0.5 s |
+| AttackDelay | 0.0 | 0.0 s |
+| Teamwork | 50 | 0.50 |
+| WeaponPreference | none | none (bot picks by buy logic) |
+| Cost | 0 | 0 |
+| Difficulty | EASY+NORMAL+HARD+EXPERT | all four allowed |
+| VoicePitch | 100 | 100 |
+| Skin | 0 | 0 |
+
+Per-bot random: m_prefersSilencer is set with probability 1/3 per bot at load under REGAMEDLL_FIXES (RANDOM_LONG(0,2)==2). Relevant cvars at default: bot_difficulty 0 (cs_bot_init.cpp:39), bot_quota set by bot_add, bot_allow_* all 1, bot_chatter normal, bot_deathmatch 0, bot_join_after_player 1, mp_freezetime 0, mp_roundtime default, mp_friendlyfire default.
