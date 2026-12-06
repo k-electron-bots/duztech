@@ -26,6 +26,11 @@ describe('lookingAtMe (bot.h:412-425)', () => {
     expect(lookingAtMe(155, 100, 0, 0, true)).toBe(true) // 25 degrees off
     expect(lookingAtMe(150, 100, 0, 0, true)).toBe(false) // 30 degrees off
     expect(lookingAtMe(180, 100, 0, 0, false)).toBe(false)
+    // Pitch: forward xy length is cos(pitch). Pitch 20 keeps 0.94 (looking), pitch 30 gives 0.866 (not), steep 60 gives 0.5.
+    expect(lookingAtMe(180, 100, 0, 0, true, 20)).toBe(true)
+    expect(lookingAtMe(180, 100, 0, 0, true, 30)).toBe(false)
+    expect(lookingAtMe(180, 100, 0, 0, true, 60)).toBe(false)
+    expect(lookingAtMe(180, 100, 0, 0, true, -60)).toBe(false)
     expect(lookingAtMe(0, 100, 0, 0, true)).toBe(false)
   })
   it('the dot uses the x,y of the 3D-normalised offset, so height lowers it', () => {
@@ -60,7 +65,7 @@ describe('pickSniperThreat', () => {
 })
 
 const prof = { skill: 0.9, aggression: 1, reactionTime: 0.2, attackDelay: 0, legacy: false }
-function scene(botWeapon: string) {
+function scene(botWeapon: string, farWeapon = 'awp') {
   const g = new Game(loadArena(), 5)
   g.awaitingStart = false
   g.addPlayer(1, 'a', 'T', true)
@@ -83,7 +88,7 @@ function scene(botWeapon: string) {
   const ng = newGun('ak47')
   near.guns[1] = ng
   near.slot = 1
-  const fg = newGun('awp')
+  const fg = newGun(farWeapon)
   far.guns[1] = fg
   far.slot = 1
   const hold = () => {
@@ -98,8 +103,8 @@ function scene(botWeapon: string) {
   hold()
   return { g, a, near, far, hold }
 }
-function fought(botWeapon: string) {
-  const { g, a, near, far, hold } = scene(botWeapon)
+function fought(botWeapon: string, farWeapon = 'awp') {
+  const { g, a, near, far, hold } = scene(botWeapon, farWeapon)
   const rng = new Rng(4)
   for (let i = 0; i < 40; i++) {
     hold()
@@ -112,6 +117,37 @@ describe('sniper preference wired into botThink', () => {
   it('a bot carrying a sniper rifle targets the far enemy sniper over the nearer rifleman', () => {
     const r = fought('awp')
     expect(r.foe).toBe(r.far)
+  })
+  // All four sniper rifles count, on both sides (cs_bot_weapon.cpp:292-305): removing any one from the class breaks one of these.
+  for (const id of ['scout', 'g3sg1', 'sg550', 'awp']) {
+    it(`a bot carrying a ${id} prefers the far sniper`, () => {
+      const r = fought(id)
+      expect(r.foe).toBe(r.far)
+    })
+    it(`a far foe holding a ${id} counts as the sniper threat`, () => {
+      const r = fought('awp', id)
+      expect(r.foe).toBe(r.far)
+    })
+  }
+  it('a far foe holding a non-sniper rifle is not preferred', () => {
+    const r = fought('awp', 'm4a1')
+    expect(r.foe).toBe(r.near)
+  })
+  it('threat stickiness beats the sniper preference: the enemy it is fighting stays the target', () => {
+    const { g, a, near, hold } = scene('awp')
+    const rng = new Rng(4)
+    hold()
+    botThink(g, a, rng, prof)
+    const m = botMemOf(a)
+    if (!m) throw new Error('no mem')
+    for (let i = 0; i < 30; i++) {
+      m.wasEngaging = true
+      m.lastFoe = near
+      hold()
+      botThink(g, a, rng, prof)
+      expect(m.lastFoe).toBe(near)
+      g.step()
+    }
   })
   it('a bot without a sniper rifle still takes the nearer enemy', () => {
     const r = fought('ak47')

@@ -37,7 +37,7 @@ export interface ThreatInfo {
 /**
  * CBot::IsPlayerLookingAtMe (bot.h:412-425): the other's forward (view yaw plus punch yaw, degrees) dotted in x,y with the
  * 3D-normalised offset from the bot to the other is under -0.9, and the bot sees the other's eye. `dx`, `dy`, `dz` are other
- * minus bot. [R]
+ * minus bot. `otherPitch` is view pitch plus punch pitch. [R]
  */
 export function lookingAtMe(
   otherYaw: number,
@@ -45,11 +45,14 @@ export function lookingAtMe(
   dy: number,
   dz: number,
   eyeVisible: boolean,
+  otherPitch = 0,
 ): boolean {
   const len = Math.hypot(dx, dy, dz)
   if (len === 0 || !eyeVisible) return false
   const a = (otherYaw * Math.PI) / 180
-  return (Math.cos(a) * dx + Math.sin(a) * dy) / len < -0.9
+  // The forward vector has x,y length cos(pitch) (view pitch plus punch pitch, degrees), so the xy dot scales by it.
+  const cp = Math.cos((otherPitch * Math.PI) / 180)
+  return (cp * (Math.cos(a) * dx + Math.sin(a) * dy)) / len < -0.9
 }
 
 /**

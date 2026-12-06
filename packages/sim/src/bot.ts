@@ -385,6 +385,7 @@ export function botThink(game: Game, p: Player, rng: Rng, who: number | BotProfi
           t.o.move.pos[1] - p.move.pos[1],
           t.o.move.pos[2] - p.move.pos[2],
           eyeVisible,
+          t.o.move.pitch + (gun?.punchPitch ?? 0),
         ),
       }
     })
