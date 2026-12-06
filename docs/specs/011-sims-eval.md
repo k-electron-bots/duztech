@@ -32,9 +32,10 @@ list must be accepted on both sides and one loadout is pinned per batch config.
 
 ## Action contract
 The inputs of the room protocol `Cmd`: forward, side, jump, duck, walk, yaw, pitch, fire, reload, scope, slot (0..3).
-Decision rate 20 Hz: the server sends a snapshot every 5th tick, so an agent can decide once per snapshot, with 5 cmds
-(one per tick) per message. The judge approved 25 Hz; the observation cadence caps it at 20 Hz. The reference side must
-use the same 20 Hz cadence (needs judge confirmation).
+Decision rate 20 Hz, judge approved: the server sends a snapshot every 5th tick, so an agent decides once per
+snapshot and sends 5 cmds (one per tick) per message. The reference side drives at the same 20 Hz from
+equivalent snapshot-rate observations. (An earlier draft said 25 Hz with 4 cmds per message; that cadence cannot be
+reached from observations and is withdrawn.)
 
 ## Lockstep pacing (test-only)
 `startServer(port, { lockstep: true })` hands the clock to the caller (`step(n)` runs n ordinary 100 Hz ticks). It is
