@@ -106,17 +106,23 @@ describe('third-person brass', () => {
 })
 
 describe('third-person brass cap (visual bound for slow devices)', () => {
-  it('never holds more than MAX_TP_SHELLS live casings; the oldest drop first', () => {
+  const fire = (n: number): ThirdPersonFx => {
     const fx = new ThirdPersonFx(() => 0.5)
     let t = 0
-    for (let i = 0; i < MAX_TP_SHELLS + 30; i++) {
-      // distinct x per shot so each casing is identifiable
+    for (let i = 0; i < n; i++) {
+      // distinct x per shot (muzzle is +35 ahead of the feet at yaw 0) so each casing is identifiable
       fx.onShot(t, 'm4a1', false, [i, 0, 64], 0)
-      t += 400 // past the eject delay, inside the shell life: nothing expires by age
+      t += 400 // past the eject delay; 1 ms ticks keep every casing far inside its 1.5 s life
       fx.onTick(t, 1)
     }
-    expect(fx.shells.length).toBe(MAX_TP_SHELLS)
-    const xs = fx.shells.map((s) => s.shell.pos[0] as number)
-    expect(Math.min(...xs)).toBeGreaterThan(35 + 29) // the first 30 casings were dropped
+    return fx
+  }
+  it('keeps every casing of a 6v6 worst-case fight (100 live within their life)', () => {
+    expect(fire(100).shells.length).toBe(100)
+  })
+  it('holds at most MAX_TP_SHELLS casings; the survivors are exactly the newest ones', () => {
+    const fx = fire(MAX_TP_SHELLS + 30)
+    const xs = fx.shells.map((s) => s.shell.pos[0] as number).sort((a, b) => a - b)
+    expect(xs).toEqual(Array.from({ length: MAX_TP_SHELLS }, (_, k) => 35 + 30 + k))
   })
 })

@@ -46,12 +46,13 @@ interface PendingShell {
 }
 
 /**
- * [U] Visual-only bound on live third-person casings (no sim effect). Casings live 1.5 s of game time and the
- * frame clock is clamped to 0.1 s per frame, so on a slow device they outlive wall time and pile up (measured:
- * 246 meshes at 2 fps with bots firing). 48 covers ~32 casings/s, i.e. about 2.5 players on full-auto M4A1 at 60 fps,
- * so normal play never reaches it; past it the oldest casing drops first.
+ * [U] Visual-only bound on live third-person casings (no sim effect). Casings live 1.5 s of game time, so the live
+ * count is shooters x rate x 1.5 s. Worst 6v6 case: 12 firing x ~11 casings/s (M4A1 cyclic) x 1.5 s = ~200, so normal
+ * full-fps play never reaches the cap. It only bites when the frame clock is clamped (MAX_FRAME_DT = 0.1 s) on a
+ * very slow device, where game-time casings outlive wall time and pile up (observed once at ~2 fps: 246 meshes).
+ * Past the cap the oldest casing drops first.
  */
-export const MAX_TP_SHELLS = 48
+export const MAX_TP_SHELLS = 200
 
 export class ThirdPersonFx {
   private flashes: TpFlash[] = []
