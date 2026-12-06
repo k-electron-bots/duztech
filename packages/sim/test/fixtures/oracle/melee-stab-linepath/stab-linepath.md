@@ -33,6 +33,6 @@ Rig: ReGameDLL source build (rig patch with DUZKNIFE trace) on retail HLDS, aim_
 ## Reading
 - At 24u the line hits the victim for pitch -10..50 (hg 1 at -10, hg 2 at 0..20, hg 3 at 30..50). Pitch <= -20 and 60 miss the line (frac 1.0, ent 0).
 - The FINAL trace after the line miss reports ent 2 with frac 1.000 at pitch -20, -30, -42, -60, 60 (hull trace returns the victim entity); whether this deals damage must be read from the out CSV victim health, which is pinned at 100 here, so these captures do not measure damage.
-- Distance at pitch 0: LINE frac 0.400 (16u), 0.525 (20), 0.650 (24), 0.775 (28), 0.900 (32), all hg 2; frac x 32 = distance to the box front from the eye line, i.e. stab reach is 32u. At 36u the LINE misses (1.0) and the FINAL hull fallback hits at frac 0.124 (hg 0, ent 2).
+- Distance at pitch 0: LINE frac 0.400 (16u), 0.525 (20), 0.650 (24), 0.775 (28), 0.900 (32), all hg 2. frac rises about 0.031 per 1u of distance (x32 reach = 1.0u per u). The reach interpretation is not verified here. At 36u the LINE misses (1.0) and the FINAL hull fallback hits at frac 0.124 (hg 0, ent 2).
 - Pitch 20: 20u 0.489 hg2, 24u 0.599 hg2, 28u 0.718 hg3, 32u 0.835 hg3.
 - Limits: single sample per cell, no yaw sweep, victim in ref_aim_onehanded as recorded in the out CSV only.
