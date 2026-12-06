@@ -138,7 +138,17 @@ export function decode(out: number[], r: () => number): Action {
   return a
 }
 
+/** Refuse weights from another observation contract: a stale first layer would silently read the wrong features. */
+export function assertWeights(w: Weights): void {
+  if (w.obsVersion !== OBS_VERSION)
+    throw new Error(`weights are for OBS_VERSION ${w.obsVersion}, this build is ${OBS_VERSION}`)
+  const width = w.layers[0]?.w[0]?.length
+  if (width !== FEATURES)
+    throw new Error(`weights first layer is ${width} wide, this build has ${FEATURES} features`)
+}
+
 export function mlpPolicy(w: Weights, seed: number): Policy {
+  assertWeights(w)
   const r = rng(seed)
   return (obs) => decode(forward(w, features(obs)), r)
 }

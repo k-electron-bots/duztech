@@ -64,6 +64,16 @@ describe('mlp policy', () => {
     // hidden = relu([1*1+2*2+0.5, -1]) = [5.5, 0]; out = 5.5
     expect(forward(w, [1, 2])).toEqual([5.5])
   })
+  it('refuses weights from another observation contract (v2-shaped weights throw)', () => {
+    const ok = randomWeights(1)
+    expect(() => mlpPolicy(ok, 1)).not.toThrow()
+    expect(() => mlpPolicy({ ...ok, obsVersion: 2 }, 1)).toThrow(/OBS_VERSION 2/)
+    const narrow = {
+      ...ok,
+      layers: ok.layers.map((l, i) => (i === 0 ? { ...l, w: l.w.map((r) => r.slice(0, 51)) } : l)),
+    }
+    expect(() => mlpPolicy(narrow, 1)).toThrow(/51 wide/)
+  })
   it('features have a fixed length with and without enemies, and carry no hidden-player data', () => {
     expect(features(obs())).toHaveLength(FEATURES)
     expect(FEATURES).toBe(54)
