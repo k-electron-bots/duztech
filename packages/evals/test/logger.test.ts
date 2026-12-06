@@ -53,9 +53,17 @@ describe('MatchLogger', () => {
     const r = l.result()
     expect(r.rounds).toEqual([{ winner: 'T', lengthTicks: 300, firstContactTicks: 50 }])
     expect(r.kills).toEqual([{ dist2d: 300, shotsToKill: 2, hitgroup: 'head' }])
-    expect(r.policies.p0).toEqual({ kills: 1, deaths: 1 })
+    expect(r.policies.p0).toEqual({ kills: 1, deaths: 1, selfDeaths: 0 })
     expect(r.speeds.length).toBe(2)
     expect(r.meta.latency).toBe('zero')
     expect(JSON.stringify(r).length).toBeLessThan(10_000)
+  })
+
+  it('counts a self or world death as a death and a self death, never as a kill', () => {
+    const l = new MatchLogger(meta, () => 'p0')
+    l.snap(snap(700, [{ t: 'kill', killer: 1, victim: 1, weapon: 'world', headshot: false }]))
+    const r = l.result()
+    expect(r.kills).toEqual([])
+    expect(r.policies.p0).toEqual({ kills: 0, deaths: 1, selfDeaths: 1 })
   })
 })
