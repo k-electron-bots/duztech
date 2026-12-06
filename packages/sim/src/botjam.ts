@@ -4,6 +4,8 @@
  * (two bots head-on pass each other, as with keep-right). Blocked again soon after, it backs off, then asks for a new
  * route. The thresholds are our choices, not measured reference-game numbers.
  */
+import { HULL_HALF, HULL_STAND } from './constants'
+
 /** Ticks pushing without moving before the first sidestep (100 Hz): 0.3 s. */
 export const JAM_DETECT_TICKS = 30
 /** Horizontal speed (u/s) under which a pushing bot counts as not moving. */
@@ -17,10 +19,10 @@ export const JAM_STRIKE_WINDOW = 400
 /** A player this close (u, horizontal) with a floor within 72u of height can be what blocks. Hulls are 32u wide. */
 export const JAM_RANGE = 44
 
-/** Hull box width (u): two bodies overlap sideways when both horizontal gaps are under it. [U] derived from the hull */
-export const HULL_OVERLAP_W = 32
+/** Hull box width (u), twice the hull half extent: two bodies overlap sideways when both horizontal gaps are under it. [U] derived from the hull */
+export const HULL_OVERLAP_W = HULL_HALF * 2
 /** Standing hull height (u): the vertical overlap limit. A ducked pair overlaps over less, so this is the loose side. [U] */
-export const HULL_OVERLAP_H = 72
+export const HULL_OVERLAP_H = HULL_STAND
 
 /** True when two player origins put their hull boxes inside each other. */
 export const hullOverlap = (a: readonly number[], b: readonly number[]): boolean =>

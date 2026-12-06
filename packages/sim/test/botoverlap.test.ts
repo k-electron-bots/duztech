@@ -2,6 +2,7 @@ import { describe, expect, it } from 'vitest'
 import { botThink } from '../src/bot'
 import { botHear } from '../src/botsense'
 import { HULL_OVERLAP_H, HULL_OVERLAP_W, hullOverlap } from '../src/botjam'
+import { HULL_HALF, HULL_STAND } from '../src/constants'
 import { Game } from '../src/game'
 import { loadArena } from '../src/maps/arena'
 import { Rng } from '../src/rng'
@@ -19,6 +20,8 @@ describe('hullOverlap [U]', () => {
   it('uses the hull dimensions', () => {
     expect(HULL_OVERLAP_W).toBe(32)
     expect(HULL_OVERLAP_H).toBe(72)
+    expect(HULL_OVERLAP_W).toBe(HULL_HALF * 2)
+    expect(HULL_OVERLAP_H).toBe(HULL_STAND)
   })
   it('overlaps strictly inside 32, 32, 72', () => {
     expect(hullOverlap([0, 0, 0], [31.9, 31.9, 71.9])).toBe(true)

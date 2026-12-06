@@ -765,7 +765,8 @@ export function botThink(game: Game, p: Player, rng: Rng, who: number | BotProfi
     }
     // An engaged bot pushing along the attack state's range band jams against a teammate the same way a routed one does.
     // An overlapped player's ground state is frozen (rig 12-04), so a grounded test alone leaves a frozen overlapped pair
-    // with no jam and no tiebreak: a hull-overlapped nearest mate counts as routed whatever the ground state. [U]
+    // with no jam and no tiebreak: a hull-overlapped mate in reach (the first in map order, not the nearest) counts as
+    // routed whatever the ground state. [U]
     const overlapped = mateBlocker !== null && hullOverlap(mateBlocker.move.pos, p.move.pos)
     const routed = (roamCmd !== null || engaging) && !midJump && (p.move.onGround || overlapped)
     const speed = Math.hypot(p.move.vel[0], p.move.vel[1])
