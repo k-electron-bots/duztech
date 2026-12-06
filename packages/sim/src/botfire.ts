@@ -26,3 +26,39 @@ export function fireDelayTicks(
 
 /** cs_bot_idle.cpp:72: high-skill bots run with the knife in safe time. */
 export const knifeOutInSafeTime = (skill: number): boolean => skill > 0.33
+
+/** Swing only inside this 2D distance to the aim spot, strict (cs_bot_weapon.cpp:96-98 knifeRange). [R] */
+export const KNIFE_RANGE = 75
+/** Percent chance of the secondary attack against a prey that faces the bot (cs_bot_weapon.cpp:114). [R] */
+export const KNIFE_STAB_CHANCE = 33.3
+/** How long a knife attack forces the bot to run (ForceRun(5.0), cs_bot_weapon.cpp:102). [R] */
+export const KNIFE_FORCE_RUN_SECONDS = 5
+
+/**
+ * IsPlayerFacingMe (bot.h:400): the victim's forward is built from v_angle + punchangle (yaw degrees plus punch yaw), and the
+ * victim faces the bot when its 2D dot with (victim - bot) is negative. `dx`, `dy` are victim minus bot. [R]
+ */
+export function preyFacingBot(
+  preyYaw: number,
+  preyPunchYaw: number,
+  dx: number,
+  dy: number,
+): boolean {
+  const a = ((preyYaw + preyPunchYaw) * Math.PI) / 180
+  return Math.cos(a) * dx + Math.sin(a) * dy < 0
+}
+
+/**
+ * The knife branch of FireWeaponAtEnemy (cs_bot_weapon.cpp:96-120) once the bot decided to attack: null when the aim spot
+ * is out of range (`range2d` is the 2D distance to it), a backstab (secondary) when the prey faces away, else one roll of
+ * 0..100: under 33.3 secondary, otherwise primary. A prey facing away costs no roll. [R]
+ */
+export function knifeAttack(
+  range2d: number,
+  preyFacingMe: boolean,
+  rng: Rng,
+): 'primary' | 'secondary' | null {
+  if (!(range2d < KNIFE_RANGE)) return null
+  if (!preyFacingMe) return 'secondary'
+  return rng.range(0, 100) < KNIFE_STAB_CHANCE ? 'secondary' : 'primary'
+}

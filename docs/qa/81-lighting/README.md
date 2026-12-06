@@ -12,7 +12,15 @@ Build 97edee6 (+QA shots commit), 1280x720. Honest caveats, added in r3:
 cast shadows fall EAST (+x) of their objects - several earlier "no shadows"
 reads (mine and the reviewer's oblique) looked on the west side.
 
-In-game (practice mode, walked, real play):
+In-game (walked, real play; captured while the offline practice mode existed - the harness
+now runs the same flow in a hosted room via Create room):
+
+Harness note (current shoot.mjs): the script starts the game server in-process and opens the
+room with `?bots=1` - exactly one bot, because a solo room never leaves the freeze (the sim
+does not tick with one player) while a full bot fight can end the round mid-run - plus a
+god-mode interval so the one bot cannot kill the shooter. PORT env moves the in-process
+server off :8080; the vite dev proxy target is hardcoded to :8080 in
+apps/client/vite.config.ts, so a non-default PORT needs a matching proxy override.
 - `bot-shadow-ingame.png` - blue bot on the courtyard grass, its cast shadow
   visible as the dark patch at its feet extending east (right). HP 100, alive.
 - `block-shadow-spectate.png` - death-spectate view: the elevated block casts a

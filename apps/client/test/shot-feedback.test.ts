@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { MIN_GAP_PX, crosshairGapPx, crosshairVisible } from '../src/crosshair'
+import { crosshairVisible } from '../src/crosshair'
 import {
   deployMs,
   FirePredictor,
@@ -8,34 +8,6 @@ import {
   kickDurationMs,
   kickOffset,
 } from '../src/shot-fx'
-
-// Issue #53 slice 1: crosshair gap follows the sim's real shot cone; muzzle flash and viewmodel kick per shot.
-describe('crosshair gap (#53, [U] pixel curve; the cone itself is the sim state)', () => {
-  const H = 1080
-  const FOV = 90
-  it('has a 4 px floor', () => {
-    expect(MIN_GAP_PX).toBe(4)
-    expect(crosshairGapPx(0, H, FOV)).toBe(4)
-    expect(crosshairGapPx(0.001, H, FOV)).toBe(4)
-  })
-  it('grows monotonically with the cone', () => {
-    let prev = 0
-    for (const s of [0.01, 0.02, 0.05, 0.1, 0.2, 0.4]) {
-      const g = crosshairGapPx(s, H, FOV)
-      expect(g).toBeGreaterThanOrEqual(prev)
-      prev = g
-    }
-    expect(crosshairGapPx(0.4, H, FOV)).toBeGreaterThan(crosshairGapPx(0.02, H, FOV))
-  })
-  it('is cone radians x screen height per radian of vertical fov', () => {
-    const spread = 0.1
-    const expected = (Math.atan(spread) * H) / ((FOV * Math.PI) / 180)
-    expect(crosshairGapPx(spread, H, FOV)).toBeCloseTo(expected, 6)
-  })
-  it('scales with screen height', () => {
-    expect(crosshairGapPx(0.2, 2160, FOV)).toBeCloseTo(2 * crosshairGapPx(0.2, 1080, FOV), 6)
-  })
-})
 
 describe('muzzle flash (#53, [R] intensities, duration [U])', () => {
   it('M4A1 BRIGHT 512, USP DIM 128, Glock NORMAL 256, AWP NORMAL 256', () => {
@@ -91,18 +63,16 @@ describe('viewmodel kick (#53, procedural, [U])', () => {
   })
 })
 
-describe('crosshair visibility and bad input (#53)', () => {
-  it('visible only when alive and not scoped', () => {
-    expect(crosshairVisible({ alive: true, scoped: 0 })).toBe(true)
-    expect(crosshairVisible({ alive: true, scoped: 1 })).toBe(false)
-    expect(crosshairVisible({ alive: true, scoped: 2 })).toBe(false)
-    expect(crosshairVisible({ alive: false, scoped: 0 })).toBe(false)
+describe('crosshair visibility (#53; weapon set per the ported legacy model [R cs16-client])', () => {
+  it('visible when alive, not scoped, and the weapon has a crosshair', () => {
+    expect(crosshairVisible({ alive: true, scoped: 0, weapon: 'm4a1' })).toBe(true)
+    expect(crosshairVisible({ alive: true, scoped: 0, weapon: 'knife' })).toBe(true)
+    expect(crosshairVisible({ alive: true, scoped: 1, weapon: 'm4a1' })).toBe(false)
+    expect(crosshairVisible({ alive: true, scoped: 2, weapon: 'awp' })).toBe(false)
+    // The reference early-returns the snipers: an UNSCOPED AWP draws no crosshair.
+    expect(crosshairVisible({ alive: true, scoped: 0, weapon: 'awp' })).toBe(false)
+    expect(crosshairVisible({ alive: false, scoped: 0, weapon: 'm4a1' })).toBe(false)
     expect(crosshairVisible(undefined)).toBe(false)
-  })
-  it('a non-finite or negative spread falls back to the minimum gap', () => {
-    expect(crosshairGapPx(Number.NaN, 1080, 90)).toBe(MIN_GAP_PX)
-    expect(crosshairGapPx(Number.POSITIVE_INFINITY, 1080, 90)).toBe(MIN_GAP_PX)
-    expect(crosshairGapPx(-1, 1080, 90)).toBe(MIN_GAP_PX)
   })
 })
 

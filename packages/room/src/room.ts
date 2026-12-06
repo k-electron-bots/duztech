@@ -46,7 +46,7 @@ interface Seat {
 }
 
 const MAP = loadArena()
-const SNAP_EVERY = 5
+export const SNAP_EVERY = 5
 /** Row E34: a seat with no cmd arriving for this long is dropped (value [U], closed engine, rig stopped). */
 export const SILENCE_TIMEOUT_MS = 30_000
 

@@ -1,0 +1,151 @@
+import { loadArena } from '@duztech/sim'
+import { simTerrain } from '../src/duztech-adapter'
+import { afterEach, beforeAll, describe, expect, it } from 'vitest'
+import { startServer } from '../../../apps/server/src/server'
+import type { MatchMeta } from '../src/logger'
+import { runMatch } from '../src/orchestrator'
+import {
+  FEATURES,
+  OUTPUTS,
+  type Weights,
+  agentSeed,
+  decode,
+  features,
+  forward,
+  mlpPolicy,
+  randomWeights,
+  rng,
+} from '../src/policy'
+import type { Observation } from '../src/obs'
+
+const obs = (o: Partial<Observation> = {}): Observation => ({
+  v: 2,
+  self: {
+    pos: [100, 200, 0],
+    vel: [250, 0, 0],
+    yaw: 0,
+    pitch: 0,
+    health: 100,
+    armor: 100,
+    weapon: 'usp',
+    ammo: 12,
+    reserve: 24,
+    reloading: false,
+    onGround: true,
+    ducked: false,
+    alive: true,
+  },
+  enemies: [],
+  mates: [],
+  sounds: [],
+  terrain: { selfWater: 0, aheadWater: 0, aheadDrop: 0 },
+  frozen: false,
+  liveTicks: 5,
+  ...o,
+})
+
+describe('mlp policy', () => {
+  it('forward pass matches a hand-computed tiny net', () => {
+    const w: Weights = {
+      version: 1,
+      obsVersion: 2,
+      layers: [
+        {
+          w: [
+            [1, 2],
+            [-1, 0],
+          ],
+          b: [0.5, 0],
+          act: 'relu',
+        },
+        { w: [[1, 1]], b: [0], act: 'none' },
+      ],
+    }
+    // hidden = relu([1*1+2*2+0.5, -1]) = [5.5, 0]; out = 5.5
+    expect(forward(w, [1, 2])).toEqual([5.5])
+  })
+  it('features have a fixed length with and without enemies, and carry no hidden-player data', () => {
+    expect(features(obs())).toHaveLength(FEATURES)
+    expect(FEATURES).toBe(51)
+    expect(
+      features(obs({ terrain: { selfWater: 1, aheadWater: 1 / 3, aheadDrop: -0.5 } })).slice(-3),
+    ).toEqual([1, 1 / 3, -0.5])
+    const e = {
+      fwd: 400,
+      right: 0,
+      up: 0,
+      dist2d: 400,
+      parts: [true, true, false] as [boolean, boolean, boolean],
+      vel: [0, 0, 0] as [number, number, number],
+      relYaw: 0,
+      weapon: 'usp',
+      ducked: false,
+    }
+    const f = features(obs({ enemies: [e, e, e] }))
+    expect(f).toHaveLength(FEATURES)
+    expect(f[12]).toBe(1)
+  })
+  it('same weights and seed give identical actions; a different seed differs; sizes are small', () => {
+    const w = randomWeights(7)
+    const run = (seed: number) => {
+      const p = mlpPolicy(w, seed)
+      return Array.from({ length: 50 }, (_, i) => JSON.stringify(p(obs(), i)))
+    }
+    expect(run(1)).toEqual(run(1))
+    expect(run(1)).not.toEqual(run(2))
+    expect(JSON.stringify(w).length).toBeLessThan(60_000)
+  })
+  it('decode bounds the continuous outputs and picks only slot values the protocol has for the default loadout (0 keep, 2 pistol, 3 knife)', () => {
+    const a = decode(Array(OUTPUTS).fill(50), rng(1))
+    expect(a.forward).toBe(1)
+    expect(Math.abs(a.dyaw)).toBeLessThanOrEqual(30)
+    expect([0, 2, 3]).toContain(a.slot)
+    expect(decode([0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 5, 0], rng(1)).slot).toBe(2)
+    expect(decode([0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 5], rng(1)).slot).toBe(3)
+  })
+  it('agent seeds are stable and distinct', () => {
+    expect(agentSeed(1, 2, 3)).toBe(agentSeed(1, 2, 3))
+    expect(new Set(Array.from({ length: 12 }, (_, i) => agentSeed(1, 0, i))).size).toBe(12)
+  })
+})
+
+describe('end to end: mlp agents, lockstep, logged aggregate', () => {
+  beforeAll(() => {
+    process.env.DUZ_TEST_LOCKSTEP = '1'
+  })
+  let stop: (() => void) | undefined
+  afterEach(() => stop?.())
+  it('12 MLP agents play 4000 ticks and produce a small aggregate with the zero-latency metadata', async () => {
+    const srv = startServer(18230, { lockstep: true })
+    stop = srv.stop
+    const w = randomWeights(3)
+    const meta: MatchMeta = {
+      game: 'duztech',
+      obsVersion: 2,
+      tickHz: 100,
+      decisionHz: 20,
+      cmdsPerMessage: 5,
+      latency: 'zero',
+      clock: 'virtual 10 ms/tick',
+      floodGuard: 'off',
+      loadout: 'default',
+      seed: 1,
+      policies: Array.from({ length: 12 }, (_, i) => (i % 2 ? 'mlp-b' : 'mlp-a')),
+    }
+    const res = await runMatch({
+      url: 'ws://localhost:18230/ws',
+      world: loadArena().world,
+      terrain: simTerrain(loadArena()),
+      policies: Array.from({ length: 12 }, (_, i) => mlpPolicy(w, agentSeed(1, 0, i))),
+      rounds: 99,
+      maxTicks: 4000,
+      timeoutMs: 100_000,
+      meta,
+      lockstep: { step: srv.step, tick: () => [...srv.rooms.values()][0]?.game.tick ?? 0 },
+    })
+    for (const a of res.agents) expect(a.errors).toEqual([])
+    expect(res.aggregate.meta.latency).toBe('zero')
+    expect(res.aggregate.ticks).toBeGreaterThanOrEqual(3995)
+    expect(JSON.stringify(res.aggregate).length).toBeLessThan(10_000)
+  }, 90_000)
+})
