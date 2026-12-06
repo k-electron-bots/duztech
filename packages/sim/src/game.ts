@@ -710,7 +710,10 @@ export class Game {
       s = 1 + Math.floor(this.appearanceRng.next() * Game.NUM_SKINS)
     p.appearance = s
     p.appearanceMenu = false
-    if (this.phase === 'live' || this.phase === 'freeze') this.winCheckEvent = true
+    // Only an already-joined player (numSpawns>0 or joinTried) reaches CheckWinConditions; a first-time joiner has
+    // not entered the game yet (#338 review nit).
+    if ((this.phase === 'live' || this.phase === 'freeze') && (p.numSpawns > 0 || p.joinTried))
+      this.winCheckEvent = true
     return true
   }
 
