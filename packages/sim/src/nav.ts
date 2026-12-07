@@ -497,10 +497,15 @@ export function finishGraph(nodes: NavNode[]): NavGraph {
   for (const n of nodes) edgeCount += n.edges.length
   // Weak-component labels, computed once: nodes in different components can never have a path, so
   // path() across labels returns null without running Dijkstra over the whole reachable component.
-  // The answer is identical to the search's (a cross-component search only ever returns null); this
-  // matters because a hunt pick that lands in another component is dropped and re-picked next tick
-  // (cs_bot_hunt.cpp re-picks on ComputePath failure), and on a 64/67-component graph most draws
-  // fail — without the short-circuit each one is a full-component Dijkstra per bot per tick.
+  // The null is the A* part only, and it stands only because the caller then runs the source's
+  // fallback: ComputePath on an unreachable goal falls back to the closest visited area plus a
+  // straight end leg to the goal (cs_bot_pathfind.cpp:1648-1652, :1712-1716), so the source search
+  // still succeeds; the sim's replan does the same (botnav.ts: the same-component node nearest the
+  // goal, then the end leg, pinned in navcomp.test.ts). The short-circuit only skips a search that
+  // must come back empty; it never decides the fallback. Note the source re-picks a hunt target when
+  // UpdatePathMovement stops PROGRESSING, which a fallback path normally is not - so on a 64/67
+  // graph most cross-component draws end in a fallback route, and without the short-circuit each one
+  // costs a full-component Dijkstra per bot per tick.
   const comp = new Int32Array(nodes.length).fill(-1)
   {
     const rev: number[][] = nodes.map(() => [])

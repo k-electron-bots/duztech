@@ -1,6 +1,8 @@
 import { readFileSync, writeFileSync } from 'node:fs'
 import { describe, expect, it } from 'vitest'
+import { newAgent, nodePos } from '../src/botnav'
 import { roamPlan } from '../src/botroam'
+import { newPlayerMove } from '../src/movement'
 import { loadArena } from '../src/maps/arena'
 import navComponents from '../src/maps/arena-nav-components.json'
 import { navFor } from '../src/nav'
@@ -135,6 +137,35 @@ describe('oracle nav components (row 1.223)', () => {
     const text = unmappedDoc()
     if (process.env.UPDATE_NAVCOMP) writeFileSync(DOC, text)
     expect(readFileSync(DOC, 'utf8')).toBe(text)
+  })
+
+  it('a cross-component goal: path() is null and the caller keeps the source fallback (closest area, then the end leg)', () => {
+    // The short-circuit (nav.ts finishGraph) returns the A* part's null across labels without the
+    // Dijkstra; the source's ComputePath on an unreachable goal still succeeds via the closest
+    // visited area plus a straight end leg (cs_bot_pathfind.cpp:1648-1652, :1712-1716 [R]). This
+    // pins both halves: path() null AND the replan produces the fallback plan, not a dropped goal.
+    const comp = nodeComponents(g)
+    const from = comp.findIndex((c) => c === 0)
+    const goal = comp.findIndex((c) => c === 1)
+    expect(g.path(from, goal)).toBeNull()
+    const a = newAgent(g, newPlayerMove(nodePos(g, from)), goal)
+    expect(a.ok).toBe(true)
+    expect(a.end).toEqual(nodePos(g, goal))
+    const path = a.f.path
+    expect(path.length).toBeGreaterThan(0)
+    for (const id of path) expect(comp[id]).toBe(comp[from])
+    const gp = nodePos(g, goal)
+    let nearest = -1
+    let bd = Infinity
+    for (const n of g.nodes) {
+      if (comp[n.id] !== comp[from]) continue
+      const d = Math.hypot(n.pos[0] - gp[0], n.pos[1] - gp[1], n.pos[2] - gp[2])
+      if (d < bd) {
+        bd = d
+        nearest = n.id
+      }
+    }
+    expect(path[path.length - 1]).toBe(nearest)
   })
 
   it('hunt goals are uniform over waypoints: 47.1% of waypoint pairs cross components', () => {
