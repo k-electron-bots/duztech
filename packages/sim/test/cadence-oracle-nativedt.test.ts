@@ -6,7 +6,7 @@ import { newPlayerMove, stepPlayer, type UserCmd } from '../src/movement'
 // PR C harness check against a real oracle: the replica stepped ONCE per reference command with dt = that command's msec (the way a stock bot's
 // PLAYER_RUN_MOVE runs, bot.cpp ExecuteCommand:257-287), against the rig rows of the same commands (fixtures/oracle/cadence, row i = state after
 // command i, compared at the same command, no interpolation). The rig server frame stays ~10.4 ms, so this measures how pmove uses cmd.msec.
-// A priori bar (judge): 0.5 u and 0.5 u/s per case, or the existing pm parity tolerances if tighter. airstrafe: pre-ledge rows only (untilMs).
+// A priori bar (judge): 0.5 u and 0.5 u/s per case, or the existing pm parity tolerances if tighter. airstrafe: the committed captures (msec 4-33) start on the old geometry and land on a 32 u ledge at 1000 ms (frame 100 of the 10 ms control, the arena has none), so they are scored to 990 ms by that geometry event, not by a first miss; the recapture (msec 40, 50, arena start, flat floor, the jump lands back at the start height) is scored on every row. The log line prints rows scored and excluded.
 const IN_JUMP = 2
 const IN_DUCK = 4
 const START = -27.9688 - 36
@@ -76,7 +76,7 @@ function run(script: string, msec: number, untilMs: number) {
     endV = dv
     rows++
   }
-  return { rows, maxXY, maxV, maxZ, endXY, endV }
+  return { rows, total: Math.min(inp.length, out.length), maxXY, maxV, maxZ, endXY, endV }
 }
 const SCRIPTS: [string, number][] = [
   ['accel', 2990],
@@ -90,11 +90,16 @@ describe('replica stepped once per command with dt = msec, against the rig rows'
     for (const msec of [10, 33, 16, 11, 7, 4, 40, 50]) {
       // Pinned recapture (#772, constant wid 17, 250 u/s): accel-50 and decel-50 are exact; the earlier misses were weapon switches in the capture.
       it(`${script} @ msec ${msec}`, () => {
-        const r = run(script, msec, until)
+        const r = run(
+          script,
+          msec,
+          script === 'airstrafe' && msec >= 40 ? Number.POSITIVE_INFINITY : until,
+        )
         console.log(
-          `NATIVEDT ${script} msec=${msec} rows=${r.rows} maxXY=${r.maxXY.toFixed(3)} maxV=${r.maxV.toFixed(3)} maxZ=${r.maxZ.toFixed(3)} endXY=${r.endXY.toFixed(3)} endV=${r.endV.toFixed(3)}`,
+          `NATIVEDT ${script} msec=${msec} rows=${r.rows}/${r.total} excluded=${r.total - r.rows} maxXY=${r.maxXY.toFixed(3)} maxV=${r.maxV.toFixed(3)} maxZ=${r.maxZ.toFixed(3)} endXY=${r.endXY.toFixed(3)} endV=${r.endV.toFixed(3)}`,
         )
         expect(r.rows).toBeGreaterThan(15)
+        if (script === 'airstrafe' && msec >= 40) expect(r.rows).toBe(r.total)
         expect(r.maxXY).toBeLessThan(0.5)
         expect(r.maxV).toBeLessThan(0.5)
         expect(r.maxZ).toBeLessThan(0.5)
