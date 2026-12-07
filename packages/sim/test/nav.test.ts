@@ -1,4 +1,5 @@
 import { describe, expect, it } from 'vitest'
+import { CONTENTS_SOLID, CONTENTS_WATER, type Hull } from '../src/bsp'
 import { agentStep, newAgent } from '../src/botnav'
 import { nodeComponents } from '../src/navcomp'
 import { loadArena } from '../src/maps/arena'
