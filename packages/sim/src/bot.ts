@@ -92,7 +92,6 @@ interface BotMem {
   stuckTicks: number
   lastPos: Vec3
   unstickUntil: number
-  fireToggle: boolean
   /** Tick the next shot is allowed (the source's m_fireWeaponTimestamp). */
   fireAt: number
   yawErrNoise: number
@@ -105,6 +104,12 @@ interface BotMem {
   cad: Cadence | null
   /** The Upkeep products held between Upkeep frames: aim spot, lead, aim yaw/pitch (cs_bot_update.cpp:41-120). */
   held: { aimYaw: number; aimPitch: number; spot: Vec3 | null; lead: Vec3 } | null
+  /** The enemy Upkeep aims at between Updates (m_enemy while IsAimingAtEnemy, cs_bot_update.cpp:41). */
+  aimTarget: Player | null
+  /** m_isRapidFiring (StartRapidFire, cs_bot_weapon.cpp:134; StopRapidFire each attack Update, cs_bot_attack.cpp:160). */
+  rapid: boolean
+  /** The IN_ATTACK flag as ExecuteCommand sends it: set by an Update, XORed by Upkeep when rapid firing (bot.cpp:194). */
+  attackBtn: boolean
   /** The look-at yaw of the last Upkeep frame (null: no look-at turn) and the tick of that frame. */
   lookHeld: number | null
   lastUpkeep: number
@@ -334,6 +339,62 @@ function aimProducts(
   return { aimYaw, aimPitch, spot, lead }
 }
 
+/**
+ * A server frame that is not a full think (bot.cpp:65-80): only Upkeep runs, if it is due. ExecuteCommand re-sends the last Update's speeds
+ * and buttons (ResetCommand runs only on the full think, :77), so p.input persists; Upkeep moves the view (aim block, look-at machine,
+ * spring) and, while rapid firing, XORs IN_ATTACK (:194, cs_bot_update.cpp:37-38).
+ */
+function upkeepFrame(
+  game: Game,
+  p: Player,
+  m: BotMem,
+  rng: Rng,
+  prof: BotProfile,
+  upkeep: boolean,
+): void {
+  p.input = { ...p.input, viewTick: game.tick }
+  if (!upkeep) return
+  const skill = prof.skill
+  const eye = game.eyePos(p)
+  const cur = p.input.cmd
+  const target = m.aimTarget?.alive ? m.aimTarget : null
+  let aimYaw = m.held?.aimYaw ?? cur.yaw
+  let aimPitch = m.held?.aimPitch ?? cur.pitch
+  if (target) {
+    const ap = aimProducts(game, p, m, rng, prof, skill, eye, target, cur.yaw, true)
+    m.held = { aimYaw: ap.aimYaw, aimPitch: ap.aimPitch, spot: ap.spot, lead: ap.lead }
+    aimYaw = ap.aimYaw
+    aimPitch = ap.aimPitch
+  }
+  const fighting = m.fightSince >= 0 && game.tick - m.lastEngaged <= FIGHT_GAP
+  const frozen = game.tick < game.freezeUntilTick
+  const sp = frozen
+    ? { yaw: cur.yaw, pitch: cur.pitch }
+    : lookSpringStep(
+        m.spring,
+        cur.yaw,
+        cur.pitch,
+        aimYaw + (prof.legacy ? m.yawErrNoise : 0),
+        aimPitch,
+        fighting,
+        COMMAND_INTERVAL,
+      )
+  let yaw = sp.yaw
+  if (!target && m.look.spot !== null) {
+    const span = Math.max(1, game.tick - m.lastUpkeep)
+    const turn = (50 + skill * 140) * DT
+    m.lookHeld = lookYaw(m.look, eye, cur.yaw, turn * span, game.tick, sp.yaw)
+    if (m.lookHeld !== null && m.look.spot !== null) yaw = m.lookHeld
+  }
+  m.lastUpkeep = game.tick
+  let fire = p.input.fire
+  if (m.rapid) {
+    m.attackBtn = !m.attackBtn
+    fire = m.attackBtn
+  }
+  p.input = { ...p.input, cmd: { ...cur, yaw, pitch: sp.pitch }, fire }
+}
+
 export function botThink(game: Game, p: Player, rng: Rng, who: number | BotProfile = 0.5): void {
   const prof = typeof who === 'number' ? legacyProfile(who) : who
   const skill = prof.skill
@@ -347,6 +408,9 @@ export function botThink(game: Game, p: Player, rng: Rng, who: number | BotProfi
       dead.seenSince = -1
       dead.cad = null // a respawn gets the spawn stamps again (bot.cpp:42-43)
       dead.held = null
+      dead.aimTarget = null
+      dead.rapid = false
+      dead.attackBtn = false
       dead.lookHeld = null
       dead.recogSince = -1
       dead.acquire = newAcquire()
@@ -377,7 +441,6 @@ export function botThink(game: Game, p: Player, rng: Rng, who: number | BotProfi
       stuckTicks: 0,
       lastPos: [...p.move.pos] as Vec3,
       unstickUntil: 0,
-      fireToggle: false,
       fireAt: 0,
       yawErrNoise: 0,
       aim: newAim(),
@@ -385,6 +448,9 @@ export function botThink(game: Game, p: Player, rng: Rng, who: number | BotProfi
       spring: newLookSpring(),
       cad: null,
       held: null,
+      aimTarget: null,
+      rapid: false,
+      attackBtn: false,
       lookHeld: null,
       lastUpkeep: game.tick,
       seenSince: -1,
@@ -428,9 +494,15 @@ export function botThink(game: Game, p: Player, rng: Rng, who: number | BotProfi
   // Update cadence (1/10 s) is PR B; the decision pass below still runs every tick. A bot first seen alive gets the spawn stamps.
   const now = frameTime(game.tick)
   if (!m.cad) m.cad = spawnCadence(now)
-  const upkeep = stepCadence(m.cad, now).upkeep
+  const step = stepCadence(m.cad, now)
+  const upkeep = step.upkeep
   if (p.health < m.hp) m.hurtAt = game.tick
   m.hp = p.health
+  // Only the full think runs the decision pass (ResetCommand + Update, bot.cpp:77-79); other frames hold the command and run Upkeep.
+  if (!step.full) {
+    upkeepFrame(game, p, m, rng, prof, upkeep)
+    return
+  }
   chaseRound(m.chase, game.freezeUntilTick)
   if (m.watchRound !== game.freezeUntilTick) {
     m.watchRound = game.freezeUntilTick
@@ -610,6 +682,7 @@ export function botThink(game: Game, p: Player, rng: Rng, who: number | BotProfi
   // Goal: a free primary pickup if unarmed and one is near, else the enemy.
   // A bot only knows about an enemy it can see: no tracking through walls.
   const target = visibleEnemy(best, bestSeen)
+  m.aimTarget = target // IsAimingAtEnemy: Upkeep keeps aiming at it until the next Update
   let goal: Vec3 | null = target ? target.move.pos : null
   let pickupGoal: Vec3 | null = null
   if (!p.guns[1]) {
@@ -877,7 +950,6 @@ export function botThink(game: Game, p: Player, rng: Rng, who: number | BotProfi
     m.roam.huntSince = -1
   }
   const slot = p.slot
-  if (upkeep) m.fireToggle = !m.fireToggle // TogglePrimaryAttack runs in Upkeep (cs_bot_update.cpp:37-38)
   let cmd: UserCmd = roamCmd ?? {
     forward: unstick ? 1 : ambushHold || linger ? 0 : forward,
     side: unstick ? m.strafeDir : ambushHold ? 0 : (atk?.side ?? 0),
@@ -1343,8 +1415,7 @@ export function botThink(game: Game, p: Player, rng: Rng, who: number | BotProfi
           !scopeWait &&
           (!sniper || notMoving(p.move.vel)) &&
           game.tick > m.fireAt && // strict, as the source (gpGlobals->time > m_fireWeaponTimestamp)
-          onAim &&
-          m.fireToggle,
+          onAim,
     // [U] Source: IN_RELOAD is held level-triggered and ReloadCheck re-calls it each update (game_shared/bot/bot.cpp:204),
     // so a refused try is retried one frame later. The room starts a reload on the rising edge only (game.ts:917), so the
     // sim alternates press and release: the retry costs 2 ticks, not 1 frame. A refused first try (mid attack cycle,
@@ -1367,6 +1438,14 @@ export function botThink(game: Game, p: Player, rng: Rng, who: number | BotProfi
               : 0,
     viewTick: game.tick,
   }
+  // IN_ATTACK is set by this Update (PrimaryAttack) and held; StartRapidFire only for a pistol at skill > 0.75 through the on-target branch
+  // (cs_bot_weapon.cpp:124-134), cleared by the attack state's next Update (cs_bot_attack.cpp:160) [R].
+  m.attackBtn = p.input.fire
+  m.rapid =
+    p.input.fire &&
+    p.guns[slot]?.weaponId !== 'knife' &&
+    weapon(p.guns[slot]?.weaponId ?? 'knife').cls === 'pistol' &&
+    skill > 0.75
   // The shot just allowed sets the wait before the next (cs_bot_weapon.cpp:119-171).
   const firing = p.guns[slot]
   if ((p.input.fire || knifeAct === 'secondary') && best && firing) {
