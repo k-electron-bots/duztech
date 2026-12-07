@@ -1,0 +1,114 @@
+import sys, re, bisect, json, collections, statistics as st
+T0, T1 = float(sys.argv[1]) if len(sys.argv) > 1 else 30.0, float(sys.argv[2]) if len(sys.argv) > 2 else 150.0
+KNIFE = 29; NONGUN = {4, 9, 25, 0, -1}   # hegrenade 4, smoke 9, flash 25 (weapontype.h), none
+BANDS = [("<400", 0, 400), ("400-799", 400, 800), ("800+", 800, 1e9)]
+def band(d):
+    for n, lo, hi in BANDS:
+        if lo <= d < hi: return n
+    return None
+def load(path):
+    W = collections.defaultdict(list); S = collections.defaultdict(list); E = []; D = []
+    for l in open(path, errors='ignore'):
+        if l.startswith('DUZS '):
+            x = l.split(); b = int(x[2]); S[b].append((float(x[1]), int(x[3]), int(x[7]), int(x[8]), int(x[15]), int(x[11]) if False else 0))
+        elif l.startswith('DUZE '):
+            x = l.split(); E.append((float(x[1]), int(x[2]), int(x[14]), int(x[15]), int(x[19]), int(x[26]), float(x[25]), int(x[22])))
+        elif l.startswith('DUZDMG '):
+            kv = dict(p.split('=') for p in l.split()[1:]); D.append((float(kv['t']), int(kv['victim']), int(kv['attacker']), float(kv['dmg']), int(kv['type']), int(kv['hitgroup']), int(kv['hp']), int(kv['armor']), float(kv['dist'])))
+    return S, E, D
+def wid_at(S, b, t):
+    a = S[b]; i = bisect.bisect_right([r[0] for r in a], t) - 1 if False else None
+    return None
+def run(path):
+    S, E, D = load(path)
+    ts = {b: [r[0] for r in v] for b, v in S.items()}
+    def row(b, t):
+        i = bisect.bisect_right(ts[b], t) - 1
+        return S[b][i] if i >= 0 else None
+    bots = sorted(S)
+    C = {b: collections.defaultdict(float) for b in bots}
+    hg = {b: collections.Counter() for b in bots}
+    shots_band = {b: collections.Counter() for b in bots}; hits_band = {b: collections.Counter() for b in bots}
+    # alive seconds in window
+    for b in bots:
+        v = S[b]
+        for (t0, _, d0, *_), (t1, *_r) in zip(v, v[1:]):
+            if T0 <= t0 < T1 and d0 == 0: C[b]['alive_s'] += min(t1 - t0, 0.05)
+    # shots (non-knife, non-grenade), per band by logged range
+    for (t, b, eid, vis, att, fired, rng, code) in E:
+        if not (T0 <= t < T1) or fired <= 0: continue
+        r = row(b, t)
+        if r is None or r[4] in NONGUN or r[4] == KNIFE: continue
+        C[b]['shots'] += fired
+        bn = band(rng) if rng > 0 else None
+        if bn: shots_band[b][bn] += fired
+        else: C[b]['shots_norange'] += fired
+    # hits: bullet damage by a bot (non-knife) on another bot
+    dead_t = {}
+    for b in bots:
+        v = S[b]; prev = None
+        for (t, tm, d, hp, w, _) in v:
+            if prev is not None and prev == 0 and d != 0: dead_t.setdefault(b, []).append(t)
+            prev = d
+    last_dmg = collections.defaultdict(list)
+    for (t, vic, att, dmg, typ, g, hp, ar, dist) in D:
+        if att in S and vic in S and att != vic:
+            last_dmg[vic].append((t, att, dmg, g, hp))
+            if not (T0 <= t < T1): continue
+            r = row(att, t)
+            if r is None or r[4] in NONGUN or r[4] == KNIFE or not (typ & 2): continue
+            C[att]['hits'] += 1; C[att]['dmg'] += dmg; hg[att][g] += 1
+            bn = band(dist)
+            if bn: hits_band[att][bn] += 1
+    # kills: death with bot attacker damage within 0.3 s before; weapon of killer non-knife
+    kills = []
+    vis_by = collections.defaultdict(list)  # (bot, eid) -> times visible
+    for (t, b, eid, vis, att, fired, rng, code) in E:
+        if vis and eid: vis_by[(b, eid)].append(t)
+    shots_by = collections.defaultdict(list)
+    for (t, b, eid, vis, att, fired, rng, code) in E:
+        if fired > 0: shots_by[(b, eid)].append((t, fired))
+    for vic, tl in dead_t.items():
+        for td in tl:
+            if not (T0 <= td < T1): continue
+            cand = [x for x in last_dmg[vic] if td - 0.3 <= x[0] <= td + 0.02]
+            if not cand: continue
+            ta, att, dmg, g, hp = cand[-1]
+            r = row(att, ta)
+            if r is None or r[4] in NONGUN or r[4] == KNIFE: continue
+            C[att]['kills'] += 1
+            vt = vis_by.get((att, vic), [])
+            # engagement start: walk back through visibility times with gaps < 0.5 s
+            k = bisect.bisect_right(vt, td) - 1
+            if k < 0: continue
+            start = vt[k]
+            while k > 0 and vt[k] - vt[k - 1] < 0.5: k -= 1; start = vt[k]
+            n = sum(f for (tt, f) in shots_by[(att, vic)] if start <= tt <= td + 0.02)
+            kills.append((att, vic, td, td - start, n, g))
+    return bots, C, hg, shots_band, hits_band, kills
+def ms(xs):
+    xs = [x for x in xs]
+    if not xs: return "n=0"
+    return "n=%d mean %.2f sd %.2f [min %.2f max %.2f]" % (len(xs), st.mean(xs), st.pstdev(xs) if len(xs) > 1 else 0, min(xs), max(xs))
+out = {}
+allrows = []
+for r in (1, 2, 3, 4):
+    bots, C, hg, sb, hb, kills = run('/tmp/stall-rerun2-r%d.log' % r)
+    out[r] = (bots, C, hg, sb, hb, kills)
+    sh = sum(C[b]['shots'] for b in bots); hi = sum(C[b]['hits'] for b in bots); ki = sum(C[b]['kills'] for b in bots); am = sum(C[b]['alive_s'] for b in bots) / 60
+    print("r%d bots %d | shots %d hits %d (rate %.1f%%) kills %d alive bot-min %.1f -> kills/alive-bot-min %.3f | TTK %s | shots-to-kill %s" % (r, len(bots), sh, hi, 100 * hi / max(sh, 1), ki, am, ki / max(am, 1e-9), ms([k[3] for k in kills]), ms([k[4] for k in kills])))
+    for bn, lo, hi_ in BANDS:
+        s = sum(sb[b][bn] for b in bots); h = sum(hb[b][bn] for b in bots)
+        print("    band %-8s shots %4d hits %4d rate %.1f%%" % (bn, s, h, 100 * h / max(s, 1)))
+    gtot = collections.Counter();
+    for b in bots: gtot.update(hg[b])
+    print("    hitgroups (TakeDamage m_LastHitGroup):", dict(sorted(gtot.items())), "shots w/o logged range", sum(C[b]['shots_norange'] for b in bots))
+json.dump({r: {"kills": out[r][5]} for r in out}, open('/tmp/exchange_kills.json', 'w'))
+# per-bot-run cluster table (pooled over runs)
+print("\nper (run,bot) cluster: n=%d" % sum(len(out[r][0]) for r in out))
+sc = []
+for r in out:
+    for b in out[r][0]:
+        c = out[r][1][b]
+        if c['shots'] > 0: sc.append((c['hits'] / c['shots'], c['shots'], c['kills'] / max(c['alive_s'] / 60, 1e-9)))
+print("hit rate per bot-run:", ms([x[0] * 100 for x in sc]), "| shots per bot-run:", ms([x[1] for x in sc]), "| kills/alive-min per bot-run:", ms([x[2] for x in sc]))
