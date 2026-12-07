@@ -1,0 +1,36 @@
+r1 rounds listed:
+  #1 start 22.6 len 62.7 first_kill_after 8.9 kills 9 win T end_alive T 3 CT 0
+  #2 start 90.3 len 30.3 first_kill_after 7.7 kills 9 win T end_alive T 3 CT 0
+  #3 start 125.7 len 25.4 first_kill_after 7.6 kills 8 win T end_alive T 4 CT 0
+  #4 start 156.1 len 39.1 first_kill_after 8.1 kills 7 win T end_alive T 4 CT 0
+  #5 start 200.2 len 50.5 first_kill_after 11.3 kills 7 win T end_alive T 4 CT 1 TRUNC
+r1 full n=4 len mean 39.4 sd 14.3 min 25.4 max 62.7 | first kill mean 8.1 sd 0.5 | wins {'T': 4}
+r2 rounds listed:
+  #1 start 22.2 len 37.5 first_kill_after 9.8 kills 10 win T end_alive T 2 CT 0
+  #2 start 64.7 len 30.2 first_kill_after 6.8 kills 9 win T end_alive T 3 CT 0
+  #3 start 99.9 len 77.9 first_kill_after 6.8 kills 9 win T end_alive T 2 CT 0
+  #4 start 182.8 len 40.1 first_kill_after 7.6 kills 9 win T end_alive T 2 CT 0
+  #5 start 228.0 len 22.2 first_kill_after 9.7 kills 3 win draw end_alive T 6 CT 3 TRUNC
+r2 full n=4 len mean 46.4 sd 18.5 min 30.2 max 77.9 | first kill mean 7.8 sd 1.2 | wins {'T': 4}
+r3 rounds listed:
+  #1 start 22.0 len 66.2 first_kill_after 12.4 kills 7 win T end_alive T 4 CT 0
+  #2 start 93.2 len 21.0 first_kill_after 7.8 kills 9 win T end_alive T 3 CT 0
+  #3 start 119.2 len 18.2 first_kill_after 8.7 kills 9 win T end_alive T 3 CT 0
+  #4 start 142.5 len 42.4 first_kill_after 7.8 kills 7 win T end_alive T 5 CT 0
+  #5 start 189.9 len 41.2 first_kill_after 7.0 kills 8 win CT end_alive T 0 CT 4
+  #6 start 236.2 len 13.8 first_kill_after 8.4 kills 1 win T end_alive T 6 CT 5 TRUNC
+r3 full n=5 len mean 37.8 sd 17.3 min 18.2 max 66.2 | first kill mean 8.7 sd 1.9 | wins {'T': 4, 'CT': 1}
+r4 rounds listed:
+  #1 start 22.6 len 36.6 first_kill_after 10.7 kills 8 win T end_alive T 3 CT 0
+  #2 start 64.2 len 32.8 first_kill_after 7.7 kills 10 win T end_alive T 2 CT 0
+  #3 start 102.0 len 27.1 first_kill_after 7.7 kills 8 win CT end_alive T 0 CT 4
+  #4 start 134.1 len 73.1 first_kill_after 10.4 kills 8 win T end_alive T 4 CT 0
+  #5 start 212.3 len 38.3 first_kill_after 7.7 kills 8 win T end_alive T 3 CT 1 TRUNC
+r4 full n=4 len mean 42.4 sd 18.1 min 27.1 max 73.1 | first kill mean 9.1 sd 1.4 | wins {'T': 3, 'CT': 1}
+pooled full n=17 len mean 41.3 sd 17.5 median 37.5 | first kill mean 8.4 sd 1.5 median 7.8
+T wins 15 of 17; CT wins 2; draws 0; mean T alive at end 2.76, CT alive at end 0.47
+DUZST bucket share of bot-seconds (1 s samples, t30..150):
+  r1 n=1143 engaged 28.7% hunt 33.2% hide 16.1% other 22.0%
+  r2 n=1134 engaged 31.7% hunt 18.4% hide 14.1% other 35.8%
+  r3 n=1215 engaged 22.6% hunt 42.1% hide 10.4% other 24.9%
+  r4 n=1210 engaged 35.3% hunt 20.9% hide 14.2% other 29.6%

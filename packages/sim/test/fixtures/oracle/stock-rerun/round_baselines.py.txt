@@ -1,0 +1,38 @@
+# Round length, time to first kill, end survivors, DUZST bucket shares from committed extracts.
+# Reads r{N}.duzs.txt.gz, r{N}.roundlog.txt.gz (L-lines with the DUZS time of the last sample), r{N}.duzst-ws.txt.gz
+# Round = Round_Start .. first Terrorists_Win/CTs_Win/Round_Draw event. Survivors = deadflag==0 in first DUZS sample >0.05 s after the end event.
+# Rounds whose end is >=249.0 s are flagged TRUNC (capture ends ~250 s) and excluded from the "full" stats.
+import bisect, collections, gzip, statistics as st, sys
+D = sys.argv[1] if len(sys.argv) > 1 else 'packages/sim/test/fixtures/oracle/stock-rerun'
+full = []
+for r in (1, 2, 3, 4):
+    snap = collections.defaultdict(dict)
+    for l in gzip.open('%s/r%d.duzs.txt.gz' % (D, r), 'rt'):
+        x = l.split(); snap[float(x[1])][int(x[2])] = (int(x[3]), int(x[7]))
+    ts = sorted(snap); rounds = []; cur = None
+    for l in gzip.open('%s/r%d.roundlog.txt.gz' % (D, r), 'rt'):
+        t, rest = l.rstrip('\n').split('\t', 1); t = float(t)
+        if 'Round_Start' in rest: cur = {'s': t, 'fk': None, 'k': 0}
+        elif ' killed ' in rest and cur:
+            cur['k'] += 1
+            if cur['fk'] is None: cur['fk'] = t
+        elif cur and ('_Win' in rest or 'Round_Draw' in rest):
+            sn = snap[ts[min(bisect.bisect_right(ts, t + 0.05), len(ts) - 1)]]
+            cur.update(e=t, w='T' if 'Terrorists_Win' in rest else 'CT' if 'CTs_Win' in rest else 'draw',
+                       T=sum(1 for a, d in sn.values() if a == 1 and d == 0), CT=sum(1 for a, d in sn.values() if a == 2 and d == 0))
+            cur['trunc'] = t >= 249.0; rounds.append(cur); cur = None
+    print('r%d rounds listed:' % r)
+    for i, c in enumerate(rounds):
+        print('  #%d start %.1f len %.1f first_kill_after %s kills %d win %s end_alive T %d CT %d%s' % (i + 1, c['s'], c['e'] - c['s'], '%.1f' % (c['fk'] - c['s']) if c['fk'] else '-', c['k'], c['w'], c['T'], c['CT'], ' TRUNC' if c['trunc'] else ''))
+    f = [c for c in rounds if not c['trunc']]; full += f
+    L = [c['e'] - c['s'] for c in f]; K = [c['fk'] - c['s'] for c in f if c['fk']]
+    print('r%d full n=%d len mean %.1f sd %.1f min %.1f max %.1f | first kill mean %.1f sd %.1f | wins %s' % (r, len(f), st.mean(L), st.pstdev(L), min(L), max(L), st.mean(K), st.pstdev(K), dict(collections.Counter(c['w'] for c in f))))
+L = [c['e'] - c['s'] for c in full]; K = [c['fk'] - c['s'] for c in full if c['fk']]
+print('pooled full n=%d len mean %.1f sd %.1f median %.1f | first kill mean %.1f sd %.1f median %.1f' % (len(L), st.mean(L), st.pstdev(L), st.median(L), st.mean(K), st.pstdev(K), st.median(K)))
+print('T wins %d of %d; CT wins %d; draws %d; mean T alive at end %.2f, CT alive at end %.2f' % (sum(c['w'] == 'T' for c in full), len(full), sum(c['w'] == 'CT' for c in full), sum(c['w'] == 'draw' for c in full), st.mean(c['T'] for c in full), st.mean(c['CT'] for c in full)))
+print('DUZST bucket share of bot-seconds (1 s samples, t30..150):')
+for r in (1, 2, 3, 4):
+    cnt = collections.Counter()
+    for l in gzip.open('%s/r%d.duzst-ws.txt.gz' % (D, r), 'rt'):
+        if l.startswith('DUZST '): cnt[l.split()[3]] += 1
+    n = sum(cnt.values()); print('  r%d n=%d ' % (r, n) + ' '.join('%s %.1f%%' % (k, 100 * cnt[k] / n) for k in ('engaged', 'hunt', 'hide', 'other')))
