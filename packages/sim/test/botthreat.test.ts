@@ -1,5 +1,6 @@
-import { describe, expect, it } from 'vitest'
+import { afterEach, beforeEach, describe, expect, it } from 'vitest'
 import { botMemOf, botThink } from '../src/bot'
+import { cadenceEveryFrame, cadenceReset } from '../src/botcadence'
 import {
   keepCurrentThreat,
   SIGNIFICANT_RANGE_FRACTION,
@@ -72,6 +73,9 @@ function twoFoes(rivalRange: number) {
 }
 
 describe('threat stickiness wired into botThink', () => {
+  // Who the bot fights is decision logic: every tick is a full Update (test seam); the last test runs at real cadence.
+  beforeEach(() => cadenceEveryFrame())
+  afterEach(() => cadenceReset())
   it('a rival only a little closer (0.8x) does not take the bot off its current enemy', () => {
     const { g, a, cur, hold, rng, m } = twoFoes(480)
     for (let i = 0; i < 20; i++) {
@@ -89,5 +93,20 @@ describe('threat stickiness wired into botThink', () => {
       g.step()
     }
     expect(m.lastFoe).toBe(rival)
+  })
+  it('seam off: at real cadence a rival at 0.6x takes the threat within four Update periods, one at 0.8x never does', () => {
+    cadenceReset()
+    const near = twoFoes(360)
+    const far = twoFoes(480)
+    for (let i = 0; i < 48; i++) {
+      near.hold()
+      botThink(near.g, near.a, near.rng, prof)
+      near.g.step()
+      far.hold()
+      botThink(far.g, far.a, far.rng, prof)
+      far.g.step()
+    }
+    expect(near.m.lastFoe).toBe(near.rival)
+    expect(far.m.lastFoe).toBe(far.cur)
   })
 })
