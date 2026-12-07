@@ -13,7 +13,7 @@ Sampler: `packages/sim/test/fire-exchange-sampler.test.ts` (skipped unless `FIRE
 ## Definitions (same as the oracle analyzer)
 
 - nd: nearest ALIVE enemy, 3D origin distance, any visibility (bot.cpp:341, exchange.py.txt main()).
-- vis: sim `wasEngaging` (enemy visible and recognized). att: vis, or the fight is still on within FIGHT_GAP (20 ticks) of the last sighting, the stand-in for IsAttacking. Engaged = att or vis. Long-range stretch: engaged, alive, nd >= 800 u, contiguous, >= 3 s.
+- vis: sim `wasEngaging` (enemy visible and recognized). att: vis, or the fight is still on within FIGHT_GAP (20 ticks) of the last sighting, the stand-in for IsAttacking **[U]** (a replica stand-in, not the source flag). Engaged = att or vis. Long-range stretch: engaged, alive, nd >= 800 u, contiguous, >= 3 s.
 - Episode: a visible rising edge on an alive bot after the window start; fired = first shot with the weapon held at the edge, censored where vis ends or the bot dies.
 
 ## Whole window, Default profile vs oracle
@@ -40,13 +40,15 @@ The distance gap is not a bucket artifact: the sim now uses the oracle's nd func
 | fired fraction, all | 0.681 | 0.718 | 0.298 | .25-.35 |
 | fired fraction, episodes >= 1 s | 0.914 (n 1187) | 0.912 (n 1027) | 0.39 | .30-.50 |
 | first-shot latency p25 / median / p75 | 0.76 / 0.90 / 1.07 s | 0.77 / 0.94 / 1.17 s | median 0.51 s | median .3-.8 s |
-| enemy == nearest among engaged frames | 0.314 | 0.392 | about 0.40 | .30-.50 |
+| enemy == nearest among engaged frames | 0.314 | 0.392 | 0.399 | .30-.50 |
 
 FAIL: fired fractions (2.3x the oracle all, 2.3x for >= 1 s) and median latency (0.90 s, above .8). PASS: enemy == nearest. The sim's bots with a visible enemy fire in two thirds of episodes where the oracle's fire in under a third. The fire gate with a visible enemy is the largest gap, as the judge ranked it from #646 (A+B 11 of 18 zero-shot stretches).
 
 Long-range stretches (attack flag): 517 stretches, 3470 s, 1.959 shots/s, hit ratio 0.237, zero-shot 0.006, shooter damaged 0.555, longest 30.3 s. Oracle: 26 stretches, 0.50 shots/s, hit .25, zero-shot 18 of 26, shooter damaged 0 of 26. Bars: zero-shot >= .35 FAIL, shooter damaged < .10 FAIL, hit ratio .15-.35 PASS (0.237).
 
 ## The visible edge is not the same event (found after the first table)
+
+Labels: the recognized-edge mapping below is source-derived, **[R]** (read from source, not VERIFIED against an oracle trace). The sim attack-state flag is **[U]**.
 
 In the source the bot's visible flag turns on only when the reaction-delayed enemy queue yields the enemy (GetRecognizedEnemy, cs_bot_update.cpp:342, cs_bot_vision.cpp:1079-1100: attend index lags by ReactionTime), and then persists as a line-of-sight check on a persistent m_enemy (cs_bot_update.cpp:440-452). The sim's visible flag is raw first sight, and the reaction wait (`reacted`, bot.ts:620) sits after it. So the oracle's visible edge corresponds to the sim's edge plus reaction time. The same episode definition on the sim's recognized flag (visible and past reaction time + attack delay since first sight), Default profile, 20 seeds:
 
@@ -57,7 +59,7 @@ In the source the bot's visible flag turns on only when the reaction-delayed ene
 | fired fraction, >= 1 s | 0.914 | 0.975 (n 1104) | 0.39 | .30-.50 |
 | first-shot latency p25 / median / p75 | 0.76 / 0.90 / 1.07 s | 0.36 / 0.50 / 0.68 s | median 0.51 s | median .3-.8 s |
 
-On the recognized edge the latency matches the oracle (median 0.50 vs 0.51) and passes, so the earlier "latency too slow" is an edge-definition artifact, not a fire-gate fault. The fired-fraction gap is not: the sim fires in 87% of recognized episodes (98% at >= 1 s), the oracle in 30% (39%). The oracle bot holds line of sight to its recognized enemy for long stretches without firing; the sim does not have those stretches. So the open question is what holds the oracle's fire while IsEnemyVisible (TryToRetreat / IgnoreEnemies, aim not yet on target after a view turn, a persistent m_enemy that is not the nearest or not in the fire cone), not first-shot delay. The ranked list item 2 above is withdrawn accordingly.
+On the recognized edge the latency matches the oracle (median 0.50 vs 0.51) and passes, so the earlier "latency too slow" is an edge-definition artifact, not a fire-gate fault. The fired-fraction gap is not: the sim fires in 87% of recognized episodes (98% at >= 1 s), the oracle in 30% (39%). The oracle bot holds line of sight to its recognized enemy for long stretches without firing; the sim does not have those stretches. So the open question is what holds the oracle's fire while IsEnemyVisible (TryToRetreat / IgnoreEnemies, aim not yet on target after a view turn, a persistent m_enemy that is not the nearest or not in the fire cone), not first-shot delay. Ranked list item 2 is withdrawn accordingly.
 
 ## What visible sim bots are doing (visible bot-s, 6388)
 
@@ -85,4 +87,4 @@ First matching class per visible tick, in this order. `aimGate(approx)` recomput
 3. Distance structure: 0 shots under 400 u vs oracle 65%. Approach logic (stand or move in cs_bot_attack.cpp), spawn and route spread (1.235).
 4. Retreat and ambush holds: start rates comparable, not yet matched on conditions.
 5. Weapon mix: no buy phase [U]; 93% of shots are m4a1 under legacy. Affects spacing and damage, not gating.
-6. Target selection matches (enemy == nearest 0.31-0.39 vs 0.40).
+6. Target selection matches (enemy == nearest 0.31-0.39 vs 0.399).
