@@ -141,4 +141,26 @@ describe('aggression from the profile', () => {
     expect(knifeOut(0.2)).toBe(false)
     expect(knifeOut(1)).toBe(true)
   })
+  it('seam off: through the real cadence the same holds once the first Update has run (13 frames)', () => {
+    cadenceReset()
+    const real = (aggression: number): boolean => {
+      const g = new Game(map, 5)
+      g.awaitingStart = false
+      g.addPlayer(1, 'a', 'T', true)
+      g.addPlayer(2, 'b', 'CT', false)
+      g.step()
+      const a = g.players.get(1) as Player
+      g.freezeUntilTick = g.tick
+      g.phase = 'live'
+      g.tick += 1800
+      const rng = new Rng(1)
+      for (let i = 0; i < 13; i++) {
+        botThink(g, a, rng, prof(0.5, 0.3, 0, aggression))
+        g.step()
+      }
+      return a.input.slot === 3
+    }
+    expect(real(0.2)).toBe(false)
+    expect(real(1)).toBe(true)
+  })
 })
