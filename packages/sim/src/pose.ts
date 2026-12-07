@@ -1,8 +1,16 @@
 import { ONEHANDED_GRID } from './pose-grid-data'
+import { aimSampleAt } from './aimframe'
+import { ELITE_GRID } from './pose-grid-elite'
+import { KNIFE_GRID } from './pose-grid-knife'
 import { RIFLE_GRID } from './pose-grid-rifle'
 
 /** Per aim-class grid (ref_aim_* sequence); same bones, gaits and hitboxes, only the aim cells differ. */
-export const POSE_GRIDS = { onehanded: ONEHANDED_GRID, rifle: RIFLE_GRID } as const
+export const POSE_GRIDS = {
+  onehanded: ONEHANDED_GRID,
+  rifle: RIFLE_GRID,
+  knife: KNIFE_GRID,
+  elite: ELITE_GRID,
+} as const
 export type LivePoseClass = keyof typeof POSE_GRIDS
 
 /**
@@ -107,19 +115,85 @@ const lerpBone = (a: Blended, b: Blended, w: number): Blended => ({
 })
 const toBlended = (l: Local): Blended => ({ pos: [l[0], l[1], l[2]], q: quatOf(l) })
 
-/** (b0, b1) aim blends -> per-bone aim locals (bilinear over the 3x3 grid). */
-function aimLocals(b0: number, b1: number, grid: typeof ONEHANDED_GRID): Blended[] {
+interface AnimExtras {
+  frames: number
+  animIdx: readonly number[]
+  animData: string
+}
+const animOf = (g: object): AnimExtras | null => ('animData' in g ? (g as AnimExtras) : null)
+const animValuesCache = new WeakMap<object, Float32Array>()
+/** animData: float32 LE, base64, animIdx.length rows of `frames` values. */
+function animValues(a: AnimExtras): Float32Array {
+  let v = animValuesCache.get(a)
+  if (!v) {
+    const bin = atob(a.animData)
+    const dv = new DataView(new ArrayBuffer(bin.length))
+    for (let i = 0; i < bin.length; i++) dv.setUint8(i, bin.charCodeAt(i))
+    v = new Float32Array(bin.length / 4)
+    for (let i = 0; i < v.length; i++) v[i] = dv.getFloat32(4 * i, true)
+    animValuesCache.set(a, v)
+  }
+  return v
+}
+/** cells with the animated channels replaced by their value at integer frame k (cached per grid and frame). */
+const frameCellsCache = new WeakMap<object, Map<number, Local[][]>>()
+function cellsAtFrame(g: typeof ONEHANDED_GRID, a: AnimExtras, k: number): Local[][] {
+  let m = frameCellsCache.get(g)
+  if (!m) {
+    m = new Map()
+    frameCellsCache.set(g, m)
+  }
+  let c = m.get(k)
+  if (!c) {
+    const nb = g.parent.length
+    const vals = animValues(a)
+    c = (g.cells as unknown as Local[][]).map((cell) => cell.map((l) => [...l] as unknown as Local))
+    for (let j = 0; j < a.animIdx.length; j++) {
+      const idx = a.animIdx[j] as number
+      const cell = Math.trunc(idx / (nb * 6))
+      const bone = Math.trunc((idx % (nb * 6)) / 6)
+      const ch = idx % 6
+      ;((c[cell] as Local[])[bone] as unknown as number[])[ch] = vals[j * a.frames + k] as number
+    }
+    m.set(k, c)
+  }
+  return c
+}
+
+/** (b0, b1) aim blends -> per-bone aim locals (bilinear over the 3x3 grid; animated grids sampled at aimFrame first). */
+function aimLocals(
+  b0: number,
+  b1: number,
+  grid: typeof ONEHANDED_GRID,
+  aimFrame: number,
+): Blended[] {
   const col = (2 * b0) / 255
   const row = (2 * b1) / 255
   const c0 = Math.min(Math.trunc(col), 1)
   const wc = col - c0
   const r0 = Math.min(Math.trunc(row), 1)
   const wr = row - r0
-  const cells = grid.cells as unknown as Local[][]
   const nb = grid.parent.length
+  const an = animOf(grid)
+  let cells: Local[][]
+  let cells1: Local[][] | null = null
+  let frac = 0
+  if (an) {
+    // each of the 9 aim blend animations is interpolated between its two frames, then the cells are blended
+    const s = aimSampleAt(aimFrame, { fps: 0, frames: an.frames })
+    cells = cellsAtFrame(grid, an, s.i0)
+    cells1 = cellsAtFrame(grid, an, s.i1)
+    frac = s.frac
+  } else cells = grid.cells as unknown as Local[][]
   const out: Blended[] = []
   for (let i = 0; i < nb; i++) {
-    const at = (r: number, c: number) => toBlended((cells[3 * r + c] as Local[])[i] as Local)
+    const at = (r: number, c: number) => {
+      const k = 3 * r + c
+      const b = toBlended((cells[k] as Local[])[i] as Local)
+      return cells1 && frac > 0
+        ? lerpBone(b, toBlended((cells1[k] as Local[])[i] as Local), frac)
+        : b
+    }
     const top = lerpBone(at(r0, c0), at(r0, c0 + 1), wc)
     if (wr <= 1e-9) {
       out.push(top)
@@ -140,11 +214,12 @@ function chainMats(
   b1: number,
   gaitSeq: number,
   poseClass: LivePoseClass,
+  aimFrame: number,
 ): { r: number[]; t: number[] }[] {
   const g = POSE_GRIDS[poseClass] as typeof ONEHANDED_GRID
   const gaitLocals = (g.gaits as Record<number, { locals: readonly Local[] }>)[gaitSeq]
   if (!gaitLocals) throw new Error(`no gait sequence ${gaitSeq}`)
-  const aim = aimLocals(b0, b1, g)
+  const aim = aimLocals(b0, b1, g, aimFrame)
   const mats: { r: number[]; t: number[] }[] = []
   let copy = true
   for (let i = 0; i < g.parent.length; i++) {
@@ -182,8 +257,34 @@ export function poseBoxesUncached(
   anglesX: number,
   gaitSeq = 1,
   poseClass: LivePoseClass = 'onehanded',
+  aimFrame = 0,
 ): PoseBox[] {
-  return finishBoxes(chainMats(b0, b1, gaitSeq, poseClass), gaitYaw, anglesX, poseClass)
+  return finishBoxes(chainMats(b0, b1, gaitSeq, poseClass, aimFrame), gaitYaw, anglesX, poseClass)
+}
+
+/**
+ * Every bone origin in the entity-origin frame the boxes use (Rz(gaitYaw) Ry(anglesX), z + 36), for fitting the pose
+ * against the rig's bone dumps (DUZBONE lines).
+ */
+export function poseBoneOrigins(
+  b0: number,
+  b1: number,
+  gaitYaw: number,
+  anglesX: number,
+  gaitSeq = 1,
+  poseClass: LivePoseClass = 'onehanded',
+  aimFrame = 0,
+): [number, number, number][] {
+  const mats = chainMats(b0, b1, gaitSeq, poseClass, aimFrame)
+  const cy = Math.cos((gaitYaw * Math.PI) / 180)
+  const sy = Math.sin((gaitYaw * Math.PI) / 180)
+  const cp = Math.cos((anglesX * Math.PI) / 180)
+  const sp = Math.sin((anglesX * Math.PI) / 180)
+  const W = mm([cy, -sy, 0, sy, cy, 0, 0, 0, 1], [cp, 0, sp, 0, 1, 0, -sp, 0, cp])
+  return mats.map((m) => {
+    const t = mv(W, m.t)
+    return [t[0] as number, t[1] as number, (t[2] as number) + 36]
+  })
 }
 
 export function poseBoxes(
@@ -193,14 +294,18 @@ export function poseBoxes(
   anglesX: number,
   gaitSeq = 1,
   poseClass: LivePoseClass = 'onehanded',
+  aimFrame = 0,
 ): PoseBox[] {
+  // Animated aim classes depend on the continuous aimFrame (pev->frame): not cached.
+  if (animOf(POSE_GRIDS[poseClass]))
+    return finishBoxes(chainMats(b0, b1, gaitSeq, poseClass, aimFrame), gaitYaw, anglesX, poseClass)
   // The bone chain depends only on the integer aim blends, the gait sequence and the class (<= 256*256*9*2
   // keys, a handful live in practice); gaitYaw and angles.x are a rigid rotation applied per call.
   const key = `${poseClass}|${gaitSeq}|${b0}|${b1}`
   let mats = matsCache.get(key)
   if (!mats) {
     if (matsCache.size > 4096) matsCache.clear()
-    mats = chainMats(b0, b1, gaitSeq, poseClass)
+    mats = chainMats(b0, b1, gaitSeq, poseClass, 0)
     matsCache.set(key, mats)
   }
   return finishBoxes(mats, gaitYaw, anglesX, poseClass)
