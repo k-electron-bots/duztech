@@ -39,6 +39,15 @@
     "latencyMedian": 0.9,
     "latencyP75": 1.07
   },
+  "episodesRecognized": {
+    "n": 1462,
+    "firedFraction": 0.866,
+    "n1s": 1104,
+    "firedFraction1s": 0.975,
+    "latencyP25": 0.36,
+    "latencyMedian": 0.5,
+    "latencyP75": 0.68
+  },
   "enemyIsNearestAmongEngagedFrames": 0.314,
   "retreatStarts": 343,
   "retreatStartsPerVisibleSec": 0.0537,

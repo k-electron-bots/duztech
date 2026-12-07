@@ -117,6 +117,16 @@ describe.skipIf(!process.env.FIRE)('fire exchange sampler', () => {
       epDone.push({ len: (t - e.t0) / 100, lat: e.fired >= 0 ? (e.fired - e.t0) / 100 : null })
       ep.delete(id)
     }
+    // Same episode definition on the RECOGNIZED flag: visible and past reaction time + attack delay since first sight. The source's
+    // IsEnemyVisible only turns on once the reaction-delayed queue yields the enemy (cs_bot_update.cpp:342, cs_bot_vision.cpp:1079-1100).
+    const rep = new Map<number, { t0: number; w: string; fired: number }>()
+    const repDone: { len: number; lat: number | null }[] = []
+    const endRep = (id: number, t: number) => {
+      const e = rep.get(id)
+      if (!e) return
+      repDone.push({ len: (t - e.t0) / 100, lat: e.fired >= 0 ? (e.fired - e.t0) / 100 : null })
+      rep.delete(id)
+    }
     let retreatStarts = 0
     const prevRet = new Map<number, number>()
     let engFrames = 0
@@ -166,6 +176,7 @@ describe.skipIf(!process.env.FIRE)('fire exchange sampler', () => {
           const m = botMemOf(p)
           if (!p.alive || !m) {
             endEp(p.id, t)
+            endRep(p.id, t)
             wasVis.set(p.id, false)
             edge.delete(p.id)
             trkAtt.close(p.id)
@@ -188,6 +199,15 @@ describe.skipIf(!process.env.FIRE)('fire exchange sampler', () => {
             if (t > 3000) ep.set(p.id, { t0: t, w: p.guns[p.slot]?.weaponId ?? '?', fired: -1 })
           }
           if (!v) endEp(p.id, t)
+          const rec = v && t - m.seenSince > REACT
+          if (rec && !rep.has(p.id) && t > 3000)
+            rep.set(p.id, { t0: t, w: p.guns[p.slot]?.weaponId ?? '?', fired: -1 })
+          if (!rec) endRep(p.id, t)
+          {
+            const e = rep.get(p.id)
+            const w = shotW.get(p.id)
+            if (e && e.fired < 0 && w !== undefined && w === e.w) e.fired = t
+          }
           {
             const e = ep.get(p.id)
             const w = shotW.get(p.id)
@@ -329,6 +349,25 @@ describe.skipIf(!process.env.FIRE)('fire exchange sampler', () => {
       },
       episodes: (() => {
         const all = epDone
+        const ge1 = all.filter((e) => e.len >= 1)
+        const lat = sorted(all.filter((e) => e.lat !== null).map((e) => e.lat as number))
+        const q = (f: number) => (lat.length ? lat[Math.floor(lat.length * f)] : null)
+        return {
+          n: all.length,
+          firedFraction: +(
+            all.filter((e) => e.lat !== null).length / Math.max(1, all.length)
+          ).toFixed(3),
+          n1s: ge1.length,
+          firedFraction1s: +(
+            ge1.filter((e) => e.lat !== null).length / Math.max(1, ge1.length)
+          ).toFixed(3),
+          latencyP25: q(0.25),
+          latencyMedian: q(0.5),
+          latencyP75: q(0.75),
+        }
+      })(),
+      episodesRecognized: (() => {
+        const all = repDone
         const ge1 = all.filter((e) => e.len >= 1)
         const lat = sorted(all.filter((e) => e.lat !== null).map((e) => e.lat as number))
         const q = (f: number) => (lat.length ? lat[Math.floor(lat.length * f)] : null)
