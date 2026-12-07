@@ -90,6 +90,11 @@ describe('team cleared times and the hunt pick [R]', () => {
       const cz = ((a[4] as number) + (a[7] as number)) / 2
       expect(Math.abs((g.nodes[goals[i] as number] as { pos: number[] }).pos[2] - cz)).toBeLessThanOrEqual(36)
     })
+    // known below-lip areas keep their tier (dropping the z weight puts them on z 0 or -32 instead)
+    for (const [id, z] of [[166, -32], [191, -64], [294, -32], [316, -32]] as const) {
+      const i = navComponents.areas.findIndex((a) => a[0] === id)
+      expect((g.nodes[goals[i] as number] as { pos: number[] }).pos[2]).toBe(z)
+    }
   })
 
   it('cross-component share of hunt draws is within 5 pp of the exact area fraction, for both teams, over 10000 draws', () => {
