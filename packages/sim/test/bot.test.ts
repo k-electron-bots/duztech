@@ -156,7 +156,7 @@ describe('bots seam', () => {
   })
 
   describe('no water guard at the pool bank (enemy 150u west, so the bot backs off east, toward the pool)', () => {
-    // Bank west of the pool, pool toward +x. The water begins 30 to 60u past x = -1950 at this row (found with waterProbe).
+    // Bank west of the pool, pool toward +x. The water begins 30 to 60u past x = -1950 at this row.
     const setup = (x: number, vel = 0, dist = -150, water = 0) => {
       const g = new Game(loadArena(), 5)
       g.awaitingStart = false

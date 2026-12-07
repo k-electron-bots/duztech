@@ -305,11 +305,11 @@ export interface NavAgent {
   extra?: EdgeExtra
   /**
    * Final position when the goal has no route in the oracle .nav graph: the route ends at the closest reachable node and the
-   * bot then walks straight to the goal position (cs_bot_pathfind.cpp:1655-1700 [R], effectiveGoalArea = closestArea, the
-   * end position stays the goal's). Null when the goal is reachable.
+   * bot then walks straight to the goal position (cs_bot_pathfind.cpp:1648-1652 [R], effectiveGoalArea = closestArea when no path exists, and the
+   * end position :1712-1716 stays the goal's). Null when the goal is reachable.
    */
   end: Vec3 | null
-  /** Ticks spent on the straight final leg. */
+  /** Ticks spent on the straight final leg. A replan resets it, so repeated replans mid-leg restart the cap [U]. */
   endTicks: number
 }
 
@@ -352,7 +352,7 @@ export function replan(g: NavGraph, a: NavAgent, m: PlayerMove): void {
   a.end = null
   if (from >= 0) {
     // The reference searches the .nav graph, which has two components; a goal in the other one has no route and the
-    // path ends at the closest area the search reached (NavAreaBuildPath closestArea, cs_bot_pathfind.cpp:1608-1700 [R]).
+    // path ends at the closest area the search reached (NavAreaBuildPath closestArea: the visited area whose centre is nearest the goal by 3D length, nav_area.h:622-690; used at cs_bot_pathfind.cpp:1648-1652 [R]). Replica: the same-component node nearest the goal node, 3D [U].
     const comp = nodeComponents(g)
     const fc = comp[from] as number
     if (comp[a.goal] !== fc) {

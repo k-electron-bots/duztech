@@ -12,14 +12,6 @@ const g = navFor(map)
 const comp = nodeComponents(g)
 const flat = (n: { pos: number[] }) => n.pos as [number, number, number]
 
-/** Nodes of one component that are not strip or unmapped candidates: standing on land well inside a component. */
-function pickPair(fromComp: number) {
-  const ids = g.nodes.filter(
-    (n) => comp[n.id] === fromComp && n.pos[0] > -1650 === (fromComp === 0),
-  )
-  return ids
-}
-
 function run(startId: number, goalId: number, ticks = 3000) {
   const start = flat(g.nodes[startId] as { pos: number[] })
   const m = newPlayerMove([...start], 0)
@@ -66,6 +58,29 @@ describe('unreachable goal falls back to the closest area (row 1.223)', () => {
       Math.hypot(p[0] - goal.pos[0], p[1] - goal.pos[1], p[2] - goal.pos[2])
     const best = Math.min(...a0.map((n) => d(n.pos)))
     expect(d((g.nodes[last] as { pos: number[] }).pos)).toBeCloseTo(best, 6)
+  })
+})
+
+describe('closest node is by 3D distance, not xy (row 1.223)', () => {
+  it('for some cross pair the 3D-nearest node differs from the xy-nearest, and the route ends at the 3D one', () => {
+    const c0 = g.nodes.filter((n) => comp[n.id] === 0)
+    const c1 = g.nodes.filter((n) => comp[n.id] === 1)
+    const nearest = (set: typeof c0, p: number[], z: boolean) =>
+      set.reduce((b, n) => {
+        const d = (q: number[]) => Math.hypot(q[0] - p[0], q[1] - p[1], z ? q[2] - p[2] : 0)
+        return d(n.pos) < d(b.pos) ? n : b
+      })
+    let found = 0
+    for (let i = 0; i < c1.length && found < 5; i += 5) {
+      const goal = c1[i] as (typeof c1)[number]
+      const by3 = nearest(c0, goal.pos, true)
+      const byXy = nearest(c0, goal.pos, false)
+      if (by3.id === byXy.id) continue
+      found++
+      const a = newAgent(g, newPlayerMove(flat(c0[0] as { pos: number[] }), 0), goal.id)
+      expect(a.f.path[a.f.path.length - 1]).toBe(by3.id)
+    }
+    expect(found).toBeGreaterThanOrEqual(1)
   })
 })
 

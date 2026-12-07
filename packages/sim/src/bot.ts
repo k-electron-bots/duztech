@@ -880,7 +880,7 @@ export function botThink(game: Game, p: Player, rng: Rng, who: number | BotProfi
         }
       }
     }
-    // In the air the bot cannot steer, so it drifts the way it took off: a jump also needs floor and no water all around.
+    // In the air the bot cannot steer, so it drifts the way it took off: a jump also needs floor all around.
     if (cmd.jump && !jumpRingClear(m.roam.probe, p.move.pos)) cmd = { ...cmd, jump: false }
     const sp = Math.hypot(p.move.vel[0], p.move.vel[1])
     if (sp > 40) {

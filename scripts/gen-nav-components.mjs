@@ -76,7 +76,12 @@ if (process.argv.includes('--check')) {
   try {
     cur = readFileSync(out, 'utf8')
   } catch {}
-  if (cur !== text) {
+  // The committed file is biome-formatted (`npx biome format --write` after generating), so compare parsed content.
+  let same = false
+  try {
+    same = JSON.stringify(JSON.parse(cur)) === JSON.stringify(data)
+  } catch {}
+  if (!same) {
     console.error(`${out} is stale: run node scripts/gen-nav-components.mjs`)
     process.exit(1)
   }
