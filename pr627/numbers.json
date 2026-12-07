@@ -1,0 +1,156 @@
+{
+  "c0": {
+    "after": {
+      "max": 47,
+      "mean": 0.0008,
+      "pct_gt1": 0.013,
+      "pct_gt8": 0.005
+    },
+    "noise": {
+      "max": 0,
+      "mean": 0,
+      "pct_gt1": 0,
+      "pct_gt8": 0
+    }
+  },
+  "c180": {
+    "after": {
+      "max": 147,
+      "mean": 0.0108,
+      "pct_gt1": 0.095,
+      "pct_gt8": 0.026
+    },
+    "noise": {
+      "max": 211,
+      "mean": 0.1212,
+      "pct_gt1": 0.128,
+      "pct_gt8": 0.128
+    }
+  },
+  "c270": {
+    "after": {
+      "max": 146,
+      "mean": 0.151,
+      "pct_gt1": 2.095,
+      "pct_gt8": 0.878
+    },
+    "noise": {
+      "max": 146,
+      "mean": 0.0511,
+      "pct_gt1": 0.048,
+      "pct_gt8": 0.048
+    }
+  },
+  "c90": {
+    "after": {
+      "max": 0,
+      "mean": 0,
+      "pct_gt1": 0,
+      "pct_gt8": 0
+    },
+    "noise": {
+      "max": 0,
+      "mean": 0,
+      "pct_gt1": 0,
+      "pct_gt8": 0
+    }
+  },
+  "cornerNE": {
+    "after": {
+      "max": 86,
+      "mean": 1.6819,
+      "pct_gt1": 20.466,
+      "pct_gt8": 10.833
+    },
+    "noise": {
+      "max": 0,
+      "mean": 0,
+      "pct_gt1": 0,
+      "pct_gt8": 0
+    }
+  },
+  "edgeWin": {
+    "after": {
+      "max": 48,
+      "mean": 0.2212,
+      "pct_gt1": 3.357,
+      "pct_gt8": 0.908
+    },
+    "noise": {
+      "max": 0,
+      "mean": 0,
+      "pct_gt1": 0,
+      "pct_gt8": 0
+    }
+  },
+  "edgeWout": {
+    "after": {
+      "max": 0,
+      "mean": 0,
+      "pct_gt1": 0,
+      "pct_gt8": 0
+    },
+    "noise": {
+      "max": 0,
+      "mean": 0,
+      "pct_gt1": 0,
+      "pct_gt8": 0
+    }
+  },
+  "floor": {
+    "after": {
+      "max": 57,
+      "mean": 1.1064,
+      "pct_gt1": 15.762,
+      "pct_gt8": 6.311
+    },
+    "noise": {
+      "max": 0,
+      "mean": 0,
+      "pct_gt1": 0,
+      "pct_gt8": 0
+    }
+  },
+  "high": {
+    "after": {
+      "max": 105,
+      "mean": 0.012,
+      "pct_gt1": 0.235,
+      "pct_gt8": 0.067
+    },
+    "noise": {
+      "max": 144,
+      "mean": 0.0019,
+      "pct_gt1": 0.005,
+      "pct_gt8": 0.005
+    }
+  },
+  "seamX": {
+    "after": {
+      "max": 0,
+      "mean": 0,
+      "pct_gt1": 0,
+      "pct_gt8": 0
+    },
+    "noise": {
+      "max": 0,
+      "mean": 0,
+      "pct_gt1": 0,
+      "pct_gt8": 0
+    }
+  },
+  "seamY": {
+    "after": {
+      "max": 13,
+      "mean": 0.0662,
+      "pct_gt1": 1.027,
+      "pct_gt8": 0.237
+    },
+    "noise": {
+      "max": 0,
+      "mean": 0,
+      "pct_gt1": 0,
+      "pct_gt8": 0
+    }
+  }
+}
