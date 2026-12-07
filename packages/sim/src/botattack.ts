@@ -17,6 +17,18 @@ import type { Rng } from './rng'
 export const DODGE_MAX_RANGE = 2000
 export const CROUCH_FAR = 750
 export const WANT_RANGE = 400
+/**
+ * Per-bot desired combat range: CCSBot::Initialize rolls m_combatRange = RANDOM_FLOAT(325, 425) once per bot
+ * (cs_bot_init.cpp:161) [R]. Drawn from a stateless hash of the game seed and the player id so it shifts no rng stream;
+ * the source uses the engine rng, so only the distribution is matched. [U]
+ */
+export function combatRangeFor(seed: number, id: number): number {
+  let h = (Math.imul(seed | 0, 0x9e3779b1) ^ Math.imul(id | 0, 0x85ebca6b)) >>> 0
+  h = Math.imul(h ^ (h >>> 16), 0x7feb352d) >>> 0
+  h = Math.imul(h ^ (h >>> 15), 0x846ca68b) >>> 0
+  h = (h ^ (h >>> 16)) >>> 0
+  return 325 + (h / 4294967296) * 100
+}
 export const RANGE_BAND = 125
 const AGGRESSION = 0.5
 
@@ -28,6 +40,8 @@ export const JUMP_CHANCE = 0.333
 export const BAND_SKILL = 0.66
 
 export interface AttackMem {
+  /** Desired range between this bot and its enemy during gunplay (m_combatRange); the band is this +/- RANGE_BAND. */
+  combatRange: number
   /** Tick the current dodge state began (a jump presses once on this tick). */
   start: number
   /** Tick the next dodge state is chosen (0: now). */
@@ -48,7 +62,8 @@ export interface AttackMem {
   retreatUntil: number
   ambushUntil: number
 }
-export const newAttack = (): AttackMem => ({
+export const newAttack = (combatRange = WANT_RANGE): AttackMem => ({
+  combatRange,
   start: 0,
   nextDodgeAt: 0,
   dodgeState: 0,
@@ -158,7 +173,7 @@ export function attackStep(
   } else if (a.dodges && !sniper && !a.crouchHold) {
     // The dodge block (:489-534): the range band and the dodge states.
     if (skill < BAND_SKILL) {
-      const mid = WANT_RANGE
+      const mid = a.combatRange
       if (dist > mid + RANGE_BAND) forward = 1
       else if (dist < mid - RANGE_BAND) forward = -1
     }

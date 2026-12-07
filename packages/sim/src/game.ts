@@ -342,7 +342,7 @@ export class Game {
 
   constructor(
     readonly map: GameMap,
-    seed = 1,
+    readonly seed = 1,
   ) {
     this.rng = new Rng(seed)
     this.flinchRng = new Rng(seed ^ 0x5f3759df)
