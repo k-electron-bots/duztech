@@ -500,6 +500,7 @@ describe('enemy-death awareness pins', () => {
     near.a.input.cmd = { ...near.a.input.cmd, yaw: 90 }
     let fireNear = false
     for (let i = 0; i < 30; i++) {
+      ;(near.g.players.get(2) as Player).move.yaw = -90 // the prey faces the bot (the backstab branch is not under test)
       botThink(near.g, near.a, near.rng, prof(0.5))
       if (near.a.input.fire) fireNear = true
       near.g.step()
@@ -513,6 +514,7 @@ describe('enemy-death awareness pins', () => {
     far.a.input.cmd = { ...far.a.input.cmd, yaw: 90 }
     let fireFar = false
     for (let i = 0; i < 30; i++) {
+      ;(far.g.players.get(2) as Player).move.yaw = -90 // the prey faces the bot (the backstab branch is not under test)
       botThink(far.g, far.a, far.rng, prof(0.5))
       if (far.a.input.fire) fireFar = true
       far.g.step()
@@ -567,8 +569,8 @@ describe('the aim gate narrows with range (row 1.213)', () => {
   })
 
   // botThink-level pin: the class at the call site, not just the helper. At skill 1 the aim error is 0, so the residual yaw
-  // error is set exactly: the view starts `err + turn` off the foe each tick and the turn limit ((50 + 1 x 140) x 0.01 =
-  // 1.9 deg per tick) leaves `err` behind. Formula: half 32 at 800u = atan(32/800) = 2.29 deg, half 16 = atan(16/800) = 1.15 deg,
+  // error is set exactly: the view is placed `err` off the foe before each think. SUPERSEDED: it used to start `err + 1.9` off so the
+  // per-tick turn limit left `err`; the view now moves only on Upkeep frames (the spring), so the residual is set directly. Formula: half 32 at 800u = atan(32/800) = 2.29 deg, half 16 = atan(16/800) = 1.15 deg,
   // so a 1.5 deg residual is on target for a rifle and off target for a sniper rifle; 0.5 deg is on target for both.
   // Eye-vs-origin and the aim spot offset are inside the range and angle (the foe is level, the spot is on the origin line at skill 1).
   const firesAtResidual = (weapon: string, err: number) => {
@@ -581,9 +583,13 @@ describe('the aim gate narrows with range (row 1.213)', () => {
         const toFoe =
           (Math.atan2(foe.move.pos[1] - a.move.pos[1], foe.move.pos[0] - a.move.pos[0]) * 180) /
           Math.PI
-        a.input.cmd = { ...a.input.cmd, yaw: toFoe + err + 1.9 }
+        a.input.cmd = { ...a.input.cmd, yaw: toFoe + err }
+        const heldBefore = botMemOf(a)?.held
         botThink(g, a, rng, prof(1))
-        if (a.input.fire) fires++
+        // Read between Upkeep frames only: on an Upkeep frame the spring first moves the view (cs_bot_update.cpp:177-184, Upkeep
+        // before Update), so the residual there is no longer `err`. A held aim product marks the non-Upkeep frames.
+        const upkeepFrame = botMemOf(a)?.held !== heldBefore
+        if (a.input.fire && !upkeepFrame) fires++
         g.step()
       }
     }
