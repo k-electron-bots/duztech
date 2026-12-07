@@ -1,0 +1,23 @@
+import sys,collections
+for r in (1,2,3,4):
+    L='/tmp/stall-rerun2-r%d.log'%r
+    T=collections.defaultdict(set); C=collections.defaultdict(set); maxaT=0; maxaC=0
+    alive=collections.defaultdict(lambda:[0,0]); lastdisc=None; shut=None
+    with open(L,errors='ignore') as f:
+        for n,l in enumerate(f):
+            if l.startswith('DUZS '):
+                x=l.split(); t=int(float(x[1])); e=int(x[2]); tm=int(x[3]); dead=int(x[7])
+                (T if tm==1 else C if tm==2 else collections.defaultdict(set)[0]).add(e) if False else None
+                if tm==1: T[t].add(e)
+                elif tm==2: C[t].add(e)
+                if dead==0:
+                    alive[(t,tm)][0]+=0
+                    alive[(t,tm)].append(e)
+            elif 'Server shutting down' in l: shut=n
+            elif 'disconnected' in l and shut is None: lastdisc=l.strip()[:80]
+    ts=sorted(set(T)|set(C)); full=[t for t in ts if len(T[t])+len(C[t])==12]
+    t0=full[0]
+    bad=[t for t in ts if t>=0 and (len(T[t])>len(C[t])+1 or len(C[t])>len(T[t])+1)]
+    cnt=[len(T[t])+len(C[t]) for t in ts if t>=t0]
+    aT=max(len(set(alive[(t,1)][1:])) for t in ts); aC=max(len(set(alive[(t,2)][1:])) for t in ts)
+    print('r%d first t with 12 ents=%d; ent count after: min %d max %d; max |T-C| over all seconds: %d; seconds with |T-C|>1: %d; max alive T %d, max alive CT %d; disconnects before shutdown: %s'%(r,t0,min(cnt),max(cnt),max(abs(len(T[t])-len(C[t])) for t in ts),len(bad),aT,aC,lastdisc))
