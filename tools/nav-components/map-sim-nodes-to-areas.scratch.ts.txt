@@ -1,0 +1,39 @@
+import { readFileSync } from 'node:fs'
+import { it } from 'vitest'
+import { loadArena } from '../src/maps/arena'
+import { navFor } from '../src/nav'
+type Ar = { id: number; lo: number[]; hi: number[]; c: number }
+it('scratch', () => {
+  const areas: Ar[] = JSON.parse(readFileSync(new URL('./zz-areas.json', import.meta.url), 'utf8'))
+  const g = navFor(loadArena())
+  const map = (p: number[]) => {
+    let best = -1, bd = 1e18
+    for (const a of areas) {
+      const dx = Math.max(a.lo[0]! - p[0]!, 0, p[0]! - a.hi[0]!)
+      const dy = Math.max(a.lo[1]! - p[1]!, 0, p[1]! - a.hi[1]!)
+      const dz = Math.abs(a.lo[2]! - p[2]!)
+      const d = Math.hypot(dx, dy, dz * 1.0)
+      if (d < bd) { bd = d; best = a.id }
+    }
+    return { best, bd }
+  }
+  const cm = new Map(areas.map((a) => [a.id, a.c]))
+  const nc: number[] = []; let unm = 0; let maxd = 0; const ds: number[] = []
+  for (const n of g.nodes) { const m = map(n.pos); nc[n.id] = cm.get(m.best)!; ds.push(m.bd); if (m.bd > 20) unm++; maxd = Math.max(maxd, m.bd) }
+  ds.sort((a, b) => a - b)
+  const cnt = [0, 0]; const ext = [[1e9, -1e9, 1e9, -1e9], [1e9, -1e9, 1e9, -1e9]]
+  for (const n of g.nodes) { const c = nc[n.id]!; cnt[c]!++; const e = ext[c]!; e[0] = Math.min(e[0]!, n.pos[0]); e[1] = Math.max(e[1]!, n.pos[0]); e[2] = Math.min(e[2]!, n.pos[1]); e[3] = Math.max(e[3]!, n.pos[1]) }
+  console.log('MAP nodes', g.nodes.length, 'unmapped(>20u)', unm, 'max d', maxd.toFixed(1), 'median', ds[ds.length >> 1]!.toFixed(1), 'p99', ds[Math.floor(ds.length * 0.99)]!.toFixed(1))
+  console.log('MAP comp counts', JSON.stringify(cnt), JSON.stringify(ext))
+  const types: Record<string, number> = {}; const samples: string[] = []
+  for (const n of g.nodes) for (const e of n.edges) {
+    if (nc[n.id] === nc[e.to]) continue
+    const t = g.nodes[e.to]!
+    const dz = t.pos[2] - n.pos[2]
+    const k = `${e.jump ? 'jump' : dz < -20 ? 'drop' : dz > 20 ? 'climb' : 'walk'}${e.risky ? '-risky' : ''} c${nc[n.id]}->c${nc[e.to]}`
+    types[k] = (types[k] ?? 0) + 1
+    if (samples.length < 40) samples.push(`${k} (${n.pos.map((v) => Math.round(v))}) -> (${t.pos.map((v) => Math.round(v))}) cost ${e.cost.toFixed(0)}`)
+  }
+  console.log('MAP cross', JSON.stringify(types))
+  console.log('MAP samples\n' + samples.join('\n'))
+})

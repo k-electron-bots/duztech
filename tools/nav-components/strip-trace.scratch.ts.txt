@@ -1,0 +1,19 @@
+import { it } from 'vitest'
+import { loadArena } from '../src/maps/arena'
+import type { Hull } from '../src/bsp'
+it('trace', () => {
+  const map = loadArena()
+  const h = map.bsp.hulls[1] as Hull
+  const out: string[] = []
+  out.push('bounds ' + JSON.stringify(map.bounds))
+  for (const [x, y] of [[-1775,-1015],[-1788,-1027],[-1760,-1008],[-1789,-995],[-1775,-980],[-1775,-1050],[-1775,-1100]] as number[][]) {
+    const tr = map.bsp.trace(h, [x!, y!, 400], [x!, y!, -300])
+    out.push(`col (${x},${y}) startSolid=${tr.startSolid} floorZ(origin)=${(400 + (-300 - 400) * tr.fraction).toFixed(1)} frac=${tr.fraction.toFixed(3)}`)
+  }
+  // walk the strip: trace horizontally at z origin 224+36 from x -1850 to -1700 at y -1015
+  for (const y of [-1027, -1015, -1008, -995]) {
+    const tr = map.bsp.trace(h, [-1850, y, 262], [-1700, y, 262])
+    out.push(`hwalk y=${y} frac=${tr.fraction.toFixed(3)} startSolid=${tr.startSolid}`)
+  }
+  console.log('TRACE\n' + out.join('\n'))
+})
