@@ -1,0 +1,32 @@
+import struct,json
+b=open('aim_duztec.nav','rb').read(); o=0
+def u(f):
+    global o
+    s=struct.calcsize(f); v=struct.unpack_from('<'+f,b,o); o+=s; return v if len(v)>1 else v[0]
+magic,ver,bsp=u('III'); pc=u('H')
+for i in range(pc):
+    n=u('H'); o+=n
+na=u('I'); A={}
+for _ in range(na):
+    i=u('I'); at=u('B'); nw=u('fff'); se=u('fff'); nez,swz=u('ff')
+    con=[]
+    for d in range(4):
+        c=u('I'); ids=[u('I') for _ in range(c)]; con.append(ids)
+    hs=u('B'); o+=hs*(4+12+1)
+    ap=u('B'); o+=ap*(4+4+1+4+1)
+    ec=u('I')
+    for _ in range(ec):
+        o+=4+1+4+1; sc=u('B'); o+=sc*5
+    pl=u('H')
+    A[i]=dict(id=i,at=at,lo=nw,hi=se,con=con,place=pl)
+print(na,len(A),o,len(b))
+json.dump(A,open('/tmp/navA.json','w'))
+c=lambda a:((a['lo'][0]+a['hi'][0])/2,(a['lo'][1]+a['hi'][1])/2)
+D='NESW'
+for i,a in A.items():
+    for d,ids in enumerate(a['con']):
+        for j in ids:
+            b2=A[j]; (x1,y1),(x2,y2)=c(a),c(b2)
+            gap=max(0,max(a['lo'][0],b2['lo'][0])-min(a['hi'][0],b2['hi'][0]),max(a['lo'][1],b2['lo'][1])-min(a['hi'][1],b2['hi'][1]))
+            if gap>40 or (min(x1,x2)<-1700 and max(x1,x2)>-1900) :
+                print(i,'->',j,D[d],'gap',gap,'z',a['lo'][2],b2['lo'][2],'x',a['lo'][0],a['hi'][0],'to',b2['lo'][0],b2['hi'][0],'attr',a['at'],b2['at'])
