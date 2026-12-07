@@ -1,0 +1,83 @@
+# Differential coverage: scripted inputs into the reference game and the duztech sim
+
+Single writer: the ledger lane. Rows are checked against the committed tests and fixtures on main, not against relays. A row that is not shown exact or within a bar by a committed artifact is NOT COVERED or PARTIAL. The judge rules on each row when its fixture lands.
+
+## Track (owner, Dec 7 5:49 PM and 5:50 PM, relayed by Main)
+
+"Play sim vs sim on 1.6 and same logic sim vs sim on duztech. The resulting matches should be identical." and "Not bots. Sims." This is engine-level: identical scripted input must give identical results tick for tick. It is not bot AI.
+
+## Method (judge ruling, relayed by Main, 2026-12-07)
+
+- Fixed spawn and start state.
+- Scripted input CSV with fixed msec (10, 40 or 50).
+- Weapon pinned: no pickups, mp_buytime 0, the #772 pinned conditions.
+
+## Bars (judge, relayed by Main; the a-priori rules, never fitted to data)
+
+- EXACT for integer or deterministic quantities: ammo, clip, nextattack ticks, health, armor, flags, weapon state.
+- 0.5 u for positions and 0.5 u/s for velocities.
+- 0.01 deg for view and punch.
+- RNG quantities are exact only if the rig can fix the seed. Otherwise a labelled envelope.
+
+## Status words
+
+- EXACT: integer or deterministic quantities identical on every compared row, shown by a committed test or artifact.
+- TOL: numeric quantities inside the bars above, shown by a committed test with its asserted bounds.
+- PARTIAL: some quantities or conditions are shown, and the row says which are not.
+- NOT COVERED: no committed comparison against the bars, or the committed comparison shows a mismatch.
+
+Statuses come from reading the tests and docs on main (2026-12-07). I did not rerun the suites for this file. "Asserted bound" means the number in the test source.
+
+## Exempt
+
+Grenades, bomb, hostage, VIP, shield and buy are exempt (judge, relayed).
+
+## Rows
+
+| mechanic | fixture | bar | status | PR |
+|---|---|---|---|---|
+| Ground accel from rest, 10 ms | oracle/accel.in.csv and accel.out.csv, oracle-differential.test.ts | 0.5 u, 0.5 u/s | TOL: asserted max velocity error under 1e-3 u/s, position under 1e-2 u (float32 against doubles, so not bit exact); first 299 frames, then a wall | rig recipe #237 (per fixtures README) |
+| Friction decel, then accelerate, 10 ms | oracle/decel.in.csv and decel.out.csv | 0.5 u, 0.5 u/s | TOL: 290 frames, asserted velocity under 1e-3, position under 5e-3 | #237 |
+| Duckwalk, then unduck while walking, 10 ms | oracle/duckwalk.in.csv and duckwalk.out.csv | 0.5 u, 0.5 u/s, flags exact | TOL: 200 frames, velocity under 1e-3, position under 5e-3; duck flag mismatches asserted 0 (flag exact) | #237 |
+| Jump, land, duck, unduck, jumpduck, 10 ms | oracle/jumpduck.in.csv and jumpduck.out.csv | 0.5 u, 0.5 u/s, flags exact | TOL: velocity under 1e-3, z under 5e-3; duck flag mismatches asserted 0 | #237 |
+| Airstrafe (jump, strafe, yaw turn), 10 ms | oracle/airstrafe.in.csv and airstrafe.out.csv | 0.5 u, 0.5 u/s | PARTIAL: TOL on rows 0 to 99 only (velocity under 1e-3); the rig lands on a 32 u ledge at row 100 that the arena lacks, so later rows are not compared | #237 |
+| Freeze period (maxspeed 0 or 1: forward blocked, jump and duck work), 10 ms | oracle/freeze.in.csv and freeze.out.csv | 0.5 u/s | PARTIAL: velocity assert is under 1 u/s (row 0 keeps 0.7 u/s, ledger row 1.45), which is looser than the 0.5 u/s bar; z under 5e-3, duck flag exact. My addition, not on the judge list | not recorded |
+| Spawn free fall, plateau and pit, 10 ms | oracle/mapdrop.in.csv, mapdrop-plateau.out.csv, mapdrop-pit.out.csv, mapdrop-oracle.test.ts | 0.5 u, 0.5 u/s | TOL: frame by frame, asserted xy 1e-2, z 5e-3, velocity 1e-3. My addition, not on the judge list | not recorded |
+| Step-up (four 16 u steps, stop at the 28 u face), 10 ms | oracle/stepup.in.csv and stepup.out.csv, wallstep-oracle.test.ts | 0.5 u, 0.5 u/s | TOL: asserted xy 1e-2, z 5e-3, velocity 1e-3 on the committed file | not recorded |
+| Wall slide (diagonal impact, clip, staircase, corner), 10 ms | oracle/wallslide.in.csv and wallslide.out.csv | 0.5 u, 0.5 u/s | PARTIAL: TOL on the committed file. The pinned recapture shows an open remainder of 14.3 u and 17.3 u/s at the weapon switch (ledger row 1.278 item 3, OPEN, [U], relayed, not reread by me) | #772 recapture |
+| Movement at 40 and 50 ms (accel, decel, duckwalk, jumpduck, airstrafe, stepup, wallslide) | oracle/cadence/*-40 and *-50 (.in.csv, .out.csv), pinned recapture, decel 49, 51 and 60 as extras | 0.5 u, 0.5 u/s | PARTIAL: stepPlayer at dt = msec is reported exact against the rig rows (0.001 u and 0.001 u/s, five scenarios plus step-up and wall-slide, ledger row 1.280, relayed from the picker lane, not rerun by me). The production Game path still steps 10 ms until #774 merges, so the Game-level result is not EXACT. Above 50 ms the engine step rule is [U] and not a gate (row 1.278). Exact at 40 and 50 ms once #774 merges, per the judge | #772 (4c600b0); #774 open, no hash |
+| Movement at 4, 7, 11, 16 and 33 ms | oracle/cadence/*-4, -7, -11, -16, -33, cadence-oracle.test.ts | 0.5 u, 0.5 u/s | PARTIAL: the replica steps 10 ms, so 16 end-of-run exceedances are pinned as accepted divergences (largest: airstrafe at 33 ms, 12.24 u and 11.08 u/s). The control at 10 ms matches. The a-priori test bound is 1 u and 2.5 u/s | not recorded |
+| Knife stab and slash, line path and damage | oracle/melee, oracle/melee-stab-linepath (capture PR #365, row 1.166), melee-oracle-fixtures.test.ts, melee-stab-linepath.test.ts | damage exact, fractions per the judge | PARTIAL: damage is read from the capture and compared exactly (18 backstab cells, boundary pins at yaw 36.8 and 36.9 and cone 22.9 and 23). 8 line-path cells are PARKED (it.fails); three named ones are off by 0.008 to 0.027 in frac. Row 1.166 KNIFE_LINE_PATH pins are still open | #365 |
+| Hit-group sweep, boundary positions | oracle/hitgroup-sweep (181 fine cells), docs/oracle-hitgroup-boundary.md | judge a-priori rule: 90% of transitions within 2 u | PARTIAL: PASS-NARROW, 26 of 26 transitions within 2 u (max interior 0.57 u). The 2 u rule is looser than the 0.5 u bar. The harness is stored as .txt and is not run in CI. The head, chest and stomach floor of 10 kept cells is not reached | #758, #759, #760 |
+| Water climb-out and water-jump-out at the bank | oracle/water-climbout (docs/oracle-water-climbout.md); bankexit.test.ts | 0.5 u, 0.5 u/s, waterlevel exact | PARTIAL: bankexit.test.ts compares 12 hand-copied spot ticks from an issue comment at 0.05 u, waterlevel exact. The committed water-bank CSV fixtures are not replayed by any test I found | not recorded |
+| Held jump in water | oracle/water-jump-held (docs/oracle-water-jump-held.md) | 0.5 u/s | NOT COVERED: the fixture shows vz 96.00 on every row with the key held. swim.test.ts still pins a decaying vz (96.0, 92.16, 88.47 and so on) for a held jump. Inferred from the test pins, I did not run the sim. Row 1.10 records the superseding by #704 but I found no fix PR | #704 (fixture) |
+| Walk-off at the plateau lips | oracle/plateau-lip, lip-walkoff-oracle.test.ts | 0.5 u, leave row exact | TOL: leaves on the rig's row (asserted equal), health 100, z under 0.01 and x, y under 0.02 at the rows +0, +100, +280, +400 only (spot rows, not every row) | not recorded |
+| Kills, falls and drowning | docs/oracle-kills-falls-drowning.md, oracle/round-length, drowning-oracle-timing.test.ts, fall-damage.test.ts | health exact | PARTIAL: drowning gap is exactly 101 ticks in the sim against 1.00 or 1.01 s in the oracle (1384 gaps), first hit tick 1201. Fall damage: the formula test uses worked values and the rig profile of issue #21 (the lip test comment says within 0.05 hp for 100 to 700 u; I did not read that table), so health is not shown exact. Conflicts with the judge list entry "fall damage across heights: not covered": left PARTIAL here until the judge rules | not recorded |
+| Wide hook (natural capture) | oracle/wide-hook | not applicable | NOT COVERED: a natural 12-bot run under the old rig artifact (docs/oracle-wide-hook.md, ARTIFACT-DERIVED, SUPERSEDED-PENDING-RERUN), no scripted input, so it is not a differential | not recorded |
+| Live pose classes (bone origins) | oracle/live-pose-onehanded, oracle/live-pose-classes, docs/hitbox-live-pose.md | 0.5 u | PARTIAL: onehanded at blend0 113 reproduces within 0.029 u rms (max 0.067 u) by tools/mdl/live_pose.py (a script, not a CI test). The sim table is truth only at blend0 113; other pose classes are expected wrong. Ducked pose is [R] (ledger row 1.94) | not recorded |
+| USP silencer toggle | oracle/usp-silencer (usp-sil2) | nextattack exact | PARTIAL: the fixture shows nextattack 3.12 at row 300 (set value 3.13 s, build flags checked in the doc). The sim constant is 3.13 s (game.test.ts, weapon-timing-source.test.ts). No test replays the fixture, so ticks are not compared | #514 (rig fixture, per row 1.18) |
+| Weapon drop and pickup | oracle/weapon-drop (drop-near trace, manual drop) | integer state exact, 0.5 u | NOT COVERED: the fixture is a manual DropPlayerItem (box at +10 x, 400 u/s, lands on row 30, pickup next frame). The sim tests (weapon-drop.test.ts) build their own cases for death drops and do not replay the trace | not recorded |
+| Armoury pickup | oracle/armoury-pickup (arm-fresh, arm-held), armoury-oracle.test.ts | integer state exact | EXACT: fresh case clip 30, reserve 60, slot 1, weapon m4a1, active switched; held-primary case unchanged with the item left. Two cases only; ammo-at-max in the held case is weak evidence, the weapon list is the proof (doc note 2) | not recorded |
+| Round restart delay and death-to-respawn dwell | oracle/round-timing, oracle/roundflow-natural, roundflow-oracle.test.ts | tick exact | PARTIAL: oracle dwell 5.0167 s against the sim within 0.03 s (asserted); rig restart is 5.000 s plus up to one frame. Movement, accuracy and punch asserted at xy 1e-2, acc 1e-3, punch 0.05 in the same test, looser than the 0.01 deg bar | not recorded |
+| Round length (natural 12-bot) | oracle/round-length | not applicable | NOT COVERED: bot driven, ARTIFACT-DERIVED (docs/oracle-round-length.md), not a scripted-input comparison | not recorded |
+| Item-kill delay | oracle/item-kill-delay | exact | PARTIAL: the rig box lives 300.0070 s (300 s plus one 10 ms frame, mp_item_staytime). The sim constant is 300 s and weapon-drop.test.ts asserts expiry at 300 s. No test reads the fixture | not recorded |
+| Trace A/B (DUZ_TRACE on and off) | oracle/trace-ab, docs/oracle-trace-clobber-audit.md | not applicable | NOT COVERED as a sim differential: this is a rig-side control for the replay hook. It has no sim side | not recorded |
+
+## Not covered (judge list), with queue
+
+| mechanic | fixture | bar | status | PR |
+|---|---|---|---|---|
+| P1 fire cycle, accuracy and punch: m4a1, usp, glock18, knife, awp | glock-*, usp-ladder-*, usp-hg-*, weapons-awp-* exist from earlier work, never scored against these bars | clip, ammo, nextattack ticks exact; punch 0.01 deg; RNG exact only with a fixed seed | NOT COVERED | none |
+| Spread and recoil per weapon | as P1 | as P1 | NOT COVERED | none |
+| P2 damage with armor and ranges | usp-ladder-*, usp-hg-* exist, not scored | health and armor exact | NOT COVERED | none |
+| P3 fall damage across heights | usp-fall-256 and usp-fall-512 exist, see the kills row above | health exact | NOT COVERED (judge list) | none |
+| P4 weapon deploy, reload and switch tick timing | glock-reload-* and weapons-awp-reload exist, not scored | nextattack and weapon state exact | NOT COVERED | none |
+| P5 player-vs-player collision and standing on a head | none | 0.5 u | NOT COVERED | none |
+| P6 round flow, respawn and score | see the round rows | exact | NOT COVERED | none |
+| P7 scope and zoom | weapons-awp-zoom* exist, not scored | exact | NOT COVERED | none |
+| P8 doors and movers | none | 0.5 u | NOT COVERED: path 2 lists the BSP entities first. The committed entity list (src/maps/arena-entities-full.json, 88 entries) holds only worldspawn, light_environment, infodecal, armoury_entity, info_player_start and info_player_deathmatch, no mover class. I did not read the BSP entity lump itself | none |
+| Ladders | none | not applicable | N/A pending the BSP lump check: no ladder class appears in the same entity list | none |
+
+## Queue (judge, relayed)
+
+P1 fire cycle, accuracy and punch for m4a1, usp, glock18, knife, awp. P2 damage and armor. P3 fall damage. P4 reload, deploy and switch ticks. P5 player-vs-player movement. P6 round flow. P7 scope and zoom. P8 doors and movers.
