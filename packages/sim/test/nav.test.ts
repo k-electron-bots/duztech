@@ -1,10 +1,9 @@
 import { describe, expect, it } from 'vitest'
-import { CONTENTS_SOLID, CONTENTS_WATER, type Hull } from '../src/bsp'
 import { agentStep, newAgent } from '../src/botnav'
 import { nodeComponents } from '../src/navcomp'
 import { loadArena } from '../src/maps/arena'
 import { newPlayerMove, stepPlayer } from '../src/movement'
-import { type NavNode, floorProbe, navFor } from '../src/nav'
+import { floorProbe, type NavNode, navFor } from '../src/nav'
 import { Rng } from '../src/rng'
 import type { Vec3 } from '../src/vec'
 
@@ -17,32 +16,53 @@ const comp = nodeComponents(g)
 const spawns: Vec3[] = [...map.spawns.T, ...map.spawns.CT]
 
 describe('nav graph (slice 1)', () => {
-  it('every spawn has a node and every spawn reaches every other spawn', () => {
+  // Row 1.228 (judge-ruled): the graph follows the oracle .nav's two-component split (64/67
+  // areas), so reachability is per component. A T spawn (west) and a CT spawn (east) anchor the
+  // two sides; there is no route between them, exactly as the oracle has none.
+  const anchorT = g.nearest(spawns[0] as Vec3, 40)
+  const anchorCT = g.nearest(spawns[map.spawns.T.length] as Vec3, 40)
+  const fromT = g.costsFrom(anchorT)
+  const fromCT = g.costsFrom(anchorCT)
+  const compOf = (id: number): number =>
+    Number.isFinite(fromT[id] as number) || Number.isFinite(g.costsFrom(id)[anchorT] as number)
+      ? 0
+      : 1
+
+  it('every spawn has a node; spawns reach each other within their component, never across', () => {
     const ids = spawns.map((s) => g.nearest(s, 40))
     expect(ids.every((i) => i >= 0)).toBe(true)
+    expect(compOf(anchorT)).toBe(0)
+    expect(compOf(anchorCT)).toBe(1)
+    expect(Number.isFinite(fromT[anchorCT] as number)).toBe(false)
+    expect(Number.isFinite(fromCT[anchorT] as number)).toBe(false)
     for (const a of new Set(ids)) {
       const c = g.costsFrom(a)
-      for (const b of ids) expect(Number.isFinite(c[b] as number)).toBe(true)
+      for (const b of ids) {
+        if (compOf(a) === compOf(b)) expect(Number.isFinite(c[b] as number)).toBe(true)
+        else expect(Number.isFinite(c[b] as number)).toBe(false)
+      }
     }
   })
 
-  it('every ground pickup is reachable from a T spawn and back', () => {
-    const s = g.nearest(spawns[0] as Vec3, 40)
-    const c = g.costsFrom(s)
+  it('every ground pickup is reachable from a spawn of its component and back', () => {
     for (const p of map.pickups) {
       const n = g.nearest(p.pos, 64)
       expect(n).toBeGreaterThanOrEqual(0)
+      const anchor = compOf(n) === 0 ? anchorT : anchorCT
+      const c = g.costsFrom(anchor)
       expect(Number.isFinite(c[n] as number)).toBe(true)
-      expect(Number.isFinite(g.costsFrom(n)[s] as number)).toBe(true)
+      expect(Number.isFinite(g.costsFrom(n)[anchor] as number)).toBe(true)
     }
   })
 
-  it('the graph is one strongly connected piece: no node a bot can enter but never leave', () => {
-    const s = g.nearest(spawns[0] as Vec3, 40)
-    const fwd = g.costsFrom(s)
+  it('each component is one strongly connected piece: no node a bot can enter but never leave', () => {
+    const backT = g.nodes.map((_, i) => Number.isFinite(g.costsFrom(i)[anchorT] as number))
+    const backCT = g.nodes.map((_, i) => Number.isFinite(g.costsFrom(i)[anchorCT] as number))
     for (const n of g.nodes) {
-      expect(Number.isFinite(fwd[n.id] as number)).toBe(true)
-      expect(Number.isFinite(g.costsFrom(n.id)[s] as number)).toBe(true)
+      const inT = Number.isFinite(fromT[n.id] as number)
+      const inCT = Number.isFinite(fromCT[n.id] as number)
+      expect(inT !== inCT).toBe(true) // exactly one component claims every node
+      expect(inT ? backT[n.id] : backCT[n.id]).toBe(true)
     }
   })
 

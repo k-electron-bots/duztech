@@ -8,8 +8,10 @@ import { type NavNode, floorProbe, navFor } from '../src/nav'
  * Every jump edge, run by the follower from its launch node with six small start velocities (up to 12u/s): how many land.
  * Reproduce on any branch with `pnpm --filter @duztech/sim exec vitest run test/nav-jump-tally.test.ts` (it prints TALLY).
  * Main before the void-fall fix and this branch give the same 7942 landed, 56 lost: the air correction only acts after a hit.
+ * Re-baselined for row 1.228 (oracle .nav footprint): the graph keeps only jumps whose endpoints the
+ * .nav's own areas and connections vouch for — 3124 landed, 2 lost, 0 other (was 7942/56/0).
  */
-it('jump edge tally from the launch node does not regress (7942 land, 56 lost)', () => {
+it('jump edge tally from the launch node does not regress (3124 land, 2 lost)', () => {
   const map = loadArena()
   const g = navFor(map)
   const probe = floorProbe(map)
@@ -55,6 +57,6 @@ it('jump edge tally from the launch node does not regress (7942 land, 56 lost)',
     }
   }
   console.log('TALLY', JSON.stringify({ done, lost, other }))
-  expect(done).toBeGreaterThanOrEqual(7942)
+  expect(done).toBeGreaterThanOrEqual(3124)
   expect(other).toBe(0)
 }, 60000)
