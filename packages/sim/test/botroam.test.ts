@@ -121,6 +121,37 @@ describe('roam (slice 2)', () => {
     expect(sum / 16).toBeGreaterThan(0.2)
   }, 60000)
 
+  // Status MISS, tracked as it.fails so it is not dropped. Bar set a priori (judge, 12-07): pooled 32-seed mean >= 0.252, within 10% of the
+  // pre-B 0.28. Measured at real cadence: 0.2215 (SE 0.0108), seeds 5-36. The pin above (> 0.2, 16 seeds) is PASS-THIN (lower 95% bound 0.2003).
+  // Candidate residual causes: the [U] 0.4 creep launch settle, the stuck monitor per Update, the unstick hop stamp, replans per bot-minute.
+  it.fails('roam reach under real cadence vs pre-B (32 seeds, mean >= 0.252)', () => {
+    const plan = roamPlan(g)
+    let sum = 0
+    for (let seed = 5; seed < 37; seed++) {
+      const game = new Game(map, 5)
+      game.awaitingStart = false
+      game.addPlayer(1, 't', 'T', true)
+      const p = game.players.get(1) as Player
+      const rng = new Rng(seed)
+      const visited = new Set<number>()
+      for (let t = 0; t < 3 * 3600; t++) {
+        botThink(game, p, rng, 0.6)
+        game.step()
+        if (t % 6 === 0 && p.move.onGround)
+          for (const w of plan.waypoints) {
+            const n = g.nodes[w] as NavNode
+            if (
+              Math.hypot(n.pos[0] - p.move.pos[0], n.pos[1] - p.move.pos[1]) < 64 &&
+              Math.abs(n.pos[2] - p.move.pos[2]) < 24
+            )
+              visited.add(w)
+          }
+      }
+      sum += visited.size / plan.waypoints.length
+    }
+    expect(sum / 32).toBeGreaterThanOrEqual(0.252)
+  }, 120000)
+
   it('when the follower reports no route, roam drops the target, marks it and picks another next tick', () => {
     const spawn = map.spawns.T[0] as [number, number, number]
     const m = newPlayerMove([...spawn], 0)
