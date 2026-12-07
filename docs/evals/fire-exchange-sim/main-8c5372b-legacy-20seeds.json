@@ -1,0 +1,111 @@
+{
+  "seeds": 20,
+  "profile": "legacy skill 0.5",
+  "main": "8c5372b",
+  "aliveBotSec": 19394,
+  "visibleBotSec": 7815,
+  "attackStateBotSec": 8002,
+  "attackStateWithoutVisibleBotSec": 187,
+  "shots": 13686,
+  "hits": 3859,
+  "shotsPerAliveSec": 0.706,
+  "shotsPerVisibleSec": 1.773,
+  "shotsWhileVisible": 13853,
+  "shotsInAttackStateWithoutVisible": 0,
+  "hitRate": 0.282,
+  "shotsByBucket": [
+    13,
+    7735,
+    4566,
+    1372
+  ],
+  "hitsByBucket": [
+    4,
+    1692,
+    1388,
+    775
+  ],
+  "shareShotsUnder400": 0.0009,
+  "engagedLongRangeSecPerAliveSec": {
+    "attackState": 0.216,
+    "visible": 0.21
+  },
+  "episodes": {
+    "n": 1426,
+    "firedFraction": 0.718,
+    "n1s": 1027,
+    "firedFraction1s": 0.912,
+    "latencyP25": 0.77,
+    "latencyMedian": 0.94,
+    "latencyP75": 1.17
+  },
+  "enemyIsNearestAmongEngagedFrames": 0.392,
+  "retreatStarts": 551,
+  "retreatStartsPerVisibleSec": 0.0705,
+  "kills": 453,
+  "byW": {
+    "m4a1": {
+      "shots": 12505,
+      "hits": 3540,
+      "kills": 439
+    },
+    "usp": {
+      "shots": 767,
+      "hits": 181,
+      "kills": 6
+    },
+    "glock18": {
+      "shots": 587,
+      "hits": 138,
+      "kills": 4
+    },
+    "fall": {
+      "shots": 0,
+      "hits": 0,
+      "kills": 4
+    }
+  },
+  "visibleBotSecondsByWhatTheBotIsDoing": {
+    "reactionWait": 356,
+    "ambush": 352,
+    "aimGate(approx)": 1272,
+    "fireDelay": 2739,
+    "other": 54,
+    "firing": 139,
+    "retreat": 2209,
+    "clipEmpty": 40,
+    "reloading": 655,
+    "knifeOut": 0
+  },
+  "firstShotLatencyAfterVisibleEdge": {
+    "n": 1129,
+    "median": 0.94,
+    "p10": 0.37
+  },
+  "longRangeOracleFlag_attackState": {
+    "stretchesAnyLength": 1102,
+    "stretches3s": 452,
+    "seconds": 3531.7,
+    "visibleFractionOfSeconds": 0.986,
+    "shots": 5350,
+    "hits": 1325,
+    "shotsPerSec": 1.515,
+    "hitRatio": 0.248,
+    "zeroShotFraction": 0,
+    "shooterDamagedFraction": 0.54,
+    "longestSec": 26.26
+  },
+  "longRangeVisibleOnly": {
+    "stretchesAnyLength": 1153,
+    "stretches3s": 461,
+    "seconds": 3428.3,
+    "visibleFractionOfSeconds": 1.001,
+    "shots": 5287,
+    "hits": 1303,
+    "shotsPerSec": 1.542,
+    "hitRatio": 0.246,
+    "zeroShotFraction": 0,
+    "shooterDamagedFraction": 0.536,
+    "longestSec": 21.04
+  }
+}
