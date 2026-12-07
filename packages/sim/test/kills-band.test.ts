@@ -9,7 +9,7 @@ import { Rng } from '../src/rng'
 
 // Named bar (#735, stock exchange, judge 12-07): stock kills per alive bot-minute 1.69-2.17 per run, cluster mean 1.92. ONE scenario for sim-vs-stock
 // numbers (judge 12-07): the default profile (ORACLE_DEFAULT_PROFILE), 12 bots, seeds 1-20, window ticks 3000-15000 (the stock t30-150 s), botHear on
-// the shared step events, module defaults (no noticeAlways), as the fire samplers. Status MISS: pooled 1.589 at 33f66d0 (per seed 1.05-2.10; the low
+// the shared step events, module defaults (no noticeAlways), as the fire samplers. Status MISS: pooled 1.620 at 5f14ed5, 437 kills (1.589 at 33f66d0 SUPERSEDED; per seed 1.05-2.10 at 33f66d0, not re-read; the low
 // tail is seed 8 at 1.09 and seed 11 at 1.05; no per-seed bar). It stays it.fails so the bar cannot vanish; the plain `it` replaces it when the
 // exchange work lands.
 // MUST NOT import or call noticeAlways: that is a test convenience, not stock. The same 20 seeds give 1.589 live and 1.715 under noticeAlways

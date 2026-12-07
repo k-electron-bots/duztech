@@ -95,7 +95,7 @@ describe('bots seam', () => {
   // above, skill 0.6, measures 1.943 kills per alive bot-minute.
 
   // INFERRED-basis pin (judge 12-07), not a parity claim: pooled() runs live notice (noticeLive) but 36 s from spawn and skill 0.6, not the default-profile scenario, so the number is
-  // sensitive to the window (the single scenario in kills-band.test.ts gives 1.589). Named bar (#735, stock exchange): stock kills per alive bot-minute 1.69-2.17 per run, cluster mean 1.92. Measured on this pool
+  // sensitive to the window (the single scenario in kills-band.test.ts gives 1.620 at 5f14ed5, 1.589 at 33f66d0 SUPERSEDED). Named bar (#735, stock exchange): stock kills per alive bot-minute 1.69-2.17 per run, cluster mean 1.92. Measured on this pool
   // (30 seeds, 3600 ticks = 36 s, 12 bots, skill 0.6, from spawn, so a rough comparison until the single scenario of row 1.261 is used here).
   // Status: measured 1.943 at b3b09f3, inside the band (not a re-pin of the old 8: the bar is the stock's, named a priori by the judge).
   it('INFERRED basis (live notice, 36 s from spawn): kills per alive bot-minute sit in the stock cluster band 1.69-2.17 (#735)', () => {

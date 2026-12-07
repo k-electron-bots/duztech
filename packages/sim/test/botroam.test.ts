@@ -122,7 +122,7 @@ describe('roam (slice 2)', () => {
   }, 60000)
 
   // Status MISS, tracked as it.fails so it is not dropped. Bar set a priori (judge, 12-07): pooled 32-seed mean >= 0.252, within 10% of the
-  // pre-B 0.28. Measured at real cadence: 0.2215 (SE 0.0108), seeds 5-36. The pin above (> 0.2, 16 seeds) is PASS-THIN (lower 95% bound 0.2003).
+  // pre-B 0.28. Measured at real cadence: 0.2393 (SE 0.0105) at 5f14ed5 with the node pass-by rule, seeds 5-36 (0.2215, SE 0.0108 at b3b09f3 without it, SUPERSEDED). The pin above (> 0.2, 16 seeds) is PASS-THIN (lower 95% bound 0.2003).
   // Candidate residual causes: the [U] 0.4 creep launch settle, the stuck monitor per Update, the unstick hop stamp, replans per bot-minute.
   it.fails('roam reach under real cadence vs pre-B (32 seeds, mean >= 0.252)', () => {
     const plan = roamPlan(g)
