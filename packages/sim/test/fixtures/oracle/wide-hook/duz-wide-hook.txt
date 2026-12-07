@@ -1,0 +1,72 @@
+== cs_bot.h: CollectRetreatSpotsFunctor pre-filter fields + DuzWetDump decl ==
+348:	void DuzWetDump();
+351:	float DuzLookYaw() const { return m_lookYaw; }
+352:	float DuzLookPitch() const { return m_lookPitch; }
+1499:		m_preCount = 0;
+1520:			if (m_preCount < MAX_SPOTS)
+1521:				m_preSpot[m_preCount++] = spot;
+1556:	const HidingSpot *m_preSpot[MAX_SPOTS];
+1557:	int m_preCount;
+
+== cs_bot.cpp: DUZRSPOT / DUZRSPOT-PRE prints ==
+	if (getenv("DUZ_STALL")) { printf("DUZRSPOT caller=%s t=%.4f bot=%d pos=%.1f,%.1f,%.1f area=%u range=%.0f count=%d cand=", g_duzCaller, gpGlobals->time, me->entindex(), me->pev->origin.x, me->pev->origin.y, me->pev->origin.z, area->GetID(), maxRange, collector.m_count); for (int ci = 0; ci < collector.m_count; ci++) printf("%s%.1f,%.1f,%.1f", ci ? ";" : "", collector.m_spot[ci]->x, collector.m_spot[ci]->y, collector.m_spot[ci]->z); printf("\n"); }
+	if (getenv("DUZ_STALL")) { printf("DUZRSPOT-PRE t=%.4f bot=%d area=%u range=%.0f n=%d pre=", gpGlobals->time, me->entindex(), area->GetID(), maxRange, collector.m_preCount); for (int ci = 0; ci < collector.m_preCount; ci++) printf("%s%u", ci ? ";" : "", collector.m_preSpot[ci]->GetID()); printf("\n"); fflush(stdout); }
+
+== cs_bot.cpp: DuzWetDump ==
+void CCSBot::DuzWetDump()
+{
+	if (!getenv("DUZ_WET") || pev->deadflag != DEAD_NO)
+		return;
+	static int prevWl[17];
+	int i = entindex();
+	if (i >= 17)
+		return;
+	int wl = pev->waterlevel;
+	if (wl > 0 && prevWl[i] == 0)
+	{
+		CNavArea *lka = GetLastKnownArea();
+		float dist = lka ? (*lka->GetCenter() - pev->origin).Length() : -1.0f;
+		unsigned int goalArea = 0; float gx = 0, gy = 0, gz = 0;
+		if (m_pathLength > 0 && m_path[m_pathLength - 1].area) { goalArea = m_path[m_pathLength - 1].area->GetID(); gx = m_path[m_pathLength - 1].pos.x; gy = m_path[m_pathLength - 1].pos.y; gz = m_path[m_pathLength - 1].pos.z; }
+		printf("DUZWET t=%.4f id=%d team=%d rt=%.2f state=%s task=%d att=%d spd=%.1f yaw=%.1f lka=%u lkadist=%.1f goal=%.1f,%.1f,%.1f goalarea=%u pexit=%d pfallback=%d pgoalarea=%u wl=%d org=%.2f,%.2f,%.2f en=%d noise=%d\n",
+			gpGlobals->time, i, (int)m_iTeam, TheCSBots()->GetElapsedRoundTime(), DuzStateName(), (int)GetTask(), IsAttacking() ? 1 : 0, (float)pev->velocity.Length(), pev->v_angle.y, lka ? lka->GetID() : 0u, dist, gx, gy, gz, goalArea, g_duzPathExit, g_duzPathFallback, g_duzPathGoalArea, wl, pev->origin.x, pev->origin.y, pev->origin.z, GetEnemy() ? 1 : 0, (int)m_noisePriority);
+		fflush(stdout);
+	}
+	prevWl[i] = wl;
+}
+
+// Return euclidean distance to farthest escorted hostage.
+// Return -1 if no hostage is following us.
+float CCSBot::GetRangeToFarthestEscortedHostage() const
+{
+
+== cs_bot_weapon.cpp: DuzFx spotYaw/spotPitch at onTarget site ==
+33:struct DuzFx { int calls, caller, code, fired; float onT, tol, range, lastT; float spotYaw, spotPitch; };
+62:		IsAimingAtEnemy() ? 1 : 0, m_lookYaw, m_lookPitch, dz.spotYaw, dz.spotPitch, en ? 1 : 0,
+122:			dz.spotYaw = Q_atan2(toAimSpot.y, toAimSpot.x) * (180.0f / M_PI);
+123:			dz.spotPitch = Q_atan2(pev->origin.z - m_aimSpot.z, rangeToEnemy) * (180.0f / M_PI);
+
+== cs_bot_weapon.cpp: DUZE printf ==
+	printf("DUZE %.4f %d %s %d %.2f %d %d %.3f %.3f %.3f %.3f %.3f %d %d %d %d %.1f %.1f %d %d %d %d %.4f %.4f %.0f %d %.1f %.1f %.1f %.2f %.4f %d %.2f %.2f %.2f %.2f %d %.4f %d %.2f %.4f %.2f %.2f\n",
+		gpGlobals->time, entindex(), DuzStateName(), (int)GetDisposition(), m_ignoreEnemiesTimer.DuzRemain(),
+		IsActiveWeaponReloading() ? 1 : 0, IsActiveWeaponClipEmpty() ? 1 : 0,
+		m_fireWeaponTimestamp - gpGlobals->time, GetTimeSinceAcquiredCurrentEnemy(), GetProfile()->GetAttackDelay(), GetSurpriseDelay(),
+		m_attackState.m_reacquireTimestamp - gpGlobals->time,
+		IsRecognizedEnemyProtectedByShield() ? 1 : 0, eid, vis ? 1 : 0, (int)m_visibleEnemyParts,
+		pev->v_angle.y, pev->v_angle.x, att ? 1 : 0, dz.calls, dz.caller, dz.code, dz.onT, dz.tol, dz.range, dz.fired,
+		ex, ey, ez, m_attackState.m_retreatTimer.DuzRemain(), gpGlobals->time - dz.lastT,
+		IsAimingAtEnemy() ? 1 : 0, m_lookYaw, m_lookPitch, dz.spotYaw, dz.spotPitch, en ? 1 : 0,
+
+== bot.cpp: DUZ_STATE / DUZ_WSTART hooks ==
+336:	// DUZ_STATE=1: per-bot-second state sample (alive bots, per-50-tick, t 30-150): t id bucket rawstate task. Bucket: engaged (attacking) / hide / camp / hunt / other.
+337:	{ if (getenv("DUZ_STATE") && entindex() == 1) { static long stLast = -1; long tick = (long)(gpGlobals->time * 100.0f + 1e-4f); if (tick % 50 == 0 && tick != stLast && gpGlobals->time >= 30.0f && gpGlobals->time <= 150.0f) { stLast = tick; for (int i = 1; i <= gpGlobals->maxClients; i++) { CBasePlayer *p = UTIL_PlayerByIndex(i); if (!UTIL_IsValidPlayer(p) || p->pev->deadflag != DEAD_NO || !p->IsBot()) continue; CCSBot *cb = static_cast<CCSBot *>(p); const char *sn = cb->DuzStateName(); const char *bucket = cb->IsAttacking() ? "engaged" : (!strcmp(sn, "Hide") ? "hide" : (!strcmp(sn, "Camp") ? "camp" : (!strcmp(sn, "Hunt") ? "hunt" : "other"))); printf("DUZST %.2f %d %s %s %d\n", gpGlobals->time, i, bucket, sn, (int)cb->GetTask()); } fflush(stdout); } } }
+338:	// DUZ_WSTART=1: weapon at round start per bot (phase 1 = first frame of the round, phase 2 = +2.0 s): t id phase deadflag wid.
+339:	{ if (getenv("DUZ_WSTART") && entindex() == 1) { static float lastR = -1.0f; static float t2 = -1.0f; float rs = CSGameRules()->m_fRoundStartTime; bool first = (rs != lastR); if (first) { lastR = rs; t2 = gpGlobals->time + 2.0f; } bool second = (t2 > 0.0f && gpGlobals->time >= t2); if (first || second) { if (second) t2 = -1.0f; for (int i = 1; i <= gpGlobals->maxClients; i++) { CBasePlayer *p = UTIL_PlayerByIndex(i); if (!UTIL_IsValidPlayer(p)) continue; int wid = p->m_pActiveItem ? (int)p->m_pActiveItem->m_iId : -1; printf("DUZWS %.4f %d %d %d wid=%d\n", gpGlobals->time, i, first ? 1 : 2, (int)p->pev->deadflag, wid); } fflush(stdout); } } }
+341:	{ if (getenv("DUZ_WATER") && pev->deadflag == DEAD_NO) { static float wlT[17] = {}; int duzWI = entindex(); if (duzWI < 17 && gpGlobals->time > wlT[duzWI] + 0.0001f) { wlT[duzWI] = gpGlobals->time; float duzLY = 0, duzLP = 0; if (IsBot()) { CCSBot *duzCB = static_cast<CCSBot *>(this); duzLY = duzCB->DuzLookYaw(); duzLP = duzCB->DuzLookPitch(); duzCB->DuzWetDump(); } printf("DUZW id=%d t=%.4f wl=%d wt=%d fl=%d wjt=%.1f org=%.2f,%.2f,%.2f vel=%.2f,%.2f,%.2f ang=%.2f,%.2f mt=%d bt=%d oldbt=%d ly=%.2f lp=%.2f ax=%.2f\n", duzWI, gpGlobals->time, pev->waterlevel, pev->watertype, pev->flags, pev->teleport_time, pev->origin.x, pev->origin.y, pev->origin.z, pev->velocity.x, pev->velocity.y, pev->velocity.z, pev->v_angle.x, pev->v_angle.y, pev->movetype, pev->button, pev->oldbuttons, duzLY, duzLP, pev->angles.x); fflush(stdout); } } }
+358:	if (duzReplay && duzGave) { const char *ws = getenv("DUZ_WSTATE"); if (ws && m_pActiveItem) { CBasePlayerWeapon *duzW = static_cast<CBasePlayerWeapon *>(m_pActiveItem); int want = atoi(ws); static int duzWsLast = -999; if (duzW->m_iWeaponState != want || duzWsLast != want) { printf("DUZWSTATE t=%.3f id=%d old=%d new=%d\n", gpGlobals->time, duzW->m_iId, duzW->m_iWeaponState, want); fflush(stdout); duzWsLast = want; } duzW->m_iWeaponState = want; } }
+
+== cs_bot_pathfind.cpp: path-exit globals ==
+1608:int g_duzPathExit = -1;
+1609:int g_duzPathFallback = 0;
+1610:unsigned int g_duzPathGoalArea = 0;
+1655:	g_duzPathExit = 1; g_duzPathFallback = pathToGoalExists ? 0 : 1; g_duzPathGoalArea = goalArea ? goalArea->GetID() : 0;
