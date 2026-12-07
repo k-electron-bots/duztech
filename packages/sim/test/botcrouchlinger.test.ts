@@ -56,13 +56,23 @@ function fight(seed: number, aggression: number, weapon?: string, skill = 0.5) {
   return { g, a, foe, tick, m: () => botMemOf(a) }
 }
 
+// Real cadence (judge 12-07, no seam): the bot decides at its Update frames, 12 ticks apart (bot.cpp:65-80), so every release is observed
+// at Update-frame resolution (12-13 ticks), derived from the m.lastEngaged stamp, not pinned to one tick.
+const UPDATE = 12
+/** Run lost-sight ticks until `done` or 2 Updates + 1 pass; returns the last command. */
+function lostFor(f: ReturnType<typeof fight>, ticks = 2 * UPDATE + 1) {
+  let c = f.tick(true)
+  for (let i = 1; i < ticks; i++) c = f.tick(true)
+  return c
+}
+
 /** A seed whose engagement rolls crouch-and-hold and whose lost sighting rolls no ambush-hide. */
 function holdSeed(aggression: number, weapon?: string): number {
   for (let seed = 1; seed < 400; seed++) {
     const f = fight(seed, aggression, weapon)
     for (let i = 0; i < 30; i++) f.tick(false)
     if (!f.m()?.attack.crouchHold) continue
-    f.tick(true)
+    lostFor(f, UPDATE + 1)
     if ((f.m()?.attack.ambushUntil ?? 0) > 0) continue
     return seed
   }
@@ -99,11 +109,23 @@ describe('a crouch-and-hold bot keeps its posture through a lost sighting (cs_bo
   // The window is measured from the last tick the enemy was in sight (m.lastEngaged), the source's GetLastSawEnemyTimestamp.
   const window = (aggression: number, weapon: string | undefined, ticks: number) => {
     const f = engaged(aggression, weapon)
-    f.tick(true)
-    for (let i = 1; i < ticks - 20; i++) f.tick(true)
-    expect(f.tick(true).duck).toBe(true)
-    for (let i = 0; i < 40; i++) f.tick(true)
-    expect(f.tick(true).duck).toBe(false)
+    let heldChecked = 0
+    let releasedChecked = 0
+    for (let i = 0; i < ticks + 3 * UPDATE; i++) {
+      const c = f.tick(true)
+      const since = f.g.tick - (f.m()?.lastEngaged ?? 0)
+      // Held at every tick a full Update before the window (the last decision was made inside it), released a full Update (+1) after it.
+      if (since <= ticks - UPDATE) {
+        expect(c.duck).toBe(true)
+        heldChecked++
+      }
+      if (since >= ticks + UPDATE + 1) {
+        expect(c.duck).toBe(false)
+        releasedChecked++
+      }
+    }
+    expect(heldChecked).toBeGreaterThan(ticks - 2 * UPDATE)
+    expect(releasedChecked).toBeGreaterThan(0)
   }
   it('aggression 0 pistol-class: crouched through 5 s of lost sight, released after', () =>
     window(0, undefined, 500))
@@ -125,7 +147,7 @@ describe('a crouch-and-hold bot keeps its posture through a lost sighting (cs_bo
       const f = fight(seed, aggr)
       for (let i = 0; i < 30; i++) f.tick(false)
       if (!f.m()?.attack.crouchHold) continue
-      const c = f.tick(true)
+      const c = lostFor(f, UPDATE + 1)
       if ((f.m()?.attack.ambushUntil ?? 0) === 0) continue
       expect(c.duck).toBe(false)
       expect(c.forward).toBe(0)
@@ -138,14 +160,14 @@ describe('a crouch-and-hold bot keeps its posture through a lost sighting (cs_bo
     f.tick(true)
     const mem = f.m()
     if (mem) mem.attack.retreatUntil = f.g.tick + 1000
-    expect(f.tick(true).duck).toBe(false)
+    expect(lostFor(f, UPDATE + 1).duck).toBe(false)
   })
   it('the previous round does not carry over: a new round start ends it', () => {
     const f = engaged()
     f.tick(true)
     expect(f.tick(true).duck).toBe(true)
     f.g.freezeUntilTick = f.g.tick + 10
-    expect(f.tick(true).duck).toBe(false)
+    expect(lostFor(f, UPDATE + 1).duck).toBe(false)
   })
   it('a stuck-hop in the window does not break the hold: the unstick is suppressed while lingering', () => {
     const f = engaged()
