@@ -77,7 +77,7 @@ import {
 } from './botpanic'
 import { JAM_RANGE, type JamMem, hullOverlap, jamStep, newJam } from './botjam'
 import { type StuckMem, newStuck, resetStuck, stuckStep } from './botstuck'
-import { CLEAR_SAMPLE_TICKS, clearedFor, noteEntered } from './botcleared'
+import { clearedFor, noteEntered } from './botcleared'
 import { type Cadence, COMMAND_INTERVAL, frameTime, spawnCadence, stepCadence } from './botcadence'
 import { lookSpringStep, newLookSpring, type LookSpring } from './botspring'
 import { acquireUpdate, acquiredFor, newAcquire, type AcquireMem } from './botacquire'
@@ -90,6 +90,9 @@ interface BotMem {
   strafeDir: number
   strafeUntil: number
   stuckTicks: number
+  stuckSampleAt: number
+  stuckLastAt: number
+  attnAt: number
   lastPos: Vec3
   unstickUntil: number
   /** Tick the next shot is allowed (the source's m_fireWeaponTimestamp). */
@@ -439,6 +442,9 @@ export function botThink(game: Game, p: Player, rng: Rng, who: number | BotProfi
       strafeDir: 1,
       strafeUntil: 0,
       stuckTicks: 0,
+      stuckSampleAt: 0,
+      stuckLastAt: game.tick,
+      attnAt: 0,
       lastPos: [...p.move.pos] as Vec3,
       unstickUntil: 0,
       fireAt: 0,
@@ -487,9 +493,6 @@ export function botThink(game: Game, p: Player, rng: Rng, who: number | BotProfi
     }
     mem.set(p, m)
   }
-  // Team map sense [R]: entering a node clears it for the team (botcleared.ts).
-  if (game.tick % CLEAR_SAMPLE_TICKS === 0)
-    noteEntered(navFor(game.map), clearedFor(game, p.team), m.lastClear, p.move.pos, game.tick)
   // Bot think cadence (game_shared/bot/bot.cpp:65-80) [R]: Upkeep (aim, look, view spring, rapid-fire toggle) only on its frame. The full
   // Update cadence (1/10 s) is PR B; the decision pass below still runs every tick. A bot first seen alive gets the spawn stamps.
   const now = frameTime(game.tick)
@@ -506,6 +509,9 @@ export function botThink(game: Game, p: Player, rng: Rng, who: number | BotProfi
   // StopRapidFire: top of the attack OnUpdate (cs_bot_attack.cpp:160), OnExit (:582) and no enemy (cs_bot_weapon.cpp:38) all run inside a full
   // Update; this Update re-arms it below only through the on-target pistol branch (cs_bot_weapon.cpp:134).
   m.rapid = false
+  // Team map sense [R]: entering a node clears it for the team (botcleared.ts). The source does this once per Update call, right after StuckCheck
+  // (cs_bot_update.cpp:288-298: current area, m_lastKnownArea, SetClearedTimestamp), a count of Update calls, so no tick modulo.
+  noteEntered(navFor(game.map), clearedFor(game, p.team), m.lastClear, p.move.pos, game.tick)
   chaseRound(m.chase, game.freezeUntilTick)
   if (m.watchRound !== game.freezeUntilTick) {
     m.watchRound = game.freezeUntilTick
@@ -532,7 +538,9 @@ export function botThink(game: Game, p: Player, rng: Rng, who: number | BotProfi
   let bestSeen = false
   const seenThreats: { o: Player; range: number; d: number }[] = []
   let stuck = false
-  const attentionTick = (game.tick + p.id) % ATTENTION_TICKS === 0
+  // UpdateReactionQueue runs once per Update call (cs_bot_vision.cpp:1054, from CCSBot::Update): a stamp compare at Update frames (no tick modulo).
+  const attentionTick = game.tick >= m.attnAt
+  if (attentionTick) m.attnAt = game.tick + ATTENTION_TICKS
   const noticedNow = new Map<number, boolean>()
   for (const o of game.players.values()) {
     if (!o.alive || o.team === p.team) continue
@@ -749,8 +757,11 @@ export function botThink(game: Game, p: Player, rng: Rng, who: number | BotProfi
 
   // Stuck detection.
   const moved = Math.hypot(p.move.pos[0] - m.lastPos[0], p.move.pos[1] - m.lastPos[1])
-  if (game.tick % 15 === 0) {
-    m.stuckTicks = moved < 20 ? m.stuckTicks + 15 : 0
+  // [U] sim-only monitor (the source has StuckCheck, botstuck.ts). Stamp compare at Update frames; it counts the elapsed ticks since its last sample.
+  if (game.tick >= m.stuckSampleAt) {
+    m.stuckTicks = moved < 20 ? m.stuckTicks + (game.tick - m.stuckLastAt) : 0
+    m.stuckLastAt = game.tick
+    m.stuckSampleAt = game.tick + 15
     m.lastPos = [...p.move.pos] as Vec3
   }
   if (m.stuckTicks >= 45) {

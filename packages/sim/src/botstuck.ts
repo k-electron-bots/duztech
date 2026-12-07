@@ -26,6 +26,8 @@ export interface StuckMem {
   vel: number[]
   idx: number
   count: number
+  /** Earliest tick of the next speed sample: a stamp compare at an Update frame, like StuckCheck's once-per-Update call. */
+  nextSample: number
   jumpAt: number
   dir: number
   dirUntil: number
@@ -37,6 +39,7 @@ export const newStuck = (): StuckMem => ({
   vel: new Array<number>(STUCK_SAMPLES).fill(0),
   idx: 0,
   count: 0,
+  nextSample: 0,
   jumpAt: 0,
   dir: 0,
   dirUntil: 0,
@@ -64,7 +67,11 @@ export function stuckStep(
   airborne: boolean,
   rng: Rng,
 ): Wiggle | null {
-  if (tick % STUCK_SAMPLE_TICKS === 0) {
+  // StuckCheck runs once per Update call (cs_bot_update.cpp:278) and divides by the constant g_flBotFullThinkInterval (src_cs_bot_nav.cpp:~85),
+  // never the measured gap. Stamp compare (no tick modulo, which would alias with the 12-frame Update): at real cadence every Update samples; with
+  // a think every tick the sample is every STUCK_SAMPLE_TICKS as before.
+  if (tick >= s.nextSample) {
+    s.nextSample = tick + STUCK_SAMPLE_TICKS
     if (s.stuck) {
       if (Math.hypot(pos[0] - s.spot[0], pos[1] - s.spot[1], pos[2] - s.spot[2]) > UNSTUCK_RANGE)
         resetStuck(s, pos)
