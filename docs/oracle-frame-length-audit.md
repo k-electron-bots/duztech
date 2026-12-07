@@ -1,6 +1,6 @@
 # Oracle frame-length audit (rig rows vs game time)
 
-Status: audit of every pin/row that converts a rig frame (CSV row) count into sim ticks. Raw data: `packages/sim/test/fixtures/oracle/frame-length-audit/fps.txt` (script `fps.py.txt`, run over every committed `*.out.csv` that has a `time` column; 294 entity series with a game clock (plus the 24 fps accel series)).
+Status: audit of every pin/row that converts a rig frame (CSV row) count into sim ticks. Raw data: `packages/sim/test/fixtures/oracle/frame-length-audit/fps.txt` (script `fps.py.txt`, run over every committed `*.out.csv` that has a `time` column; 295 entity-series rows (294 near 10 ms plus the 24 fps accel series).).
 
 ## Measured clock (VERIFIED, committed fixtures; a measured fact, not a conversion rule)
 - Per-series mean game time per rig row: 10.144 to 10.610 ms over 294 series, mean 10.294 ms. Per-series MEDIAN dt: 10.0 to 10.8 ms, median of medians 10.2 ms. The mean is not steady state: a few series have a dt_max far above 10 ms (weapons-pair-m3 159.9 ms, cadence/duckwalk-10 27.0 ms, melee-stab-linepath/stab-d24-p30 22.3 ms; 5 series above 20 ms). Per-row dt min about 9.9 ms. One outlier series, `accel.out.csv` (24 fps, mean 41.6 ms, median 41.3), a different capture mode.
@@ -38,5 +38,5 @@ Verdicts: game-time verified (conversion follows the driver class), frame-length
 | E2 frame-rate independence | replica-side sweep, not oracle | n/a | n/a | not a rig-row conversion. |
 
 ## Notes
-- Source cites for classes (b) and (c) are the judge's (player.cpp:5496-5510, weapons.cpp:1001/1038/1073, wpn_awp.cpp:99-115, :184); I did not re-read them here.
+- Source cites for classes (b), (c): source-read by the judge, player.cpp:5496-5510, weapons.cpp:1001/1038/1073, wpn_awp.cpp:99-115/184, pm_shared.cpp:3103.
 - Not touched: weapons.ts, the ledger, the sim.
