@@ -1,0 +1,31 @@
+reload share % of active-weapon alive seconds [n reloads, active min]; per run, then pooled (descriptive) with per-run min-max/sd
+rifle    r1 7.1[n=9,6.2m] r2 6.3[n=9,7.0m] r3 5.2[n=11,10.4m] r4 4.6[n=7,6.8m] r5 6.8[n=8,5.5m] r6 4.3[n=4,4.7m] r7 7.3[n=4,2.9m] r8 6.1[n=7,5.7m]
+         pooled 5.8% [n=59 reloads, 49.2 active min]; per-run (runs with >=1 min active) n=8 min 4.3 max 7.3 sd 1.1
+pistol   r1 9.2[n=11,4.8m] r2 8.5[n=9,4.6m] r3 8.1[n=11,5.7m] r4 8.6[n=13,6.2m] r5 10.7[n=13,5.5m] r6 9.2[n=16,7.3m] r7 8.5[n=13,6.3m] r8 7.7[n=13,7.1m]
+         pooled 8.8% [n=99 reloads, 47.5 active min]; per-run (runs with >=1 min active) n=8 min 7.7 max 10.7 sd 0.9
+smg      r1 8.7[n=17,9.2m] r2 5.9[n=10,8.6m] r3 2.6[n=2,4.1m] r4 8.9[n=8,4.1m] r5 11.1[n=16,7.1m] r6 8.7[n=11,6.4m] r7 8.8[n=24,12.4m] r8 9.6[n=11,5.7m]
+         pooled 8.3% [n=99 reloads, 57.5 active min]; per-run (runs with >=1 min active) n=8 min 2.6 max 11.1 sd 2.4
+m4a1     r1 5.7[n=5,4.4m] r2 6.7[n=6,4.6m] r3 5.7[n=8,7.1m] r4 5.3[n=2,1.9m] r5 8.9[n=5,2.8m] r6 4.7[n=4,4.4m] r7 na[n=1,0.8m] r8 5.5[n=3,2.8m]
+         pooled 6.0% [n=34 reloads, 28.8 active min]; per-run (runs with >=1 min active) n=7 min 4.7 max 8.9 sd 1.3
+ak47     r1 na[n=1,0.2m] r2 na[n=0,0.0m] r3 na[n=0,0.0m] r4 6.2[n=3,2.0m] r5 4.8[n=2,1.7m] r6 na[n=0,0.3m] r7 na[n=0,0.3m] r8 na[n=0,0.0m]
+         pooled 5.4% [n=6 reloads, 4.6 active min]; per-run (runs with >=1 min active) n=2 min 4.8 max 6.2 sd 0.7
+glock18  r1 6.8[n=3,1.6m] r2 4.5[n=2,1.6m] r3 6.6[n=4,2.2m] r4 5.9[n=6,3.7m] r5 0.0[n=0,1.6m] r6 4.5[n=4,3.3m] r7 8.1[n=6,2.7m] r8 4.7[n=2,1.6m]
+         pooled 5.4% [n=27 reloads, 18.3 active min]; per-run (runs with >=1 min active) n=8 min 0.0 max 8.1 sd 2.3
+usp      r1 8.7[n=5,2.6m] r2 10.8[n=7,2.9m] r3 9.5[n=7,3.3m] r4 12.9[n=7,2.4m] r5 15.2[n=13,3.8m] r6 12.1[n=10,3.7m] r7 8.8[n=7,3.6m] r8 7.8[n=8,4.6m]
+         pooled 10.7% [n=64 reloads, 27.0 active min]; per-run (runs with >=1 min active) n=8 min 7.8 max 15.2 sd 2.3
+mac10    r1 na[n=1,0.6m] r2 na[n=0,0.3m] r3 na[n=1,0.9m] r4 9.6[n=2,1.1m] r5 10.4[n=6,3.0m] r6 10.7[n=4,2.0m] r7 11.1[n=7,3.3m] r8 7.1[n=2,1.5m]
+         pooled 9.5% [n=23 reloads, 12.8 active min]; per-run (runs with >=1 min active) n=5 min 7.1 max 11.1 sd 1.4
+mp5navy  r1 11.7[n=7,2.6m] r2 8.6[n=3,1.5m] r3 0.0[n=0,1.0m] r4 na[n=1,0.6m] r5 9.7[n=4,1.8m] r6 9.0[n=4,1.9m] r7 11.0[n=12,4.8m] r8 8.3[n=4,2.1m]
+         pooled 9.4% [n=35 reloads, 16.4 active min]; per-run (runs with >=1 min active) n=7 min 0.0 max 11.7 sd 3.6
+tmp      r1 8.6[n=3,1.2m] r2 na[n=1,0.7m] r3 na[n=0,0.3m] r4 10.4[n=3,1.0m] r5 na[n=2,0.5m] r6 na[n=0,0.3m] r7 7.0[n=4,2.0m] r8 na[n=1,0.6m]
+         pooled 7.4% [n=14 reloads, 6.7 active min]; per-run (runs with >=1 min active) n=3 min 7.0 max 10.4 sd 1.4
+p90      r1 7.5[n=6,4.4m] r2 6.3[n=3,2.6m] r3 4.8[n=1,1.1m] r4 na[n=1,0.8m] r5 na[n=2,0.9m] r6 6.6[n=2,1.7m] r7 na[n=1,1.0m] r8 na[n=2,0.8m]
+         pooled 7.5% [n=18 reloads, 13.2 active min]; per-run (runs with >=1 min active) n=4 min 4.8 max 7.5 sd 1.0
+ump45    r1 na[n=0,0.3m] r2 5.1[n=3,3.4m] r3 na[n=0,0.7m] r4 na[n=1,0.7m] r5 na[n=2,0.8m] r6 na[n=1,0.5m] r7 0.0[n=0,1.3m] r8 na[n=2,0.7m]
+         pooled 6.2% [n=9 reloads, 8.4 active min]; per-run (runs with >=1 min active) n=2 min 0.0 max 5.1 sd 2.6
+famas    r1 na[n=0,0.1m] r2 na[n=0,0.3m] r3 na[n=0,0.7m] r4 na[n=0,0.1m] r5 na[n=0,0.4m] r6 na[n=0,0.0m] r7 10.7[n=2,1.0m] r8 6.2[n=2,1.8m]
+         pooled 5.0% [n=4 reloads, 4.4 active min]; per-run (runs with >=1 min active) n=2 min 6.2 max 10.7 sd 2.3
+galil    r1 na[n=0,0.0m] r2 na[n=1,0.8m] r3 3.1[n=1,1.3m] r4 3.7[n=1,1.1m] r5 na[n=1,0.6m] r6 na[n=0,0.0m] r7 na[n=0,0.2m] r8 7.1[n=2,1.1m]
+         pooled 4.7% [n=6 reloads, 5.2 active min]; per-run (runs with >=1 min active) n=3 min 3.1 max 7.1 sd 1.8
+shotgun  r1 7.2[n=16,2.0m] r2 na[n=7,0.3m] r3 8.1[n=14,1.6m] r4 6.2[n=25,3.7m] r5 9.9[n=13,1.2m] r6 na[n=0,0.9m] r7 na[n=0,0.2m] r8 5.4[n=11,1.9m]
+         pooled 6.6% [n=86 reloads, 11.9 active min]; per-run (runs with >=1 min active) n=5 min 5.4 max 9.9 sd 1.6

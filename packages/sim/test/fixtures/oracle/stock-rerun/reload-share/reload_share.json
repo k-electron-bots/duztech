@@ -1,0 +1,737 @@
+{
+ "rifle": {
+  "runs": {
+   "r1": {
+    "share": 7.097155761065809,
+    "reloads": 9,
+    "active_min": 6.199666666663707
+   },
+   "r2": {
+    "share": 6.3262485703423765,
+    "reloads": 9,
+    "active_min": 6.99466666666327
+   },
+   "r3": {
+    "share": 5.213406358283288,
+    "reloads": 11,
+    "active_min": 10.437833333326699
+   },
+   "r4": {
+    "share": 4.631796792235905,
+    "reloads": 7,
+    "active_min": 6.764833333331061
+   },
+   "r5": {
+    "share": 6.84185032695743,
+    "reloads": 8,
+    "active_min": 5.505333333331924
+   },
+   "r6": {
+    "share": 4.319654427646156,
+    "reloads": 4,
+    "active_min": 4.707166666666266
+   },
+   "r7": {
+    "share": 7.2749405831545975,
+    "reloads": 4,
+    "active_min": 2.8751666666666673
+   },
+   "r8": {
+    "share": 6.057317180488893,
+    "reloads": 7,
+    "active_min": 5.681833333332045
+   }
+  },
+  "pooled": {
+   "share": 5.844087607078817,
+   "reloads": 59,
+   "active_min": 49.16649999998164
+  }
+ },
+ "pistol": {
+  "runs": {
+   "r1": {
+    "share": 9.233961611621268,
+    "reloads": 11,
+    "active_min": 4.819166666666144
+   },
+   "r2": {
+    "share": 8.497757029798251,
+    "reloads": 9,
+    "active_min": 4.569833333332582
+   },
+   "r3": {
+    "share": 8.091371151489128,
+    "reloads": 11,
+    "active_min": 5.705666666665043
+   },
+   "r4": {
+    "share": 8.58725020732782,
+    "reloads": 13,
+    "active_min": 6.230166666664313
+   },
+   "r5": {
+    "share": 10.67518248175475,
+    "reloads": 13,
+    "active_min": 5.4799999999984985
+   },
+   "r6": {
+    "share": 9.188991496758112,
+    "reloads": 16,
+    "active_min": 7.291333333330181
+   },
+   "r7": {
+    "share": 8.515492359935806,
+    "reloads": 13,
+    "active_min": 6.282666666663924
+   },
+   "r8": {
+    "share": 7.667160563516944,
+    "reloads": 13,
+    "active_min": 7.086499999996152
+   }
+  },
+  "pooled": {
+   "share": 8.771313800952512,
+   "reloads": 99,
+   "active_min": 47.465333333316835
+  }
+ },
+ "smg": {
+  "runs": {
+   "r1": {
+    "share": 8.658574202098094,
+    "reloads": 17,
+    "active_min": 9.185499999995526
+   },
+   "r2": {
+    "share": 5.8979829325090085,
+    "reloads": 10,
+    "active_min": 8.593333333328685
+   },
+   "r3": {
+    "share": 2.636850496709047,
+    "reloads": 2,
+    "active_min": 4.076833333333332
+   },
+   "r4": {
+    "share": 8.911929640537872,
+    "reloads": 8,
+    "active_min": 4.131166666666438
+   },
+   "r5": {
+    "share": 11.096762074718523,
+    "reloads": 16,
+    "active_min": 7.098166666663855
+   },
+   "r6": {
+    "share": 8.679974916390574,
+    "reloads": 11,
+    "active_min": 6.378666666664746
+   },
+   "r7": {
+    "share": 8.815044486390638,
+    "reloads": 24,
+    "active_min": 12.363333333324682
+   },
+   "r8": {
+    "share": 9.555692596836629,
+    "reloads": 11,
+    "active_min": 5.675499999998645
+   }
+  },
+  "pooled": {
+   "share": 8.262829152359158,
+   "reloads": 99,
+   "active_min": 57.50249999997591
+  }
+ },
+ "m4a1": {
+  "runs": {
+   "r1": {
+    "share": 5.725334134256144,
+    "reloads": 5,
+    "active_min": 4.439333333331975
+   },
+   "r2": {
+    "share": 6.699125086943762,
+    "reloads": 6,
+    "active_min": 4.55283333333227
+   },
+   "r3": {
+    "share": 5.723131772766425,
+    "reloads": 8,
+    "active_min": 7.105666666663064
+   },
+   "r4": {
+    "share": 5.345250613389416,
+    "reloads": 2,
+    "active_min": 1.9019999999999997
+   },
+   "r5": {
+    "share": 8.929617051177377,
+    "reloads": 5,
+    "active_min": 2.846333333333198
+   },
+   "r6": {
+    "share": 4.659867843092413,
+    "reloads": 4,
+    "active_min": 4.363499999999912
+   },
+   "r7": {
+    "share": null,
+    "reloads": 1,
+    "active_min": 0.8195000000000001
+   },
+   "r8": {
+    "share": 5.545118477668022,
+    "reloads": 3,
+    "active_min": 2.7501666666666655
+   }
+  },
+  "pooled": {
+   "share": 6.005466885961135,
+   "reloads": 34,
+   "active_min": 28.779333333327084
+  }
+ },
+ "ak47": {
+  "runs": {
+   "r1": {
+    "share": null,
+    "reloads": 1,
+    "active_min": 0.21683333333333366
+   },
+   "r2": {
+    "share": null,
+    "reloads": 0,
+    "active_min": 0.0
+   },
+   "r3": {
+    "share": null,
+    "reloads": 0,
+    "active_min": 0.0
+   },
+   "r4": {
+    "share": 6.215644820295983,
+    "reloads": 3,
+    "active_min": 1.9708333333333334
+   },
+   "r5": {
+    "share": 4.82330938084457,
+    "reloads": 2,
+    "active_min": 1.6931666666666672
+   },
+   "r6": {
+    "share": null,
+    "reloads": 0,
+    "active_min": 0.34366666666666673
+   },
+   "r7": {
+    "share": null,
+    "reloads": 0,
+    "active_min": 0.34233333333333366
+   },
+   "r8": {
+    "share": null,
+    "reloads": 0,
+    "active_min": 0.0
+   }
+  },
+  "pooled": {
+   "share": 5.364767709207691,
+   "reloads": 6,
+   "active_min": 4.566833333333335
+  }
+ },
+ "glock18": {
+  "runs": {
+   "r1": {
+    "share": 6.844343046769678,
+    "reloads": 3,
+    "active_min": 1.6071666666666666
+   },
+   "r2": {
+    "share": 4.4606650446066505,
+    "reloads": 2,
+    "active_min": 1.6440000000000003
+   },
+   "r3": {
+    "share": 6.579931209810172,
+    "reloads": 4,
+    "active_min": 2.228999999999969
+   },
+   "r4": {
+    "share": 5.9126539753641225,
+    "reloads": 6,
+    "active_min": 3.7208333333332195
+   },
+   "r5": {
+    "share": 0.0,
+    "reloads": 0,
+    "active_min": 1.6131666666666673
+   },
+   "r6": {
+    "share": 4.50519633440871,
+    "reloads": 4,
+    "active_min": 3.255499999999803
+   },
+   "r7": {
+    "share": 8.13910469848376,
+    "reloads": 6,
+    "active_min": 2.702999999999803
+   },
+   "r8": {
+    "share": 4.690331521159791,
+    "reloads": 2,
+    "active_min": 1.5635000000000001
+   }
+  },
+  "pooled": {
+   "share": 5.399165583500889,
+   "reloads": 27,
+   "active_min": 18.33616666666613
+  }
+ },
+ "usp": {
+  "runs": {
+   "r1": {
+    "share": 8.668849932575611,
+    "reloads": 5,
+    "active_min": 2.5955000000000004
+   },
+   "r2": {
+    "share": 10.766163486186272,
+    "reloads": 7,
+    "active_min": 2.925833333333333
+   },
+   "r3": {
+    "share": 9.498442054477838,
+    "reloads": 7,
+    "active_min": 3.3163333333333327
+   },
+   "r4": {
+    "share": 12.864143751701631,
+    "reloads": 7,
+    "active_min": 2.4486666666666617
+   },
+   "r5": {
+    "share": 15.195463007056754,
+    "reloads": 13,
+    "active_min": 3.8498333333332897
+   },
+   "r6": {
+    "share": 12.052495312918678,
+    "reloads": 10,
+    "active_min": 3.7336666666666076
+   },
+   "r7": {
+    "share": 8.799702020672337,
+    "reloads": 7,
+    "active_min": 3.579666666666658
+   },
+   "r8": {
+    "share": 7.844846371759984,
+    "reloads": 8,
+    "active_min": 4.588999999999163
+   }
+  },
+  "pooled": {
+   "share": 10.651478447399453,
+   "reloads": 64,
+   "active_min": 27.03849999999905
+  }
+ },
+ "mac10": {
+  "runs": {
+   "r1": {
+    "share": null,
+    "reloads": 1,
+    "active_min": 0.6376666666666669
+   },
+   "r2": {
+    "share": null,
+    "reloads": 0,
+    "active_min": 0.32616666666666655
+   },
+   "r3": {
+    "share": null,
+    "reloads": 1,
+    "active_min": 0.9266666666666665
+   },
+   "r4": {
+    "share": 9.574468085106385,
+    "reloads": 2,
+    "active_min": 1.0966666666666665
+   },
+   "r5": {
+    "share": 10.364114937486288,
+    "reloads": 6,
+    "active_min": 3.0393333333333334
+   },
+   "r6": {
+    "share": 10.73345259391771,
+    "reloads": 4,
+    "active_min": 1.9565000000000003
+   },
+   "r7": {
+    "share": 11.145933377141986,
+    "reloads": 7,
+    "active_min": 3.2971666666666675
+   },
+   "r8": {
+    "share": 7.121862988921548,
+    "reloads": 2,
+    "active_min": 1.474333333333333
+   }
+  },
+  "pooled": {
+   "share": 9.467246854051512,
+   "reloads": 23,
+   "active_min": 12.7545
+  }
+ },
+ "mp5navy": {
+  "runs": {
+   "r1": {
+    "share": 11.66075500380035,
+    "reloads": 7,
+    "active_min": 2.6313333333333335
+   },
+   "r2": {
+    "share": 8.621066433566432,
+    "reloads": 3,
+    "active_min": 1.5253333333333337
+   },
+   "r3": {
+    "share": 0.0,
+    "reloads": 0,
+    "active_min": 1.015166666666666
+   },
+   "r4": {
+    "share": null,
+    "reloads": 1,
+    "active_min": 0.5703333333333336
+   },
+   "r5": {
+    "share": 9.690493736182754,
+    "reloads": 4,
+    "active_min": 1.809333333333334
+   },
+   "r6": {
+    "share": 9.021524740588287,
+    "reloads": 4,
+    "active_min": 1.9434999999999998
+   },
+   "r7": {
+    "share": 11.011863224006841,
+    "reloads": 12,
+    "active_min": 4.776666666666119
+   },
+   "r8": {
+    "share": 8.276947285601887,
+    "reloads": 4,
+    "active_min": 2.1183333333333336
+   }
+  },
+  "pooled": {
+   "share": 9.360382346959838,
+   "reloads": 35,
+   "active_min": 16.389999999999453
+  }
+ },
+ "tmp": {
+  "runs": {
+   "r1": {
+    "share": 8.576051779935273,
+    "reloads": 3,
+    "active_min": 1.2360000000000002
+   },
+   "r2": {
+    "share": null,
+    "reloads": 1,
+    "active_min": 0.7184999999999995
+   },
+   "r3": {
+    "share": null,
+    "reloads": 0,
+    "active_min": 0.29649999999999965
+   },
+   "r4": {
+    "share": 10.404056927858667,
+    "reloads": 3,
+    "active_min": 1.0188333333333328
+   },
+   "r5": {
+    "share": null,
+    "reloads": 2,
+    "active_min": 0.5019999999999996
+   },
+   "r6": {
+    "share": null,
+    "reloads": 0,
+    "active_min": 0.3333333333333333
+   },
+   "r7": {
+    "share": 7.006527307279185,
+    "reloads": 4,
+    "active_min": 2.017166666666667
+   },
+   "r8": {
+    "share": null,
+    "reloads": 1,
+    "active_min": 0.5793333333333331
+   }
+  },
+  "pooled": {
+   "share": 7.381248445660285,
+   "reloads": 14,
+   "active_min": 6.701666666666665
+  }
+ },
+ "p90": {
+  "runs": {
+   "r1": {
+    "share": 7.505401614798728,
+    "reloads": 6,
+    "active_min": 4.396833333333217
+   },
+   "r2": {
+    "share": 6.314178200140312,
+    "reloads": 3,
+    "active_min": 2.6131666666666673
+   },
+   "r3": {
+    "share": 4.817518248175184,
+    "reloads": 1,
+    "active_min": 1.1416666666666662
+   },
+   "r4": {
+    "share": null,
+    "reloads": 1,
+    "active_min": 0.7781666666666667
+   },
+   "r5": {
+    "share": null,
+    "reloads": 2,
+    "active_min": 0.8994999999999995
+   },
+   "r6": {
+    "share": 6.573705179282868,
+    "reloads": 2,
+    "active_min": 1.6733333333333333
+   },
+   "r7": {
+    "share": null,
+    "reloads": 1,
+    "active_min": 0.9526666666666667
+   },
+   "r8": {
+    "share": null,
+    "reloads": 2,
+    "active_min": 0.7556666666666663
+   }
+  },
+  "pooled": {
+   "share": 7.493755203996735,
+   "reloads": 18,
+   "active_min": 13.210999999999883
+  }
+ },
+ "ump45": {
+  "runs": {
+   "r1": {
+    "share": null,
+    "reloads": 0,
+    "active_min": 0.28366666666666684
+   },
+   "r2": {
+    "share": 5.131713992473485,
+    "reloads": 3,
+    "active_min": 3.4101666666666675
+   },
+   "r3": {
+    "share": null,
+    "reloads": 0,
+    "active_min": 0.6968333333333336
+   },
+   "r4": {
+    "share": null,
+    "reloads": 1,
+    "active_min": 0.6671666666666669
+   },
+   "r5": {
+    "share": null,
+    "reloads": 2,
+    "active_min": 0.848
+   },
+   "r6": {
+    "share": null,
+    "reloads": 1,
+    "active_min": 0.47199999999999986
+   },
+   "r7": {
+    "share": 0.0,
+    "reloads": 0,
+    "active_min": 1.3196666666666668
+   },
+   "r8": {
+    "share": null,
+    "reloads": 2,
+    "active_min": 0.7478333333333335
+   }
+  },
+  "pooled": {
+   "share": 6.216450899905272,
+   "reloads": 9,
+   "active_min": 8.445333333333334
+  }
+ },
+ "famas": {
+  "runs": {
+   "r1": {
+    "share": null,
+    "reloads": 0,
+    "active_min": 0.09399999999999978
+   },
+   "r2": {
+    "share": null,
+    "reloads": 0,
+    "active_min": 0.3190000000000005
+   },
+   "r3": {
+    "share": null,
+    "reloads": 0,
+    "active_min": 0.664
+   },
+   "r4": {
+    "share": null,
+    "reloads": 0,
+    "active_min": 0.1321666666666668
+   },
+   "r5": {
+    "share": null,
+    "reloads": 0,
+    "active_min": 0.3653333333333331
+   },
+   "r6": {
+    "share": null,
+    "reloads": 0,
+    "active_min": 0.0
+   },
+   "r7": {
+    "share": 10.73519843851659,
+    "reloads": 2,
+    "active_min": 1.0246666666666668
+   },
+   "r8": {
+    "share": 6.161314413741599,
+    "reloads": 2,
+    "active_min": 1.785333333333333
+   }
+  },
+  "pooled": {
+   "share": 5.0176759037518535,
+   "reloads": 4,
+   "active_min": 4.3845
+  }
+ },
+ "galil": {
+  "runs": {
+   "r1": {
+    "share": null,
+    "reloads": 0,
+    "active_min": 0.0
+   },
+   "r2": {
+    "share": null,
+    "reloads": 1,
+    "active_min": 0.8454999999999996
+   },
+   "r3": {
+    "share": 3.0840886203423974,
+    "reloads": 1,
+    "active_min": 1.324
+   },
+   "r4": {
+    "share": 3.716062490520248,
+    "reloads": 1,
+    "active_min": 1.0988333333333338
+   },
+   "r5": {
+    "share": null,
+    "reloads": 1,
+    "active_min": 0.600499999999999
+   },
+   "r6": {
+    "share": null,
+    "reloads": 0,
+    "active_min": 0.0
+   },
+   "r7": {
+    "share": null,
+    "reloads": 0,
+    "active_min": 0.17483333333333326
+   },
+   "r8": {
+    "share": 7.124164001163132,
+    "reloads": 2,
+    "active_min": 1.146333333333333
+   }
+  },
+  "pooled": {
+   "share": 4.720616570327555,
+   "reloads": 6,
+   "active_min": 5.189999999999998
+  }
+ },
+ "shotgun": {
+  "runs": {
+   "r1": {
+    "share": 7.207797526414937,
+    "reloads": 16,
+    "active_min": 2.0348333333333337
+   },
+   "r2": {
+    "share": null,
+    "reloads": 7,
+    "active_min": 0.3473333333333334
+   },
+   "r3": {
+    "share": 8.066205740624348,
+    "reloads": 14,
+    "active_min": 1.5909999999999995
+   },
+   "r4": {
+    "share": 6.156256995746589,
+    "reloads": 25,
+    "active_min": 3.7224999999999993
+   },
+   "r5": {
+    "share": 9.918157858232764,
+    "reloads": 13,
+    "active_min": 1.2014999999999998
+   },
+   "r6": {
+    "share": null,
+    "reloads": 0,
+    "active_min": 0.9168333333333342
+   },
+   "r7": {
+    "share": null,
+    "reloads": 0,
+    "active_min": 0.23633333333333367
+   },
+   "r8": {
+    "share": 5.3998571938593365,
+    "reloads": 11,
+    "active_min": 1.8673333333333326
+   }
+  },
+  "pooled": {
+   "share": 6.614829524795122,
+   "reloads": 86,
+   "active_min": 11.917666666666666
+  }
+ }
+}
