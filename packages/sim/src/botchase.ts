@@ -35,8 +35,8 @@ export const CHASE_GIVE_UP = 20 * TICK_RATE
 export const CHASE_ARRIVE = 96
 export const CHASE_ARRIVE_Z = 48
 
-export const chaseTicks = (crouching: boolean, aggression = AGGRESSION): number =>
-  Math.round((2 + 2 * (1 - aggression) + (crouching ? 1 : 0)) * TICK_RATE)
+export const chaseTicks = (crouching: boolean, aggression = AGGRESSION, sniper = false): number =>
+  Math.round((2 + 2 * (1 - aggression) + (sniper ? 3 : crouching ? 1 : 0)) * TICK_RATE)
 
 export function seeEnemy(c: ChaseMem, pos: Vec3, tick: number): void {
   c.pos = [pos[0], pos[1], pos[2]]
@@ -51,6 +51,7 @@ export function chaseGoal(
   crouching: boolean,
   foeAlive: boolean,
   aggression = AGGRESSION,
+  sniper = false,
 ): Vec3 | null {
   if (!c.pos) return null
   if (
@@ -62,5 +63,5 @@ export function chaseGoal(
     c.pos = null
     return null
   }
-  return tick - c.seenAt > chaseTicks(crouching, aggression) ? c.pos : null
+  return tick - c.seenAt > chaseTicks(crouching, aggression, sniper) ? c.pos : null
 }
