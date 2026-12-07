@@ -1,0 +1,98 @@
+#!/usr/bin/env python3
+"""fire_rate.py LOG... : stock fire rate S with a reconciliation check.
+DUZS t id team x y z dead hp armor att vis eid nid nd W C  (one row per player per ~10 ms frame; W = ACTIVE weapon, C = its clip)
+Rules: rows de-duplicated by (id,t); a life = consecutive rows with dead==0; time counts only after the bot first moved in that life
+(drops freeze time); a shot = clip falls by EXACTLY 1 between consecutive rows (dt<=0.05) with the same W; multi-drops, clip rises
+(reload), weapon changes, dead rows are never counted as shots. Independent counts: (A) DUZE field 27 'fired' (per-frame, rows only
+exist while enemy visible/attacking); (B) clip bookkeeping: per clip segment (start clip -> end clip, ended by reload/switch/death) consumed/size.
+Clips emptied = C 1->0 on the same W. Denominators: alive bot-min (after first move) and visible min (vis==1 rows)."""
+import sys,collections,json
+CLASS={1:'pistol',16:'pistol',17:'pistol',26:'pistol',10:'pistol',11:'pistol',22:'rifle',28:'rifle',14:'rifle',15:'rifle',8:'rifle',27:'rifle',
+ 7:'smg',19:'smg',12:'smg',23:'smg',30:'smg',5:'shotgun',21:'shotgun',3:'sniper',18:'sniper',13:'sniper',24:'sniper',20:'mg',29:'knife'}
+# reload durations [S] from ReGameDLL weapon data (s); used only for the reload-share cross-check
+RELOAD={1:2.7,16:2.7,17:2.2,26:2.2,10:4.5,11:2.7,22:3.05,28:2.45,14:2.45,15:3.3,8:3.3,27:2.9,7:3.15,19:2.63,12:3.5,23:2.12,30:3.3,5:0.55,21:0.55,3:2.0,18:2.5,13:3.35,24:3.5,20:4.7}
+SIZE={1:13,16:12,17:20,26:7,10:30,11:20,22:30,28:30,14:35,15:25,8:30,27:30,7:30,19:30,12:25,23:30,30:50,5:7,21:8,3:10,18:10,13:30,24:20,20:100}  # clip sizes: max C observed in r1-r8 (see 'max clip seen')
+SIZE_C={'pistol':14,'rifle':30,'smg':30,'sniper':10,'mg':100}  # class nominal; per-weapon sizes used in segments
+def close(R,W,s):
+    cl=CLASS.get(W,'other'); R[cl]['seg_consumed']+=s[1]-s[3]; R[cl]['seg_n']+=1
+    z=SIZE.get(W)
+    if z:
+        if s[3]==0 and s[1]>0: R[cl]['seg_empty_eq']+=1
+        else: R[cl]['seg_partial_eq']+=(s[1]-s[3])/z
+        R[cl]['seg_start_short']+=(z-s[1])/z if s[1]<z else 0
+def run(f):
+    last={}; st={}; seg={}; R=collections.defaultdict(collections.Counter); clipmax=collections.Counter()
+    sec=collections.defaultdict(float)
+    dz=collections.Counter(); seen=set()
+    for l in open(f,errors='replace'):
+        if l.startswith('DUZE '):
+            p=l.split()
+            try: t=float(p[1]); b=int(p[2]); fired=int(p[26]); vis=int(p[15])
+            except: continue
+            if (b,t) in seen: continue
+            seen.add((b,t))
+            if fired>0: dz['fired']+=fired; dz['rows']+=1
+            continue
+        if not l.startswith('DUZS '): continue
+        p=l.split()
+        try: t=float(p[1]);b=int(p[2]);x=float(p[4]);y=float(p[5]);dead=int(p[7]);vis=int(p[11]);W=int(p[15]);C=int(p[16])
+        except: continue
+        pr=last.get(b)
+        if pr and pr[0]==t: continue
+        last[b]=(t,dead,W,C,x,y)
+        if dead!=0:
+            if pr and pr[1]==0 and b in seg:  # life ended: close segment
+                s=seg.pop(b); close(R,s[0],s)
+            st.pop(b,None); continue
+        if b not in st or pr is None or pr[1]!=0:
+            st[b]=(x,y,False)
+        if not st[b][2] and (abs(x-st[b][0])>1 or abs(y-st[b][1])>1): st[b]=(x,y,True)
+        if not pr or pr[1]!=0 or not (0<t-pr[0]<=0.05): continue
+        cl=CLASS.get(W,'other'); dt=t-pr[0]
+        clipmax[W]=max(clipmax[W],C)
+        # clip segment bookkeeping (independent of per-row shot counting)
+        if b not in seg: seg[b]=[W,C,C,C]   # W, start, min, last
+        s=seg[b]
+        if s[0]!=W or C>s[3]:   # switch or reload: close
+            close(R,s[0],s)
+            seg[b]=[W,C,C,C]
+        else: s[3]=C
+        if not st[b][2]: continue
+        R[cl]['alive_s']+=dt
+        if vis: R[cl]['vis_s']+=dt
+        if pr[2]==W:
+            if C==pr[3]-1:
+                R[cl]['shots']+=1; R[cl]['shots_vis']+=vis
+                if C==0: R[cl]['emptied']+=1; R[cl]['emptied_vis']+=vis
+            elif C<pr[3]: R[cl]['multi_drops']+=1; R[cl]['multi_rounds']+=pr[3]-C
+            elif C>pr[3]: R[cl]['reloads']+=1; R[cl]['reload_s']+=RELOAD.get(W,2.5)
+        else: R[cl]['switch_rows']+=1
+    return R,clipmax,dz
+if __name__=='__main__':
+    out={}
+    for f in sys.argv[1:]:
+        r,cm,dz=run(f); out[f.split('-')[-1].split('.')[0]]=(r,dict(cm),dz)
+    tot=collections.defaultdict(collections.Counter); res={}
+    print('run | class | alive_min vis_min | shots(drop=1) | S/vis-min S/alive-min | emptied emptied/alive-min | seg-consumed rounds')
+    for run_,(r,cm,dz) in sorted(out.items()):
+        A=sum(c['alive_s'] for c in r.values())/60; V=sum(c['vis_s'] for c in r.values())/60
+        sh=sum(c['shots'] for c in r.values()); shv=sum(c['shots_vis'] for c in r.values()); em=sum(c['emptied'] for c in r.values())
+        mr=sum(c['multi_rounds'] for c in r.values()); sc=sum(c['seg_consumed'] for c in r.values())
+        res[run_]=dict(alive_min=A,vis_min=V,shots=sh,shots_vis=shv,emptied=em,multi_rounds=mr,seg_consumed=sc,duze_fired=dz['fired'],
+            S_vis=shv/V if V else 0,S_alive=sh/A if A else 0,emptied_per_alive_min=em/A if A else 0)
+        print(run_,'ALL alive %.1f vis %.1f shots %d (vis %d) S_vis %.1f S_alive %.1f emptied %d (%.2f/alive-min) multi-drop rounds %d seg_consumed %d DUZE_fired %d reload-share(from C rises x [S] durations) %.1f%%'%(A,V,sh,shv,shv/V,sh/A,em,em/A,mr,sc,dz['fired'],100*sum(c['reload_s'] for c in r.values())/60/A))
+        for k in ('rifle','smg','pistol'):
+            c=r.get(k)
+            if c and c['vis_s']>30: print('   ',k,'alive %.1f vis %.1f shots %d vis-shots %d S_vis %.1f S_alive %.1f emptied %d'%(c['alive_s']/60,c['vis_s']/60,c['shots'],c['shots_vis'],60*c['shots_vis']/c['vis_s'],60*c['shots']/c['alive_s'],c['emptied']))
+        eq=sum(c['seg_empty_eq']+c['seg_partial_eq'] for k,c in r.items() if k not in('shotgun',))
+        ce=sum(c['shots']/SIZE_C.get(k,30) for k,c in r.items() if k not in('shotgun','knife','other'))
+        print('    closure (non-shotgun): rounds/clip=%.1f vs emptied+partial clips=%.1f (ratio %.2f)'%(ce,eq,eq/ce if ce else 0))
+        for k,c in r.items(): tot[k].update(c)
+    print('POOLED by class (descriptive):')
+    for k,c in sorted(tot.items()):
+        if c['vis_s']>30: print('  ',k,'alive_min %.1f vis_min %.1f shots %d vis_shots %d S_vis %.1f S_alive %.1f emptied %d (%.2f/alive-min) reloads %d multi-drop %d reload_s/alive %.1f%%'%(c['alive_s']/60,c['vis_s']/60,c['shots'],c['shots_vis'],60*c['shots_vis']/c['vis_s'],60*c['shots']/c['alive_s'],c['emptied'],60*c['emptied']/c['alive_s'],c['reloads'],c['multi_drops'],100*c['reload_s']/c['alive_s']))
+    cm=collections.Counter()
+    for _,(r,c,dz) in out.items():
+        for w,v in c.items(): cm[w]=max(cm[w],v)
+    print('max clip seen per weapon id:',dict(cm))
+    json.dump(res,open('/tmp/s2/fire_rate.json','w'),indent=1)

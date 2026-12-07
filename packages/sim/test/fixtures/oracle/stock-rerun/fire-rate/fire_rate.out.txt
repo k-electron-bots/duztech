@@ -1,0 +1,49 @@
+run | class | alive_min vis_min | shots(drop=1) | S/vis-min S/alive-min | emptied emptied/alive-min | seg-consumed rounds
+r1 ALL alive 26.1 vis 8.1 shots 1444 (vis 1401) S_vis 171.9 S_alive 55.3 emptied 26 (1.00/alive-min) multi-drop rounds 0 seg_consumed 1444 DUZE_fired 1267 reload-share(from C rises x [S] durations) 7.3%
+    rifle alive 6.2 vis 1.6 shots 292 vis-shots 279 S_vis 175.8 S_alive 47.1 emptied 4
+    smg alive 9.2 vis 3.4 shots 904 vis-shots 874 S_vis 260.7 S_alive 98.4 emptied 12
+    pistol alive 4.8 vis 2.0 shots 208 vis-shots 208 S_vis 103.3 S_alive 43.2 emptied 8
+    closure (non-shotgun): rounds/clip=56.0 vs emptied+partial clips=53.9 (ratio 0.96)
+r2 ALL alive 22.9 vis 7.7 shots 1130 (vis 1130) S_vis 146.6 S_alive 49.3 emptied 21 (0.92/alive-min) multi-drop rounds 0 seg_consumed 1100 DUZE_fired 1220 reload-share(from C rises x [S] durations) 6.1%
+    rifle alive 7.0 vis 2.3 shots 350 vis-shots 350 S_vis 154.7 S_alive 50.0 emptied 3
+    smg alive 8.6 vis 2.6 shots 512 vis-shots 512 S_vis 198.1 S_alive 59.6 emptied 6
+    pistol alive 4.6 vis 2.6 shots 249 vis-shots 249 S_vis 96.7 S_alive 54.5 emptied 10
+    closure (non-shotgun): rounds/clip=46.7 vs emptied+partial clips=43.4 (ratio 0.93)
+r3 ALL alive 25.9 vis 7.2 shots 1084 (vis 1084) S_vis 150.8 S_alive 41.8 emptied 15 (0.58/alive-min) multi-drop rounds 0 seg_consumed 943 DUZE_fired 1225 reload-share(from C rises x [S] durations) 4.8%
+    rifle alive 10.4 vis 2.7 shots 406 vis-shots 406 S_vis 148.6 S_alive 38.9 emptied 4
+    smg alive 4.1 vis 1.6 shots 400 vis-shots 400 S_vis 251.9 S_alive 98.1 emptied 3
+    pistol alive 5.7 vis 2.1 shots 194 vis-shots 194 S_vis 92.0 S_alive 34.0 emptied 6
+    closure (non-shotgun): rounds/clip=41.6 vs emptied+partial clips=37.7 (ratio 0.91)
+r4 ALL alive 23.3 vis 6.8 shots 1089 (vis 1089) S_vis 160.2 S_alive 46.8 emptied 22 (0.94/alive-min) multi-drop rounds 0 seg_consumed 1089 DUZE_fired 1149 reload-share(from C rises x [S] durations) 6.2%
+    rifle alive 6.8 vis 1.8 shots 280 vis-shots 280 S_vis 156.4 S_alive 41.4 emptied 2
+    smg alive 4.1 vis 1.8 shots 444 vis-shots 444 S_vis 251.8 S_alive 107.5 emptied 7
+    pistol alive 6.2 vis 2.4 shots 309 vis-shots 309 S_vis 128.6 S_alive 49.6 emptied 10
+    closure (non-shotgun): rounds/clip=46.3 vs emptied+partial clips=43.1 (ratio 0.93)
+r5 ALL alive 21.4 vis 7.2 shots 1229 (vis 1228) S_vis 170.6 S_alive 57.4 emptied 29 (1.35/alive-min) multi-drop rounds 0 seg_consumed 1204 DUZE_fired 1234 reload-share(from C rises x [S] durations) 8.7%
+    rifle alive 5.5 vis 1.8 shots 311 vis-shots 311 S_vis 176.7 S_alive 56.5 emptied 3
+    smg alive 7.1 vis 2.4 shots 610 vis-shots 610 S_vis 251.5 S_alive 85.9 emptied 11
+    pistol alive 5.5 vis 2.5 shots 280 vis-shots 280 S_vis 111.4 S_alive 51.1 emptied 14
+    closure (non-shotgun): rounds/clip=50.8 vs emptied+partial clips=52.9 (ratio 1.04)
+r6 ALL alive 22.1 vis 5.9 shots 1022 (vis 1022) S_vis 173.5 S_alive 46.3 emptied 20 (0.91/alive-min) multi-drop rounds 0 seg_consumed 953 DUZE_fired 962 reload-share(from C rises x [S] durations) 6.5%
+    rifle alive 4.7 vis 1.1 shots 198 vis-shots 198 S_vis 172.3 S_alive 42.1 emptied 3
+    smg alive 6.4 vis 2.1 shots 521 vis-shots 521 S_vis 253.8 S_alive 81.7 emptied 6
+    pistol alive 7.3 vis 2.3 shots 284 vis-shots 284 S_vis 126.1 S_alive 39.0 emptied 11
+    closure (non-shotgun): rounds/clip=44.7 vs emptied+partial clips=41.4 (ratio 0.93)
+r7 ALL alive 24.1 vis 7.4 shots 1432 (vis 1432) S_vis 193.8 S_alive 59.5 emptied 28 (1.16/alive-min) multi-drop rounds 0 seg_consumed 1412 DUZE_fired 1201 reload-share(from C rises x [S] durations) 7.6%
+    rifle alive 2.9 vis 1.2 shots 211 vis-shots 211 S_vis 172.0 S_alive 73.4 emptied 2
+    smg alive 12.4 vis 3.8 shots 952 vis-shots 952 S_vis 251.2 S_alive 77.0 emptied 17
+    pistol alive 6.3 vis 2.2 shots 265 vis-shots 265 S_vis 118.0 S_alive 42.2 emptied 9
+    closure (non-shotgun): rounds/clip=57.7 vs emptied+partial clips=55.3 (ratio 0.96)
+r8 ALL alive 23.6 vis 7.7 shots 1047 (vis 1047) S_vis 135.2 S_alive 44.4 emptied 20 (0.85/alive-min) multi-drop rounds 0 seg_consumed 1032 DUZE_fired 1123 reload-share(from C rises x [S] durations) 6.5%
+    rifle alive 5.7 vis 2.0 shots 284 vis-shots 284 S_vis 141.6 S_alive 50.0 emptied 3
+    smg alive 5.7 vis 2.3 shots 484 vis-shots 484 S_vis 206.7 S_alive 85.3 emptied 7
+    pistol alive 7.1 vis 2.7 shots 242 vis-shots 242 S_vis 89.8 S_alive 34.1 emptied 9
+    closure (non-shotgun): rounds/clip=43.7 vs emptied+partial clips=44.1 (ratio 1.01)
+POOLED by class (descriptive):
+   knife alive_min 15.8 vis_min 0.5 shots 0 vis_shots 0 S_vis 0.0 S_alive 0.0 emptied 0 (0.00/alive-min) reloads 0 multi-drop 0 reload_s/alive 0.0%
+   pistol alive_min 47.5 vis_min 18.8 shots 2031 vis_shots 2031 S_vis 108.0 S_alive 42.8 emptied 77 (1.62/alive-min) reloads 99 multi-drop 0 reload_s/alive 8.8%
+   rifle alive_min 49.2 vis_min 14.5 shots 2332 vis_shots 2319 S_vis 159.8 S_alive 47.4 emptied 24 (0.49/alive-min) reloads 59 multi-drop 0 reload_s/alive 5.8%
+   shotgun alive_min 11.9 vis_min 3.1 shots 190 vis_shots 189 S_vis 60.7 S_alive 15.9 emptied 11 (0.92/alive-min) reloads 86 multi-drop 0 reload_s/alive 6.6%
+   smg alive_min 57.5 vis_min 19.9 shots 4827 vis_shots 4797 S_vis 241.1 S_alive 83.9 emptied 69 (1.20/alive-min) reloads 99 multi-drop 0 reload_s/alive 8.3%
+   sniper alive_min 4.2 vis_min 1.0 shots 31 vis_shots 31 S_vis 29.9 S_alive 7.3 emptied 0 (0.00/alive-min) reloads 2 multi-drop 0 reload_s/alive 1.6%
+max clip seen per weapon id: {17: 20, 16: 12, 29: 0, 22: 30, 18: 10, 3: 10, 30: 50, 19: 30, 21: 8, 25: 0, 23: 30, 4: 0, 12: 25, 7: 30, 28: 30, 27: 30, 5: 7, 15: 25, 26: 7, 14: 35, 9: 0, 20: 100, 11: 20, 1: 13, 8: 30, 0: 0, 13: 30}
