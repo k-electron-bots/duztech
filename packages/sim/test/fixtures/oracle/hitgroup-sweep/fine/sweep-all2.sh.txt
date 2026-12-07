@@ -1,0 +1,12 @@
+#!/bin/bash
+# fine sweep: aim dz in 1 u steps; a = -3..14 (18 shots), b = 15..28 (14 shots). resumes.
+cd /tmp/hs2; export SECS=45
+A=$(python3 -c "print(','.join(str(x) for x in range(-3,15)))"); B=$(python3 -c "print(','.join(str(x) for x in range(15,29)))")
+for D in 320 800; do for VY in 90 45 0; do for C in a b; do
+  [ $C = a ] && DZ=$A || DZ=$B
+  T=d$D-y$VY-$C
+  [ -f done-$T ] && continue
+  ./sweep-drive.sh $D $VY $T "$DZ" > /dev/null 2>&1
+  touch done-$T; echo "$T hits=$(wc -l < hit-$T.txt) $(date +%T)" >> status.txt
+done; done; done
+echo ALLDONE >> status.txt

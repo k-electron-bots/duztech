@@ -1,0 +1,68 @@
+KEPT (bar set): 54/69 = 78.3%
+excluded (informational): 83/112 = 74.1%
+all cells (informational): 137/181 = 75.7%
+per sweep, kept:
+  range 320 yaw 0: 7/11
+  range 320 yaw 45: 9/9
+  range 320 yaw 90: 11/12
+  range 800 yaw 0: 6/10
+  range 800 yaw 45: 10/14
+  range 800 yaw 90: 11/13
+mismatching cells (range, victim yaw, gait yaw, end z rel origin, oracle group id/name, sim group, excluded?):
+  320 0 -322.1 2.68 2/chest head excluded
+  320 0 -322.1 3.66 2/chest head excluded
+  320 0 -322.1 4.64 2/chest head excluded
+  320 0 -322.1 5.62 2/chest head excluded
+  320 0 -322.1 19.20 1/head chest excluded
+  320 0 -322.1 20.17 1/head chest excluded
+  320 0 -322.1 21.15 1/head chest excluded
+  320 0 -322.1 22.13 1/head chest KEPT
+  320 0 -322.1 23.10 1/head chest KEPT
+  320 0 -322.1 24.12 1/head chest KEPT
+  320 0 -322.1 25.21 1/head none KEPT
+  320 45 37.9 1.72 2/chest head excluded
+  320 45 37.9 2.70 2/chest head excluded
+  320 45 37.9 3.68 2/chest head excluded
+  320 45 37.9 19.21 1/head chest excluded
+  320 45 37.9 20.20 1/head chest excluded
+  320 45 37.9 21.22 2/chest head excluded
+  320 90 40.2 16.27 4/arms chest KEPT
+  320 90 40.2 20.24 2/chest head excluded
+  320 90 40.2 21.25 2/chest head excluded
+  800 0 -322.1 2.73 2/chest head excluded
+  800 0 -322.1 3.74 2/chest head excluded
+  800 0 -322.1 4.73 2/chest head excluded
+  800 0 -322.1 5.72 2/chest head excluded
+  800 0 -322.1 17.56 1/head chest excluded
+  800 0 -322.1 18.55 1/head chest excluded
+  800 0 -322.1 19.54 1/head chest excluded
+  800 0 -322.1 20.53 1/head chest KEPT
+  800 0 -322.1 21.53 1/head chest KEPT
+  800 0 -322.1 22.52 1/head chest KEPT
+  800 0 -322.1 23.51 1/head chest KEPT
+  800 45 37.9 17.56 1/head chest excluded
+  800 45 37.9 18.55 1/head chest excluded
+  800 45 37.9 19.54 1/head chest excluded
+  800 45 37.9 20.54 1/head chest KEPT
+  800 45 37.9 21.53 1/head chest KEPT
+  800 45 37.9 22.52 1/head chest KEPT
+  800 45 37.9 23.52 1/head chest KEPT
+  800 90 40.7 3.65 2/chest head excluded
+  800 90 40.2 19.53 1/head chest excluded
+  800 90 40.2 20.51 1/head chest excluded
+  800 90 40.2 21.51 1/head chest excluded
+  800 90 40.2 22.52 1/head chest KEPT
+  800 90 40.2 23.53 1/head chest KEPT
+sim group counts on kept: {'arms': 50, 'chest': 14, 'none': 1, 'legs': 3, 'stomach': 1}
+kept by oracle group (n, match):
+  head 0/14
+  chest 0/0
+  stomach 1/1
+  arms 50/51
+  legs 3/3
+all by oracle group:
+  head 0/28
+  chest 0/15
+  stomach 31/31
+  arms 86/87
+  legs 20/20

@@ -1,0 +1,16 @@
+import re,json,glob,sys
+cells=[]
+for f in sorted(glob.glob('/tmp/hs2/hit-d*-y*-[ab].txt')):
+    m=re.search(r'hit-d(\d+)-y(\d+)-([ab])',f); rng,yaw,run=int(m[1]),int(m[2]),m[3]
+    for l in open(f):
+        kv=dict(re.findall(r'(\w+)=(\S+)',l))
+        v=lambda k:[float(x) for x in kv[k].split(',')]
+        end=v('end');vorg=v('vorg')
+        cells.append(dict(file=f.split('/')[-1],rng=rng,yaw=yaw,run=run,t=float(kv['t']),hg=int(kv['hg']),end=end,vorg=vorg,aorg=v('aorg'),vgyaw=float(kv['vgyaw']),vb0=int(kv['vb0']),vb1=int(kv['vb1']),vframe=float(kv['vframe']),vseq=int(kv['vseq']),vgait=int(kv['vgait']),vangx=v('vang')[0],endz=round(end[2]-vorg[2],2),excl=False))
+for k in set((c['rng'],c['yaw']) for c in cells):
+    s=sorted([c for c in cells if (c['rng'],c['yaw'])==k],key=lambda c:c['endz'])
+    G=lambda h:{1:1,2:2,3:3,4:4,5:4,6:6,7:6}[h]
+    mids=[(a['endz']+b['endz'])/2 for a,b in zip(s,s[1:]) if G(a['hg'])!=G(b['hg'])]
+    for c in s: c['excl']=any(abs(c['endz']-m)<=3 for m in mids)
+json.dump(cells,open('cells.json','w'))
+print(len(cells),'kept',sum(not c['excl'] for c in cells))

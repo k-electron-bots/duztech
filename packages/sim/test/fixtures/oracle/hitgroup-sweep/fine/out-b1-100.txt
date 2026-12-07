@@ -1,0 +1,39 @@
+KEPT (bar set): 69/69 = 100.0%
+excluded (informational): 97/112 = 86.6%
+all cells (informational): 166/181 = 91.7%
+per sweep, kept:
+  range 320 yaw 0: 11/11
+  range 320 yaw 45: 9/9
+  range 320 yaw 90: 12/12
+  range 800 yaw 0: 10/10
+  range 800 yaw 45: 14/14
+  range 800 yaw 90: 13/13
+mismatching cells (range, victim yaw, gait yaw, end z rel origin, oracle group id/name, sim group, excluded?):
+  320 0 -322.1 6.59 4/arms chest excluded
+  320 45 37.9 4.91 4/arms chest excluded
+  320 45 37.9 21.22 2/chest head excluded
+  320 90 40.7 2.97 4/arms stomach excluded
+  320 90 40.2 17.24 4/arms head excluded
+  320 90 40.2 18.22 4/arms head excluded
+  320 90 40.2 19.21 4/arms head excluded
+  320 90 40.2 20.24 2/chest head excluded
+  800 0 -322.1 6.71 4/arms chest excluded
+  800 45 37.9 2.90 4/arms chest excluded
+  800 45 37.9 16.57 4/arms head excluded
+  800 90 40.7 4.84 4/arms chest excluded
+  800 90 40.2 19.53 1/head arms excluded
+  800 90 40.2 20.51 1/head arms excluded
+  800 90 40.2 21.51 1/head arms excluded
+sim group counts on kept: {'arms': 51, 'head': 14, 'legs': 3, 'stomach': 1}
+kept by oracle group (n, match):
+  head 14/14
+  chest 0/0
+  stomach 1/1
+  arms 51/51
+  legs 3/3
+all by oracle group:
+  head 25/28
+  chest 13/15
+  stomach 31/31
+  arms 77/87
+  legs 20/20
