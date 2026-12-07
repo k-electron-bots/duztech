@@ -58,12 +58,13 @@ describe('aim error pins', () => {
     }
   })
 
-  it('the offset eases toward the goal by 1 - 0.9^(30 / tick rate) per tick', () => {
+  it('the offset eases toward the goal by 0.1 per Upkeep call (cs_bot_weapon.cpp:224-231)', () => {
     const a = newAim()
     a.goal = [10, -10, 4]
     a.next = 1e9
     aimUpdate(a, new Rng(1), 5, 0.5, RANGE, 0)
-    const k = 1 - 0.9 ** (30 / TICK_RATE)
+    // SUPERSEDED: k was 1 - 0.9^(30/tick rate) per 10 ms tick. aimUpdate now runs once per Upkeep (every 1/30 s), the source's own call rate.
+    const k = 0.1
     expect(a.off[0]).toBeCloseTo(10 * k, 9)
     expect(a.off[1]).toBeCloseTo(-10 * k, 9)
     expect(a.off[2]).toBeCloseTo(4 * k, 9)
