@@ -31,6 +31,10 @@ export interface AimFrameState {
 }
 export const newAimFrame = (): AimFrameState => ({ frame: 0, seq: null, animtime: 0 })
 
+/** The animated aim sequence a ref_aim pose class plays, or null (static sequences: frame 0 for hit boxes). */
+export const animKeyOfPose = (pose: string | undefined): AimAnimKey | null =>
+  pose === 'knife' ? 'knife' : pose === 'dualpistols' ? 'elite' : null
+
 /** One StudioFrameAdvance at game time `time` (seconds) for aim sequence `seq` (a looping sequence). */
 export function advanceAimFrame(s: AimFrameState, seq: AimAnimKey, time: number): void {
   // SetAnimation: a different aim sequence restarts the animation at frame 0.
@@ -59,3 +63,17 @@ export function aimSampleAt(frame: number, a: AimAnim): { i0: number; i1: number
 export type AimFrameSampler = (s: AimFrameState) => { i0: number; i1: number; frac: number } | null
 export const aimFrameSampler: AimFrameSampler = (s) =>
   s.seq === null ? null : aimSampleAt(s.frame, AIM_ANIMS[s.seq])
+
+/**
+ * PostThink's StudioFrameAdvance for a player whose aim class is `pose` at game time `time`. A static class has no
+ * animated frame: the frame is 0 (so a later switch to knife/elite starts from frame 0) and animtime is
+ * still stamped, as StudioFrameAdvance does every frame.
+ */
+export function stepAimFrame(s: AimFrameState, pose: string | undefined, time: number): void {
+  const key = animKeyOfPose(pose)
+  if (key) advanceAimFrame(s, key, time)
+  else {
+    s.frame = 0
+    s.animtime = time
+  }
+}

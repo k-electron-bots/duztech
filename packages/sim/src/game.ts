@@ -20,6 +20,7 @@ import {
 } from './constants'
 import { CONTENTS_WATER, type Hull } from './bsp'
 import { forwardOf } from './vec'
+import { type AimFrameState, newAimFrame, stepAimFrame } from './aimframe'
 import { type GaitState, gaitSequence, newGaitState, stepGait } from './gait'
 import { AIM_POSE_BY_WEAPON, DEFAULT_POSE } from './hitbox-bones'
 import {
@@ -173,6 +174,8 @@ export interface Player {
   move: PlayerMove
   /** Gait state (StudioProcessGait port, gait.ts): gaitYaw and the aim blends. Not yet read by damage.ts. */
   gait: GaitState
+  /** pev->frame of the animated knife/elite aim sequence (aimframe.ts), advanced in PostThink next to the gait. */
+  aimFrame: AimFrameState
   step: StepState
   /** Footstep timer (row 1.51). */
   guns: Partial<Record<1 | 2 | 3, GunState>>
@@ -355,6 +358,7 @@ export class Game {
       bot,
       move: newPlayerMove([0, 0, 0]),
       gait: newGaitState(),
+      aimFrame: newAimFrame(),
       step: newStepState(),
       guns: {},
       slot: 2,
@@ -526,6 +530,7 @@ export class Game {
     const yaw = this.map.spawnYaw[p.team][ix] as number // the spawn entity's angles (row 1.123)
     p.move = newPlayerMove(best, yaw)
     p.move.yaw = yaw
+    p.aimFrame = newAimFrame()
     p.gait = newGaitState() // Spawn resets gaitYaw 0, prev origin (0,0,0) (player.cpp:5795-5798)
     p.step = newStepState() // a fresh pmove: the step timer does not carry across spawns/rounds
     p.drownSince = null
@@ -679,6 +684,7 @@ export class Game {
           anglesX: -p.move.pitch / 3,
           seq: gaitSequence(Math.hypot(p.move.vel[0], p.move.vel[1]), p.move.ducked),
         },
+        aimFrame: p.aimFrame.frame,
         health: p.health,
         armor: p.armor,
         helmet: p.helmet,
@@ -960,7 +966,15 @@ export class Game {
 
     // StudioProcessGait runs at the end of PostThink for every living player (player.cpp:5520).
     for (const p of this.players.values())
-      if (p.alive) stepGait(p.gait, p.move.pos, p.move.yaw, p.move.pitch, DT)
+      if (p.alive) {
+        stepGait(p.gait, p.move.pos, p.move.yaw, p.move.pitch, DT)
+        // StudioFrameAdvance: the animated knife/elite aim frame (pev->frame), reset when the aim class changes.
+        stepAimFrame(
+          p.aimFrame,
+          AIM_POSE_BY_WEAPON[p.guns[p.slot]?.weaponId ?? ''] ?? DEFAULT_POSE,
+          this.tick * DT,
+        )
+      }
 
     this.stepBoxes()
     if (this.phase === 'live' || this.phase === 'freeze') {
