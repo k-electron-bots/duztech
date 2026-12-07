@@ -445,19 +445,30 @@ describe('bot reload through botThink', () => {
 // them. Found on the merged #556 x #543 tip: a bot standing on node 1622 started a reload one tick before a jump edge's press
 // tick; the hold zeroed the press, the follower's tick counter kept running, and the bot ran off the lip with no jump (seed 1 id 6).
 describe('a reload does not eat the press of a jump edge in flight', () => {
-  // Node 1649 (-893,9,224) -> node 1491 (-987,40,224): jump edge, yaw 157.5, jumpAt 14, duckAt 8 (arena nav graph).
-  const FROM = 1649
-  const TO = 1491
-  const setup = (jt: number, to = TO) => {
+  // Anchored by position, not node index (re-cuts renumber the graph): the node at (-1158,-56,-64)
+  // has a jump edge to (-1182,32,-64), yaw 112.5, jumpAt 14, duckAt 8 (arena nav graph).
+  const FROM_POS: Vec3 = [-1158, -56, -64]
+  const TO_POS: Vec3 = [-1182, 32, -64]
+  const WALK_POS: Vec3 = [-1158, -23, -64] // plain walked edge from FROM_POS
+  const nodeAt = (graph: { nodes: { pos: Vec3 }[] }, pos: Vec3) => {
+    const i = graph.nodes.findIndex(
+      (n) => Math.abs(n.pos[0] - pos[0]) < 1 && Math.abs(n.pos[1] - pos[1]) < 1 && Math.abs(n.pos[2] - pos[2]) < 1,
+    )
+    if (i < 0) throw new Error(`no nav node at ${pos}`)
+    return i
+  }
+  const setup = (jt: number, toPos: Vec3 = TO_POS) => {
     const { g, a, b, prof, rifle, rng } = make(0.4)
     hide(b, a)
     const graph = navFor(map)
+    const FROM = nodeAt(graph, FROM_POS)
+    const to = nodeAt(graph, toPos)
     const n = graph.nodes[FROM] as {
       pos: Vec3
       edges: { to: number; jump?: boolean; jumpAt: number }[]
     }
     const e = n.edges.find((x) => x.to === to)
-    if (to === TO) {
+    if (toPos === TO_POS) {
       expect(e?.jump).toBe(true)
       expect(e?.jumpAt).toBe(14)
     } else expect(e?.jump).toBe(false)
@@ -494,11 +505,11 @@ describe('a reload does not eat the press of a jump edge in flight', () => {
     expect(a.input.cmd.forward).toBe(1)
   })
   it('a reload while walking a non-jump edge still zeroes the run (source hold intact; the exempt-all mutation turns this red)', () => {
-    // Node 1649 -> node 1651 is a walked edge. Control: without a reload the follower drives forward.
-    const ctl = setup(-1, 1651)
+    // The walked neighbor of FROM_POS. Control: without a reload the follower drives forward.
+    const ctl = setup(-1, WALK_POS)
     botThink(ctl.g, ctl.a, ctl.rng, ctl.prof)
     expect(ctl.a.input.cmd.forward).toBeGreaterThan(0)
-    const { g, a, prof, rifle, rng } = setup(-1, 1651)
+    const { g, a, prof, rifle, rng } = setup(-1, WALK_POS)
     rifle.reloadDoneTick = 2000
     botThink(g, a, rng, prof)
     expect([a.input.cmd.forward, a.input.cmd.side, a.input.cmd.jump]).toEqual([0, 0, false])
