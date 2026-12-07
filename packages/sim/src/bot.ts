@@ -105,6 +105,11 @@ interface BotMem {
   cad: Cadence | null
   /** The Upkeep products held between Upkeep frames: aim spot, lead, aim yaw/pitch (cs_bot_update.cpp:41-120). */
   held: { aimYaw: number; aimPitch: number; spot: Vec3 | null; lead: Vec3 } | null
+  /** The look-at yaw of the last Upkeep frame (null: no look-at turn) and the tick of that frame. */
+  lookHeld: number | null
+  lastUpkeep: number
+  /** A new sight is waiting for its first Upkeep aim roll (botaim.ts aimAcquire). */
+  aimPending: boolean
   seenSince: number // tick the current target came into view, -1 when none
   /** Tick the reaction wait for the current enemy started (reset by a loss over REACQUIRE_HIDDEN_TICKS or a new target), -1 when none. */
   recogSince: number
@@ -256,6 +261,7 @@ export function botThink(game: Game, p: Player, rng: Rng, who: number | BotProfi
       dead.seenSince = -1
       dead.cad = null // a respawn gets the spawn stamps again (bot.cpp:42-43)
       dead.held = null
+      dead.lookHeld = null
       dead.recogSince = -1
       dead.acquire = newAcquire()
       dead.equipAt = -1e9
@@ -293,7 +299,10 @@ export function botThink(game: Game, p: Player, rng: Rng, who: number | BotProfi
       spring: newLookSpring(),
       cad: null,
       held: null,
+      lookHeld: null,
+      lastUpkeep: game.tick,
       seenSince: -1,
+      aimPending: false,
       recogSince: -1,
       acquire: newAcquire(),
       equipAt: -1e9,
@@ -591,8 +600,10 @@ export function botThink(game: Game, p: Player, rng: Rng, who: number | BotProfi
       target.move.pos[2] - eye[2],
     )
     if (upkeep) {
-      if (m.seenSince < 0)
+      if (m.aimPending) {
+        m.aimPending = false
         aimAcquire(m.aim, rng, game.tick, skill, wrap(aimYaw - p.input.cmd.yaw), range)
+      }
       aimUpdate(m.aim, rng, game.tick, skill, range, p.input.cmd.yaw)
     }
     const ox = spot[0] + lead[0] + m.aim.off[0] - eye[0]
@@ -667,7 +678,10 @@ export function botThink(game: Game, p: Player, rng: Rng, who: number | BotProfi
   if (!engaging && game.tick - m.lastEngaged > REACQUIRE_HIDDEN_TICKS) m.recogSince = -1
   else if (engaging && m.recogSince < 0) m.recogSince = game.tick
   if (!engaging) m.seenSince = -1
-  else if (m.seenSince < 0) m.seenSince = game.tick
+  else if (m.seenSince < 0) {
+    m.seenSince = game.tick
+    m.aimPending = true // the first-sight aim roll waits for the next Upkeep frame
+  }
   // reaction time before the first shot, then a delay after each shot by weapon, skill and range (botfire.ts)
   const reacted =
     m.recogSince >= 0 &&
@@ -1022,12 +1036,19 @@ export function botThink(game: Game, p: Player, rng: Rng, who: number | BotProfi
       },
       rng,
     )
-    const ly = lookYaw(m.look, eye, p.input.cmd.yaw, turn, game.tick, cmd.yaw)
-    if (ly !== null && upkeep) cmd = { ...cmd, ...keepWalk(cmd, ly) }
+    // The look-at machine is Upkeep content (cs_bot_update.cpp:122-175): it advances on the Upkeep frame by the ticks since the last one
+    // and its yaw is held until the next. The walk keeps its world direction every tick.
+    if (upkeep) {
+      const span = Math.max(1, game.tick - m.lastUpkeep)
+      m.lookHeld = lookYaw(m.look, eye, p.input.cmd.yaw, turn * span, game.tick, cmd.yaw)
+    }
+    if (m.lookHeld !== null && m.look.spot !== null) cmd = { ...cmd, ...keepWalk(cmd, m.lookHeld) }
   } else {
     m.look.spot = null
     m.look.ret = false
+    m.lookHeld = null
   }
+  if (upkeep) m.lastUpkeep = game.tick
   // Panic [R] (CCSBot::TakeDamage cs_bot.cpp:100-165, Panic :443-500, botpanic.ts): hurt by an enemy it cannot see.
   // The hit is consumed whether or not it causes a panic. While attacking in view, the look below is dropped at once [U].
   if (p.lastAttackedTick > m.panic.seenHit) {
