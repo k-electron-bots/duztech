@@ -656,6 +656,7 @@ export function botThink(game: Game, p: Player, rng: Rng, who: number | BotProfi
         outnumberedCount: outnumberedCount(counts),
         aggression: prof.aggression,
         sniper: weapon(p.guns[p.slot]?.weaponId ?? 'knife').cls === 'sniper',
+        flatRange: Math.hypot(foe.move.pos[0] - p.move.pos[0], foe.move.pos[1] - p.move.pos[1]),
       },
     )
     retreating = game.tick < m.attack.retreatUntil
