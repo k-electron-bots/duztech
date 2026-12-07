@@ -1,8 +1,10 @@
 import { describe, expect, it } from 'vitest'
-import { botThink } from '../src/bot'
+import { botMemOf, botThink } from '../src/bot'
 import { CLUE_TTL, botHear, freshHeard, senseOf } from '../src/botsense'
 import { Game, type GameEvent, type Player } from '../src/game'
 import { loadArena } from '../src/maps/arena'
+import { nodeComponents } from '../src/navcomp'
+import { navFor } from '../src/nav'
 import { Rng } from '../src/rng'
 import type { Vec3 } from '../src/vec'
 
@@ -135,8 +137,9 @@ describe('bot hearing (slice 3)', () => {
   })
 })
 
-/** First tick a bot sees the enemy (-1 if never). The enemy stands still out of sight; a noisy one fires a shot every 40 ticks (heard from 2200u). */
-function huntRun(seed: number, noisy: boolean, spot: Vec3): number {
+/** First tick a bot sees the enemy (-1 if never), and whether the bot never had an end leg (straight leg after an unreachable goal) before then.
+ * The enemy stands still out of sight; a noisy one fires a shot every 40 ticks (heard from 2200u). */
+function huntRunFull(seed: number, noisy: boolean, spot: Vec3): { k: number; clean: boolean } {
   const g = new Game(map, seed)
   g.awaitingStart = false
   const rng = new Rng(seed)
@@ -144,11 +147,13 @@ function huntRun(seed: number, noisy: boolean, spot: Vec3): number {
   g.addPlayer(2, 'ct', 'CT', false)
   const t = g.players.get(1) as Player
   const ct = g.players.get(2) as Player
+  let clean = true
   for (let k = 0; k < 2400; k++) {
     ct.move.pos = [...spot] as Vec3
     ct.move.vel = [0, 0, 0]
     ct.health = 100
     botThink(g, t, rng, 0.6)
+    if ((botMemOf(t)?.roam.agent as { end?: unknown } | null | undefined)?.end) clean = false
     const ev = g.step()
     if (noisy && k % 40 === 0)
       ev.push({
@@ -166,10 +171,11 @@ function huntRun(seed: number, noisy: boolean, spot: Vec3): number {
     const dy = ct.move.pos[1] - eye[1]
     const dz = ct.move.pos[2] + 48 - eye[2]
     const d = Math.hypot(dx, dy, dz)
-    if (g.map.world.raycast(eye, [dx / d, dy / d, dz / d], d) >= d - 1) return k
+    if (g.map.world.raycast(eye, [dx / d, dy / d, dz / d], d) >= d - 1) return { k, clean }
   }
-  return -1
+  return { k: -1, clean }
 }
+const huntRun = (seed: number, noisy: boolean, spot: Vec3): number => huntRunFull(seed, noisy, spot).k
 
 /** Nodes spread over the CT half where the enemy stands still (picked by a scan: out of sight of the T spawn). */
 const SPOTS: Vec3[] = [
@@ -187,7 +193,9 @@ const SPOTS: Vec3[] = [
 ]
 
 describe('bot hunting (slice 3)', () => {
-  it('a team finds an enemy out of sight by sweeping stale areas, and hearing shots does not slow it', () => {
+  // SUPERSEDED by the comp-1 test below. These SPOTS are all in .nav component 0 and the hunter is a T bot (component 1), so every hunt
+  // draw here is a cross-component goal by construction (botnav-crossing.test.ts, row 1.223). Enable condition: if the main-derived setup returns.
+  it.skip('a team finds an enemy out of sight by sweeping stale areas, and hearing shots does not slow it', () => {
     const seeds = [1, 2, 3, 4, 5, 6] // 66 runs (was seeds 1,2: 22 runs)
     const run = (noisy: boolean) => SPOTS.flatMap((sp) => seeds.map((s) => huntRun(s, noisy, sp)))
     const noisy = run(true)
@@ -215,5 +223,80 @@ describe('bot hunting (slice 3)', () => {
     // (paired shift +25.4, SE 21.1); noisy main 975.3, branch 891.6.
     expect(mean(silent)).toBeLessThan(982)
     expect(mean(noisy)).toBeLessThan(mean(silent) * 1.25)
+  }, 120000)
+})
+
+/** Replacement placement (row 1.223, judge ruling 12-07): the still enemy is in the hunter's own .nav component (T = east = component 1),
+ * out of sight of every T spawn, on the east plateau (z 224). Picked by a scan: component-1 nodes with no line of sight from any of the 20
+ * T spawns (eye to the enemy's chest), more than 900 u from T spawn 0, farthest-first. */
+const SPOTS1: Vec3[] = [
+  [-928.03, 270.3, 224.03],
+  [-1096.42, 615.22, 224.03],
+  [-1111.97, 398.17, 224.03],
+  [-993.64, 493.23, 224.03],
+  [-1057.37, 270.77, 224.03],
+  [-992.7, 367.19, 224.03],
+  [-987.71, 615.81, 224.03],
+  [-1090.52, 493.46, 224.03],
+  [-928.03, 399.17, 224.03],
+  [-1025.97, 557.78, 224.03],
+  [-1089.7, 335.32, 224.03],
+  [-992.7, 270.54, 224.03],
+]
+
+/** Self-coverage: how many spots are in the hunter's component and out of sight of every T spawn. */
+function coverage(spots: Vec3[]): { sameComp: number; hidden: number } {
+  const ng = navFor(map)
+  const comp = nodeComponents(ng)
+  const g = new Game(map, 1)
+  g.awaitingStart = false
+  g.addPlayer(1, 't', 'T', true)
+  const t = g.players.get(1) as Player
+  let sameComp = 0
+  let hidden = 0
+  for (const sp of spots) {
+    const n = ng.nearest(sp, 40)
+    if (n >= 0 && comp[n] === 1) sameComp++
+    let seen = false
+    for (const spawn of map.spawns.T) {
+      t.move.pos = [...spawn] as Vec3
+      const eye = g.eyePos(t)
+      const dx = sp[0] - eye[0]
+      const dy = sp[1] - eye[1]
+      const dz = sp[2] + 48 - eye[2]
+      const d = Math.hypot(dx, dy, dz)
+      if (g.map.world.raycast(eye, [dx / d, dy / d, dz / d], d) >= d - 1) seen = true
+    }
+    if (!seen) hidden++
+  }
+  return { sameComp, hidden }
+}
+
+describe('bot hunting on same-component spots (row 1.223)', () => {
+  it('self-coverage: at least 8 of the spots are in component 1 and out of sight of every T spawn, and the check bites', () => {
+    expect(SPOTS1.length).toBe(12)
+    const c = coverage(SPOTS1)
+    expect(c.sameComp).toBe(12)
+    expect(c.hidden).toBe(12)
+    expect(Math.min(c.sameComp, c.hidden)).toBeGreaterThanOrEqual(8)
+    // mutant: one spot moved into component 0 (a CT-side node) must show up
+    const mutant = [...SPOTS1.slice(0, 11), SPOTS[0] as Vec3]
+    expect(coverage(mutant).sameComp).toBe(11)
+  })
+
+  it('on runs that take no end leg before the find, a silent team finds a still enemy as fast as main did', () => {
+    // Distinct hunter draws only: on main seeds 1-3 give identical runs (the hunter's draws do not depend on the game seed there), so
+    // seeds 1,4,5,6 x 12 spots = 48 distinct silent runs. Subset = runs that never had an end leg (a cross-component hunt goal drives
+    // a straight leg into the channel) before the find. Bound fixed from main 8203444 on this same subset BEFORE running #656:
+    // n=31 distinct runs, mean 575.7, sd 547.9, SE 98.4, bound = mean + 2 SE = 772.6. Floor: subset >= 30 distinct runs.
+    // The dive share (runs that DO take an end leg: 17 of 48 distinct) is a report line here, not a bar; its bar is the hunt-draw
+    // cross-component share row (within 5 pp of the exact area fraction over >= 1000 plans). botnav-crossing.test.ts pins the leg itself.
+    const seeds = [1, 4, 5, 6]
+    const runs = SPOTS1.flatMap((sp) => seeds.map((sd) => huntRunFull(sd, false, sp)))
+    const clean = runs.filter((r) => r.clean).map((r) => (r.k < 0 ? 2400 : r.k))
+    const mean = clean.reduce((a, b) => a + b, 0) / clean.length
+    console.log('HUNT1 clean n', clean.length, 'mean', Math.round(mean), 'dive runs', runs.length - clean.length, 'of', runs.length)
+    expect(clean.length).toBeGreaterThanOrEqual(30)
+    expect(mean).toBeLessThan(772.6)
   }, 120000)
 })

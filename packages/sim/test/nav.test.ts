@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest'
 import { CONTENTS_SOLID, CONTENTS_WATER, type Hull } from '../src/bsp'
 import { agentStep, newAgent } from '../src/botnav'
+import { nodeComponents } from '../src/navcomp'
 import { loadArena } from '../src/maps/arena'
 import { newPlayerMove, stepPlayer } from '../src/movement'
 import { type NavNode, floorProbe, navFor } from '../src/nav'
@@ -10,6 +11,9 @@ import type { Vec3 } from '../src/vec'
 const map = loadArena()
 const g = navFor(map)
 const probe = floorProbe(map)
+// Row 1.223: a goal in the other .nav component has no route; the bot ends at the closest area and drives straight at the goal through the
+// channel (cs_bot_pathfind.cpp:1648-1652), so these walks cover same-component pairs only. The cross pairs are pinned in botnav-crossing.test.ts.
+const comp = nodeComponents(g)
 const spawns: Vec3[] = [...map.spawns.T, ...map.spawns.CT]
 
 describe('nav graph (slice 1)', () => {
@@ -55,15 +59,15 @@ describe('nav graph (slice 1)', () => {
   })
 
   it.each([210, 250])(
-    'walking a computed path with real movement reaches the goal (24 spawn pairs, run speed %i)',
+    'walking a computed path with real movement reaches the goal (same-component spawn pairs out of 60, run speed %i)',
     (speed) => {
       const ids = [...new Set(spawns.map((s) => g.nearest(s, 40)))]
       let ok = 0
       let tried = 0
-      for (let k = 0; k < 24; k++) {
+      for (let k = 0; k < 60; k++) {
         const a = ids[(k * 7) % ids.length] as number
         const b = ids[(k * 11 + 5) % ids.length] as number
-        if (a === b) continue
+        if (a === b || comp[a] !== comp[b]) continue
         tried++
         const m = newPlayerMove([...(g.nodes[a] as NavNode).pos], 0)
         const ag = newAgent(g, m, b)
@@ -90,10 +94,12 @@ describe('nav graph (slice 1)', () => {
       const rng = new Rng(Number(process.env.NAV_SEED ?? 77))
       const failed: string[] = []
       const N = Number(process.env.NAV_PAIRS ?? 150)
+      let tried = 0
       for (let k = 0; k < N; k++) {
         const a = Math.floor(rng.next() * g.nodes.length)
         const b = Math.floor(rng.next() * g.nodes.length)
-        if (a === b || !g.path(a, b)) continue
+        if (a === b || comp[a] !== comp[b] || !g.path(a, b)) continue
+        tried++
         const m = newPlayerMove([...(g.nodes[a] as NavNode).pos], 0)
         const ag = newAgent(g, m, b)
         let done = false
@@ -105,6 +111,8 @@ describe('nav graph (slice 1)', () => {
         }
         if (!done) failed.push(`${a}->${b}`)
       }
+      // A-priori floor (judge): at least 40% of the drawn pairs are walked, so the same-component skip cannot make this vacuous.
+      expect(tried).toBeGreaterThanOrEqual(Math.ceil(N * 0.4))
       expect(failed).toEqual([])
     },
     120000,
