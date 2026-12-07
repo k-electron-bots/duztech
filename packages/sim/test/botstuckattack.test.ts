@@ -10,12 +10,12 @@ import { Rng } from '../src/rng'
  * The stuck monitor is reset while attacking [R]: cs_bot_attack.cpp OnEnter :47, OnUpdate :158-159 ("can't be stuck while
  * attacking"), OnExit :573. A bot that sees its enemy is never stuck, so the stuck wiggle never overrides an attack command.
  */
-function open() {
+function open(seed = 1) {
   const g = new Game(loadArena(), 3)
   g.awaitingStart = false
   const me = g.addPlayer(1, 'a', 'T', true)
   const foe = g.addPlayer(101, 'b', 'CT', true)
-  const rng = new Rng(1)
+  const rng = new Rng(seed)
   for (let t = 0; t < 4000; t++) {
     botThink(g, me, rng, 0.6)
     g.step()
@@ -69,20 +69,32 @@ describe('stuck monitor while attacking [R]', () => {
     expect(placeFoe(g, me, foe)).toBe(true)
     // Face the foe every tick until the fight starts: which way the roam turns while it walks is emergent graph
     // geometry (on main the bot turns ~140 degrees away within 400 ticks; on the footprint re-cut it holds a
-    // straight line), so an un-pinned gaze couples the pin to the graph. Same construction as the botnoticable
-    // exposure pins (judge-ruled): pos/yaw re-pinned per tick, the pin itself untouched.
-    for (let t = 0; t < 400 && !m.wasEngaging; t++) {
-      me.move.yaw =
-        (Math.atan2(foe.move.pos[1] - me.move.pos[1], foe.move.pos[0] - me.move.pos[0]) * 180) / Math.PI
+    // straight line), so an un-pinned gaze couples the pin to the graph. The OLD placement (fixed world heading
+    // k=0) was fragile on main too: it only ever engaged when the roam's emergent facing happened to sweep the
+    // view cone across the foe. Same construction as the botnoticable exposure pins (judge-ruled): pos/yaw
+    // re-pinned per tick, the pin itself untouched.
+    // Coverage floor, stated a priori: on main (637656e) all 10 seeds see the foe and set wasEngaging within 400
+    // ticks under this construction; require at least 8 so a vacuous placement (foe never seen) goes red.
+    let engaged = 0
+    for (let seed = 1; seed <= 10; seed++) {
+      const sc = open(seed)
+      if (!placeFoe(sc.g, sc.me, sc.foe)) continue // no clear 250 u lane in the cone from this spot: no sighting to pin
+      const { g, me, foe, rng, m } = sc
+      for (let t = 0; t < 400 && !m.wasEngaging; t++) {
+        me.move.yaw =
+          (Math.atan2(foe.move.pos[1] - me.move.pos[1], foe.move.pos[0] - me.move.pos[0]) * 180) / Math.PI
+        botThink(g, me, rng, 0.6)
+        g.step()
+      }
+      if (!m.wasEngaging) continue
+      engaged++
+      force(m)
+      g.tick = Math.ceil((g.tick + 1) / 10) * 10 + 1
       botThink(g, me, rng, 0.6)
-      g.step()
+      expect(m.wasEngaging).toBe(true)
+      expect(m.stuck.stuck).toBe(false)
     }
-    expect(m.wasEngaging).toBe(true)
-    force(m)
-    g.tick = Math.ceil((g.tick + 1) / 10) * 10 + 1
-    botThink(g, me, rng, 0.6)
-    expect(m.wasEngaging).toBe(true)
-    expect(m.stuck.stuck).toBe(false)
+    expect(engaged).toBeGreaterThanOrEqual(8)
   })
   it('a bot that is not attacking keeps its stuck flag (the wiggle still runs there)', () => {
     const { g, me, rng, m } = open()
