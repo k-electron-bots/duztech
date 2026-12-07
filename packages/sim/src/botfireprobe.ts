@@ -4,7 +4,7 @@ import type { Vec3 } from './vec'
  * TEST SEAM [U], read-only: the exact inputs of one FireWeaponAtEnemy-equivalent evaluation (the full-think fire gate chain and the aim gate in
  * botThink), reported after the decision and before m.fireAt is re-armed. Default OFF (`fireSite` is null): one null check per full think,
  * no allocation, no computation, no write to bot or game state. The listener must not mutate what it receives. Only tests may call
- * setFireProbe (test/cadence-seam-guard.test.ts fails if another src file references it); bot.ts reads `fireSite` only.
+ * setFireProbe (the seam-guard test in test/fire-probe-identity.test.ts fails if another src file references it); bot.ts reads `fireSite` only.
  * Used by the sim-side fire-cause scorer (test/support/fire-cause-sim-frames.ts); behavior identity is pinned in test/fire-probe-identity.test.ts.
  */
 export interface FireSite {
