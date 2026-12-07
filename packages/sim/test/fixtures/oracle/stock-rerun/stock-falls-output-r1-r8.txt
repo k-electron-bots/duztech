@@ -1,0 +1,24 @@
+r1
+  DUZDMG t=33.5942 victim=4 attacker=4 dmg=23.9 type=32 hitgroup=0 hp=100 armor=100 dist=0
+  DUZDMG t=143.4253 victim=9 attacker=9 dmg=3.4 type=32 hitgroup=0 hp=89 armor=94 dist=0
+  DUZDMG t=234.6991 victim=8 attacker=8 dmg=36.5 type=32 hitgroup=0 hp=56 armor=0 dist=0
+  DUZDMG t=244.9696 victim=4 attacker=4 dmg=24.9 type=32 hitgroup=0 hp=52 armor=89 dist=0
+r2
+  DUZDMG t=33.9846 victim=6 attacker=6 dmg=36.3 type=32 hitgroup=0 hp=86 armor=100 dist=0
+  DUZDMG t=193.1174 victim=1 attacker=1 dmg=1.8 type=32 hitgroup=0 hp=95 armor=97 dist=0
+r3
+  DUZDMG t=115.2838 victim=1 attacker=1 dmg=1.4 type=32 hitgroup=0 hp=12 armor=91 dist=0
+  DUZDMG t=212.7363 victim=10 attacker=10 dmg=12.7 type=32 hitgroup=0 hp=41 armor=71 dist=0
+  DUZDMG t=214.2240 victim=8 attacker=8 dmg=12.1 type=32 hitgroup=0 hp=100 armor=100 dist=0
+r4
+  DUZDMG t=54.2759 victim=2 attacker=2 dmg=21.8 type=32 hitgroup=0 hp=100 armor=100 dist=0
+r5
+r6
+  DUZDMG t=155.6872 victim=2 attacker=2 dmg=45.1 type=32 hitgroup=0 hp=65 armor=96 dist=0
+r7
+  DUZDMG t=31.0949 victim=4 attacker=4 dmg=2.5 type=32 hitgroup=0 hp=93 armor=96 dist=0
+  DUZDMG t=96.2089 victim=11 attacker=11 dmg=5.9 type=32 hitgroup=0 hp=86 armor=0 dist=0
+  DUZDMG t=224.5947 victim=8 attacker=8 dmg=15.2 type=32 hitgroup=0 hp=41 armor=95 dist=0
+r8
+  DUZDMG t=164.5291 victim=10 attacker=10 dmg=44.8 type=32 hitgroup=0 hp=24 armor=97 dist=0
+  DUZDMG t=192.2894 victim=12 attacker=12 dmg=36.3 type=32 hitgroup=0 hp=70 armor=99 dist=0
