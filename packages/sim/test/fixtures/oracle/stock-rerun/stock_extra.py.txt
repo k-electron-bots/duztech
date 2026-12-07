@@ -1,0 +1,75 @@
+# Fire fraction, DUZST shares (with/without Buy), stationary share, sniper carriers. From committed r{N}.* extracts, runs 1-8, window t30..150, cluster unit (run, bot).
+import bisect, collections, csv, gzip, os, statistics as st, sys
+D = sys.argv[1] if len(sys.argv) > 1 else 'packages/sim/test/fixtures/oracle/stock-rerun'
+RUNS = range(1, 9)
+def ms(a): return 'n=%d mean %.3f sd %.3f [min %.3f max %.3f]' % (len(a), st.mean(a), st.pstdev(a), min(a), max(a))
+# 1. fire fraction: DUZCMD rows alive, enemy engaged (IsAttacking, cmdjoin 'engaged'==1), weapon_class not knife/none, buttons&1 (IN_ATTACK)
+print('== fire fraction (engaged, non-knife, alive, IN_ATTACK set), per run and per (run,bot) ==')
+allbot = []; tot = [0, 0]
+for r in RUNS:
+    per = collections.defaultdict(lambda: [0, 0])
+    for row in csv.DictReader(gzip.open('%s/r%d.cmdjoin.csv.gz' % (D, r), 'rt')):
+        t = float(row['t'])
+        if not (30 <= t <= 150) or row['dead'] != '0' or row['engaged'] != '1' or row['weapon_class'] in ('knife', 'none'): continue
+        p = per[row['bot']]; p[0] += 1; p[1] += int(row['buttons']) & 1
+    n = sum(p[0] for p in per.values()); a = sum(p[1] for p in per.values()); tot[0] += n; tot[1] += a
+    bf = [p[1] / p[0] for p in per.values() if p[0] >= 20]; allbot += bf
+    print('r%d commands %d fire %.4f | per-bot (n>=20 cmds) %s' % (r, n, a / n, ms(bf)))
+print('pooled commands %d fire %.4f | per (run,bot) %s' % (tot[0], tot[1] / tot[0], ms(allbot)))
+# 2. DUZST shares, with and without Buy, per run and as (run,bot) cluster
+print('== DUZST shares per run (samples, engaged/hunt/hide/other %) ==')
+for nm, keep in (('with Buy', lambda s: True), ('without Buy', lambda s: s != 'Buy')):
+    rows = []; perbot = collections.defaultdict(lambda: collections.defaultdict(int))
+    for r in RUNS:
+        c = collections.Counter()
+        for l in gzip.open('%s/r%d.duzst-ws.txt.gz' % (D, r), 'rt'):
+            if l.startswith('DUZST '):
+                x = l.split()
+                if keep(x[4]): c[x[3]] += 1; perbot[(r, x[2])][x[3]] += 1; perbot[(r, x[2])]['n'] += 1
+        n = sum(c.values()); rows.append(n)
+        print('%s r%d n=%d ' % (nm, r, n) + ' '.join('%s %.1f' % (k, 100 * c[k] / n) for k in ('engaged', 'hunt', 'hide', 'other')))
+    for k in ('engaged', 'hunt', 'hide', 'other'):
+        v = [100 * d[k] / d['n'] for d in perbot.values() if d['n'] >= 10]
+        print('%s (run,bot) %s share %% %s' % (nm, k, ms(v)))
+# 3. stationary share: alive bot, horizontal speed over a 0.5 s forward window from DUZS positions
+print('== stationary share of alive bot-seconds (xy speed over [t, t+0.5] below threshold, DUZS positions, t30..150) ==')
+TH = (5.0, 10.0, 20.0)
+res = {th: [] for th in TH}
+for r in RUNS:
+    S = collections.defaultdict(list)
+    for l in gzip.open('%s/r%d.duzs.txt.gz' % (D, r), 'rt'):
+        x = l.split(); S[int(x[2])].append((float(x[1]), float(x[4]), float(x[5]), int(x[7])))
+    cnt = {th: [0, 0] for th in TH}; botfr = {th: [] for th in TH}
+    for b, a in S.items():
+        a.sort(); ts = [q[0] for q in a]; c = {th: [0, 0] for th in TH}
+        for i, (t, x, y, d) in enumerate(a):
+            if not (30 <= t <= 149.5) or d != 0: continue
+            j = bisect.bisect_left(ts, t + 0.5)
+            if j >= len(a) or abs(ts[j] - t - 0.5) > 0.05 or a[j][3] != 0: continue
+            sp = ((a[j][1] - x) ** 2 + (a[j][2] - y) ** 2) ** 0.5 / (ts[j] - t)
+            for th in TH: c[th][0] += 1; c[th][1] += sp < th
+        for th in TH:
+            if c[th][0]: botfr[th].append(c[th][1] / c[th][0]); cnt[th][0] += c[th][0]; cnt[th][1] += c[th][1]
+    for th in TH: res[th].append(cnt[th][1] / cnt[th][0]); print('r%d threshold %g u/s: share %.3f (alive samples %d) | per-bot %s' % (r, th, cnt[th][1] / cnt[th][0], cnt[th][0], ms(botfr[th])))
+for th in TH: print('threshold %g u/s per-run shares %s' % (th, ms(res[th])))
+# 4. sniper carriers: DUZS W (field 16) in scout 3, sg550 13, awp 18, g3sg1 24, alive t30..150; DUZST bucket by nearest DUZS time
+print('== sniper carriers ==')
+SN = {3: 'scout', 13: 'sg550', 18: 'awp', 24: 'g3sg1'}
+for r in RUNS:
+    W = collections.defaultdict(list)
+    fr = collections.Counter(); bots = collections.defaultdict(set)
+    for l in gzip.open('%s/r%d.duzs.txt.gz' % (D, r), 'rt'):
+        x = l.split(); t = float(x[1])
+        if 30 <= t <= 150 and int(x[7]) == 0:
+            w = int(x[15]); W[int(x[2])].append((t, w))
+            if w in SN: fr[SN[w]] += 1; bots[SN[w]].add(int(x[2]))
+    mix = collections.Counter(); miss = 0; tot = 0
+    for l in gzip.open('%s/r%d.duzst-ws.txt.gz' % (D, r), 'rt'):
+        if not l.startswith('DUZST '): continue
+        x = l.split(); t = float(x[1]); a = W.get(int(x[2]), [])
+        if not a: continue
+        ts = [q[0] for q in a]; j = min(bisect.bisect_left(ts, t), len(a) - 1)
+        if abs(ts[j] - t) > 0.05: miss += 1; continue
+        tot += 1
+        if a[j][1] in SN: mix[x[3]] += 1
+    print('r%d sniper-carrier frames (alive, t30..150) %s bots %s | DUZST samples as carrier %d of %d (unjoined %d): %s' % (r, dict(fr), {k: sorted(v) for k, v in bots.items()}, sum(mix.values()), tot, miss, dict(mix)))

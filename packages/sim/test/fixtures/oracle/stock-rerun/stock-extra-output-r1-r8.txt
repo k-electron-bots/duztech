@@ -1,0 +1,72 @@
+== fire fraction (engaged, non-knife, alive, IN_ATTACK set), per run and per (run,bot) ==
+r1 commands 5235 fire 0.2978 | per-bot (n>=20 cmds) n=12 mean 0.313 sd 0.093 [min 0.197 max 0.500]
+r2 commands 5967 fire 0.3278 | per-bot (n>=20 cmds) n=12 mean 0.333 sd 0.079 [min 0.181 max 0.430]
+r3 commands 4321 fire 0.3300 | per-bot (n>=20 cmds) n=12 mean 0.326 sd 0.078 [min 0.212 max 0.491]
+r4 commands 6887 fire 0.3161 | per-bot (n>=20 cmds) n=12 mean 0.325 sd 0.054 [min 0.236 max 0.440]
+r5 commands 5853 fire 0.3480 | per-bot (n>=20 cmds) n=12 mean 0.345 sd 0.093 [min 0.181 max 0.555]
+r6 commands 5205 fire 0.3157 | per-bot (n>=20 cmds) n=12 mean 0.320 sd 0.090 [min 0.166 max 0.480]
+r7 commands 6073 fire 0.2931 | per-bot (n>=20 cmds) n=12 mean 0.299 sd 0.079 [min 0.197 max 0.471]
+r8 commands 5548 fire 0.2722 | per-bot (n>=20 cmds) n=12 mean 0.286 sd 0.075 [min 0.172 max 0.399]
+pooled commands 45089 fire 0.3124 | per (run,bot) n=96 mean 0.318 sd 0.083 [min 0.166 max 0.555]
+== DUZST shares per run (samples, engaged/hunt/hide/other %) ==
+with Buy r1 n=1143 engaged 28.7 hunt 33.2 hide 16.1 other 22.0
+with Buy r2 n=1134 engaged 31.7 hunt 18.4 hide 14.1 other 35.8
+with Buy r3 n=1215 engaged 22.6 hunt 42.1 hide 10.4 other 24.9
+with Buy r4 n=1210 engaged 35.3 hunt 20.9 hide 14.2 other 29.6
+with Buy r5 n=942 engaged 36.2 hunt 20.3 hide 16.5 other 27.1
+with Buy r6 n=982 engaged 31.0 hunt 31.9 hide 14.7 other 22.5
+with Buy r7 n=1163 engaged 33.4 hunt 32.8 hide 14.5 other 19.3
+with Buy r8 n=1120 engaged 30.2 hunt 23.0 hide 20.4 other 26.4
+with Buy (run,bot) engaged share % n=96 mean 32.046 sd 11.315 [min 11.538 max 61.290]
+with Buy (run,bot) hunt share % n=96 mean 25.959 sd 13.852 [min 4.348 max 65.354]
+with Buy (run,bot) hide share % n=96 mean 15.296 sd 11.191 [min 0.000 max 50.575]
+with Buy (run,bot) other share % n=96 mean 26.700 sd 8.936 [min 11.215 max 56.322]
+without Buy r1 n=1052 engaged 31.2 hunt 36.0 hide 17.5 other 15.3
+without Buy r2 n=1016 engaged 34.8 hunt 20.6 hide 15.7 other 28.8
+without Buy r3 n=1077 engaged 25.4 hunt 47.5 hide 11.7 other 15.3
+without Buy r4 n=1060 engaged 40.1 hunt 23.9 hide 16.2 other 19.8
+without Buy r5 n=835 engaged 40.0 hunt 22.9 hide 18.6 other 18.6
+without Buy r6 n=911 engaged 33.4 hunt 34.4 hide 15.8 other 16.5
+without Buy r7 n=1044 engaged 35.3 hunt 36.5 hide 16.2 other 12.0
+without Buy r8 n=1025 engaged 33.0 hunt 25.2 hide 22.2 other 19.6
+without Buy (run,bot) engaged share % n=96 mean 36.144 sd 13.741 [min 10.417 max 76.000]
+without Buy (run,bot) hunt share % n=96 mean 29.268 sd 15.118 [min 5.000 max 72.222]
+without Buy (run,bot) hide share % n=96 mean 17.464 sd 12.905 [min 0.000 max 55.405]
+without Buy (run,bot) other share % n=96 mean 17.124 sd 9.992 [min 1.042 max 51.282]
+== stationary share of alive bot-seconds (xy speed over [t, t+0.5] below threshold, DUZS positions, t30..150) ==
+r1 threshold 5 u/s: share 0.312 (alive samples 55002) | per-bot n=12 mean 0.341 sd 0.117 [min 0.172 max 0.541]
+r1 threshold 10 u/s: share 0.335 (alive samples 55002) | per-bot n=12 mean 0.362 sd 0.113 [min 0.190 max 0.558]
+r1 threshold 20 u/s: share 0.377 (alive samples 55002) | per-bot n=12 mean 0.401 sd 0.107 [min 0.240 max 0.599]
+r2 threshold 5 u/s: share 0.378 (alive samples 54904) | per-bot n=12 mean 0.372 sd 0.119 [min 0.196 max 0.554]
+r2 threshold 10 u/s: share 0.402 (alive samples 54904) | per-bot n=12 mean 0.394 sd 0.112 [min 0.213 max 0.564]
+r2 threshold 20 u/s: share 0.452 (alive samples 54904) | per-bot n=12 mean 0.443 sd 0.100 [min 0.261 max 0.588]
+r3 threshold 5 u/s: share 0.324 (alive samples 58749) | per-bot n=12 mean 0.345 sd 0.093 [min 0.155 max 0.473]
+r3 threshold 10 u/s: share 0.342 (alive samples 58749) | per-bot n=12 mean 0.362 sd 0.092 [min 0.168 max 0.493]
+r3 threshold 20 u/s: share 0.386 (alive samples 58749) | per-bot n=12 mean 0.404 sd 0.089 [min 0.203 max 0.534]
+r4 threshold 5 u/s: share 0.404 (alive samples 53853) | per-bot n=12 mean 0.394 sd 0.085 [min 0.255 max 0.554]
+r4 threshold 10 u/s: share 0.418 (alive samples 53853) | per-bot n=12 mean 0.408 sd 0.087 [min 0.264 max 0.568]
+r4 threshold 20 u/s: share 0.453 (alive samples 53853) | per-bot n=12 mean 0.443 sd 0.091 [min 0.288 max 0.606]
+r5 threshold 5 u/s: share 0.393 (alive samples 46697) | per-bot n=12 mean 0.408 sd 0.115 [min 0.230 max 0.583]
+r5 threshold 10 u/s: share 0.416 (alive samples 46697) | per-bot n=12 mean 0.430 sd 0.108 [min 0.259 max 0.587]
+r5 threshold 20 u/s: share 0.453 (alive samples 46697) | per-bot n=12 mean 0.466 sd 0.094 [min 0.316 max 0.600]
+r6 threshold 5 u/s: share 0.346 (alive samples 47850) | per-bot n=12 mean 0.340 sd 0.096 [min 0.176 max 0.533]
+r6 threshold 10 u/s: share 0.366 (alive samples 47850) | per-bot n=12 mean 0.358 sd 0.094 [min 0.212 max 0.543]
+r6 threshold 20 u/s: share 0.401 (alive samples 47850) | per-bot n=12 mean 0.391 sd 0.090 [min 0.268 max 0.557]
+r7 threshold 5 u/s: share 0.377 (alive samples 52794) | per-bot n=12 mean 0.381 sd 0.056 [min 0.299 max 0.463]
+r7 threshold 10 u/s: share 0.401 (alive samples 52794) | per-bot n=12 mean 0.403 sd 0.060 [min 0.311 max 0.474]
+r7 threshold 20 u/s: share 0.439 (alive samples 52794) | per-bot n=12 mean 0.439 sd 0.062 [min 0.341 max 0.532]
+r8 threshold 5 u/s: share 0.297 (alive samples 48001) | per-bot n=12 mean 0.298 sd 0.095 [min 0.138 max 0.480]
+r8 threshold 10 u/s: share 0.321 (alive samples 48001) | per-bot n=12 mean 0.320 sd 0.101 [min 0.146 max 0.522]
+r8 threshold 20 u/s: share 0.364 (alive samples 48001) | per-bot n=12 mean 0.361 sd 0.119 [min 0.175 max 0.572]
+threshold 5 u/s per-run shares n=8 mean 0.354 sd 0.037 [min 0.297 max 0.404]
+threshold 10 u/s per-run shares n=8 mean 0.375 sd 0.036 [min 0.321 max 0.418]
+threshold 20 u/s per-run shares n=8 mean 0.416 sd 0.035 [min 0.364 max 0.453]
+== sniper carriers ==
+r1 sniper-carrier frames (alive, t30..150) {'awp': 345, 'scout': 3099} bots {'awp': [2], 'scout': [7]} | DUZST samples as carrier 69 of 1143 (unjoined 0): {'hunt': 15, 'other': 24, 'engaged': 30}
+r2 sniper-carrier frames (alive, t30..150) {} bots {} | DUZST samples as carrier 0 of 1134 (unjoined 0): {}
+r3 sniper-carrier frames (alive, t30..150) {'awp': 2583} bots {'awp': [8]} | DUZST samples as carrier 58 of 1215 (unjoined 0): {'hide': 4, 'hunt': 40, 'engaged': 14}
+r4 sniper-carrier frames (alive, t30..150) {} bots {} | DUZST samples as carrier 0 of 1210 (unjoined 0): {}
+r5 sniper-carrier frames (alive, t30..150) {'awp': 425, 'scout': 186} bots {'awp': [12], 'scout': [5]} | DUZST samples as carrier 10 of 942 (unjoined 0): {'hide': 3, 'other': 5, 'hunt': 1, 'engaged': 1}
+r6 sniper-carrier frames (alive, t30..150) {'awp': 3530} bots {'awp': [4]} | DUZST samples as carrier 62 of 982 (unjoined 0): {'hide': 17, 'hunt': 9, 'engaged': 20, 'other': 16}
+r7 sniper-carrier frames (alive, t30..150) {} bots {} | DUZST samples as carrier 0 of 1163 (unjoined 0): {}
+r8 sniper-carrier frames (alive, t30..150) {} bots {} | DUZST samples as carrier 0 of 1120 (unjoined 0): {}

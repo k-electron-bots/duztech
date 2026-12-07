@@ -93,7 +93,8 @@ def ms(xs):
     return "n=%d mean %.2f sd %.2f [min %.2f max %.2f]" % (len(xs), st.mean(xs), st.pstdev(xs) if len(xs) > 1 else 0, min(xs), max(xs))
 out = {}
 allrows = []
-for r in (1, 2, 3, 4):
+RUNS = [int(v) for v in os.environ.get('RUNS', '1,2,3,4,5,6,7,8').split(',')]  # RUNS=1,2,3,4 reproduces exchange-ttk-output.txt
+for r in RUNS:
     bots, C, hg, sb, hb, kills = run('%s/r%d' % (DIR, r))
     out[r] = (bots, C, hg, sb, hb, kills)
     sh = sum(C[b]['shots'] for b in bots); hi = sum(C[b]['hits'] for b in bots); ki = sum(C[b]['kills'] for b in bots); am = sum(C[b]['alive_s'] for b in bots) / 60
