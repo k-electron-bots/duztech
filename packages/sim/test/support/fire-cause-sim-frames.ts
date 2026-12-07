@@ -12,6 +12,13 @@ import { loadArena } from '../../src/maps/arena'
 import { Rng } from '../../src/rng'
 import type { DuzeRow, DuzonRow, RunLog } from './f10-taxonomy'
 
+// KNOWN GAPS vs the reference side (state them with any sim number):
+//  - F6 (shield) is 0 by construction: the replica has no shield.
+//  - The sniper scopeWait has no source exit code of its own; it is folded into F2 (sniper not still) and counted (SimCounters.scopeWaitAsF2).
+//  - vis = wasEngaging && recogOk: the reaction queue is a stand-in (recogOk is not a FireWeaponAtEnemy gate; the source's SetEnemy models it).
+//  - N1-N4 and F0 have no sim counterpart (att=1, disp=0, reacq=0 fixed): report them as the UNMAPPED share, never merged into F10 or F13.
+//    The sim N2 share is therefore 0 by construction and is reported separately.
+//  - Frame grid is 10 ms; the rig's StartFrame grid differs (the log-order DUZON join degenerates to same-frame here).
 export const SIM_DT = 0.01
 
 /**
