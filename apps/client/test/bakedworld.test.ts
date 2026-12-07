@@ -2,6 +2,7 @@ import renderData from '@duztech/sim/src/maps/arena-render.json'
 import { AMBIENT_DOWN, AMBIENT_SIDE_UP, LIT_PEAK, LUXEL } from '@duztech/sim'
 import { describe, expect, it } from 'vitest'
 import { bakePoly, bakePolyCut, outwardNormal } from '../src/bakedworld'
+import { isRiserFace } from '../src/texfx'
 
 const polys = (renderData as { polys: { t: string; v: number[][] }[] }).polys
 
@@ -69,6 +70,38 @@ describe('bakedworld (#336, row 1.65)', () => {
     }
     return { a, c }
   }
+  // The 16u stair band is tagged per triangle (isRiserFace: a riser-height triangle inside a flight box),
+  // so a merged riser strip would lose its band: the fan is taller than a riser. Polys with a riser
+  // triangle in their luxel cut keep the cut. Found by a before/after pixel diff of the stair view.
+  const tris = (b: { positions: number[] }) => {
+    const out: number[][][] = []
+    for (let t = 0; t < b.positions.length; t += 9) {
+      const p = b.positions
+      out.push([
+        [p[t], p[t + 1], p[t + 2]],
+        [p[t + 3], p[t + 4], p[t + 5]],
+        [p[t + 6], p[t + 7], p[t + 8]],
+      ] as number[][])
+    }
+    return out
+  }
+  const hasRiser = (b: { positions: number[] }) =>
+    tris(b).some((t) => isRiserFace(t as [number, number, number][]))
+  it('merging keeps the riser-tagged triangles the stair band needs', () => {
+    let kept = 0
+    for (const poly of polys) {
+      if (poly.v.length < 3) continue
+      const cutRisers = tris(bakePolyCut(poly.v)).filter((t) =>
+        isRiserFace(t as [number, number, number][]),
+      ).length
+      const outRisers = tris(bakePoly(poly.v)).filter((t) =>
+        isRiserFace(t as [number, number, number][]),
+      ).length
+      expect(outRisers).toBe(cutRisers)
+      if (cutRisers > 0) kept++
+    }
+    expect(kept).toBeGreaterThan(0)
+  })
   it('merging keeps every arena poly: same total area, same area-weighted light, fan when uniform', () => {
     let merged = 0
     for (const poly of polys) {
@@ -81,7 +114,7 @@ describe('bakedworld (#336, row 1.65)', () => {
       expect(Math.abs(b.c - a.c) / Math.max(a.c, 1)).toBeLessThan(1e-5)
       const colors = new Set<number>()
       for (let i = 0; i < cut.colors.length; i += 9) colors.add(cut.colors[i] as number)
-      if (colors.size === 1) {
+      if (colors.size === 1 && !hasRiser(cut)) {
         merged++
         expect(out.positions.length / 9).toBe(poly.v.length - 2)
       } else {
