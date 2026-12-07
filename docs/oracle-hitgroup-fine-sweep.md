@@ -41,3 +41,6 @@ Logged b1 = 127: 67 of 69. b1 100: 69 of 69 (100%). b1 154: 61 of 69 = 88.4% (be
 
 ## Limits
 Standing pose, glock, one shot per cell, pitch 0 victim, three gait yaws, no world geometry.
+
+## Rig diff record
+The vb1 change is listed against base 1f16a7f2 (the documented rig source state, /tmp/rig-diff-20261207b.diff lineage). Hunk class: log only (DUZHIT printf, DUZ_HIT-gated, adds one field). cs.so md5 ada4671504fdc4febdfadd42a38a5323.
