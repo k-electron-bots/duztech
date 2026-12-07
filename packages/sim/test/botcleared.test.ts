@@ -58,7 +58,38 @@ describe('team cleared times and the hunt pick [R]', () => {
     for (const [n, k] of exp) chi += ((obs.get(n) ?? 0) - (N * k) / valid) ** 2 / ((N * k) / valid)
     const df = exp.size - 1
     const crit = df * (1 - 2 / (9 * df) + 3.09 * Math.sqrt(2 / (9 * df))) ** 3
+    console.log(`HUNT chi-square ${chi.toFixed(1)} df ${df} critical(p=0.001) ${crit.toFixed(1)} N ${N}`)
     expect(chi).toBeLessThan(crit)
+  })
+
+  it('the goal table follows the graph it is given: goals are valid node ids of that graph, and another graph does not reuse the cached table', () => {
+    // A re-cut graph (e.g. #666) numbers its nodes differently. Fake graph: every other node, renumbered 0..n-1.
+    const base = areaGoalNodes(g)
+    const half = g.nodes.filter((n) => n.id % 2 === 0).map((n, i) => ({ ...n, id: i }))
+    const other = { ...g, nodes: half } as unknown as typeof g
+    const goals = areaGoalNodes(other)
+    expect(goals.length).toBe(131)
+    const comps = nodeComponents(other)
+    const areaComp = navComponents.areas.map((a) => a[1] as number)
+    goals.forEach((n, i) => {
+      expect(n).toBeGreaterThanOrEqual(0)
+      expect(n).toBeLessThan(half.length)
+      expect(comps[n]).toBe(areaComp[i])
+    })
+    expect(goals).not.toEqual(base) // node ids differ, so a reused table would be wrong
+    expect(areaGoalNodes(g)).toBe(base) // and the original graph keeps its own table
+    expect(huntTarget(other, new Rng(3))).toBeLessThan(half.length)
+    for (const n of base) expect(g.nodes[n]).toBeDefined()
+  })
+
+  it('the goal node stays on the area tier: within 36 u of the area centre height, so a below-lip area is not sent onto the lip', () => {
+    // Measured: 0 of 131 goals are more than 36 u from the centre z (an xy-only nearest node would put 4 areas 40-56 u off, e.g. the
+    // z -64 floor areas onto the z 0 lip: areas 166, 191, 294, 316).
+    const goals = areaGoalNodes(g)
+    navComponents.areas.forEach((a, i) => {
+      const cz = ((a[4] as number) + (a[7] as number)) / 2
+      expect(Math.abs((g.nodes[goals[i] as number] as { pos: number[] }).pos[2] - cz)).toBeLessThanOrEqual(36)
+    })
   })
 
   it('cross-component share of hunt draws is within 5 pp of the exact area fraction, for both teams, over 10000 draws', () => {
@@ -72,6 +103,7 @@ describe('team cleared times and the hunt pick [R]', () => {
     // T bot (component 1) crosses to the 64 component-0 areas, CT bot (component 0) to the 67 component-1 areas
     expect(Math.abs(share(1, 11) - 64 / 131)).toBeLessThan(0.05)
     expect(Math.abs(share(0, 12) - 67 / 131)).toBeLessThan(0.05)
+    // mutant (run by hand): a draw that lands on a T-half area one time in five moves the T share to 39% and fails this check
   })
 
   it('roaming ignores the cleared stamps: the same draw whatever the ages [R binary]', () => {
