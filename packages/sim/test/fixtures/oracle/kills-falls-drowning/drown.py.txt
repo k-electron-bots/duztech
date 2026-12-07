@@ -1,0 +1,42 @@
+import sys,collections,json,bisect
+# DMG_DROWN (16384) episodes: consecutive events for one victim with gaps <= 2.5 s; position from DUZS at first event; fate: dead if victim dead within 2 s after last event
+def run(p):
+    F=collections.defaultdict(list);D=collections.defaultdict(list)
+    for l in open(p,errors='ignore'):
+        if l.startswith('DUZS '):
+            f=l.split()
+            if len(f)<9: continue
+            F[int(f[2])].append((float(f[1]),float(f[4]),float(f[5]),float(f[6]),int(f[7]),int(f[8])))
+        elif l.startswith('DUZDMG '):
+            d=dict(x.split('=') for x in l.split()[1:])
+            if int(d['type'])&16384: D[int(d['victim'])].append((float(d['t']),float(d['dmg']),int(d['hp'])))
+    return F,D
+def episodes(p):
+    F,D=run(p);out=[]
+    for v,ev in D.items():
+        fr=F.get(v,[]);ts=[f[0] for f in fr]
+        cur=[]
+        def close():
+            if not cur: return
+            t0=cur[0][0];t1=cur[-1][0]
+            i=bisect.bisect_left(ts,t0-1e-4); f=fr[min(i,len(fr)-1)] if fr else (0,0,0,0,0,0)
+            j=bisect.bisect_left(ts,t1+0.0); dead=False
+            k=j
+            while k<len(fr) and fr[k][0]<=t1+2.0:
+                if fr[k][4]!=0: dead=True;break
+                k+=1
+            out.append(dict(run=p.split('/')[-1],id=v,t0=t0,t1=t1,ticks=len(cur),dmg=sum(c[1] for c in cur),hp_start=cur[0][2],hp_end=cur[-1][2]-cur[-1][1],x=f[1],y=f[2],z=f[3],died=dead))
+        for e in ev:
+            if cur and e[0]-cur[-1][0]>2.5: close();cur=[]
+            cur.append(e)
+        close()
+    return out
+if __name__=='__main__':
+    eps=[]
+    for p in sys.argv[1:]: eps+=episodes(p)
+    n=len(eps);d=sum(e['died'] for e in eps)
+    print('episodes',n,'died',d,'survived',n-d,'ticks',sum(e['ticks'] for e in eps))
+    zc=collections.Counter(round(e['z']/32)*32 for e in eps);print('start z',sorted(zc.items()))
+    dur=[e['t1']-e['t0'] for e in eps];dur.sort();print('episode duration s: median %.1f max %.1f'%(dur[len(dur)//2],dur[-1]))
+    print('first tick dmg values',collections.Counter(e['dmg']/e['ticks'] for e in eps).most_common(4))
+    json.dump(eps,open('/tmp/stl/drown.json','w'),indent=0)
