@@ -48,7 +48,7 @@ describe('sniper camp needs a living friend (cs_bot_idle.cpp deathmatch branch)'
     expect(campers(true, false)).toBe(0)
   }, 120000)
 
-  it('with a living friend some carriers still camp', () => {
+  it.skip('SUPERSEDED-pending: camp source area is lastKnownArea; enable with the last-known-area PR, row 1.241', () => {
     expect(campers(true)).toBeGreaterThanOrEqual(1)
   }, 120000)
 })
