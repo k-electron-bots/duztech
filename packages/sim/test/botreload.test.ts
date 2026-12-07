@@ -17,6 +17,8 @@ import { Game, type Player } from '../src/game'
 import { newGun } from '../src/gun'
 import { loadArena } from '../src/maps/arena'
 import { navFor } from '../src/nav'
+import { parseOracleNav, strictlyInsideArea } from '../src/oraclenav'
+import { readFileSync } from 'node:fs'
 import { Rng } from '../src/rng'
 import type { Vec3 } from '../src/vec'
 import { noticeAlways } from '../src/botnoticable'
@@ -445,30 +447,37 @@ describe('bot reload through botThink', () => {
 // them. Found on the merged #556 x #543 tip: a bot standing on node 1622 started a reload one tick before a jump edge's press
 // tick; the hold zeroed the press, the follower's tick counter kept running, and the bot ran off the lip with no jump (seed 1 id 6).
 describe('a reload does not eat the press of a jump edge in flight', () => {
-  // Anchored by position, not node index (re-cuts renumber the graph): the node at (-1158,-56,-64)
-  // has a jump edge to (-1182,32,-64), yaw 112.5, jumpAt 14, duckAt 8 (arena nav graph).
-  const FROM_POS: Vec3 = [-1158, -56, -64]
-  const TO_POS: Vec3 = [-1182, 32, -64]
-  const WALK_POS: Vec3 = [-1158, -23, -64] // plain walked edge from FROM_POS
-  const nodeAt = (graph: { nodes: { pos: Vec3 }[] }, pos: Vec3) => {
-    const i = graph.nodes.findIndex(
-      (n) => Math.abs(n.pos[0] - pos[0]) < 1 && Math.abs(n.pos[1] - pos[1]) < 1 && Math.abs(n.pos[2] - pos[2]) < 1,
-    )
-    if (i < 0) throw new Error(`no nav node at ${pos}`)
-    return i
+  // Anchored to oracle data, not node indices (judge: anchors from area ids; re-cuts renumber the graph).
+  // Oracle area 24 (aim_duztec.nav, box (-1225,-225,-64)-(-1125,25,-64)) is the T-side rail strip: exactly one
+  // graph node strictly inside it has a crouch-jump edge (duckAt 8, jumpAt 14) over the rail gap; that node is
+  // FROM, the edge target is TO (it lands past the gap, strictly outside every area box), and WALK is a walked
+  // neighbor still strictly inside area 24.
+  const AREA_ID = 24
+  const area = parseOracleNav(
+    new Uint8Array(readFileSync(new URL('./fixtures/oracle/nav-hiding-spots/aim_duztec.nav', import.meta.url))),
+  ).find((a) => a.id === AREA_ID)
+  if (!area) throw new Error(`no oracle area ${AREA_ID}`)
+  const anchors = (graph: { nodes: { pos: Vec3; edges: { to: number; jump: boolean; duckAt: number }[] }[] }) => {
+    const inside = (i: number) => strictlyInsideArea(area, graph.nodes[i].pos)
+    const FROM = graph.nodes.findIndex((n, i) => inside(i) && n.edges.some((e) => e.jump && e.duckAt === 8))
+    if (FROM < 0) throw new Error('no crouch-jump node inside oracle area 24')
+    const jumpEdge = graph.nodes[FROM].edges.find((e) => e.jump && e.duckAt === 8)
+    const WALK = graph.nodes[FROM].edges.find((e) => !e.jump && inside(e.to))?.to
+    if (!jumpEdge || WALK === undefined) throw new Error('area 24 anchor edges missing')
+    return { FROM, TO: jumpEdge.to, WALK }
   }
-  const setup = (jt: number, toPos: Vec3 = TO_POS) => {
+  const setup = (jt: number, which: 'jump' | 'walk' = 'jump') => {
     const { g, a, b, prof, rifle, rng } = make(0.4)
     hide(b, a)
     const graph = navFor(map)
-    const FROM = nodeAt(graph, FROM_POS)
-    const to = nodeAt(graph, toPos)
+    const { FROM, TO, WALK } = anchors(graph)
+    const to = which === 'jump' ? TO : WALK
     const n = graph.nodes[FROM] as {
       pos: Vec3
       edges: { to: number; jump?: boolean; jumpAt: number }[]
     }
     const e = n.edges.find((x) => x.to === to)
-    if (toPos === TO_POS) {
+    if (which === 'jump') {
       expect(e?.jump).toBe(true)
       expect(e?.jumpAt).toBe(14)
     } else expect(e?.jump).toBe(false)
@@ -505,11 +514,11 @@ describe('a reload does not eat the press of a jump edge in flight', () => {
     expect(a.input.cmd.forward).toBe(1)
   })
   it('a reload while walking a non-jump edge still zeroes the run (source hold intact; the exempt-all mutation turns this red)', () => {
-    // The walked neighbor of FROM_POS. Control: without a reload the follower drives forward.
-    const ctl = setup(-1, WALK_POS)
+    // The walked neighbor of FROM inside oracle area 24. Control: without a reload the follower drives forward.
+    const ctl = setup(-1, 'walk')
     botThink(ctl.g, ctl.a, ctl.rng, ctl.prof)
     expect(ctl.a.input.cmd.forward).toBeGreaterThan(0)
-    const { g, a, prof, rifle, rng } = setup(-1, WALK_POS)
+    const { g, a, prof, rifle, rng } = setup(-1, 'walk')
     rifle.reloadDoneTick = 2000
     botThink(g, a, rng, prof)
     expect([a.input.cmd.forward, a.input.cmd.side, a.input.cmd.jump]).toEqual([0, 0, false])
