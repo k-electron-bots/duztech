@@ -1,0 +1,35 @@
+#!/usr/bin/env python3
+# usage: cmdjoin.py LOG OUT.csv.gz  -- per-bot per-command CSV: DUZCMD joined to DUZS (frame hook) and DUZWS (round starts).
+import sys,gzip,collections,math,bisect
+log,out=sys.argv[1],sys.argv[2]
+CLS={1:'pistol',2:'pistol',3:'sniper',4:'grenade',5:'shotgun',6:'c4',7:'smg',8:'rifle',9:'grenade',10:'pistol',11:'pistol',12:'smg',13:'sniper',14:'rifle',15:'rifle',16:'pistol',17:'pistol',18:'sniper',19:'smg',20:'mg',21:'shotgun',22:'rifle',23:'smg',24:'sniper',25:'grenade',26:'pistol',27:'rifle',28:'rifle',29:'knife',30:'smg'}
+S={}      # (id, t100) -> fields
+POS={}    # (id,t100) -> xyz
+starts=[]
+for l in open(log,errors='ignore'):
+    if l.startswith('DUZS '):
+        m=l.split(); k=(int(m[2]),round(float(m[1])*100))
+        S[k]=(int(m[3]),int(m[7]),int(m[10]),int(m[11]),int(m[12]),int(m[16]))
+        POS[k]=(float(m[4]),float(m[5]),float(m[6]))
+    elif l.startswith('DUZWS ') and l.split()[3]=='1':
+        t=float(l.split()[1])
+        if not starts or t-starts[-1]>1: starts.append(t)
+idx=collections.Counter(); n=0
+with gzip.open(out,'wt') as o:
+    o.write('bot,cmd_idx,t,msec,buttons,forwardmove,sidemove,upmove,dead,team,enemy_visible,engaged,enemy_id,enemy_range,wid,weapon_class,round_idx\n')
+    for l in open(log,errors='ignore'):
+        if not l.startswith('DUZCMD '): continue
+        d=dict(x.split('=',1) for x in l.split()[1:]); b=int(d['id']); t=float(d['t']); t100=round(t*100)
+        r=None
+        for dt in (0,-1,1):
+            r=S.get((b,t100+dt))
+            if r: tk=t100+dt; break
+        if r:
+            team,dead,att,vis,eid,wid=r; rng=''
+            if eid and (eid,tk) in POS and (b,tk) in POS:
+                a=POS[(b,tk)];c=POS[(eid,tk)]; rng='%.1f'%math.dist(a,c)
+            row=(dead,team,vis,att,eid,rng,wid,CLS.get(wid,'none' if wid<=0 else 'other'))
+        else: row=('','','','','','','','')
+        ri=bisect.bisect_right(starts,t)  # 0 = before first round start
+        o.write(f"{b},{idx[b]},{t:.4f},{d['msec']},{d['btn']},{d['fwd']},{d['side']},{d['up']},"+','.join(map(str,row))+f",{ri}\n"); idx[b]+=1; n+=1
+print(n,'rows; rounds',len(starts))

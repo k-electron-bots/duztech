@@ -1,0 +1,44 @@
+#!/usr/bin/env python3
+# noON re-bucket: for each F10off frame with no DUZON on its own frame, find the bot's most recent DUZON (<= frame t) and report age and whether that evaluation was itself off-target (onT<=tol), then class it by taxonomy of that evaluation.
+import sys, math, collections, bisect
+def wrap(a): return (a+180)%360-180
+exec(open('/tmp/sb/f10_taxonomy.py').read().split("rows=[]; noON")[0].split("T0,T1=")[0])  # imports only
+T0,T1=30.0,150.0; THINK=0.15
+CODE={1:'F1',2:'F2',3:'F3',4:'F4',5:'F5',6:'F6',7:'F7',8:'F8',9:'F9',11:'F11',12:'F12',13:'F13',14:'F14'}
+def cause(f):
+    if f['calls']>0 or (f['age']<=THINK and f['code']!=0):
+        if f['code']==10: return 'F10off' if f['onT']<=f['tol'] else 'F10on'
+        if f['code']==0: return 'F0'
+        return CODE.get(f['code'],'F%d'%f['code'])
+    if f['att']==0 and f['disp']!=3: return 'N1'
+    if f['att']==1 and f['reacq']>0: return 'N2'
+    if f['att']==1: return 'N3'
+    return 'N4'
+res=collections.Counter(); ages=[]; withcalls=collections.Counter(); sec=collections.Counter()
+for p in sys.argv[1:]:
+    ON=collections.defaultdict(list); E=collections.defaultdict(list)
+    for l in open(p,errors='ignore'):
+        if l.startswith('DUZON '):
+            x=l.split(); ON[int(x[2])].append((float(x[1]),float(x[7]),float(x[11]),float(x[3]),float(x[5])))
+        elif l.startswith('DUZE '):
+            x=l.split()
+            if len(x)<44: continue
+            t=float(x[1])
+            if T0<=t<=T1: E[int(x[2])].append(dict(ts=x[1],t=t,vis=int(x[15]),att=int(x[19]),calls=int(x[20]),code=int(x[22]),onT=float(x[23]),tol=float(x[24]),age=float(x[31]),disp=int(x[4]),reacq=float(x[12]),aiming=int(x[32])))
+    for b,fr in E.items():
+        ts=[o[0] for o in ON[b]]
+        for f in fr:
+            if f['vis']!=1 or cause(f)!='F10off': continue
+            if f['calls']>0: withcalls['calls>0_on_frame']+=1; 
+            i=bisect.bisect_right(ts,f['t']+1e-6)-1
+            own = ON[b][i][0]==f['t'] if i>=0 else False
+            if own: res['own DUZON']+=1; continue
+            withcalls['calls>0 but no DUZON' if f['calls']>0 else 'carry (calls==0, age<=0.15)']+=1
+            if i<0: res['no prior DUZON']+=1; continue
+            age=f['t']-ON[b][i][0]; ages.append(age)
+            o=ON[b][i]
+            res['prior evaluation off-target (onT<=tol)' if o[1]<=o[2] else 'prior evaluation ON target']+=1
+            res['prior within 0.15s' if age<=0.15 else 'prior older than 0.15s']+=1
+n=sum(res[k] for k in res if k in('own DUZON',) )
+print(dict(res)); print(dict(withcalls))
+ages.sort(); print('carry age median %.3f p90 %.3f max %.3f n=%d'%(ages[len(ages)//2],ages[int(len(ages)*.9)],ages[-1],len(ages)))
