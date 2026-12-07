@@ -1,0 +1,97 @@
+# usage: python3 f10_split.py r1.duze.txt > f10-split.json (summary on stderr)
+# F10 fire-cause split on the wide-hook DUZE fixture (44 fields), oracle-wide-hook r1.
+# Replicates fire-cause.py.txt (#673) episode/cause machinery exactly, then splits
+# F10 off-target frames using the wide fields:
+#   isAimingAtEnemy(33), lookYaw(34), lookPitch(35), spotYaw(36), spotPitch(37),
+#   enemyValid(38), timeSinceLastSaw(39), lookPriority(40), lookDuration(41),
+#   lookAge(42), lookYawVel(43), lookPitchVel(44)  (1-based incl DUZE token)
+# Split classes (definitions fixed before running, INFERRED where operational):
+#   mismatch   : |cos(v_angle.y - spotYaw) - onT| > 0.02 (logging does not reflect the onTarget test)
+#   inactive   : isAimingAtEnemy == 0
+#   frozen     : aim active, desired angle on the spot (|lookYaw-spotYaw| <= 2 deg) and the view
+#                static (|d v_angle.y| <= 0.01 deg vs this bot's previous frame) - the deltaT=0 spring
+#   lagging    : aim active and the yaw error is decreasing vs the previous frame
+#   unexplained: rest
+import sys, json, math, collections
+T0, T1 = 30.0, 150.0
+CODE = {1:'F1 no enemy',2:'F2 sniper not still',3:'F3 fireWeaponTimestamp not elapsed',4:'F4 attack delay',5:'F5 surprise delay',6:'F6 shield',7:'F7 reloading',8:'F8 clip empty',9:'F9 enemy not visible',11:'F11 friend in line',12:'F12 knife out of range',13:'F13 fired primary',14:'F14 fired secondary'}
+THINK = 0.15
+def wrap(a): return (a+180)%360-180
+def cause(f):
+    if f['calls']>0 or (f['age']<=THINK and f['code']!=0):
+        if f['code']==10: return 'F10off' if f['onT']<=f['tol'] else 'F10on'
+        if f['code']==0: return 'F0'
+        return CODE.get(f['code'],'F%d'%f['code'])
+    if f['att']==0 and f['disp']!=3: return 'N1'
+    if f['att']==1 and f['reacq']>0: return 'N2'
+    if f['att']==1: return 'N3'
+    return 'N4'
+rows=[]
+for p in sys.argv[1:]:
+    F=collections.defaultdict(list)
+    for l in open(p, errors='ignore'):
+        if not l.startswith('DUZE '): continue
+        x=l.split()
+        if len(x)<44: continue
+        t=float(x[1])
+        if not(T0<=t<=T1): continue
+        F[int(x[2])].append(dict(t=t,bot=int(x[2]),state=x[3],disp=int(x[4]),vis=int(x[15]),att=int(x[19]),calls=int(x[20]),code=int(x[22]),onT=float(x[23]),tol=float(x[24]),rng=float(x[25]),age=float(x[31]),reacq=float(x[12]),vyaw=float(x[17]),vpitch=float(x[18]),aiming=int(x[32]),lookYaw=float(x[33]),lookPitch=float(x[34]),spotYaw=float(x[35]),spotPitch=float(x[36]),enV=int(x[37]),sinceSaw=float(x[38]),lookPri=int(float(x[39])),lookAge=float(x[41]),yawVel=float(x[42]),pitchVel=float(x[43])))
+    for b,fr in F.items():
+        fr.sort(key=lambda f:f['t']); n=len(fr); i=0
+        while i<n:
+            f=fr[i]
+            if f['vis']!=1: i+=1; continue
+            edge = i==0 or fr[i-1]['t']<f['t']-0.1 or fr[i-1]['vis']==0
+            j=i
+            while j+1<n and fr[j+1]['vis']==1 and fr[j+1]['t']-fr[j]['t']<0.1: j+=1
+            if edge:
+                for k in range(i,j+1):
+                    g=fr[k]
+                    dt=(fr[k+1]['t']-g['t']) if k+1<=j else 0.01
+                    c=cause(g)
+                    r=dict(t=g['t'],bot=b,cause=c,dt=dt)
+                    if c=='F10off':
+                        err=abs(wrap(g['vyaw']-g['spotYaw']))
+                        prevErr=abs(wrap(fr[k-1]['vyaw']-fr[k-1]['spotYaw'])) if k>i else None
+                        dv=abs(wrap(g['vyaw']-fr[k-1]['vyaw'])) if k>i else None
+                        onT2=math.cos(math.radians(err))
+                        if abs(onT2-g['onT'])>0.02: cls='mismatch'
+                        elif g['aiming']==0: cls='inactive'
+                        elif abs(wrap(g['lookYaw']-g['spotYaw']))<=2.0 and (dv is None or dv<=0.01): cls='frozen'
+                        elif prevErr is not None and err<prevErr-0.01: cls='lagging'
+                        else: cls='unexplained'
+                        r.update(cls=cls,err=err,tolDeg=math.degrees(math.acos(max(-1,min(1,g['tol'])))),lookSpot=abs(wrap(g['lookYaw']-g['spotYaw'])),vLook=abs(wrap(g['vyaw']-g['lookYaw'])),yawVel=g['yawVel'],sinceSaw=g['sinceSaw'],lookPri=g['lookPri'],lookAge=g['lookAge'],rng=g['rng'],state=g['state'],att=g['att'])
+                    rows.append(r)
+            i=j+1
+tot=collections.defaultdict(float); fr_=collections.defaultdict(int)
+for r in rows: tot[r['cause']]+=r['dt']; fr_[r['cause']]+=1
+V=sum(tot.values())
+f10=[r for r in rows if r['cause']=='F10off']
+cls=collections.defaultdict(float); clsf=collections.Counter()
+for r in f10: cls[r['cls']]+=r['dt']; clsf[r['cls']]+=1
+F10S=sum(cls.values())
+# per-bot cluster SEs for each class share of F10 seconds
+perbot=collections.defaultdict(lambda: collections.defaultdict(float))
+for r in f10: perbot[r['bot']][r['cls']]+=r['dt']
+bots=sorted(perbot); se={}
+for c in ['mismatch','inactive','frozen','lagging','unexplained']:
+    sh=[perbot[b].get(c,0.0)/sum(perbot[b].values()) for b in bots]
+    m=sum(sh)/len(sh); sd=math.sqrt(sum((s-m)**2 for s in sh)/(len(sh)-1)) if len(sh)>1 else 0
+    se[c]=dict(mean=round(100*m,1),se=round(100*sd/math.sqrt(len(sh)),1),min=round(100*min(sh),1),max=round(100*max(sh),1))
+errs=sorted(r['err'] for r in f10); tols=sorted(r['tolDeg'] for r in f10)
+med=lambda a:a[len(a)//2] if a else None
+byrng=collections.defaultdict(list)
+for r in f10: byrng['<400' if r['rng']<400 else '400-799' if r['rng']<800 else '800+'].append(r['err'])
+out=dict(visible_s=round(V,1),
+  causes={k:dict(s=round(v,1),pct=round(100*v/V,1)) for k,v in sorted(tot.items(),key=lambda kv:-kv[1])},
+  f10off_s=round(F10S,1), f10off_frames=len(f10),
+  split={c:dict(s=round(cls.get(c,0),1),pct_of_f10=round(100*cls.get(c,0)/F10S,2),frames=clsf.get(c,0)) for c in ['mismatch','inactive','frozen','lagging','unexplained']},
+  split_by_bot=se,
+  median_yaw_err_deg=round(med(errs),1), median_tol_deg=round(med(tols),2),
+  err_by_range={k:round(med(sorted(v)),1) for k,v in byrng.items()},
+  median_look_vs_spot=round(med(sorted(r['lookSpot'] for r in f10)),2),
+  median_v_vs_look=round(med(sorted(r['vLook'] for r in f10)),2),
+  yawVel_nonzero=sum(1 for r in f10 if abs(r['yawVel'])>0.01))
+json.dump(out,sys.stdout,indent=1)
+print(json.dumps(out['split']),file=sys.stderr)
+print('F10off %.1fs of %.1fs visible (%.1f%%); median err %.1f deg, tol %.2f deg; by range %s'%(F10S,V,100*F10S/V,out['median_yaw_err_deg'],out['median_tol_deg'],out['err_by_range']),file=sys.stderr)
