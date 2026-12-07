@@ -2,13 +2,15 @@
 
 Judge-requested probe: does the oracle kill, clamp or remove a full-health bot that walks off the z=224 plateau into the void? Fixtures: `packages/sim/test/fixtures/oracle/plateau-lip/lip-{west,east}-walk.{in,out}.csv`, `.log.txt`, script `runlip.sh`. Rig: ReGameDLL source build on retail HLDS, map aim_duztec (real BSP), one bot (Duz), 1500 rows (about 14.4 s past the lip), weapon USP (DUZ_GIVE weapon_usp, default loadout wid 17 clip 20, no weapon change).
 
-Setup (VERIFIED, from the fixtures): bot placed with DUZ_SETPOS on the plateau (origin z 262, settles to 260.03 = feet 224 + 36, flags 8712 grounded), then a constant usercmd: forward 100 (u/s), yaw 180 (west) or 0 (east), pitch 0, msec 10. No attacker, no damage, no knockback. West start (-2657, 37), east start (-900, -60).
+Setup (VERIFIED, from the fixtures): bot placed with DUZ_SETPOS on the plateau (origin z 262, settles to 260.03 = feet 224 + 36, flags 8712 grounded), then a constant usercmd: forward 100 (u/s command), yaw 180 (west) or 0 (east), pitch 0, msec 10. No attacker, no damage, no knockback. West start (-2657, 37), east start (-900, -60).
+
+East lip note: the east start (-900,-60) is within about 28 u of the lip (last grounded x -880.0), and the bot's horizontal speed stays at 5 u/s from row 50 to leaving at row 217 (so it creeps outward, 217 rows to cover 20 u). The probable cause is edge friction (ledge within the 16 u probe; ledger row 1.7), not measured separately. The east case therefore leaves at about 5 u/s outward, not 100 u/s; the fall result is the same. An extra run started at x=-1000, y=-60 was NOT on the plateau (it landed on the pit floor at z -27.97 with 65 hp from fall damage), discarded and not committed.
 
 ## Results (per-row, committed out.csv)
 | | west lip | east lip |
 |---|---|---|
 | start origin (x,y,z) | -2657.1, 37, 260.03 | -900, -60, 260.03 |
-| speed on the plateau | vx -100.0 reached at row 50 | 100 (vx +100) |
+| horizontal speed | vx -100.0 reached at row 50; at leaving vx -69 to -82 | vx ramps to 35 by row 20, then collapses to 5.0 u/s (max vx 40) |
 | last grounded row, ox | row 70, x -2703.57 | row 216, x -880.00 |
 | first airborne row (vz < 0, flags 8200) | row 71 | row 217 |
 | z at +100 rows after leaving | -143.97, vz -804 | -143.97, vz -804 |
