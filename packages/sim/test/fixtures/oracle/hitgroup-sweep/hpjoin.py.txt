@@ -1,0 +1,22 @@
+import csv,glob,re
+# per shot: victim health drop between the shot row and 40 rows later (post-multiplier damage), matched to DUZHIT by order of hits within run
+out=[]
+for hf in sorted(glob.glob('/tmp/hs/hit-d*.txt')):
+    m=re.search(r'hit-(d(\d+)-y(\d+)-([ab]))\.txt',hf); tag,d,y,c=m.groups()
+    dzs=[-30,-24,-18,-12,-6,0,6] if c=='a' else [12,18,24,30,36,42]
+    rows=list(csv.reader(open('/tmp/hs/out-%s.csv'%tag)))[1:]
+    v={int(r[0]):float(r[11]) for r in rows if r[1]=='2'}
+    shots=[int(r[0]) for r in rows if r[1]=='1' and r[22]=='1']
+    hits=[dict(x.split('=',1) for x in l.split()[1:]) for l in open(hf)]
+    ht={}
+    for h in hits: ht[round(float(h['t']),1)]=h
+    tmap={int(r[0]):float(r[2]) for r in rows if r[1]=='1'}
+    for k,(s,dz) in enumerate(zip(shots,dzs)):
+        t=tmap[s]; h=None
+        for dt in (0,0.1,-0.1,0.2): 
+            h=ht.get(round(t+dt,1)) or h
+        drop=v[s-1]-v[s+40]
+        out.append((int(d),int(y),dz,h['hg'] if h else '-', '%.2f'%(float(h['end'].split(',')[2])-float(h['vorg'].split(',')[2])) if h else '-', h['dmg'] if h else '-', h['vseq'] if h else '-', h['vgait'] if h else '-', h['awid'] if h else '-'))
+w=open('/tmp/hs/hitgroup-sweep.csv','w'); w.write("range,victim_yaw,aim_dz,hitgroup,end_z_rel_origin,duzhit_dmg_pre_mult,vseq,vgait,attacker_wid\n")
+for r in out: w.write(",".join(map(str,r))+"\n")
+w.close(); print(open('/tmp/hs/hitgroup-sweep.csv').read()[:3000])

@@ -1,0 +1,12 @@
+#!/bin/bash
+# usage: sweep-all.sh MAXRUNS ; resumes, skips completed cells
+cd /tmp/hs; N=0
+for D in 320 800; do for VY in 90 45 0; do for C in a b; do
+  [ $C = a ] && DZ="-30,-24,-18,-12,-6,0,6" || DZ="12,18,24,30,36,42"
+  T=d$D-y$VY-$C
+  [ -f done-$T ] && continue
+  [ $N -ge $1 ] && exit 0
+  ./sweep-drive.sh $D $VY $T "$DZ" > /dev/null 2>&1
+  touch done-$T; echo "$T hits=$(wc -l < hit-$T.txt)" | tee -a status.txt; N=$((N+1))
+done; done; done
+echo ALLDONE | tee -a status.txt
