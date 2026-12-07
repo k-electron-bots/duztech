@@ -15,6 +15,8 @@ function run(seed: number, secs: number) {
   const H = (k: string, n = 1) => { C[k] = (C[k] ?? 0) + n }
   const st: Record<string, number> = {}
   const wasE = new Map<number, boolean>()
+  const eng = new Map<number, { t0: number; nd: number[]; last: number }>()
+  const out: string[] = []
   for (let t = 0; t < secs * 100; t++) {
     for (const p of g.players.values()) botThink(g, p, rng, ORACLE_DEFAULT_PROFILE)
     botHear(g, g.step(), rng)
@@ -35,11 +37,15 @@ function run(seed: number, secs: number) {
       const m = (botMemOf(p) ?? {}) as any
       if (m.wasEngaging) H('eng' + Math.min(15, Math.floor(nd / 100)))
       if (m.wasEngaging) { const a = m.attack; H('E'); if (a) { if (a.dodges) H('Edodges'); if (g.tick < a.retreatUntil) H('Eretreat'); if (a.crouchHold) H('EcrouchHold') } if (p.input.cmd.forward > 0) H('Efwd'); else if (p.input.cmd.forward < 0) H('Ebwd'); else H('Efwd0'); const sp2 = Math.hypot(p.move.vel?.[0] ?? 0, p.move.vel?.[1] ?? 0); if (sp2 > 10) H('Emoving') }
-      { const e = !!m.wasEngaging; if (e && !wasE.get(p.id)) H('start' + Math.min(15, Math.floor(nd / 100))); wasE.set(p.id, e) }
+      { const e = !!m.wasEngaging; if (e) { let q = eng.get(p.id); if (!q) { q = { t0: g.tick, nd: [], last: nd }; eng.set(p.id, q) } const k = Math.floor((g.tick - q.t0) / 100); if (k <= 3 && q.nd[k] === undefined) q.nd[k] = Math.round(nd); q.last = nd } else if (eng.has(p.id)) { const q = eng.get(p.id)!; out.push(`TR ${seed} ${((g.tick - q.t0) / 100).toFixed(1)} ${q.nd.join(',')} end ${Math.round(q.last)} ${(m.attack && g.tick < m.attack.retreatUntil) ? 'retreat' : 'noretreat'}`); eng.delete(p.id) }
+ if (e && !wasE.get(p.id)) H('start' + Math.min(15, Math.floor(nd / 100))); wasE.set(p.id, e) }
+      if (m.wasEngaging && nd > 525 && m.attack && m.attack.dodges && g.tick >= m.attack.retreatUntil) { H('B'); if (p.input.cmd.forward > 0) H('Bfwd'); if (Math.hypot(p.move.vel[0], p.move.vel[1]) > 100) H('Bfast'); H('Bkn' + (p.guns[p.slot]?.weaponId === 'knife' ? 1 : 0)) }
+      if (m.wasEngaging && nd > 525 && m.attack && !m.attack.dodges && g.tick >= m.attack.retreatUntil) { H('N'); if (Math.hypot(p.move.vel[0], p.move.vel[1]) > 100) H('Nfast') }
       const k = m.hide && m.hide.spot !== null && g.tick < m.hide.until ? 'hide' : m.camp?.state === 'hold' ? 'camp' : (m.attack && m.attack.ambushUntil > g.tick) ? 'ambush' : m.wasEngaging ? 'engaged' : 'other'
       st[k] = (st[k] ?? 0) + 1
     }
   }
+  for (const l of out) console.log(l)
   return { C, minnd, st }
 }
 it('nd', () => {
