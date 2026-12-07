@@ -281,7 +281,7 @@ function aimProducts(
   let aimYaw = goalYaw
   let aimPitch = 0
   // Above skill 0.5 the aim leads a moving target (cs_bot_update.cpp:50-56, botsnipe.ts).
-  let lead = target ? leadVector(skill, target.move.vel, p.move.vel) : ([0, 0, 0] as Vec3)
+  const lead = target ? leadVector(skill, target.move.vel, p.move.vel) : ([0, 0, 0] as Vec3)
   // The aim spot (cs_bot_update.cpp:47-105, botaimspot.ts): the enemy's origin, GetFeetZ + HalfHumanHeight
   // standing and + StepHeight crouched (cs_bot.h:1438-1451), plus the skill/weapon/visibility drop. The lead
   // is added to this spot (:50-56) and the aim error on top of that (:114-117).
