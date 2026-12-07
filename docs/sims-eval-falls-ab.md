@@ -49,3 +49,7 @@ Every alive bot in all 9 holds a knife or an empty primary and pistol (0/0, slot
 | 2065 | 3 | 5407 | 87071 | 2 T, 1 CT, mixed z, CT 1100 mp5 0/60 pistol 12/24 |
 
 Open question for the wedge audit: why a knife-only engaged bot does not close the distance. Not yet traced for the 8 other seeds. Per-round lengths are not in this run (maxRound only), so no round median is scored from it.
+
+## Round lengths: which field matches the oracle
+
+The hunt harness (#671) reports `roundLive` (freeze end to live -> dwell) and `openLive` (the open round's live time). These match the oracle's Round_Start..Round_End live time (the rig ran mp_freezetime 0). `roundTicks` (freeze start to next freeze start = freeze + live + dwell) and `maxRound` do not. Never compare roundTicks or maxRound to oracle round durations. The maxRound figures quoted above for the 67-seed A/B are therefore not oracle-comparable.
