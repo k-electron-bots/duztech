@@ -149,6 +149,7 @@ export interface PlayerInput {
   lastinv?: boolean // `lastinv` command (SelectLastItem): swap to the previous weapon (edge, one-shot)
   autoSwitch?: number // _cl_autowepswitch userinfo: 0 off, 1 on (default 1)
   viewTick: number // tick the shooter was seeing (lag compensation)
+  dt?: number // seconds of the command (a bot's cmd.msec / 1000, bot.cpp ThrottledMsec); unset = one sim tick
   hold?: boolean // no fresh command this tick: the player does not move (keeps server and prediction in step)
 }
 
@@ -830,7 +831,7 @@ export class Game {
             p.move,
             { ...inp.cmd, attack: inp.fire },
             0,
-            undefined,
+            inp.dt,
             this.bodiesFor(p),
           )
         stepCountdown(p.step, 1000 / TICK_RATE)
@@ -846,7 +847,7 @@ export class Game {
           p.move,
           { ...inp.cmd, attack: inp.fire },
           g?.scoped ? Math.min(this.weaponSpeed(p), this.zoomSpeed(p)) : this.weaponSpeed(p),
-          undefined,
+          inp.dt,
           this.bodiesFor(p),
         )
       // A hold tick runs no movement step: a landing flagged by the previous step must not apply twice.

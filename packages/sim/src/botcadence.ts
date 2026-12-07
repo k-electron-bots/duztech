@@ -17,6 +17,12 @@ export interface Cadence {
 /** Server time of a tick as the engine stores it (float32). */
 export const frameTime = (tick: number, frameDt: number = FRAME_DT): number =>
   Math.fround(tick * frameDt)
+/**
+ * CBot::ThrottledMsec (bot.cpp:351-363) [R]: the msec of a bot's command is int((time - m_flPreviousCommandTime) * 1000), clamped at 255. The
+ * engine holds both stamps as float32 and the product in float, so the sum goes through Math.fround before the truncation.
+ */
+export const throttledMsec = (time: number, prev: number): number =>
+  Math.min(255, Math.trunc(Math.fround(Math.fround(time - prev) * 1000)))
 /** Spawn stamps at `time` (bot.cpp:42-43). */
 export const spawnCadence = (time: number): Cadence =>
   cadenceSwitches.firstDue
