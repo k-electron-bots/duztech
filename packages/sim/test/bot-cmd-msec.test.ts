@@ -59,6 +59,29 @@ function run(n: number, seed = 5) {
   return { rows, start, a, h }
 }
 describe('bot command msec', () => {
+  it('Game steps a command by its dt: 40 ms at 250 u/s moves 10 u, the default tick 2.5 u', () => {
+    const dist = (dt: number | undefined) => {
+      const g = new Game(loadArena(), 5)
+      g.awaitingStart = false
+      const p = g.addPlayer(1, 'a', 'T', true)
+      g.step()
+      g.freezeUntilTick = -4000
+      g.phase = 'live'
+      p.move.pos = [-2300, -416, -64]
+      p.move.vel = [250, 0, 0]
+      p.move.onGround = true
+      p.input = {
+        ...p.input,
+        cmd: { ...p.input.cmd, forward: 1, side: 0, yaw: 0, jump: false, duck: false },
+        dt,
+      }
+      const x0 = p.move.pos[0]
+      g.step()
+      return p.move.pos[0] - x0
+    }
+    expect(dist(0.04)).toBeCloseTo(10, 0)
+    expect(dist(undefined)).toBeCloseTo(2.5, 0)
+  })
   it('moves only on Upkeep frames and steps by the throttled msec', () => {
     const { rows } = run(600)
     const holds = rows.filter((r) => r.hold)
