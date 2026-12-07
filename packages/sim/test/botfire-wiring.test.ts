@@ -23,7 +23,7 @@ function duel(weapon: string, range: number, dz = 0) {
   g.addPlayer(1, 'a', 'T', true)
   g.addPlayer(2, 'b', 'CT', false)
   g.step()
-  g.freezeUntilTick = 0
+  g.freezeUntilTick = -4000 // round started long ago: the safe time (row 1.232) is over, so equip and fire logic is what runs
   g.phase = 'live'
   const a = g.players.get(1) as Player
   a.move.pos = [-1544, -1030, 224]

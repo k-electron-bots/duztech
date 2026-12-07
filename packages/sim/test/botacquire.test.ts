@@ -101,7 +101,7 @@ function make(skill: number) {
   a.move.onGround = true
   a.move.yaw = 90
   a.input.cmd = { ...a.input.cmd, yaw: 90 }
-  g.freezeUntilTick = 0
+  g.freezeUntilTick = -4000 // round started long ago: the safe time (row 1.232) is over
   g.phase = 'live'
   const prof = { skill, aggression: 0.5, reactionTime: 0.2, attackDelay: 0, legacy: false }
   const rifle = newGun('m4a1')
