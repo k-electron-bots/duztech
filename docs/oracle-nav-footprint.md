@@ -61,6 +61,12 @@ march (4 u steps, max 100) to a point with no support.
   (fall ~292 u onto the pit-side floor at z -64), 10 stair-top (falls ≤ 72 u onto the
   next flight). ZERO void-lip: no node under 20 u from a fall to the void.
 
+**Parity does NOT hold on this hull metric** (oracle min 24 u, sim min 4 u): the sim's
+under-20 u nodes are 32 u-lattice overshoot inside the footprint, accepted by the judge
+as lattice-inherent pending the fall-rate check. The deciding test is the 120-seed fall
+rate by edge (bar .0052 per alive bot-s, band .0035-.0078, none fatal): above the band
+with the strip as the main source means the tolerance gets tightened below 25 u.
+
 ### The 52 plateau-strip nodes at 4 u (judge-accepted as lattice-inherent)
 
 The pit-edge class is dominated by the y≈34.7 strip at z 224 (52 nodes): area 1's south
