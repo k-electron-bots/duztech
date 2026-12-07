@@ -8,6 +8,7 @@
 import { appendFileSync } from 'node:fs'
 import {
   botHear,
+  botMemOf,
   botThink,
   Game,
   isReloading,
@@ -34,6 +35,7 @@ const PRIMARIES = WEAPONS.map((w) => w.id).filter((id) => {
 
 interface Mem {
   knifeRun: number
+  emptyRun: number
   moveRun: number
   fireWeapon: string
   fireAmmo: number
@@ -95,12 +97,16 @@ for (let seed = Number(from); seed <= Number(to); seed++) {
       assign()
     }
     prevPhase = g.phase
-    if (watchId !== undefined && g.tick >= (watchFrom ?? 0) && g.tick % 20 === 0) {
+    if (
+      watchId !== undefined &&
+      g.tick >= (watchFrom ?? 0) &&
+      g.tick % Number(process.env.WATCH_EVERY ?? 20) === 0
+    ) {
       // watchId 0 = every player
       for (const w of watchId === 0 ? g.players.values() : [g.players.get(watchId)])
         if (w)
           console.log(
-            `W t${g.tick} ${g.phase} alive=${w.alive} hp=${Math.round(w.health)} pos=${w.move.pos.map(Math.round)} vel=${w.move.vel.map(Math.round)} water=${w.move.waterLevel} gnd=${w.move.onGround} drown=${w.drownSince} slot=${w.slot} wpn=${w.guns[w.slot]?.weaponId} g1=${w.guns[1]?.weaponId}:${w.guns[1]?.ammo} g2=${w.guns[2]?.weaponId}:${w.guns[2]?.ammo} fire=${w.input.fire} sl=${w.input.slot}`,
+            `W t${g.tick} ${g.phase} alive=${w.alive} hp=${Math.round(w.health)} pos=${w.move.pos.map(Math.round)} vel=${w.move.vel.map(Math.round)} water=${w.move.waterLevel} gnd=${w.move.onGround} drown=${w.drownSince} slot=${w.slot} wpn=${w.guns[w.slot]?.weaponId} g1=${w.guns[1]?.weaponId}:${w.guns[1]?.ammo} g2=${w.guns[2]?.weaponId}:${w.guns[2]?.ammo} fire=${w.input.fire} sl=${w.input.slot} cmd=${w.input.cmd.forward},${w.input.cmd.side},j${w.input.cmd.jump ? 1 : 0},d${w.input.cmd.duck ? 1 : 0} yaw=${Math.round(w.move.yaw)}`,
           )
     }
     const live = g.phase !== 'freeze'
@@ -132,7 +138,7 @@ for (let seed = Number(from); seed <= Number(to); seed++) {
         reserve: gun?.reserve ?? 0,
       })
       if (!p.alive || !live) {
-        m.knifeRun = m.moveRun = m.fireRun = m.edges = 0
+        m.knifeRun = m.moveRun = m.fireRun = m.edges = m.emptyRun = 0
         continue
       }
       const wid = gun?.weaponId ?? 'knife'
@@ -146,6 +152,17 @@ for (let seed = Number(from); seed <= Number(to); seed++) {
           p,
           'knife held 22 s (past the 20 s maximum safe time) with a loaded gun in the inventory',
         )
+      // empty weapon in hand for 15 s while another weapon or reserve could shoot
+      const spare =
+        [1, 2].some((sl) => sl !== p.slot && (p.guns[sl as 1 | 2]?.ammo ?? 0) > 0) ||
+        (gun?.reserve ?? 0) > 0
+      m.emptyRun = w.cls !== 'knife' && (gun?.ammo ?? 1) === 0 && spare ? m.emptyRun + 1 : 0
+      if (m.emptyRun === 1500)
+        rec(
+          'empty-held',
+          p,
+          `held ${wid} clip 0 for 15 s; reserve ${gun?.reserve}; other slots ${[1, 2].map((sl) => `${sl}:${p.guns[sl as 1 | 2]?.weaponId}:${p.guns[sl as 1 | 2]?.ammo}`).join(' ')}`,
+        )
       // wedged
       const sp = Math.hypot(p.move.vel[0], p.move.vel[1])
       const cmd = p.input.cmd
@@ -153,12 +170,23 @@ for (let seed = Number(from); seed <= Number(to); seed++) {
         (Math.abs(cmd.forward) > 0.5 || Math.abs(cmd.side) > 0.5) && p.move.onGround && sp < 5
           ? m.moveRun + 1
           : 0
-      if (m.moveRun === 300)
+      if (m.moveRun === 300) {
+        let near = ''
+        let best = 1e9
+        for (const o of g.players.values()) {
+          if (o === p || !o.alive) continue
+          const d = Math.hypot(o.move.pos[0] - p.move.pos[0], o.move.pos[1] - p.move.pos[1])
+          if (d < best) {
+            best = d
+            near = `${o.id} dxy ${d.toFixed(1)} dz ${(o.move.pos[2] - p.move.pos[2]).toFixed(1)} speed ${Math.hypot(o.move.vel[0], o.move.vel[1]).toFixed(1)}`
+          }
+        }
         rec(
           'action-stuck',
           p,
-          `moving input, speed ${sp.toFixed(1)} for 3 s at ${p.move.pos.map(Math.round)}`,
+          `moving input, speed ${sp.toFixed(1)} for 3 s at ${p.move.pos.map(Math.round)}; nearest alive other: ${near}`,
         )
+      }
       // fire-dead
       if (gun && w.cls !== 'knife') {
         if (
@@ -197,6 +225,20 @@ for (let seed = Number(from); seed <= Number(to); seed++) {
     det.snap({ t: 'snap', tick: g.tick, players: snapPlayers } as never)
   }
   const tail = g.tick - roundStart
+  // End state of the open round, to split "round never ends" by cause: below the world (alive, faithful), empty primary
+  // and nothing else to shoot, engaged standoff, other.
+  const endState = [...g.players.values()]
+    .filter((p) => p.alive)
+    .map((p) => ({
+      id: p.id,
+      team: p.team,
+      z: Math.round(p.move.pos[2]),
+      void: p.move.pos[2] < -350,
+      primary: p.guns[1] ? `${p.guns[1].weaponId} ${p.guns[1].ammo}/${p.guns[1].reserve}` : 'none',
+      pistol: p.guns[2] ? `${p.guns[2].weaponId} ${p.guns[2].ammo}/${p.guns[2].reserve}` : 'none',
+      slot: p.slot,
+      engaged: botMemOf(p)?.wasEngaging ?? false,
+    }))
   for (const h of det.hits) {
     hits[h.kind] = (hits[h.kind] ?? 0) + 1
     appendFileSync(
@@ -206,6 +248,6 @@ for (let seed = Number(from); seed <= Number(to); seed++) {
   }
   appendFileSync(
     out,
-    `${JSON.stringify({ seed, stats: true, per, diff, ticks: g.tick, rounds: roundTicks.length, maxRound: Math.max(0, ...roundTicks), openTail: tail, weaponRounds, hits, secs: (Date.now() - t0) / 1000 })}\n`,
+    `${JSON.stringify({ seed, stats: true, per, diff, ticks: g.tick, rounds: roundTicks.length, maxRound: Math.max(0, ...roundTicks), openTail: tail, endState, weaponRounds, hits, secs: (Date.now() - t0) / 1000 })}\n`,
   )
 }
