@@ -53,14 +53,13 @@ describe('safe time and camping (slice 4b)', () => {
   })
 
   it('cover score counts blocked sight lines of 600u', () => {
-    const nav = navFor(map)
-    const plan = roamPlan(nav)
-    const at = (i: number) =>
-      coverScore(map, (nav.nodes[plan.waypoints[i] as number] as NavNode).pos)
-    expect(at(0)).toBeCloseTo(11 / 12)
-    expect(at(1)).toBeCloseTo(1)
-    expect(at(plan.waypoints.length - 1)).toBe(0)
-    expect(at(27)).toBeCloseTo(4 / 12)
+    // Pinned by position, not waypoint index: cover score is map geometry only, and the row 1.228
+    // footprint re-cut the waypoint list (the last pin is the south-rim lip the filter removed).
+    const at = (pos: [number, number, number]) => coverScore(map, pos)
+    expect(at([-1152, -896, -64])).toBeCloseTo(11 / 12)
+    expect(at([-1088, -768, -64])).toBeCloseTo(1)
+    expect(at([-1728, -1009, 224])).toBe(0)
+    expect(at([-2111, -672, 0])).toBeCloseTo(4 / 12)
   })
 
   it('camp spots are covered waypoints within 2000u of the route start, or none', () => {
