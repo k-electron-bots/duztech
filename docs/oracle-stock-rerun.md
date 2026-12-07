@@ -24,7 +24,7 @@ Label: MEASURED (raw logs committed), stock g_flBotCommandInterval = 1.0/30.0, s
 - Update (full think) gaps: 120 ms 56.2%, 130 ms 43.1% (51,907 gaps < 0.5 s). Mean about 124-125 ms vs a flat 120 ms for a fixed 10 ms tick sim.
 - Pin "Update gap is a sum of Upkeep gaps": 52,057 intervals checked, 24 off (0.05%); all at host hitches (frames up to 0.25-0.43 s) where every bot's gap lands at the same server time. Excluding hitch intervals the pin holds.
 - DUZCMD msec (bot commands, 261,450): 41 ms 61.1%, 40 ms 23.3%, 42 ms 14.8%, 43 ms 0.3%, tails; mean 41.0 ms excluding 70 commands at 255 (ThrottledMsec clamp, bot.cpp:475-482; they occur in server-wide hitches).
-- Frame grid (DUZFT, per run deduped): deltas about 10.0-10.1 ms (65%) and 20.0-20.1 ms (35%); mean 14.4-15.2 ms, sd 5.3-7.5 ms, p50 10.8-10.9 ms, p95 20.4-21.2 ms, max 0.25-0.43 s (hitches). Per-run details in `r*.cadence-analysis.txt`. A fixed 10 ms sim tick gives a deterministic 40 ms Upkeep vs stock 40 ms (85%) / 50 ms (15%): about 4% mean cadence difference, accepted unless a downstream bar fails (judge).
+- Frame grid (DUZFT, per run deduped): deltas about 10.0-10.1 ms (65%) and 20.0-20.1 ms (35%); mean 14.4-15.2 ms, sd 5.3-7.5 ms, p50 10.8-10.9 ms, p95 20.4-21.2 ms, max 0.25-0.43 s (hitches). Per-run details in `r*.cadence-analysis.txt`. A fixed 10 ms sim tick gives a deterministic 40 ms Upkeep vs stock 40 ms (85%) / 50 ms (15%): known tolerance row: stock Upkeep mean 41.4 ms vs sim 40 ms (3.4%); decision pending sim-vs-sim results (a fixed 10 ms tick cannot produce 50 ms gaps). Not an acceptance; parity to open a ledger row for it.
 
 ## F10 fire-cause, the stock baseline
 Attribution code (exact, for the sim scorer): `f10_taxonomy.py.txt` here. Rules, stated once:
@@ -67,7 +67,7 @@ Evaluated frames by class (pooled): C 507, B 210, D 50, U 2 (n = 769).
 ### Hook completeness (84-frame question)
 Every DUZE row with calls>0 and code 10 has exactly one DUZON line in log order (r1 412/412, r2 349/349; 2 rows per run have two). The code=10 ternary and the DUZON site share the same visibility/shield/reload/clip conditions in FireWeaponAtEnemy, so no early return separates them. The earlier "84 frames with calls>0 and no DUZON" were a timestamp-join artifact, not a hook defect.
 
-## Rig rig-logger defect
+## Rig logger defect
 DUZS `nid`/`nd` ("nearest enemy") select the nearest DEAD enemy (the loop skips alive ones). Not used anywhere in this baseline; range to the bot's current enemy is computed from DUZS positions in cmdjoin.py.
 
 ## Open items
@@ -77,61 +77,69 @@ DUZS `nid`/`nd` ("nearest enemy") select the nearest DEAD enemy (the loop skips 
 - #703 asks (per-episode water share, strict wl2 first-entry definition): not done (low priority, water demoted).
 
 ## Rig diff: all 47 hunks vs 1f16a7f2 (f14d86f6 build; full text `rig-diff-f14d86f6.diff.txt`)
-1. `regamedll/dlls/animating.cpp` -27,6 +27,7
-2. `regamedll/dlls/bot/cs_bot.cpp` -742,8 +742,10
-3. `regamedll/dlls/bot/cs_bot.cpp` -872,6 +874,7
-4. `regamedll/dlls/bot/cs_bot.cpp` -882,14 +885,40
-5. `regamedll/dlls/bot/cs_bot.h` -85,6 +85,7
-6. `regamedll/dlls/bot/cs_bot.h` -343,6 +344,12
-7. `regamedll/dlls/bot/cs_bot.h` -1489,6 +1496,7
-8. `regamedll/dlls/bot/cs_bot.h` -1509,6 +1517,9
-9. `regamedll/dlls/bot/cs_bot.h` -1541,6 +1552,9
-10. `regamedll/dlls/bot/cs_bot_event.cpp` -27,6 +27,7
-11. `regamedll/dlls/bot/cs_bot_event.cpp` -146,7 +147,7
-12. `regamedll/dlls/bot/cs_bot_init.cpp` -28,7 +28,7
-13. `regamedll/dlls/bot/cs_bot_manager.cpp` -881,6 +881,7
-14. `regamedll/dlls/bot/cs_bot_pathfind.cpp` -1605,6 +1605,10
-15. `regamedll/dlls/bot/cs_bot_pathfind.cpp` -1648,6 +1652,7
-16. `regamedll/dlls/bot/cs_bot_statemachine.cpp` -27,6 +27,7
-17. `regamedll/dlls/bot/cs_bot_statemachine.cpp` -257,13 +258,14
-18. `regamedll/dlls/bot/cs_bot_update.cpp` -27,6 +27,7
-19. `regamedll/dlls/bot/cs_bot_update.cpp` -484,7 +485,7
-20. `regamedll/dlls/bot/cs_bot_weapon.cpp` -30,11 +30,49
-21. `regamedll/dlls/bot/cs_bot_weapon.cpp` -44,13 +82,19
-22. `regamedll/dlls/bot/cs_bot_weapon.cpp` -74,6 +118,10
-23. `regamedll/dlls/bot/cs_bot_weapon.cpp` -92,6 +140,7
-24. `regamedll/dlls/bot/cs_bot_weapon.cpp` -106,21 +155,24
-25. `regamedll/dlls/bot/cs_bot_weapon.cpp` -740,12 +792,13
-26. `regamedll/dlls/bot/states/cs_bot_attack.cpp` -27,6 +27,7
-27. `regamedll/dlls/bot/states/cs_bot_attack.cpp` -137,6 +138,7
-28. `regamedll/dlls/bot/states/cs_bot_attack.cpp` -202,9 +204,11
-29. `regamedll/dlls/bot/states/cs_bot_attack.cpp` -239,7 +243,7
-30. `regamedll/dlls/bot/states/cs_bot_attack.cpp` -399,10 +403,11
-31. `regamedll/dlls/bot/states/cs_bot_attack.cpp` -482,7 +487,7
-32. `regamedll/dlls/cbase.cpp` -1464,6 +1464,7
-33. `regamedll/dlls/client.cpp` -3946,6 +3946,8
-34. `regamedll/dlls/observer.cpp` -260,6 +260,7
-35. `regamedll/dlls/player.cpp` -696,6 +696,9
-36. `regamedll/dlls/player.cpp` -908,6 +911,7
-37. `regamedll/dlls/wpn_shared/wpn_knife.cpp` -284,6 +284,8
-38. `regamedll/dlls/wpn_shared/wpn_knife.cpp` -312,6 +314,9
-39. `regamedll/dlls/wpn_shared/wpn_knife.cpp` -483,6 +488,8
-40. `regamedll/dlls/wpn_shared/wpn_knife.cpp` -511,6 +518,9
-41. `regamedll/game_shared/bot/bot.cpp` -64,7 +64,7
-42. `regamedll/game_shared/bot/bot.cpp` -254,6 +254,34
-43. `regamedll/game_shared/bot/bot.cpp` -277,7 +305,94
-44. `regamedll/game_shared/bot/bot.cpp` -295,7 +410,11
-45. `regamedll/game_shared/bot/bot.h` -33,6 +33,10
-46. `regamedll/game_shared/bot/bot.h` -115,6 +119,10
-47. `regamedll/game_shared/bot/bot_util.h` -67,6 +67,7
+
+Classification (judge ask): read from the diff text, `rig-diff-f14d86f6.diff.txt`. Result: no hunk changes bot behavior in the natural runs r1-r4. Run env was DUZ_CMD, DUZ_E, DUZ_FT, DUZ_STATE, DUZ_WATER, DUZ_WET, DUZ_WSTART (no DUZ_IN, DUZ_STALL, DUZ_TRACE, DUZ_HIT). Hunk 12 is a config default (equals the stock `bot_enable 1`). Hunks 13, 41, 43 (and the MakeVectors line in 44) change behavior only when env DUZ_IN opens a replay file; they define the driven-replay fixtures, not the natural runs. The rig is therefore stock for natural-run rows. For replay fixtures the rig is stock plus the scripted input path, which is how those fixtures were always taken (labeled replay-driven).
+
+| # | file | hunk (old) | class | reason |
+|---|---|---|---|---|
+| 1 | `regamedll/dlls/animating.cpp` | -27,6 | logging-only | DUZ_FRAMELOG printf in StudioFrameAdvance, env-gated, read-only |
+| 2 | `regamedll/dlls/bot/cs_bot.cpp` | -742,8 | logging-only | DUZIGN printf (env DUZ_E) plus an extern for the call-site tag; IgnoreEnemies logic untouched |
+| 3 | `regamedll/dlls/bot/cs_bot.cpp` | -872,6 | logging-only | defines the rig global g_duzCaller, no reader in game logic |
+| 4 | `regamedll/dlls/bot/cs_bot.cpp` | -882,14 | logging-only | FindNearbyRetreatSpot: DUZ_STALL printfs; the count==0 early return is kept (now braced) and RANDOM_LONG(0,count-1) is still called once, only when count>0, so RNG draws and the result are unchanged |
+| 5 | `regamedll/dlls/bot/cs_bot.h` | -85,6 | logging-only | friend decl and rig accessor/dump declarations |
+| 6 | `regamedll/dlls/bot/cs_bot.h` | -343,6 | logging-only | friend decl and rig accessor/dump declarations |
+| 7 | `regamedll/dlls/bot/cs_bot.h` | -1489,6 | logging-only | collector records the pre-occupancy spot list (m_preSpot/m_preCount, bounded by MAX_SPOTS) for the DUZRSPOT-PRE print only; the m_count/m_spot selection is untouched |
+| 8 | `regamedll/dlls/bot/cs_bot.h` | -1509,6 | logging-only | collector records the pre-occupancy spot list (m_preSpot/m_preCount, bounded by MAX_SPOTS) for the DUZRSPOT-PRE print only; the m_count/m_spot selection is untouched |
+| 9 | `regamedll/dlls/bot/cs_bot.h` | -1541,6 | logging-only | collector records the pre-occupancy spot list (m_preSpot/m_preCount, bounded by MAX_SPOTS) for the DUZRSPOT-PRE print only; the m_count/m_spot selection is untouched |
+| 10 | `regamedll/dlls/bot/cs_bot_event.cpp` | -27,6 | logging-only | extern decl |
+| 11 | `regamedll/dlls/bot/cs_bot_event.cpp` | -146,7 | logging-only | comma-expression sets g_duzIgnSite before the same IgnoreEnemies(1.0f) call; same argument, same order |
+| 12 | `regamedll/dlls/bot/cs_bot_init.cpp` | -28,7 | config, not logic | bot_enable default 0 -> 1 in cs_bot_init.cpp. Equivalent to running stock with `bot_enable 1`; no code path changes. Same effect as the server cfg setting |
+| 13 | `regamedll/dlls/bot/cs_bot_manager.cpp` | -881,6 | behavior-affecting, replay-only | returns early from BotAddCommand when env DUZ_IN is set (manual bots only). Inert in natural runs (DUZ_IN unset in r1-r4); applies to replay fixtures only |
+| 14 | `regamedll/dlls/bot/cs_bot_pathfind.cpp` | -1605,6 | logging-only | defines rig globals g_duzPathExit/Fallback/GoalArea |
+| 15 | `regamedll/dlls/bot/cs_bot_pathfind.cpp` | -1648,6 | logging-only | ComputePath: one assignment of those rig globals, read only by DuzWetDump |
+| 16 | `regamedll/dlls/bot/cs_bot_statemachine.cpp` | -27,6 | logging-only | extern decl |
+| 17 | `regamedll/dlls/bot/cs_bot_statemachine.cpp` | -257,13 | logging-only | sets g_duzCaller; comma-expression sets g_duzIgnSite before the same IgnoreEnemies(10.0f) |
+| 18 | `regamedll/dlls/bot/cs_bot_update.cpp` | -27,6 | logging-only | extern decl |
+| 19 | `regamedll/dlls/bot/cs_bot_update.cpp` | -484,7 | logging-only | wraps the full-think FireWeaponAtEnemy call with g_duzFc = 3 / 0 (caller tag); call, condition and order unchanged |
+| 20 | `regamedll/dlls/bot/cs_bot_weapon.cpp` | -30,11 | logging-only | DuzFx/DuzDump definitions; entry code in FireWeaponAtEnemy only writes rig struct fields (calls, caller, code, lastT) |
+| 21 | `regamedll/dlls/bot/cs_bot_weapon.cpp` | -44,13 | logging-only | dz.code assignments along the existing branches (codes 1-9); no control-flow change |
+| 22 | `regamedll/dlls/bot/cs_bot_weapon.cpp` | -74,6 | logging-only | records onTarget/tolerance/range/spot angles into the rig struct and prints DUZON; computes with Q_atan2 only, no game state written |
+| 23 | `regamedll/dlls/bot/cs_bot_weapon.cpp` | -92,6 | logging-only | dz.code = 11/12 on the existing doAttack branch |
+| 24 | `regamedll/dlls/bot/cs_bot_weapon.cpp` | -106,21 | logging-only | adds dz.code/dz.fired writes and braces around the single PrimaryAttack/SecondaryAttack statements; the RANDOM_FLOAT(0,100) knife draw and the call chosen are unchanged |
+| 25 | `regamedll/dlls/bot/cs_bot_weapon.cpp` | -740,12 | logging-only | sets g_duzCaller; comma-expression sets g_duzIgnSite before IgnoreEnemies(10.0f); the FindNearbyRetreatSpot call is re-indented only |
+| 26 | `regamedll/dlls/bot/states/cs_bot_attack.cpp` | -27,6 | logging-only | extern decl |
+| 27 | `regamedll/dlls/bot/states/cs_bot_attack.cpp` | -137,6 | logging-only | DUZ_STALL printf at AttackState::OnEnter |
+| 28 | `regamedll/dlls/bot/states/cs_bot_attack.cpp` | -202,9 | logging-only | DUZRTS print after the unchanged m_retreatTimer.Start(RANDOM_FLOAT(3,15)); TryToRetreat() result stored in a local and tested by the same if (the DUZRET print is DUZ_STALL-gated, off in r1-r4) |
+| 29 | `regamedll/dlls/bot/states/cs_bot_attack.cpp` | -239,7 | logging-only | g_duzFc = 1 around the Update-path FireWeaponAtEnemy call (cs_bot_attack.cpp:242 stock line); call unchanged |
+| 30 | `regamedll/dlls/bot/states/cs_bot_attack.cpp` | -399,10 | logging-only | sets g_duzCaller; comma-expression sets g_duzIgnSite before me->IgnoreEnemies(1.0f); FindNearbyRetreatSpot call re-indented only |
+| 31 | `regamedll/dlls/bot/states/cs_bot_attack.cpp` | -482,7 | logging-only | g_duzFc = 2 around the FireWeaponAtEnemy call under the same `time > m_reacquireTimestamp` condition (braced) |
+| 32 | `regamedll/dlls/cbase.cpp` | -1464,6 | logging-only | DUZ_TRACE printf in FireBullets3, read-only |
+| 33 | `regamedll/dlls/client.cpp` | -3946,6 | logging-only | calls DuzFrameLogAll() once per StartFrame; read-only loops, env-gated per record type, no-op when a replay input file is open |
+| 34 | `regamedll/dlls/observer.cpp` | -260,6 | logging-only | DUZOBS printf in Observer_HandleButtons (ungated but read-only: reads observer target and death timers) |
+| 35 | `regamedll/dlls/player.cpp` | -696,6 | logging-only | DUZ_HIT printf at the top of TraceAttack (reads hitgroup, trace end, victim/attacker pose, weapon); no write to the hit or damage path |
+| 36 | `regamedll/dlls/player.cpp` | -908,6 | logging-only | DUZ_STALL printf at TakeDamage, read-only (off in r1-r4) |
+| 37 | `regamedll/dlls/wpn_shared/wpn_knife.cpp` | -284,6 | logging-only | DUZ_TRACE printfs of the knife trace result (frac, hitgroup, ent, src/end); the trace itself is the stock call, no extra trace is issued |
+| 38 | `regamedll/dlls/wpn_shared/wpn_knife.cpp` | -312,6 | logging-only | DUZ_TRACE printfs of the knife trace result (frac, hitgroup, ent, src/end); the trace itself is the stock call, no extra trace is issued |
+| 39 | `regamedll/dlls/wpn_shared/wpn_knife.cpp` | -483,6 | logging-only | DUZ_TRACE printfs of the knife trace result (frac, hitgroup, ent, src/end); the trace itself is the stock call, no extra trace is issued |
+| 40 | `regamedll/dlls/wpn_shared/wpn_knife.cpp` | -511,6 | logging-only | DUZ_TRACE printfs of the knife trace result (frac, hitgroup, ent, src/end); the trace itself is the stock call, no extra trace is issued |
+| 41 | `regamedll/game_shared/bot/bot.cpp` | -64,7 | behavior-affecting, replay-only | think gate becomes `DuzReplayInputOpen() || time >= m_flNextBotThink`. DuzReplayInputOpen() is true only if env DUZ_IN names a readable file; unset or unreadable falls through to the stock gate. Inert in natural runs; replay runs think every frame by design |
+| 42 | `regamedll/game_shared/bot/bot.cpp` | -254,6 | logging-only | adds the DUZ_IN-open check and DuzFrameLogAll (read-only per-frame logging); no stock code changed |
+| 43 | `regamedll/game_shared/bot/bot.cpp` | -277,7 | behavior-affecting, replay-only | ExecuteCommand: the replay block (inputs from DUZ_IN, DUZ_SETPOS/GIVE/BUY/DROP/KILL* scenario hooks, passive-victim pin DUZ_V2_*) runs only when duzIn is open; the final `else if (!RunMimicCommand(...))` keeps the stock path. Env-gated logging blocks are read-only. Natural runs take the stock path unchanged |
+| 44 | `regamedll/game_shared/bot/bot.cpp` | -295,7 | logging-only (natural); replay-only side effect | DUZCMD / replay CSV prints. One replay-only caveat: the DUZ_TRACE block calls UTIL_MakeVectors, which overwrites gpGlobals v_forward/v_right/v_up; it needs duzReplay && DUZ_TRACE, so it is off in natural runs and in captures that do not set DUZ_TRACE |
+| 45 | `regamedll/game_shared/bot/bot.h` | -33,6 | logging-only | declarations and const accessors (DuzFwdBase, DuzNextThink, DuzNextFullThink, DuzPrevCmdTime, DuzRemain) |
+| 46 | `regamedll/game_shared/bot/bot.h` | -115,6 | logging-only | declarations and const accessors (DuzFwdBase, DuzNextThink, DuzNextFullThink, DuzPrevCmdTime, DuzRemain) |
+| 47 | `regamedll/game_shared/bot/bot_util.h` | -67,6 | logging-only | declarations and const accessors (DuzFwdBase, DuzNextThink, DuzNextFullThink, DuzPrevCmdTime, DuzRemain) |
 
 ## Fixtures (packages/sim/test/fixtures/oracle/stock-rerun/)
 `r{1..4}.duze-duzon.txt.gz` (DUZE+DUZON lines), `r*.duzs.txt.gz`, `r*.duzft.txt.gz` (deduped frame times), `r*.duzst-ws.txt.gz` (DUZST/DUZWS/DUZWET), `r*.cmdjoin.csv.gz` (per bot per command: bot,cmd_idx,t,msec,buttons,forwardmove,sidemove,upmove,dead,team,enemy_visible,engaged,enemy_id,enemy_range,wid,weapon_class,round_idx; enemy_visible = CCSBot::IsEnemyVisible() flag, engaged = IsAttacking()), `r*.cadence-analysis.txt`, `f10-taxonomy.json`, `oldhook-r1-ec626d33.duzs-duzcmd.txt.gz` (old build, cadence/DUZCMD only), scripts `*.py.txt` (rename to run), rig diffs, `slice/`.
 
+## Source trace of the FireWeaponAtEnemy callers [R]
+FireWeaponAtEnemy is called from the attack Update path at cs_bot_attack.cpp:242 and :485 (AttackState::OnUpdate; rig hunks 29 and 31, caller tags 1 and 2) and from cs_bot_update.cpp:487 after the Upkeep block on the full-think path (hunk 19, tag 3). Source-read, not inferred. The per-frame DUZE `caller` column records which one fired.
+
 ## One-approach spring sanity trace (VERIFIED against source)
 Run r2, bot 7, t 70.24-70.82, a 100+ degree attacking turn (lookYaw ~185, v_angle.y from 101.7). Trace: `stock-rerun/spring-trace-r2-bot7.txt` (DUZE rows; log values are rounded to 0.1 deg for v_angle).
 - Stock spring [S] cs_bot_vision.cpp:57-218: attacking stiffness 300, damping 30, maxAccel 3000 (:67-80 region), deltaT = g_flBotCommandInterval = 1/30 (:59), snap tolerance 1.0 deg (:169-173). Pitch uses 2x stiffness (:197+), not checked here.
-- Per Upkeep step the recomputed `vel += dt*clamp(300*d - 30*vel); v += dt*vel` from the previous logged state matches the logged next state: v_angle within the 0.1 deg log rounding in all 14 steps except growth of ~0.1 deg (e.g. 189.52 vs 189.6); yawVel matches exactly except one step (548.6 vs 550.6, maxAccel clamp edge) and rounding-level drift near the tail.
+- Per Upkeep step the recomputed `vel += dt*clamp(300*d - 30*vel); v += dt*vel` from the previous logged state matches the logged next state: v_angle within 0.1 deg in all 14 steps (the log rounds v_angle to 0.1 deg, largest gap 0.100); yawVel is exact in 9 of 14 steps and within 2.0 deg/s in the rest (largest: 548.6 vs 550.6 at the maxAccel clamp, tail steps 1.1-1.7 from the rounded v_angle fed into 30*vel and 300*d). VERIFIED for the constants and update order.
 - Behavior: peak yawVel 548.6 deg/s, overshoot to 189.6 vs lookYaw 184.7 (~4.9 deg), settle ~0.8 s; the wrapped-angle step (lookYaw 185 vs spotYaw -175) is handled by NormalizeAngle (:~166).
 - Pooled check on r2 (all bots, t30-150, attacking, error > 5 deg): 485 predicted steps, median |v_angle error| 0.043 deg, p90 0.21, max 6.7; the outliers are steps where lookYaw changed between the logged state and the step. The rig runs the stock spring unmodified; the sim spring should reproduce it with deltaT = 1/30 per Upkeep (every ~40-50 ms), not per Update.
 Limit: one approach on one run, as the judge asked; per-run e_view medians are in the table above.
