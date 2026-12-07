@@ -1,0 +1,6 @@
+{"seed":2001,"tick":10268,"bot":1100,"team":"CT","weapon":"usp","per":4,"diff":0,"kind":"action-stuck","detail":"moving input, speed 0.0 for 3 s at -2690,-525,224; nearest alive other: 1103 dxy 32.0 dz 0.0 speed 0.0"}
+{"seed":2001,"tick":20671,"bot":1102,"team":"CT","weapon":"m4a1","per":4,"diff":0,"kind":"action-stuck","detail":"moving input, speed 0.0 for 3 s at -2690,-9,224; nearest alive other: 1100 dxy 32.0 dz 0.0 speed 0.0"}
+{"seed":2001,"tick":22126,"bot":1002,"per":4,"diff":0,"kind":"out-of-map","detail":"pos -795,-220,-2063"}
+{"seed":2001,"tick":57637,"bot":1100,"per":4,"diff":0,"kind":"out-of-map","detail":"pos -842,-173,-2051"}
+{"seed":2001,"tick":58940,"bot":1102,"per":4,"diff":0,"kind":"out-of-map","detail":"pos -798,-14,-2051"}
+{"seed":2001,"stats":true,"per":4,"diff":0,"ticks":100000,"rounds":1,"maxRound":11879,"roundTicks":[11879],"openTail":88121,"endState":[{"id":1100,"team":"CT","z":-849306,"void":true,"primary":"m3 0/0","pistol":"usp 0/0","slot":3,"engaged":true,"retreating":true},{"id":1002,"team":"T","z":-1559558,"void":true,"primary":"m4a1 0/0","pistol":"glock18 0/0","slot":3,"engaged":true,"retreating":true},{"id":1102,"team":"CT","z":-823246,"void":true,"primary":"m4a1 0/0","pistol":"usp 0/0","slot":3,"engaged":true,"retreating":true}],"weaponRounds":8,"hits":{"action-stuck":2,"out-of-map":3},"secs":8.644}

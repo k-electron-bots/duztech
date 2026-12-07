@@ -1,0 +1,5 @@
+{"seed":2021,"tick":1663,"bot":1002,"team":"T","weapon":"knife","per":6,"diff":2,"kind":"action-stuck","detail":"moving input, speed 0.0 for 3 s at -1249,-480,0; nearest alive other: 1001 dxy 32.5 dz -16.0 speed 0.0"}
+{"seed":2021,"tick":15020,"bot":1005,"team":"T","weapon":"glock18","per":6,"diff":2,"kind":"empty-held","detail":"held glock18 clip 0 for 15 s; reserve 40; other slots 1:sg550:0 2:glock18:0"}
+{"seed":2021,"tick":24744,"bot":1000,"team":"T","weapon":"knife","per":6,"diff":2,"kind":"action-stuck","detail":"moving input, speed 0.1 for 3 s at -1281,-471,32; nearest alive other: 1001 dxy 37.8 dz -20.4 speed 0.0"}
+{"seed":2021,"tick":24929,"bot":1002,"team":"T","weapon":"knife","per":6,"diff":2,"kind":"action-stuck","detail":"moving input, speed 0.0 for 3 s at -1229,-434,-32; nearest alive other: 1001 dxy 32.4 dz 43.6 speed 0.0"}
+{"seed":2021,"tick":51350,"bot":1000,"team":"T","weapon":"m4a1","per":6,"diff":2,"kind":"action-stuck","detail":"moving input, speed 0.0 for 3 s at -1024,11,192; nearest alive other: 1001 dxy 36.4 dz 32.0 speed 0.0"}

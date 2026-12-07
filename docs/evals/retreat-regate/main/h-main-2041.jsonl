@@ -1,0 +1,3 @@
+{"seed":2041,"tick":20600,"bot":1100,"team":"CT","weapon":"mp5","per":2,"diff":0,"kind":"empty-held","detail":"held mp5 clip 0 for 15 s; reserve 30; other slots 1:mp5:0 2:usp:12"}
+{"seed":2041,"tick":19120,"bot":1000,"per":2,"diff":0,"kind":"out-of-map","detail":"pos -1018,-1096,-2052"}
+{"seed":2041,"stats":true,"per":2,"diff":0,"ticks":100000,"rounds":4,"maxRound":4448,"roundTicks":[3985,3798,3084,4448],"openTail":84685,"endState":[{"id":1000,"team":"T","z":-1619666,"void":true,"primary":"m4a1 28/90","pistol":"glock18 20/40","slot":1,"engaged":false,"retreating":false},{"id":1100,"team":"CT","z":224,"void":false,"primary":"mp5 0/0","pistol":"usp 0/0","slot":3,"engaged":false,"retreating":false}],"weaponRounds":12,"hits":{"empty-held":1,"out-of-map":1},"secs":6.981}

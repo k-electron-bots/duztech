@@ -1,0 +1,3 @@
+{"seed":2057,"tick":5197,"bot":1004,"per":6,"diff":0,"kind":"out-of-map","detail":"pos -192,-42,-2059"}
+{"seed":2057,"tick":56445,"bot":1103,"per":6,"diff":0,"kind":"out-of-map","detail":"pos -2012,-1072,-2062"}
+{"seed":2057,"stats":true,"per":6,"diff":0,"ticks":100000,"rounds":0,"maxRound":0,"roundTicks":[],"openTail":100000,"endState":[{"id":1103,"team":"CT","z":-873158,"void":true,"primary":"m4a1 0/0","pistol":"usp 0/0","slot":3,"engaged":true,"retreating":true},{"id":1004,"team":"T","z":-1898115,"void":true,"primary":"m4a1 0/0","pistol":"glock18 0/0","slot":3,"engaged":true,"retreating":true}],"weaponRounds":3,"hits":{"out-of-map":2},"secs":7.192}
