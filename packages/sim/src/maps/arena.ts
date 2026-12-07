@@ -1,5 +1,6 @@
 import boxesJson from './arena-boxes.json'
 import hidingSpotsJson from './arena-hiding-spots.json'
+import navAreasJson from './arena-nav-areas.json'
 import entitiesJson from './arena-entities-full.json'
 import { ARMOURY_ITEMS } from '../weapons'
 import type { Vec3 } from '../vec'
@@ -10,6 +11,14 @@ import bspJson from './arena-bsp.json'
 import type { Box, RayWorld, SurfaceHit } from '../world'
 
 /** Materials by index into `materials`; boxes carry [x0,y0,z0,x1,y1,z1,topMat,sideMat]. */
+export interface NavAreaDef {
+  id: number
+  lo: Vec3
+  hi: Vec3
+  /** Connected area ids per direction: north, east, south, west (the source's NavDirType order). */
+  conns: number[][]
+}
+
 export interface MapBox {
   box: Box
   top: number
@@ -41,6 +50,10 @@ export interface GameMap {
   pickups: MapPickup[]
   /** Nav hiding spots (the .nav hiding-spot lists, loaded from the rig export by scripts/gen-hiding-spots.mjs). */
   hidingSpots: Vec3[]
+  /** The nav area id each hiding spot belongs to, index-parallel to hidingSpots. */
+  hidingSpotAreas: number[]
+  /** The oracle nav's areas (extents and the four connection lists), scripts/gen-nav-areas.mjs: the retreat-spot search walks these. */
+  navAreas: NavAreaDef[]
   bounds: { min: Vec3; max: Vec3 }
   sunColor: [number, number, number]
 }
@@ -205,6 +218,13 @@ export function loadArena(): GameMap {
     pickups,
     // The nav file's hiding spots (rig export, scripts/gen-hiding-spots.mjs): FindNearbyRetreatSpot reads these.
     hidingSpots: hidingSpotsJson.spots.map((s) => [s[0], s[1], s[2]] as Vec3),
+    hidingSpotAreas: hidingSpotsJson.spots.map((s) => s[4] as number),
+    navAreas: navAreasJson.areas.map((a) => ({
+      id: a[0] as number,
+      lo: [a[1], a[2], a[3]] as Vec3,
+      hi: [a[4], a[5], a[6]] as Vec3,
+      conns: [a[7], a[8], a[9], a[10]] as number[][],
+    })),
     bounds: { min: [-3088, -1344, -389], max: [-488, 1152, 449] },
     sunColor: sun,
   }

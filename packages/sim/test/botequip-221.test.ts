@@ -149,3 +149,58 @@ describe('1.221 through botThink, enemy in view (engaged)', () => {
     expect(a.input.slot).toBe(1)
   })
 })
+
+describe('1.233 reload retry (hunt seed 105: CT ak47 0/30 held the button for 70k ticks, the room only starts a reload on the rising edge)', () => {
+  it('the bot drops the reload button the tick after sending it, so a refused first try is retried on the next edge', () => {
+    const { g, a, prof, rifle, rng } = make(0.5)
+    rifle.ammo = 0
+    rifle.reserve = 30
+    botThink(g, a, rng, prof)
+    expect(a.input.reload).toBe(true)
+    a.prevReload = true // the room recorded the press and refused it (mid attack cycle)
+    g.tick++
+    botThink(g, a, rng, prof)
+    expect(a.input.reload).toBe(false)
+    a.prevReload = false
+    g.tick++
+    botThink(g, a, rng, prof)
+    expect(a.input.reload).toBe(true)
+  })
+})
+
+describe('1.233 no trigger on an empty clip (FireWeaponAtEnemy, cs_bot_weapon.cpp:56-61)', () => {
+  const fires = (ammo: number) => {
+    const { g, a, prof, rifle, rng } = make(0.5)
+    rifle.ammo = ammo
+    rifle.reserve = 30
+    rifle.nextFireTick = g.tick + 50 // mid attack cycle: the room refuses a reload start for a while
+    let n = 0
+    for (let i = 0; i < 120; i++) {
+      botThink(g, a, rng, prof)
+      if (a.input.fire) n++
+      g.step()
+    }
+    return { n, reloadStarted: rifle.reloadDoneTick > 0 }
+  }
+  it('a loaded rifle fires at the visible enemy', () => {
+    expect(fires(30).n).toBeGreaterThan(0)
+  })
+  it('a rifle with rounds in the clip but mid reload never pulls the trigger (cs_bot_weapon.cpp:56-57)', () => {
+    const { g, a, prof, rifle, rng } = make(0.5)
+    rifle.ammo = 20
+    rifle.reserve = 30
+    rifle.reloadDoneTick = g.tick + 100000
+    let n = 0
+    for (let i = 0; i < 120; i++) {
+      botThink(g, a, rng, prof)
+      if (a.input.fire) n++
+      g.step()
+    }
+    expect(n).toBe(0)
+  })
+  it('an empty clip with reserve never pulls the trigger (the reload can start)', () => {
+    const r = fires(0)
+    expect(r.n).toBe(0)
+    expect(r.reloadStarted).toBe(true)
+  })
+})
