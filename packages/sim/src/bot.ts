@@ -24,6 +24,7 @@ import {
   FIGHT_GAP,
   ambushing,
   attackStep,
+  combatRangeFor,
   lingering,
   loseEnemy,
   newAttack,
@@ -263,7 +264,7 @@ export function botThink(game: Game, p: Player, rng: Rng, who: number | BotProfi
       dead.equipAt = -1e9
       dead.scopeAt = -1e9
       dead.scopeSent = false
-      dead.attack = newAttack()
+      dead.attack = newAttack(dead.attack.combatRange)
       dead.hide = newHide()
       dead.roam.agent = null
       dead.roam.target = -1
@@ -301,7 +302,7 @@ export function botThink(game: Game, p: Player, rng: Rng, who: number | BotProfi
       scopeSent: false,
       mustRunUntil: 0,
       roam: newRoam(game.map),
-      attack: newAttack(),
+      attack: newAttack(combatRangeFor(game.seed, p.id)),
       hide: newHide(),
       wasEngaging: false,
       fightSince: -1,
@@ -683,6 +684,7 @@ export function botThink(game: Game, p: Player, rng: Rng, who: number | BotProfi
         outnumberedCount: outnumberedCount(counts),
         aggression: prof.aggression,
         sniper: weapon(p.guns[p.slot]?.weaponId ?? 'knife').cls === 'sniper',
+        flatRange: Math.hypot(foe.move.pos[0] - p.move.pos[0], foe.move.pos[1] - p.move.pos[1]),
       },
     )
     // The attack state decides at any range (cs_bot_attack.cpp:489-534): a bot that is not dodging stands and shoots, a
