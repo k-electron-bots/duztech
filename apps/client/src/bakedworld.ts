@@ -2,6 +2,7 @@
 // colors. Each poly is cut on the 16u luxel grid in its face plane; every piece takes the baked value of its luxel,
 // so shade edges are hard at luxel density like the reference's lightmaps. Value 230 (a fully lit luxel) maps to 1.0.
 import { bakedLight, LIT_PEAK, LUXEL, solidAt } from '@duztech/sim'
+import { isRiserFace } from './texfx'
 
 type V3 = [number, number, number]
 
@@ -60,7 +61,8 @@ export function outwardNormal(v: number[][]): V3 {
   return solidAt(front) && !solidAt(back) ? [-n[0], -n[1], -n[2]] : n
 }
 
-export function bakePoly(v: number[][]): BakedPoly {
+/** The raw bake: the poly cut on the luxel grid, one baked value per piece. */
+export function bakePolyCut(v: number[][]): BakedPoly {
   const positions: number[] = []
   const colors: number[] = []
   if (v.length < 3) return { positions, colors }
@@ -93,5 +95,39 @@ export function bakePoly(v: number[][]): BakedPoly {
         }
     }
   }
+  return { positions, colors }
+}
+
+/**
+ * The bake as drawn. A poly whose luxels all bake to the same value is emitted whole, as the fan of its original
+ * convex polygon, instead of hundreds of identical-colour slivers: same pixels (flat colour on the same plane),
+ * a fraction of the triangles. Shaded polys keep the luxel cut so shade edges stay hard at luxel density.
+ * Polys with a riser triangle in the cut keep it too: the 16u stair band is tagged per triangle (texfx
+ * isRiserFace), and a fan taller than a riser would lose the band.
+ * (Measured on the arena: 235,587 cut triangles from 1402 polys, with 1409 distinct colours across all polys.)
+ */
+export function bakePoly(v: number[][]): BakedPoly {
+  const cut = bakePolyCut(v)
+  const c = cut.colors
+  if (c.length === 0) return cut
+  for (let i = 3; i < c.length; i += 3) if (c[i] !== c[0]) return cut
+  const p = cut.positions
+  for (let t = 0; t + 8 < p.length; t += 9)
+    if (
+      isRiserFace([
+        [p[t], p[t + 1], p[t + 2]],
+        [p[t + 3], p[t + 4], p[t + 5]],
+        [p[t + 6], p[t + 7], p[t + 8]],
+      ] as [number, number, number][])
+    )
+      return cut
+  const g = c[0] as number
+  const positions: number[] = []
+  const colors: number[] = []
+  for (let k = 1; k < v.length - 1; k++)
+    for (const q of [v[0], v[k], v[k + 1]] as number[][]) {
+      positions.push(q[0] as number, q[1] as number, q[2] as number)
+      colors.push(g, g, g)
+    }
   return { positions, colors }
 }
