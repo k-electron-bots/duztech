@@ -2,7 +2,6 @@ import type { Hull } from './bsp'
 import type { GameMap } from './maps/arena'
 import navData from './maps/arena-nav.json'
 import { newPlayerMove, type PlayerMove, stepPlayer, type UserCmd } from './movement'
-import type { NavFootprint } from './oraclenav'
 import type { Vec3 } from './vec'
 
 /**
@@ -321,7 +320,7 @@ export function floorProbe(map: GameMap): (x: number, y: number, z: number) => b
   }
 }
 
-export function buildNav(map: GameMap, fp?: NavFootprint): NavGraph {
+export function buildNav(map: GameMap): NavGraph {
   const nodes: NavNode[] = []
   const nodeArea: number[][] = []
   const index = new Map<string, number[]>()
