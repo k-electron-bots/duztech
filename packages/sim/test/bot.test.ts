@@ -1,4 +1,5 @@
-import { beforeEach, describe, expect, it } from 'vitest'
+import { afterEach, beforeEach, describe, expect, it } from 'vitest'
+import { cadenceEveryFrame, cadenceReset } from '../src/botcadence'
 import { botMemOf, botThink, HIT_HOLD, jumpRingClear, visibleEnemy } from '../src/bot'
 import { floorRingClear, JUMP_FLOOR_RING, newAgent } from '../src/botnav'
 import { noticeAlways, noticeLive } from '../src/botnoticable'
@@ -11,7 +12,13 @@ import { Rng } from '../src/rng'
 
 // Legacy duel setups assume an enemy in view is noticed at once: they opt out of the IsNoticable roll (row 1.196). The pooled fight
 // smoke below turns it back on, so that test runs the production path.
-beforeEach(() => noticeAlways())
+// Decision-logic breadth: every tick is a full Update (test seam). The three world tests (the pooled 6v6 fights and the yaw-off fire check)
+// reset it and run the real cadence, so the headline behavior is pinned both ways.
+beforeEach(() => {
+  noticeAlways()
+  cadenceEveryFrame()
+})
+afterEach(() => cadenceReset())
 
 describe('bots seam', () => {
   // Pooled over 30 seeds (seed i, rng seed i), 6v6, 60 simulated seconds, bot skill 0.6. Replaces the single fixed-seed
@@ -46,6 +53,7 @@ describe('bots seam', () => {
     return { kills, ends }
   }
   it('6v6 bots fight for 60 simulated seconds: kills happen (pooled over 30 seeds), nobody goes NaN', () => {
+    cadenceReset()
     const { kills, ends } = pooled()
     for (const pos of ends) expect(pos.every(Number.isFinite)).toBe(true)
     const mean = kills.reduce((a, b) => a + b, 0) / kills.length
@@ -69,6 +77,7 @@ describe('bots seam', () => {
   }, 120000)
 
   it('a bot never fires while its commanded yaw is far off the enemy it sees (path-following yaw)', () => {
+    cadenceReset()
     let off = 0
     let fires = 0
     for (const seed of [4, 7, 8, 9]) {
@@ -82,8 +91,11 @@ describe('bots seam', () => {
       }
       for (let t = 0; t < 40 * 60; t++) {
         for (const p of g.players.values()) {
+          const fullBefore = botMemOf(p)?.cad?.nextFull
           botThink(g, p, rng, 0.6)
-          if (!p.alive || !p.input.fire) continue
+          // The decision is the Update frame; the held IN_ATTACK between Updates fires for up to 12 frames while the view moves
+          // (ExecuteCommand re-sends the Update's buttons, bot.cpp:77-80), as in the source. SUPERSEDED: every tick was checked.
+          if (!p.alive || !p.input.fire || botMemOf(p)?.cad?.nextFull === fullBefore) continue
           const eye = g.eyePos(p)
           // Legitimate targets: the nearest live visible enemy, or the dead lastFoe's body inside its awareness
           // window (row 1.199).
@@ -603,6 +615,7 @@ describe('bots seam', () => {
   })
 
   it('6v6 bots with hearing wired like the room stay in the world on 40 seeds at skill 0.6 and 1', () => {
+    cadenceReset()
     // Known residual (spec 004): a sweep of seeds 41 to 160 still had a few falls. This pins seeds 1 to 40 clean.
     const bad: string[] = []
     for (const skill of [0.6, 1]) {
