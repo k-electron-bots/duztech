@@ -168,8 +168,10 @@ export function follow(g: NavGraph, f: FollowState, m: PlayerMove, probe?: Floor
       f.jt = -1
       return { cmd: { ...base, forward: 0 }, done: false, lost: false }
     }
-    const t = f.jt
-    const prevT = t - f.dt
+    // jt is the ticks the run has been under way at the previous call; this call is dt ticks later (the first call after launch is 1 tick
+    // in, so t = 0 at one call per tick, 11 at Update cadence).
+    const t = f.jt + f.dt - 1
+    const prevT = f.jt - 1
     f.jt += f.dt
     if (!m.onGround) f.airborne = true
     // A hit mid-run (flinch knockback) or an unseen bump leaves the bot with speed the edge never had. The recorded run
@@ -215,7 +217,8 @@ export function follow(g: NavGraph, f: FollowState, m: PlayerMove, probe?: Floor
         cmd: {
           ...base,
           yaw,
-          forward: fromD > 40 ? 1 : 0.4,
+          // Held for a whole Update, so coast when the run would carry past the node before the next call. [U]
+          forward: fromD > 40 ? 1 : f.dt > 1 && speed * f.dt > fromD ? 0 : 0.4,
           jump: f.idle > 30 && crossed(f.idle, f.dt, 25) && hopSafe(m, speed, probe),
         },
         done: false,
