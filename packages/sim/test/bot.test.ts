@@ -616,6 +616,7 @@ describe('bots seam', () => {
       m.stuck.dirUntil = 1e9
       m.stuck.jumpAt = 1e9
       m.stuck.spot = [1e6, 1e6, 0] // far away would count as free, so keep the spot where the monitor does not check it this tick
+      m.stuck.nextSample = 1e9 // stamp form of "off the sample tick": the monitor does not re-judge the forced state (the stuck sample is a stamp, not tick % 10)
     }
     it('a stuck bot on open floor takes the wiggle direction over its route command', () => {
       for (const [dir, f, s] of [
