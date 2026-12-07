@@ -31,6 +31,7 @@ import {
 } from './botattack'
 import {
   type HideMem,
+  RETREAT_MAX_RANGE,
   endHide,
   hideTick,
   isHiding,
@@ -695,7 +696,14 @@ export function botThink(game: Game, p: Player, rng: Rng, who: number | BotProfi
     // Retreat check (cs_bot_attack.cpp:188-215): the timer already restarted; TryToRetreat looks for a spot (statemachine :257-276).
     if (atk.retreatCheck) {
       const spot = findNearbyRetreatSpot(
-        game.map.hidingSpots,
+        spotsInReach(
+          game.map.navAreas,
+          game.map.hidingSpots,
+          game.map.hidingSpotAreas,
+          p.move.pos,
+          null,
+          RETREAT_MAX_RANGE,
+        ),
         p.move.pos,
         (pos) => {
           const candidates: { pos: Vec3; isSelf: boolean }[] = []

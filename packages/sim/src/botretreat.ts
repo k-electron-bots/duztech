@@ -19,7 +19,7 @@ import type { Vec3 } from './vec'
  * Row 1.220, the rest: (2) EquipPistol 5 s throttle (cs_bot_weapon.cpp:471-481); (3) EquipBestWeapon on arrival (hide.cpp:379);
  * (4) the arrival look-angle scan (hide.cpp:389-410); (5) the 50% hold-position roll with noise investigation (:43-57, :240-262);
  * (6) hurt-while-sitting Idle (:327-332). Trigger for 1.220: the stack gate misses and the state breakdown points at Hide.
- * Known gap (row 1.192): an empty list is the "no safe spots" branch.
+ * The 59 arena hiding spots are loaded; the search is limited to nav areas in BFS reach first (spotsInReach, botreload.ts, #680).
  */
 export const RETREAT_MAX_RANGE = 1000
 export const IGNORE_ENEMIES_TICKS = 10 * TICK_RATE
