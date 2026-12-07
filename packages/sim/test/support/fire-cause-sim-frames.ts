@@ -1,11 +1,11 @@
 // Sim-side frame builder for the F10 cause table (test and measurement only, no sim behavior). It turns the fire-site probe
 // (src/botfireprobe.ts: the exact inputs of each full-think fire evaluation) into DUZE/DUZON rows that the reference scorer port
-// (support/f10-taxonomy.ts) consumes unchanged. One evaluation per full think (cadence-b: Update every 10 frames, Upkeep every 4), so the
+// (support/f10-taxonomy.ts) consumes unchanged. One evaluation per full think (merged cadence: Update every 12 ticks, Upkeep every 4), so the
 // carry-to-parent rule (a frame belongs to the last evaluation if it is within THINK = 0.15 s) works the same way on both sides.
 import { botMemOf, botThink } from '../../src/bot'
+import { HALF_HUMAN_WIDTH } from '../../src/botfire'
 import { type FireSite, setFireProbe } from '../../src/botfireprobe'
 import { ORACLE_DEFAULT_PROFILE } from '../../src/botprofile'
-import { HALF_HUMAN_WIDTH } from '../../src/botfire'
 import { botHear } from '../../src/botsense'
 import { Game } from '../../src/game'
 import { loadArena } from '../../src/maps/arena'

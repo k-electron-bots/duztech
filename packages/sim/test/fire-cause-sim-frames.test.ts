@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest'
 import type { FireSite } from '../src/botfireprobe'
-import { exitCode, simRun, type SimCounters } from './support/fire-cause-sim-frames'
 import { scoreRuns } from './support/f10-taxonomy'
+import { exitCode, type SimCounters, simRun } from './support/fire-cause-sim-frames'
 
 const base: FireSite = {
   tick: 100,
