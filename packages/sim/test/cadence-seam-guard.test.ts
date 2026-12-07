@@ -19,7 +19,7 @@ export function seamLeaks(files: Record<string, string>): string[] {
   return Object.entries(files)
     .filter(([f]) => !f.endsWith('botcadence.ts'))
     .filter(([, t]) =>
-      /cadence-seam|test\/support|cadenceEveryFrame|cadenceFirstFrameDue|cadenceReset|cadenceSwitches/.test(
+      /cadence-seam|test\/support|cadenceEveryFrame|cadenceFirstFrameDue|cadenceReset|cadenceSwitches|edgeBrakeOff/.test(
         t,
       ),
     )
@@ -40,6 +40,9 @@ describe('the cadence test seam stays out of production code', () => {
       }),
     ).toHaveLength(1)
     expect(seamLeaks({ 'src/y.ts': 'cadenceSwitches.everyFrame = true' })).toHaveLength(1)
+    expect(
+      seamLeaks({ 'src/y.ts': "import { edgeBrakeOff } from './x'; edgeBrakeOff()" }),
+    ).toHaveLength(1)
     expect(seamLeaks({ 'src/botcadence.ts': 'cadenceSwitches.everyFrame' })).toHaveLength(0)
   })
   it('seam-off headline: a fresh module state steps the real cadence (Upkeep every 4 frames, full every 12)', () => {

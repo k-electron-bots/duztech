@@ -18,7 +18,7 @@ function rd(f: string): number[][] {
     .split('\n')
     .map((l) => l.split(',').map(Number))
 }
-function run(script: string, msec: number, untilMs: number) {
+function run(script: string, msec: number, untilMs: number, forceDt?: number) {
   const bsp = loadArena().bsp
   const inp = rd(`${script}-${msec}.in.csv`)
   const raw = readFileSync(
@@ -55,7 +55,7 @@ function run(script: string, msec: number, untilMs: number) {
       yaw: c[5] as number,
       pitch: 0,
     }
-    stepPlayer(bsp, m, cmd, 250, (c[6] as number) / 1000)
+    stepPlayer(bsp, m, cmd, 250, forceDt ?? (c[6] as number) / 1000)
     const o = out[i] as number[]
     const refDuck = ((o[FL] as number) & 16384) !== 0
     const dv = Math.max(
@@ -106,4 +106,11 @@ describe('replica stepped once per command with dt = msec, against the rig rows'
       })
     }
   }
+})
+
+describe('discrimination control: the harness fails when the step length is wrong', () => {
+  it('accel @ msec 50 stepped with the default 10 ms exceeds the bar', () => {
+    const r = run('accel', 50, 2990, 0.01)
+    expect(Math.max(r.maxXY, r.maxV)).toBeGreaterThan(0.5)
+  })
 })

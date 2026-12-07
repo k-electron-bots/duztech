@@ -59,11 +59,47 @@ function run(n: number, seed = 5) {
   return { rows, start, a, h }
 }
 describe('bot command msec', () => {
+  it('step sounds: a player running in 40 ms commands emits the stock count (PM_ReduceTimers drains by cmd.msec), not a quarter of it', () => {
+    const steps = (chunked: boolean) => {
+      const g = new Game(loadArena(), 5)
+      g.awaitingStart = false
+      const p = g.addPlayer(1, 'a', 'T', false)
+      g.step()
+      g.freezeUntilTick = -4000
+      g.phase = 'live'
+      p.move.pos = [-2300, -416, -64]
+      p.move.onGround = true
+      let n = 0
+      for (let i = 0; i < 1000; i++) {
+        // a hold frame on every tick but each fourth, as a stock bot runs one command per Upkeep; x walks back and forth along the floor
+        const run = !chunked || i % 4 === 0
+        p.input = {
+          ...p.input,
+          cmd: {
+            ...p.input.cmd,
+            forward: 1,
+            side: 0,
+            yaw: Math.floor(i / 100) % 2 === 0 ? 0 : 180,
+            jump: false,
+            duck: false,
+          },
+          hold: !run,
+          dt: chunked ? (run ? 0.04 : 0) : undefined,
+        }
+        for (const e of g.step()) if (e.t === 'step' && e.id === 1) n++
+      }
+      return n
+    }
+    const continuous = steps(false)
+    const chunked = steps(true)
+    expect(continuous).toBeGreaterThan(15)
+    expect(Math.abs(chunked - continuous)).toBeLessThanOrEqual(2)
+  })
   it('Game steps a command by its dt: 40 ms at 250 u/s moves 10 u, the default tick 2.5 u', () => {
     const dist = (dt: number | undefined) => {
       const g = new Game(loadArena(), 5)
       g.awaitingStart = false
-      const p = g.addPlayer(1, 'a', 'T', true)
+      const p = g.addPlayer(1, 'a', 'T', false)
       g.step()
       g.freezeUntilTick = -4000
       g.phase = 'live'
@@ -87,7 +123,7 @@ describe('bot command msec', () => {
     const holds = rows.filter((r) => r.hold)
     const runs = rows.filter((r) => !r.hold)
     expect(holds.length).toBeGreaterThan(300)
-    expect(holds.every((r) => !r.moved && r.dt === undefined)).toBe(true)
+    expect(holds.every((r) => !r.moved && r.dt === 0)).toBe(true)
     expect(runs.every((r) => r.dt !== undefined && r.dt >= 0.039 && r.dt <= 0.051)).toBe(true)
     // the Upkeep frames are exactly the cadence's (spawn stamps at the first alive frame)
     const first = (rows[0] as { tick: number }).tick - 1
@@ -121,7 +157,7 @@ describe('bot command msec', () => {
     // Pinned from main before this change (same script, same seed): human input never carries hold or dt.
     const g = new Game(loadArena(), 9)
     g.awaitingStart = false
-    g.addPlayer(1, 'a', 'T', true)
+    g.addPlayer(1, 'a', 'T', false)
     g.addPlayer(2, 'b', 'CT', false)
     g.step()
     g.freezeUntilTick = -4000

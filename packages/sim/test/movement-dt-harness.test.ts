@@ -72,8 +72,7 @@ for (const dt of [0.04, 0.05]) {
       let z = FLOOR
       for (let i = 0; i < 4; i++) {
         const jump = i === 0
-        if (!jump) vz -= GRAVITY * 0.5 * dt
-        else vz -= GRAVITY * 0.5 * dt
+        vz -= GRAVITY * 0.5 * dt
         z += vz * dt
         vz -= GRAVITY * 0.5 * dt
         stepPlayer(bsp, m, { ...idle, jump }, MAXSPEED, dt)

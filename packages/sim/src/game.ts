@@ -834,7 +834,7 @@ export class Game {
             inp.dt,
             this.bodiesFor(p),
           )
-        stepCountdown(p.step, 1000 / TICK_RATE)
+        stepCountdown(p.step, inp.dt === undefined ? 1000 / TICK_RATE : inp.dt * 1000)
         // CWeaponBox::Touch has no freeze gate (weapons.cpp:2012-2036): a frozen player standing on a resting box takes it.
         this.touchBoxes(p, ev)
         continue
@@ -890,7 +890,8 @@ export class Game {
         const hull = this.map.bsp.hulls[p.move.ducking ? 3 : 1] as Hull
         const kneeDz = 0.2 * (hull.maxs[2] - hull.mins[2])
         const st = stepTick(p.step, {
-          dtMs: 1000 / TICK_RATE,
+          // PM_ReduceTimers drains by the command's msec: a bot's 40 ms command drains 40 ms, a hold frame none (bot.ts sets dt 0 there).
+          dtMs: inp.dt === undefined ? 1000 / TICK_RATE : inp.dt * 1000,
           speed: Math.hypot(p.move.vel[0], p.move.vel[1], p.move.vel[2]),
           onGround: p.move.onGround,
           onLadder: false, // no ladder volumes on arena; the ladder rule is unit-tested only

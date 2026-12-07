@@ -94,7 +94,7 @@ describe('reacquire wait under the edge brake (PR C, command msec)', () => {
     expect(two.every((w) => w === 67)).toBe(true)
     expect(one.every((w) => w >= 0 && w <= BOUND)).toBe(true)
   })
-  it('MEASURED, not gating: brake on, waits sit on the Update grid, exceedance seeds are named', () => {
+  it('PIN of a measurement (not a source rule): brake on, waits sit on the Update grid, exceedance seeds are named', () => {
     // [U]-brake-caused: the brake writes yaw from the velocity heading, so a roaming bot arrives at the return facing away from the foe.
     // main (ac472ce) exceeded the bound on seeds 13, 28, 33, 36 (40 seeds, 90.0% within); this build on 3, 7, 13, 18, 25, 28, 33, 36, 39
     // (77.5% within). The brake row (sims lane) decides; re-pin then with the same a priori rule (new >= main - 10 points).

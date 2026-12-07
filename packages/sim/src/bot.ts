@@ -531,7 +531,7 @@ export function botThink(game: Game, p: Player, rng: Rng, who: number | BotProfi
     const dt = commandDt(now, m.prevCmd)
     p.input = { ...p.input, hold: false, dt }
     m.prevCmd = now
-  } else p.input = { ...p.input, hold: true, dt: undefined }
+  } else p.input = { ...p.input, hold: true, dt: 0 }
   if (p.health < m.hp) m.hurtAt = game.tick
   m.hp = p.health
   // Only the full think runs the decision pass (ResetCommand + Update, bot.cpp:77-79); other frames hold the command and run Upkeep.
