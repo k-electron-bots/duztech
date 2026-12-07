@@ -29,3 +29,35 @@ galil    r1 na[n=0,0.0m] r2 na[n=1,0.8m] r3 3.1[n=1,1.3m] r4 3.7[n=1,1.1m] r5 na
          pooled 4.7% [n=6 reloads, 5.2 active min]; per-run (runs with >=1 min active) n=3 min 3.1 max 7.1 sd 1.8
 shotgun  r1 7.2[n=16,2.0m] r2 na[n=7,0.3m] r3 8.1[n=14,1.6m] r4 6.2[n=25,3.7m] r5 9.9[n=13,1.2m] r6 na[n=0,0.9m] r7 na[n=0,0.2m] r8 5.4[n=11,1.9m]
          pooled 6.6% [n=86 reloads, 11.9 active min]; per-run (runs with >=1 min active) n=5 min 5.4 max 9.9 sd 1.6
+
+CLIPS EMPTIED per active-weapon alive minute (clip 1->0 on the same weapon) [n emptied, active min]; per run, pooled (descriptive)
+rifle    r1 0.65[n=4,6.2m] r2 0.43[n=3,7.0m] r3 0.38[n=4,10.4m] r4 0.30[n=2,6.8m] r5 0.54[n=3,5.5m] r6 0.64[n=3,4.7m] r7 0.70[n=2,2.9m] r8 0.53[n=3,5.7m]
+         pooled 0.49/min [n=24, 49.2 min]; per-run n=8 min 0.30 max 0.70 sd 0.13
+pistol   r1 1.66[n=8,4.8m] r2 2.19[n=10,4.6m] r3 1.05[n=6,5.7m] r4 1.61[n=10,6.2m] r5 2.55[n=14,5.5m] r6 1.51[n=11,7.3m] r7 1.43[n=9,6.3m] r8 1.27[n=9,7.1m]
+         pooled 1.62/min [n=77, 47.5 min]; per-run n=8 min 1.05 max 2.55 sd 0.46
+smg      r1 1.31[n=12,9.2m] r2 0.70[n=6,8.6m] r3 0.74[n=3,4.1m] r4 1.69[n=7,4.1m] r5 1.55[n=11,7.1m] r6 0.94[n=6,6.4m] r7 1.38[n=17,12.4m] r8 1.23[n=7,5.7m]
+         pooled 1.20/min [n=69, 57.5 min]; per-run n=8 min 0.70 max 1.69 sd 0.34
+m4a1     r1 0.45[n=2,4.4m] r2 0.22[n=1,4.6m] r3 0.42[n=3,7.1m] r4 0.00[n=0,1.9m] r5 1.05[n=3,2.8m] r6 0.69[n=3,4.4m] r7 na[n=1,0.8m] r8 1.09[n=3,2.8m]
+         pooled 0.56/min [n=16, 28.8 min]; per-run n=7 min 0.00 max 1.09 sd 0.38
+ak47     r1 na[n=0,0.2m] r2 na[n=0,0.0m] r3 na[n=0,0.0m] r4 0.51[n=1,2.0m] r5 0.00[n=0,1.7m] r6 na[n=0,0.3m] r7 na[n=0,0.3m] r8 na[n=0,0.0m]
+         pooled 0.22/min [n=1, 4.6 min]; per-run n=2 min 0.00 max 0.51 sd 0.25
+glock18  r1 1.87[n=3,1.6m] r2 1.22[n=2,1.6m] r3 0.45[n=1,2.2m] r4 0.54[n=2,3.7m] r5 0.62[n=1,1.6m] r6 0.92[n=3,3.3m] r7 1.11[n=3,2.7m] r8 1.28[n=2,1.6m]
+         pooled 0.93/min [n=17, 18.3 min]; per-run n=8 min 0.45 max 1.87 sd 0.44
+usp      r1 0.77[n=2,2.6m] r2 2.73[n=8,2.9m] r3 1.51[n=5,3.3m] r4 3.27[n=8,2.4m] r5 3.38[n=13,3.8m] r6 1.61[n=6,3.7m] r7 1.68[n=6,3.6m] r8 1.09[n=5,4.6m]
+         pooled 1.96/min [n=53, 27.0 min]; per-run n=8 min 0.77 max 3.38 sd 0.93
+mac10    r1 na[n=1,0.6m] r2 na[n=0,0.3m] r3 na[n=1,0.9m] r4 1.82[n=2,1.1m] r5 1.32[n=4,3.0m] r6 1.53[n=3,2.0m] r7 2.12[n=7,3.3m] r8 0.68[n=1,1.5m]
+         pooled 1.49/min [n=19, 12.8 min]; per-run n=5 min 0.68 max 2.12 sd 0.49
+mp5navy  r1 2.66[n=7,2.6m] r2 2.62[n=4,1.5m] r3 0.99[n=1,1.0m] r4 na[n=1,0.6m] r5 2.21[n=4,1.8m] r6 0.51[n=1,1.9m] r7 1.47[n=7,4.8m] r8 1.42[n=3,2.1m]
+         pooled 1.71/min [n=28, 16.4 min]; per-run n=7 min 0.51 max 2.66 sd 0.76
+tmp      r1 0.81[n=1,1.2m] r2 na[n=1,0.7m] r3 na[n=1,0.3m] r4 2.94[n=3,1.0m] r5 na[n=2,0.5m] r6 na[n=1,0.3m] r7 0.99[n=2,2.0m] r8 na[n=1,0.6m]
+         pooled 1.79/min [n=12, 6.7 min]; per-run n=3 min 0.81 max 2.94 sd 0.97
+p90      r1 0.68[n=3,4.4m] r2 0.38[n=1,2.6m] r3 0.00[n=0,1.1m] r4 na[n=1,0.8m] r5 na[n=1,0.9m] r6 0.60[n=1,1.7m] r7 na[n=1,1.0m] r8 na[n=1,0.8m]
+         pooled 0.68/min [n=9, 13.2 min]; per-run n=4 min 0.00 max 0.68 sd 0.26
+ump45    r1 na[n=0,0.3m] r2 0.00[n=0,3.4m] r3 na[n=0,0.7m] r4 na[n=0,0.7m] r5 na[n=0,0.8m] r6 na[n=0,0.5m] r7 0.00[n=0,1.3m] r8 na[n=1,0.7m]
+         pooled 0.12/min [n=1, 8.4 min]; per-run n=2 min 0.00 max 0.00 sd 0.00
+famas    r1 na[n=0,0.1m] r2 na[n=0,0.3m] r3 na[n=0,0.7m] r4 na[n=1,0.1m] r5 na[n=0,0.4m] r6 na[n=0,0.0m] r7 0.98[n=1,1.0m] r8 0.00[n=0,1.8m]
+         pooled 0.46/min [n=2, 4.4 min]; per-run n=2 min 0.00 max 0.98 sd 0.49
+galil    r1 na[n=0,0.0m] r2 na[n=1,0.8m] r3 0.00[n=0,1.3m] r4 0.00[n=0,1.1m] r5 na[n=0,0.6m] r6 na[n=0,0.0m] r7 na[n=0,0.2m] r8 0.00[n=0,1.1m]
+         pooled 0.19/min [n=1, 5.2 min]; per-run n=3 min 0.00 max 0.00 sd 0.00
+shotgun  r1 0.98[n=2,2.0m] r2 na[n=2,0.3m] r3 1.26[n=2,1.6m] r4 0.81[n=3,3.7m] r5 0.83[n=1,1.2m] r6 na[n=0,0.9m] r7 na[n=0,0.2m] r8 0.54[n=1,1.9m]
+         pooled 0.92/min [n=11, 11.9 min]; per-run n=5 min 0.54 max 1.26 sd 0.24

@@ -22,6 +22,7 @@ def run(f):
         dt=t-pr[0]
         for key in (CLASS.get(W,'other'),NAME.get(W,str(W))):
             A[key]['alive_s']+=dt
+            if pr[2]==W and pr[3]>0 and C==0: A[key]['emptied']+=1
             if pr[2]==W and C>pr[3]: A[key]['reloads']+=1; A[key]['reload_s']+=RELOAD.get(W,2.5)
     return A
 if __name__=='__main__':
@@ -39,4 +40,15 @@ if __name__=='__main__':
         print('%-8s'%k,' '.join('%s %s[n=%d,%.1fm]'%(r,('%.1f'%s_ if s_ is not None else 'na'),n,m) for r,s_,n,m in row))
         if T['alive_s']: print('         pooled %.1f%% [n=%d reloads, %.1f active min]; per-run (runs with >=1 min active) n=%d min %.1f max %.1f sd %.1f'%(100*T['reload_s']/T['alive_s'],T['reloads'],T['alive_s']/60,len(v),min(v) if v else 0,max(v) if v else 0,st.pstdev(v) if v else 0))
         out[k]=dict(runs={r:dict(share=s_,reloads=n,active_min=m) for r,s_,n,m in row},pooled=dict(share=100*T['reload_s']/T['alive_s'] if T['alive_s'] else None,reloads=T['reloads'],active_min=T['alive_s']/60))
+    print()
+    print('CLIPS EMPTIED per active-weapon alive minute (clip 1->0 on the same weapon) [n emptied, active min]; per run, pooled (descriptive)')
+    for k in keys:
+        row=[];v=[]
+        for r,A in sorted(runs.items()):
+            c=A[k]; x=60*c['emptied']/c['alive_s'] if c['alive_s']>=60 else None; row.append((r,x,c['emptied'],c['alive_s']/60))
+            if x is not None: v.append(x)
+        T=tot[k]
+        print('%-8s'%k,' '.join('%s %s[n=%d,%.1fm]'%(r,('%.2f'%x if x is not None else 'na'),n,m) for r,x,n,m in row))
+        if T['alive_s']: print('         pooled %.2f/min [n=%d, %.1f min]; per-run n=%d min %.2f max %.2f sd %.2f'%(60*T['emptied']/T['alive_s'],T['emptied'],T['alive_s']/60,len(v),min(v) if v else 0,max(v) if v else 0,st.pstdev(v) if v else 0))
+        out[k]['emptied']=dict(runs={r:dict(per_min=x,n=n,active_min=m) for r,x,n,m in row},pooled=dict(per_min=60*T['emptied']/T['alive_s'] if T['alive_s'] else None,n=T['emptied'],active_min=T['alive_s']/60))
     json.dump(out,open('/tmp/s2/reload_share.json','w'),indent=1)
