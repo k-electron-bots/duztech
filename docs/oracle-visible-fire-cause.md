@@ -1,5 +1,7 @@
 # Why visible bots do not fire (oracle, per-frame, source control flow)
 
+> **ARTIFACT-DERIVED**: the 76.1% F10 share and the off-target conclusion below were measured under a rig artifact (g_flBotCommandInterval = 0 froze the aim spring; see docs/oracle-f10-view-spring.md). The method stands and is reused for the stock 1.0/30.0 rerun, which supersedes the numbers.
+
 Label: VERIFIED (measurement, committed logs) for the cause shares; the sub-split below is derived from the same logs.
 
 Rig: ReGameDLL source commit 1f16a7f25c14225931f8df1abc51f68d18ded839 + rig-only hooks (`rig-hooks.patch.txt`, a diff of the working tree against that commit; includes the earlier DUZ_* hooks), FIXES+ADD+API, aim_duztec, 6T+6CT natural rounds, bot profile Default (skill 0.5), 4 runs (`run-stall.sh LOG aim_duztec 125` with DUZ_E=1 DUZ_STALL=1, ports 27021-27024), window t=30..150 s. cs.so md5 146913dc9cd0f7046ba765e6ff469362.
