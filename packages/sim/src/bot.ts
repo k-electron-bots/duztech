@@ -65,6 +65,8 @@ import {
   equipAllowed,
   equipBestDecision,
   findNearbyRetreatSpot,
+  RETREAT_RANGE,
+  spotsInReach,
   spotClosestToEnemy,
   hideToReloadWantsSpot,
   spotOccupied,
@@ -1129,7 +1131,14 @@ export function botThink(game: Game, p: Player, rng: Rng, who: number | BotProfi
     const nearby = Math.min(enemiesRemaining, watchCounts(m.watch, game.tick).enemies)
     if (hideToReloadWantsSpot(nearby, skill, sinceSaw, () => rng.next())) {
       findNearbyRetreatSpot(
-        game.map.hidingSpots,
+        spotsInReach(
+          game.map.navAreas,
+          game.map.hidingSpots,
+          game.map.hidingSpotAreas,
+          p.move.pos,
+          null,
+          RETREAT_RANGE,
+        ),
         p.move.pos,
         (pos) => {
           const candidates: { pos: Vec3; isSelf: boolean }[] = []

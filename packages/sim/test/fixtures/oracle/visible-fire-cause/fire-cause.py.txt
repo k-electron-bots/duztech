@@ -1,0 +1,53 @@
+# usage: python3 fire-cause.py window-e1.txt.gz ... > fire-cause.json (summary on stderr)
+# Input: DUZE lines (rig hook CCSBot::DuzDump, one per frame per alive bot with att or vis) from runs with DUZ_E=1 DUZ_STALL=1, window t=30..150 s.
+# DUZE fields (1-based): 2 t,3 id,4 state,5 disposition,6 ignoreRemain,7 reloading,8 clipEmpty,9 fireTs-now,10 sinceAcquired,11 attackDelay,12 surpriseDelay,
+# 13 reacquire-now,14 shieldProt,15 enemyId,16 vis,17 visParts,18 yaw,19 pitch,20 att,21 calls,22 caller,23 code,24 onTarget,25 aimTol,26 range,27 fired,28-30 enemy xyz,31 retreatRemain,32 ageLastCall
+# Episode (same as #646 firstshot.py.txt): alive bot, maximal run of vis==1 frames (gap < 0.1 s) starting at a vis rising edge; visible seconds = sum of frame gaps inside episodes.
+# Per visible frame ONE cause from the source's own control flow (FireWeaponAtEnemy exit code of the latest call, or why it was not called).
+import sys,json,re,gzip,collections
+T0,T1=30.0,150.0
+CODE={1:'F1 no enemy',2:'F2 sniper not still',3:'F3 fireWeaponTimestamp not elapsed',4:'F4 attack delay',5:'F5 surprise delay',6:'F6 shield',7:'F7 reloading',8:'F8 clip empty',9:'F9 enemy not visible (cs_bot_weapon.cpp)',11:'F11 friend in line of fire',12:'F12 knife out of range',13:'F13 fired primary',14:'F14 fired secondary'}
+THINK=0.15
+def cause(f):
+    att,disp,calls,code,age=f['att'],f['disp'],f['calls'],f['code'],f['age']
+    if calls>0 or age<=THINK and code!=0:
+        if code==10: return 'F10 clear shot, off target (onTarget<=aimTolerance)' if f['onT']<=f['tol'] else 'F10 on target, no attack issued'
+        if code==0: return 'F0 call without exit code'
+        return CODE.get(code,'F%d'%code)
+    # no recent call
+    if att==0 and disp!=3: return 'N1 no call: not in AttackState and disposition != IGNORE_ENEMIES (only callers: attack:244/488, update:487)'
+    if att==1 and f['reacq']>0: return 'N2 no call: AttackState reacquire timer not elapsed (attack.cpp:487)'
+    if att==1: return 'N3 no call: attack state, reacquire elapsed, between thinks / other'
+    return 'N4 no call: disposition IGNORE_ENEMIES, between thinks'
+runs={};rows=[]
+for p in sys.argv[1:]:
+    name=re.search(r'(e\d)',p).group(1);F=collections.defaultdict(list)
+    for l in (gzip.open(p,'rt',errors='ignore') if p.endswith('.gz') else open(p,errors='ignore')):
+        if not l.startswith('DUZE '): continue
+        x=l.split()
+        if len(x)<32: continue
+        t=float(x[1])
+        if not(T0<=t<=T1): continue
+        F[int(x[2])].append(dict(t=t,disp=int(x[4]),reload=int(x[6]),clipE=int(x[7]),fts=float(x[8]),acq=float(x[9]),reacq=float(x[12]),eid=int(x[14]),vis=int(x[15]),att=int(x[19]),calls=int(x[20]),caller=int(x[21]),code=int(x[22]),onT=float(x[23]),tol=float(x[24]),rng=float(x[25]),fired=int(x[26]),age=float(x[31]),state=x[3]))
+    for b,fr in F.items():
+        fr.sort(key=lambda f:f['t']);n=len(fr);i=0
+        while i<n:
+            f=fr[i]
+            if f['vis']!=1: i+=1;continue
+            edge=i==0 or fr[i-1]['t']<f['t']-0.1 or fr[i-1]['vis']==0
+            j=i
+            while j+1<n and fr[j+1]['vis']==1 and fr[j+1]['t']-fr[j]['t']<0.1: j+=1
+            if edge:
+                ep=fr[i:j+1];c=collections.Counter();sec=collections.defaultdict(float)
+                for k,g in enumerate(ep):
+                    dt=(ep[k+1]['t']-g['t']) if k+1<len(ep) else 0.01
+                    sec[cause(g)]+=dt; c[cause(g)]+=1
+                rows.append(dict(run=name,bot=b,t0=ep[0]['t'],vis_s=round(sum(sec.values()),3),shots=sum(g['fired'] for g in ep),causes={k:round(v,3) for k,v in sec.items()}))
+            i=j+1
+json.dump(rows,sys.stdout,indent=0)
+tot=collections.defaultdict(float)
+for r in rows:
+    for k,v in r['causes'].items(): tot[k]+=v
+V=sum(tot.values())
+print(len(rows),'episodes',round(V,1),'visible s',file=sys.stderr)
+for k,v in sorted(tot.items(),key=lambda kv:-kv[1]): print('%6.1f s  %5.1f%%  %s'%(v,100*v/V,k),file=sys.stderr)

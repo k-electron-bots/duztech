@@ -1,0 +1,13 @@
+# hull-0 point contents from the BSP (aim_duztec.bsp), -3 = CONTENTS_WATER, -1 empty, -2 solid
+import struct,sys
+d=open('/home/sandbox/rig/hlds/cstrike/maps/aim_duztec.bsp','rb').read()
+L=[struct.unpack_from('<ii',d,4+8*i) for i in range(15)]
+def lump(i,fmt):
+    o,l=L[i]; sz=struct.calcsize(fmt); return [struct.unpack_from(fmt,d,o+k*sz) for k in range(l//sz)]
+planes=lump(1,'<ffffi'); nodes=lump(5,'<i2h3h3hHH'); leafs=lump(10,'<ii3h3hHH4B'); models=lump(14,'<9f4iiii')
+def pc(p):
+    n=models[0][9]
+    while n>=0:
+        nd=nodes[n]; pl=planes[nd[0]]; dist=pl[0]*p[0]+pl[1]*p[1]+pl[2]*p[2]-pl[3]
+        n=nd[1] if dist>=0 else nd[2]
+    return leafs[-1-n][0]
