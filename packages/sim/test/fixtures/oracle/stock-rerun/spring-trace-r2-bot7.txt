@@ -1,0 +1,16 @@
+bot 7, run r2, stock f14d86f6: attacking turn starting at t=70.2372
+t  v_angle.y  lookYaw  spotYaw  yawVel  | spring-predicted v_angle.y for next Upkeep step | code onT tol calls
+70.2780   101.700  185.140 -175.730   272.0 | pred v=  101.668 vel=  272.0  actual v=  101.700 vel=  272.0 | code 10 onT -0.1283 tol 0.9997 calls 0
+70.3195   114.100  185.010 -174.990   372.0 | pred v=  114.101 vel=  372.0  actual v=  114.100 vel=  372.0 | code 10 onT 0.3271 tol 0.9998 calls 1
+70.3615   129.800  184.860 -174.990   472.0 | pred v=  129.834 vel=  472.0  actual v=  129.800 vel=  472.0 | code 10 onT 0.3271 tol 0.9998 calls 0
+70.4035   148.100  184.690 -174.990   548.6 | pred v=  148.153 vel=  550.6  actual v=  148.100 vel=  548.6 | code 10 onT 0.3271 tol 0.9998 calls 0
+70.4450   163.100  184.630 -175.370   448.6 | pred v=  163.054 vel=  448.6  actual v=  163.100 vel=  448.6 | code 10 onT 0.9301 tol 0.9998 calls 1
+70.4868   174.700  184.640 -175.370   348.6 | pred v=  174.720 vel=  348.6  actual v=  174.700 vel=  348.6 | code 10 onT 0.9301 tol 0.9998 calls 0
+70.5284   183.000  184.720 -175.370   248.6 | pred v=  182.987 vel=  248.6  actual v=  183.000 vel=  248.6 | code 10 onT 0.9301 tol 0.9998 calls 0
+70.5700   187.900  184.740 -175.260   148.6 | pred v=  187.954 vel=  148.6  actual v=  187.900 vel=  148.6 | code 10 onT 0.9984 tol 0.9998 calls 1
+70.6113   189.600  184.710 -175.260    48.6 | pred v=  189.520 vel=   48.6  actual v=  189.600 vel=   48.6 | code 10 onT 0.9984 tol 0.9998 calls 0
+70.6529   187.900  184.640 -175.260   -49.2 | pred v=  187.970 vel=  -48.9  actual v=  187.900 vel=  -49.2 | code 10 onT 0.9984 tol 0.9998 calls 0
+70.6943   186.800  184.490 -175.510   -34.3 | pred v=  186.813 vel=  -32.6  actual v=  186.800 vel=  -34.3 | code 10 onT 0.9992 tol 0.9998 calls 1
+70.7360   186.000  184.340 -175.510   -24.3 | pred v=  186.030 vel=  -23.1  actual v=  186.000 vel=  -24.3 | code 10 onT 0.9992 tol 0.9998 calls 0
+70.7766   185.400  184.200 -175.510   -17.7 | pred v=  185.447 vel=  -16.6  actual v=  185.400 vel=  -17.7 | code 10 onT 0.9992 tol 0.9998 calls 0
+70.8176   184.900  184.050 -175.950   -13.3 | pred v=  185.000 vel=  -12.0  actual v=  184.900 vel=  -13.3 | code 13 onT 0.9999 tol 0.9998 calls 1

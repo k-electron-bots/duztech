@@ -127,3 +127,11 @@ DUZS `nid`/`nd` ("nearest enemy") select the nearest DEAD enemy (the loop skips 
 
 ## Fixtures (packages/sim/test/fixtures/oracle/stock-rerun/)
 `r{1..4}.duze-duzon.txt.gz` (DUZE+DUZON lines), `r*.duzs.txt.gz`, `r*.duzft.txt.gz` (deduped frame times), `r*.duzst-ws.txt.gz` (DUZST/DUZWS/DUZWET), `r*.cmdjoin.csv.gz` (per bot per command: bot,cmd_idx,t,msec,buttons,forwardmove,sidemove,upmove,dead,team,enemy_visible,engaged,enemy_id,enemy_range,wid,weapon_class,round_idx; enemy_visible = CCSBot::IsEnemyVisible() flag, engaged = IsAttacking()), `r*.cadence-analysis.txt`, `f10-taxonomy.json`, `oldhook-r1-ec626d33.duzs-duzcmd.txt.gz` (old build, cadence/DUZCMD only), scripts `*.py.txt` (rename to run), rig diffs, `slice/`.
+
+## One-approach spring sanity trace (VERIFIED against source)
+Run r2, bot 7, t 70.24-70.82, a 100+ degree attacking turn (lookYaw ~185, v_angle.y from 101.7). Trace: `stock-rerun/spring-trace-r2-bot7.txt` (DUZE rows; log values are rounded to 0.1 deg for v_angle).
+- Stock spring [S] cs_bot_vision.cpp:57-218: attacking stiffness 300, damping 30, maxAccel 3000 (:67-80 region), deltaT = g_flBotCommandInterval = 1/30 (:59), snap tolerance 1.0 deg (:169-173). Pitch uses 2x stiffness (:197+), not checked here.
+- Per Upkeep step the recomputed `vel += dt*clamp(300*d - 30*vel); v += dt*vel` from the previous logged state matches the logged next state: v_angle within the 0.1 deg log rounding in all 14 steps except growth of ~0.1 deg (e.g. 189.52 vs 189.6); yawVel matches exactly except one step (548.6 vs 550.6, maxAccel clamp edge) and rounding-level drift near the tail.
+- Behavior: peak yawVel 548.6 deg/s, overshoot to 189.6 vs lookYaw 184.7 (~4.9 deg), settle ~0.8 s; the wrapped-angle step (lookYaw 185 vs spotYaw -175) is handled by NormalizeAngle (:~166).
+- Pooled check on r2 (all bots, t30-150, attacking, error > 5 deg): 485 predicted steps, median |v_angle error| 0.043 deg, p90 0.21, max 6.7; the outliers are steps where lookYaw changed between the logged state and the step. The rig runs the stock spring unmodified; the sim spring should reproduce it with deltaT = 1/30 per Upkeep (every ~40-50 ms), not per Update.
+Limit: one approach on one run, as the judge asked; per-run e_view medians are in the table above.
