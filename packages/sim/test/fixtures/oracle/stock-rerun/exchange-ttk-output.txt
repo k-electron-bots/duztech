@@ -1,0 +1,23 @@
+r1 bots 12 | shots 625 hits 174 (rate 27.8%) kills 25 alive bot-min 13.5 -> kills/alive-bot-min 1.847 | TTK n=25 mean 2.10 sd 1.22 [min 0.46 max 4.63] | shots-to-kill n=25 mean 6.96 sd 5.11 [min 0.00 max 20.00]
+    band <400     shots  116 hits   26 rate 22.4%
+    band 400-799  shots  378 hits  122 rate 32.3%
+    band 800+     shots  131 hits   26 rate 19.8%
+    hitgroups (TakeDamage m_LastHitGroup): {1: 8, 2: 25, 3: 27, 4: 53, 5: 15, 6: 19, 7: 27} shots w/o logged range 0.0
+r2 bots 12 | shots 764 hits 202 (rate 26.4%) kills 27 alive bot-min 13.7 -> kills/alive-bot-min 1.970 | TTK n=27 mean 2.97 sd 2.67 [min 0.12 max 11.57] | shots-to-kill n=27 mean 7.89 sd 5.69 [min 1.00 max 23.00]
+    band <400     shots   64 hits   36 rate 56.2%
+    band 400-799  shots  351 hits   92 rate 26.2%
+    band 800+     shots  349 hits   74 rate 21.2%
+    hitgroups (TakeDamage m_LastHitGroup): {1: 14, 2: 19, 3: 45, 4: 40, 5: 17, 6: 25, 7: 42} shots w/o logged range 0.0
+r3 bots 12 | shots 560 hits 145 (rate 25.9%) kills 25 alive bot-min 14.8 -> kills/alive-bot-min 1.687 | TTK n=25 mean 4.14 sd 12.16 [min 0.25 max 63.53] | shots-to-kill n=25 mean 6.04 sd 3.90 [min 0.00 max 16.00]
+    band <400     shots   94 hits   24 rate 25.5%
+    band 400-799  shots  335 hits   97 rate 29.0%
+    band 800+     shots  131 hits   24 rate 18.3%
+    hitgroups (TakeDamage m_LastHitGroup): {1: 15, 2: 12, 3: 23, 4: 26, 5: 10, 6: 29, 7: 30} shots w/o logged range 0.0
+r4 bots 12 | shots 822 hits 227 (rate 27.6%) kills 32 alive bot-min 14.7 -> kills/alive-bot-min 2.170 | TTK n=31 mean 2.52 sd 1.92 [min 0.49 max 7.60] | shots-to-kill n=31 mean 8.13 sd 6.64 [min 0.00 max 28.00]
+    band <400     shots  148 hits   41 rate 27.7%
+    band 400-799  shots  415 hits  119 rate 28.7%
+    band 800+     shots  259 hits   67 rate 25.9%
+    hitgroups (TakeDamage m_LastHitGroup): {1: 23, 2: 27, 3: 25, 4: 65, 5: 21, 6: 25, 7: 34, 8: 7} shots w/o logged range 0.0
+
+per (run,bot) cluster: n=48
+hit rate per bot-run: n=48 mean 28.09 sd 11.37 [min 10.00 max 58.06] | shots per bot-run: n=48 mean 57.73 sd 25.20 [min 20.00 max 157.00] | kills/alive-min per bot-run: n=48 mean 1.92 sd 1.34 [min 0.00 max 4.70]
