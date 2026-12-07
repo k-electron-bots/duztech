@@ -17,6 +17,10 @@ export interface AreaMatch {
   component: number
   /** Distance from the position to the area box (xy rectangle distance combined with the z difference to its low corner z). */
   dist: number
+  /** The xy-only part of `dist` (2D rectangle distance to the area's xy box). */
+  xyDist: number
+  /** The z-only part of `dist` (difference to the area's low corner z). */
+  zDiff: number
   /** Second nearest area in a DIFFERENT component, and its distance (Infinity when none). */
   otherDist: number
 }
@@ -40,7 +44,16 @@ export function matchArea(pos: Vec3): AreaMatch {
     }
   }
   const a = AREAS[best] as AreaRow
-  return { area: a[0], component: a[1], dist: bd, otherDist: nearest[1 - a[1]] as number }
+  const bx = Math.max(a[2] - pos[0], 0, pos[0] - a[5])
+  const by = Math.max(a[3] - pos[1], 0, pos[1] - a[6])
+  return {
+    area: a[0],
+    component: a[1],
+    dist: bd,
+    xyDist: Math.hypot(bx, by),
+    zDiff: Math.abs(a[4] - pos[2]),
+    otherDist: nearest[1 - a[1]] as number,
+  }
 }
 
 const cache = new WeakMap<NavGraph, Int8Array>()
