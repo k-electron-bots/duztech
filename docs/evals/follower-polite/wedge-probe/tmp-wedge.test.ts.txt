@@ -1,0 +1,61 @@
+import { it } from 'vitest'
+import { botMemOf, botThink } from '../src/bot'
+import { friendInTheWay } from '../src/botpolite'
+import { ORACLE_DEFAULT_PROFILE } from '../src/botprofile'
+import { botHear } from '../src/botsense'
+import { Game } from '../src/game'
+import { loadArena } from '../src/maps/arena'
+import { navFor } from '../src/nav'
+import { Rng } from '../src/rng'
+function run(seed: number, minutes: number) {
+  const g = new Game(loadArena(), seed)
+  g.awaitingStart = false
+  const rng = new Rng(seed)
+  for (let i = 0; i < 6; i++) { g.addPlayer(i + 1, `t${i}`, 'T', true); g.addPlayer(i + 101, `ct${i}`, 'CT', true) }
+  const nodes = navFor(g.map).nodes
+  const last = new Map<number, [number, number]>()
+  const C: Record<string, number> = {}
+  const H = (k: string, n = 1) => { C[k] = (C[k] ?? 0) + n }
+  const goalOf = (p: any): any => { const m = botMemOf(p) as any; const f = m?.roam?.agent?.f; const wp = f?.path?.[f.i]; return wp === undefined ? null : (nodes[wp] as any).pos }
+  const blockers = (p: any): any[] => { const goal = goalOf(p); if (!goal) return []; return [...g.players.values()].filter((o: any) => o !== p && o.alive && o.team === p.team && friendInTheWay(p.move.pos, goal, [o.move.pos])) }
+  const inSpawn = (p: any) => { const x = p.move.pos[0], y = p.move.pos[1], z = p.move.pos[2]; return z < -20 && ((x > -1200 && x < -1000 && y > -900 && y < -500) || (x > -2400 && x < -2200 && y > -900 && y < -400)) }
+  const still = (o: any) => { const l = last.get(o.id); return !!l && Math.hypot(o.move.pos[0] - l[0], o.move.pos[1] - l[1]) < 4 }
+  for (let t = 0; t < minutes * 6000; t++) {
+    for (const p of g.players.values()) botThink(g, p, rng, ORACLE_DEFAULT_PROFILE)
+    botHear(g, g.step(), rng)
+    if (t % 200 !== 0) continue
+    const inWin = t >= 3000 && t < 15000
+    const stationary = new Set<number>()
+    for (const p of g.players.values()) { if (p.alive && still(p)) stationary.add(p.id) }
+    if (inWin) for (const p of g.players.values()) {
+      if (!p.alive) continue
+      const sp = inSpawn(p) ? 'S' : 'O'
+      H('win'); H('win' + sp)
+      if (!stationary.has(p.id)) continue
+      const m = botMemOf(p) as any
+      if (m?.wasEngaging) { H('statEngaged'); continue }
+      const goal = goalOf(p)
+      if (!goal) { H('statNoGoal'); continue }
+      const bl = blockers(p)
+      if (bl.length === 0) { H('wedgeNoFriend'); H('wedgeNoFriend' + sp); continue }
+      H('statFriend'); H('statFriend' + sp)
+      // chain root: follow the first stationary blocker
+      let cur: any = p; const seen = new Set<number>([p.id]); let len = 0; let root = ''
+      for (;;) {
+        const bs = blockers(cur).filter((o: any) => stationary.has(o.id))
+        if (bs.length === 0) { root = len === 0 ? 'blockerMoving' : (blockers(cur).length === 0 ? (goalOf(cur) ? 'rootWedgeNoFriend' : 'rootNoGoal') : 'rootBlockerMoving'); break }
+        const nx = bs[0]
+        if (seen.has(nx.id)) { root = 'cycle'; break }
+        seen.add(nx.id); cur = nx; len++
+        if (len > 12) { root = 'long'; break }
+      }
+      H('chainRoot_' + root); H('chainLen_' + Math.min(len, 6))
+    }
+    for (const p of g.players.values()) if (p.alive) last.set(p.id, [p.move.pos[0], p.move.pos[1]])
+  }
+  return C
+}
+it('wedge', () => {
+  const [lo, hi] = (process.env.RANGE ?? '1,30').split(',').map(Number)
+  for (let s = lo!; s <= hi!; s++) console.log('WG', s, JSON.stringify(run(s, 2.5)))
+}, 900000)

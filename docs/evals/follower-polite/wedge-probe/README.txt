@@ -1,0 +1,1 @@
+seeds 1..60, 2.5 min each, Default profile, samples every 200 ticks t30..150. main = origin/main 54e3c3e (+ copy of botpolite predicate for classification only), port = bots/polite + main. One line per seed (WG seed counters).
