@@ -991,6 +991,9 @@ export function botThink(game: Game, p: Player, rng: Rng, who: number | BotProfi
     yaw,
     pitch,
   }
+  // The path step just ran: m_lookAheadAngle is written by UpdatePathMovement during THIS Update (cs_bot_pathfind.cpp:1458) and the Upkeeps
+  // after it use that value, so the held yaw is this Update's route heading, not the previous Update's. [R]
+  if (upkeep && !target && roamCmd && m.held) m.held = { ...m.held, aimYaw: roamCmd.yaw }
   // Body-block unstick: a bot on a route that keeps pushing into another player steps right, then backs off and replans.
   {
     let near = false

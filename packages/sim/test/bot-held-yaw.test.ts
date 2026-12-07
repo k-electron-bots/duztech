@@ -23,6 +23,7 @@ describe('held aim yaw after an Update with no target', () => {
   it('the view keeps the Update heading on the Upkeeps (frames 4 and 8) before the next Update', () => {
     let checked = 0
     let turned = 0
+    let fixed = 0
     for (const seed of [5, 6, 7, 8]) {
       const { g, a } = lone(seed)
       const rng = new Rng(seed)
@@ -44,6 +45,10 @@ describe('held aim yaw after an Update with no target', () => {
       for (let i = 1; i + 11 < yaws.length; i++) {
         if (!full[i] || !steady.slice(i, i + 12).every(Boolean)) continue
         if (Math.abs(yaws[i] - yaws[i - 1]) > 1) turned++
+        // the held yaw is the heading this Update's path step computed (cs_bot_pathfind.cpp:1458), i.e. the final command yaw of the Update frame
+        const wrapd = (x: number) => ((((x + 180) % 360) + 360) % 360) - 180
+        expect(Math.abs(wrapd(helds[i] - yaws[i]))).toBeLessThan(1e-6)
+        fixed++
         for (let k = 1; k <= 11; k++) {
           expect(helds[i + k]).toBeCloseTo(helds[i], 6)
           checked++
@@ -52,5 +57,6 @@ describe('held aim yaw after an Update with no target', () => {
     }
     expect(checked).toBeGreaterThan(100)
     expect(turned).toBeGreaterThan(0)
+    expect(fixed).toBeGreaterThan(20)
   })
 })
