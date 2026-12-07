@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { agentStep, newAgent } from '../src/botnav'
+import { type FloorProbe, agentStep, newAgent } from '../src/botnav'
 import { newPlayerMove } from '../src/movement'
 import { type NavEdge, type NavNode, finishGraph } from '../src/nav'
 import type { Vec3 } from '../src/vec'
@@ -53,6 +53,41 @@ describe('follower windows are elapsed ticks at any call rate', () => {
     const upd = press(UPDATE)
     expect(upd).toBeGreaterThan(0)
     expect(Math.abs(upd - every)).toBeLessThan(UPDATE)
+  })
+
+  it('a walked node passed by 50 u between two Update calls is reached: the cursor advances and idle does not accrue', () => {
+    // The 14 u arrival disc was written for one call per tick. At Update cadence a running bot covers about 50 u per call and can step over
+    // the disc. The source cursor follows the bot's closest point on the path (cs_bot_pathfind.cpp FindPathPoint, ~:800-1040), not a node disc;
+    // a node counts as reached once the bot's projection on prev->tgt is at or past it. [U] stand-in for the area-based cursor.
+    g0 = graph({})
+    const a = newAgent(g0, at([0, 0, 0]), 2)
+    agentStep(g0, a, at([0, 0, 0]), undefined, 0)
+    expect(a.f.i).toBe(1)
+    // One call later (12 ticks), the bot is 50 u past node 1 (x = 200) on the line.
+    agentStep(g0, a, at([250, 0, 0]), undefined, UPDATE)
+    expect(a.f.i).toBe(2)
+    expect(a.f.idle).toBe(0)
+  })
+
+  it('hop ring at real cadence: a snag hop out of the settle waits idle > 30 and a clear ring, at the same elapsed tick for every call rate', () => {
+    g0 = graph({ jump: true, jumpAt: 20, yaw: 0 })
+    const mk = () => newAgent(g0, at([10, 0, 0]), 2)
+    const clear: FloorProbe = () => true
+    const lip: FloorProbe = (x) => x < 100
+    const hopTick = (s: number, probe: FloorProbe, limit = 300) => {
+      const a = mk()
+      for (let t = 0; t < limit; t += s)
+        if (agentStep(g0, a, at([10, 0, 0]), probe, t).cmd.jump) return t
+      return -1
+    }
+    const every = hopTick(1, clear)
+    const upd = hopTick(UPDATE, clear)
+    expect(every).toBeGreaterThan(30)
+    expect(upd).toBeGreaterThan(30)
+    expect(Math.abs(upd - every)).toBeLessThan(2 * UPDATE)
+    // A lip inside the ring blocks the hop at any call rate.
+    expect(hopTick(1, lip)).toBe(-1)
+    expect(hopTick(UPDATE, lip)).toBe(-1)
   })
 
   it('the retry window of a bot with no route is 30 ticks, not 30 calls', () => {

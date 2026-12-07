@@ -261,7 +261,17 @@ export function follow(g: NavGraph, f: FollowState, m: PlayerMove, probe?: Floor
     f.i + 1 < f.path.length ? edgeBetween(g, tgt.id, f.path[f.i + 1] as number) : undefined
   const careful = edge?.risky === true || nextEdge?.risky === true
   const arrive = careful ? 5 : ARRIVE_XY
-  if (d < arrive + (f.idle > 40 ? 6 : 0) && Math.abs(dz) < ARRIVE_Z) {
+  // A node is also reached once the bot's projection on prev->tgt is at or past it: at Update cadence a running bot covers about 50 u per
+  // call and steps over the 14 u disc. The source cursor follows the bot's closest point on the path (cs_bot_pathfind.cpp FindPathPoint,
+  // closeEpsilon 20 u at :836-860), not a node disc, so this is a [U] stand-in for the area-based cursor. Not on risky (lip) edges.
+  const psx = tgt.pos[0] - prev.pos[0]
+  const psy = tgt.pos[1] - prev.pos[1]
+  const psl = Math.hypot(psx, psy)
+  const passed =
+    !careful &&
+    psl > 0 &&
+    ((m.pos[0] - prev.pos[0]) * psx + (m.pos[1] - prev.pos[1]) * psy) / psl >= psl
+  if ((d < arrive + (f.idle > 40 ? 6 : 0) || passed) && Math.abs(dz) < ARRIVE_Z) {
     f.i++
     f.idle = 0
     f.best = Number.POSITIVE_INFINITY
