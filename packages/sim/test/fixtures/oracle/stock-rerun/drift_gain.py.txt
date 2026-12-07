@@ -1,0 +1,63 @@
+# Drift-term regression (judge check on #745). Source term (cs_bot_update.cpp:165-174): m_lookYaw += 2.0*cos(33 deg * time), m_lookPitch += 2.0*sin(13 deg * time) once per Upkeep.
+# Stationary (<10 u/s), alive, no enemy visible, not engaged DUZCMD series, continuous (consecutive commands 20-80 ms apart), length >= 5 s, runs 1-8.
+# Per series: (a) dyaw ~ g * [2cos(33 deg t) * dt/0.033] single regressor, g = fitted gain (1 = source term present as predicted, 0 = absent); same for dpitch with 2sin(13 deg t);
+# (b) free-phase fit dyaw ~ a cos(33 deg t) + b sin(33 deg t): amplitude per command and the R^2; look-state = DUZST state nearest in time (mode over the series).
+import collections, csv, gzip, math, statistics as st, sys, bisect
+D = sys.argv[1] if len(sys.argv) > 1 else 'packages/sim/test/fixtures/oracle/stock-rerun'
+def wrap(a): return (a + 180) % 360 - 180
+def lsq1(x, y):
+    sxx = sum(v * v for v in x); sxy = sum(a * b for a, b in zip(x, y)); g = sxy / sxx if sxx else float('nan')
+    res = sum((b - g * a) ** 2 for a, b in zip(x, y)); n = len(x)
+    se = math.sqrt(res / max(n - 1, 1) / sxx) if sxx else float('nan'); return g, se
+def lsq2(c, s, y):
+    scc = sum(v * v for v in c); sss = sum(v * v for v in s); scs = sum(a * b for a, b in zip(c, s)); scy = sum(a * b for a, b in zip(c, y)); ssy = sum(a * b for a, b in zip(s, y))
+    det = scc * sss - scs * scs
+    if abs(det) < 1e-12: return None
+    a = (scy * sss - ssy * scs) / det; b = (ssy * scc - scy * scs) / det
+    my = st.mean(y); tot = sum((v - my) ** 2 for v in y); res = sum((yy - a * cc - b * ss) ** 2 for cc, ss, yy in zip(c, s, y))
+    return a, b, 1 - res / tot if tot > 0 else float('nan')
+out = []
+for r in range(1, 9):
+    flags = {}
+    for row in csv.DictReader(gzip.open('%s/r%d.cmdjoin.csv.gz' % (D, r), 'rt')):
+        flags[(row['bot'], int(row['cmd_idx']))] = (row['dead'], row['enemy_visible'], row['engaged'])
+    stt = collections.defaultdict(list)
+    for l in gzip.open('%s/r%d.duzst-ws.txt.gz' % (D, r), 'rt'):
+        if l.startswith('DUZST '): x = l.split(); stt[x[2]].append((float(x[1]), x[4]))
+    idx = collections.Counter(); prev = {}; seg = {}
+    series = []
+    def flush(b):
+        s = seg.pop(b, None)
+        if s and s[-1][0] - s[0][0] >= 5.0: series.append((b, s))
+    for l in gzip.open('%s/r%d.duzcmd.txt.gz' % (D, r), 'rt'):
+        d = dict(x.split('=', 1) for x in l.split()[1:]); b = d['id']; k = idx[b]; idx[b] += 1
+        t = float(d['t']); pit, yaw = (float(v) for v in d['va'].split(',')); ox, oy, _ = (float(v) for v in d['org'].split(','))
+        fl = flags.get((b, k)); ok = fl is not None and fl[0] == '0' and fl[1] in ('0', '-1') and fl[2] != '1' and 30 <= t <= 150
+        p = prev.get(b); prev[b] = (t, pit, yaw, ox, oy, ok)
+        if not (ok and p and p[5]) or not (0.02 <= t - p[0] <= 0.08): flush(b); continue
+        sp = math.hypot(ox - p[3], oy - p[4]) / (t - p[0])
+        if sp >= 10: flush(b); continue
+        seg.setdefault(b, []).append((t, wrap(yaw - p[2]), pit - p[1], t - p[0]))
+    for b in list(seg): flush(b)
+    for b, s in series:
+        ts = [q[0] for q in s]; dy = [q[1] for q in s]; dp = [q[2] for q in s]; dt = [q[3] for q in s]
+        px = [2 * math.cos(math.radians(33 * t)) * d / 0.033 for t, d in zip(ts, dt)]
+        py = [2 * math.sin(math.radians(13 * t)) * d / 0.033 for t, d in zip(ts, dt)]
+        gy, sey = lsq1(px, dy); gp, sep = lsq1(py, dp)
+        c = [math.cos(math.radians(33 * t)) for t in ts]; sn = [math.sin(math.radians(33 * t)) for t in ts]
+        f2 = lsq2(c, sn, dy)
+        a_amp = math.hypot(f2[0], f2[1]) if f2 else float('nan'); r2 = f2[2] if f2 else float('nan')
+        sl = stt.get(b, []); sts = [q[0] for q in sl]; modes = collections.Counter()
+        for t in ts[::25]:
+            j = bisect.bisect_left(sts, t)
+            if j < len(sl): modes[sl[j][1] if abs(sts[j] - t) < 1.0 else sl[j - 1][1]] += 1
+        out.append((r, b, ts[0], ts[-1], len(s), st.median(abs(v) for v in dy), gy, sey, gp, sep, a_amp, r2, modes.most_common(1)[0][0] if modes else '-'))
+print('series (>=5 s, stationary, no enemy): %d' % len(out))
+print('run bot  t0-t1        n  med|dyaw| yaw_gain(se)   pitch_gain(se)  free-phase amp(deg/cmd) R2   state')
+for o in sorted(out, key=lambda o: -(o[3] - o[2]))[:25]:
+    print('r%d  %-3s %6.1f-%6.1f %4d  %.3f   %6.2f (%.2f)   %6.2f (%.2f)   %.3f   %.3f  %s' % (o[0], o[1], o[2], o[3], o[4], o[5], o[6], o[7], o[8], o[9], o[10], o[11], o[12]))
+g = [o[6] for o in out if o[6] == o[6]]; gp = [o[8] for o in out if o[8] == o[8]]
+print('yaw gain over %d series: median %.2f mean %.2f sd %.2f; share with |gain| < 0.2: %.2f' % (len(g), st.median(g), st.mean(g), st.pstdev(g), sum(abs(v) < 0.2 for v in g) / len(g)))
+print('pitch gain over %d series: median %.2f mean %.2f sd %.2f; share with |gain| < 0.2: %.2f' % (len(gp), st.median(gp), st.mean(gp), st.pstdev(gp), sum(abs(v) < 0.2 for v in gp) / len(gp)))
+print('free-phase amplitude deg/cmd: median %.3f max %.3f; R2 median %.3f' % (st.median(o[10] for o in out), max(o[10] for o in out), st.median(o[11] for o in out)))
+print('look-state of series:', dict(collections.Counter(o[12] for o in out)))
