@@ -38,3 +38,20 @@ Same script and rules. Emptied = the clip goes 1 -> 0 on the same weapon between
 | per-run range, sd | 0.00-1.09, 0.38 (7 runs) | 1.05-2.55, 0.46 | 0.45-1.87, 0.44 | 0.77-3.38, 0.93 |
 
 Counts are small (m4a1 0-3 emptied per run), so per-run spread is wide: one clip moves a 3-5 min cell by 0.2-0.4. Other classes and weapons are in `reload_share.out.txt` (rifle 0.49 [24, 49.2], smg 1.20 [69, 57.5]).
+
+## Partial-reload fraction (added)
+Partial reload = a completed reload that started with clip > 0 (read from the row before the clip rise); fraction = partial / all completed reloads. Per run [n partial / n reloads]:
+
+| run | m4a1 | glock18 (T) | usp (CT) | rifle | pistol (all) |
+|---|---|---|---|---|---|
+| r1 | 80% [4/5] | 0% [0/3] | 40% [2/5] | 78% [7/9] | 18% [2/11] |
+| r2 | 83% [5/6] | 50% [1/2] | 0% [0/7] | 67% [6/9] | 11% [1/9] |
+| r3 | 75% [6/8] | 75% [3/4] | 43% [3/7] | 82% [9/11] | 55% [6/11] |
+| r4 | 100% [2/2] | 67% [4/6] | 14% [1/7] | 86% [6/7] | 38% [5/13] |
+| r5 | 60% [3/5] | na [0/0] | 31% [4/13] | 75% [6/8] | 31% [4/13] |
+| r6 | 25% [1/4] | 25% [1/4] | 40% [4/10] | 25% [1/4] | 38% [6/16] |
+| r7 | 100% [1/1] | 67% [4/6] | 29% [2/7] | 75% [3/4] | 46% [6/13] |
+| r8 | 33% [1/3] | 0% [0/2] | 50% [4/8] | 71% [5/7] | 38% [5/13] |
+| pooled (descr.) | 68% [23/34] | 48% [13/27] | 31% [20/64] | 73% [43/59] | 35% [35/99] |
+
+smg: pooled 52% [51/99]. The m4a1 pooled value from the direct count (68%, 23/34) differs from (reloads - clips emptied)/reloads = 18/34 = 53%: 16 m4a1 clips were seen emptied but only 11 reloads started from clip 0, so 5 emptied clips never completed a reload on the same weapon (death or weapon switch first). Use the direct count. Cells are small (1-13 reloads); per-run spread is wide.
