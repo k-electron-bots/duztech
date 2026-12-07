@@ -9,6 +9,8 @@ const base: FireSite = {
   engaging: true,
   recogOk: true,
   attackDelayOk: true,
+  foe: 1,
+  acquireAt: 0,
   surpriseOk: true,
   fireTimeOk: true,
   reloading: false,

@@ -19,6 +19,9 @@ export interface FireSite {
   recogOk: boolean
   /** ticks since the current enemy was set >= attackDelay (source code 4 gate), the second term of `reacted`; no reaction-time subtraction. */
   attackDelayOk: boolean
+  /** The current enemy's player id (-1 none) and its acquire stamp tick, copies, so a test can count target switches. */
+  foe: number
+  acquireAt: number
   /** stunOk: time since acquired >= surprise delay (source code 5 gate). */
   surpriseOk: boolean
   /** game.tick > m.fireAt before this evaluation re-arms it (source code 3 gate: time > m_fireWeaponTimestamp). */

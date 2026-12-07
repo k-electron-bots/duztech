@@ -21,23 +21,28 @@ import { cadenceReset } from './support/cadence-seam'
 // Stock evidence: the rig's DUZE exit code 4 (attack delay not elapsed) is 0 of 271,436 frames (r1-r8, committed stock-rerun DUZE logs), with
 // AttackDelay 0.000 on every line (the rig's Default profile block).
 afterEach(() => setFireProbe(null))
+// measured 74 switches in these three seeds; the floor leaves room for unrelated changes
+const SWITCH_FLOOR = 30
 
 type Term = (
   a: AcquireMem,
   tick: number,
   delayTicks: number,
   reactionTicks: number,
-  recogAt: number,
+  recogSince: number,
 ) => boolean
-// recogAt is the first-sight tick plus the reaction wait (the sim's reaction-queue stand-in: the SetEnemy stamp is taken when recognition completes).
-const real: Term = (a, tick, delay, _reaction, recogAt) =>
-  attackDelayElapsed(a, tick, delay, recogAt)
+// recogSince is the first-sight tick of the engagement; the reaction wait completes at recogSince + reactionTicks (the sim's reaction-queue stand-in).
+const real: Term = (a, tick, delay, reaction, recogSince) =>
+  attackDelayElapsed(a, tick, delay, recogSince, reaction)
 // Mutant 1: the old stand-in, the reaction time subtracted from the acquire age.
 const oldReactionSubtraction: Term = (a, tick, delay, reaction) =>
   acquiredFor(a, tick) - reaction >= delay
 // Mutant 2: a clock that restarts on every Update (every 12 ticks) instead of on an enemy change.
 // Mutant 3: the stamp taken at first visibility (reaction not in the clock): first fire after the delay alone.
 const stampAtFirstVisibility: Term = (a, tick, delay) => a.foe >= 0 && tick - a.at >= delay
+// Mutant 4: the reaction added to every stamp, also for a same-enemy reacquire after a long sight loss (the bug the review found).
+const reactionAlways: Term = (a, tick, delay, reaction, recogSince) =>
+  a.foe >= 0 && tick - Math.max(a.at, recogSince + reaction) >= delay
 const resetsOnEveryUpdate: Term = (a, tick, delay) =>
   a.foe < 0 ? false : (tick - a.at) % 12 >= delay
 
@@ -53,7 +58,7 @@ function failures(term: Term): string[] {
     for (let t = FIRST; t < 400; t++) {
       const foe = t < 200 ? 7 : t < 300 ? 9 : 7 // switches at 200 and 300
       acquireUpdate(a, t, foe, true, true)
-      if (t >= FIRST + REACTION && !term(a, t, 0, REACTION, FIRST + REACTION)) ok = false
+      if (t >= FIRST + REACTION && !term(a, t, 0, REACTION, FIRST)) ok = false
     }
     if (!ok) bad.push('delay0-never-fails-incl-after-switch')
   }
@@ -67,9 +72,24 @@ function failures(term: Term): string[] {
       acquireUpdate(a, t, foe, true, true)
       // first sight: reaction + delay (stamp at recognition); after a switch: the delay from the switch tick (target taken as already recognized).
       const since = t < 250 ? t - FIRST - REACTION : t - 250
-      if (term(a, t, D, REACTION, FIRST + REACTION) !== since >= D) ok = false
+      if (term(a, t, D, REACTION, FIRST) !== since >= D) ok = false
     }
     if (!ok) bad.push('delay35-fails-then-passes-restarts-on-switch')
+  }
+  // (c) the same enemy persists through a long sight loss (m_enemy survives it): the acquire stamp stays, recogSince restarts at the return.
+  // The delay was served long ago, so the term is true at once on the return (only the reaction wait, a separate gate, is paid again).
+  {
+    const a = newAcquire()
+    const D = 35
+    acquireUpdate(a, FIRST, 7, true, true) // first sight
+    for (let t = FIRST + 1; t < 200; t++) acquireUpdate(a, t, 7, true, true)
+    for (let t = 200; t < 300; t++) acquireUpdate(a, t, null, true, true) // hidden 100 ticks, still chasing: foe kept
+    const RETURN = 300
+    acquireUpdate(a, RETURN, 7, true, true)
+    if (a.foe !== 7 || a.at !== FIRST) bad.push('setup-same-foe-kept')
+    if (!term(a, RETURN, D, REACTION, RETURN)) bad.push('same-foe-return-pays-no-delay-again')
+    if (!term(a, RETURN + REACTION, D, REACTION, RETURN))
+      bad.push('same-foe-return-pays-no-delay-again')
   }
   if (term(newAcquire(), 500, 0, REACTION, 0)) bad.push('no-enemy-false')
   return bad
@@ -88,7 +108,10 @@ describe('attack-delay term: properties and mutants', () => {
     )
   })
   it('mutant: a clock that restarts on every Update is caught', () => {
-    expect(failures(resetsOnEveryUpdate).length).toBeGreaterThan(0)
+    expect(failures(resetsOnEveryUpdate)).toContain('delay35-fails-then-passes-restarts-on-switch')
+  })
+  it('mutant: the reaction added to the stamp also on a same-enemy reacquire is caught', () => {
+    expect(failures(reactionAlways)).toContain('same-foe-return-pays-no-delay-again')
   })
 })
 
@@ -122,13 +145,20 @@ describe('attack delay in the running sim (default profile: AttackDelay 0)', () 
   it('never refuses a recognized, engaging bot on the attack-delay gate (stock code 4 = 0 of 271,436)', () => {
     let engaged = 0
     let refused = 0
+    let switches = 0
+    const last = new Map<number, number>()
     runProbe([3, 11, 21], 6000, (s) => {
+      const prev = last.get(s.bot) ?? -1
+      if (s.foe >= 0 && prev >= 0 && s.foe !== prev) switches++
+      last.set(s.bot, s.foe)
       if (s.engaging && s.recogOk) {
         engaged++
         if (!s.attackDelayOk) refused++
       }
     })
     expect(engaged).toBeGreaterThan(300)
+    // a floor on target switches, so the check cannot pass without exercising the post-switch ticks the old code refused
+    expect(switches).toBeGreaterThanOrEqual(SWITCH_FLOOR)
     expect(refused).toBe(0)
   })
   it('the surprise-delay gate is unchanged: it still refuses sometimes, and a refused evaluation never fires', () => {

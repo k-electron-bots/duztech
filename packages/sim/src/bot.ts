@@ -122,7 +122,7 @@ interface BotMem {
   /** A new sight is waiting for its first Upkeep aim roll (botaim.ts aimAcquire). */
   aimPending: boolean
   seenSince: number // tick the current target came into view, -1 when none
-  /** Tick the reaction wait for the current enemy started (reset by a loss over REACQUIRE_HIDDEN_TICKS or a new target), -1 when none. */
+  /** Tick the reaction wait of the current engagement started: reset only by a sight loss over REACQUIRE_HIDDEN_TICKS, not by a target switch; -1 when none. */
   recogSince: number
   /** The current enemy and when it was acquired (SetEnemy semantics, botacquire.ts). */
   acquire: AcquireMem
@@ -822,7 +822,8 @@ export function botThink(game: Game, p: Player, rng: Rng, who: number | BotProfi
       m.acquire,
       game.tick,
       Math.round(prof.attackDelay * TICK_RATE),
-      m.recogSince + Math.round(prof.reactionTime * TICK_RATE),
+      m.recogSince,
+      Math.round(prof.reactionTime * TICK_RATE),
     )
   let forward = 1
   let atk: ReturnType<typeof attackStep> | null = null
@@ -1493,8 +1494,11 @@ export function botThink(game: Game, p: Player, rng: Rng, who: number | BotProfi
         m.acquire,
         game.tick,
         Math.round(prof.attackDelay * TICK_RATE),
-        m.recogSince + Math.round(prof.reactionTime * TICK_RATE),
+        m.recogSince,
+        Math.round(prof.reactionTime * TICK_RATE),
       ),
+      foe: m.acquire.foe,
+      acquireAt: m.acquire.at,
       surpriseOk: stunOk,
       fireTimeOk: game.tick > m.fireAt,
       reloading: reloading0,
