@@ -22,7 +22,7 @@ import type { DuzeRow, DuzonRow, RunLog } from './f10-taxonomy'
 export const SIM_DT = 0.01
 
 /**
- * The FireWeaponAtEnemy exit code of one evaluation, in the source's gate order (cs_bot_weapon.cpp, ReGameDLL_CS master):
+ * The FireWeaponAtEnemy exit code of one evaluation, in the source's gate order (cs_bot_weapon.cpp, reference bot code):
  *  :36-43 no enemy (code 1); :45-52 sniper rifle not standing still (code 2); :54 timestamp (3), attack delay (4), surprise delay (5) in
  *  that && order; :57-59 shield (6, not modeled: the replica has no shield), reloading (7), clip empty (8), enemy visible (9, the sim only
  *  evaluates engaging bots so it never fires); :77 onTarget > aimTolerance, else the call ends at code 10; then friend in line (11, off:
