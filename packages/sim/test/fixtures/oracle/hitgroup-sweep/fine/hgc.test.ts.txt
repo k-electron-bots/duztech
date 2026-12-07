@@ -2,7 +2,7 @@ import { readFileSync, writeFileSync } from 'node:fs'
 import { it } from 'vitest'
 import { traceShot, type Body } from '../src/damage'
 const cells = JSON.parse(readFileSync('/tmp/hgc2/cells.json', 'utf8')) as any[]
-const B1 = Number(process.env.HGC_B1)
+const B1 = process.env.HGC_B1
 const world = { raycast: () => Number.POSITIVE_INFINITY }
 it('hgc', () => {
   const out: any[] = []

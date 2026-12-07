@@ -1,0 +1,33 @@
+import json,sys,collections
+trans=json.load(open('/tmp/hgc3/trans.json'));o=json.load(open(sys.argv[1]))
+by=collections.defaultdict(list)
+for c in o: by[c['tid']].append(c)
+rows=[];n=ok=0;top=[]
+for i,t in enumerate(trans):
+    s=sorted(by[i],key=lambda c:c['endz']);seq=[(c['endz'],c['sim']) for c in s]
+    tr=[]
+    for (z0,g0),(z1,g1) in zip(seq,seq[1:]):
+        if g0!=g1: tr.append(((z0+z1)/2,g0,g1))
+    a,b=t['pair']
+    if t['mid'] is None:
+        # top edge: oracle edge ~ last hit + half step (1 u grid)
+        mid=t['lo']+0.5
+        bracketed=t['rng']==320  # 800 sweeps: every shot up to the top aim sample hit, no miss bracket
+        simtop=[z for z,g0,g1 in tr if g1=='none']
+        res=dict(pair=t['pair'],rng=t['rng'],yaw=t['yaw'],oracle_z=round(mid,2),oracle_last_hit=t['lo'],sim_z=round(simtop[0],2) if simtop else None,sim_seq=[(round(z,2),x,y) for z,x,y in tr])
+        res['bracketed']=bracketed; res['off']=None if not simtop else (0.0 if t['lo']<=simtop[0]<=t['lo']+1.0 else round(min(simtop[0]-t['lo'],simtop[0]-t['lo']-1.0,key=abs),2)); res['top']=True; top.append(res); rows.append(res); continue
+    m=[(z,g0,g1) for z,g0,g1 in tr if g0==a and g1==b]
+    # sim 'a' may not match order; nearest same ordered pair
+    res=dict(pair=t['pair'],rng=t['rng'],yaw=t['yaw'],oracle_z=round(t['mid'],2),oracle_lo=t['lo'],oracle_hi=t['hi'])
+    if m:
+        z=min(m,key=lambda x:abs(x[0]-t['mid']))[0]; res['sim_z']=round(z,2); res['off']=round(z-t['mid'],2)
+    else: res['sim_z']=None;res['off']=None
+    res['sim_seq']=[(round(z,2),x,y) for z,x,y in tr]
+    rows.append(res)
+core=[r for r in rows if not r.get('top')]
+ok=sum(1 for r in core if r['off'] is not None and abs(r['off'])<=2)
+print('interior transitions n=%d within 2u: %d = %.1f%%; lacking/reversed: %d'%(len(core),ok,100*ok/len(core),sum(1 for r in core if r['off'] is None)))
+allr=[r for r in rows if not r.get('top') or r['bracketed']];ok2=sum(1 for r in allr if r['off'] is not None and abs(r['off'])<=2)
+print('incl bracketed (320) top edges n=%d within 2u: %d = %.1f%%'%(len(allr),ok2,100*ok2/len(allr)))
+for r in rows: print(('TOP%s '%('' if r.get('bracketed',True) else '(unbracketed)') if r.get('top') else '    ')+'%d/%d %s oracle %.2f sim %s off %s'%(r['rng'],r['yaw'],'->'.join(r['pair']),r['oracle_z'],r['sim_z'],r['off']))
+json.dump(rows,open(sys.argv[2],'w'),indent=1)
