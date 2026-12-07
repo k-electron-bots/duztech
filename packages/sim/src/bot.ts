@@ -26,6 +26,7 @@ import {
   ambushing,
   attackStep,
   combatRangeFor,
+  FIGHT_GAP,
   lingering,
   loseEnemy,
   newAttack,
