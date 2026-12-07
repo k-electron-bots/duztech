@@ -17,6 +17,12 @@ export interface Cadence {
 /** Server time of a tick as the engine stores it (float32). */
 export const frameTime = (tick: number, frameDt: number = FRAME_DT): number =>
   Math.fround(tick * frameDt)
+/**
+ * CBot::ThrottledMsec (bot.cpp:351-363) [R]: the msec of a bot's command is int((time - m_flPreviousCommandTime) * 1000), clamped at 255. The
+ * engine holds both stamps as float32 and the product in float, so the sum goes through Math.fround before the truncation.
+ */
+export const throttledMsec = (time: number, prev: number): number =>
+  Math.min(255, Math.trunc(Math.fround(Math.fround(time - prev) * 1000)))
 /** Spawn stamps at `time` (bot.cpp:42-43). */
 export const spawnCadence = (time: number): Cadence =>
   cadenceSwitches.firstDue
@@ -44,4 +50,9 @@ export function stepCadence(c: Cadence, time: number): { upkeep: boolean; full: 
  * Test-controlled timing switches [U]. Production never writes them: the only writer is test/support/cadence-seam.ts, which no src file
  * imports (test/cadence-seam-guard.test.ts checks every src file). Both default OFF, i.e. the real cadence.
  */
-export const cadenceSwitches = { everyFrame: false, firstDue: false }
+export const cadenceSwitches = { everyFrame: false, firstDue: false, edgeBrakeOff: false }
+/** The command length of a bot frame in seconds: ThrottledMsec, or undefined (one sim tick) under the every-frame test seam. */
+export const commandDt = (time: number, prev: number): number | undefined =>
+  cadenceSwitches.everyFrame ? undefined : throttledMsec(time, prev) / 1000
+/** Whether the sim-only ledge edge brake [U] runs; only the test seam turns it off. */
+export const edgeBrakeOn = (): boolean => !cadenceSwitches.edgeBrakeOff

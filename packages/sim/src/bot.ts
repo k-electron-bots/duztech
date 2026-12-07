@@ -78,7 +78,15 @@ import {
 import { JAM_RANGE, type JamMem, hullOverlap, jamStep, newJam } from './botjam'
 import { type StuckMem, newStuck, resetStuck, stuckStep } from './botstuck'
 import { clearedFor, noteEntered } from './botcleared'
-import { type Cadence, COMMAND_INTERVAL, frameTime, spawnCadence, stepCadence } from './botcadence'
+import {
+  type Cadence,
+  COMMAND_INTERVAL,
+  commandDt,
+  edgeBrakeOn,
+  frameTime,
+  spawnCadence,
+  stepCadence,
+} from './botcadence'
 import { lookSpringStep, newLookSpring, type LookSpring } from './botspring'
 import { acquireUpdate, acquiredFor, newAcquire, type AcquireMem } from './botacquire'
 import { chaseGoal, chaseRound, newChase, seeEnemy, type ChaseMem } from './botchase'
@@ -108,6 +116,8 @@ interface BotMem {
   spring: LookSpring
   /** CBot::BotThink stamps (botcadence.ts); null until the bot's first alive tick (spawn stamps, bot.cpp:42-43). */
   cad: Cadence | null
+  /** m_flPreviousCommandTime (bot.cpp:44, :295): server time of the last ExecuteCommand, float32. */
+  prevCmd: number
   /** The Upkeep products held between Upkeep frames: aim spot, lead, aim yaw/pitch (cs_bot_update.cpp:41-120). */
   held: { aimYaw: number; aimPitch: number; spot: Vec3 | null; lead: Vec3 } | null
   /** The enemy Upkeep aims at between Updates (m_enemy while IsAimingAtEnemy, cs_bot_update.cpp:41). */
@@ -464,6 +474,7 @@ export function botThink(game: Game, p: Player, rng: Rng, who: number | BotProfi
       noiseUntil: 0,
       spring: newLookSpring(),
       cad: null,
+      prevCmd: 0,
       held: null,
       aimTarget: null,
       rapid: false,
@@ -507,9 +518,20 @@ export function botThink(game: Game, p: Player, rng: Rng, who: number | BotProfi
   // Bot think cadence (game_shared/bot/bot.cpp:65-80) [R]: Upkeep (aim, look, view spring, rapid-fire toggle) only on its frame. The full
   // Update cadence (1/10 s) is PR B; the decision pass below still runs every tick. A bot first seen alive gets the spawn stamps.
   const now = frameTime(game.tick)
-  if (!m.cad) m.cad = spawnCadence(now)
+  if (!m.cad) {
+    m.cad = spawnCadence(now)
+    m.prevCmd = now
+  }
   const step = stepCadence(m.cad, now)
   const upkeep = step.upkeep
+  // ExecuteCommand runs inside the Upkeep branch (bot.cpp:65-80), once, with msec = ThrottledMsec (:257-287, :351-363): the bot moves one
+  // chunk per Upkeep, as long as the time since the previous command, and not at all on the frames between. [R]
+  // The test seam's every-frame mode keeps the sim tick as the command length (the old per-tick stepping its pins were measured with).
+  if (upkeep) {
+    const dt = commandDt(now, m.prevCmd)
+    p.input = { ...p.input, hold: false, dt }
+    m.prevCmd = now
+  } else p.input = { ...p.input, hold: true, dt: undefined }
   if (p.health < m.hp) m.hurtAt = game.tick
   m.hp = p.health
   // Only the full think runs the decision pass (ResetCommand + Update, bot.cpp:77-79); other frames hold the command and run Upkeep.
@@ -1096,7 +1118,7 @@ export function botThink(game: Game, p: Player, rng: Rng, who: number | BotProfi
     // In the air the bot cannot steer, so it drifts the way it took off: a jump also needs floor all around.
     if (cmd.jump && !jumpRingClear(m.roam.probe, p.move.pos)) cmd = { ...cmd, jump: false }
     const sp = Math.hypot(p.move.vel[0], p.move.vel[1])
-    if (sp > 40) {
+    if (edgeBrakeOn() && sp > 40) {
       const L = Math.min(34, Math.max(10, sp * 0.16))
       const px = p.move.pos[0] + (p.move.vel[0] / sp) * L
       const py = p.move.pos[1] + (p.move.vel[1] / sp) * L
@@ -1432,6 +1454,8 @@ export function botThink(game: Game, p: Player, rng: Rng, who: number | BotProfi
     cmd = { ...cmd, forward: 0, side: 0, jump: false }
   }
   p.input = {
+    hold: p.input.hold,
+    dt: p.input.dt,
     cmd,
     fire:
       p.guns[slot]?.weaponId === 'knife'
