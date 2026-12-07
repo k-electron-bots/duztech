@@ -1,4 +1,4 @@
-// Row 1.221: an engaged bot with an empty weapon must reload or re-arm. Source (ReGameDLL_CS master, read 12-06):
+// Row 1.221: an engaged bot with an empty weapon must reload or re-arm. Source (reference bot code, master, read 12-06):
 //  - ReloadCheck cs_bot_weapon.cpp:688-730 has no enemy-visible gate; clip 0 falls through to Reload() except skill > 0.5 + attacking + pistol loaded.
 //  - cs_bot_update.cpp:533-538: not safe, not grenade, CBot::IsActiveWeaponOutOfAmmo (clip 0 and reserve 0) -> EquipBestWeapon;
 //    :541-544 same while on the knife; EquipBestWeapon (cs_bot_weapon.cpp:440-471) = primary if HasAnyAmmo (clip != 0 or reserve > 0),
