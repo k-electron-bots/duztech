@@ -248,6 +248,92 @@ export function aimGateForClass(
 ): boolean {
   return onTargetGate(yawErrDeg, range2d, weaponCls === 'sniper')
 }
+/** The aim block of Upkeep (cs_bot_update.cpp:41-120): lead, aim spot by visible part, aim error. Rolls the aim offset only when `upkeep`. */
+function aimProducts(
+  game: Game,
+  p: Player,
+  m: BotMem,
+  rng: Rng,
+  prof: BotProfile,
+  skill: number,
+  eye: Vec3,
+  target: Player | null,
+  goalYaw: number,
+  upkeep: boolean,
+): { aimYaw: number; aimPitch: number; spot: Vec3 | null; lead: Vec3 } {
+  let aimYaw = goalYaw
+  let aimPitch = 0
+  // Above skill 0.5 the aim leads a moving target (cs_bot_update.cpp:50-56, botsnipe.ts).
+  let lead = target ? leadVector(skill, target.move.vel, p.move.vel) : ([0, 0, 0] as Vec3)
+  // The aim spot (cs_bot_update.cpp:47-105, botaimspot.ts): the enemy's origin, GetFeetZ + HalfHumanHeight
+  // standing and + StepHeight crouched (cs_bot.h:1438-1451), plus the skill/weapon/visibility drop. The lead
+  // is added to this spot (:50-56) and the aim error on top of that (:114-117).
+  let spot: Vec3 | null = null
+  if (target) {
+    // The feet offset is the AIMING bot's own posture (cs_bot_update.cpp:47: pev->origin.z - GetFeetZ()); the
+    // origin is the enemy's, from its posture.
+    const feetOffset = p.move.ducked ? 18 : 36
+    const originZ = target.move.pos[2] + (target.move.ducked ? 18 : 36)
+    const gun = p.guns[p.slot]
+    const cls = weapon(gun?.weaponId ?? 'knife').cls
+    const parts = enemyParts(game.map.world, eye, target, originZ)
+    const tx = target.move.pos[0] - p.move.pos[0]
+    const ty = target.move.pos[1] - p.move.pos[1]
+    const tl = Math.hypot(tx, ty) || 1
+    const off = aimSpotOffset(
+      {
+        pistol: cls === 'pistol',
+        awp: gun?.weaponId === 'awp',
+        shotgun: cls === 'shotgun',
+        lmg: cls === 'lmg',
+        sniper: cls === 'sniper',
+      },
+      skill,
+      // IsActiveWeaponRecoilHigh: the active weapon's stored m_flAccuracy > 0.4 (game_shared/bot/bot.h:352).
+      // SMGs cross it after the first shot, the rifles after sustained fire.
+      !!gun && gun.acc > 0.4,
+      parts,
+      feetOffset,
+      [tx / tl, ty / tl],
+    )
+    spot = [target.move.pos[0] + off.dx, target.move.pos[1] + off.dy, originZ + off.dz]
+  }
+  if (spot) {
+    const dx = spot[0] + lead[0] - eye[0]
+    const dy = spot[1] + lead[1] - eye[1]
+    const dz = spot[2] + lead[2] - eye[2]
+    aimYaw = (Math.atan2(dy, dx) * 180) / Math.PI
+    aimPitch = (-Math.atan2(dz, Math.hypot(dx, dy)) * 180) / Math.PI
+  }
+  if (prof.legacy) {
+    if (game.tick >= m.noiseUntil) {
+      m.yawErrNoise = rng.range(-1, 1) * (1.4 - skill) * 5
+      m.noiseUntil = game.tick + Math.round(0.25 * TICK_RATE)
+    }
+  } else if (target && spot) {
+    // Source aim error (botaim.ts): acquire on a new sight, then ease toward re-rolled goals; the error is in
+    // world units around the aim spot.
+    const range = Math.hypot(
+      target.move.pos[0] - eye[0],
+      target.move.pos[1] - eye[1],
+      target.move.pos[2] - eye[2],
+    )
+    if (upkeep) {
+      if (m.aimPending) {
+        m.aimPending = false
+        aimAcquire(m.aim, rng, game.tick, skill, wrap(aimYaw - p.input.cmd.yaw), range)
+      }
+      aimUpdate(m.aim, rng, game.tick, skill, range, p.input.cmd.yaw)
+    }
+    const ox = spot[0] + lead[0] + m.aim.off[0] - eye[0]
+    const oy = spot[1] + lead[1] + m.aim.off[1] - eye[1]
+    const oz = spot[2] + lead[2] + m.aim.off[2] - eye[2]
+    aimYaw = (Math.atan2(oy, ox) * 180) / Math.PI
+    aimPitch = (-Math.atan2(oz, Math.hypot(ox, oy)) * 180) / Math.PI
+  }
+  return { aimYaw, aimPitch, spot, lead }
+}
+
 export function botThink(game: Game, p: Player, rng: Rng, who: number | BotProfile = 0.5): void {
   const prof = typeof who === 'number' ? legacyProfile(who) : who
   const skill = prof.skill
@@ -542,76 +628,18 @@ export function botThink(game: Game, p: Player, rng: Rng, who: number | BotProfi
   const gx = goal ? goal[0] - p.move.pos[0] : 0
   const gy = goal ? goal[1] - p.move.pos[1] : 0
   const goalYaw = goal ? (Math.atan2(gy, gx) * 180) / Math.PI : p.input.cmd.yaw
-  let aimYaw = goalYaw
-  let aimPitch = 0
-  // Above skill 0.5 the aim leads a moving target (cs_bot_update.cpp:50-56, botsnipe.ts).
-  let lead = target ? leadVector(skill, target.move.vel, p.move.vel) : ([0, 0, 0] as Vec3)
-  // The aim spot (cs_bot_update.cpp:47-105, botaimspot.ts): the enemy's origin, GetFeetZ + HalfHumanHeight
-  // standing and + StepHeight crouched (cs_bot.h:1438-1451), plus the skill/weapon/visibility drop. The lead
-  // is added to this spot (:50-56) and the aim error on top of that (:114-117).
-  let spot: Vec3 | null = null
-  if (target) {
-    // The feet offset is the AIMING bot's own posture (cs_bot_update.cpp:47: pev->origin.z - GetFeetZ()); the
-    // origin is the enemy's, from its posture.
-    const feetOffset = p.move.ducked ? 18 : 36
-    const originZ = target.move.pos[2] + (target.move.ducked ? 18 : 36)
-    const gun = p.guns[p.slot]
-    const cls = weapon(gun?.weaponId ?? 'knife').cls
-    const parts = enemyParts(game.map.world, eye, target, originZ)
-    const tx = target.move.pos[0] - p.move.pos[0]
-    const ty = target.move.pos[1] - p.move.pos[1]
-    const tl = Math.hypot(tx, ty) || 1
-    const off = aimSpotOffset(
-      {
-        pistol: cls === 'pistol',
-        awp: gun?.weaponId === 'awp',
-        shotgun: cls === 'shotgun',
-        lmg: cls === 'lmg',
-        sniper: cls === 'sniper',
-      },
-      skill,
-      // IsActiveWeaponRecoilHigh: the active weapon's stored m_flAccuracy > 0.4 (game_shared/bot/bot.h:352).
-      // SMGs cross it after the first shot, the rifles after sustained fire.
-      !!gun && gun.acc > 0.4,
-      parts,
-      feetOffset,
-      [tx / tl, ty / tl],
-    )
-    spot = [target.move.pos[0] + off.dx, target.move.pos[1] + off.dy, originZ + off.dz]
-  }
-  if (spot) {
-    const dx = spot[0] + lead[0] - eye[0]
-    const dy = spot[1] + lead[1] - eye[1]
-    const dz = spot[2] + lead[2] - eye[2]
-    aimYaw = (Math.atan2(dy, dx) * 180) / Math.PI
-    aimPitch = (-Math.atan2(dz, Math.hypot(dx, dy)) * 180) / Math.PI
-  }
-  if (prof.legacy) {
-    if (game.tick >= m.noiseUntil) {
-      m.yawErrNoise = rng.range(-1, 1) * (1.4 - skill) * 5
-      m.noiseUntil = game.tick + Math.round(0.25 * TICK_RATE)
-    }
-  } else if (target && spot) {
-    // Source aim error (botaim.ts): acquire on a new sight, then ease toward re-rolled goals; the error is in
-    // world units around the aim spot.
-    const range = Math.hypot(
-      target.move.pos[0] - eye[0],
-      target.move.pos[1] - eye[1],
-      target.move.pos[2] - eye[2],
-    )
-    if (upkeep) {
-      if (m.aimPending) {
-        m.aimPending = false
-        aimAcquire(m.aim, rng, game.tick, skill, wrap(aimYaw - p.input.cmd.yaw), range)
-      }
-      aimUpdate(m.aim, rng, game.tick, skill, range, p.input.cmd.yaw)
-    }
-    const ox = spot[0] + lead[0] + m.aim.off[0] - eye[0]
-    const oy = spot[1] + lead[1] + m.aim.off[1] - eye[1]
-    const oz = spot[2] + lead[2] + m.aim.off[2] - eye[2]
-    aimYaw = (Math.atan2(oy, ox) * 180) / Math.PI
-    aimPitch = (-Math.atan2(oz, Math.hypot(ox, oy)) * 180) / Math.PI
-  }
+  let { aimYaw, aimPitch, spot, lead } = aimProducts(
+    game,
+    p,
+    m,
+    rng,
+    prof,
+    skill,
+    eye,
+    target,
+    goalYaw,
+    upkeep,
+  )
   // Upkeep products (UpdateAimOffset, lead, aim spot, aim error, SetLookAngles: cs_bot_update.cpp:41-120) are computed on the Upkeep
   // frame and held until the next; FireWeaponAtEnemy reads the held aim spot against the current view.
   if (upkeep) m.held = { aimYaw, aimPitch, spot, lead }
