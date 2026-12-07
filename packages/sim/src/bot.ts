@@ -78,6 +78,7 @@ import {
 import { JAM_RANGE, type JamMem, hullOverlap, jamStep, newJam } from './botjam'
 import { type StuckMem, newStuck, resetStuck, stuckStep } from './botstuck'
 import { CLEAR_SAMPLE_TICKS, clearedFor, noteEntered } from './botcleared'
+import { lookSpringStep, newLookSpring, type LookSpring } from './botspring'
 import { acquireUpdate, acquiredFor, newAcquire, type AcquireMem } from './botacquire'
 import { chaseGoal, chaseRound, newChase, seeEnemy, type ChaseMem } from './botchase'
 import { type AroundMem, lookAround, newAround } from './botaround'
@@ -97,6 +98,8 @@ interface BotMem {
   noiseUntil: number
   /** Aim error of a profile bot (botaim.ts). */
   aim: AimMem
+  /** UpdateLookAngles spring velocities (botspring.ts). */
+  spring: LookSpring
   seenSince: number // tick the current target came into view, -1 when none
   /** Tick the reaction wait for the current enemy started (reset by a loss over REACQUIRE_HIDDEN_TICKS or a new target), -1 when none. */
   recogSince: number
@@ -280,6 +283,7 @@ export function botThink(game: Game, p: Player, rng: Rng, who: number | BotProfi
       yawErrNoise: 0,
       aim: newAim(),
       noiseUntil: 0,
+      spring: newLookSpring(),
       seenSince: -1,
       recogSince: -1,
       acquire: newAcquire(),
@@ -581,12 +585,21 @@ export function botThink(game: Game, p: Player, rng: Rng, who: number | BotProfi
     aimYaw = (Math.atan2(oy, ox) * 180) / Math.PI
     aimPitch = (-Math.atan2(oz, Math.hypot(ox, oy)) * 180) / Math.PI
   }
-  const turn = (50 + skill * 140) * DT // degrees per tick: about 90 to 190 deg/s
+  const turn = (50 + skill * 140) * DT // degrees per tick, still used by the look layer below
   const cur = p.input.cmd
-  const yaw =
-    cur.yaw +
-    Math.max(-turn, Math.min(turn, wrap(aimYaw + (prof.legacy ? m.yawErrNoise : 0) - cur.yaw)))
-  const pitch = cur.pitch + Math.max(-turn, Math.min(turn, aimPitch - cur.pitch))
+  // View motion: the source's angular spring (botspring.ts, cs_bot_vision.cpp:57-218) [R]. Attacking = the fight is on (stand-in for IsAttacking) [U].
+  const fighting = m.fightSince >= 0 && game.tick - m.lastEngaged <= FIGHT_GAP
+  const sp = lookSpringStep(
+    m.spring,
+    cur.yaw,
+    cur.pitch,
+    aimYaw + (prof.legacy ? m.yawErrNoise : 0),
+    aimPitch,
+    fighting,
+    DT,
+  )
+  const yaw = sp.yaw
+  const pitch = sp.pitch
 
   // Stuck detection.
   const moved = Math.hypot(p.move.pos[0] - m.lastPos[0], p.move.pos[1] - m.lastPos[1])
