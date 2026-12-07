@@ -1,0 +1,62 @@
+{
+  "seeds": 20,
+  "aliveBotSec": 19394,
+  "engagedBotSec": 7815,
+  "shots": 13686,
+  "hits": 3859,
+  "shotsPerAliveSec": 0.706,
+  "shotsPerEngagedSec": 1.751,
+  "hitRate": 0.282,
+  "shotsByBucket": [
+    13,
+    7735,
+    4566,
+    1372
+  ],
+  "hitsByBucket": [
+    4,
+    1692,
+    1388,
+    775
+  ],
+  "kills": 453,
+  "byW": {
+    "m4a1": {
+      "shots": 12505,
+      "hits": 3540,
+      "kills": 439
+    },
+    "usp": {
+      "shots": 767,
+      "hits": 181,
+      "kills": 6
+    },
+    "glock18": {
+      "shots": 587,
+      "hits": 138,
+      "kills": 4
+    },
+    "fall": {
+      "shots": 0,
+      "hits": 0,
+      "kills": 4
+    }
+  },
+  "firstShotLatencyAfterEngagedEdge": {
+    "n": 1129,
+    "median": 0.94,
+    "p10": 0.37
+  },
+  "longRange": {
+    "stretchesAnyLength": 1153,
+    "stretches3s": 461,
+    "seconds": 3428.3,
+    "shots": 5287,
+    "hits": 1303,
+    "shotsPerSec": 1.542,
+    "hitRatio": 0.246,
+    "zeroShotFraction": 0,
+    "bothSidedFraction": 0.536,
+    "longestSec": 21.04
+  }
+}
