@@ -89,9 +89,10 @@ describe('aggression reaches chase time at the call site [R cs_bot_attack.cpp]',
     expect(chasing(0, 3.5)).toBe(0)
     expect(chasing(0, 4.7)).toBeGreaterThan(12)
   })
-  it('self-coverage: at most 3 of the 30 seeds are left out for not sighting the foe', () => {
+  it('self-coverage: seeds 1-30 are used except seed 25, which walks off before it sights the foe at real cadence', () => {
     chasing(1, 1.5)
-    expect(unseen.size).toBeLessThanOrEqual(3)
+    chasing(0, 3.5)
+    expect([...unseen].sort((x, y) => x - y)).toEqual([25])
   })
   it('the bot.ts call site passes the aggression, crouch and sniper flags into chaseGoal [R cs_bot_attack.cpp:439-461]', () => {
     // chaseTime = 2 + 2 x (1 - aggression) s, +3 s sniper rifle, else +1 s crouching: dropping any of the

@@ -101,6 +101,8 @@ describe('botThink: noise reaction time (hunt clue reached and cleared only afte
   })
 })
 
+// "Reacted" below means age 30: the reaction-time constant is 20 ticks (REACT) and a bot only reads a clue at an Update frame (every 12 ticks), so a
+// clue is never acted on before age 20 and at most 12 ticks after it (age 32); 30 sits inside that window.
 describe('botThink: a hiding bot', () => {
   const hold = (aggr: number, dist: number, age: number) => {
     cadenceEveryFrame()
