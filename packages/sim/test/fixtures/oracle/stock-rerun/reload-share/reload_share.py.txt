@@ -1,0 +1,42 @@
+#!/usr/bin/env python3
+"""reload_share.py LOG... : stock reload share per weapon class and per weapon.
+reload share = (clip rises x reload duration [S]) / active-weapon alive seconds, per class/weapon. Same reader, dedupe, alive-after-first-move rule,
+row filter (dt<=50 ms, same weapon on both rows) as fire_rate.py (imported). A reload = clip rises between consecutive rows with the same weapon.
+Reload durations [S]: ReGameDLL weapon data (RELOAD table in fire_rate.py); they are constants, not measured here.
+Shotguns reload per shell (clip +1), so their share is not comparable and is reported only as count."""
+import sys,collections,json,statistics as st
+from fire_rate import read_rows,CLASS,RELOAD
+NAME={1:'p228',3:'scout',5:'xm1014',7:'mac10',8:'aug',10:'elite',11:'fiveseven',12:'ump45',13:'sg550',14:'galil',15:'famas',16:'usp',17:'glock18',18:'awp',19:'mp5navy',20:'m249',21:'m3',22:'m4a1',23:'tmp',24:'g3sg1',26:'deagle',27:'sg552',28:'ak47',30:'p90'}
+def run(f):
+    last={};st_={};A=collections.defaultdict(collections.Counter)
+    for ev in read_rows(f):
+        if ev[0]!='S': continue
+        _,t,b,x,y,dead,vis,W,C=ev
+        pr=last.get(b)
+        if pr and pr[0]==t: continue
+        last[b]=(t,dead,W,C)
+        if dead!=0: st_.pop(b,None); continue
+        if b not in st_ or pr is None or pr[1]!=0: st_[b]=(x,y,False)
+        if not st_[b][2] and (abs(x-st_[b][0])>1 or abs(y-st_[b][1])>1): st_[b]=(x,y,True)
+        if not pr or pr[1]!=0 or not (0<t-pr[0]<=0.05) or not st_[b][2]: continue
+        dt=t-pr[0]
+        for key in (CLASS.get(W,'other'),NAME.get(W,str(W))):
+            A[key]['alive_s']+=dt
+            if pr[2]==W and C>pr[3]: A[key]['reloads']+=1; A[key]['reload_s']+=RELOAD.get(W,2.5)
+    return A
+if __name__=='__main__':
+    runs={f.split('-')[-1].split('.')[0]:run(f) for f in sys.argv[1:]}
+    tot=collections.defaultdict(collections.Counter)
+    keys=['rifle','pistol','smg','m4a1','ak47','glock18','usp','mac10','mp5navy','tmp','p90','ump45','famas','galil','shotgun']
+    print('reload share % of active-weapon alive seconds [n reloads, active min]; per run, then pooled (descriptive) with per-run min-max/sd')
+    out={}
+    for k in keys:
+        row=[];
+        for r,A in sorted(runs.items()):
+            c=A[k]; tot[k].update(c)
+            row.append((r,100*c['reload_s']/c['alive_s'] if c['alive_s']>=60 else None,c['reloads'],c['alive_s']/60))
+        v=[x[1] for x in row if x[1] is not None]; T=tot[k]
+        print('%-8s'%k,' '.join('%s %s[n=%d,%.1fm]'%(r,('%.1f'%s_ if s_ is not None else 'na'),n,m) for r,s_,n,m in row))
+        if T['alive_s']: print('         pooled %.1f%% [n=%d reloads, %.1f active min]; per-run (runs with >=1 min active) n=%d min %.1f max %.1f sd %.1f'%(100*T['reload_s']/T['alive_s'],T['reloads'],T['alive_s']/60,len(v),min(v) if v else 0,max(v) if v else 0,st.pstdev(v) if v else 0))
+        out[k]=dict(runs={r:dict(share=s_,reloads=n,active_min=m) for r,s_,n,m in row},pooled=dict(share=100*T['reload_s']/T['alive_s'] if T['alive_s'] else None,reloads=T['reloads'],active_min=T['alive_s']/60))
+    json.dump(out,open('/tmp/s2/reload_share.json','w'),indent=1)
