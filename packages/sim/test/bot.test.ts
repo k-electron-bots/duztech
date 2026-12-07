@@ -22,9 +22,11 @@ describe('bots seam', () => {
   // Pins (judge ruling): mean >= 3 (headroom 1.7 under the after-mean, 0.9 under the before-mean), mean <= 8 as an upper
   // tripwire, and no seed with zero kills (min >= 1; observed min 2 after, 1 before). Every player stays finite and inside
   // the arena on every seed.
-  it('6v6 bots fight for 60 simulated seconds: kills happen (pooled over 30 seeds), nobody goes NaN or out of the map', () => {
+  // The pooled run: 30 seeds, 6v6, 60 simulated s, skill 0.6. Kills per seed and the end positions of every player.
+  function pooled() {
     noticeLive()
     const kills: number[] = []
+    const ends: number[][] = []
     for (let seed = 1; seed <= 30; seed++) {
       const g = new Game(loadArena(), seed)
       g.awaitingStart = false
@@ -39,17 +41,27 @@ describe('bots seam', () => {
         for (const e of g.step()) if (e.t === 'kill') k++
       }
       kills.push(k)
-      for (const p of g.players.values()) {
-        expect(p.move.pos.every(Number.isFinite)).toBe(true)
-        expect(p.move.pos[2]).toBeGreaterThan(-400)
-        expect(p.move.pos[0]).toBeGreaterThan(-3100)
-        expect(p.move.pos[0]).toBeLessThan(-480)
-      }
+      for (const p of g.players.values()) ends.push([...p.move.pos])
     }
+    return { kills, ends }
+  }
+  it('6v6 bots fight for 60 simulated seconds: kills happen (pooled over 30 seeds), nobody goes NaN', () => {
+    const { kills, ends } = pooled()
+    for (const pos of ends) expect(pos.every(Number.isFinite)).toBe(true)
     const mean = kills.reduce((a, b) => a + b, 0) / kills.length
     expect(mean).toBeGreaterThanOrEqual(3)
     expect(mean).toBeLessThanOrEqual(8)
     expect(Math.min(...kills)).toBeGreaterThanOrEqual(1)
+  }, 120000)
+  // SUPERSEDED (judge, row 1.236 triage): the "inside the arena" half asserted a replica boundary the oracle does not have (no kill
+  // plane, rig probe #651); a source-faithful knockback can carry a bot over the open east edge near x -900 (seed 6, player 2, tick
+  // 3420 on work/reacquire). Replacement owned by the sims lane: fall-into-void count before/after the nav footprint filter.
+  it.skip('SUPERSEDED: nobody ends outside the arena box after 60 simulated seconds (pooled over 30 seeds)', () => {
+    for (const pos of pooled().ends) {
+      expect(pos[2]).toBeGreaterThan(-400)
+      expect(pos[0]).toBeGreaterThan(-3100)
+      expect(pos[0]).toBeLessThan(-480)
+    }
   }, 120000)
 
   it('a bot never fires while its commanded yaw is far off the enemy it sees (path-following yaw)', () => {
