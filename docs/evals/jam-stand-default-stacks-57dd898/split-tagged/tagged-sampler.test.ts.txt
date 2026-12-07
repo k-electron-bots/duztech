@@ -1,0 +1,105 @@
+import { it } from 'vitest'
+import { ORACLE_DEFAULT_PROFILE } from '../src/botprofile'
+import { botMemOf, botThink } from '../src/bot'
+import { botHear } from '../src/botsense'
+import { Game } from '../src/game'
+import { loadArena } from '../src/maps/arena'
+import { Rng } from '../src/rng'
+const FG = Number(process.env.FG ?? 150)
+function jams(seed: number, minutes: number) {
+  const g = new Game(loadArena(), seed)
+  g.awaitingStart = false
+  const rng = new Rng(seed)
+  for (let i = 0; i < 6; i++) {
+    g.addPlayer(i + 1, `t${i}`, 'T', true)
+    g.addPlayer(i + 101, `ct${i}`, 'CT', true)
+  }
+  const last = new Map<number, { x: number; y: number; t: number }>()
+  let jamEvents = 0
+  let standEvents = 0
+  let standWait = 0
+  const E: Record<string, number> = { jamE: 0, jamN: 0, standE: 0, standN: 0, wE: 0, wN: 0, wA: 0, wB: 0, standA: 0, standB: 0, jamA: 0, jamB: 0 }
+  const per: Record<string, number> = {}
+  const mateTag = (p: any) => {
+    for (const o of g.players.values()) {
+      if (o.id === p.id || !o.alive) continue
+      const d = Math.hypot(o.move.pos[0] - p.move.pos[0], o.move.pos[1] - p.move.pos[1])
+      if (d < 40 && Math.abs(o.move.pos[2] - p.move.pos[2]) < 72) {
+        const mo = botMemOf(o) as any
+        if (!mo) return ':human'
+        const h = mo.hide
+        if (h && h.spot !== null && g.tick < h.until) return Math.hypot(o.move.pos[0] - h.spot[0], o.move.pos[1] - h.spot[1]) < 40 ? ':mateAtSpot' : ':mateHideTravel'
+        if (mo.attack && mo.attack.ambushUntil > g.tick) return ':mateAmbush'
+        if (mo.camp?.state === 'hold') return ':mateCamp'
+        if (g.tick < mo.unstickUntil) return ':mateUnstick'
+        return o.team === p.team ? ':mateMoving' : ':enemy'
+      }
+    }
+    return ':none'
+  }
+  const tag = (p: any, k: string) => { const m = botMemOf(p) as any; const hid = m.hide && m.hide.spot !== null && g.tick < m.hide.until; let s = hid ? ('hide' + (Math.hypot(p.move.pos[0] - m.hide.spot[0], p.move.pos[1] - m.hide.spot[1]) < 40 ? '@spot' : '@travel') + mateTag(p)) : (m.attack && m.attack.ambushUntil > g.tick) ? ('ambushOld' + mateTag(p)) : m.camp?.state === 'hold' ? 'camp' : g.tick < m.unstickUntil ? ('unstick' + mateTag(p)) : 'other'; per[k + ':' + s] = (per[k + ':' + s] ?? 0) + 1 }
+  let botSeconds = 0
+  let prevPhase = ''
+  let liveStart = 0
+  const wstart = new Map<number, number>()
+  let maxWait = 0
+  const pend: { id: number; at: number; x: number; y: number }[] = []
+  const inSpawn = (p: any) => { const x = p.move.pos[0], y = p.move.pos[1], z = p.move.pos[2]; return z < -20 && ((x > -1200 && x < -1000 && y > -900 && y < -500) || (x > -2400 && x < -2200 && y > -900 && y < -400)) }
+  const bin = (p: any) => { const dt = g.tick - liveStart; return dt < 2000 ? 'a' : dt < 6000 ? 'b' : 'c' }
+  const sp = (p: any) => (inSpawn(p) ? 'S' : 'O')
+  const H = (k: string) => { E[k] = (E[k] ?? 0) + 1 }
+  const total = minutes * 3600
+  for (let t = 0; t < total; t++) {
+    for (const p of g.players.values()) botThink(g, p, rng, ORACLE_DEFAULT_PROFILE)
+    // As the room runs a tick: bots think, the game steps, then the bots hear that step's events (same rng).
+    botHear(g, g.step(), rng)
+    if (g.phase === 'live' && prevPhase !== 'live') liveStart = g.tick
+    prevPhase = g.phase
+    for (const p of g.players.values()) { const w = p.alive && !!(botMemOf(p) as any)?.polite?.waiting; if (w && !wstart.has(p.id)) wstart.set(p.id, g.tick); if (!w && wstart.has(p.id)) { const d = g.tick - wstart.get(p.id)!; wstart.delete(p.id); if (t >= 3000 && t < 15000) { maxWait = Math.max(maxWait, d); H('nWait'); if (d >= 345) { H('nRepath'); pend.push({ id: p.id, at: g.tick + 150, x: p.move.pos[0], y: p.move.pos[1] }) }; if (d > 600) H('wait_gt6s') } } }
+    for (let i = pend.length - 1; i >= 0; i--) { const q = pend[i]!; if (g.tick >= q.at) { pend.splice(i, 1); const pl = g.players.get(q.id); if (pl && pl.alive) { const mv = Math.hypot(pl.move.pos[0] - q.x, pl.move.pos[1] - q.y); if (mv < 10) { H('repathStuck'); if ((botMemOf(pl) as any)?.polite?.waiting) H('repathWaitAgain') } } } }
+    if (t % 200 !== 0) continue // every 2 s of 100 Hz sim ticks
+    for (const p of g.players.values()) {
+      if (!p.alive) continue
+      const inWin = t >= 3000 && t < 15000
+      if (inWin) botSeconds += 2
+      if (inWin) { H('w' + sp(p)); H('wt' + bin(p) + sp(p)) }
+      if (inWin) { const e0 = !!(botMemOf(p) as any)?.wasEngaging; E[e0 ? 'wE' : 'wN'] = (E[e0 ? 'wE' : 'wN'] ?? 0) + 1 }
+      const mm = botMemOf(p) as any
+      const A = !!(mm && mm.fightSince >= 0 && g.tick - mm.lastEngaged <= FG)
+      if (inWin) E[A ? 'wA' : 'wB']++
+      const prev = last.get(p.id)
+      last.set(p.id, { x: p.move.pos[0], y: p.move.pos[1], t })
+      if (!prev || !inWin) continue
+      const moved = Math.hypot(p.move.pos[0] - prev.x, p.move.pos[1] - prev.y)
+      { const mh = botMemOf(p) as any; const hid = !!(mh.hide && mh.hide.spot !== null && g.tick < mh.hide.until); E.wAll = (E.wAll ?? 0) + 1; if (hid) { E.wH = (E.wH ?? 0) + 1; { const k = (mh as any).wasEngaging ? "wHE" : "wHN"; E[k] = (E[k] ?? 0) + 1 }; if (moved < 4) { E.hStill = (E.hStill ?? 0) + 1; if (Math.hypot(p.move.pos[0] - mh.hide.spot[0], p.move.pos[1] - mh.hide.spot[1]) < 40) E.hStillSpot = (E.hStillSpot ?? 0) + 1 } } }
+      if (moved >= 4) continue
+      let nearMate = false
+      let nearAny = false
+      for (const o of g.players.values()) {
+        if (o.id === p.id || !o.alive) continue
+        const d = Math.hypot(o.move.pos[0] - p.move.pos[0], o.move.pos[1] - p.move.pos[1])
+        if (d < 40 && Math.abs(o.move.pos[2] - p.move.pos[2]) < 72) {
+          nearAny = true
+          if (o.team === p.team) nearMate = true
+          break
+        }
+      }
+      // The original metric: only windows where the bot still pushes forward.
+      const eng = !!(botMemOf(p) as any)?.wasEngaging
+      if (p.input.cmd.forward > 0 && nearAny) { tag(p, (eng ? 'E' : 'N') + 'jam'); E[A ? 'jamA' : 'jamB']++; jamEvents++; E[eng ? 'jamE' : 'jamN']++; H('jam' + sp(p)); H('jt' + bin(p) + sp(p)) }
+      // The forward-agnostic standstill metric: a bot frozen next to a teammate counts whether or not the
+      // unstick has already zeroed its push, so a fix cannot hide stuck time behind forward 0.
+      if (nearMate && g.tick < (botMemOf(p) as any).unstickUntil) if (false) console.log('PAIR', seed, t, p.id, Math.round(p.move.pos[0]), Math.round(p.move.pos[1]), Math.round(p.move.pos[2]), 'eng', eng ? 1 : 0, 'hidespot', JSON.stringify((botMemOf(p) as any).hide?.spot), 'hideOn', (botMemOf(p) as any).hide?.spot !== null && g.tick < (botMemOf(p) as any).hide.until ? 1 : 0)
+      if (nearMate) { E[A ? 'standA' : 'standB']++; standEvents++; E[eng ? 'standE' : 'standN']++; tag(p, (eng ? 'E' : 'N') + 'stand'); H('stand' + sp(p)); H('st' + bin(p) + sp(p)); if ((botMemOf(p) as any)?.polite?.waiting) H('polite' + sp(p)); { const mh = botMemOf(p) as any; if (mh.hide && mh.hide.spot !== null && g.tick < mh.hide.until) for (const o of g.players.values()) { if (o.id === p.id || !o.alive) continue; if (Math.hypot(o.move.pos[0] - p.move.pos[0], o.move.pos[1] - p.move.pos[1]) < 40) { const mo = botMemOf(o) as any; if (mo?.hide && mo.hide.spot !== null && g.tick < mo.hide.until) { H(Math.hypot(mo.hide.spot[0] - mh.hide.spot[0], mo.hide.spot[1] - mh.hide.spot[1]) < 75 ? 'hideSameSpot' : 'hideDiffSpot') } else H('hideMateNoHide'); break } } }  if ((botMemOf(p) as any)?.friend?.waiting) standWait++ }
+    }
+  }
+  E.maxWait = maxWait
+  return { jamEvents, standEvents, standWait, botSeconds, E, per }
+}
+
+
+it('pj', () => {
+  const [lo, hi] = (process.env.RANGE ?? '1,30').split(',').map(Number)
+  for (let s = lo!; s <= hi!; s++) { const r = jams(s, 2.5); const d = r.botSeconds / 2
+    console.log('PJE', s, 'E', JSON.stringify(r.E), 'perN', JSON.stringify(r.per), 'bs', r.botSeconds); console.log('PJ', s, 'jam', (r.jamEvents / d).toFixed(4), 'stand', (r.standEvents / d).toFixed(4), 'standInWait', (r.standWait / d).toFixed(4), 'ev', r.jamEvents, r.standEvents, r.standWait, 'bs', r.botSeconds) }
+}, 600000)

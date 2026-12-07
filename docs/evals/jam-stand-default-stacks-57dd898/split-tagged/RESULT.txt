@@ -1,0 +1,16 @@
+       stand S | O              jam S | O                non-spawn stand non-polite
+main win S/O 10191 20026 | standS 6/10191=0.0006 standO 316/20026=0.0158 | jamS 1/10191=0.0001 jamO 105/20026=0.0052 | politeO 0 politeS 0 | standO-nonpolite 0.0158
+   bins stand(S,O) a 6 180 b 0 106 c 0 30 | wins a 3551 16256 b 6601 3593 c 39 177 | jam a 1 67 b 0 31 c 0 7
+   waits 0 repaths 0 stuck150 0 waitAgain 0 maxWait 0 hide same/diff/nomate 0 0 0
+#593 win S/O 7687 21094 | standS 5/7687=0.0007 standO 628/21094=0.0298 | jamS 0/7687=0.0000 jamO 244/21094=0.0116 | politeO 0 politeS 0 | standO-nonpolite 0.0298
+   bins stand(S,O) a 1 210 b 4 386 c 0 32 | wins a 2448 12054 b 4364 8525 c 875 515 | jam a 0 73 b 0 155 c 0 16
+   waits 0 repaths 0 stuck150 0 waitAgain 0 maxWait 0 hide same/diff/nomate 15 39 52
+port win S/O 10726 19256 | standS 185/10726=0.0172 standO 627/19256=0.0326 | jamS 2/10726=0.0002 jamO 77/19256=0.0040 | politeO 359 politeS 182 | standO-nonpolite 0.0139
+   bins stand(S,O) a 135 443 b 50 177 c 0 7 | wins a 3485 15514 b 7093 3705 c 148 37 | jam a 2 41 b 0 33 c 0 3
+   waits 3843 repaths 358 stuck150 254 waitAgain 231 maxWait 350 hide same/diff/nomate 0 0 0
+both win S/O 7065 20791 | standS 80/7065=0.0113 standO 1158/20791=0.0557 | jamS 2/7065=0.0003 jamO 100/20791=0.0048 | politeO 672 politeS 64 | standO-nonpolite 0.0234
+   bins stand(S,O) a 69 380 b 11 696 c 0 82 | wins a 2023 10217 b 3921 9469 c 1121 1105 | jam a 0 41 b 2 49 c 0 10
+   waits 3604 repaths 524 stuck150 348 waitAgain 292 maxWait 350 hide same/diff/nomate 21 96 97
+#593 vs main: standO +2.60/seed +3.7SE standS -0.01/seed -0.2SE jamO +1.16/seed +2.8SE
+port vs main: standO +2.59/seed +3.8SE standS +1.49/seed +2.7SE jamO -0.23/seed -1.1SE
+both vs main: standO +7.02/seed +6.8SE standS +0.62/seed +2.7SE jamO -0.04/seed -0.2SE
