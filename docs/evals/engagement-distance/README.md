@@ -1,0 +1,2 @@
+Row 1.237 engagement distance, main cfdd6a5, Default profile. nd-sampler.test.ts.txt: copy to packages/sim/test/tmp-nd.test.ts (IMM=1 immortal diagnostic, SECS, RANGE).
+Findings so far (tabulated in the report to Main): sim never has an alive bot within 400 u of an enemy (min nd 432-636 per seed; immortal run 527-724). Engaged-frame nd: sim 80% at 1000 u or more, oracle 58% under 400 u (bot-exchange/substate DUZS windows h1-h4, columns per exchange.py.txt). Engage-start nd: sim 0% under 600 u, oracle 35% under 400 u.

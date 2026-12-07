@@ -1,0 +1,48 @@
+import { it } from 'vitest'
+import { ORACLE_DEFAULT_PROFILE } from '../src/botprofile'
+import { botMemOf, botThink } from '../src/bot'
+import { botHear } from '../src/botsense'
+import { Game } from '../src/game'
+import { loadArena } from '../src/maps/arena'
+import { Rng } from '../src/rng'
+function run(seed: number, secs: number) {
+  const g = new Game(loadArena(), seed)
+  g.awaitingStart = false
+  const rng = new Rng(seed)
+  for (let i = 0; i < 6; i++) { g.addPlayer(i + 1, `t${i}`, 'T', true); g.addPlayer(i + 101, `ct${i}`, 'CT', true) }
+  let prev = ''; let live = 0; let minnd = 1e9
+  const C: Record<string, number> = {}
+  const H = (k: string, n = 1) => { C[k] = (C[k] ?? 0) + n }
+  const st: Record<string, number> = {}
+  const wasE = new Map<number, boolean>()
+  for (let t = 0; t < secs * 100; t++) {
+    for (const p of g.players.values()) botThink(g, p, rng, ORACLE_DEFAULT_PROFILE)
+    botHear(g, g.step(), rng)
+    if (process.env.IMM) for (const p of g.players.values()) if (p.alive) p.health = 100
+    if (g.phase === 'live' && prev !== 'live') live = g.tick
+    prev = g.phase
+    if (t % 10 !== 0 || g.phase !== 'live') continue
+    const dt = (g.tick - live) / 100
+    const bin = dt < 20 ? 'a' : dt < 60 ? 'b' : 'c'
+    for (const p of g.players.values()) {
+      if (!p.alive) continue
+      let nd = 1e9
+      for (const o of g.players.values()) { if (!o.alive || o.team === p.team) continue; nd = Math.min(nd, Math.hypot(o.move.pos[0] - p.move.pos[0], o.move.pos[1] - p.move.pos[1], o.move.pos[2] - p.move.pos[2])) }
+      if (nd > 1e8) continue
+      H('n'); H('n' + bin); minnd = Math.min(minnd, nd)
+      if (nd < 400) { H('lt400'); H('lt400' + bin) }
+      if (nd < 800) { H('lt800'); H('lt800' + bin) }
+      const m = (botMemOf(p) ?? {}) as any
+      if (m.wasEngaging) H('eng' + Math.min(15, Math.floor(nd / 100)))
+      if (m.wasEngaging) { const a = m.attack; H('E'); if (a) { if (a.dodges) H('Edodges'); if (g.tick < a.retreatUntil) H('Eretreat'); if (a.crouchHold) H('EcrouchHold') } if (p.input.cmd.forward > 0) H('Efwd'); else if (p.input.cmd.forward < 0) H('Ebwd'); else H('Efwd0'); const sp2 = Math.hypot(p.move.vel?.[0] ?? 0, p.move.vel?.[1] ?? 0); if (sp2 > 10) H('Emoving') }
+      { const e = !!m.wasEngaging; if (e && !wasE.get(p.id)) H('start' + Math.min(15, Math.floor(nd / 100))); wasE.set(p.id, e) }
+      const k = m.hide && m.hide.spot !== null && g.tick < m.hide.until ? 'hide' : m.camp?.state === 'hold' ? 'camp' : (m.attack && m.attack.ambushUntil > g.tick) ? 'ambush' : m.wasEngaging ? 'engaged' : 'other'
+      st[k] = (st[k] ?? 0) + 1
+    }
+  }
+  return { C, minnd, st }
+}
+it('nd', () => {
+  const [lo, hi] = (process.env.RANGE ?? '1,10').split(',').map(Number)
+  for (let s = lo!; s <= hi!; s++) { const r = run(s, Number(process.env.SECS ?? 300)); console.log('ND', s, Math.round(r.minnd), JSON.stringify(r.C), JSON.stringify(r.st)) }
+}, 600000)
