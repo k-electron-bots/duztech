@@ -11,7 +11,8 @@ import { Rng } from '../src/rng'
 // Row 1.236 reacquire port: a sight loss of at most 0.25 s costs no reaction wait; a longer one (m_isEnemyHidden,
 // cs_bot_attack.cpp:381-385) costs one reaction time from the return (:430-435), which gates the fire call (:484).
 noticeAlways()
-const prof = { skill: 0.5, aggression: 1, reactionTime: 0.5, attackDelay: 0, legacy: false }
+const baseProf = { skill: 0.5, aggression: 1, reactionTime: 0.5, attackDelay: 0, legacy: false }
+let prof = baseProf
 const RANGE = 300
 function setup() {
   const g = new Game(loadArena(), 5)
@@ -69,43 +70,32 @@ function afterReturn(
   }
   return { engagedLead, hiddenOk, wait: -1 }
 }
-/** Foe 2 is visible for `lead` ticks, then foe 3 replaces it with no gap: ticks from the swap to the first pull. */
-function afterSwap(seed: number): number {
-  const { g, a, foe, place } = setup()
-  g.addPlayer(3, 'c', 'CT', false)
-  const foe2 = g.players.get(3) as Player
-  const rng = new Rng(seed)
-  const put = (who: 2 | 3) => {
-    place(true)
-    foe2.move.pos = [a.move.pos[0], a.move.pos[1] + RANGE, a.move.pos[2] + (who === 3 ? 0 : -600)]
-    foe.move.pos = [a.move.pos[0], a.move.pos[1] + RANGE, a.move.pos[2] + (who === 2 ? 0 : -600)]
-    for (const f of [foe, foe2]) {
-      f.move.vel = [0, 0, 0]
-      f.health = 100000
-    }
-  }
-  for (let i = 0; i < 120; i++) {
-    put(2)
-    a.move.yaw = 90
-    botThink(g, a, rng, prof)
-    g.step()
-  }
-  for (let i = 0; i < 150; i++) {
-    put(3)
-    a.move.yaw = 90
-    botThink(g, a, rng, prof)
-    if (a.input.fire) return i
-    g.step()
-  }
-  return -1
-}
 describe('reacquire (row 1.236)', () => {
-  it('a new target waits the reaction time again even with no sight gap', () => {
-    for (let seed = 1; seed <= 4; seed++)
-      expect(afterSwap(seed)).toBeGreaterThan(Math.round(prof.reactionTime * 100))
-  })
   it('uses the source hidden threshold of 0.25 s', () => {
     expect(REACQUIRE_HIDDEN_TICKS).toBe(25)
+  })
+  it('behavioral boundary: a hidden gap of 25 ticks costs no wait, 26 costs the reaction time', () => {
+    for (let seed = 1; seed <= 4; seed++) {
+      const at25 = afterReturn(120, 25, seed)
+      const at26 = afterReturn(120, 26, seed)
+      expect(at25.hiddenOk && at26.hiddenOk).toBe(true)
+      expect(at25.wait).toBeGreaterThanOrEqual(0)
+      expect(at25.wait).toBeLessThan(25)
+      expect(at26.wait).toBeGreaterThan(Math.round(prof.reactionTime * 100))
+    }
+  })
+  it('attack delay is time since the enemy was acquired, not restarted by a hidden return: the wait is the reaction time only', () => {
+    prof = { ...baseProf, attackDelay: 0.7 }
+    try {
+      for (let seed = 1; seed <= 4; seed++) {
+        const r = afterReturn(120, 60, seed)
+        expect(r.hiddenOk).toBe(true)
+        expect(r.wait).toBeGreaterThan(Math.round(prof.reactionTime * 100))
+        expect(r.wait).toBeLessThan(Math.round((prof.reactionTime + prof.attackDelay) * 100))
+      }
+    } finally {
+      prof = baseProf
+    }
   })
   it('a short sight loss costs no reaction wait, a long one costs one reaction time', () => {
     for (let seed = 1; seed <= 4; seed++) {

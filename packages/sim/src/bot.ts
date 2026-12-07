@@ -621,9 +621,10 @@ export function botThink(game: Game, p: Player, rng: Rng, who: number | BotProfi
     m.chase.pos !== null,
   )
   // The reaction wait restarts only when the enemy was lost for more than REACQUIRE_HIDDEN_TICKS (the source's m_isEnemyHidden,
-  // cs_bot_attack.cpp:381-385, then m_reacquireTimestamp = now + ReactionTime on its return, :430-435, gating the fire call at
-  // :484), or when the target changes (a new m_enemy waits the recognition lag again). A shorter loss costs nothing [R].
-  if (engaging && best && m.lastFoe !== best) m.recogSince = -1
+  // states/cs_bot_attack.cpp:381-385, then m_reacquireTimestamp = now + ReactionTime on its return, :430-435, gating the fire call at
+  // :484). A shorter loss costs nothing [R]. The attack delay is a separate clock: time since SetEnemy (cs_bot_weapon.cpp:51),
+  // which a sight loss does not reset [R]. Sim-side choices [U]: the wait also applies at a first sighting and after any loss over
+  // the threshold, where the source resets it to 0 on attack-state re-entry (cs_bot_attack.cpp:53-54).
   if (!engaging && game.tick - m.lastEngaged > REACQUIRE_HIDDEN_TICKS) m.recogSince = -1
   else if (engaging && m.recogSince < 0) m.recogSince = game.tick
   if (!engaging) m.seenSince = -1
@@ -631,7 +632,8 @@ export function botThink(game: Game, p: Player, rng: Rng, who: number | BotProfi
   // reaction time before the first shot, then a delay after each shot by weapon, skill and range (botfire.ts)
   const reacted =
     m.recogSince >= 0 &&
-    game.tick - m.recogSince > Math.round((prof.reactionTime + prof.attackDelay) * TICK_RATE)
+    game.tick - m.recogSince > Math.round(prof.reactionTime * TICK_RATE) &&
+    acquiredFor(m.acquire, game.tick) >= Math.round(prof.attackDelay * TICK_RATE)
   let forward = 1
   let atk: ReturnType<typeof attackStep> | null = null
   // A kill ends the fight (the reference stops attacking once it is aware of the death, before its ambush branch).
