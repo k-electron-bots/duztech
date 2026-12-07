@@ -12,12 +12,24 @@ const buf = readFileSync(src)
 const dv = new DataView(buf.buffer, buf.byteOffset, buf.byteLength)
 let o = 0
 const u8 = () => dv.getUint8(o++)
-const u16 = () => ((o += 2), dv.getUint16(o - 2, true))
+const u16 = () => {
+  const v = dv.getUint16(o, true)
+  o += 2
+  return v
+}
 const skip = (k) => {
   o += k
 }
-const u32 = () => ((o += 4), dv.getUint32(o - 4, true))
-const f32 = () => ((o += 4), dv.getFloat32(o - 4, true))
+const u32 = () => {
+  const v = dv.getUint32(o, true)
+  o += 4
+  return v
+}
+const f32 = () => {
+  const v = dv.getFloat32(o, true)
+  o += 4
+  return v
+}
 const magic = u32()
 const version = u32()
 if (magic !== 0xfeedface || version !== 5)
@@ -59,7 +71,14 @@ for (const a of areas) {
   if (comp.has(a.id)) continue
   const st = [a.id]
   comp.set(a.id, nc)
-  while (st.length) for (const v of und.get(st.pop())) if (!comp.has(v)) comp.set(v, nc), st.push(v)
+  while (st.length) {
+    for (const v of und.get(st.pop())) {
+      if (!comp.has(v)) {
+        comp.set(v, nc)
+        st.push(v)
+      }
+    }
+  }
   nc++
 }
 const data = {
