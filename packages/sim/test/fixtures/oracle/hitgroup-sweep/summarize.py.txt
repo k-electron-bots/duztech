@@ -1,0 +1,11 @@
+import glob,re
+names={1:'head',2:'chest',3:'stomach',4:'larm',5:'rarm',6:'lleg',7:'rleg'}
+print("range yaw dz_aim end_dz_rel hg dmg")
+for f in sorted(glob.glob('/tmp/hs/hit-d*.txt')):
+    m=re.search(r'hit-d(\d+)-y(\d+)-([ab])',f); d,y,c=m.groups()
+    dzs=[-30,-24,-18,-12,-6,0,6] if c=='a' else [12,18,24,30,36,42]
+    rows=[l.split() for l in open(f)]
+    for r in rows:
+        kv=dict(x.split('=',1) for x in r[1:])
+        t=float(kv['t']); ez=float(kv['end'].split(',')[2]); vz=float(kv['vorg'].split(',')[2])
+        print(d,y,c,kv['hg'],names.get(int(kv['hg'])),'dmg',kv['dmg'],'endz_rel %.2f'%(ez-vz),'t',t)

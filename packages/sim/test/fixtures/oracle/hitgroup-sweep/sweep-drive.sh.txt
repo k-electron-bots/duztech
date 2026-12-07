@@ -1,0 +1,11 @@
+#!/bin/bash
+# sweep-drive.sh DIST VYAW TAG DZLIST   (DUZ_TRACE unset on purpose; DUZ_HIT=1 prints DUZHIT)
+D=$1; VY=$2; TAG=$3; DZ=$4
+cd /tmp/hs; python3 sweepgen.py $TAG $D $DZ
+SY=$(python3 -c "print(-896+$D)")
+pkill -9 -f hlds_linux 2>/dev/null; sleep 2
+env -u DUZ_TRACE DUZ_T0=24 DUZ_HIT=1 DUZ_WSTATE=0 DUZ_SETPOS=-1152,$SY,-27.9688 \
+  DUZ_V2_POS=-1152,-896,-27.9688 DUZ_V2_YAW=$VY DUZ_V2_PITCH=0 DUZ_V2_HP=100000 DUZ_2BOTS=1 DUZ_BOTSTOP=1 \
+  ~/rig/run.sh /tmp/hs/in-$TAG.csv /tmp/hs/out-$TAG.csv aim_duztec 30
+cp /tmp/srv.log /tmp/hs/srv-$TAG.log
+grep -E "^DUZHIT" /tmp/hs/srv-$TAG.log > /tmp/hs/hit-$TAG.txt; wc -l /tmp/hs/hit-$TAG.txt

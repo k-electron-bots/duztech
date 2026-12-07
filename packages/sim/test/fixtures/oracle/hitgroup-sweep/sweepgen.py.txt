@@ -1,0 +1,19 @@
+import sys, math
+# sweepgen.py NAME DIST DZLIST(comma) -> /tmp/hs/in-NAME.csv ; shooter looks -y (yaw -90), eye = origin+16.97
+name, dist, dzs = sys.argv[1], float(sys.argv[2]), [float(x) for x in sys.argv[3].split(",")]
+EYE = 16.97
+first, gap, lead = 300, 135, 25
+n = first + gap * len(dzs) + 10
+pitch = [0.0] * n; btn = [0] * n
+for k, dz in enumerate(dzs):
+    p = math.degrees(math.atan2(EYE - dz, dist))      # + = look down
+    s = first + gap * k
+    a = (first + gap * (k - 1) + 5) if k else 0
+    for i in range(max(0, s - lead), min(n, s + gap)):
+        pitch[i] = p
+    for i in range(0, max(0, s - lead)):
+        if pitch[i] == 0.0 and k == 0: pitch[i] = p
+    btn[s] = 1
+with open("/tmp/hs/in-%s.csv" % name, "w") as f:
+    for i in range(n):
+        f.write("0,0,0,%d,%.4f,-90.0000,10\n" % (btn[i], pitch[i]))
