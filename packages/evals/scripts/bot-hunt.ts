@@ -9,6 +9,7 @@ import { appendFileSync } from 'node:fs'
 import {
   botHear,
   botThink,
+  fallDamage,
   Game,
   isReloading,
   loadArena,
@@ -17,6 +18,7 @@ import {
   pickProfile,
   Rng,
   type TeamId,
+  TICK_RATE,
   WEAPONS,
   weapon,
 } from '@duztech/sim'
@@ -72,6 +74,15 @@ for (let seed = Number(from); seed <= Number(to); seed++) {
   }
   let prevPhase = g.phase
   let roundStart = 0
+  let roundIdx = 0
+  // Row 1.223 fall bar: damaging falls per alive bot-second in non-first rounds, none fatal. Every
+  // fall event is logged with the takeoff point (last on-ground position) for per-edge attribution.
+  let aliveTicks = 0
+  let aliveTicksLater = 0
+  let falls = 0
+  let fallsLater = 0
+  let fatalFalls = 0
+  const lastGround = new Map<number, number[]>()
   const roundTicks: number[] = []
   let weaponRounds = 0
   const assign = () => {
@@ -88,7 +99,19 @@ for (let seed = Number(from); seed <= Number(to); seed++) {
     for (const p of g.players.values()) botThink(g, p, rng, prof.get(p.id)!)
     const ev = g.step()
     botHear(g, ev, rng)
+    for (const e of ev) {
+      if (e.t !== 'fall') continue
+      falls++
+      if (roundIdx > 0) fallsLater++
+      if (e.killed) fatalFalls++
+      const fp = g.players.get(e.id)
+      appendFileSync(
+        out,
+        `${JSON.stringify({ seed, tick: g.tick, bot: e.id, team: fp?.team, per, diff, kind: 'fall', round: roundIdx, dmg: e.dmg, velocity: e.velocity, killed: e.killed, expectedDmg: fallDamage(e.velocity), from: lastGround.get(e.id)?.map(Math.round), land: fp ? fp.move.pos.map(Math.round) : undefined })}\n`,
+      )
+    }
     if (g.phase === 'freeze' && prevPhase !== 'freeze') {
+      roundIdx++
       roundTicks.push(g.tick - roundStart)
       roundStart = g.tick
       for (const m of mem.values()) m.fired.clear()
@@ -135,6 +158,9 @@ for (let seed = Number(from); seed <= Number(to); seed++) {
         m.knifeRun = m.moveRun = m.fireRun = m.edges = 0
         continue
       }
+      aliveTicks++
+      if (roundIdx > 0) aliveTicksLater++
+      if (p.move.onGround) lastGround.set(p.id, [...p.move.pos])
       const wid = gun?.weaponId ?? 'knife'
       const w = weapon(wid)
       // knife held for 22 s with a loaded gun in the other slots (bot safe time is 15 + 5 * aggression s from the freeze end, botcamp.ts)
@@ -206,6 +232,6 @@ for (let seed = Number(from); seed <= Number(to); seed++) {
   }
   appendFileSync(
     out,
-    `${JSON.stringify({ seed, stats: true, per, diff, ticks: g.tick, rounds: roundTicks.length, maxRound: Math.max(0, ...roundTicks), openTail: tail, weaponRounds, hits, secs: (Date.now() - t0) / 1000 })}\n`,
+    `${JSON.stringify({ seed, stats: true, per, diff, ticks: g.tick, rounds: roundTicks.length, maxRound: Math.max(0, ...roundTicks), openTail: tail, weaponRounds, hits, aliveSeconds: aliveTicks / TICK_RATE, falls, fatalFalls, fallRate: aliveTicksLater > 0 ? fallsLater / (aliveTicksLater / TICK_RATE) : 0, secs: (Date.now() - t0) / 1000 })}\n`,
   )
 }
