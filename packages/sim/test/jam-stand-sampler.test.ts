@@ -40,7 +40,9 @@ function jams(seed: number, minutes: number) {
     const hid = m.hide && m.hide.spot !== null && g.tick < m.hide.until
     let s = hid
       ? 'hide'
-      : m.attack && m.attack.ambushUntil > g.tick
+      : m.polite?.waiting
+        ? 'polite'
+        : m.attack && m.attack.ambushUntil > g.tick
         ? 'ambushOld'
         : m.camp?.state === 'hold'
           ? 'camp'
