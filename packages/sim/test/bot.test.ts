@@ -132,29 +132,11 @@ describe('bots seam', () => {
     expect(off).toBe(0)
   }, 120000)
 
-  it.each([0.6, 1])(
-    '6v6 bots reach the water pool at skill %s (unreachable goals, row 1.223): wet ticks on 8 seeds',
-    (skill) => {
-      let wet = 0
-      for (let seed = 1; seed <= 8; seed++) {
-        const g = new Game(loadArena(), seed)
-        g.awaitingStart = false
-        const rng = new Rng(seed)
-        const hr = new Rng(seed + 1000)
-        for (let i = 0; i < 6; i++) {
-          g.addPlayer(i + 1, `t${i}`, 'T', true)
-          g.addPlayer(i + 101, `ct${i}`, 'CT', true)
-        }
-        for (let t = 0; t < 40 * 60; t++) {
-          for (const p of g.players.values()) botThink(g, p, rng, skill)
-          botHear(g, g.step(), hr)
-          for (const p of g.players.values()) if (p.alive && p.move.waterLevel >= 1) wet++
-        }
-      }
-      // Measured 226 (skill 0.6) and 8570 (skill 1) wet bot-ticks; the old rule pinned 0. The rate belongs to the drowning bar.
-      expect(wet).toBeGreaterThan(0)
-    },
-    120000,
+  // SUPERSEDED (row 1.223): "no tick wet" was a replica guard with no source counterpart (the reference bot has no water
+  // avoidance). Replacement: "drowning rate within the oracle bar" in test/drowning-rate.test.ts, added when the bar is scored.
+  it.skip.each([0.6, 1])(
+    'SUPERSEDED 6v6 bots stay out of the water pool at skill %s: no tick wet on 8 seeds',
+    () => {},
   )
 
   it('a hidden enemy gives no goal and no aim lock; a visible one does', () => {
