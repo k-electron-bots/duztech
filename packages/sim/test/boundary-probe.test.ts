@@ -2,10 +2,14 @@ import { describe, expect, it } from 'vitest'
 import { loadArena } from '../src/maps/arena'
 import columns from './fixtures/oracle/boundary-probe/columns.json'
 
-// Parity proof for the arena boundary (void under the lips). columns.json is made by tools/map/boundary_probe.py from the
-// REAL aim_duztec.bsp (md5 in the fixture; GameBanana aim_duztec_bbd06.zip): contents transitions down a vertical column
-// at 169 probe points (the named lip points from the fall table, an edge grid on east/west/south/north) for hull 0 (point)
-// and hulls 1-3. The sim's Bsp must give the same contents at every probe z, 3000 down to -3000 at 2u.
+// Boundary probe (row: void under the lips). columns.json is made by tools/map/boundary_probe.py from the real
+// aim_duztec.bsp (bsp md5 d7acceed15d31d80285eb400c5ebc435, extracted from the zip aim_duztec_bbd06.zip, zip md5
+// 82d3367a524a86ff01a9c204650784bf): contents transitions down a vertical column at 169 probe points (the 9 named lip
+// points from the fall table plus an edge grid east/west/south/north) for hull 0 (point) and hulls 1-3.
+// Asserted: (1) the sim's Bsp gives the same contents as the oracle at every probe z, 3000 down to -3000 at 2u
+// (VERIFIED, data identity, for this 169-point sample only; not a whole-boundary claim); (2) at the named lip points, hull 1
+// is empty (-1) at every transition below z -430 (nothing under the lips). The BSP entity lump holds no trigger_* or func_*
+// and the BSP has 1 model (recorded in the fixture).
 type Col = [number, number][]
 const at = (col: Col, z: number): number => {
   let c = (col[0] as [number, number])[1]
@@ -36,11 +40,10 @@ describe('oracle boundary probe (real BSP columns vs sim collision)', () => {
     expect(checked).toBe(pts.length * 4 * 3001)
     expect(differing).toBe(0)
   })
-  it('records what is under the lips: nothing solid below the plateau slab, only sky contents (-6), down to z -3000', () => {
-    for (const p of pts.filter((q) => q.name !== 'edge-grid' && (q.x < -2600 || q.x > -950))) {
+  it('at the named lip points hull 1 is empty (-1) below z -430, down to z -3000', () => {
+    for (const p of pts.filter((q) => q.name !== 'edge-grid')) {
       const col = p.col['1'] as Col
-      const below = col.filter(([z]) => z < -430)
-      expect(below.every(([, c]) => c === -1)).toBe(true) // empty all the way to -3000
+      for (let z = -430; z >= -3000; z -= 2) expect(at(col, z)).toBe(-1)
     }
   })
 })

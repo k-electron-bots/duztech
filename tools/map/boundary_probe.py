@@ -1,6 +1,12 @@
-"""Oracle boundary probe: vertical contents columns through the REAL aim_duztec.bsp (GameBanana aim_duztec_bbd06.zip, md5
-82d3367a524a86ff01a9c204650784bf) at the arena lips and along the floor edges, for hull 0 (point, render nodes) and hulls
-1-3 (clip hulls). Usage: python3 boundary_probe.py aim_duztec.bsp out.json"""
+"""Oracle boundary probe: vertical contents columns through the REAL aim_duztec.bsp at the arena lips and along the floor
+edges, for hull 0 (point, render nodes) and hulls 1-3 (clip hulls).
+
+Source of the map (not committed, license CC BY-NC-ND 4.0):
+  zip  aim_duztec_bbd06.zip, md5 82d3367a524a86ff01a9c204650784bf, from https://gamebanana.com/dl/463217
+       (page https://gamebanana.com/mods/94361)
+  bsp  aim_duztec.bsp extracted from that zip (`unzip aim_duztec_bbd06.zip aim_duztec.bsp`), md5 d7acceed15d31d80285eb400c5ebc435
+Usage: python3 boundary_probe.py aim_duztec.bsp out.json
+Output: packages/sim/test/fixtures/oracle/boundary-probe/columns.json"""
 import json, struct, sys
 d = open(sys.argv[1], 'rb').read()
 L = [struct.unpack_from('<ii', d, 4 + 8 * i) for i in range(15)]
@@ -39,5 +45,5 @@ for y in range(-1000, 1001, 100):
 for x in range(-2700, -860, 100):
     for y in (-1000, -1040, 940, 1000): pts.append({'name': 'edge-grid', 'x': x, 'y': y})
 for p in pts: p['col'] = {str(h): column(p['x'], p['y'], h) for h in range(4)}
-json.dump({'map': 'aim_duztec', 'bsp_md5': 'd7acceed15d31d80285eb400c5ebc435', 'contents': '-1 empty, -2 solid, -3 water, -6 sky', 'heads': list(heads), 'points': pts}, open(sys.argv[2], 'w'), separators=(',', ':'))
+json.dump({'map': 'aim_duztec', 'bsp_md5': 'd7acceed15d31d80285eb400c5ebc435', 'zip': 'aim_duztec_bbd06.zip', 'zip_md5': '82d3367a524a86ff01a9c204650784bf', 'zip_url': 'https://gamebanana.com/dl/463217', 'entity_lump': 'worldspawn, light_environment 1, info_player_start 18, info_player_deathmatch 20, armoury_entity 32, infodecal 16; no trigger_* or func_* entities; the BSP has exactly 1 model (the world)', 'contents': '-1 empty, -2 solid, -3 water, -6 sky', 'heads': list(heads), 'points': pts}, open(sys.argv[2], 'w'), separators=(',', ':'))
 print(len(pts), 'points')
