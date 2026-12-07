@@ -23,6 +23,8 @@ import { cadenceReset } from './support/cadence-seam'
 afterEach(() => setFireProbe(null))
 // measured 74 switches in these three seeds; the floor leaves room for unrelated changes
 const SWITCH_FLOOR = 30
+// measured 11 episodes in these five seeds
+const EPISODE_FLOOR = 5
 
 type Term = (
   a: AcquireMem,
@@ -194,5 +196,55 @@ describe('attack delay in the running sim (default profile: AttackDelay 0)', () 
     expect(refused).toBeGreaterThan(0)
     expect(passed).toBeGreaterThan(0)
     expect(firedWhileRefused).toBe(0)
+  })
+  // Sim level, Tough attack delay (0.35 s = 35 ticks) with a short reaction (0.1 s): the same enemy leaves sight for over 25 ticks and comes back.
+  // The acquire stamp survives (m_enemy persists), so on the return the delay is already served and the first recognized evaluation passes. A
+  // mutant that re-stamps at the return would still refuse for 35 ticks after it; it is evaluated on the same recorded episodes.
+  it('same enemy, sight lost over 25 ticks, then regained: the delay is not paid again (mutant: re-stamp at the return is refused)', () => {
+    const MIN_GAP = 30
+    const D = 35
+    // Per bot: the acquire stamp seen at the last engaged evaluation. An episode is a return after more than MIN_GAP ticks unengaged with the
+    // SAME stamp (the enemy pointer persisted through the loss) and a stamp already older than the delay at the loss.
+    type St = { stamp: number; lastEngaged: number; returnAt: number; judged: boolean }
+    const st = new Map<number, St>()
+    let episodes = 0
+    let realRefused = 0
+    let mutantRefused = 0
+    runProbe(
+      [3, 11, 21, 33, 5],
+      8000,
+      (s) => {
+        let m = st.get(s.bot)
+        if (!m) {
+          m = { stamp: -1, lastEngaged: -1, returnAt: -1, judged: true }
+          st.set(s.bot, m)
+        }
+        if (!s.engaging) return
+        if (
+          m.lastEngaged >= 0 &&
+          s.tick - m.lastEngaged > MIN_GAP &&
+          s.acquireAt === m.stamp &&
+          m.lastEngaged - m.stamp >= D
+        ) {
+          m.returnAt = s.tick
+          m.judged = false
+        } else if (s.acquireAt !== m.stamp) {
+          m.judged = true // a new stamp (first sight or a switch): not this episode
+        }
+        m.stamp = s.acquireAt
+        m.lastEngaged = s.tick
+        if (!m.judged && s.recogOk) {
+          m.judged = true
+          episodes++
+          if (!s.attackDelayOk) realRefused++
+          if (s.tick - m.returnAt < D) mutantRefused++
+        }
+      },
+      { ...ORACLE_DEFAULT_PROFILE, reactionTime: 0.1, attackDelay: 0.35 },
+    )
+    expect(episodes).toBeGreaterThanOrEqual(EPISODE_FLOOR)
+    expect(realRefused).toBe(0)
+    // sensitivity: the re-stamp mutant would have refused in these episodes
+    expect(mutantRefused).toBeGreaterThanOrEqual(1)
   })
 })

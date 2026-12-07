@@ -815,9 +815,8 @@ export function botThink(game: Game, p: Player, rng: Rng, who: number | BotProfi
   const reacted =
     m.recogSince >= 0 &&
     game.tick - m.recogSince > Math.round(prof.reactionTime * TICK_RATE) &&
-    // The attack delay runs from the SetEnemy stamp, taken when the reaction queue yields the target: first sight + reaction (recogSince),
-    // or the switch tick on a target change. First fire = reaction + delay. The old stand-in subtracted the reaction from the acquire age, so
-    // it charged the reaction again after every switch (stock DUZE code 4 is 0 of 271,436 frames).
+    // The attack delay runs from the SetEnemy stamp, taken when the reaction queue yields the target (botacquire.ts attackDelayElapsed):
+    // first sight + reaction on a first sighting, the switch tick on a target change, the old stamp on a same-enemy reacquire.
     attackDelayElapsed(
       m.acquire,
       game.tick,
