@@ -1,0 +1,50 @@
+import type { Vec3 } from './vec'
+
+/**
+ * TEST SEAM [U], read-only: the exact inputs of one FireWeaponAtEnemy-equivalent evaluation (the full-think fire gate chain and the aim gate in
+ * botThink), reported after the decision and before m.fireAt is re-armed. Default OFF (`fireSite` is null): one null check per full think,
+ * no allocation, no computation, no write to bot or game state. The listener must not mutate what it receives. Only tests may call
+ * setFireProbe (test/cadence-seam-guard.test.ts fails if another src file references it); bot.ts reads `fireSite` only.
+ * Used by the sim-side fire-cause scorer (test/support/fire-cause-sim-frames.ts); behavior identity is pinned in test/fire-probe-identity.test.ts.
+ */
+export interface FireSite {
+  tick: number
+  bot: number
+  /** `engaging` at the call: an enemy is set and seen (bot.ts best !== null && bestSeen). */
+  engaging: boolean
+  /** The sim's reaction-queue stand-in: m.recogSince elapsed past reactionTime (no counterpart gate in FireWeaponAtEnemy; it models SetEnemy). */
+  recogOk: boolean
+  /** acquired-time >= attackDelay (source code 4 gate), the second term of `reacted`. */
+  attackDelayOk: boolean
+  /** stunOk: time since acquired >= surprise delay (source code 5 gate). */
+  surpriseOk: boolean
+  /** game.tick > m.fireAt before this evaluation re-arms it (source code 3 gate: time > m_fireWeaponTimestamp). */
+  fireTimeOk: boolean
+  reloading: boolean
+  clipEmpty: boolean
+  scopeWait: boolean
+  sniper: boolean
+  /** !notMoving for a sniper rifle (source code 2). */
+  sniperMoving: boolean
+  knife: boolean
+  knifeAct: 'primary' | 'secondary' | null
+  /** The aim gate exactly as botThink applied it: |wrap(aimYaw - view yaw)|, 2D range to the aim spot plus lead, the result. */
+  aimYawErr: number
+  aimRange2d: number
+  onAim: boolean
+  /** View yaw used at the gate (cmd.yaw), the Upkeep desired aim yaw (held), and the held aim spot plus lead (null when no spot). */
+  viewYaw: number
+  aimYaw: number
+  spot: Vec3 | null
+  lead: Vec3
+  /** m.aimTarget !== null: the bot is IsAimingAtEnemy for Upkeep. */
+  aiming: boolean
+  /** p.input.fire as decided by this evaluation. */
+  fired: boolean
+}
+
+export let fireSite: ((s: FireSite) => void) | null = null
+/** Test only. Pass null to detach. */
+export function setFireProbe(fn: ((s: FireSite) => void) | null): void {
+  fireSite = fn
+}

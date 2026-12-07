@@ -84,6 +84,7 @@ import { acquireUpdate, acquiredFor, newAcquire, type AcquireMem } from './botac
 import { chaseGoal, chaseRound, newChase, seeEnemy, type ChaseMem } from './botchase'
 import { type AroundMem, lookAround, newAround } from './botaround'
 import { type LookMem, inViewCone, keepWalk, lookYaw, newLook, setLook } from './botlook'
+import { fireSite } from './botfireprobe'
 import type { Vec3 } from './vec'
 
 interface BotMem {
@@ -1476,6 +1477,35 @@ export function botThink(game: Game, p: Player, rng: Rng, who: number | BotProfi
     p.guns[slot]?.weaponId !== 'knife' &&
     weapon(p.guns[slot]?.weaponId ?? 'knife').cls === 'pistol' &&
     skill > 0.75
+  if (fireSite)
+    fireSite({
+      tick: game.tick,
+      bot: p.id,
+      engaging,
+      recogOk:
+        m.recogSince >= 0 && game.tick - m.recogSince > Math.round(prof.reactionTime * TICK_RATE),
+      attackDelayOk:
+        acquiredFor(m.acquire, game.tick) - Math.round(prof.reactionTime * TICK_RATE) >=
+        Math.round(prof.attackDelay * TICK_RATE),
+      surpriseOk: stunOk,
+      fireTimeOk: game.tick > m.fireAt,
+      reloading: reloading0,
+      clipEmpty: (cur0?.ammo ?? 0) === 0,
+      scopeWait,
+      sniper,
+      sniperMoving: sniper && !notMoving(p.move.vel),
+      knife: p.guns[slot]?.weaponId === 'knife',
+      knifeAct,
+      aimYawErr: Math.abs(wrap(aimYaw - cmd.yaw)),
+      aimRange2d,
+      onAim,
+      viewYaw: cmd.yaw,
+      aimYaw,
+      spot,
+      lead,
+      aiming: m.aimTarget !== null,
+      fired: p.input.fire,
+    })
   // The shot just allowed sets the wait before the next (cs_bot_weapon.cpp:119-171).
   const firing = p.guns[slot]
   if ((p.input.fire || knifeAct === 'secondary') && best && firing) {
