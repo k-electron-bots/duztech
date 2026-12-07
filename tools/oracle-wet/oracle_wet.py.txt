@@ -1,0 +1,56 @@
+import sys,collections,json
+D='/tmp/duztech/packages/sim/test/fixtures/oracle/kills-falls-drowning/'
+WET=lambda z,x: -1925<x<-1650 and z<-80
+res=dict(alive_s=0,entries=0,runs=[],depth=[],gap=[],outcome=collections.Counter(),dwell={})
+for k in range(1,7):
+    S=collections.OrderedDict(); dm=[]
+    for l in open(D+f'run-{k}.txt',errors='ignore'):
+        if l.startswith('DUZJ '):
+            f=l.split(); S.setdefault(float(f[1]),[]).append((int(f[2]),float(f[4]),float(f[5]),float(f[6])))
+        elif l.startswith('DUZDMG '):
+            d=dict(x.split('=') for x in l.split()[1:])
+            if int(d['type'])&16384 and float(d['hp'])-float(d['dmg'])<=0: dm.append((float(d['t']),int(d['victim'])))
+    ts=sorted(S);rounds=[];cur=[];prev=0
+    for t in ts:
+        n=len(S[t])
+        if n>prev+1 and cur: rounds.append(cur);cur=[]
+        cur.append(t);prev=n
+    rounds.append(cur)
+    for ri,r in enumerate(rounds):
+        if ri==0: continue
+        rend=r[-1]
+        res['alive_s']+=2*sum(len(S[t]) for t in r)
+        bots=collections.defaultdict(list)
+        for t in r:
+            for (i,x,y,z) in S[t]: bots[i].append((t,x,z))
+        for i,sm in bots.items():
+            j=0
+            while j<len(sm):
+                t,x,z=sm[j]
+                if WET(z,x) and (j==0 or not WET(sm[j-1][2],sm[j-1][1])):
+                    # entry at sample j
+                    start=j
+                    while j+1<len(sm) and WET(sm[j+1][2],sm[j+1][1]): j+=1
+                    end=sm[j]
+                    res['entries']+=1
+                    d=min(abs(x+1650),abs(x+1925)); res['depth'].append(round(d))
+                    if start>0: res['gap'].append(round(t-sm[start-1][0],1))
+                    dwell=end[0]-t+2
+                    last=(j==len(sm)-1)
+                    died=any(0<=dt-end[0]<=4.5 and v==i for dt,v in dm)
+                    if died: oc='died-drown'
+                    elif not last: oc='climbed-out'
+                    elif end[0]>=rend-2.5: oc='censored-roundend'
+                    else: oc='censored-otherdeath'
+                    res['outcome'][oc]+=1
+                    res['dwell'].setdefault(oc,[]).append(dwell)
+                j+=1
+res['outcome']=dict(res['outcome'])
+import statistics as st
+q=lambda a,p: sorted(a)[int((len(a)-1)*p)]
+print('alive bot-s',res['alive_s'],'entries',res['entries'],'per alive bot-s %.5f'%(res['entries']/res['alive_s']))
+print('outcome',res['outcome'])
+print('depth q10/25/50/75/90',[q(res['depth'],p) for p in (.1,.25,.5,.75,.9)],'n',len(res['depth']))
+print('last-dry->first-wet gap',collections.Counter(res['gap']).most_common(4))
+print('dwell med by outcome',{k:(st.median(v),len(v)) for k,v in res['dwell'].items()})
+json.dump({k:v for k,v in res.items()},open('/tmp/scratch/oracle_wet.json','w'))
