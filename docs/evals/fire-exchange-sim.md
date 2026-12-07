@@ -8,7 +8,7 @@ Sampler: `packages/sim/test/fire-exchange-sampler.test.ts` (skipped unless `FIRE
 - Current table: main **8c5372b**, 20 seeds, 6T + 6CT, `ORACLE_DEFAULT_PROFILE` (the oracle Default block, #642), no buy phase [U], no WMIX, ticks 3000-15000 per seed (120 s; the rig window is t=30..150 s). Raw: `fire-exchange-sim/main-8c5372b-default-20seeds.json`.
 - Same code with `PROFILE=legacy` (bare skill 0.5): `fire-exchange-sim/main-8c5372b-legacy-20seeds.json`. **Legacy profile, superseded baseline**, kept only so the earlier numbers can be compared.
 - `fire-exchange-sim/main-66eafcf-20seeds.json` (first version of this doc, main 66eafcf, bare skill 0.5, coarser sampler): **legacy profile, superseded**. No number in this doc is taken from it.
-- Oracle numbers come from docs/oracle-long-range-exchange.md, docs/bot-stall-oracle.md and #646 (docs/oracle-long-range-substate.md and its ledger note). Oracle alive and engaged seconds are a proxy from the four bot-stall runs (alive 3863.8 s, engaged 1574.8 s).
+- Oracle numbers come from docs/oracle-long-range-exchange.md, docs/bot-stall-oracle.md and #646 (the long-range sub-state doc, ledger note in #647). Oracle alive and engaged seconds are a proxy from the four bot-stall runs (alive 3863.8 s, engaged 1574.8 s).
 
 ## Definitions (same as the oracle analyzer)
 
