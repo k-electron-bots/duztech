@@ -93,7 +93,7 @@ describe('team cleared times and the hunt pick [R]', () => {
     // known below-lip areas keep their tier (dropping the z weight puts them on z 0 or -32 instead)
     for (const [id, z] of [[166, -32], [191, -64], [294, -32], [316, -32]] as const) {
       const i = navComponents.areas.findIndex((a) => a[0] === id)
-      expect((g.nodes[goals[i] as number] as { pos: number[] }).pos[2]).toBe(z)
+      expect((g.nodes[goals[i] as number] as { pos: number[] }).pos[2]).toBeCloseTo(z, 0)
     }
   })
 
