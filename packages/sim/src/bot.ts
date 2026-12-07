@@ -24,9 +24,9 @@ import {
   FIGHT_GAP,
   ambushing,
   attackStep,
+  combatRangeFor,
   lingering,
   loseEnemy,
-  combatRangeFor,
   newAttack,
 } from './botattack'
 import {

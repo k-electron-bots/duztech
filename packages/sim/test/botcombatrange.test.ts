@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest'
 import { botMemOf, botThink } from '../src/bot'
-import { ORACLE_DEFAULT_PROFILE } from '../src/botprofile'
 import { attackStep, combatRangeFor, newAttack } from '../src/botattack'
+import { ORACLE_DEFAULT_PROFILE } from '../src/botprofile'
 import { Game } from '../src/game'
 import { loadArena } from '../src/maps/arena'
 import { Rng } from '../src/rng'
@@ -17,7 +17,7 @@ describe('per-bot combat range', () => {
     expect(Math.max(...xs)).toBeLessThan(425)
     expect(combatRangeFor(7, 3)).toBe(combatRangeFor(7, 3))
     const quart = [0, 0, 0, 0]
-    for (const x of xs) quart[Math.min(3, Math.floor((x - 325) / 25))]!++
+    for (const x of xs) quart[Math.min(3, Math.floor((x - 325) / 25))] += 1
     for (const q of quart) expect(q / xs.length).toBeGreaterThan(0.2) // each quarter holds about 25%
     const mean = xs.reduce((a, b) => a + b, 0) / xs.length
     expect(mean).toBeGreaterThan(370)
@@ -45,9 +45,11 @@ describe('per-bot combat range', () => {
       for (const p of g.players.values()) botThink(g, p, rng, ORACLE_DEFAULT_PROFILE)
       g.step()
     }
-    const p1 = g.players.get(1)!
-    expect(botMemOf(p1)!.attack.combatRange).toBe(combatRangeFor(5, 1))
-    const before = botMemOf(p1)!.attack.combatRange
+    const p1 = g.players.get(1)
+    if (!p1) throw new Error('player 1 missing')
+    const rangeOf = () => botMemOf(p1)?.attack.combatRange
+    expect(rangeOf()).toBe(combatRangeFor(5, 1))
+    const before = rangeOf()
     // die and respawn
     p1.alive = false
     for (let t = 0; t < 3000; t++) {
@@ -59,6 +61,6 @@ describe('per-bot combat range', () => {
       for (const p of g.players.values()) botThink(g, p, rng, ORACLE_DEFAULT_PROFILE)
       g.step()
     }
-    expect(botMemOf(p1)!.attack.combatRange).toBe(before)
+    expect(rangeOf()).toBe(before)
   })
 })
