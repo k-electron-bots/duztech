@@ -22,6 +22,8 @@ const AGGRESSION = 0.5
 
 /** A fight is a run of ticks with the enemy in sight; a gap longer than this starts a new one. */
 export const FIGHT_GAP = 20
+/** Unseen longer than this (0.25 s, cs_bot_attack.cpp:383) and the enemy counts as hidden. */
+export const REACQUIRE_HIDDEN_TICKS = 25
 export const JUMP_MIN_SKILL = 0.5
 /** 33.3 percent (cs_bot_attack.cpp:523). */
 export const JUMP_CHANCE = 0.333

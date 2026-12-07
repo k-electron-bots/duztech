@@ -22,6 +22,7 @@ import { clearClue, freshHeard, senseOf } from './botsense'
 import {
   type AttackMem,
   FIGHT_GAP,
+  REACQUIRE_HIDDEN_TICKS,
   ambushing,
   attackStep,
   lingering,
@@ -94,6 +95,8 @@ interface BotMem {
   /** Aim error of a profile bot (botaim.ts). */
   aim: AimMem
   seenSince: number // tick the current target came into view, -1 when none
+  /** Tick the reaction wait for the current enemy started (reset by a loss over REACQUIRE_HIDDEN_TICKS or a new target), -1 when none. */
+  recogSince: number
   /** The current enemy and when it was acquired (SetEnemy semantics, botacquire.ts). */
   acquire: AcquireMem
   /** Tick of the last equip (DoEquip's timer); -1e9 when none. */
@@ -248,6 +251,7 @@ export function botThink(game: Game, p: Player, rng: Rng, who: number | BotProfi
     if (dead) {
       dead.wasEngaging = false
       dead.seenSince = -1
+      dead.recogSince = -1
       dead.acquire = newAcquire()
       dead.equipAt = -1e9
       dead.scopeAt = -1e9
@@ -282,6 +286,7 @@ export function botThink(game: Game, p: Player, rng: Rng, who: number | BotProfi
       aim: newAim(),
       noiseUntil: 0,
       seenSince: -1,
+      recogSince: -1,
       acquire: newAcquire(),
       equipAt: -1e9,
       equipRound: -1,
@@ -612,12 +617,18 @@ export function botThink(game: Game, p: Player, rng: Rng, who: number | BotProfi
     m.lastFoe?.alive !== false,
     m.chase.pos !== null,
   )
+  // The reaction wait restarts only when the enemy was lost for more than REACQUIRE_HIDDEN_TICKS (the source's m_isEnemyHidden,
+  // cs_bot_attack.cpp:381-385, then m_reacquireTimestamp = now + ReactionTime on its return, :430-435, gating the fire call at
+  // :484), or when the target changes (a new m_enemy waits the recognition lag again). A shorter loss costs nothing [R].
+  if (engaging && best && m.lastFoe !== best) m.recogSince = -1
+  if (!engaging && game.tick - m.lastEngaged > REACQUIRE_HIDDEN_TICKS) m.recogSince = -1
+  else if (engaging && m.recogSince < 0) m.recogSince = game.tick
   if (!engaging) m.seenSince = -1
   else if (m.seenSince < 0) m.seenSince = game.tick
   // reaction time before the first shot, then a delay after each shot by weapon, skill and range (botfire.ts)
   const reacted =
-    m.seenSince >= 0 &&
-    game.tick - m.seenSince > Math.round((prof.reactionTime + prof.attackDelay) * TICK_RATE)
+    m.recogSince >= 0 &&
+    game.tick - m.recogSince > Math.round((prof.reactionTime + prof.attackDelay) * TICK_RATE)
   let forward = 1
   let atk: ReturnType<typeof attackStep> | null = null
   // A kill ends the fight (the reference stops attacking once it is aware of the death, before its ambush branch).
