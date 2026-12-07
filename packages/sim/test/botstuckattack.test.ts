@@ -11,6 +11,8 @@ import { Rng } from '../src/rng'
  * The stuck monitor is reset while attacking [R]: cs_bot_attack.cpp OnEnter :47, OnUpdate :158-159 ("can't be stuck while
  * attacking"), OnExit :573. A bot that sees its enemy is never stuck, so the stuck wiggle never overrides an attack command.
  */
+// open() serves all three tests: since row 1.223 it starts the bot at tick 2 on a seeded node of its own .nav component with a real route (never
+// an end leg), and placeFoe scans headings from the bot's yaw so the foe starts in its view cone. The two original tests use the same setup.
 function open(seed = 3) {
   const g = new Game(loadArena(), seed)
   g.awaitingStart = false
@@ -82,8 +84,8 @@ describe('stuck monitor while attacking [R]', () => {
     let engaged = 0
     for (let seed = 1; seed <= 10; seed++) {
       const { g, me, foe, rng, m } = open(seed)
-      opened++
       expect(m.roam.agent?.end).toBeNull()
+      opened++
       if (!placeFoe(g, me, foe)) continue
       for (let t = 0; t < 400 && !m.wasEngaging; t++) {
         botThink(g, me, rng, 0.6)
