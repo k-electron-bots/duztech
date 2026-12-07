@@ -127,3 +127,47 @@ SEED 58 {"kills":20,"falls":0,"jam":2,"standE":2,"standN":6,"winE":176,"winN":30
 SEED 59 {"kills":24,"falls":0,"jam":0,"standE":2,"standN":8,"winE":184,"winN":276}
 SEED 60 {"kills":22,"falls":0,"jam":6,"standE":5,"standN":9,"winE":184,"winN":280}
 RESULT {"kills":1228,"jam":176,"standE":0.0196044859173016,"standN":0.01641972933102431,"winE":11681,"winN":15591,"falls":0,"sec":55984,"jamRate":0.006453505426811381,"standAll":0.017783807568201818}
+
+## Paired difference, fix minus main, per seed (mean, SE of the mean, n=60)
+
+```
+kills    events/seed  mean diff +0.22  SE 0.25  (+0.9 SE)
+falls    mean diff +0.00 SE 0
+jam      events/seed  mean diff +0.18  SE 0.13  (+1.4 SE)
+standE   events/seed  mean diff -0.07  SE 0.17  (-0.4 SE)
+standN   events/seed  mean diff +0.20  SE 0.22  (+0.9 SE)
+standAll rate/seed   mean diff +0.00016  SE 0.00061  (+0.3 SE)
+```
+
+Nothing is established as a shift at 2 SE unless the SE column says so. Fix = bot/crouch-hold-linger head 29ad292 (merged as 33a2053), main = 3aa2d19, same harness and seeds.
+
+## Oracle-framed sampler (#615 sampler, skill 0.5, seeds 1-60, FG=20), main 3aa2d19 vs head 33a2053 (#619)
+
+Raw: docs/evals/crouch-linger-sampler/ (per-seed PJE lines for both, aggregate.txt from scripts/jam-stand-agg.py, paired SE of the mean per seed, stack = head, base = main).
+
+| metric (events / windows) | main | head | oracle | paired diff per seed (SE) |
+| --- | --- | --- | --- | --- |
+| stand E | 76/5895 = .0129 | 99/5821 = .0170 | .0151-.0178 | +0.38 (0.17) |
+| stand N | 119/8877 = .0134 | 140/9069 = .0154 | .0039-.0043 | +0.35 (0.35) |
+| jam E | 13/5895 = .0022 | 18/5821 = .0031 | .0023-.0025 | +0.08 (0.06) |
+| jam N | 33/8877 = .0037 | 61/9069 = .0067 | .0012-.0013 | +0.47 (0.24) |
+| pooled stand | .0132 | .0161 | .0088 | |
+| pooled jam | .0031 | .0053 | .0017 | |
+
+Reading: stand E rose by design (the source stands still crouched, so the engaged stand rate moves toward the oracle E band, and now sits inside it). Stand N and jam N are not moved beyond 1 to 2 SE by this change and stay far above the oracle N rates (row 1.229, not caused by #619). Stand E is +2.2 SE, jam N +2.0 SE: both are small counts (12 to 28 events), so treat as directionally up, not established.
+
+## Crouch-and-hold at attack entry (retreat-oracle definition, docs/bot-retreat-oracle.md), skill 0.5, seeds 1-60, t = 30..150 s
+
+An entry is a change of the attack record's pinnedAt (set only in the attack OnEnter port, botattack.ts:113); distance is the 3D origin distance to lastFoe after the think (source: IsLengthGreaterThan(750)); entries with the knife out are counted separately (the source never crouch-holds with a knife, cs_bot_attack.cpp:66-68).
+
+| | main 3aa2d19 | head 33a2053 | oracle |
+| --- | --- | --- | --- |
+| far (> 750u), gun out | 413 of 2183 = 18.9% | 431 of 2153 = 20.0% | 25.4% (46/181) |
+| near (<= 750u), gun out | 8 of 61 = 13.1% | 5 of 59 = 8.5% | 10.3% (16/155) |
+| entries with the knife out (far / near) | 2789 / 352 | 2822 / 317 | not split in the oracle |
+
+The entry roll is unchanged by #619, so differences are trajectory reshuffle. With a gun out the sim is at 19-20% far against 25.4% and 8-13% near against 10.3%: close, within the oracle's own count noise for near (16 events). The sim rolls 50% far (botattack.ts:132) and does not port the source's clear-trace-at-crouch-height gate (cs_bot_attack.cpp:90-104). Why the measured far rate is 19-20% and not near 50% is not explained: a gate is not in the code, so something else (the knife and weapon at the entry tick, or how this sampler counts entries) lowers it; I did not isolate it. Most sim attack entries are counted with the knife out, which the oracle sample does not show.
+
+## Seed 352 (sims-lane bot 1103 lip walk-off), status
+
+Harness: bot-hunt.ts seed 352, 100000 ticks, 5 per side, difficulty 0, WATCH=1103:76900. On 57867f1 it reproduces (bot 1103 out of map at tick 77205, 1 hit). On main 3aa2d19 with the linger disabled it does not (0 hits), and on main with #619 it does not (0 hits): the trajectory moved with the other bot changes between them, so seed 352 no longer exercises the walk-off. 57867f1 plus the #619 diff gave 3 out-of-map hits (bot 1101 at tick 2342, bots 1003 and 1002 later); the bot 1101 fall was traced to a walk off the map edge at x -3000 while roaming with the awp out, not a crouch or linger state, so it is not attributed to #619. The other two were not traced. #619 is therefore verified by mechanism pins (botcrouchlinger.test.ts, 11 tests, mutants red) and the 60-seed guards, not by a seed-352 pin. Trigger to reopen the walk-off: a hunt run that reproduces a no-impulse lip walk-off (duck release then coasting off the plateau lip) on a head containing #619.
