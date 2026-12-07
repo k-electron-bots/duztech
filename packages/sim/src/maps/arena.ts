@@ -41,6 +41,8 @@ export interface GameMap {
   pickups: MapPickup[]
   /** Nav hiding spots (the .nav hiding-spot lists, loaded from the rig export by scripts/gen-hiding-spots.mjs). */
   hidingSpots: Vec3[]
+  /** Per-spot HidingSpot flags, index-parallel to hidingSpots (1 IN_COVER, 2 GOOD_SNIPER_SPOT, 4 IDEAL_SNIPER_SPOT). A length mismatch (a test that swaps the spot list) reads as all IN_COVER. */
+  hidingSpotFlags: number[]
   bounds: { min: Vec3; max: Vec3 }
   sunColor: [number, number, number]
 }
@@ -205,6 +207,7 @@ export function loadArena(): GameMap {
     pickups,
     // The nav file's hiding spots (rig export, scripts/gen-hiding-spots.mjs): FindNearbyRetreatSpot reads these.
     hidingSpots: hidingSpotsJson.spots.map((s) => [s[0], s[1], s[2]] as Vec3),
+    hidingSpotFlags: hidingSpotsJson.spots.map((s) => s[3] as number),
     bounds: { min: [-3088, -1344, -389], max: [-488, 1152, 449] },
     sunColor: sun,
   }

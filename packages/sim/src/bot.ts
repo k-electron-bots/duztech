@@ -22,8 +22,12 @@ import { type AttackMem, FIGHT_GAP, ambushing, attackStep, loseEnemy, newAttack 
 import {
   type HideMem,
   AMBUSH_SPOT_RANGE,
+  HIDE_OPEN_HOLD_MAX_S,
+  HIDE_OPEN_HOLD_MIN_S,
+  HIDE_REPICK_RANGE,
   RETREAT_MAX_RANGE,
   endHide,
+  findNearbyHidingSpot,
   hideStalled,
   hideTick,
   isHiding,
@@ -735,26 +739,71 @@ export function botThink(game: Game, p: Player, rng: Rng, who: number | BotProfi
   }
   let hideOn = isHiding(m.hide, game.tick)
   let spotNow = hideOn ? hideTick(m.hide, p.move.pos) : { atSpot: false, crouch: false }
-  // Hide trip give-up (cs_bot_pathfind.cpp:1549-1566, cs_bot_hide.cpp:395-448): no new nav area for 5 s is PATH_FAILURE; Hide re-picks
-  // the free spot nearest the old one, or hides where it stands (the REGAMEDLL_FIXES branch, :425-427).
+  // Hide re-picks. Both go through FindNearbyHidingSpot (nav_area.cpp:3239) from the old spot, range 750, random among the free IN_COVER
+  // spots (a sniper prefers its sniper spots), or hide where the bot stands (REGAMEDLL_FIXES, cs_bot_hide.cpp:425-427 / statemachine :135-153).
+  const repickHideSpot = (): Vec3 => {
+    const old = m.hide.spot as Vec3
+    const flags =
+      game.map.hidingSpotFlags?.length === game.map.hidingSpots.length
+        ? game.map.hidingSpotFlags
+        : []
+    const candidates: { pos: Vec3; isSelf: boolean }[] = []
+    for (const o of game.players.values())
+      if (o.alive) candidates.push({ pos: o.move.pos, isSelf: o === p })
+    return (
+      findNearbyHidingSpot(
+        game.map.hidingSpots,
+        flags,
+        old,
+        HIDE_REPICK_RANGE,
+        (pos) => spotOccupied(candidates, pos),
+        weapon(p.guns[p.slot]?.weaponId ?? 'knife').cls === 'sniper',
+        (n) => Math.floor(rng.next() * n),
+      ) ?? [p.move.pos[0], p.move.pos[1], p.move.pos[2]]
+    )
+  }
+  // Trip give-up (cs_bot_pathfind.cpp:1549-1566, cs_bot_hide.cpp:395-448, row 1.219): no new nav area for 5 s is PATH_FAILURE and the
+  // bot re-picks inside the same Hide state (the hold clock keeps running).
   if (
     hideOn &&
     !spotNow.atSpot &&
     m.hide.spot &&
     hideStalled(m.hide, navFor(game.map).nearest(p.move.pos, 96), game.tick)
   ) {
-    const old = m.hide.spot
-    const byDist = game.map.hidingSpots
-      .filter((s) => s !== old && !(s[0] === old[0] && s[1] === old[1] && s[2] === old[2]))
-      .sort(
-        (u, v) =>
-          Math.hypot(u[0] - old[0], u[1] - old[1], u[2] - old[2]) -
-          Math.hypot(v[0] - old[0], v[1] - old[1], v[2] - old[2]),
-      )
-    const next = searchSpot(RETREAT_MAX_RANGE, old, byDist, () => 0)
-    m.hide.spot = next ?? [p.move.pos[0], p.move.pos[1], p.move.pos[2]]
+    m.hide.spot = repickHideSpot()
     m.hide.areaSince = game.tick
     spotNow = hideTick(m.hide, p.move.pos)
+  } else if (hideOn && !spotNow.atSpot && m.hide.spot) {
+    // Someone in my hiding spot (cs_bot_hide.cpp:343-363): the closest player to the spot, not me, under 75u, and visible to me
+    // (IsVisible CHECK_FOV). Hide(area) restarts the state: a fresh "infinite" duration of 30-60 s, and the retry counter resets on
+    // entry (:61), so the 3-retry cap is never reached. The area centre of the old spot stands in for the search origin [U].
+    const spot = m.hide.spot
+    let camper: Player | null = null
+    let best = Number.POSITIVE_INFINITY
+    for (const o of game.players.values()) {
+      if (!o.alive) continue
+      const d = Math.hypot(
+        o.move.pos[0] - spot[0],
+        o.move.pos[1] - spot[1],
+        o.move.pos[2] - spot[2],
+      )
+      if (d < best) {
+        camper = o
+        best = d
+      }
+    }
+    if (
+      camper &&
+      camper !== p &&
+      best < 75 &&
+      attackerSeen(game, game.eyePos(p), p.move.yaw, camper)
+    ) {
+      m.hide.spot = repickHideSpot()
+      m.hide.areaSince = game.tick
+      m.hide.until =
+        game.tick + Math.round(rng.range(HIDE_OPEN_HOLD_MIN_S, HIDE_OPEN_HOLD_MAX_S) * TICK_RATE)
+      spotNow = hideTick(m.hide, p.move.pos)
+    }
   }
   // Round-start safe time: nothing in sight, so the bot runs with the knife out. Seeing an enemy ends it.
   const safe = !engaging && game.tick < game.freezeUntilTick + safeTimeTicks(prof.aggression)

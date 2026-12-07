@@ -22,6 +22,15 @@ import type { Vec3 } from './vec'
  * Known gap (row 1.192): an empty list is the "no safe spots" branch.
  */
 export const RETREAT_MAX_RANGE = 1000
+/** HidingSpot flags (nav_area.h:151-153). */
+export const SPOT_IN_COVER = 1
+export const SPOT_GOOD_SNIPER = 2
+export const SPOT_IDEAL_SNIPER = 4
+/** Hide(spot) sets the state's search range to 750 (cs_bot_statemachine.cpp:187-198); Hide(area) takes the 750 default (cs_bot.h:341). */
+export const HIDE_REPICK_RANGE = 750
+/** Hide(area) with duration -1: "infinite" becomes RANDOM_FLOAT(30, 60) s on entry (cs_bot_hide.cpp:36-40). */
+export const HIDE_OPEN_HOLD_MIN_S = 30
+export const HIDE_OPEN_HOLD_MAX_S = 60
 /** FindNearbyRetreatSpot(200) of the ambush hide (cs_bot_attack.cpp:404). */
 export const AMBUSH_SPOT_RANGE = 200
 export const IGNORE_ENEMIES_TICKS = 10 * TICK_RATE
@@ -95,4 +104,40 @@ export function hideTick(h: HideMem, pos: Vec3): { atSpot: boolean; crouch: bool
 export function endHide(h: HideMem): void {
   h.spot = null
   h.until = 0
+}
+
+/**
+ * FindNearbyHidingSpot (nav_area.cpp:3239-3290, CollectHidingSpotsFunctor :3150-3232), flattened to the spot list: spots
+ * beyond maxRange (strict >, 3D) or occupied (IsSpotOccupied, 75u) are dropped; a sniper collects IDEAL_SNIPER spots, then
+ * GOOD_SNIPER, then falls through; everyone else collects IN_COVER spots. One is picked at random. Unlike the retreat search it
+ * has no line-of-fire, enemy-sight or closest-to-enemy filter. Gap: the source walks nav areas by path distance from the start
+ * area (SearchSurroundingAreas); this uses the straight 3D range only.
+ */
+export function findNearbyHidingSpot(
+  spots: readonly Vec3[],
+  flags: readonly number[],
+  origin: Vec3,
+  maxRange: number,
+  occupied: (pos: Vec3) => boolean,
+  isSniper: boolean,
+  pick: (count: number) => number,
+): Vec3 | null {
+  const collect = (mask: number): Vec3[] => {
+    const out: Vec3[] = []
+    spots.forEach((s, i) => {
+      if (!((flags[i] ?? SPOT_IN_COVER) & mask)) return
+      if (Math.hypot(s[0] - origin[0], s[1] - origin[1], s[2] - origin[2]) > maxRange) return
+      if (occupied(s)) return
+      out.push(s)
+    })
+    return out
+  }
+  if (isSniper) {
+    const ideal = collect(SPOT_IDEAL_SNIPER)
+    if (ideal.length > 0) return ideal[pick(ideal.length)] as Vec3
+    const good = collect(SPOT_GOOD_SNIPER)
+    if (good.length > 0) return good[pick(good.length)] as Vec3
+  }
+  const cover = collect(SPOT_IN_COVER)
+  return cover.length > 0 ? (cover[pick(cover.length)] as Vec3) : null
 }

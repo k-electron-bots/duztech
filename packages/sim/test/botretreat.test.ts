@@ -5,6 +5,7 @@ import { noticeAlways } from '../src/botnoticable'
 import {
   IGNORE_ENEMIES_TICKS,
   PATH_GIVE_UP_TICKS,
+  findNearbyHidingSpot,
   hideStalled,
   hideTick,
   isHiding,
@@ -23,6 +24,10 @@ import type { Vec3 } from '../src/vec'
 // set by writing map.hidingSpots on its own loaded map; the seam is per file and off by default.
 noticeAlways()
 const map = loadArena()
+const savedFlags = map.hidingSpotFlags
+afterAll(() => {
+  map.hidingSpotFlags = savedFlags
+})
 const prof = { skill: 0.5, aggression: 0.5, reactionTime: 0.2, attackDelay: 0, legacy: false }
 const constRng = (v: number) =>
   ({ next: () => v, range: (lo: number, hi: number) => lo + (hi - lo) * v }) as unknown as Rng
@@ -286,14 +291,15 @@ describe('Hide trip progress and give-up', () => {
     expect(hideStalled(h, -1, 1000 + 2 * PATH_GIVE_UP_TICKS - 5)).toBe(false)
   })
 
-  function stalled(spots: (a: Player) => Vec3[]) {
+  function stalled(spots: (a: Player) => Vec3[], flags?: number[], seed = 11) {
     const { g, a } = setup()
-    const rng = new Rng(11)
+    const rng = new Rng(seed)
     botThink(g, a, rng, prof)
     const m = botMemOf(a)
     if (!m) throw new Error('no mem')
     const list = spots(a)
     map.hidingSpots = list
+    map.hidingSpotFlags = flags ?? list.map(() => 1)
     const old = list[0] as Vec3
     startHide(m.hide, old, g.tick, rng)
     m.hide.until = g.tick + 1500
@@ -304,17 +310,32 @@ describe('Hide trip progress and give-up', () => {
     botThink(g, a, rng, prof)
     return { m, a, old }
   }
-  it('a stalled trip re-picks the free spot nearest the old one (not the old spot)', () => {
-    const { m, old } = stalled((a) => [
-      [a.move.pos[0] + 800, a.move.pos[1], a.move.pos[2] - 250],
-      [a.move.pos[0] + 900, a.move.pos[1], a.move.pos[2] - 250],
-      [a.move.pos[0] + 1000, a.move.pos[1], a.move.pos[2] - 250],
-    ])
-    expect(m.hide.spot).toEqual([old[0] + 100, old[1], old[2]])
-    expect(m.hide.areaSince).toBeGreaterThan(0)
+  it('a stalled trip re-picks at random among free IN_COVER spots within 750u of the old spot (the old spot itself is a candidate)', () => {
+    const picks = new Set<string>()
+    for (let seed = 1; seed <= 80; seed++) {
+      const { m, old } = stalled(
+        (a) => [
+          [a.move.pos[0] + 800, a.move.pos[1], a.move.pos[2] - 250],
+          [a.move.pos[0] + 900, a.move.pos[1], a.move.pos[2] - 250],
+          [a.move.pos[0] + 1000, a.move.pos[1], a.move.pos[2] - 250],
+          [a.move.pos[0] + 1300, a.move.pos[1], a.move.pos[2] - 250], // 500u from the old spot: in range, but not cover
+          [a.move.pos[0] + 1700, a.move.pos[1], a.move.pos[2] - 250], // 900u from the old spot: out of range
+        ],
+        [1, 1, 5, 2, 1],
+        seed,
+      )
+      const s = m.hide.spot as Vec3
+      picks.add(`${s[0] - old[0]}`)
+    }
+    // the old spot (0), +100 and +200 (flag 5 has IN_COVER); never the flag-2 spot (+500) or the out-of-range one (+900)
+    expect([...picks].sort()).toEqual(['0', '100', '200'])
   })
-  it('no other spot near the old one: the bot hides where it stands', () => {
-    const { m, a } = stalled((a) => [[a.move.pos[0] + 800, a.move.pos[1], a.move.pos[2] - 250]])
+  it('no free IN_COVER spot within 750u of the old one (the old spot occupied): the bot hides where it stands', () => {
+    const { m, a } = stalled(
+      (a) => [[a.move.pos[0] + 800, a.move.pos[1], a.move.pos[2] - 250]],
+      [2],
+      11,
+    )
     expect(m.hide.spot).not.toBeNull()
     expect(
       Math.hypot(
@@ -322,5 +343,102 @@ describe('Hide trip progress and give-up', () => {
         (m.hide.spot as Vec3)[1] - a.move.pos[1],
       ),
     ).toBeLessThan(20)
+  })
+})
+
+describe('FindNearbyHidingSpot (nav_area.cpp:3239-3290)', () => {
+  const sp: Vec3[] = [
+    [0, 0, 0],
+    [100, 0, 0],
+    [200, 0, 0],
+    [300, 0, 0],
+  ]
+  const free = () => false
+  it('a normal bot picks among IN_COVER spots; a sniper takes IDEAL_SNIPER first, then GOOD_SNIPER, then falls through to cover', () => {
+    const last = (n: number) => n - 1
+    expect(findNearbyHidingSpot(sp, [1, 2, 4, 5], [0, 0, 0], 750, free, false, last)).toEqual([
+      300, 0, 0,
+    ])
+    expect(findNearbyHidingSpot(sp, [1, 2, 4, 5], [0, 0, 0], 750, free, true, last)).toEqual([
+      300, 0, 0,
+    ])
+    expect(findNearbyHidingSpot(sp, [1, 2, 4, 1], [0, 0, 0], 750, free, true, last)).toEqual([
+      200, 0, 0,
+    ])
+    expect(findNearbyHidingSpot(sp, [1, 2, 2, 1], [0, 0, 0], 750, free, true, last)).toEqual([
+      200, 0, 0,
+    ])
+    expect(findNearbyHidingSpot(sp, [1, 2, 1, 1], [0, 0, 0], 750, free, true, last)).toEqual([
+      100, 0, 0,
+    ])
+    expect(findNearbyHidingSpot(sp, [1, 1, 1, 1], [0, 0, 0], 750, free, true, last)).toEqual([
+      300, 0, 0,
+    ])
+    expect(findNearbyHidingSpot(sp, [0, 0, 0, 0], [0, 0, 0], 750, free, false, last)).toBeNull()
+  })
+  it('range is strict > 750 on the 3D distance; an occupied spot is dropped', () => {
+    const far: Vec3[] = [
+      [750, 0, 0],
+      [751, 0, 0],
+    ]
+    expect(findNearbyHidingSpot(far, [1, 1], [0, 0, 0], 750, free, false, (n) => n - 1)).toEqual([
+      750, 0, 0,
+    ])
+    expect(
+      findNearbyHidingSpot(
+        far,
+        [1, 1],
+        [0, 0, 0],
+        750,
+        (s) => s[0] === 750,
+        false,
+        () => 0,
+      ),
+    ).toBeNull()
+  })
+})
+
+// Someone in my hiding spot (cs_bot_hide.cpp:343-363): on the trip, a visible player (closest to the spot, not me, under 75u)
+// makes Hide re-pick from that spot with a fresh duration of 30 to 60 s (Hide(area): duration -1, cs_bot_statemachine.cpp:120-178).
+describe('Occupied hiding spot on the trip', () => {
+  function trip(mateAhead: boolean, seed: number, mateOff = 10) {
+    const { g, a } = setup()
+    g.addPlayer(3, 'c', 'T', false)
+    for (let i = 0; i < 5; i++) g.step()
+    const rng = new Rng(seed)
+    botThink(g, a, rng, prof)
+    const m = botMemOf(a)
+    if (!m) throw new Error('no mem')
+    const s: Vec3 = [a.move.pos[0], a.move.pos[1] + 200, a.move.pos[2]] // ahead of the bot (yaw 90 faces +y)
+    const alt: Vec3 = [a.move.pos[0] - 300, a.move.pos[1], a.move.pos[2] - 250]
+    map.hidingSpots = [s, alt]
+    map.hidingSpotFlags = [1, 1]
+    const c = g.players.get(3) as Player
+    c.move.pos = mateAhead ? [s[0] + mateOff, s[1], s[2]] : [s[0] + 10, s[1] - 400, s[2]] // behind: outside the view cone
+    if (!mateAhead) c.move.pos = [a.move.pos[0], a.move.pos[1] - 60, a.move.pos[2]]
+    startHide(m.hide, s, g.tick, rng)
+    if (!mateAhead) m.hide.spot = [a.move.pos[0], a.move.pos[1] - 40, a.move.pos[2]] // spot sits behind the bot, mate on it
+    m.hide.until = g.tick + 1500
+    const before = m.hide.spot
+    const untilBefore = m.hide.until
+    botThink(g, a, rng, prof)
+    return { m, g, alt, before, untilBefore }
+  }
+  it('a visible player on the spot: re-pick another spot and restart the hold clock at 30 to 60 s', () => {
+    const { m, g, alt, before } = trip(true, 11)
+    expect(m.hide.spot).toEqual(alt)
+    expect(m.hide.spot).not.toEqual(before)
+    expect(m.hide.until - g.tick).toBeGreaterThanOrEqual(3000 - 8)
+    expect(m.hide.until - g.tick).toBeLessThanOrEqual(6000 + 8)
+  })
+  it('a visible player 75u or more from the spot is not in it: no re-pick', () => {
+    const { m, before, untilBefore } = trip(true, 11, 80)
+    expect(m.hide.spot).toEqual(before)
+    expect(m.hide.until).toBe(untilBefore)
+  })
+  it('a player on the spot that the bot cannot see (behind it, outside the view cone): no re-pick', () => {
+    const { m, before, untilBefore } = trip(false, 11)
+    expect(m.hide.spot).toEqual(before)
+    expect(m.hide.until).toBe(untilBefore)
   })
 })
