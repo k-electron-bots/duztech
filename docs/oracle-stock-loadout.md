@@ -5,7 +5,8 @@ Script `packages/sim/test/fixtures/oracle/stock-rerun/loadout/loadout.py.txt`, o
 ## Definitions
 - Life = consecutive alive DUZS rows for one bot (deduped by (id,t)); lives under 5 s alive are dropped. Sample unit = life, clustered by run.
 - Carried primary = the non-pistol, non-knife, non-grenade, non-C4 weapon with the most active seconds in that life; else `none (pistol only)`. Pistol is reported separately.
-- Round index = life-start clusters (new round when a life starts more than 5 s after the previous start). 4-6 rounds per run.
+- Round index is INFERRED clustering, not read from a round counter: a new round starts when a life starts more than 5 s after the previous life start. DUZS carries no round number; the server log has `World triggered "Round_Start"` lines but only with wall-clock stamps, not game time, so they were not aligned. Lives under 5 s alive are dropped. 4-6 rounds per run.
+- Pistol: deagle (1.2% of T lives) and p228 (0.6%) are skipped as noise; the pistol is T glock18 98%, CT usp 100%.
 - Karim's exemption covers buy actions, not this resulting loadout. Money per round is not logged; round 1 vs later is observed, not derived.
 
 ## n
@@ -19,7 +20,9 @@ Per-run rows for each team are in `loadout.out.txt`.
 ## Pistol carried
 T: glock18 98.2%, deagle 1.2%, p228 0.6%. CT: usp 100%.
 
-## Round 1 vs later rounds (pooled lives; they differ)
+## Use: the table the sim draws from (round 1 vs later, pooled lives)
+This is THE table for the sim spawn-loadout draw (draw by round class). The pooled table above is descriptive only. Round-1 n = 47 per team, +-7 points sampling error on each round-1 percentage; later n = 118 (T) and 169 (CT). Round index is the inferred clustering above.
+
 | team | group | n | split |
 |---|---|---|---|
 | T | round 1 | 47 | m4a1 51.1%, none 44.7%, mac10 4.3% |
