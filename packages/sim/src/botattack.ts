@@ -90,6 +90,8 @@ export interface FightCtx {
   aggression?: number
   /** Holding a sniper rifle: crouches half the time, never dodges. */
   sniper?: boolean
+  /** Flat (Length2D) origin distance to the enemy: the dodge block's range (cs_bot_attack.cpp:492). Defaults to dist. */
+  flatRange?: number
 }
 
 /** The enemy slipped out of sight: about a third of the time hold still and wait for it (3 to 15 s). */
@@ -141,6 +143,7 @@ export function attackStep(
   const aggression = ctx?.aggression ?? AGGRESSION
   const outnumbered = ctx?.outnumbered ?? false
   const sniper = ctx?.sniper ?? false
+  const flat = ctx?.flatRange ?? dist
   if (tick - a.lastTick > FIGHT_GAP) {
     // Enter (cs_bot_attack.cpp:40-139).
     a.pinnedAt = tick + Math.round(rng.range(7, 10) * TICK_RATE)
@@ -174,10 +177,10 @@ export function attackStep(
     // The dodge block (:489-534): the range band and the dodge states.
     if (skill < BAND_SKILL) {
       const mid = a.combatRange
-      if (dist > mid + RANGE_BAND) forward = 1
-      else if (dist < mid - RANGE_BAND) forward = -1
+      if (flat > mid + RANGE_BAND) forward = 1
+      else if (flat < mid - RANGE_BAND) forward = -1
     }
-    if (dist > DODGE_MAX_RANGE || !facing) {
+    if (flat > DODGE_MAX_RANGE || !facing) {
       a.dodgeState = 0
       a.nextDodgeAt = 0
     } else if (tick >= a.nextDodgeAt) {
