@@ -1,0 +1,55 @@
+import sys, collections
+def load(path):
+    bybot=collections.defaultdict(list)
+    for l in open(path):
+        if not l.startswith('DUZW'): continue
+        d=dict(kv.split('=',1) for kv in l.split()[1:])
+        f={k:float(v) for k,v in d.items() if k not in ('org','vel','ang')}
+        x,y,z=map(float,d['org'].split(',')); vx,vy,vz=map(float,d['vel'].split(',')); pitch,yaw=map(float,d['ang'].split(','))
+        f.update(x=x,y=y,z=z,vx=vx,vy=vy,vz=vz,pitch=pitch,yaw=yaw)
+        lp=float(d.get('lp',pitch)); lp=lp-360 if lp>180 else lp; f['lp']=lp
+        bybot[int(f['id'])].append(f)
+    return bybot
+def analyze(bybot, label):
+    WALL=-1664.0
+    wet_frames=0; wet_wall_frames=0
+    pitch_wet=[]; pitch_wet_wall=[]
+    episodes=[]  # (bot, start_t, n_frames, reached_wl2_within_1s_share, pitches)
+    for b, fr in bybot.items():
+        fr.sort(key=lambda f:f['t'])
+        i=0; n=len(fr)
+        while i<n:
+            if fr[i]['wl']>0 and abs(fr[i]['x']-WALL)<=40:
+                j=i; ep=[]
+                while j<n and fr[j]['wl']>0 and abs(fr[j]['x']-WALL)<=40:
+                    ep.append(j); j+=1
+                episodes.append((b,fr[i]['t'],ep,fr))
+                i=j
+            else: i+=1
+        for f in fr:
+            if f['wl']>0:
+                wet_frames+=1; pitch_wet.append(f['lp'])
+                if abs(f['x']-WALL)<=40:
+                    wet_wall_frames+=1; pitch_wet_wall.append(f['lp'])
+    # share of wet-at-wall frames reaching wl 2 within 1 s (100 frames of that bot)
+    succ=0; tot=0
+    for b,t0,ep,fr in episodes:
+        for idx in ep:
+            tot+=1
+            win=fr[idx:idx+100]
+            if any(f['wl']==2 for f in win): succ+=1
+    def stats(v):
+        if not v: return 'n=0'
+        v=sorted(v); n=len(v)
+        return f"n={n} min={v[0]:.1f} q25={v[n//4]:.1f} med={v[n//2]:.1f} q75={v[3*n//4]:.1f} max={v[-1]:.1f} neg(looking-up)%={100*sum(1 for p in v if p<-1)/n:.0f}"
+    print(f"== {label}")
+    print(f"wet frames {wet_frames}, wet-at-wall frames {wet_wall_frames}, episodes {len(episodes)}")
+    print(f"pitch wet: {stats(pitch_wet)}")
+    print(f"pitch wet-at-wall: {stats(pitch_wet_wall)}")
+    print(f"frames reaching wl2 within 1s: {succ}/{tot} = {100*succ/tot if tot else 0:.1f}%")
+    return len(episodes)
+if __name__=='__main__':
+    tot=0
+    for p in sys.argv[1:]:
+        tot+=analyze(load(p), p)
+    print('TOTAL episodes', tot)
