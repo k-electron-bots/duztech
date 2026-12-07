@@ -69,7 +69,7 @@ describe('aggression reaches chase time at the call site [R cs_bot_attack.cpp]',
     // chaseTime = 2 + 2 x (1 - aggression) s, +3 s sniper rifle, else +1 s crouching: dropping any of the
     // three flags, or substituting the 0.5 default, turns this red.
     const src = readFileSync(new URL('../src/bot.ts', import.meta.url), 'utf8')
-    const call = src.match(/chaseGoal\(([^]*?)\n\s*\)/)
+    const call = src.match(/chaseGoal\(([\s\S]*?)\n\s*\)/)
     expect(call).not.toBeNull()
     expect(call?.[1]).toMatch(/prof\.aggression/)
     expect(call?.[1]).toMatch(/p\.move\.ducked/)
