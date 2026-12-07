@@ -12,13 +12,30 @@ import { Rng } from '../src/rng'
 afterEach(() => setFireProbe(null))
 
 // The fire probe is a read-only test seam: attaching a listener must not change a single bit of the simulation.
-function trace(seed: number, ticks: number, probe: boolean): { hash: string; calls: number; rngNext: number } {
+function trace(
+  seed: number,
+  ticks: number,
+  probe: boolean,
+): { hash: string; calls: number; rngNext: number } {
   let calls = 0
   if (probe)
     setFireProbe((s: FireSite) => {
       calls++
       // read every field (a listener that only counts could hide a getter side effect)
-      void [s.tick, s.bot, s.engaging, s.aimYawErr, s.aimRange2d, s.onAim, s.viewYaw, s.aimYaw, s.spot?.[0], s.lead[0], s.aiming, s.fired]
+      void [
+        s.tick,
+        s.bot,
+        s.engaging,
+        s.aimYawErr,
+        s.aimRange2d,
+        s.onAim,
+        s.viewYaw,
+        s.aimYaw,
+        s.spot?.[0],
+        s.lead[0],
+        s.aiming,
+        s.fired,
+      ]
     })
   else setFireProbe(null)
   const g = new Game(loadArena(), seed)
@@ -35,7 +52,17 @@ function trace(seed: number, ticks: number, probe: boolean): { hash: string; cal
     if (t % 25 === 0)
       for (const p of g.players.values())
         parts.push(
-          [p.id, p.alive, p.health, p.move.pos.join(','), p.move.vel.join(','), p.move.yaw, p.input.cmd.yaw, p.input.fire, p.guns[p.slot]?.ammo].join(':'),
+          [
+            p.id,
+            p.alive,
+            p.health,
+            p.move.pos.join(','),
+            p.move.vel.join(','),
+            p.move.yaw,
+            p.input.cmd.yaw,
+            p.input.fire,
+            p.guns[p.slot]?.ammo,
+          ].join(':'),
         )
   }
   return { hash: parts.join('|'), calls, rngNext: rng.range(0, 1) }
