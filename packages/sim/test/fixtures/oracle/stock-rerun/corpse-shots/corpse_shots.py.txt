@@ -1,0 +1,45 @@
+#!/usr/bin/env python3
+"""corpse_shots.py LOG... : stock shots fired at a target enemy who is already dead.
+DUZS t id team x y z dead hp armor att vis eid nid nd W C. eid (field 12) = the shooter's current enemy entity (CCSBot::GetEnemy).
+Shot = clip falls by exactly 1, same weapon, alive shooter, dt<=50 ms (as fire_rate.py). A CORPSE SHOT = a shot whose shooter's eid is a player whose latest DUZS row has dead!=0
+(row-order lag at most one frame). Death event = a player's dead flag going 0 -> nonzero; kills = deaths with a bot-enemy killer unknown here: 'per death' is reported.
+Per death: corpse shots by all bots targeting the victim after the death row, time of first/last such shot after death, and shooters."""
+import sys,collections,json,statistics as st
+from fire_rate import CLASS
+def run(f):
+    dead={};last={};dtime={};shots=[];deaths=[]
+    for l in open(f,errors='replace'):
+        if not l.startswith('DUZS '): continue
+        p=l.split()
+        try: t=float(p[1]);b=int(p[2]);d=int(p[7]);eid=int(p[12]);W=int(p[15]);C=int(p[16])
+        except: continue
+        pr=last.get(b)
+        if pr and pr[0]==t: continue
+        if pr and pr[1]==0 and d!=0: deaths.append((t,b)); dtime[b]=t
+        if pr and pr[1]!=0 and d==0: dtime.pop(b,None)
+        last[b]=(t,d,W,C); dead[b]=d
+        if d!=0 or not pr or pr[1]!=0 or not (0<t-pr[0]<=0.05): continue
+        if pr[2]==W and C==pr[3]-1 and eid>0 and dead.get(eid,0)!=0 and eid in dtime:
+            shots.append((t,b,eid,t-dtime[eid],W))
+    return deaths,shots
+if __name__=='__main__':
+    res={};allc=[]
+    print('run | deaths | deaths with >=1 corpse shot | corpse shots | per death | max shots in one death | time after death of shots (s): median, max')
+    for f in sys.argv[1:]:
+        r=f.split('-')[-1].split('.')[0]; deaths,shots=run(f)
+        per=collections.Counter((s[2],round(s[2]*0)+0) for s in shots)
+        byv=collections.defaultdict(list)
+        for s in shots: byv[(s[2],max(d[0] for d in deaths if d[1]==s[2] and d[0]<=s[0]))].append(s)
+        n=len(deaths); w=len(byv); tot=len(shots); dts=[s[3] for s in shots]
+        print(r,n,w,tot,'%.2f'%(tot/n),max([len(v) for v in byv.values()] or [0]),'%.2f %.2f'%(st.median(dts) if dts else 0,max(dts) if dts else 0))
+        res[r]=dict(deaths=n,deaths_with=w,shots=tot,per_death=tot/n,dts=dts,per_victim=sorted(len(v) for v in byv.values()))
+        allc.append(res[r])
+    N=sum(x['deaths'] for x in allc);S=sum(x['shots'] for x in allc);Wd=sum(x['deaths_with'] for x in allc);D=[d for x in allc for d in x['dts']]
+    print('POOLED (descriptive): deaths %d, with corpse shots %d (%.0f%%), corpse shots %d (%.2f per death)'%(N,Wd,100*Wd/N,S,S/N))
+    if D:
+        D.sort(); print('time after death (s): min %.2f median %.2f p90 %.2f max %.2f'%(D[0],D[len(D)//2],D[int(.9*len(D))],D[-1]))
+    for lo,hi in((0,.02),(.02,.1),(.1,.25),(.25,.5),(.5,1.0)):
+        print('  shots %.2f-%.2f s after death: %d'%(lo,hi,sum(1 for d in D if lo<=d<hi)))
+    print('per-run corpse shots per death excluding shots within 20 ms of the death row (row-order lag): '+' '.join('%s %.2f'%(f.split('-')[-1].split('.')[0],sum(1 for d in x['dts'] if d>=0.02)/x['deaths']) for f,x in zip(sys.argv[1:],allc)))
+    pv=sorted(v for x in allc for v in x['per_victim']); print('corpse shots per affected death: n=%d, median %d, mean %.2f, max %d'%(len(pv),pv[len(pv)//2],sum(pv)/len(pv),pv[-1]))
+    json.dump(res,open('/tmp/s2/corpse_shots.json','w'))
