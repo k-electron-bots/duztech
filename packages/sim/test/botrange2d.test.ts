@@ -30,7 +30,12 @@ function firstForward(seed: number, flat: number, dz: number) {
   o.move.yaw = -90
   botThink(g, a, new Rng(seed), prof)
   const m = botMemOf(a)
-  return { fwd: a.input.cmd.forward, engaged: m?.wasEngaging === true, dodges: m?.attack.dodges === true }
+  return {
+    fwd: a.input.cmd.forward,
+    engaged: m?.wasEngaging === true,
+    dodges: m?.attack.dodges === true,
+    dodgeState: m?.attack.dodgeState ?? 0,
+  }
 }
 
 describe('attack range band uses the flat distance (cs_bot_attack.cpp:491)', () => {
@@ -47,5 +52,17 @@ describe('attack range band uses the flat distance (cs_bot_attack.cpp:491)', () 
     expect(engaged).toBe(40) // the setup is a real sighting
     expect(dodgers).toBeGreaterThan(10)
     expect(advance).toBe(0)
+  })
+  it('the 2000 u dodge cut-off is flat too: 1900 u flat and 700 u up (3D over 2000) still dodges', () => {
+    // Flat 1900 is inside the 2000 cut-off; the 3D distance (about 2025) is not.
+    let dodging = 0
+    let engaged = 0
+    for (let seed = 1; seed <= 40; seed++) {
+      const r = firstForward(seed, 1900, 700)
+      if (r.engaged) engaged++
+      if (r.engaged && r.dodgeState !== 0) dodging++
+    }
+    expect(engaged).toBeGreaterThan(20)
+    expect(dodging).toBeGreaterThan(0)
   })
 })
