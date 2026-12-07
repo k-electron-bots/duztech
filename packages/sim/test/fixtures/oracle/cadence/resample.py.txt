@@ -1,0 +1,17 @@
+#!/usr/bin/env python3
+# resample.py BASE.in.csv MSEC MODE(first|or) > OUT.in.csv
+# Columns: fwd,side,up,buttons,pitch,yaw,msec. Base rows are 10 ms. Output row k covers
+# base rows floor(k*msec/10) .. ceil((k+1)*msec/10)-1 (clamped); n = round(total_ms/msec).
+# first: all columns from the first base row of the window. or: buttons OR'd over the window, other columns from the first row.
+import sys
+def resample(base,m,mode):
+    tot=len(base)*10; n=round(tot/m); out=[]
+    for k in range(n):
+        a=min(k*m//10,len(base)-1); b=min(max(a+1,-(-(k+1)*m//10)),len(base))
+        r=list(base[a])
+        if mode=='or': r[3]=str(0 if False else __import__('functools').reduce(lambda x,y:x|y,[int(base[j][3]) for j in range(a,b)]))
+        r[-1]=str(m); out.append(r)
+    return out
+if __name__=='__main__':
+    base=[l.strip().split(',') for l in open(sys.argv[1]) if l.strip()]
+    for r in resample(base,int(sys.argv[2]),sys.argv[3]): print(','.join(r))
