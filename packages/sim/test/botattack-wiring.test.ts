@@ -149,6 +149,11 @@ describe('botThink wiring literals (spec 010 B1 review)', () => {
     for (let seed = 1; seed <= 12; seed++) {
       const { g, a } = setup({ foes: 1, friend: false })
       a.slot = 3
+      // On-footprint anchor (judge: from data, no tolerance moves): strictly inside oracle area 1
+      // (aim_duztec.nav, box (-2400,50,224)-(-1150,925,224), the north deck), clear +y lane. The shared
+      // setup's south-rim spot is off the footprint: nearest graph node 284 u away (22.9 u pre-footprint),
+      // roamStep found no node and returned null, so the pin read forward 0.
+      a.move.pos = [-1775, 60, 224]
       ;(g.players.get(2) as Player).move.pos = [a.move.pos[0], a.move.pos[1] + 900, a.move.pos[2]]
       const rng = new Rng(seed)
       botThink(g, a, rng, prof(0.5, 1))
@@ -160,6 +165,7 @@ describe('botThink wiring literals (spec 010 B1 review)', () => {
     for (let seed = 1; seed <= 12; seed++) {
       const { g, a } = setup({ foes: 1, friend: false })
       a.slot = 3
+      a.move.pos = [-1775, 60, 224] // same on-footprint area 1 anchor as the 900 u knife test above
       ;(g.players.get(2) as Player).move.pos = [a.move.pos[0], a.move.pos[1] + 200, a.move.pos[2]]
       botThink(g, a, new Rng(seed), prof(0.5, 1))
       expect(a.input.cmd.forward).toBe(1)
