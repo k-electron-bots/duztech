@@ -1,4 +1,5 @@
-import { describe, expect, it } from 'vitest'
+import { afterEach, beforeEach, describe, expect, it } from 'vitest'
+import { cadenceEveryFrame, cadenceReset } from '../src/botcadence'
 import { botThink } from '../src/bot'
 import {
   areaAt,
@@ -20,6 +21,10 @@ import { navFor } from '../src/nav'
 import { Rng } from '../src/rng'
 import type { Vec3 } from '../src/vec'
 import { noticeAlways } from '../src/botnoticable'
+
+// Single-call fixtures: every tick is a full Update frame (test seam, later frames run the real cadence).
+beforeEach(() => cadenceEveryFrame())
+afterEach(() => cadenceReset())
 
 // Legacy duel setups assume an enemy in view is noticed at once: this suite opts out of the IsNoticable roll (row 1.196).
 noticeAlways()
