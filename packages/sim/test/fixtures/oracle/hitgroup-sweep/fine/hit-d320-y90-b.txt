@@ -1,0 +1,9 @@
+DUZHIT t=27.1409 vic=2 att=1 dmg=21.0 hg=4 end=-1150.56,-876.07,-14.49 vseq=19 vgait=1 vframe=77.89 vgyaw=40.236 vb0=57 vb1=127 vorg=-1152.00,-896.00,-27.97 vang=-0.00,90.00,0.00 awid=17 aorg=-1152.00,-576.00,-27.97
+DUZHIT t=28.5351 vic=2 att=1 dmg=20.0 hg=4 end=-1150.51,-884.86,-13.63 vseq=19 vgait=1 vframe=15.31 vgyaw=40.236 vb0=57 vb1=127 vorg=-1152.00,-896.00,-27.97 vang=-0.00,90.00,0.00 awid=17 aorg=-1152.00,-576.00,-27.97
+DUZHIT t=29.9539 vic=2 att=1 dmg=20.0 hg=4 end=-1150.51,-885.92,-12.67 vseq=19 vgait=1 vframe=15.42 vgyaw=40.236 vb0=57 vb1=127 vorg=-1152.00,-896.00,-27.97 vang=-0.00,90.00,0.00 awid=17 aorg=-1152.00,-576.00,-27.97
+DUZHIT t=31.3706 vic=2 att=1 dmg=20.0 hg=4 end=-1150.50,-887.32,-11.70 vseq=19 vgait=1 vframe=15.45 vgyaw=40.236 vb0=57 vb1=127 vorg=-1152.00,-896.00,-27.97 vang=-0.00,90.00,0.00 awid=17 aorg=-1152.00,-576.00,-27.97
+DUZHIT t=32.7805 vic=2 att=1 dmg=20.0 hg=4 end=-1150.49,-888.74,-10.73 vseq=19 vgait=1 vframe=15.25 vgyaw=40.236 vb0=57 vb1=127 vorg=-1152.00,-896.00,-27.97 vang=-0.00,90.00,0.00 awid=17 aorg=-1152.00,-576.00,-27.97
+DUZHIT t=34.1875 vic=2 att=1 dmg=20.0 hg=4 end=-1150.49,-890.18,-9.75 vseq=19 vgait=1 vframe=15.39 vgyaw=40.236 vb0=57 vb1=127 vorg=-1152.00,-896.00,-27.97 vang=-0.00,90.00,0.00 awid=17 aorg=-1152.00,-576.00,-27.97
+DUZHIT t=35.6042 vic=2 att=1 dmg=20.0 hg=4 end=-1150.48,-891.62,-8.76 vseq=19 vgait=1 vframe=15.42 vgyaw=40.236 vb0=57 vb1=127 vorg=-1152.00,-896.00,-27.97 vang=-0.00,90.00,0.00 awid=17 aorg=-1152.00,-576.00,-27.97
+DUZHIT t=37.0072 vic=2 att=1 dmg=20.0 hg=2 end=-1150.46,-895.15,-7.73 vseq=19 vgait=1 vframe=15.33 vgyaw=40.236 vb0=57 vb1=127 vorg=-1152.00,-896.00,-27.97 vang=-0.00,90.00,0.00 awid=17 aorg=-1152.00,-576.00,-27.97
+DUZHIT t=38.4165 vic=2 att=1 dmg=20.0 hg=2 end=-1150.46,-896.54,-6.72 vseq=19 vgait=1 vframe=15.27 vgyaw=40.236 vb0=57 vb1=127 vorg=-1152.00,-896.00,-27.97 vang=-0.00,90.00,0.00 awid=17 aorg=-1152.00,-576.00,-27.97
