@@ -18,6 +18,6 @@ def paired(Ra,Rb,k):
     d=[(Ra[s][k]-Rb[s][k]) for s in Ra if s in Rb];n=len(d);m=sum(d)/n;sd=math.sqrt(sum((x-m)**2 for x in d)/(n-1));return round(m,2),round(sd/math.sqrt(n),2)
 if __name__=='__main__':
     a,b=sys.argv[1],sys.argv[2]
-    M=load(a+'/*.log');S_=load(b+'/*.log')
+    M=load(a+'/*.txt');S_=load(b+'/*.txt')
     rep('main',M);rep('stack',S_)
     for k in('standE','standN','jamE','jamN','standA','standB','jamA','jamB'):print('paired stack-main per seed',k,paired(S_,M,k))
