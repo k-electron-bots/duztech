@@ -158,6 +158,7 @@ describe('silencer wired into botThink', () => {
       pin(a)
       each(a, g, gun)
       botThink(g, a, rng, prof(0.9))
+      // Stamps must be written after the first Update, as in the real game: noteSeen lives inside Updates (bot.ts:534, 585), nothing stamps before one.
       // The bot's memory only exists after its first think, and the first Update (the first think is not one at real cadence) opens a fresh
       // watch record (bot.ts watchRound), wiping a stamp that landed before it. So the stamp only counts from the second Update, and the
       // first Update's attack2 persists until that Update's ResetCommand (bot.cpp:77-80). Presses are counted from the second Update on.

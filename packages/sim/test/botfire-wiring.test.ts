@@ -237,6 +237,8 @@ describe('the wait is enforced, strictly (time > timestamp), at Update frames', 
     const rifle = run('m4a1', 0.6)
     expect(rifle.runs.length).toBe(1)
     expect((rifle.runs[0] as number) % UPDATE_FRAMES).toBe(0)
+    // Source order per Upkeep (bot.cpp:65-80): Upkeep toggles (cs_bot_update.cpp:37-38), then on the Update frame ResetCommand and Update; the attack state
+    // StopRapidFire (cs_bot_attack.cpp:160), the pistol re-arms (cs_bot_weapon.cpp:134) and PrimaryAttack sets IN_ATTACK. This pins the button state, not the toggle count.
     // A pistol at skill > 0.75 XORs IN_ATTACK on every Upkeep while rapid-fire is on (cs_bot_update.cpp:37-38, TogglePrimaryAttack bot.cpp:194).
     // Upkeeps are 4 frames apart, so a 12-frame Update period holds 3 toggles, but the Update frame is nested in the Upkeep and runs after its
     // toggle: ResetCommand then PrimaryAttack set IN_ATTACK back on (bot.cpp:77-80, cs_bot_weapon.cpp:119-134), so the toggle on the Update
