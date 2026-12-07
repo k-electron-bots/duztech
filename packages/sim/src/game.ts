@@ -106,7 +106,6 @@ export interface WeaponBox {
   bornTick: number
 }
 
-/** Dropped weapon boxes expire after 300 s. */
 /** [U] Armor given with every default loadout (no buy phase). */
 export const SPAWN_ARMOR = 100
 
@@ -128,6 +127,7 @@ export const DROWN_PAIN_TICKS = 1 * TICK_RATE + 1
 /** The k-th (0-based) drown hit lands this many ticks after the first wet tick. */
 export const drownTickAt = (k: number): number => DROWN_FIRST_TICK + DROWN_PAIN_TICKS * k
 
+/** Dropped weapon boxes expire after 300 s. */
 export const WEAPON_BOX_LIFETIME_TICKS = 300 * TICK_RATE
 /** The box inherits this fraction of the victim's velocity. */
 export const WEAPON_BOX_VELOCITY_SCALE = 0.75
