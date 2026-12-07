@@ -721,6 +721,9 @@ export function botThink(game: Game, p: Player, rng: Rng, who: number | BotProfi
 
   const gx = goal ? goal[0] - p.move.pos[0] : 0
   const gy = goal ? goal[1] - p.move.pos[1] : 0
+  // No goal: the held yaw is the heading in force when the Update ran. Source: m_lookAheadAngle (cs_bot.h:826) is written only in UpdatePathMovement
+  // (cs_bot_pathfind.cpp:1458) from state OnUpdate (move_to :263, hunt :171, hide :413, investigate_noise :129, follow :214, attack :268), i.e. at
+  // the full think; each Upkeep runs SetLookAngles(m_lookAheadAngle, 0) (cs_bot_update.cpp:138) with that same angle, so it is held, not recomputed. [R]
   const goalYaw = goal ? (Math.atan2(gy, gx) * 180) / Math.PI : p.input.cmd.yaw
   let { aimYaw, aimPitch, spot, lead } = aimProducts(
     game,

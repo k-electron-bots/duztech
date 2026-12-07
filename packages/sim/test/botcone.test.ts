@@ -1,5 +1,5 @@
 import { afterEach, beforeEach, describe, expect, it } from 'vitest'
-import { cadenceEveryFrame, cadenceReset } from '../src/botcadence'
+import { cadenceEveryFrame, cadenceReset } from './support/cadence-seam'
 import { botMemOf, botThink, lookAtSpot } from '../src/bot'
 import { Game, type Player } from '../src/game'
 import { loadArena } from '../src/maps/arena'

@@ -19,7 +19,7 @@ export const frameTime = (tick: number, frameDt: number = FRAME_DT): number =>
   Math.fround(tick * frameDt)
 /** Spawn stamps at `time` (bot.cpp:42-43). */
 export const spawnCadence = (time: number): Cadence =>
-  firstDue
+  cadenceSwitches.firstDue
     ? { next: Math.fround(time), nextFull: Math.fround(time) }
     : {
         next: Math.fround(time + COMMAND_INTERVAL),
@@ -27,7 +27,7 @@ export const spawnCadence = (time: number): Cadence =>
       }
 /** One frame at `time`: whether Upkeep runs and whether the full Update runs (only inside an Upkeep frame). Mutates the stamps. */
 export function stepCadence(c: Cadence, time: number): { upkeep: boolean; full: boolean } {
-  if (everyFrame) return { upkeep: true, full: true }
+  if (cadenceSwitches.everyFrame) return { upkeep: true, full: true }
   if (time >= c.next) {
     c.next = Math.fround(time + COMMAND_INTERVAL)
     let full = false
@@ -41,23 +41,7 @@ export function stepCadence(c: Cadence, time: number): { upkeep: boolean; full: 
 }
 
 /**
- * TEST SEAM [U]: decision-logic suites that do not assert latency or rate opt in with cadenceEveryFrame() so every tick is a full Update
- * frame (the pre-cadence model). Default OFF; every opted-in file resets it in afterEach with cadenceReset(). Production code outside this
- * file must never import it (test/cadence-seam-guard.test.ts fails if it does).
+ * Test-controlled timing switches [U]. Production never writes them: the only writer is test/support/cadence-seam.ts, which no src file
+ * imports (test/cadence-seam-guard.test.ts checks every src file). Both default OFF, i.e. the real cadence.
  */
-let everyFrame = false
-let firstDue = false
-export function cadenceEveryFrame(): void {
-  everyFrame = true
-}
-/**
- * TEST SEAM [U], the narrow one: a bot first seen on a tick gets stamps that are already due, so that first think is a full Update frame.
- * Later frames run the real cadence. For single-call fixtures that assert stamp compares at an absolute tick (equip 499/500 and the like).
- */
-export function cadenceFirstFrameDue(): void {
-  firstDue = true
-}
-export function cadenceReset(): void {
-  everyFrame = false
-  firstDue = false
-}
+export const cadenceSwitches = { everyFrame: false, firstDue: false }

@@ -374,7 +374,7 @@ describe('looking around', () => {
 
 // Wiring through botThink: the look-around ctx carries feet, the fight state and the live enemy (bot.ts).
 import { botThink, botMemOf } from '../src/bot'
-import { cadenceEveryFrame, cadenceFirstFrameDue, cadenceReset } from '../src/botcadence'
+import { cadenceEveryFrame, cadenceFirstFrameDue, cadenceReset } from './support/cadence-seam'
 import { senseOf } from '../src/botsense'
 import { Game, type Player } from '../src/game'
 import { newGun } from '../src/gun'

@@ -1,6 +1,6 @@
 import { afterEach, describe, expect, it } from 'vitest'
 import { attackerSeen, botMemOf, botThink } from '../src/bot'
-import { cadenceEveryFrame, cadenceReset } from '../src/botcadence'
+import { cadenceEveryFrame, cadenceReset } from './support/cadence-seam'
 import { newPanic, panicSpot, shouldPanic, surpriseDelayTicks } from '../src/botpanic'
 import { Game, type Player } from '../src/game'
 import { loadArena } from '../src/maps/arena'

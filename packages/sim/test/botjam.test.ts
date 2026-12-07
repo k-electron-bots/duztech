@@ -1,6 +1,6 @@
 import { afterEach, beforeEach, describe, expect, it } from 'vitest'
 import { botMemOf, botThink } from '../src/bot'
-import { cadenceEveryFrame, cadenceReset } from '../src/botcadence'
+import { cadenceEveryFrame, cadenceReset } from './support/cadence-seam'
 import { senseOf } from '../src/botsense'
 import { Game } from '../src/game'
 import { newGun } from '../src/gun'

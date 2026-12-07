@@ -6,7 +6,7 @@
 // Seed end states of the hunt (601, 104, 105, 351, 355, 606, 852) are the field cases: every alive bot held an empty weapon.
 import { afterEach, beforeEach, describe, expect, it } from 'vitest'
 import { botMemOf, botThink } from '../src/bot'
-import { cadenceEveryFrame, cadenceFirstFrameDue, cadenceReset } from '../src/botcadence'
+import { cadenceEveryFrame, cadenceFirstFrameDue, cadenceReset } from './support/cadence-seam'
 import { noticeAlways } from '../src/botnoticable'
 import { equipBestDecision } from '../src/botreload'
 import { Game, type Player } from '../src/game'

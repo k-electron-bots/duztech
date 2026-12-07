@@ -4,7 +4,7 @@ import { Game, type Player } from '../src/game'
 import { newGun } from '../src/gun'
 import { loadArena } from '../src/maps/arena'
 import { Rng } from '../src/rng'
-import { cadenceEveryFrame, cadenceReset } from '../src/botcadence'
+import { cadenceEveryFrame, cadenceReset } from './support/cadence-seam'
 import { noticeAlways } from '../src/botnoticable'
 
 // Legacy duel setups assume an enemy in view is noticed at once: this suite opts out of the IsNoticable roll (row 1.196).

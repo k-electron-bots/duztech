@@ -7,6 +7,8 @@ import type { Vec3 } from './vec'
 const ARRIVE_XY = 14
 /** A node counts as passed only when the bot is within this many u of the segment prev->tgt (a fight dodge far off the line is not path progress). [U] */
 const PASS_CROSS_TRACK = 40
+/** ...and at most this far beyond it along the segment. Measured over 8267 pass-bys (60 jam seeds, d1d4c30): p50 7.6 u, p99 134.7 u, max 580.1 u unbounded, so a 100 u cap. [U] */
+const PASS_OVERSHOOT = 100
 const ARRIVE_Z = 26
 /** Jump edges were verified from the exact node on its own floor: launching from a slope 20u above it is a different, weaker jump. */
 const LAUNCH_Z = 6
@@ -273,6 +275,8 @@ export function follow(g: NavGraph, f: FollowState, m: PlayerMove, probe?: Floor
     !careful &&
     psl > 0 &&
     ((m.pos[0] - prev.pos[0]) * psx + (m.pos[1] - prev.pos[1]) * psy) / psl >= psl &&
+    ((m.pos[0] - prev.pos[0]) * psx + (m.pos[1] - prev.pos[1]) * psy) / psl - psl <=
+      PASS_OVERSHOOT &&
     Math.abs(-(m.pos[0] - prev.pos[0]) * (psy / psl) + (m.pos[1] - prev.pos[1]) * (psx / psl)) <=
       PASS_CROSS_TRACK
   if ((d < arrive + (f.idle > 40 ? 6 : 0) || passed) && Math.abs(dz) < ARRIVE_Z) {

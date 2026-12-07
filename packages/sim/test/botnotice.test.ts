@@ -39,7 +39,7 @@ describe('a hiding bot only reacts to noise within 100 + 400 x aggression', () =
 
 // botThink wiring (literals).
 import { botMemOf, botThink } from '../src/bot'
-import { cadenceEveryFrame, cadenceReset } from '../src/botcadence'
+import { cadenceEveryFrame, cadenceReset } from './support/cadence-seam'
 import { senseOf } from '../src/botsense'
 import { Game, type Player } from '../src/game'
 import { newGun } from '../src/gun'

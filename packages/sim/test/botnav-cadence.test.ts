@@ -77,6 +77,23 @@ describe('follower windows are elapsed ticks at any call rate', () => {
     expect(a.f.i).toBe(1)
   })
 
+  it('pass-by boundaries: cross-track 40 u passes, 41 u does not; along-track overshoot 100 u passes, 101 u does not', () => {
+    // Rule: within 40 u of the segment prev->tgt (node 1 at x = 200), at most 100 u beyond it. Mutants (limit 59, overshoot 150) go red.
+    const reached = (pos: Vec3) => {
+      g0 = graph({})
+      const a = newAgent(g0, at([0, 0, 0]), 2)
+      agentStep(g0, a, at([0, 0, 0]), undefined, 0)
+      agentStep(g0, a, at(pos), undefined, UPDATE)
+      return a.f.i === 2
+    }
+    expect(reached([250, 40, 0])).toBe(true)
+    expect(reached([250, 41, 0])).toBe(false)
+    expect(reached([250, -40, 0])).toBe(true)
+    expect(reached([250, -41, 0])).toBe(false)
+    expect(reached([300, 0, 0])).toBe(true)
+    expect(reached([301, 0, 0])).toBe(false)
+  })
+
   it('hop ring at real cadence: a snag hop out of the settle waits idle > 30 and a clear ring, at the same elapsed tick for every call rate', () => {
     g0 = graph({ jump: true, jumpAt: 20, yaw: 0 })
     const mk = () => newAgent(g0, at([10, 0, 0]), 2)

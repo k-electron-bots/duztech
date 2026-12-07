@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest'
 import { botMemOf, botThink } from '../src/bot'
-import { cadenceEveryFrame, cadenceReset } from '../src/botcadence'
+import { cadenceEveryFrame, cadenceReset } from './support/cadence-seam'
 import { newAgent } from '../src/botnav'
 import { newRoam, pickWaypoint, roamPlan, roamStep } from '../src/botroam'
 import { senseOf } from '../src/botsense'
