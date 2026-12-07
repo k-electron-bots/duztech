@@ -262,6 +262,36 @@ describe('box physics and pickup (issue #44)', () => {
     expect(g.boxes).toHaveLength(0)
   })
 
+  // Oracle: the box is removed one frame after nextthink = drop time + 300 s (t=340.0155 vs 340.0086, #591).
+  // Through the real drop call: bornTick must be set when the box is created, not when it lands.
+  it('a dropped box lives 30000 ticks from the drop itself, not from landing', () => {
+    // Own roster: a second T stays alive so the kill does not end the round (a restart clears boxes).
+    const g = new Game(loadArena(), 3)
+    g.awaitingStart = false
+    const a = g.addPlayer(1, 'victim', 'T')
+    g.addPlayer(2, 'survivor', 'T')
+    const c = g.addPlayer(3, 'killer', 'CT')
+    g.startRound()
+    while (g.phase === 'freeze') g.step()
+    a.move.pos = [-1500, -500, -64]
+    a.guns[1] = newGun('awp')
+    const dropTick = g.tick
+    kill(g, c, a)
+    expect(g.boxes).toHaveLength(1)
+    expect(g.boxes[0]?.resting).toBe(false) // still falling: landing comes later than the drop
+    let gone = -1
+    while (g.tick < dropTick + WEAPON_BOX_LIFETIME_TICKS + 5) {
+      g.step()
+      if (g.boxes.length === 0) {
+        gone = g.tick
+        break
+      }
+    }
+    expect(WEAPON_BOX_LIFETIME_TICKS).toBe(30000)
+    expect(gone - dropTick).toBeGreaterThanOrEqual(30000)
+    expect(gone - dropTick).toBeLessThanOrEqual(30001)
+  })
+
   // --- review follow-ups (PR #46) ---
   const restingBox = (g: Game, at: [number, number, number], over: object = {}) => {
     const box = {
