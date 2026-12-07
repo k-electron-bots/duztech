@@ -152,7 +152,11 @@ describe('botThink wiring literals (spec 010 B1 review)', () => {
     const { g, a } = setup(opts)
     const rng = new Rng(seed)
     let dodged = 0
+    const foe = g.players.get(2) as Player
     for (let i = 0; i < ticks; i++) {
+      // The foe faces the bot every tick (IsPlayerFacingMe gates dodging, cs_bot_attack.cpp:509). g.step() resets a non-bot's yaw to its input
+      // yaw, so without this the foe faced the bot only on the first think: the old pin counted that one dodge window (every-tick cadence).
+      foe.move.yaw = -90
       botThink(g, a, rng, prof(skill, aggr))
       if ((botMemOf(a)?.attack.dodgeState ?? 0) !== 0) dodged++
       g.step()
@@ -160,6 +164,9 @@ describe('botThink wiring literals (spec 010 B1 review)', () => {
     return { g, a, dodged }
   }
   it('the same setup: a pistol bot at skill 1 enters dodge states, an AWP bot never does (sniper flag)', () => {
+    cadenceReset() // a count of ticks in a state: real cadence, not the seam
+    // Expected at real cadence: 80 percent of bots dodge (dodgeChance 80 x skill 1, cs_bot_attack.cpp:93), and a dodging bot is in a non-STEADY state
+    // 2/3 of the time (the next state differs from the current one, :520-526), so about 0.53 of engaged ticks; the literal 200 of 1200 is under it.
     let usp = 0
     let awp = 0
     for (let seed = 1; seed <= 12; seed++) {
