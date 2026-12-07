@@ -1,4 +1,4 @@
-import { describe, expect, it } from 'vitest'
+import { afterEach, describe, expect, it } from 'vitest'
 import { hidingHearsNoise, noiseReacted, reactedClue } from '../src/botnotice'
 
 // Spec 010 B2: IsNoiseHeard (cs_bot.h:1136-1146) and the hiding-bot range (cs_bot_listen.cpp:73).
@@ -39,11 +39,20 @@ describe('a hiding bot only reacts to noise within 100 + 400 x aggression', () =
 
 // botThink wiring (literals).
 import { botMemOf, botThink } from '../src/bot'
+import { cadenceEveryFrame, cadenceReset } from '../src/botcadence'
 import { senseOf } from '../src/botsense'
 import { Game, type Player } from '../src/game'
 import { newGun } from '../src/gun'
 import { loadArena } from '../src/maps/arena'
 import { Rng } from '../src/rng'
+
+// Seam policy (judge 12-07): the hold/leave and 3D hold-distance tests are decision logic (which spot a noise sends the bot to), not durations,
+// so they opt in to the every-frame seam (default OFF, reset after each test; every call is a full Update). The two reaction-time tests assert a
+// time, so they run at REAL cadence with g.step and no seam, at Update-frame resolution: never earlier than the reaction age, at most one Update
+// period (12 ticks) after it (the first Update frame at or after the clue is 20 ticks old).
+afterEach(() => cadenceReset())
+const UPDATE = 12
+const REACT = 20 // reaction 0.2 s at 100 Hz
 
 const prof = (aggression: number) => ({
   skill: 0.5,
@@ -76,21 +85,25 @@ const clueAt = (a: Player, tick: number, dx: number, dy: number, dz = 0) => {
 }
 
 describe('botThink: noise reaction time (hunt clue reached and cleared only after the bot reacted)', () => {
-  it('a clue under the bot is cleared once 20 ticks old, not at 19', () => {
-    for (const [age, cleared] of [
-      [19, false],
-      [20, true],
-    ] as const) {
-      const { g, a } = alone()
-      clueAt(a, g.tick - age, 30, 0)
-      botThink(g, a, new Rng(1), prof(0.5))
-      expect(senseOf(a).heard === null).toBe(cleared)
+  it('a clue under the bot is cleared no earlier than 20 ticks old, and by the first Update frame after that', () => {
+    const { g, a } = alone()
+    const t0 = g.tick
+    clueAt(a, t0, 30, 0)
+    const rng = new Rng(1)
+    let clearedAge = -1
+    for (let i = 0; i < REACT + 3 * UPDATE && clearedAge < 0; i++) {
+      botThink(g, a, rng, prof(0.5))
+      if (senseOf(a).heard === null) clearedAge = g.tick - t0
+      g.step()
     }
+    expect(clearedAge).toBeGreaterThanOrEqual(REACT) // never before it has reacted (the old 19 case)
+    expect(clearedAge).toBeLessThanOrEqual(REACT + UPDATE) // the old 20 case, at Update resolution
   })
 })
 
 describe('botThink: a hiding bot', () => {
   const hold = (aggr: number, dist: number, age: number) => {
+    cadenceEveryFrame()
     const { g, a } = alone()
     botThink(g, a, new Rng(1), prof(aggr))
     const m = botMemOf(a)
@@ -106,24 +119,46 @@ describe('botThink: a hiding bot', () => {
     expect(hold(0, 150, 30)).toBe('hold')
     expect(hold(0, 90, 30)).toBe('none')
   })
+  // A time assertion, so real cadence and no seam: a clue 5 ticks old stays unreacted for the next 12 real ticks (age 5 to 17, under 20), so a
+  // hold camp stays put through a whole Update period.
   it('ignores a noise it has not reacted to yet', () => {
-    expect(hold(1, 300, 5)).toBe('hold')
+    const { g, a } = alone()
+    const rng = new Rng(1)
+    for (let i = 0; i < 2 * UPDATE; i++) {
+      botThink(g, a, rng, prof(1))
+      g.step()
+    }
+    const m = botMemOf(a)
+    if (!m) throw new Error('no mem')
+    m.camp = { round: g.freezeUntilTick, state: 'hold', node: -1, until: g.tick + 100000 }
+    clueAt(a, g.tick - 5, 300, 0)
+    for (let i = 0; i < UPDATE; i++) {
+      botThink(g, a, rng, prof(1))
+      expect(m.camp.state).toBe('hold')
+      g.step()
+    }
   })
 })
 
 describe('botThink: look-around and the hold distance', () => {
-  const looked = (age: number) => {
+  // Real cadence, no seam: the bot turns to the noise at the first Update frame at which the clue is 20 ticks old (reaction 0.2 s), never before.
+  it('a bot with nothing else to do turns to a noise only once it has reacted (20 ticks at reaction 0.2), by the next Update frame after', () => {
     const { g, a } = alone()
-    clueAt(a, g.tick - age, 300, 0)
-    botThink(g, a, new Rng(1), prof(0.5))
-    return botMemOf(a)?.look.spot !== null
-  }
-  it('a bot with nothing else to do turns to a noise only once it has reacted (20 ticks at reaction 0.2)', () => {
-    expect(looked(19)).toBe(false)
-    expect(looked(20)).toBe(true)
+    const t0 = g.tick
+    clueAt(a, t0, 300, 0)
+    const rng = new Rng(1)
+    let turnedAge = -1
+    for (let i = 0; i < REACT + 3 * UPDATE && turnedAge < 0; i++) {
+      botThink(g, a, rng, prof(0.5))
+      if (botMemOf(a)?.look.spot != null) turnedAge = g.tick - t0
+      g.step()
+    }
+    expect(turnedAge).toBeGreaterThanOrEqual(REACT)
+    expect(turnedAge).toBeLessThanOrEqual(REACT + UPDATE)
   })
   it('the hold distance is 3D: 250u across and 200u up is 320u, beyond the 300u of aggression 0.5', () => {
     const run = (dz: number) => {
+      cadenceEveryFrame()
       const { g, a } = alone()
       botThink(g, a, new Rng(1), prof(0.5))
       const m = botMemOf(a)
