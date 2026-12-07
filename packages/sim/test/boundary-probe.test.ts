@@ -18,7 +18,12 @@ const at = (col: Col, z: number): number => {
 }
 
 describe('oracle boundary probe (real BSP columns vs sim collision)', () => {
-  const pts = columns.points as { name: string; x: number; y: number; col: Record<string, Col> }[]
+  const pts = columns.points as unknown as {
+    name: string
+    x: number
+    y: number
+    col: Record<string, Col>
+  }[]
   const bsp = loadArena().bsp
   it('has the named lip points and the edge grid', () => {
     expect(pts.length).toBe(169)
@@ -29,7 +34,7 @@ describe('oracle boundary probe (real BSP columns vs sim collision)', () => {
     let checked = 0
     for (const p of pts)
       for (let h = 0; h < 4; h++) {
-        const col = p.col[String(h)] as Col
+        const col = p.col[String(h)] as unknown as Col
         let bad = false
         for (let z = 3000; z >= -3000; z -= 2) {
           checked++
@@ -42,7 +47,7 @@ describe('oracle boundary probe (real BSP columns vs sim collision)', () => {
   })
   it('at the named lip points hull 1 is empty (-1) below z -430, down to z -3000', () => {
     for (const p of pts.filter((q) => q.name !== 'edge-grid')) {
-      const col = p.col['1'] as Col
+      const col = p.col['1'] as unknown as Col
       for (let z = -430; z >= -3000; z -= 2) expect(at(col, z)).toBe(-1)
     }
   })
