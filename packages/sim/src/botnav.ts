@@ -17,7 +17,7 @@ export interface FollowState {
   path: number[]
   /** Index in path of the node being walked toward. */
   i: number
-  /** Ticks since the current jump edge started its run, -1 when not jumping. */
+  /** Ticks since the current jump edge started its run (summed dt per call), -1 when not jumping. */
   jt: number
   airborne: boolean
   /** Horizontal velocity at the previous jump tick, and whether a hit knocked the bot during this jump. */
@@ -30,6 +30,11 @@ export interface FollowState {
   /** Ticks since progress was last made (for replanning). */
   idle: number
   best: number
+  /**
+   * Ticks since the previous follow() call (1 when called every tick; 12 at Update cadence). Every counter below is in ticks: a call adds this,
+   * it never adds 1, so a window means the same game time at any call rate. agentStep sets it from its tick stamp. [U]
+   */
+  dt: number
 }
 
 export const newFollow = (path: number[]): FollowState => ({
@@ -43,7 +48,12 @@ export const newFollow = (path: number[]): FollowState => ({
   held: 0,
   idle: 0,
   best: Number.POSITIVE_INFINITY,
+  dt: 1,
 })
+
+/** True when a counter that grew by `dt` to `v` passed a multiple of `every` (a stamp form of `v % every === 0` that survives dt > 1). */
+export const crossed = (v: number, dt: number, every: number): boolean =>
+  Math.floor(v / every) > Math.floor((v - dt) / every)
 
 export function edgeBetween(g: NavGraph, a: number, b: number): NavEdge | undefined {
   return (g.nodes[a] as NavNode).edges.find((e) => e.to === b)
@@ -158,7 +168,9 @@ export function follow(g: NavGraph, f: FollowState, m: PlayerMove, probe?: Floor
       f.jt = -1
       return { cmd: { ...base, forward: 0 }, done: false, lost: false }
     }
-    const t = f.jt++
+    const t = f.jt
+    const prevT = t - f.dt
+    f.jt += f.dt
     if (!m.onGround) f.airborne = true
     // A hit mid-run (flinch knockback) or an unseen bump leaves the bot with speed the edge never had. The recorded run
     // keeps pushing in the air, so it overshoots the far side. Predict where it comes down at the target's height and
@@ -172,7 +184,7 @@ export function follow(g: NavGraph, f: FollowState, m: PlayerMove, probe?: Floor
       forward: brake.forward,
       side: brake.side,
       yaw: edge.yaw,
-      jump: t === edge.jumpAt,
+      jump: prevT < edge.jumpAt && edge.jumpAt <= t, // the first call at or after the recorded tick (== t at one call per tick)
       duck: edge.duckAt >= 0 && t >= edge.jumpAt + edge.duckAt && !m.onGround,
     }
     if (f.airborne && m.onGround) {
@@ -198,13 +210,13 @@ export function follow(g: NavGraph, f: FollowState, m: PlayerMove, probe?: Floor
     const speed = Math.hypot(m.vel[0], m.vel[1])
     if (fromD > (f.idle > 60 ? 6 : 3) || Math.abs(prev.pos[2] - m.pos[2]) > LAUNCH_Z) {
       const yaw = yawTo(prev.pos[0] - m.pos[0], prev.pos[1] - m.pos[1])
-      f.idle++
+      f.idle += f.dt
       return {
         cmd: {
           ...base,
           yaw,
           forward: fromD > 40 ? 1 : 0.4,
-          jump: f.idle > 30 && f.idle % 25 === 0 && hopSafe(m, speed, probe),
+          jump: f.idle > 30 && crossed(f.idle, f.dt, 25) && hopSafe(m, speed, probe),
         },
         done: false,
         lost: f.idle > 400,
@@ -212,7 +224,7 @@ export function follow(g: NavGraph, f: FollowState, m: PlayerMove, probe?: Floor
     }
     // A jump edge starts on the ground: a snag hop still in the air would carry the run off the lip.
     const holding = f.hold && f.held < HOLD_MAX
-    if (holding) f.held++
+    if (holding) f.held += f.dt
     if (holding || speed > LAUNCH_SPEED || !m.onGround)
       return { cmd: { ...base, forward: 0 }, done: false, lost: false }
     f.jt = 0
@@ -255,7 +267,7 @@ export function follow(g: NavGraph, f: FollowState, m: PlayerMove, probe?: Floor
   if (d < f.best - 1) {
     f.best = d
     f.idle = 0
-  } else f.idle++
+  } else f.idle += f.dt
   // Stay on the segment prev -> tgt: aim a short lookahead past the player's projection, so a bot
   // that landed or turned off-line is pulled back before the next ledge, not cut across it.
   const sx = tgt.pos[0] - prev.pos[0]
@@ -281,7 +293,7 @@ export function follow(g: NavGraph, f: FollowState, m: PlayerMove, probe?: Floor
       yaw,
       forward: slow && !unstick ? 0.3 : 1,
       walk: careful && !unstick,
-      jump: unstick && f.idle % 20 === 0 && hopSafe(m, speed, probe),
+      jump: unstick && crossed(f.idle, f.dt, 20) && hopSafe(m, speed, probe),
     },
     done: false,
     lost: f.idle > 120,
@@ -311,6 +323,8 @@ export interface NavAgent {
   end: Vec3 | null
   /** Ticks spent on the straight final leg. A replan resets it, so repeated replans mid-leg restart the cap [U]. */
   endTicks: number
+  /** Tick of the previous agentStep call, -1 before the first. */
+  lastTick: number
 }
 
 export function newAgent(g: NavGraph, m: PlayerMove, goal: number, extra?: EdgeExtra): NavAgent {
@@ -324,6 +338,7 @@ export function newAgent(g: NavGraph, m: PlayerMove, goal: number, extra?: EdgeE
     extra,
     end: null,
     endTicks: 0,
+    lastTick: -1,
   }
   replan(g, a, m)
   return a
@@ -386,8 +401,24 @@ export function replan(g: NavGraph, a: NavAgent, m: PlayerMove): void {
   }
 }
 
-/** One tick of steering for the agent. `done` once the goal is reached. */
-export function agentStep(g: NavGraph, a: NavAgent, m: PlayerMove, probe?: FloorProbe): FollowOut {
+/** Longest gap one call is credited with: an agent not stepped for a while (the bot was fighting) resumes as one Update later, not as a long stall. */
+const MAX_DT = 13
+
+/**
+ * Steering for the agent, once per call. `done` once the goal is reached. `tick` is the game tick of this call: the follower's windows
+ * (idle, retry, end leg, jump timeline, launch hold) are in ticks, so a call at Update cadence (12 ticks apart) advances them by 12, not 1.
+ * Without `tick` every call is one tick later than the last, as before. [U]
+ */
+export function agentStep(
+  g: NavGraph,
+  a: NavAgent,
+  m: PlayerMove,
+  probe?: FloorProbe,
+  tick?: number,
+): FollowOut {
+  const now = tick ?? a.lastTick + 1
+  const dt = a.lastTick < 0 ? 1 : Math.min(MAX_DT, Math.max(1, now - a.lastTick))
+  a.lastTick = now
   const none: UserCmd = {
     forward: 0,
     side: 0,
@@ -399,19 +430,22 @@ export function agentStep(g: NavGraph, a: NavAgent, m: PlayerMove, probe?: Floor
   }
   if (!a.ok) {
     // No route last time: try again from where the bot stands now (every half second) instead of staying lost forever.
-    if (++a.retry >= 30) {
+    a.retry += dt
+    if (a.retry >= 30) {
       a.retry = 0
       replan(g, a, m)
     }
     if (!a.ok) return { cmd: none, done: false, lost: true }
   }
   const f = a.f
+  f.dt = dt
   if (f.i >= f.path.length) {
     if (!a.end) return { cmd: none, done: true, lost: false }
     // Straight leg to the unreachable goal, no floor or water checks: the source bot has none (row 1.223).
     const dx = a.end[0] - m.pos[0]
     const dy = a.end[1] - m.pos[1]
-    if (Math.hypot(dx, dy) < ARRIVE_XY || ++a.endTicks > END_LEG_TICKS)
+    a.endTicks += dt
+    if (Math.hypot(dx, dy) < ARRIVE_XY || a.endTicks > END_LEG_TICKS)
       return { cmd: none, done: true, lost: false }
     return { cmd: { ...none, yaw: yawTo(dx, dy), forward: 1 }, done: false, lost: false }
   }
@@ -421,7 +455,7 @@ export function agentStep(g: NavGraph, a: NavAgent, m: PlayerMove, probe?: Floor
     const d = Math.hypot(n.pos[0] - m.pos[0], n.pos[1] - m.pos[1])
     if (d < ARRIVE_XY || f.idle > 60) f.i = 1
     else {
-      f.idle++
+      f.idle += f.dt
       return {
         cmd: { ...none, yaw: yawTo(n.pos[0] - m.pos[0], n.pos[1] - m.pos[1]), forward: 1 },
         done: false,

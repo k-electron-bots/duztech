@@ -95,6 +95,8 @@ interface BotMem {
   attnAt: number
   lastPos: Vec3
   unstickUntil: number
+  /** Tick of the last unstick hop: the hop repeats every 20 ticks of elapsed time, however often the bot thinks. [U] */
+  unstickHopAt: number
   /** Tick the next shot is allowed (the source's m_fireWeaponTimestamp). */
   fireAt: number
   yawErrNoise: number
@@ -173,6 +175,13 @@ interface BotMem {
  * landing costs nothing. The reference bot has no jump edges (it walks areas and hops over small steps), so this is our own rule. [U]
  */
 export const HIT_HOLD = 60
+/** Unstick hop on a stamp: true on the first think at least 20 ticks after the last hop (was tick % 20, which aliases with the 12-frame Update). [U] */
+function unstickJump(m: BotMem, tick: number): boolean {
+  if (tick - m.unstickHopAt < 20) return false
+  m.unstickHopAt = tick
+  return true
+}
+
 const mem = new WeakMap<Player, BotMem>()
 /** Test hook: the bot's private memory. */
 export const botMemOf = (p: Player): BotMem | undefined => mem.get(p)
@@ -447,6 +456,7 @@ export function botThink(game: Game, p: Player, rng: Rng, who: number | BotProfi
       attnAt: 0,
       lastPos: [...p.move.pos] as Vec3,
       unstickUntil: 0,
+      unstickHopAt: -1000,
       fireAt: 0,
       yawErrNoise: 0,
       aim: newAim(),
@@ -967,7 +977,7 @@ export function botThink(game: Game, p: Player, rng: Rng, who: number | BotProfi
   let cmd: UserCmd = roamCmd ?? {
     forward: unstick ? 1 : ambushHold || linger ? 0 : forward,
     side: unstick ? m.strafeDir : ambushHold ? 0 : (atk?.side ?? 0),
-    jump: unstick ? game.tick % 20 === 0 : (atk?.jump ?? false),
+    jump: unstick ? unstickJump(m, game.tick) : (atk?.jump ?? false),
     duck: !unstick && !ambushHold && (linger || (atk?.duck ?? false)),
     walk:
       engaging &&
