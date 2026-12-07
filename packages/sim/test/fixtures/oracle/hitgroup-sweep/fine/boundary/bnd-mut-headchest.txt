@@ -1,0 +1,31 @@
+interior transitions n=23 within 2u: 8 = 34.8%; lacking/reversed: 15
+incl bracketed (320) top edges n=26 within 2u: 11 = 42.3%
+    320/0 legs->stomach oracle -2.96 sim -2.85 off 0.1
+    320/0 stomach->chest oracle 2.15 sim None off None
+    320/0 chest->arms oracle 6.11 sim None off None
+    320/0 arms->head oracle 18.70 sim None off None
+TOP 320/0 head->none oracle 25.71 sim 25.13 off -0.08
+    320/45 legs->stomach oracle -2.02 sim -2.08 off -0.06
+    320/45 stomach->chest oracle 1.12 sim None off None
+    320/45 chest->arms oracle 4.29 sim None off None
+    320/45 arms->head oracle 18.71 sim None off None
+    320/45 head->chest oracle 20.71 sim None off None
+TOP 320/45 chest->none oracle 21.72 sim 21.34 off 0.0
+    320/90 legs->stomach oracle -2.04 sim -2.0 off 0.04
+    320/90 stomach->arms oracle 2.23 sim 2.35 off 0.13
+    320/90 arms->chest oracle 19.73 sim None off None
+TOP 320/90 chest->none oracle 21.75 sim 21.48 off 0.0
+    800/0 legs->stomach oracle -3.90 sim -3.52 off 0.38
+    800/0 stomach->chest oracle 2.17 sim None off None
+    800/0 chest->arms oracle 6.21 sim None off None
+    800/0 arms->head oracle 17.06 sim None off None
+TOP(unbracketed) 800/0 head->none oracle 24.01 sim 27.63 off 3.12
+    800/45 legs->stomach oracle -3.90 sim -3.52 off 0.38
+    800/45 stomach->arms oracle 2.25 sim 1.69 off -0.57
+    800/45 arms->head oracle 17.06 sim None off None
+TOP(unbracketed) 800/45 head->none oracle 24.02 sim 25.2 off 0.68
+    800/90 legs->stomach oracle -3.89 sim -3.77 off 0.12
+    800/90 stomach->chest oracle 3.13 sim None off None
+    800/90 chest->arms oracle 4.25 sim None off None
+    800/90 arms->head oracle 19.02 sim None off None
+TOP(unbracketed) 800/90 head->none oracle 24.03 sim 24.35 off 0.0
