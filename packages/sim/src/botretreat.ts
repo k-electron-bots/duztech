@@ -36,8 +36,33 @@ export interface HideMem {
   until: number
   /** IgnoreEnemies timer. */
   ignoreUntil: number
+  /** Route progress (m_areaEnteredTimestamp, cs_bot_pathfind.cpp:1549): the nav node the bot is in and since when. */
+  areaNode: number
+  areaSince: number
 }
-export const newHide = (): HideMem => ({ spot: null, until: 0, ignoreUntil: 0 })
+export const newHide = (): HideMem => ({
+  spot: null,
+  until: 0,
+  ignoreUntil: 0,
+  areaNode: -1,
+  areaSince: 0,
+})
+
+/** UpdatePathMovement gives up when no new nav area was entered for 5 s (giveUpDuration, cs_bot_pathfind.cpp:1549-1566). */
+export const PATH_GIVE_UP_TICKS = 5 * TICK_RATE
+
+/**
+ * Route progress on the Hide trip: entering a new node restarts the clock; true once 5 s passed without one. A bot off the
+ * graph (node < 0) neither progresses nor resets.
+ */
+export function hideStalled(h: HideMem, node: number, tick: number): boolean {
+  if (node >= 0 && node !== h.areaNode) {
+    h.areaNode = node
+    h.areaSince = tick
+    return false
+  }
+  return tick - h.areaSince > PATH_GIVE_UP_TICKS
+}
 
 export const isHiding = (h: HideMem, tick: number): boolean => h.spot !== null && tick < h.until
 export const isIgnoringEnemies = (h: HideMem, tick: number): boolean => tick < h.ignoreUntil
@@ -51,6 +76,8 @@ export function startHide(
   ignoreTicks: number = IGNORE_ENEMIES_TICKS,
 ): void {
   h.spot = spot
+  h.areaNode = -1
+  h.areaSince = tick
   h.ignoreUntil = tick + ignoreTicks
   h.until = tick + Math.round(rng.range(HIDE_HOLD_MIN_S, HIDE_HOLD_MAX_S) * TICK_RATE)
 }

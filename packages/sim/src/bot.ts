@@ -24,6 +24,7 @@ import {
   AMBUSH_SPOT_RANGE,
   RETREAT_MAX_RANGE,
   endHide,
+  hideStalled,
   hideTick,
   isHiding,
   isIgnoringEnemies,
@@ -610,10 +611,15 @@ export function botThink(game: Game, p: Player, rng: Rng, who: number | BotProfi
     game.tick - m.seenSince > Math.round((prof.reactionTime + prof.attackDelay) * TICK_RATE)
   let forward = 1
   let atk: ReturnType<typeof attackStep> | null = null
-  const searchSpot = (range: number): Vec3 | null =>
+  const searchSpot = (
+    range: number,
+    origin: Vec3 = p.move.pos,
+    spots: readonly Vec3[] = game.map.hidingSpots,
+    pick: (n: number) => number = (n) => Math.floor(rng.next() * n),
+  ): Vec3 | null =>
     findNearbyRetreatSpot(
-      game.map.hidingSpots,
-      p.move.pos,
+      spots,
+      origin,
       (pos) => {
         const candidates: { pos: Vec3; isSelf: boolean }[] = []
         for (const o of game.players.values()) {
@@ -727,8 +733,29 @@ export function botThink(game: Game, p: Player, rng: Rng, who: number | BotProfi
       }
     }
   }
-  const hideOn = isHiding(m.hide, game.tick)
-  const spotNow = hideOn ? hideTick(m.hide, p.move.pos) : { atSpot: false, crouch: false }
+  let hideOn = isHiding(m.hide, game.tick)
+  let spotNow = hideOn ? hideTick(m.hide, p.move.pos) : { atSpot: false, crouch: false }
+  // Hide trip give-up (cs_bot_pathfind.cpp:1549-1566, cs_bot_hide.cpp:395-448): no new nav area for 5 s is PATH_FAILURE; Hide re-picks
+  // the free spot nearest the old one, or hides where it stands (the REGAMEDLL_FIXES branch, :425-427).
+  if (
+    hideOn &&
+    !spotNow.atSpot &&
+    m.hide.spot &&
+    hideStalled(m.hide, navFor(game.map).nearest(p.move.pos, 96), game.tick)
+  ) {
+    const old = m.hide.spot
+    const byDist = game.map.hidingSpots
+      .filter((s) => s !== old && !(s[0] === old[0] && s[1] === old[1] && s[2] === old[2]))
+      .sort(
+        (u, v) =>
+          Math.hypot(u[0] - old[0], u[1] - old[1], u[2] - old[2]) -
+          Math.hypot(v[0] - old[0], v[1] - old[1], v[2] - old[2]),
+      )
+    const next = searchSpot(RETREAT_MAX_RANGE, old, byDist, () => 0)
+    m.hide.spot = next ?? [p.move.pos[0], p.move.pos[1], p.move.pos[2]]
+    m.hide.areaSince = game.tick
+    spotNow = hideTick(m.hide, p.move.pos)
+  }
   // Round-start safe time: nothing in sight, so the bot runs with the knife out. Seeing an enemy ends it.
   const safe = !engaging && game.tick < game.freezeUntilTick + safeTimeTicks(prof.aggression)
   // Camping: once per round, when safe time is over, a sniper carrier camps 10% of the time.

@@ -2,8 +2,17 @@ import { afterAll, beforeAll, describe, expect, it } from 'vitest'
 import { botMemOf, botThink } from '../src/bot'
 import { newAttack, attackStep } from '../src/botattack'
 import { noticeAlways } from '../src/botnoticable'
-import { IGNORE_ENEMIES_TICKS, hideTick, isHiding, newHide, startHide } from '../src/botretreat'
+import {
+  IGNORE_ENEMIES_TICKS,
+  PATH_GIVE_UP_TICKS,
+  hideStalled,
+  hideTick,
+  isHiding,
+  newHide,
+  startHide,
+} from '../src/botretreat'
 import { Game, type Player } from '../src/game'
+import { navFor } from '../src/nav'
 import { newGun } from '../src/gun'
 import { loadArena } from '../src/maps/arena'
 import { Rng } from '../src/rng'
@@ -259,5 +268,59 @@ describe('ambush hide after losing the enemy', () => {
     }
     expect(hides / trials).toBeGreaterThan(0.2)
     expect(hides / trials).toBeLessThan(0.47)
+  })
+})
+
+// Hide trip give-up (cs_bot_pathfind.cpp:1549-1566, cs_bot_hide.cpp:395-448, row 1.219): no new nav area for 5 s is PATH_FAILURE; Hide
+// then re-picks a spot near the old one, or hides where it stands (REGAMEDLL_FIXES branch, :425-427).
+describe('Hide trip progress and give-up', () => {
+  it('entering a new node restarts the 5 s clock; 5 s without one is a stall; off-graph neither resets nor progresses', () => {
+    expect(PATH_GIVE_UP_TICKS).toBe(500) // giveUpDuration 5 s at 100 Hz (cs_bot_pathfind.cpp:1549)
+    const h = newHide()
+    startHide(h, [0, 0, 0], 1000, constRng(0.5))
+    expect(hideStalled(h, 7, 1000)).toBe(false)
+    expect(hideStalled(h, 7, 1000 + PATH_GIVE_UP_TICKS)).toBe(false)
+    expect(hideStalled(h, 7, 1000 + PATH_GIVE_UP_TICKS + 1)).toBe(true)
+    expect(hideStalled(h, 8, 1000 + PATH_GIVE_UP_TICKS + 2)).toBe(false)
+    expect(hideStalled(h, -1, 1000 + 2 * PATH_GIVE_UP_TICKS + 3)).toBe(true)
+    expect(hideStalled(h, -1, 1000 + 2 * PATH_GIVE_UP_TICKS - 5)).toBe(false)
+  })
+
+  function stalled(spots: (a: Player) => Vec3[]) {
+    const { g, a } = setup()
+    const rng = new Rng(11)
+    botThink(g, a, rng, prof)
+    const m = botMemOf(a)
+    if (!m) throw new Error('no mem')
+    const list = spots(a)
+    map.hidingSpots = list
+    const old = list[0] as Vec3
+    startHide(m.hide, old, g.tick, rng)
+    m.hide.until = g.tick + 1500
+    g.step()
+    // the clock is 5.1 s old in the bot's current node: PATH_FAILURE on the next tick
+    m.hide.areaNode = navFor(map).nearest(a.move.pos, 96)
+    m.hide.areaSince = g.tick - PATH_GIVE_UP_TICKS - 10
+    botThink(g, a, rng, prof)
+    return { m, a, old }
+  }
+  it('a stalled trip re-picks the free spot nearest the old one (not the old spot)', () => {
+    const { m, old } = stalled((a) => [
+      [a.move.pos[0] + 800, a.move.pos[1], a.move.pos[2] - 250],
+      [a.move.pos[0] + 900, a.move.pos[1], a.move.pos[2] - 250],
+      [a.move.pos[0] + 1000, a.move.pos[1], a.move.pos[2] - 250],
+    ])
+    expect(m.hide.spot).toEqual([old[0] + 100, old[1], old[2]])
+    expect(m.hide.areaSince).toBeGreaterThan(0)
+  })
+  it('no other spot near the old one: the bot hides where it stands', () => {
+    const { m, a } = stalled((a) => [[a.move.pos[0] + 800, a.move.pos[1], a.move.pos[2] - 250]])
+    expect(m.hide.spot).not.toBeNull()
+    expect(
+      Math.hypot(
+        (m.hide.spot as Vec3)[0] - a.move.pos[0],
+        (m.hide.spot as Vec3)[1] - a.move.pos[1],
+      ),
+    ).toBeLessThan(20)
   })
 })
