@@ -49,6 +49,17 @@ describe('aim-frame phase (animating.cpp:14-42)', () => {
     run(e, 'elite', 1, 310)
     expect(e.frame).toBeCloseTo(256 * (310 / 300) - 256, 6)
   })
+  it('after 20 s the frame has wrapped, not clamped at 255 (the sequences loop: STUDIO_LOOPING)', () => {
+    const k = newAimFrame()
+    advanceAimFrame(k, 'knife', 1)
+    run(k, 'knife', 1, 2001)
+    expect(k.frame).toBeCloseTo(2001 * 1.024 - 8 * 256, 5)
+    expect(k.frame).toBeLessThan(255)
+    const e = newAimFrame()
+    advanceAimFrame(e, 'elite', 1)
+    run(e, 'elite', 1, 2001)
+    expect(e.frame).toBeCloseTo(2001 * (256 / 300) - 6 * 256, 5)
+  })
   it('a different aim sequence resets the frame to 0 (SetAnimation)', () => {
     const s = newAimFrame()
     advanceAimFrame(s, 'knife', 1)

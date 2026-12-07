@@ -2,11 +2,15 @@ import { readFileSync } from 'node:fs'
 import { dirname, resolve } from 'node:path'
 import { fileURLToPath } from 'node:url'
 import { describe, expect, it } from 'vitest'
-import { type LivePoseClass, poseBoneOrigins } from '../src/pose'
+import { type LivePoseClass, poseBoneOrigins, slerp } from '../src/pose'
 
 // Fit of the animated aim classes (knife seq 75, elite seq 26) against the rig's per-bone world dumps
 // (DUZBONEHDR/DUZBONE in oracle/live-pose-classes/cls-*.trace.txt). Same method as tools/mdl/live_pose_classfit.py:
 // per dump, search the gait yaw (0.125 deg) for the least rms over the 53 bone origins, pev->frame taken from the header.
+// Measured over 40 dumps per class (mean / worst rms, units): knife 0.0710 / 0.0840, elite 0.0858 / 0.0996. The 0.1 bound
+// is the reference class (reference fit: knife 0.005/0.080, elite 0.011/0.098), not a tuned margin; it is never raised.
+// The pev->frame RATE is not confirmed here: consecutive dumps differ by a constant 188.416 (knife) / 114.347 (elite) frame
+// units whatever their logged t jitter (0.202-0.207 s), so the dumps alias the loop; rate stays [R] (aimframe.ts).
 const DIR = resolve(dirname(fileURLToPath(import.meta.url)), 'fixtures/oracle/live-pose-classes')
 interface Dump {
   seq: number
@@ -117,5 +121,34 @@ describe.each([
     const mid = at(128 + 256 / 30 / 2)
     expect(dist(mid, at(128))).toBeLessThan(dist(at(128), at(128 + 256 / 30)))
     expect(dist(mid, at(128 + 256 / 30))).toBeLessThan(dist(at(128), at(128 + 256 / 30)))
+  })
+})
+
+describe('slerp takes the short way (shortest-path flip)', () => {
+  it('slerp(p, q) equals slerp(p, -q): the opposite-sign quaternion is the same rotation', () => {
+    const p: [number, number, number, number] = [0.5, 0.5, 0.5, 0.5]
+    const q: [number, number, number, number] = [0.1, 0.2, 0.3, Math.sqrt(1 - 0.14)]
+    const nq: [number, number, number, number] = [-q[0], -q[1], -q[2], -q[3]]
+    const a = slerp(p, q, 0.37)
+    const b = slerp(p, nq, 0.37)
+    for (let i = 0; i < 4; i++) expect(b[i]).toBeCloseTo(a[i] as number, 12)
+  })
+})
+
+describe('the aim sequences loop (STUDIO_LOOPING 0x0001, engine/studio.h:349; seq 75 and seq 26 flagged, grid headers)', () => {
+  it.each([
+    ['cls-knife', 75],
+    ['cls-elite', 26],
+  ] as const)('%s: dumps after 20 s are not clamped at 255 and the frame wraps', (file, seq) => {
+    const all = parse(file).filter((d) => d.seq === seq)
+    const late = all.filter((d) => d.frame > 0 && d.bones.length > 0)
+    expect(late.length).toBeGreaterThan(50)
+    expect(Math.max(...late.map((d) => d.frame))).toBeLessThan(255.5)
+    expect(late.filter((d) => d.frame >= 254.9).length).toBe(0)
+    // a wrap shows as a frame smaller than its predecessor
+    let drops = 0
+    for (let i = 1; i < late.length; i++)
+      if ((late[i] as Dump).frame < (late[i - 1] as Dump).frame) drops++
+    expect(drops).toBeGreaterThan(5)
   })
 })

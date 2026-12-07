@@ -45,7 +45,7 @@ const angleQuat = (p: number, r: number, y: number): Q => {
     cr * cp * cy + sr * sp * sy,
   ]
 }
-const slerp = (p: Q, qIn: Q, t: number): Q => {
+export const slerp = (p: Q, qIn: Q, t: number): Q => {
   let q = qIn
   let d2 = 0
   let s2 = 0
