@@ -58,7 +58,50 @@ export function outwardNormal(v: number[][]): V3 {
     for (let i = 0; i < 3; i++) c[i] = (c[i] as number) + (p[i] as number) / v.length
   const front: V3 = [c[0] + n[0] * 0.75, c[1] + n[1] * 0.75, c[2] + n[2] * 0.75]
   const back: V3 = [c[0] - n[0] * 0.75, c[1] - n[1] * 0.75, c[2] - n[2] * 0.75]
-  return solidAt(front) && !solidAt(back) ? [-n[0], -n[1], -n[2]] : n
+  const fs = solidAt(front)
+  const bs = solidAt(back)
+  if (fs && !bs) return [-n[0], -n[1], -n[2]]
+  // Open on both sides (the water sheets and the world-bottom slab, all two-sided duplicates): the compiled BSP winds
+  // faces clockwise from the front, so the front is opposite the counter-clockwise normal (989 of 991 faces with one
+  // solid side follow this). The face lights, and is drawn, on that side only.
+  if (!fs && !bs) return [-n[0], -n[1], -n[2]]
+  return n
+}
+
+const vkey = (v: number[][]): string =>
+  v
+    .map((p) => p.join(','))
+    .sort()
+    .join(';')
+
+/**
+ * Indices of polys that share their exact vertex set with another poly: the compiled arena holds 184 such pairs
+ * (the world-bottom slab and the water sheets), one face per side of the plane. The reference draws only the face
+ * whose front the viewer is on; drawing both double-sided z-fights two different bakes (and blends water twice).
+ */
+export function duplicateFaces(polys: { v: number[][] }[]): Set<number> {
+  const by = new Map<string, number[]>()
+  polys.forEach((p, i) => {
+    const k = vkey(p.v)
+    by.set(k, [...(by.get(k) ?? []), i])
+  })
+  const out = new Set<number>()
+  for (const ids of by.values()) if (ids.length > 1) for (const i of ids) out.add(i)
+  return out
+}
+
+/** Swap each triangle's 2nd and 3rd vertex, so a counter-clockwise (front) test selects the opposite side. */
+export function flipWinding(b: BakedPoly): BakedPoly {
+  const swap = (a: number[]): number[] => {
+    const o = a.slice()
+    for (let t = 0; t + 8 < a.length; t += 9)
+      for (let k = 0; k < 3; k++) {
+        o[t + 3 + k] = a[t + 6 + k] as number
+        o[t + 6 + k] = a[t + 3 + k] as number
+      }
+    return o
+  }
+  return { positions: swap(b.positions), colors: swap(b.colors) }
 }
 
 /** The raw bake: the poly cut on the luxel grid, one baked value per piece. */
