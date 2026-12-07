@@ -1,0 +1,151 @@
+// Row 1.221: an engaged bot with an empty weapon must reload or re-arm. Source (ReGameDLL_CS master, read 12-06):
+//  - ReloadCheck cs_bot_weapon.cpp:688-730 has no enemy-visible gate; clip 0 falls through to Reload() except skill > 0.5 + attacking + pistol loaded.
+//  - cs_bot_update.cpp:533-538: not safe, not grenade, CBot::IsActiveWeaponOutOfAmmo (clip 0 and reserve 0) -> EquipBestWeapon;
+//    :541-544 same while on the knife; EquipBestWeapon (cs_bot_weapon.cpp:440-471) = primary if HasAnyAmmo (clip != 0 or reserve > 0),
+//    else pistol, else knife, throttled 5 s by the equip timer that a primary or pistol DoEquip restarts; no skill gate.
+// Seed end states of the hunt (601, 104, 105, 351, 355, 606, 852) are the field cases: every alive bot held an empty weapon.
+import { describe, expect, it } from 'vitest'
+import { botMemOf, botThink } from '../src/bot'
+import { noticeAlways } from '../src/botnoticable'
+import { equipBestDecision } from '../src/botreload'
+import { Game, type Player } from '../src/game'
+import { newGun } from '../src/gun'
+import { loadArena } from '../src/maps/arena'
+import { Rng } from '../src/rng'
+import type { Vec3 } from '../src/vec'
+
+noticeAlways()
+const map = loadArena()
+function make(skill: number) {
+  const g = new Game(map, 5)
+  g.awaitingStart = false
+  g.addPlayer(1, 'a', 'T', true)
+  g.addPlayer(2, 'b', 'CT', false)
+  g.step()
+  const a = g.players.get(1) as Player
+  const b = g.players.get(2) as Player
+  a.move.pos = [-1540.68, 35, 224.03]
+  a.move.onGround = true
+  a.move.yaw = 90
+  a.input.cmd = { ...a.input.cmd, yaw: 90 }
+  g.freezeUntilTick = 0
+  g.phase = 'live'
+  const prof = { skill, aggression: 0.5, reactionTime: 0.2, attackDelay: 0, legacy: false }
+  const rifle = newGun('m4a1')
+  a.guns[1] = rifle
+  a.slot = 1
+  g.tick = 5000 // well past the round-start safe time
+  // enemy 300 u ahead in clear view: the bot is engaged for the whole test
+  b.move.pos = [a.move.pos[0], a.move.pos[1] + 300, a.move.pos[2]] as Vec3
+  b.health = 1e6
+  return { g, a, b, prof, rifle, rng: new Rng(3) }
+}
+/** Apply what the bot asked for, as the room would (a slot press switches, 0 keeps). */
+const apply = (a: Player) => {
+  if (a.input.slot !== 0) a.slot = a.input.slot as 1 | 2 | 3
+}
+
+describe('equipBestDecision (CCSBot::Update equip checks, EquipBestWeapon)', () => {
+  const v = {
+    safe: false,
+    activeOutOfAmmo: true,
+    usingKnife: false,
+    primaryAny: true,
+    pistolAny: true,
+    equipOk: true,
+  }
+  it('primary first, then pistol, then knife; each needs ammo anywhere in clip or reserve', () => {
+    expect(equipBestDecision(v)).toBe('primary')
+    expect(equipBestDecision({ ...v, primaryAny: false })).toBe('pistol')
+    expect(equipBestDecision({ ...v, primaryAny: false, pistolAny: false })).toBe('knife')
+  })
+  it('does nothing when safe, when the active weapon still has ammo, or inside the 5 s equip throttle', () => {
+    expect(equipBestDecision({ ...v, safe: true })).toBe('none')
+    expect(equipBestDecision({ ...v, activeOutOfAmmo: false })).toBe('none')
+    expect(equipBestDecision({ ...v, equipOk: false })).toBe('none')
+  })
+  it('on the knife while not safe it re-equips a gun that has ammo (update.cpp:541-544)', () => {
+    expect(equipBestDecision({ ...v, activeOutOfAmmo: false, usingKnife: true })).toBe('primary')
+  })
+})
+
+describe('1.221 through botThink, enemy in view (engaged)', () => {
+  it('pin 1: clip 0, reserve left, skill 0.5, enemy visible: the reload starts at once', () => {
+    const { g, a, prof, rifle, rng } = make(0.5)
+    rifle.ammo = 0
+    rifle.reserve = 60
+    botThink(g, a, rng, prof)
+    expect(a.input.reload).toBe(true)
+  })
+  it('pin 2: skill 0.8 attacking with an empty rifle and a loaded pistol swaps to the pistol', () => {
+    const { g, a, prof, rifle, rng } = make(0.8)
+    rifle.ammo = 0
+    rifle.reserve = 60
+    botThink(g, a, rng, prof)
+    expect(a.input.slot).toBe(2)
+  })
+  it('pin 3a: primary 0/0, loaded pistol, skill 0.5 (hunt seed 601): equips the pistol with the enemy in view', () => {
+    const { g, a, prof, rifle, rng } = make(0.5)
+    rifle.ammo = 0
+    rifle.reserve = 0
+    botThink(g, a, rng, prof)
+    expect(a.input.slot).toBe(2)
+  })
+  it('pin 3b: pistol 0/0 in hand after a pistol swap, primary 0/60 (hunt seed 351): goes back to the primary without waiting for 5 s unseen', () => {
+    const { g, a, prof, rifle, rng } = make(0.5)
+    botThink(g, a, rng, prof) // creates the bot mem
+    const m = botMemOf(a)
+    if (!m) throw new Error('no bot mem')
+    rifle.ammo = 0
+    rifle.reserve = 60
+    const pistol = a.guns[2]
+    if (!pistol) throw new Error('no pistol')
+    pistol.ammo = 0
+    pistol.reserve = 0
+    a.slot = 2
+    m.pistolHold = true // the bot swapped to the pistol earlier in the fight
+    m.equipAt = -1e9
+    g.tick++
+    botThink(g, a, rng, prof)
+    expect(a.input.slot).toBe(1)
+    expect(m.pistolHold).toBe(false)
+  })
+  it('pin 3c: both guns 0/0 (hunt seed 851): the knife comes out and never a no-ammo weapon', () => {
+    const { g, a, prof, rifle, rng } = make(0.5)
+    rifle.ammo = 0
+    rifle.reserve = 0
+    const pistol = a.guns[2]
+    if (!pistol) throw new Error('no pistol')
+    pistol.ammo = 0
+    pistol.reserve = 0
+    botThink(g, a, rng, prof)
+    expect(a.input.slot).toBe(3)
+    for (let i = 0; i < 700; i++) {
+      apply(a)
+      g.tick++
+      botThink(g, a, rng, prof)
+      expect(a.input.slot === 1 || a.input.slot === 2).toBe(false)
+    }
+  })
+  it('pin 3d: the 5 s equip throttle holds the swap back until it elapses', () => {
+    const { g, a, prof, rifle, rng } = make(0.5)
+    rifle.ammo = 0
+    rifle.reserve = 0
+    botThink(g, a, rng, prof) // creates the bot mem; this call equips the pistol (timer starts)
+    apply(a)
+    const m = botMemOf(a)
+    if (!m) throw new Error('no bot mem')
+    const pistol = a.guns[2]
+    if (!pistol) throw new Error('no pistol')
+    pistol.ammo = 0
+    pistol.reserve = 0
+    rifle.reserve = 60 // the primary has ammo again: a throttled bot must wait
+    g.tick = m.equipAt + 499
+    a.slot = 2
+    botThink(g, a, rng, prof)
+    expect(a.input.slot).toBe(0)
+    g.tick = m.equipAt + 500
+    botThink(g, a, rng, prof)
+    expect(a.input.slot).toBe(1)
+  })
+})
