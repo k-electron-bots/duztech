@@ -1235,7 +1235,7 @@ export function botThink(game: Game, p: Player, rng: Rng, who: number | BotProfi
         : engaging &&
           reacted &&
           stunOk &&
-          // FireWeaponAtEnemy (cs_bot_weapon.cpp:58-61): no trigger while reloading or with an empty clip, so the
+          // FireWeaponAtEnemy (cs_bot_weapon.cpp:56-61): no trigger while reloading or with an empty clip, so the
           // room's dry-fire lock never blocks the reload start (row 1.233).
           !reloading0 &&
           (cur0?.ammo ?? 0) !== 0 &&
@@ -1244,9 +1244,10 @@ export function botThink(game: Game, p: Player, rng: Rng, who: number | BotProfi
           game.tick > m.fireAt && // strict, as the source (gpGlobals->time > m_fireWeaponTimestamp)
           onAim &&
           m.fireToggle,
-    // Level-triggered in the source (IN_RELOAD held until the weapon accepts it); the room starts a reload on the
-    // rising edge only, so the bot drops the button the tick after sending it. A refused first try (mid attack
-    // cycle, deploy gate) is then retried on the next edge instead of never (row 1.233, hunt seed 105).
+    // [U] Source: IN_RELOAD is held level-triggered and ReloadCheck re-calls it each update (game_shared/bot/bot.cpp:204),
+    // so a refused try is retried one frame later. The room starts a reload on the rising edge only (game.ts:917), so the
+    // sim alternates press and release: the retry costs 2 ticks, not 1 frame. A refused first try (mid attack cycle,
+    // deploy gate) is retried on the next edge instead of never (row 1.233, hunt seed 105).
     reload: act === 'reload' && !p.prevReload,
     scope: scopeNow,
     slot:

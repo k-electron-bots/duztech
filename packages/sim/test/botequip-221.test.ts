@@ -168,7 +168,7 @@ describe('1.233 reload retry (hunt seed 105: CT ak47 0/30 held the button for 70
   })
 })
 
-describe('1.233 no trigger on an empty clip (FireWeaponAtEnemy, cs_bot_weapon.cpp:58-61)', () => {
+describe('1.233 no trigger on an empty clip (FireWeaponAtEnemy, cs_bot_weapon.cpp:56-61)', () => {
   const fires = (ammo: number) => {
     const { g, a, prof, rifle, rng } = make(0.5)
     rifle.ammo = ammo
