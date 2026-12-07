@@ -2,6 +2,11 @@
  * Detector hunt over the source-profile bots (not trained policies): full 6v6-style matches at sim level, no sockets.
  * Every round start hands a random primary to about half of the bots so all weapons get used. Writes one JSONL file of
  * hits (seed, tick, bot, weapon, detail) and one stats line per seed.
+ * Round lengths: roundLive (freeze end to live -> dwell) matches the oracle's Round_Start..Round_End live time (the rig ran
+ * mp_freezetime 0). roundTicks (freeze start to next freeze start = freeze + live + dwell) and maxRound do not: never compare
+ * them to oracle round durations. openLive is the matching open-round figure.
+ * Hit records carry retreating/engaged read at the tick the hit was recorded (detector-module hits: the tick the snap that
+ * produced it was processed; seenAt).
  * Run from apps/server: npx tsx ../../packages/evals/scripts/bot-hunt.ts <outFile> <seedFrom> <seedTo> <ticks>
  * Per seed the config varies: team size 1..6, bot difficulty 0..3, a weapon pool offset. One map (the arena).
  */
@@ -58,6 +63,8 @@ for (let seed = Number(from); seed <= Number(to); seed++) {
   g.awaitingStart = false
   g.startRound()
   const det = new Detectors()
+  let hitCursor = 0
+  const hitCtx: { retreating: boolean | null; engaged: boolean | null; seenAt: number }[] = []
   const mem = new Map<number, Mem>()
   const hits: Record<string, number> = {}
   const rec = (kind: string, p: Player, detail: string) => {
@@ -236,6 +243,16 @@ for (let seed = Number(from); seed <= Number(to); seed++) {
         rec('overlay-without-scope', p, 'overlay shown while unscoped')
     }
     det.snap({ t: 'snap', tick: g.tick, players: snapPlayers } as never)
+    // Detector-module hits are written after the run: record the bot's state at the tick the hit appears (the detector's tick).
+    for (; hitCursor < det.hits.length; hitCursor++) {
+      const hp = g.players.get(det.hits[hitCursor]?.agent as number)
+      const bm = hp ? botMemOf(hp) : undefined
+      hitCtx.push({
+        retreating: hp ? g.tick < (bm?.attack.retreatUntil ?? 0) : null,
+        engaged: bm?.wasEngaging ?? null,
+        seenAt: g.tick,
+      })
+    }
   }
   const tail = g.tick - roundStart
   // End state of the open round, to split "round never ends" by cause: below the world (alive, faithful), empty primary
@@ -253,11 +270,11 @@ for (let seed = Number(from); seed <= Number(to); seed++) {
       engaged: botMemOf(p)?.wasEngaging ?? false,
       retreating: g.tick < (botMemOf(p)?.attack.retreatUntil ?? 0),
     }))
-  for (const h of det.hits) {
+  for (const [hi, h] of det.hits.entries()) {
     hits[h.kind] = (hits[h.kind] ?? 0) + 1
     appendFileSync(
       out,
-      `${JSON.stringify({ seed, tick: h.tick, bot: h.agent, per, diff, kind: h.kind, detail: h.detail })}\n`,
+      `${JSON.stringify({ seed, tick: h.tick, bot: h.agent, per, diff, kind: h.kind, detail: h.detail, ...hitCtx[hi] })}\n`,
     )
   }
   appendFileSync(
