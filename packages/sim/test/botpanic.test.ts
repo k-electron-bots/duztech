@@ -228,6 +228,7 @@ describe('the stun delays the first shot', () => {
     for (let i = 0; i < 200 && fired < 0; i++) {
       g.tick++
       botThink(g, a, rng, prof)
+      g.tick++ // fixture does not step the world; the Upkeep cadence reads the tick
       if (a.input.fire) fired = g.tick
     }
     return { fired, seen, m }

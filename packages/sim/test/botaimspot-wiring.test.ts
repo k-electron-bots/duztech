@@ -75,9 +75,11 @@ function pitchAfter(weapon: string, wallAbove: number | null, opts: Opts = {}) {
       },
     }
   }
+  // The spring steps once per Upkeep (every 4th tick), so convergence takes about 4x the old per-tick warm-up.
   for (let i = 0; i < 40; i++) {
     hold()
     botThink(g, a, rng, prof(1))
+    g.tick++ // this fixture does not step the world; the cadence reads the tick
   }
   const eyeZ = a.move.pos[2] + eyeHeight(a.move)
   const pitchTo = (z: number) => (-Math.atan2(z - eyeZ, 200) * 180) / Math.PI

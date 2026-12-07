@@ -86,6 +86,7 @@ function pile(
   for (let i = 0; i < 40; i++) {
     hold()
     botThink(g, a, rng, prof)
+    g.tick++ // fixture does not step the world; the Upkeep cadence reads the tick
   }
   return a
 }
