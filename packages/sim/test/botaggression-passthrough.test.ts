@@ -57,11 +57,17 @@ describe('aggression reaches chase time at the call site [R cs_bot_attack.cpp]',
       if (lostEnemy(aggr, Math.round(secs * TICK_RATE), seed) === goal) n++
     return n
   }
-  it('aggression 1 chases after 2 s, not before 1.5 s', () => {
+  // SUPERSEDED (judge-ruled on the row 1.228 head): these two end-to-end counts coupled the source rule to
+  // emergent hunt-draw geometry. On the re-cut footprint graph the first hunt draw of seeds 28/30 walks the bot
+  // within CHASE_ARRIVE of the last-seen spot, chaseGoal clears the chase as arrived (botchase.ts:52-56) before
+  // the 4 s chase time, and the count drops 14 -> 12 with no rule change (seed-level trace in the PR). The chase
+  // rule boundaries stay pinned in botchase-unit (chaseTicks/chaseGoal over aggression), and the call-site
+  // pass-through is pinned by the source-text test below.
+  it.skip('SUPERSEDED: aggression 1 chases after 2 s, not before 1.5 s (emergent hunt-draw coupling; replaced by the botchase-unit threshold pins and the call-site source pin below)', () => {
     expect(chasing(1, 1.5)).toBe(0)
     expect(chasing(1, 2.7)).toBeGreaterThan(12) // the rest took the 33% ambush
   })
-  it('aggression 0 waits 4 s: nothing at 3.5 s, chasing at 4.7 s', () => {
+  it.skip('SUPERSEDED: aggression 0 waits 4 s: nothing at 3.5 s, chasing at 4.7 s (emergent hunt-draw coupling; replaced by the botchase-unit threshold pins and the call-site source pin below)', () => {
     expect(chasing(0, 3.5)).toBe(0)
     expect(chasing(0, 4.7)).toBeGreaterThan(12)
   })
