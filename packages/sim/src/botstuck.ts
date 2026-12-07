@@ -6,8 +6,9 @@
  * resets the monitor. The source samples once per bot think; the 0.1 s sample step is the source's bot think interval [R] (g_flBotFullThinkInterval), so the
  * stuck window is 0.5 s. Ladders are not in this game, so the ladder speed (10) is not ported.
  */
-import type { Rng } from './rng'
+
 import { TICK_RATE } from './constants'
+import type { Rng } from './rng'
 import type { Vec3 } from './vec'
 
 /** Speed samples averaged (MAX_VEL_SAMPLES) [R]. */
@@ -29,6 +30,8 @@ export interface StuckMem {
   jumpAt: number
   dir: number
   dirUntil: number
+  /** Tick of the last wiggle jump (CBot::m_jumpTimestamp). */
+  jumpTs: number
 }
 export const newStuck = (): StuckMem => ({
   stuck: false,
@@ -40,6 +43,7 @@ export const newStuck = (): StuckMem => ({
   jumpAt: 0,
   dir: 0,
   dirUntil: 0,
+  jumpTs: -1e9,
 })
 
 export function resetStuck(s: StuckMem, pos: Vec3): void {
@@ -47,6 +51,14 @@ export function resetStuck(s: StuckMem, pos: Vec3): void {
   s.idx = 0
   s.count = 0
   s.last = [...pos] as Vec3
+}
+
+/** CBot::IsJumping (game_shared/bot/bot.cpp:153-168) [R]: true for 1 s after a jump, and until the ground is hit up to 3 s. */
+export function isJumping(s: StuckMem, tick: number, airborne: boolean): boolean {
+  const dt = (tick - s.jumpTs) / TICK_RATE
+  if (dt > 3) return false
+  if (dt < 1) return true
+  return airborne
 }
 
 export interface Wiggle {
@@ -88,6 +100,8 @@ export function stuckStep(
     resetStuck(s, pos)
     return null
   }
+  // PathFollow wiggles only when stuck and not IsJumping (cs_bot_pathfind.cpp:1521).
+  if (isJumping(s, tick, airborne)) return null
   if (tick >= s.dirUntil) {
     s.dir = Math.floor(rng.next() * 4)
     s.dirUntil = tick + Math.round((0.5 + rng.next()) * TICK_RATE)
@@ -95,6 +109,7 @@ export function stuckStep(
   let jump = false
   if (tick >= s.jumpAt) {
     jump = true
+    s.jumpTs = tick
     s.jumpAt = tick + Math.round((1 + rng.next()) * TICK_RATE)
   }
   return {

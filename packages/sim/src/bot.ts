@@ -922,8 +922,11 @@ export function botThink(game: Game, p: Player, rng: Rng, who: number | BotProfi
   const wg = tryingToMove
     ? stuckStep(m.stuck, game.tick, p.move.pos, p.move.ducked, !p.move.onGround, rng)
     : null
-  const wiggling = wg && m.jam.phase === 'none' && !midJump && p.move.onGround
-  if (wg && wiggling && floorRingClear(m.roam.probe, p.move.pos))
+  // Swimming: the reference wiggles with no ground or floor test (cs_bot_pathfind.cpp:1521), and a wiggle jump in water
+  // swims up (PM_Jump vz 100), which is how a bot leaves a pool. The floor guards stay for dry ground. [U]
+  const swimming = p.move.waterLevel >= 2
+  const wiggling = wg && m.jam.phase === 'none' && !midJump && (p.move.onGround || swimming)
+  if (wg && wiggling && (swimming || floorRingClear(m.roam.probe, p.move.pos)))
     cmd = { ...cmd, forward: wg.forward, side: wg.side, jump: wg.jump }
   // A look-at (botlook.ts) turns the view toward a spot while the walk keeps its world direction. Enemies in view win.
   if (!engaging) {

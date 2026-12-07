@@ -1,11 +1,11 @@
 import { describe, expect, it } from 'vitest'
 import {
+  newStuck,
   STUCK_SAMPLE_TICKS,
   STUCK_SAMPLES,
   STUCK_SPEED,
-  UNSTUCK_RANGE,
-  newStuck,
   stuckStep,
+  UNSTUCK_RANGE,
 } from '../src/botstuck'
 import { Rng } from '../src/rng'
 import type { Vec3 } from '../src/vec'
@@ -152,13 +152,20 @@ describe('stuck monitor and wiggle [R]', () => {
     const runs: number[] = []
     let cur = ''
     let len = 0
+    let broken = false
     for (let t = 100; t < 100 + 6000; t++) {
       const w = stuckStep(s, t, [0, 0, 0], false, false, rng)
-      if (!w) throw new Error('unstuck')
+      if (!w) {
+        // IsJumping: no wiggle for 1 s after a jump (cs_bot_pathfind.cpp:1521, bot.cpp:153-168)
+        expect(t - (jumps[jumps.length - 1] as number)).toBeLessThan(100)
+        broken = true // a path-driven gap: this run's length is not measured
+        continue
+      }
       const key = `${w.forward},${w.side}`
       dirs.add(key)
       if (key !== cur) {
-        if (len) runs.push(len)
+        if (len && !broken) runs.push(len)
+        broken = false
         cur = key
         len = 0
       }
@@ -175,5 +182,23 @@ describe('stuck monitor and wiggle [R]', () => {
     expect(jumps.length).toBeGreaterThan(30)
     // a held direction is at least 0.5 s unless the next draw repeats it (runs merge), so no run is shorter than 50
     for (const r of runs.slice(1, -1)) expect(r).toBeGreaterThanOrEqual(50)
+  })
+  it('no wiggle while IsJumping: 1 s after a jump, and up to 3 s while airborne (CBot::IsJumping)', () => {
+    const mk = () => {
+      const s = newStuck()
+      const rng = new Rng(11)
+      let t = 0
+      let w = null as ReturnType<typeof stuckStep>
+      for (; t < 400 && !w?.jump; t++) w = stuckStep(s, t, [0, 0, 0], false, false, rng)
+      return { s, rng, t: t - 1 }
+    }
+    const a = mk()
+    expect(stuckStep(a.s, a.t + 50, [0, 0, 0], false, false, a.rng)).toBeNull()
+    expect(stuckStep(a.s, a.t + 99, [0, 0, 0], false, false, a.rng)).toBeNull()
+    expect(stuckStep(a.s, a.t + 101, [0, 0, 0], false, false, a.rng)).not.toBeNull()
+    const b = mk()
+    expect(stuckStep(b.s, b.t + 150, [0, 0, 0], false, true, b.rng)).toBeNull()
+    expect(stuckStep(b.s, b.t + 299, [0, 0, 0], false, true, b.rng)).toBeNull()
+    expect(stuckStep(b.s, b.t + 301, [0, 0, 0], false, true, b.rng)).not.toBeNull()
   })
 })
