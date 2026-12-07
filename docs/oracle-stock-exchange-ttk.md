@@ -1,6 +1,15 @@
 # Exchange and TTK from the four stock natural runs (r1-r4)
 
-Label: VERIFIED-measured on the rig build f14d86f6 (see `oracle-stock-rerun.md`: both builds, 47 hunks classified, hunk 13 inert by logged evidence). Replaces the artifact-era #646 numbers (old rig, g_flBotCommandInterval 0). Source: `/tmp/stall-rerun2-r1..r4.log` (raw logs not committed; the committed analyzer and its printed output are `stock-rerun/exchange_ttk.py.txt`, `exchange-ttk-output.txt`, `exchange-kills.json`).
+Label: MEASURED (raw logs not committed) on the rig build f14d86f6 (see `oracle-stock-rerun.md`: both builds, 47 hunks classified, hunk 13 inert by logged evidence). Replaces the artifact-era #646 numbers (old rig, g_flBotCommandInterval 0). Source: `/tmp/stall-rerun2-r1..r4.log` (raw logs not committed; the committed analyzer and its printed output are `stock-rerun/exchange_ttk.py.txt`, `exchange-ttk-output.txt`, `exchange-kills.json`).
+
+## Usable comparison rates (judge ruling on #735)
+
+No bar from the <400 u band (r2 56% is an outlier). Usable rates for a sim comparison:
+- kills per alive bot-minute per (run, bot) cluster: mean 1.92, sd 1.34, per-run means 1.69-2.17
+- hit rate in the 400-799 u band: 26-32%
+- shots per kill per run: 6.0-8.1
+
+A sim comparison must use this exact definition set: kill attribution, TTK visibility, engaged basis, window t30..150, alive-time denominators (all as defined in Basis below and in `exchange_ttk.py.txt`).
 
 ## Basis
 - Window t 30..150 s, 12 bots per run (6 T, 6 CT), 4 runs = 48 (run, bot) clusters. Cluster unit is (run, bot). Spread below is per run and per (run, bot); there is no bar here from a pooled number alone.
