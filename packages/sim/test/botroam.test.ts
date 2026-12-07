@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest'
 import { botThink } from '../src/bot'
-import { Game, type Player } from '../src/game'
 import { newRoam, pickWaypoint, roamPlan, roamStep } from '../src/botroam'
+import { Game, type Player } from '../src/game'
 import { loadArena } from '../src/maps/arena'
 import { newPlayerMove, stepPlayer } from '../src/movement'
 import { type NavNode, navFor } from '../src/nav'
@@ -33,8 +33,19 @@ function tour(seed: number, minutes: number) {
           visited.add(w)
       }
   }
-  const hit = plan.waypoints.filter((w) => visited.has(w)).length
-  return { share: hit / plan.waypoints.length, waypoints: plan.waypoints.length, hit, m, tick }
+  // Row 1.228: the graph follows the oracle's two-component split, so a bot can only ever tour the
+  // waypoints in its own component. The share is measured against those, not the whole arena.
+  const spawnNode = g.nearest(spawn, 40)
+  const reachable = plan.waypoints.filter((w) => g.path(spawnNode, w) !== null)
+  const reachableHit = reachable.filter((w) => visited.has(w)).length
+  return {
+    share: reachableHit / reachable.length,
+    waypoints: plan.waypoints.length,
+    reachable: reachable.length,
+    hit: reachableHit,
+    m,
+    tick,
+  }
 }
 
 describe('roam (slice 2)', () => {
@@ -56,8 +67,9 @@ describe('roam (slice 2)', () => {
     expect(Math.max(...xs)).toBeGreaterThan(-1200) // and the T half
   })
 
-  // Measured (3 seeds, 5 sim minutes alone from a T spawn): 39%, 54%, 46% of waypoints. The floor sits below the minimum.
-  it('a lone bot tours at least 33% of the waypoints in 5 simulated minutes and never leaves the floor graph', () => {
+  // Measured before the split (3 seeds, 5 sim minutes alone from a T spawn): 39%, 54%, 46% of all
+  // waypoints. After the row-1.228 split the share is of the component's reachable waypoints.
+  it("a lone bot tours at least 33% of its component's waypoints in 5 simulated minutes and never leaves the floor graph", () => {
     for (const seed of [1, 2, 3]) {
       const r = tour(seed, 5)
       expect(r.tick).toBe(5 * 3600) // a route was always found
@@ -139,13 +151,13 @@ describe('roam keeps a jump edge in flight (void falls)', () => {
   it('a goal that moves mid-jump does not restart the follower; it is taken up after the jump', () => {
     const plan = roamPlan(g)
     const pos = (w: number) => (g.nodes[w] as NavNode).pos
+    // Row 1.228: the exercise needs one component — far waypoints must also be reachable.
+    const a0 = plan.waypoints[0] as number
     const far = plan.waypoints.filter(
       (w) =>
-        Math.hypot(
-          pos(w)[0] - pos(plan.waypoints[0] as number)[0],
-          pos(w)[1] - pos(plan.waypoints[0] as number)[1],
-        ) > 400,
+        Math.hypot(pos(w)[0] - pos(a0)[0], pos(w)[1] - pos(a0)[1]) > 400 && g.path(a0, w) !== null,
     )
+    expect(far.length).toBeGreaterThanOrEqual(2)
     const [a, c, b] = [plan.waypoints[0] as number, far[0] as number, far[far.length - 1] as number]
     const m = newPlayerMove([...pos(c)], 0)
     const mem = newRoam(map)
