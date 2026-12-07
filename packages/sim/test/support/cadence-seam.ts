@@ -15,7 +15,12 @@ export function cadenceEveryFrame(): void {
 export function cadenceFirstFrameDue(): void {
   cadenceSwitches.firstDue = true
 }
+/** The sim-only ledge edge brake [U] (bot.ts) off, for fixtures that measure something the brake's heading write would mask. Default ON as shipped. */
+export function edgeBrakeOff(): void {
+  cadenceSwitches.edgeBrakeOff = true
+}
 export function cadenceReset(): void {
+  cadenceSwitches.edgeBrakeOff = false
   cadenceSwitches.everyFrame = false
   cadenceSwitches.firstDue = false
 }
