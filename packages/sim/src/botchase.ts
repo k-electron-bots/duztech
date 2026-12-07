@@ -5,8 +5,11 @@
  * bot itself saw the enemy, never a live read of where he is now.
  * Ours [U]: the chase ends on arrival (within 96u, 48u of height), when the foe dies, and after CHASE_GIVE_UP
  * ticks. The source ends the chase at the end of the path to the last known position (cs_bot_move_to.cpp ~:263,
- * Idle ~:320) or on the victim death (cs_bot_attack.cpp:352-362), not by distance to the last-seen spot -
- * ledger row 1.244.
+ * Idle ~:320) or on the victim death, not by distance to the last-seen spot - ledger row 1.244. The source's
+ * death clear has two sites: AttackState StopAttacking on IsAwareOfEnemyDeath (cs_bot_attack.cpp:352-362,
+ * awareness-gated, not instant) and MoveToState - the chase state itself - going Idle the tick the victim is not
+ * alive (cs_bot_move_to.cpp:69-75, immediate, with a TODO about reaction time). The foeAlive clear below
+ * replicates the MoveToState site: during the chase that is the one in force.
  */
 import { AGGRESSION } from './botcamp'
 import { TICK_RATE } from './constants'
