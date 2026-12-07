@@ -53,8 +53,15 @@ describe('look-at override keeps the way a bot walks', () => {
     const rad = ((yaw0 + 180) * Math.PI) / 180
     const spot: Vec3 = [here[0] + Math.cos(rad) * 300, here[1] + Math.sin(rad) * 300, here[2]]
     lookAtSpot(look.a, spot, look.g.tick, 120)
-    botThink(free.g, free.a, free.rng, 0.6)
-    botThink(look.g, look.a, look.rng, 0.6)
+    // The view moves on Upkeep frames (every 4th tick): think through one full Upkeep period.
+    for (let i = 0; i < 4; i++) {
+      botThink(free.g, free.a, free.rng, 0.6)
+      botThink(look.g, look.a, look.rng, 0.6)
+      if (i < 3) {
+        free.g.step()
+        look.g.step()
+      }
+    }
     const f = free.a.input.cmd
     const l = look.a.input.cmd
     expect(Math.abs(wrap(l.yaw - f.yaw))).toBeGreaterThan(1) // the view moved
