@@ -187,7 +187,7 @@ export interface Player {
   armor: number
   helmet: boolean
   alive: boolean
-  /** Drowning (row 1.12): the tick the eyes went under (waterlevel 3), null when surfaced. */
+  /** Drowning (rows 1.12, 1.223): the tick the eyes went under (waterlevel 3), null when surfaced. */
   drownSince: number | null
   /** Drowning damage ticks taken this submersion (ramp 3, 4, then 5 steady). */
   drownTicks: number
@@ -1130,9 +1130,9 @@ export class Game {
   }
 
   /**
-   * Drowning (issue #77, row 1.12, rig-VERIFIED 20261203, drown1/2/3 + surfacing csv): the first
-   * damage tick lands 1168 frames after submersion (waterlevel 3 = eyes under), then one tick
-   * every 97/98 frames alternating (drownTickAt), ramp 3/4/5 steady. Dead health clamps at 0 like
+   * Drowning (issue #77, row 1.12; timing corrected in row 1.223, see DROWN_FIRST_TICK): the first
+   * damage tick is the 1201st wet tick (12 s air window, strict >, waterlevel 3 = eyes under), then one
+   * tick every 101 ticks (drownTickAt), ramp 3/4/5 steady. Dead health clamps at 0 like
    * fall and bullet deaths (the rig's last-tick -2 is a reference-side, HUD-hidden reading). No
    * flinch/punch. Armor is bypassed (DMG_DROWN skips the kevlar branch, [R] source), so this never
    * goes through damage(). Surfacing stops the ticks instantly and, source-consistently, refills
@@ -1196,7 +1196,8 @@ export class Game {
     const startSolid =
       stab &&
       bodies.some(
-        (b) => b.id !== p.id && b.alive && hitboxContains(toBodyFrame(b, from, dir).o, b.ducked, b.pose),
+        (b) =>
+          b.id !== p.id && b.alive && hitboxContains(toBodyFrame(b, from, dir).o, b.ducked, b.pose),
       )
     if (startSolid) hit = { kind: 'none', dist: range }
     const lineFrac = hit.kind === 'none' ? 1 : Math.min(1, hit.dist / range)

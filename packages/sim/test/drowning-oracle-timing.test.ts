@@ -71,10 +71,11 @@ describe('row 1.223 drowning cadence vs source and oracle', () => {
     expect(mean).toBeLessThan(1.006)
   })
 
-  it('sim gap between drown hits is 100 or 101 ticks (1 s, source pain_finished = time + 1)', () => {
+  it('sim gap between drown hits is exactly 101 ticks (1 s, source strict > pain_finished = time + 1)', () => {
     const at = hitTicks(8)
     const gaps = at.slice(1).map((t, i) => t - (at[i] as number))
-    for (const gap of gaps) expect([100, 101]).toContain(gap)
+    // Exact pin: the source's strict compare at exact 10 ms ticks gives 101 (mutation 101 -> 100 is red).
+    for (const gap of gaps) expect(gap).toBe(101)
     const mean = gaps.reduce((a, c) => a + c, 0) / gaps.length
     expect(mean / 100).toBeGreaterThan(1.0)
     expect(mean / 100).toBeLessThan(1.0105)
@@ -84,6 +85,6 @@ describe('row 1.223 drowning cadence vs source and oracle', () => {
     // air_finished = t0 + 12 s on the last tick before waterlevel 3; the first tick with time > air_finished is
     // 1201 ticks after t0, i.e. the 1201st tick counted from t0 = the 1201st wet tick here (the first wet tick is t0 + 1).
     const [first] = hitTicks(1)
-    expect([1201, 1202]).toContain(first)
+    expect(first).toBe(1201) // mutation 1200 or 1168 is red
   })
 })
