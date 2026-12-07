@@ -81,3 +81,17 @@ Grenades, bomb, hostage, VIP, shield and buy are exempt (judge, relayed).
 ## Queue (judge, relayed)
 
 P1 fire cycle, accuracy and punch for m4a1, usp, glock18, knife, awp. P2 damage and armor. P3 fall damage. P4 reload, deploy and switch ticks. P5 player-vs-player movement. P6 round flow. P7 scope and zoom. P8 doors and movers.
+
+## First-divergence log (companion to the rows above)
+
+Filled from reports by the sims lane (first-divergence compare tool and sim duel harness), relayed by Main (2026-12-07 6:16 PM). The ledger lane records them here and stays the single writer. Each confirmed divergence also gets its own row in docs/fidelity-coverage.md.
+
+Rules:
+- One line per scenario and run. The first divergence is the first row where any compared quantity leaves its bar, stated as row and game time.
+- The suspected rule is INFERRED until a test shows it. A confirmed rule names the source line and the test.
+- The end-state diff is taken at the last row of the scenario and lists every quantity outside its bar.
+- A measured delta cites a committed artifact. A delta with no committed source is labeled "relayed by Main, not VERIFIED".
+
+| scenario | fixture | first divergence (row, time) | quantity | delta | suspected rule (INFERRED until test) | status | end-state diff at last row | ledger row |
+|---|---|---|---|---|---|---|---|---|
+| none recorded yet | | | | | | | | |
