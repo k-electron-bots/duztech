@@ -54,3 +54,42 @@ export function nodeComponents(g: NavGraph): Int8Array {
   }
   return c
 }
+
+export interface AreaNodes {
+  /** Sim node standing for each .nav area (index = position in the areas table), the nearest node to the area centre. */
+  node: Int32Array
+  /** Distance from the area centre to that node. */
+  dist: Float64Array
+}
+const areaCache = new WeakMap<NavGraph, AreaNodes>()
+/**
+ * The sim node that stands for each .nav area [U mapping]: the node nearest the area centre (x, y mid-box, z mid of the box's
+ * low and high corner z). The reference hunts over areas (cs_bot_hunt.cpp:168-218), the replica routes over nodes.
+ */
+export function areaNodes(g: NavGraph): AreaNodes {
+  let r = areaCache.get(g)
+  if (!r) {
+    r = { node: new Int32Array(AREAS.length), dist: new Float64Array(AREAS.length) }
+    for (let i = 0; i < AREAS.length; i++) {
+      const a = AREAS[i] as AreaRow
+      const cx = (a[2] + a[5]) / 2
+      const cy = (a[3] + a[6]) / 2
+      const cz = (a[4] + a[7]) / 2
+      let best = -1
+      let bd = Number.POSITIVE_INFINITY
+      for (const n of g.nodes) {
+        const d = Math.hypot(n.pos[0] - cx, n.pos[1] - cy, n.pos[2] - cz)
+        if (d < bd) {
+          bd = d
+          best = n.id
+        }
+      }
+      r.node[i] = best
+      r.dist[i] = bd
+    }
+    areaCache.set(g, r)
+  }
+  return r
+}
+
+export const AREA_COUNT = AREAS.length
