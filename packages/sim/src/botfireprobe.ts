@@ -5,6 +5,9 @@ import type { Vec3 } from './vec'
  * botThink), reported after the decision and before m.fireAt is re-armed. Default OFF (`fireSite` is null): one null check per full think,
  * no allocation, no computation, no write to bot or game state. The listener must not mutate what it receives. Only tests may call
  * setFireProbe (the seam-guard test in test/fire-probe-identity.test.ts fails if another src file references it); bot.ts reads `fireSite` only.
+ * Purity of the probe arguments (read in bot.ts and its imports): `acquiredFor` (botacquire.ts) is one subtraction on its arguments; `notMoving` (botsnipe.ts) is Math.hypot against a constant;
+ * `wrap` (bot.ts) is arithmetic; `Math.round`, `Math.abs`, `Math.hypot` are pure; `engaging`, `stunOk`, `reloading0`, `scopeWait`, `sniper`, `knifeAct`, `onAim`, `aimYaw` and `aimRange2d` are
+ * locals already computed; `spot` and `lead` are handed out as fresh copies. Nothing in the argument list calls rng or writes. All of it sits behind the `if (fireSite)` null check.
  * Used by the sim-side fire-cause scorer (its sim frame builder under the test directory); behavior identity is pinned in test/fire-probe-identity.test.ts.
  */
 export interface FireSite {
@@ -36,7 +39,7 @@ export interface FireSite {
   viewYaw: number
   aimYaw: number
   spot: Vec3 | null
-  lead: Vec3
+  lead: Vec3 // fresh copies, safe to write
   /** m.aimTarget !== null: the bot is IsAimingAtEnemy for Upkeep. */
   aiming: boolean
   /** p.input.fire as decided by this evaluation. */

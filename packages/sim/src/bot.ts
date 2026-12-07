@@ -1501,8 +1501,9 @@ export function botThink(game: Game, p: Player, rng: Rng, who: number | BotProfi
       onAim,
       viewYaw: cmd.yaw,
       aimYaw,
-      spot,
-      lead,
+      // copies: the listener gets no live reference into m.held
+      spot: spot ? [spot[0], spot[1], spot[2]] : null,
+      lead: [lead[0], lead[1], lead[2]],
       aiming: m.aimTarget !== null,
       fired: p.input.fire,
     })

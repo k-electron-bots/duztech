@@ -1,5 +1,5 @@
 import { createHash } from 'node:crypto'
-import { readdirSync, readFileSync } from 'node:fs'
+import { readdirSync, readFileSync, statSync } from 'node:fs'
 import { join } from 'node:path'
 import { afterEach, expect, it } from 'vitest'
 import { botMemOf, botThink } from '../src/bot'
@@ -23,8 +23,9 @@ function trace(
   seed: number,
   ticks: number,
   listener: Listener | null,
-): { hash: string; calls: number } {
+): { hash: string; calls: number; fired: number } {
   let calls = 0
+  let fired = 0
   const g = new Game(loadArena(), seed)
   g.awaitingStart = false
   const rng = new Rng(seed)
@@ -32,6 +33,7 @@ function trace(
     const inner = listener({ g, rng })
     setFireProbe((s) => {
       calls++
+      if (s.fired) fired++
       inner(s)
     })
   } else setFireProbe(null)
@@ -62,7 +64,7 @@ function trace(
   }
   h.update(String(rng.range(0, 1)))
   setFireProbe(null)
-  return { hash: h.digest('hex'), calls }
+  return { hash: h.digest('hex'), calls, fired }
 }
 
 // A listener that reads every field and mutates nothing.
@@ -92,6 +94,10 @@ const reader: Listener = () => (s) => {
     s.knifeAct,
   ]
 }
+// Branches the identity scenario (default profile, 12 bots, 2500 ticks, seeds 3 and 11) does NOT execute: sniper carriers (sniper, scopeWait and
+// sniperMoving never true), and knife fire (knifeAct stays null: 10 seeds x 8000 ticks were checked, none reached it). The probe arguments for those
+// branches are the same pure locals (see the header of botfireprobe.ts), but the identity hash does not exercise them. Executed: engaging and
+// non-engaging evaluations, fired and unfired, knife equipped, reloading, aim gate on and off.
 const SEEDS = [3, 11]
 const TICKS = 2500
 
@@ -100,6 +106,7 @@ it('same seed, same per-tick state trace with and without the fire probe', () =>
     const off = trace(seed, TICKS, null)
     const on = trace(seed, TICKS, reader)
     expect(on.calls).toBeGreaterThan(0)
+    expect(on.fired, 'some evaluation fired').toBeGreaterThan(0)
     expect(on.hash).toBe(off.hash)
   }
 })
@@ -137,10 +144,64 @@ for (const [name, mk] of Object.entries(mutants))
     expect(diverged.length, name).toBeGreaterThan(0)
   })
 
-it('production code never references the fire probe seam setter', () => {
-  const dir = join(__dirname, '..', 'src')
-  const bad = readdirSync(dir)
-    .filter((f) => f.endsWith('.ts') && f !== 'botfireprobe.ts')
-    .filter((f) => /setFireProbe/.test(readFileSync(join(dir, f), 'utf8')))
-  expect(bad).toEqual([])
+// Live references: the probe hands out copies of the aim spot and lead, so a listener that writes into them in place must leave the trace identical.
+it('a probe that writes in place into s.spot and s.lead changes nothing (the probe gets copies)', () => {
+  const writer: Listener = () => (s) => {
+    if (s.spot) s.spot[0] += 1000
+    s.lead[0] += 1000
+    s.lead[1] += 1000
+  }
+  for (const seed of SEEDS)
+    expect(trace(seed, TICKS, writer).hash).toBe(trace(seed, TICKS, null).hash)
+})
+
+// Seam guard: every src subdirectory, any mention of the seam outside botfireprobe.ts fails; bot.ts may hold only the one import line and the guarded call.
+const SRC = join(__dirname, '..', 'src')
+function walk(dir: string): string[] {
+  return readdirSync(dir).flatMap((f) => {
+    const p = join(dir, f)
+    return statSync(p).isDirectory() ? walk(p) : p.endsWith('.ts') || p.endsWith('.tsx') ? [p] : []
+  })
+}
+const SEAM = /botfireprobe|setFireProbe|fireSite/
+const BOT_OK = [
+  /^import \{ fireSite \} from '\.\/botfireprobe'$/,
+  /^\s*if \(fireSite\)$/,
+  /^\s*fireSite\(\{$/,
+]
+export function probeLeaks(files: Record<string, string>): string[] {
+  return Object.entries(files)
+    .filter(([f]) => !f.endsWith('botfireprobe.ts'))
+    .filter(([f, t]) =>
+      t
+        .split('\n')
+        .filter((l) => SEAM.test(l) && !comment(l))
+        .some((l) => !(/(^|\/)bot\.ts$/.test(f) && BOT_OK.some((r) => r.test(l)))),
+    )
+    .map(([f]) => f)
+}
+const comment = (l: string) => /^\s*(\/\/|\*|\/\*)/.test(l)
+it('production code never references the fire probe seam outside its module and the one guarded call in bot.ts', () => {
+  const files: Record<string, string> = {}
+  for (const f of walk(SRC)) files[f] = readFileSync(f, 'utf8')
+  expect(Object.keys(files).length).toBeGreaterThan(50)
+  expect(probeLeaks(files)).toEqual([])
+})
+it('mutant: the guard goes red on an aliased import in a nested file, a setter call, and a second use in bot.ts', () => {
+  expect(
+    probeLeaks({ 'src/a/b/x.ts': "import { setFireProbe as f } from '../../botfireprobe'" }),
+  ).toHaveLength(1)
+  expect(probeLeaks({ 'src/y.ts': 'setFireProbe(null)' })).toHaveLength(1)
+  expect(probeLeaks({ 'src/z.ts': "import * as P from './botfireprobe'" })).toHaveLength(1)
+  expect(
+    probeLeaks({ 'src/bot.ts': "import { fireSite } from './botfireprobe'\nsetFireProbe(null)" }),
+  ).toHaveLength(1)
+  expect(
+    probeLeaks({ 'src/bot.ts': "import { fireSite as g } from './botfireprobe'" }),
+  ).toHaveLength(1)
+  expect(
+    probeLeaks({
+      'src/bot.ts': "import { fireSite } from './botfireprobe'\n  if (fireSite)\n    fireSite({",
+    }),
+  ).toHaveLength(0)
 })
