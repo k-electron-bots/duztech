@@ -169,15 +169,27 @@ describe('the wait is enforced, strictly (time > timestamp)', () => {
       const at = g.tick + extra
       m.fireAt = at
       const pulls: number[] = []
+      let flips = 0
+      let lastToggle = botMemOf(a)?.fireToggle
       for (let i = 0; i < 40; i++) {
         g.step()
         hold()
         botThink(g, a, rng, prof(0.6))
+        const tg = botMemOf(a)?.fireToggle
+        if (tg !== lastToggle) flips++
+        lastToggle = tg
         if (a.input.fire) pulls.push(g.tick - at)
       }
       expect(pulls.length).toBeGreaterThan(0)
       expect(Math.min(...pulls)).toBeGreaterThanOrEqual(1)
-      expect(Math.min(...pulls)).toBeLessThanOrEqual(2)
+      // SUPERSEDED: was <= 2 (the rapid-fire toggle flipped every tick). The toggle is Upkeep content (cs_bot_update.cpp:37-38) and
+      // Upkeep comes every 1/30 s = 4 server frames of 10 ms (bot.cpp:65-80, bot.h:34), so the toggle can be off for up to one Upkeep
+      // period when the wait ends: first pull within 1 + 4 frames.
+      const UPKEEP_FRAMES = Math.ceil(1 / 30 / 0.01)
+      expect(Math.min(...pulls)).toBeLessThanOrEqual(1 + UPKEEP_FRAMES)
+      // The toggle flips once per Upkeep: over 40 frames at a 3-to-4 frame period that is 10 to 14 flips (a per-frame toggle gives 39).
+      expect(flips).toBeGreaterThanOrEqual(Math.floor(40 / UPKEEP_FRAMES))
+      expect(flips).toBeLessThanOrEqual(Math.ceil(40 / (UPKEEP_FRAMES - 1)))
     })
   }
 })
@@ -488,6 +500,7 @@ describe('enemy-death awareness pins', () => {
     near.a.input.cmd = { ...near.a.input.cmd, yaw: 90 }
     let fireNear = false
     for (let i = 0; i < 30; i++) {
+      ;(near.g.players.get(2) as Player).move.yaw = -90 // the prey faces the bot (the backstab branch is not under test)
       botThink(near.g, near.a, near.rng, prof(0.5))
       if (near.a.input.fire) fireNear = true
       near.g.step()
@@ -501,6 +514,7 @@ describe('enemy-death awareness pins', () => {
     far.a.input.cmd = { ...far.a.input.cmd, yaw: 90 }
     let fireFar = false
     for (let i = 0; i < 30; i++) {
+      ;(far.g.players.get(2) as Player).move.yaw = -90 // the prey faces the bot (the backstab branch is not under test)
       botThink(far.g, far.a, far.rng, prof(0.5))
       if (far.a.input.fire) fireFar = true
       far.g.step()
@@ -515,15 +529,26 @@ describe('enemy-death awareness pins', () => {
 // fixed 4 + (1 - skill) * 6 deg (7 at skill 0.5) fired up to 8.6 / 7.8 / 5.9 deg off at those ranges (measured before the change).
 describe('the aim gate narrows with range (row 1.213)', () => {
   const wrap = (d: number) => ((((d + 180) % 360) + 360) % 360) - 180
-  it.each([
-    [400, 6.5],
-    [800, 3.0],
-    [1200, 2.8],
-  ])(
-    'a skill 0.5 rifle at %iu never fires more than %f deg off the foe',
-    (range, bound) => {
+  // The aim gate (cs_bot_weapon.cpp:61-79) bounds the view error to the AIM SPOT (held between Upkeep frames, plus the lead), not to the
+  // foe origin. SUPERSEDED: the old pin bounded the error to the foe origin with literals 6.5 / 3.0 / 2.8 deg measured per-tick.
+  // Both bounds below are derived before running, per range r (the foe is level, still, and exactly r away in 2D):
+  //  gate: err(view, held aim spot + lead + aim offset) <= atan(32 / r)                       [half width 2 x HalfHumanWidth, :61-79]
+  //  foe:  err(view, foe origin) <= atan(32 / r) + atan(maxAimOffset / r) + atan(spotDrift / r)
+  //   maxAimOffset: SetAimOffset (cs_bot_weapon.cpp:179-211) draws each axis in +-error, error = maxOffset x (1 - accuracy), maxOffset =
+  //     range x (fov / default fov = 1) x 0.1, accuracy >= skill 0.5 (focus only raises it), so error <= 0.05 r per axis; the offset eases
+  //     toward the goal by 0.1 per call (:224-231) so it never exceeds the goal. The yaw sees x and y: 0.05 r x sqrt(2).
+  //   spotDrift: the foe is still (speed 0) and skill 0.5 has no lead (lead needs skill > 0.5), so 0.
+  //   Hand values: the offset term is atan(0.05 x sqrt(2)) = 4.04 deg at every range (offset scales with range). Gate term atan(32/r):
+  //   4.57 (400), 2.29 (800), 1.53 (1200). Foe bounds: 8.62, 6.34, 5.57 deg. (Rough check against the old pins 6.5/3.0/2.8: those were measured, not derived.)
+  const deg = (x: number) => (Math.atan(x) * 180) / Math.PI
+  it.each([400, 800, 1200])(
+    'a skill 0.5 rifle at %iu fires only inside the gate cone of its held aim spot, and within the foe-origin sum bound',
+    (range) => {
+      const gateBound = deg(32 / range)
+      const foeBound = gateBound + deg(0.05 * Math.SQRT2)
       let fires = 0
-      let maxErr = 0
+      let maxGate = 0
+      let maxFoe = 0
       for (let seed = 1; seed <= 8; seed++) {
         const { g, a, foe, hold } = duel('m4a1', range)
         const rng = new Rng(seed)
@@ -532,16 +557,20 @@ describe('the aim gate narrows with range (row 1.213)', () => {
           botThink(g, a, rng, prof(0.5))
           if (a.input.fire) {
             fires++
+            const held = botMemOf(a)?.held
+            const eye = a.move.pos
+            // held.aimYaw is the yaw to the held spot + lead + the current aim offset: the point the gate reads (:61-79).
+            if (held) maxGate = Math.max(maxGate, Math.abs(wrap(held.aimYaw - a.input.cmd.yaw)))
             const yaw =
-              (Math.atan2(foe.move.pos[1] - a.move.pos[1], foe.move.pos[0] - a.move.pos[0]) * 180) /
-              Math.PI
-            maxErr = Math.max(maxErr, Math.abs(wrap(yaw - a.input.cmd.yaw)))
+              (Math.atan2(foe.move.pos[1] - eye[1], foe.move.pos[0] - eye[0]) * 180) / Math.PI
+            maxFoe = Math.max(maxFoe, Math.abs(wrap(yaw - a.input.cmd.yaw)))
           }
           g.step()
         }
       }
       expect(fires).toBeGreaterThan(100)
-      expect(maxErr).toBeLessThan(bound)
+      expect(maxGate).toBeLessThanOrEqual(gateBound)
+      expect(maxFoe).toBeLessThanOrEqual(foeBound)
     },
     60000,
   )
@@ -555,8 +584,8 @@ describe('the aim gate narrows with range (row 1.213)', () => {
   })
 
   // botThink-level pin: the class at the call site, not just the helper. At skill 1 the aim error is 0, so the residual yaw
-  // error is set exactly: the view starts `err + turn` off the foe each tick and the turn limit ((50 + 1 x 140) x 0.01 =
-  // 1.9 deg per tick) leaves `err` behind. Formula: half 32 at 800u = atan(32/800) = 2.29 deg, half 16 = atan(16/800) = 1.15 deg,
+  // error is set exactly: the view is placed `err` off the foe before each think. SUPERSEDED: it used to start `err + 1.9` off so the
+  // per-tick turn limit left `err`; the view now moves only on Upkeep frames (the spring), so the residual is set directly. Formula: half 32 at 800u = atan(32/800) = 2.29 deg, half 16 = atan(16/800) = 1.15 deg,
   // so a 1.5 deg residual is on target for a rifle and off target for a sniper rifle; 0.5 deg is on target for both.
   // Eye-vs-origin and the aim spot offset are inside the range and angle (the foe is level, the spot is on the origin line at skill 1).
   const firesAtResidual = (weapon: string, err: number) => {
@@ -569,9 +598,13 @@ describe('the aim gate narrows with range (row 1.213)', () => {
         const toFoe =
           (Math.atan2(foe.move.pos[1] - a.move.pos[1], foe.move.pos[0] - a.move.pos[0]) * 180) /
           Math.PI
-        a.input.cmd = { ...a.input.cmd, yaw: toFoe + err + 1.9 }
+        a.input.cmd = { ...a.input.cmd, yaw: toFoe + err }
+        const heldBefore = botMemOf(a)?.held
         botThink(g, a, rng, prof(1))
-        if (a.input.fire) fires++
+        // Read between Upkeep frames only: on an Upkeep frame the spring first moves the view (cs_bot_update.cpp:177-184, Upkeep
+        // before Update), so the residual there is no longer `err`. A held aim product marks the non-Upkeep frames.
+        const upkeepFrame = botMemOf(a)?.held !== heldBefore
+        if (a.input.fire && !upkeepFrame) fires++
         g.step()
       }
     }

@@ -4,8 +4,8 @@ import type { Vec3 } from './vec'
 
 /**
  * Bot aim error, ported from CCSBot::SetAimOffset / UpdateAimOffset (cs_bot_weapon.cpp:179-234) and the acquire step
- * (cs_bot_statemachine.cpp:350-367). [R] structure and numbers; the per-tick smoothing is [U]: the reference moves the
- * offset 0.1 of the way to its goal each bot command frame (30 Hz), here that is 1 - 0.9^(30/100) per 100 Hz tick.
+ * (cs_bot_statemachine.cpp:350-367). [R] structure and numbers; the smoothing is the source's 0.1 per Upkeep call
+ * (the caller runs aimUpdate only on Upkeep frames, botcadence.ts).
  * The offset is added to the aim spot in world units on all three axes (cs_bot_update.cpp:112-114).
  */
 export interface AimMem {
@@ -26,9 +26,10 @@ export const newAim = (): AimMem => ({
   lastYaw: 0,
 })
 
-const STIFFNESS = 1 - 0.9 ** (30 / TICK_RATE)
-/** IsViewMoving(100): the view turned faster than 100 deg/s. */
-const VIEW_MOVING_DEG_PER_TICK = 100 / TICK_RATE
+/** UpdateAimOffset eases 0.1 of the way per call (cs_bot_weapon.cpp:224-231). It is Upkeep content, so the call rate is the Upkeep rate. */
+const STIFFNESS = 0.1
+/** IsViewMoving(100): the view turned faster than 100 deg/s; measured per Upkeep call (1/30 s) it is 100/30 deg. */
+const VIEW_MOVING_DEG_PER_CALL = 100 / 30
 
 function setOffset(a: AimMem, rng: Rng, tick: number, accuracy: number, range: number): void {
   let acc = accuracy
@@ -59,7 +60,7 @@ export function aimAcquire(
   a.next = tick + Math.round(rng.range(0.25 + turn, 1.5) * TICK_RATE)
 }
 
-/** Every tick with an enemy in view: re-roll the goal when due, then ease the offset toward it. */
+/** Every Upkeep frame with an enemy in view: re-roll the goal when due, then ease the offset toward it. */
 export function aimUpdate(
   a: AimMem,
   rng: Rng,
@@ -72,7 +73,7 @@ export function aimUpdate(
   while (dy > 180) dy -= 360
   while (dy < -180) dy += 360
   a.lastYaw = yaw
-  if (Math.abs(dy) > VIEW_MOVING_DEG_PER_TICK) a.spread = tick
+  if (Math.abs(dy) > VIEW_MOVING_DEG_PER_CALL) a.spread = tick
   if (tick >= a.next) setOffset(a, rng, tick, skill, range)
   for (let i = 0; i < 3; i++)
     a.off[i] = (a.off[i] as number) + STIFFNESS * ((a.goal[i] as number) - (a.off[i] as number))

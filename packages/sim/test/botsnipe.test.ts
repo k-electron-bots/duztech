@@ -175,8 +175,10 @@ describe('aim lead through botThink', () => {
       place(b, a, 300)
       b.move.vel = vel
       botThink(g, a, rng, prof)
+      g.tick++ // fixture does not step the world; the Upkeep cadence reads the tick
       a.move.yaw = a.input.cmd.yaw
     }
+    expect(botMemOf(a)?.held).not.toBeNull() // self-coverage: Upkeep ran
     return a.input.cmd.yaw
   }
   it('skill 0.6 aims ahead of a moving target by 0.1 s of its velocity; skill 0.5 does not', () => {
@@ -255,6 +257,7 @@ describe('aim lead: own velocity', () => {
       b.move.vel = [0, 0, 0]
       a.move.vel = own
       botThink(g, a, rng, prof)
+      g.tick++ // fixture does not step the world; the Upkeep cadence reads the tick
       a.move.yaw = a.input.cmd.yaw
     }
     return a.input.cmd.yaw
@@ -284,6 +287,7 @@ describe('AWP wiring through botThink', () => {
       a.move.vel = [0, 0, 0]
       if (m) setup(m, g.tick)
       botThink(g, a, rng, prof)
+      g.tick++ // fixture does not step the world; the Upkeep cadence reads the tick
       if (a.input.fire) fired = true
     }
     return fired
@@ -313,6 +317,7 @@ describe('AWP wiring through botThink', () => {
         g.tick++
         place(b, a, 800)
         botThink(g, a, rng, prof)
+        g.tick++ // fixture does not step the world; the Upkeep cadence reads the tick
         if (a.input.fire) fired = true
       }
       return fired
@@ -329,6 +334,7 @@ describe('AWP wiring through botThink', () => {
       g.tick++
       place(b, a, 800)
       botThink(g, a, rng, prof)
+      g.tick++ // fixture does not step the world; the Upkeep cadence reads the tick
       seq.push(a.input.scope)
     }
     const k = seq.indexOf(true)
@@ -358,6 +364,7 @@ describe('AWP wiring through botThink', () => {
         g.tick++
         place(b, a, 800)
         botThink(g, a, rng, prof)
+        g.tick++ // fixture does not step the world; the Upkeep cadence reads the tick
         if (a.input.cmd.forward !== 0) seen.fwd = true
         if (a.input.cmd.side !== 0) seen.side = true
         if (a.input.cmd.jump) seen.jump = true
@@ -435,6 +442,7 @@ describe('AWP wiring through botThink', () => {
     for (let i = 0; i < 20; i++) {
       g.tick++
       botThink(g, a, rng, prof)
+      g.tick++ // fixture does not step the world; the Upkeep cadence reads the tick
       if (a.input.scope) pressed = true
     }
     expect(pressed).toBe(false)
@@ -447,6 +455,7 @@ describe('AWP wiring through botThink', () => {
     for (let i = 0; i < 10; i++) {
       g.tick++
       botThink(g, a, rng, prof)
+      g.tick++ // fixture does not step the world; the Upkeep cadence reads the tick
     }
     expect(m.pistolHold).toBe(false)
   })
@@ -464,6 +473,7 @@ describe('aim lead on each axis, both aim paths', () => {
       b.move.pos = [a.move.pos[0] + rel[0], a.move.pos[1] + rel[1], a.move.pos[2] + rel[2]]
       b.move.vel = vel
       botThink(g, a, rng, prof)
+      g.tick++ // fixture does not step the world; the Upkeep cadence reads the tick
       a.move.yaw = a.input.cmd.yaw
     }
     return { yaw: a.input.cmd.yaw, pitch: a.input.cmd.pitch }
@@ -497,6 +507,7 @@ describe('sniper wiring: unseen enemy, camp and fight state, pre-zoom ray', () =
     for (let i = 0; i < 20; i++) {
       g.tick++
       botThink(g, a, rng, prof)
+      g.tick++ // fixture does not step the world; the Upkeep cadence reads the tick
       if (a.input.scope) pressed = true
     }
     expect(pressed).toBe(false)
@@ -507,6 +518,7 @@ describe('sniper wiring: unseen enemy, camp and fight state, pre-zoom ray', () =
     level: number
     yaw?: number
     pitch?: number
+    pitchVel?: number
     vel?: Vec3
     skill?: number
   }) {
@@ -529,11 +541,13 @@ describe('sniper wiring: unseen enemy, camp and fight state, pre-zoom ray', () =
       m.scopeSent = false
       a.input.cmd = { ...a.input.cmd, yaw, pitch: opts.pitch ?? 0 }
       a.move.vel = opts.vel ?? [0, 0, 0]
+      m.spring.pitchVel = opts.pitchVel ?? 0
       if (opts.attacking) {
         m.fightSince = g.tick
         m.lastEngaged = g.tick
       }
       botThink(g, a, rng, prof)
+      g.tick++ // fixture does not step the world; the Upkeep cadence reads the tick
       if (i === 0 && a.input.scope) pressed = true
     }
     return pressed
@@ -551,8 +565,12 @@ describe('sniper wiring: unseen enemy, camp and fight state, pre-zoom ray', () =
     expect(camp({ hold: true, attacking: false, level: 1, yaw: 0 })).toBe(true) // 1 -> 2
     expect(camp({ hold: true, attacking: false, level: 2, yaw: 0 })).toBe(false)
   })
-  it('a view that is still turning (pitch easing 0.05 deg per tick = 5 deg/s) counts as moving: no zoom in', () => {
-    expect(camp({ hold: true, attacking: false, level: 0, pitch: 0.05 })).toBe(false)
+  it('a view whose look spring still has velocity (5 deg/s pitch, IsViewMoving reads m_lookPitchVel) counts as moving: no zoom in', () => {
+    // Valid only at the current VIEW_STILL_DEG_S = 1 deg/s: the source threshold is 100 deg/s (cs_bot_weapon.cpp:185, cs_bot_vision.cpp:456),
+    // a ledger row for its own PR after A and B; changing it re-derives the 5 / 0.5 values here.
+    // SUPERSEDED: the old pin faked the motion with a 0.05 deg per-tick pitch delta; the source reads the spring velocity.
+    expect(camp({ hold: true, attacking: false, level: 0, pitchVel: 5 })).toBe(false)
+    expect(camp({ hold: true, attacking: false, level: 0, pitchVel: 0.5 })).toBe(true)
   })
   it('death resets the scope memory', () => {
     const { g, a, prof, rng } = make(0.6)

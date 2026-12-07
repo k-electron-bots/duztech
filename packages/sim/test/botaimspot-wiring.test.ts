@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { botThink } from '../src/bot'
+import { botMemOf, botThink } from '../src/bot'
 import { Game, type Player } from '../src/game'
 import { newGun } from '../src/gun'
 import { loadArena } from '../src/maps/arena'
@@ -75,10 +75,14 @@ function pitchAfter(weapon: string, wallAbove: number | null, opts: Opts = {}) {
       },
     }
   }
+  // The spring steps once per Upkeep (every 4th tick), so convergence takes about 4x the old per-tick warm-up.
   for (let i = 0; i < 40; i++) {
     hold()
     botThink(g, a, rng, prof(1))
+    g.tick++ // this fixture does not step the world; the cadence reads the tick
   }
+  // Self-coverage: the fixture must have run Upkeep (it holds the aim products once it has).
+  expect(botMemOf(a)?.held).not.toBeNull()
   const eyeZ = a.move.pos[2] + eyeHeight(a.move)
   const pitchTo = (z: number) => (-Math.atan2(z - eyeZ, 200) * 180) / Math.PI
   return { a, pitch: a.input.cmd.pitch, pitchTo, foe }
