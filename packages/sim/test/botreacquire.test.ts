@@ -74,14 +74,20 @@ describe('reacquire (row 1.236)', () => {
   it('uses the source hidden threshold of 0.25 s', () => {
     expect(REACQUIRE_HIDDEN_TICKS).toBe(25)
   })
-  it('behavioral boundary: a hidden gap of 25 ticks costs no wait, 26 costs the reaction time', () => {
+  it('behavioral boundary at Update frames: the hidden time is measured between Updates, an Update that finds him hidden 24 ticks (0.24 s) after the last sight sets no flag, one at 36 ticks (0.36 s) does and the return costs the reaction time', () => {
+    // SUPERSEDED: gaps of 25 and 26 ticks (a decision every tick). The source stamps m_lastSawEnemyTimestamp at an Update and compares the
+    // time since it at the next Update (cs_bot_attack.cpp:365, threshold 0.25 s), so the pin is in missed Updates: Updates at ticks 12k from
+    // the first think; seen at the Update on tick 60, then 1 missed Update (72) and the sight back before 84 => 24 ticks since last saw
+    // (<= 25), or 3 missed Updates (72, 84, 96): the flag is set at an Update that runs while he is hidden (cs_bot_attack.cpp:381-385), here the
+    // one at tick 96, 36 ticks (> 25) after the last sight; only then does the return cost the reaction time (:430-435).
     for (let seed = 1; seed <= 4; seed++) {
-      const at25 = afterReturn(120, 25, seed)
-      const at26 = afterReturn(120, 26, seed)
-      expect(at25.hiddenOk && at26.hiddenOk).toBe(true)
-      expect(at25.wait).toBeGreaterThanOrEqual(0)
-      expect(at25.wait).toBeLessThan(25)
-      expect(at26.wait).toBeGreaterThan(Math.round(prof.reactionTime * 100))
+      const oneMiss = afterReturn(61, 20, seed)
+      const twoMiss = afterReturn(61, 40, seed)
+      expect(oneMiss.wait).toBeGreaterThanOrEqual(0)
+      // No reaction wait: the fire call comes within two Update periods plus an Upkeep (the first Update after the return re-aims through the
+      // spring, the next one passes the aim gate). SUPERSEDED: < 25 ticks.
+      expect(oneMiss.wait).toBeLessThanOrEqual(2 * 12 + 4)
+      expect(twoMiss.wait).toBeGreaterThan(Math.round(prof.reactionTime * 100))
     }
   })
   it('attack delay is time since the enemy was acquired, not restarted by a hidden return: the wait is the reaction time only', () => {
