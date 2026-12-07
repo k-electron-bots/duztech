@@ -1,5 +1,5 @@
 import { Room } from '@duztech/room'
-import { loadArena, newPlayerMove, stepPlayer } from '@duztech/sim'
+import { loadArena, stepPlayer } from '@duztech/sim'
 import type { Cmd } from '@duztech/protocol'
 import { describe, expect, it } from 'vitest'
 
@@ -54,7 +54,10 @@ describe('room input handling', () => {
     room.tick()
     const p = room.game.players.get(id)
     if (!p) throw new Error('no player')
-    const m = newPlayerMove([...p.move.pos] as [number, number, number], 0)
+    // Replay from the server's exact movement state at this tick. A respawn now falls from the spawn origin
+    // (player.cpp:6231, #556), so the player is airborne here: a fresh newPlayerMove (zero velocity, grounded
+    // defaults) is a different starting state, not a netcode desync.
+    const m = structuredClone(p.move)
     const map = loadArena()
     let seq = 0
     for (let burst = 0; burst < 30; burst++) {
