@@ -1,8 +1,13 @@
 #!/bin/bash
-# cap.sh NAME  (NAME like accel-40) ; replay in/NAME.in.csv on aim_duztec from the sim arena start
-N=$1; SECS=${2:-14}
-cd /tmp/cad
-export DUZ_T0=24 DUZ_SETPOS=${SETPOS:--2499.99,-987.99,-27.9688}
-nice -n 10 ~/rig/run.sh /tmp/cad/in/$N.in.csv /tmp/cad/out/$N.out.csv aim_duztec $SECS > /dev/null 2>&1
-cp /tmp/srv.log /tmp/cad/srv-$N.log
-wc -l < out/$N.out.csv
+# cap2.sh NAME [SECS]: replay in/NAME.in.csv on aim_duztec, no round restart (DUZ_T0 unset), mp_buytime 0, DUZ_WSTART logs weapon ids
+N=$1; SECS=${2:-14}; cd /tmp/cad
+unset DUZ_T0; export DUZ_SETPOS=${SETPOS:--2499.99,-987.99,-27.9688} DUZ_WSTART=1
+nice -n 10 ./run-nobuy.sh /tmp/cad/in/$N.in.csv /tmp/cad/out2/$N.out.csv aim_duztec $SECS > /dev/null 2>&1
+cp /tmp/srv.log /tmp/cad/srv2-$N.log
+python3 - $N <<'PY'
+import csv,sys
+r=list(csv.DictReader(open('/tmp/cad/out2/%s.out.csv'%sys.argv[1])));c=[];p=None
+for i,x in enumerate(r):
+    if x['wid']!=p: c.append((i,x['wid']));p=x['wid']
+print(sys.argv[1],'rows',len(r),'t',r[0]['time'],'wid changes',c,'maxspeed',max((float(x['vx'])**2+float(x['vy'])**2)**.5 for x in r),'start',r[0]['ox'],r[0]['oy'])
+PY
