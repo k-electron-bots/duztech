@@ -1,5 +1,6 @@
-import { describe, expect, it } from 'vitest'
+import { afterEach, beforeEach, describe, expect, it } from 'vitest'
 import { botMemOf, botThink } from '../src/bot'
+import { cadenceEveryFrame, cadenceReset } from '../src/botcadence'
 import { senseOf } from '../src/botsense'
 import { Game } from '../src/game'
 import { newGun } from '../src/gun'
@@ -74,6 +75,10 @@ describe('body-block unstick', () => {
   })
 
   describe('wired into the bot', () => {
+    // Who pushes where and which phase follows is decision logic called without advancing the clock: every call is a full Update (test seam).
+    // The last test runs at real cadence with the clock advancing.
+    beforeEach(() => cadenceEveryFrame())
+    afterEach(() => cadenceReset())
     // Two armed bots 20u apart on open floor, one hunting a far clue. Game ticks are not advanced: the bot stands still
     // and pushes forward into the other for as long as botThink is called.
     const setup = () => {
@@ -145,6 +150,18 @@ describe('body-block unstick', () => {
       a.alive = false
       botThink(game, a, rng, 0.6)
       expect(botMemOf(a)?.jam.phase).toBe('none')
+    })
+    it('seam off: at real cadence, with the clock running, a bot pushing into a player starts a sidestep', () => {
+      cadenceReset()
+      const { game, a } = setup()
+      const rng = new Rng(1)
+      let side = false
+      for (let i = 0; i < 400 && !side; i++) {
+        botThink(game, a, rng, 0.6)
+        side = botMemOf(a)?.jam.phase === 'side'
+        game.tick += 1
+      }
+      expect(side).toBe(true)
     })
   })
 })
