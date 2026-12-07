@@ -22,6 +22,7 @@ import { clearClue, freshHeard, senseOf } from './botsense'
 import {
   type AttackMem,
   FIGHT_GAP,
+  REACQUIRE_HIDDEN_TICKS,
   ambushing,
   attackStep,
   combatRangeFor,
@@ -97,6 +98,8 @@ interface BotMem {
   /** Aim error of a profile bot (botaim.ts). */
   aim: AimMem
   seenSince: number // tick the current target came into view, -1 when none
+  /** Tick the reaction wait for the current enemy started (reset by a loss over REACQUIRE_HIDDEN_TICKS or a new target), -1 when none. */
+  recogSince: number
   /** The current enemy and when it was acquired (SetEnemy semantics, botacquire.ts). */
   acquire: AcquireMem
   /** Tick of the last equip (DoEquip's timer); -1e9 when none. */
@@ -251,6 +254,7 @@ export function botThink(game: Game, p: Player, rng: Rng, who: number | BotProfi
     if (dead) {
       dead.wasEngaging = false
       dead.seenSince = -1
+      dead.recogSince = -1
       dead.acquire = newAcquire()
       dead.equipAt = -1e9
       dead.scopeAt = -1e9
@@ -285,6 +289,7 @@ export function botThink(game: Game, p: Player, rng: Rng, who: number | BotProfi
       aim: newAim(),
       noiseUntil: 0,
       seenSince: -1,
+      recogSince: -1,
       acquire: newAcquire(),
       equipAt: -1e9,
       equipRound: -1,
@@ -615,12 +620,26 @@ export function botThink(game: Game, p: Player, rng: Rng, who: number | BotProfi
     m.lastFoe?.alive !== false,
     m.chase.pos !== null,
   )
+  // The reaction wait restarts only when the enemy was lost for more than REACQUIRE_HIDDEN_TICKS (the source's m_isEnemyHidden,
+  // states/cs_bot_attack.cpp:381-385, then m_reacquireTimestamp = now + ReactionTime on its return, :430-435, gating the fire call at
+  // :484). A shorter loss costs nothing [R]. The attack delay is a separate clock: time since SetEnemy (cs_bot_weapon.cpp:51),
+  // which a sight loss does not reset [R]. Sim-side choices [U]: the wait also applies at a first sighting and after any loss over
+  // the threshold, where the source resets it to 0 on attack-state re-entry (cs_bot_attack.cpp:53-54).
+  // Enable conditions for dropping these [U] choices: (1) the reaction queue port (cs_bot_vision.cpp:1041-1092), which also moves the
+  // SetEnemy stamp; (2) the first-sight and attack-state re-entry reset (cs_bot_attack.cpp:53-54); (3) StopAttacking at 0.1 s unseen for
+  // dispositions other than ENGAGE_AND_INVESTIGATE (states/cs_bot_attack.cpp ~:403-410), so hidden never reaches 0.25 s there.
+  if (!engaging && game.tick - m.lastEngaged > REACQUIRE_HIDDEN_TICKS) m.recogSince = -1
+  else if (engaging && m.recogSince < 0) m.recogSince = game.tick
   if (!engaging) m.seenSince = -1
   else if (m.seenSince < 0) m.seenSince = game.tick
   // reaction time before the first shot, then a delay after each shot by weapon, skill and range (botfire.ts)
   const reacted =
-    m.seenSince >= 0 &&
-    game.tick - m.seenSince > Math.round((prof.reactionTime + prof.attackDelay) * TICK_RATE)
+    m.recogSince >= 0 &&
+    game.tick - m.recogSince > Math.round(prof.reactionTime * TICK_RATE) &&
+    // [U] the sim has no reaction queue: the source's SetEnemy happens when the queue yields the enemy, one reaction time after
+    // first sight (cs_bot_vision.cpp:1041-1092), so the stamp is moved that much later.
+    acquiredFor(m.acquire, game.tick) - Math.round(prof.reactionTime * TICK_RATE) >=
+      Math.round(prof.attackDelay * TICK_RATE)
   let forward = 1
   let atk: ReturnType<typeof attackStep> | null = null
   // A kill ends the fight (the reference stops attacking once it is aware of the death, before its ambush branch).
