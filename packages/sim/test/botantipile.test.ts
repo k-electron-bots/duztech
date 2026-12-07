@@ -102,6 +102,7 @@ function pile(
     botThink(g, a, rng, prof)
     g.tick++ // fixture does not step the world; the Upkeep cadence reads the tick
   }
+  expect(mem.held).not.toBeNull() // self-coverage: Upkeep ran in this fixture
   return a
 }
 

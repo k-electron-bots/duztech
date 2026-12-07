@@ -3,8 +3,8 @@
  * Stiffer while attacking (:71-76: stiffness 300, damping 30), softer otherwise (:78-83: 200, 25); max accel 3000 deg/s^2 (:75, :82).
  * Yaw (:149-176): snap to the target inside 1 deg (velocity zeroed), else accel = stiffness*diff - damping*vel, clamped to
  * +-maxAccel, then vel += dt*accel and angle += dt*vel (the NEW velocity). Pitch (:196-216) has the snap disabled (`false &&`) and
- * doubles the stiffness; v_angle.x is clamped to +-89 (:219-222). `dt` is the bot command interval in seconds; the sim passes its
- * 0.01 s tick [U] (the source interval is 1/30 s at the rig's bot frame rate, not re-measured here).
+ * doubles the stiffness; v_angle.x is clamped to +-89 (:219-222). `dt` is the bot command interval (bot.h:34, 1/30 s): the
+ * caller steps it once per Upkeep frame (botcadence.ts), not per 10 ms tick.
  * Constants are the source's, not tuned.
  */
 export interface LookSpring {

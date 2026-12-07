@@ -178,6 +178,7 @@ describe('aim lead through botThink', () => {
       g.tick++ // fixture does not step the world; the Upkeep cadence reads the tick
       a.move.yaw = a.input.cmd.yaw
     }
+    expect(botMemOf(a)?.held).not.toBeNull() // self-coverage: Upkeep ran
     return a.input.cmd.yaw
   }
   it('skill 0.6 aims ahead of a moving target by 0.1 s of its velocity; skill 0.5 does not', () => {
@@ -565,6 +566,8 @@ describe('sniper wiring: unseen enemy, camp and fight state, pre-zoom ray', () =
     expect(camp({ hold: true, attacking: false, level: 2, yaw: 0 })).toBe(false)
   })
   it('a view whose look spring still has velocity (5 deg/s pitch, IsViewMoving reads m_lookPitchVel) counts as moving: no zoom in', () => {
+    // Valid only at the current VIEW_STILL_DEG_S = 1 deg/s: the source threshold is 100 deg/s (cs_bot_weapon.cpp:185, cs_bot_vision.cpp:456),
+    // a ledger row for its own PR after A and B; changing it re-derives the 5 / 0.5 values here.
     // SUPERSEDED: the old pin faked the motion with a 0.05 deg per-tick pitch delta; the source reads the spring velocity.
     expect(camp({ hold: true, attacking: false, level: 0, pitchVel: 5 })).toBe(false)
     expect(camp({ hold: true, attacking: false, level: 0, pitchVel: 0.5 })).toBe(true)
