@@ -1,3 +1,4 @@
+// LABEL: superseded by fixtures/measured/stationary-share-4c49075.json (merged-head 20-seed run, pooled <10 u/s 0.371). This fb2c173 file is kept as history only.
 // LABEL: the committed output fixtures/measured/stationary-share-fb2c173.json is MEASURED at fb2c173, superseded by the merged-head 20-seed run when CPU allows. Do not quote its 0.366 as current.
 // MEASURED harness (not a parity claim). Run: STAT=1 SEEDS=20 OUT=<file> npx vitest run test/stationary-share.test.ts. Live notice + real cadence (set explicitly below).
 // Output committed at fixtures/measured/stationary-share-fb2c173.json (sim head fb2c173). Basis: per-tick positions vs stock ~10 Hz samples; tick window 3000-15000, not round phase; no buy phase.
