@@ -3,7 +3,6 @@ import type { GameMap } from '@duztech/sim'
 import * as THREE from 'three'
 import { addLights, shadowQuality } from './lighting'
 import { bakePoly } from './bakedworld'
-import { chunkTriangles } from './world-chunks'
 import { applyProcedural, isRiserFace } from './texfx'
 
 // Flat color per source texture (ADR 0004: textures are not redistributed; geometry is exact).
@@ -19,11 +18,9 @@ const COLORS: Record<string, number> = {
   out_snbag2: 0xa89463,
   watergreen: 0x2f7f6f,
 }
-/** [U] World chunk edge in map units (the arena is ~2600 x 2500). */
-const WORLD_CHUNK_CELL = 400
 const baseName = (n: string) => n.replace(/^[-!+]\d?/, '').replace(/^\d/, '')
 
-/** Renders every face of the compiled map, exactly as measured (no merging, no simplification). */
+/** Renders the compiled map: every face as measured, with equal-color baked luxel pieces merged (bakedworld.ts). */
 export function buildMap(_map: GameMap, scene: THREE.Scene): void {
   const byTex = new Map<string, number[]>()
   const colByTex = new Map<string, number[]>()
@@ -47,10 +44,7 @@ export function buildMap(_map: GameMap, scene: THREE.Scene): void {
     const name = baseName(tex)
     const water = tex.startsWith('!')
     const col = colByTex.get(tex) as number[]
-    // The world is split into XY cells so three.js can frustum-cull it (world-chunks.ts). Water stays one
-    // mesh: transparent meshes sort back to front per mesh, and splitting would change how the sheet blends.
-    const chunks = water ? [{ pos, col }] : chunkTriangles(pos, col, WORLD_CHUNK_CELL)
-    // One material per texture, shared by its chunks (same program and uniforms as before the split).
+    const chunks = [{ pos, col }]
     // Unlit: the bake carries world lighting (judge ruling, #336); real-time lights stay for avatars.
     const mat = new THREE.MeshBasicMaterial({
       color: COLORS[name] ?? 0x999999,
