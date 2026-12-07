@@ -169,3 +169,27 @@ export function findNearbyRetreatSpot(
   if (collected.length === 0) return null
   return collected[pick(collected.length)]
 }
+
+/**
+ * CCSBot::Update's equip checks (cs_bot_update.cpp:533-544) with EquipBestWeapon / DoEquip (cs_bot_weapon.cpp:415-470). [R] source-read,
+ * row 1.221. When the bot is not safe and either the active weapon is out of ammo (clip 0 and no reserve, CBot::IsActiveWeaponOutOfAmmo,
+ * a clip below 0 such as the knife never counts) or it holds the knife, EquipBestWeapon picks the primary if it has any ammo (clip not 0
+ * or reserve above 0, HasAnyAmmo), else the pistol if it has any, else the knife. It is throttled by the 5 s equip timer, which only a
+ * successful primary or pistol DoEquip restarts. There is no skill gate and no enemy-visible gate.
+ */
+export interface EquipView {
+  safe: boolean
+  /** The active weapon is out of ammo (clip 0, reserve 0). */
+  activeOutOfAmmo: boolean
+  usingKnife: boolean
+  primaryAny: boolean
+  pistolAny: boolean
+  equipOk: boolean
+}
+export type EquipChoice = 'none' | 'primary' | 'pistol' | 'knife'
+export function equipBestDecision(v: EquipView): EquipChoice {
+  if (v.safe || !(v.activeOutOfAmmo || v.usingKnife) || !v.equipOk) return 'none'
+  if (v.primaryAny) return 'primary'
+  if (v.pistolAny) return 'pistol'
+  return 'knife'
+}

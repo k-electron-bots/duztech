@@ -69,6 +69,7 @@ import {
 } from './botsnipe'
 import {
   equipAllowed,
+  equipBestDecision,
   findNearbyRetreatSpot,
   spotClosestToEnemy,
   hideToReloadWantsSpot,
@@ -152,6 +153,8 @@ interface BotMem {
   camp: { round: number; state: 'none' | 'go' | 'hold'; node: number; until: number }
   /** Swapped to the pistol on an empty clip in a fight (botreload.ts): stays until the rearm rule fires. */
   pistolHold: boolean
+  /** EquipBestWeapon found no weapon with ammo and put the knife out (row 1.221). */
+  knifeHold: boolean
   panic: PanicMem
 }
 /**
@@ -279,6 +282,7 @@ export function botThink(game: Game, p: Player, rng: Rng, who: number | BotProfi
       dead.around = newAround(game.tick)
       dead.hurtAt = -1000
       dead.pistolHold = false
+      dead.knifeHold = false
       dead.panic = newPanic()
     }
     return
@@ -324,6 +328,7 @@ export function botThink(game: Game, p: Player, rng: Rng, who: number | BotProfi
       hurtAt: -1000,
       camp: { round: -1, state: 'none', node: -1, until: 0 },
       pistolHold: false,
+      knifeHold: false,
       panic: newPanic(),
     }
     mem.set(p, m)
@@ -1265,6 +1270,24 @@ export function botThink(game: Game, p: Player, rng: Rng, who: number | BotProfi
     m.pistolHold = false
     m.equipAt = game.tick // EquipBestWeapon equips the primary (DoEquip)
   }
+  // Out of ammo, or on the knife when not safe: EquipBestWeapon (cs_bot_update.cpp:536-544), row 1.221.
+  const equipChoice = equipBestDecision({
+    safe,
+    activeOutOfAmmo: !!cur0 && cur0.ammo === 0 && cur0.reserve <= 0,
+    usingKnife: p.slot === 3,
+    primaryAny: !!prim0 && (prim0.ammo !== 0 || prim0.reserve > 0),
+    pistolAny: !!side0 && (side0.ammo !== 0 || side0.reserve > 0),
+    equipOk: equipAllowed(game.tick - m.equipAt),
+  })
+  if (equipChoice === 'primary') {
+    m.pistolHold = false
+    m.knifeHold = false
+    m.equipAt = game.tick
+  } else if (equipChoice === 'pistol') {
+    m.pistolHold = true
+    m.knifeHold = false
+    m.equipAt = game.tick
+  } else if (equipChoice === 'knife') m.knifeHold = true
   // Sniper rifle [R] (botsnipe.ts): scope before firing, wait for the zoom, fire only when still, pistol when too close,
   // pre-zoom while holding a camp spot, unscope when the fight is over.
   const gun0 = p.guns[p.slot]
@@ -1390,7 +1413,7 @@ export function botThink(game: Game, p: Player, rng: Rng, who: number | BotProfi
     reload: act === 'reload',
     scope: scopeNow,
     slot:
-      safe && knifeOutInSafeTime(skill)
+      (safe && knifeOutInSafeTime(skill)) || m.knifeHold
         ? 3
         : m.pistolHold
           ? p.slot === 2
