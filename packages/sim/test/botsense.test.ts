@@ -226,6 +226,7 @@ describe('bot hunting (slice 3)', () => {
   }, 120000)
 })
 
+/** Data identity (judge-requested, from arena-nav-components.json): 131 areas, 2 components 64/67; the west spawns sit in areas 17 and 2, component 0 (64 areas), the east spawns in area 7, component 1 (67 areas); west is CT, east is T. The T team's spots come from its own component because the oracle T team cannot path to the CT half. */
 /** Replacement placement (row 1.223, judge ruling 12-07): the still enemy is in the hunter's own .nav component (T = east = component 1),
  * out of sight of every T spawn, on the east plateau (z 224). Picked by a scan: component-1 nodes with no line of sight from any of the 20
  * T spawns (eye to the enemy's chest), more than 900 u from T spawn 0, farthest-first. */
