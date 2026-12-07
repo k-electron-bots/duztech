@@ -23,3 +23,11 @@ No reader of the clobbered globals after the call site in the same frame (and no
 
 ## Hit-group sweep
 The DUZHIT hook (rig hunk 35, player.cpp TraceAttack) is read-only and needs no TRACE. The sweep driver will run with DUZ_TRACE unset.
+
+## Empirical A/B (TRACE on vs off), Dec 7
+Rig f14d86f6, same inputs, only DUZ_TRACE differs. Fixtures: `packages/sim/test/fixtures/oracle/trace-ab/`.
+1. Multi-shot, post-restart (hit-group sweep cell 800 u, victim yaw 0, dz +12..+42, glock, DUZ_T0=24): DUZHIT records identical TRACE on vs off for all 4 hits (hitgroup, damage, end point, victim pose, attacker origin). Only `t` and the victim animation frame `vframe` differ (run timing). VERIFIED for 4 hits, 6 shots.
+2. Single shot (glock-ladder-128-semi input, shooter (-1152,-768), victim yaw 90 guessed because the committed run did not record it): shooter rows 0-363 identical in every column between TRACE on and off (incl. punch, clip, spread accuracy); victim hp 100 -> 77 at the same row 340 in both. From row 364 the runs diverge because the round-restart console command lands at a different game frame (run.sh schedules it by wall clock and the TRACE printf I/O shifts it). TRACE-on of this input also reproduces the committed `glock-ladder-128-semi.out.csv` shooter rows exactly (420 of 420, columns after the time column). Victim rows differ from the committed file only because I guessed the victim yaw.
+Result: no difference attributable to the clobber. Caveat: whole-run bit-equality is not achievable because of the restart timing confound; the shot windows are identical. No fixtures flagged "affected".
+
+Scope of the A/B: it covers the fire-frame vectors only (the ones the shot reads: DUZHIT hit records and shooter state through the shot window), not every later gpGlobals reader. Those are covered by the source audit above (#724).
