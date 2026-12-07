@@ -45,8 +45,8 @@ describe('oracle nav components (row 1.223)', () => {
   it('maps every sim node; counts and the 320 u cap are pinned', () => {
     const comp = nodeComponents(g)
     const per = [0, 0]
-    for (const n of g.nodes) per[comp[n.id] as number] = (per[comp[n.id] as number] ?? 0) + 1
-    expect((per[0] ?? 0) + (per[1] ?? 0)).toBe(3233)
+    for (const n of g.nodes) per[comp[n.id] as number]++
+    expect(per[0]! + per[1]!).toBe(3233)
     let unmapped = 0
     let ambiguous = 0
     let maxd = 0
