@@ -5,6 +5,7 @@ import { noticeAlways } from '../src/botnoticable'
 import { IGNORE_ENEMIES_TICKS, hideTick, isHiding, newHide, startHide } from '../src/botretreat'
 import { Game, type Player } from '../src/game'
 import { newGun } from '../src/gun'
+import { areaAt } from '../src/botreload'
 import { loadArena } from '../src/maps/arena'
 import { Rng } from '../src/rng'
 import type { Vec3 } from '../src/vec'
@@ -62,8 +63,10 @@ function pinned(g: Game, a: Player) {
 
 describe('TryToRetreat in the attack state', () => {
   const saved = map.hidingSpots
+  const savedAreas = map.hidingSpotAreas
   afterAll(() => {
     map.hidingSpots = saved
+    map.hidingSpotAreas = savedAreas
   })
   beforeAll(() => {
     map.hidingSpots = []
@@ -86,6 +89,8 @@ describe('TryToRetreat in the attack state', () => {
   it('a found spot starts the Hide state: enemies ignored for 10 s, the attack state is left, a crouch-hold is dropped', () => {
     const { g, a, b } = setup()
     map.hidingSpots = [hiddenSpot(g, a, b)]
+    // the injected spot belongs to the bot's own nav area (the start area is always in BFS reach)
+    map.hidingSpotAreas = [areaAt(map.navAreas, a.move.pos)?.id ?? -1]
     const { m, rng } = pinned(g, a)
     m.attack.crouchHold = true
     const before = m.attack.lastTick
