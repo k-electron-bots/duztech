@@ -34,6 +34,11 @@ T won 15 of 17 rounds, so the stock bots are strongly T-favored on this map. Do 
 
 Per-run spread is large (engaged 22.6-35.3%, hunt 18.4-42.1%). The hunt/other split moves a lot between runs, so only engaged and hide are stable enough to compare, and even those need the per-run range.
 
+## Judge notes (#736)
+- n=17 rounds is thin (sd 17.5 s). The baseline is the per-run values above. The pooled mean is descriptive only, not a bar.
+- T won 15 of 17: recorded as a stock observation. Cause (verified per judge): spawn geometry, T east comp 1 with 67 areas, CT west comp 0 with 64 areas. The sim winner share is a comparison row, not a bar, until more rounds exist.
+- DUZST per-run shares are the stock numbers for the #593 retreat/hide re-gate and the sim Hide recount: hide 10.4-16.1% (pooled about 13.7%), engaged 22.6-35.3%.
+
 ## Caveats
 - Survivor counts depend on a DUZS sample after the end event; a bot dying in that frame can be off by one.
 - Four runs, one map, one seed set. Not a bar.
