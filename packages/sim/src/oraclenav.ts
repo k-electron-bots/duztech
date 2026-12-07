@@ -154,3 +154,94 @@ export function oracleNavComponents(areas: OracleNavArea[]): {
   }
   return { componentOf, sizes }
 }
+
+/**
+ * The generator-facing view of the .nav: which positions may hold a node, which area a
+ * node maps to, and which area pairs the .nav itself connects (judge-ruled: a sim link
+ * is created only where the .nav connects the areas its endpoints map to; jump/fall
+ * links are searched only between kept nodes).
+ */
+export interface NavFootprint {
+  areas: OracleNavArea[]
+  /** True when a feet position may hold a sim node (insideNavFootprint). */
+  keep(p: Vec3): boolean
+  /**
+   * The area a kept node maps to: strict containment wins (smallest z overflow, then
+   * lowest area id); otherwise the nearest box within the footprint tolerance. -1 when
+   * nothing claims the position (caller must have applied keep first).
+   */
+  areaOf(p: Vec3): number
+  /**
+   * Every area a kept node can stand for when gating links: any box within the xy
+   * tolerance and within NAV_GATE_Z of its four-corner z range. The gate's z slack is
+   * one lattice step because the .nav slices stairs into thinner z bands than the sim's
+   * 32 u lattice — a stair node physically on a flight can stand one step above the
+   * band the .nav drew for it, so link attribution (not validity, which keep owns)
+   * looks one step up and down.
+   */
+  candidatesOf(p: Vec3): number[]
+  /** True when the .nav lists a connection between areas a and b (either direction). */
+  linked(a: number, b: number): boolean
+}
+
+/** Link-attribution z slack: one lattice step, for stair flights the .nav slices thinly. */
+export const NAV_GATE_Z = 32
+
+export function navFootprint(areas: OracleNavArea[]): NavFootprint {
+  // Undirected on purpose: the .nav's lists say WHICH areas touch or are traversable
+  // between; WHO can walk which way is a physics fact the generator's movement
+  // simulation already enforces (a drop cannot be walked up, with or without a gate).
+  const conn = new Set<string>()
+  for (const a of areas)
+    for (const j of a.connections) {
+      conn.add(`${a.id}>${j}`)
+      conn.add(`${j}>${a.id}`)
+    }
+  const areaOf = (p: Vec3): number => {
+    let strict = -1
+    let strictDz = Infinity
+    let near = -1
+    let nearDxy = Infinity
+    let nearDz = Infinity
+    for (const a of areas) {
+      const dx = Math.max(a.lo[0] - p[0], 0, p[0] - a.hi[0])
+      const dy = Math.max(a.lo[1] - p[1], 0, p[1] - a.hi[1])
+      const dz = Math.max(areaZLo(a) - p[2], 0, p[2] - areaZHi(a))
+      if (dx === 0 && dy === 0 && dz <= NAV_FOOTPRINT_Z) {
+        if (dz < strictDz || (dz === strictDz && (strict < 0 || a.id < strict))) {
+          strict = a.id
+          strictDz = dz
+        }
+        continue
+      }
+      if (dx > NAV_FOOTPRINT_XY || dy > NAV_FOOTPRINT_XY || dz > NAV_FOOTPRINT_Z) continue
+      const dxy = dx * dx + dy * dy
+      if (
+        dxy < nearDxy ||
+        (dxy === nearDxy && (dz < nearDz || (dz === nearDz && (near < 0 || a.id < near))))
+      ) {
+        near = a.id
+        nearDxy = dxy
+        nearDz = dz
+      }
+    }
+    return strict >= 0 ? strict : near
+  }
+  const candidatesOf = (p: Vec3): number[] => {
+    const out: number[] = []
+    for (const a of areas) {
+      const dx = Math.max(a.lo[0] - p[0], 0, p[0] - a.hi[0])
+      const dy = Math.max(a.lo[1] - p[1], 0, p[1] - a.hi[1])
+      const dz = Math.max(areaZLo(a) - p[2], 0, p[2] - areaZHi(a))
+      if (dx <= NAV_FOOTPRINT_XY && dy <= NAV_FOOTPRINT_XY && dz <= NAV_GATE_Z) out.push(a.id)
+    }
+    return out
+  }
+  return {
+    areas,
+    keep: (p) => insideNavFootprint(areas, p),
+    areaOf,
+    candidatesOf,
+    linked: (a, b) => conn.has(`${a}>${b}`),
+  }
+}

@@ -6,9 +6,9 @@ import { navFor } from '../src/nav'
 import {
   insideNavFootprint,
   NAV_FOOTPRINT_XY,
+  navFootprint,
   oracleNavComponents,
   parseOracleNav,
-  strictlyInsideArea,
 } from '../src/oraclenav'
 
 // Row 1.228/1.237 family (judge-ruled data parity): the sim's generated nav graph is valid only
@@ -54,7 +54,7 @@ describe('oracle nav footprint (row 1.228)', () => {
   })
 
   it('no committed node within half a grid step of a named fall point outside the footprint', () => {
-    const R = NAV_FOOTPRINT_XY > 16 ? 16 : NAV_FOOTPRINT_XY // half the 32 u lattice step
+    const R = Math.min(NAV_FOOTPRINT_XY, 16) // half the 32 u lattice step
     for (const [x, y] of NAMED_POINTS) {
       if (insideNavFootprint(areas, [x, y, 224])) continue // oracle's own coverage: no claim
       const near = g.nodes.filter(
@@ -67,12 +67,81 @@ describe('oracle nav footprint (row 1.228)', () => {
     }
   })
 
-  it('every oracle area still holds at least one committed node (strict box), so it stays reachable from a spawn', () => {
-    // The committed graph is the pruned spawn core (nav.test.ts pins strong connectivity), so a
-    // node strictly inside an area is a spawn route to that area.
+  // Reachability pins below use the gate's area attribution (NAV_GATE_Z: one lattice step of
+  // z slack, because the .nav slices stair flights thinner than the 32 u lattice). The committed
+  // graph is the multi-spawn pruned core, so every node in it both reaches and is reached from
+  // a spawn of its component — a claimed area is a spawn route to that area.
+  const fp = navFootprint(areas)
+  const map = loadArena()
+  const weakComponents = (): { compOf: Int32Array; sizes: number[] } => {
+    const adj = g.nodes.map(() => new Set<number>())
+    for (const n of g.nodes)
+      for (const e of n.edges) {
+        ;(adj[n.id] as Set<number>).add(e.to)
+        ;(adj[e.to] as Set<number>).add(n.id)
+      }
+    const compOf = new Int32Array(g.nodes.length).fill(-1)
+    const sizes: number[] = []
+    for (const n of g.nodes) {
+      if (compOf[n.id] !== -1) continue
+      const c = sizes.length
+      let size = 0
+      const stack = [n.id]
+      compOf[n.id] = c
+      while (stack.length) {
+        const u = stack.pop() as number
+        size++
+        for (const v of adj[u] as Set<number>)
+          if (compOf[v] === -1) {
+            compOf[v] = c
+            stack.push(v)
+          }
+      }
+      sizes.push(size)
+    }
+    return { compOf, sizes }
+  }
+
+  it('every oracle area is claimed by a committed node in a spawn component', () => {
+    const { compOf } = weakComponents()
+    const spawnComps = new Set<number>()
+    for (const team of [map.spawns.T, map.spawns.CT])
+      for (const s of team) {
+        const id = g.nearest(s, 40)
+        expect(id).toBeGreaterThanOrEqual(0)
+        spawnComps.add(compOf[id] as number)
+      }
     const missing: number[] = []
     for (const a of areas)
-      if (!g.nodes.some((n) => strictlyInsideArea(a, n.pos))) missing.push(a.id)
+      if (
+        !g.nodes.some(
+          (n) =>
+            (spawnComps.has(compOf[n.id] as number) as boolean) &&
+            fp.candidatesOf(n.pos).includes(a.id),
+        )
+      )
+        missing.push(a.id)
     expect(missing).toEqual([])
+  })
+
+  it('sim weak components claim exactly the oracle component area sets (64/67)', () => {
+    const { compOf, sizes } = weakComponents()
+    expect(sizes.length).toBe(2)
+    const { componentOf, sizes: oracleSizes } = oracleNavComponents(areas)
+    const claimedByComp = sizes.map(() => new Set<number>())
+    for (const n of g.nodes)
+      for (const a of fp.candidatesOf(n.pos))
+        (claimedByComp[compOf[n.id] as number] as Set<number>).add(a)
+    const matched = new Set<number>()
+    for (const claimed of claimedByComp) {
+      const oracleComp = [...claimed].map((a) => componentOf.get(a) as number)
+      expect(new Set(oracleComp).size).toBe(1) // no sim component claims areas across the split
+      matched.add(oracleComp[0] as number)
+      const oracleSet = new Set(
+        areas.filter((a) => componentOf.get(a.id) === oracleComp[0]).map((a) => a.id),
+      )
+      expect([...claimed].sort((x, y) => x - y)).toEqual([...oracleSet].sort((x, y) => x - y))
+    }
+    expect(matched.size).toBe(oracleSizes.length)
   })
 })
