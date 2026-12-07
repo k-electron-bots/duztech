@@ -27,27 +27,53 @@ describe('areasInReach (synthetic gates)', () => {
     const a = box(1, 5000, 5000, 5100, 5100)
     expect(areasInReach([a], a, [0, 0, 0], 100)).toEqual(new Set([1]))
   })
-  it('2D overlap gate: a neighbour whose closest point is out of range is not added', () => {
-    // 1 (0..100) -> 2 (150..1250): centre chain 625 is under 1.5 x 500, but 2 starts 150 from the bot at x 0... put the bot far.
+  it('2D gate: a neighbour whose closest point is 700 away is out at range 500, in with the bot 400 closer', () => {
+    // the chain cost (centre to centre, 700) is under 1.5 x 500, so only the 2D gate decides here
     const a = box(1, 0, 0, 100, 100, [[], [2], [], []])
     const b = box(2, 700, 0, 800, 100)
-    // bot at x 0: closest point of 2 is 700 away, range 500: out.
     expect(areasInReach([a, b], a, [0, 50, 0], 500)).toEqual(new Set([1]))
     expect(areasInReach([a, b], a, [300, 50, 0], 500)).toEqual(new Set([1, 2]))
   })
-  it('chain gate: a 2D-close area behind a long chain is not added (1.5 x range)', () => {
-    // 1 and 3 sit next to the bot; 2 is a far detour between them (chain 1 -> 2 -> 3 is long).
-    const a = box(1, 0, 0, 100, 100, [[2], [], [], []])
-    const b = box(2, 0, 1400, 100, 1500, [[3], [], [], []])
-    const c = box(3, 120, 0, 220, 100)
-    // range 1000: 2 is 1300+ from the bot in 2D -> not added by the overlap gate, so 3 is never reached either.
-    expect(areasInReach([a, b, c], a, [50, 50, 0], 1000)).toEqual(new Set([1]))
-    // a chain whose area passes the 2D gate but whose chain cost exceeds 1.5 x range:
-    const d = box(1, 0, 0, 100, 100, [[], [2], [], []])
-    const e = box(2, 1400, 0, 1500, 100, [[], [3], [], []])
-    const f = box(3, 900, 0, 950, 100)
-    // bot at x 1000: 2 is 400 away (in), chain cost centre 50 -> 1450 = 1400 (<= 1500) added; 3 is 0 away in 2D, chain 1400 + 525 = 1925 > 1500: out
-    expect(areasInReach([d, e, f], d, [1000, 50, 0], 1000)).toEqual(new Set([1, 2]))
+  it('2D gate ignores z: an area far below but 2D-close is in', () => {
+    const a = box(1, 0, 0, 100, 100, [[], [2], [], []])
+    const b: ReachArea = {
+      id: 2,
+      lo: [200, 0, -900],
+      hi: [300, 100, -900],
+      conns: [[], [], [], []],
+    }
+    expect(areasInReach([a, b], a, [50, 50, 0], 300).has(2)).toBe(false) // chain cost carries z: 250 across, 900 down
+    expect(areasInReach([a, b], a, [50, 50, 0], 700).has(2)).toBe(true) // 2D 100 < 700, chain 933 <= 1050
+  })
+  it('chain gate only: 2D-close areas, chain over 1.5 x range', () => {
+    // range 200 (chain cap 300), bot at x 100. Area 3 is 190 away in 2D (inside the 2D gate) but its chain cost is
+    // 100 (1 -> 2) + 240 (2 -> 3) = 340 > 300, so only the chain gate keeps it out. At range 230 (cap 345) it is in.
+    const a = box(1, 0, 0, 100, 100, [[], [2], [], []])
+    const b = box(2, 100, 0, 200, 100, [[], [3], [], []])
+    const c = box(3, 290, 0, 490, 100)
+    expect(areasInReach([a, b, c], a, [100, 50, 0], 200)).toEqual(new Set([1, 2]))
+    expect(areasInReach([a, b, c], a, [100, 50, 0], 230)).toEqual(new Set([1, 2, 3]))
+  })
+  it('mark on first sight: an area that failed the chain gate via its first parent is not re-added via a shorter second parent', () => {
+    // range 200 (cap 300), bot at (50,50). Area 1 lists P1 then P2. X touches both: via P1 the chain is
+    // 280 + 206 = 486 (out), via P2 it is 100 + 100 = 200 (would be in). The source marked X on first sight, so X stays out.
+    const a = box(1, 0, 0, 100, 100, [[], [10, 11], [], []])
+    const p1 = box(10, 230, 0, 430, 100, [[], [12], [], []])
+    const p2 = box(11, 0, 100, 100, 200, [[], [12], [], []])
+    const x = box(12, 100, 100, 200, 200)
+    expect(areasInReach([a, p1, p2, x], a, [50, 50, 0], 200)).toEqual(new Set([1, 10, 11]))
+  })
+  it('range gate is strict: an area exactly at range is out', () => {
+    const a = box(1, 0, 0, 100, 100, [[], [2], [], []])
+    const b = box(2, 500, 0, 600, 100)
+    expect(areasInReach([a, b], a, [0, 50, 0], 500)).toEqual(new Set([1]))
+    expect(areasInReach([a, b], a, [1, 50, 0], 500)).toEqual(new Set([1, 2]))
+  })
+  it('BFS order is kept: nearer areas come first', () => {
+    const a = box(1, 0, 0, 100, 100, [[], [2], [], []])
+    const b = box(2, 100, 0, 200, 100, [[], [3], [], []])
+    const c = box(3, 200, 0, 300, 100)
+    expect([...areasInReach([a, b, c], a, [100, 50, 0], 1000)]).toEqual([1, 2, 3])
   })
 })
 
@@ -119,9 +145,36 @@ describe('spotsInReach against the 93 oracle retreat calls', () => {
     expect(outside / sl).toBeGreaterThan(0.25)
     expect(outside / sl).toBeLessThan(0.45)
   })
-  it('areaAt finds the oracle last-known area for most calls (a stand-in, [U])', () => {
+  it('the oracle kept list is an ordered subsequence of the sim in-range in-reach list, all 93 calls', () => {
+    for (const c of calls) {
+      const start = map.navAreas.find((a) => a.id === c.area) ?? null
+      const list = spotsInReach(
+        map.navAreas,
+        map.hidingSpots,
+        map.hidingSpotAreas,
+        c.pos,
+        start,
+        c.range,
+      ).filter((s) => Math.hypot(s[0] - c.pos[0], s[1] - c.pos[1], s[2] - c.pos[2]) <= c.range)
+      let j = 0
+      for (const k of c.cands) {
+        while (
+          j < list.length &&
+          !(
+            Math.abs((list[j] as Vec3)[0] - k[0]) < 0.6 &&
+            Math.abs((list[j] as Vec3)[1] - k[1]) < 0.6 &&
+            Math.abs((list[j] as Vec3)[2] - k[2]) < 0.6
+          )
+        )
+          j++
+        expect(j).toBeLessThan(list.length)
+        j++
+      }
+    }
+  })
+  it('areaAt (a [U] stand-in for the last known area) matches the oracle area on exactly 83 of 93 calls', () => {
     let hit = 0
     for (const c of calls) if (areaAt(map.navAreas, c.pos)?.id === c.area) hit++
-    expect(hit / calls.length).toBeGreaterThan(0.6)
+    expect(hit).toBe(83)
   })
 })

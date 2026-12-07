@@ -221,7 +221,7 @@ export function areasInReach(
   return out
 }
 
-/** The hiding spots of every area the search reaches (the order within an area is the export's). */
+/** The hiding spots of every area the search reaches, in BFS area order (the order within an area is the export's). */
 export function spotsInReach(
   areas: readonly ReachArea[],
   spots: readonly Vec3[],
@@ -234,8 +234,10 @@ export function spotsInReach(
   if (!start) return []
   const reach = areasInReach(areas, start, pos, maxRange)
   const out: Vec3[] = []
-  for (let i = 0; i < spots.length; i++)
-    if (reach.has(spotAreas[i] as number)) out.push(spots[i] as Vec3)
+  // BFS area order (the Set keeps insertion order), then the export's order within an area: the order the source collects
+  // in, so a random pick index lines up with it.
+  for (const id of reach)
+    for (let i = 0; i < spots.length; i++) if (spotAreas[i] === id) out.push(spots[i] as Vec3)
   return out
 }
 
