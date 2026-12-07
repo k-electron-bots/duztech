@@ -7,6 +7,10 @@
  * them to oracle round durations. openLive is the matching open-round figure.
  * Hit records carry retreating/engaged read at the tick the hit was recorded. For detector-module hits that is the tick the
  * detector emitted the hit (seenAt), not the event tick.
+ * Falls: lastGround is cleared on death/respawn; a fall within 2 s of a spawn carries spawnDrop=true (respawns fall from the spawn
+ * origin, #556) and must be dropped from per-edge attribution, as must falls whose takeoff `from` is implausibly far from `land`.
+ * The takeoff classes used in reports (bank slope, pit strip, other) are harness coordinate tolerances, not source values, like the
+ * -2048 void rule. List every `other` fall separately.
  * endState `void` (z < -350) is a harness-only flag, not a sim or oracle rule.
  * Run from apps/server: npx tsx ../../packages/evals/scripts/bot-hunt.ts <outFile> <seedFrom> <seedTo> <ticks>
  * Per seed the config varies: team size 1..6, bot difficulty 0..3, a weapon pool offset. One map (the arena).
@@ -97,6 +101,7 @@ for (let seed = Number(from); seed <= Number(to); seed++) {
   let fallsLater = 0
   let fatalFalls = 0
   const lastGround = new Map<number, number[]>()
+  const spawnAt = new Map<number, number>()
   const roundTicks: number[] = []
   let weaponRounds = 0
   const assign = () => {
@@ -130,7 +135,7 @@ for (let seed = Number(from); seed <= Number(to); seed++) {
       const fp = g.players.get(e.id)
       appendFileSync(
         out,
-        `${JSON.stringify({ seed, tick: g.tick, bot: e.id, team: fp?.team, per, diff, kind: 'fall', round: roundIdx, dmg: e.dmg, velocity: e.velocity, killed: e.killed, expectedDmg: fallDamage(e.velocity), from: lastGround.get(e.id)?.map(Math.round), land: fp ? fp.move.pos.map(Math.round) : undefined })}\n`,
+        `${JSON.stringify({ seed, tick: g.tick, bot: e.id, team: fp?.team, per, diff, kind: 'fall', round: roundIdx, spawnDrop: g.tick - (spawnAt.get(e.id) ?? -1e9) < 200, dmg: e.dmg, velocity: e.velocity, killed: e.killed, expectedDmg: fallDamage(e.velocity), from: lastGround.get(e.id)?.map(Math.round), land: fp ? fp.move.pos.map(Math.round) : undefined })}\n`,
       )
     }
     if (g.phase === 'freeze' && prevPhase !== 'freeze') {
@@ -183,10 +188,13 @@ for (let seed = Number(from); seed <= Number(to); seed++) {
       })
       if (!p.alive || !live) {
         m.knifeRun = m.moveRun = m.fireRun = m.edges = m.emptyRun = 0
+        lastGround.delete(p.id)
+        spawnAt.delete(p.id)
         continue
       }
       aliveTicks++
       if (roundIdx > 0) aliveTicksLater++
+      if (!spawnAt.has(p.id)) spawnAt.set(p.id, g.tick)
       if (p.move.onGround) lastGround.set(p.id, [...p.move.pos])
       const wid = gun?.weaponId ?? 'knife'
       const w = weapon(wid)
