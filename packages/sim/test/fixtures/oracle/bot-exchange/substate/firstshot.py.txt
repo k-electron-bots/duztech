@@ -1,0 +1,40 @@
+# usage: python3 firstshot.py.txt stall-h1.log ... > first-shot.json (summary on stderr)
+# Episode = maximal run of consecutive frames (gap<0.1 s, window t=30..150) with bot alive and vis==1 (DUZS vis=IsEnemyVisible()),
+# starting at a vis rising edge (previous frame vis==0 or no previous frame in the gap). Latency = time from the edge to the first clip
+# decrement with the same weapon id (shot counter; reloads/switches excluded) inside the episode; no shot before vis ends = censored.
+# nd at the edge = DUZS nearest-alive-enemy distance (bot.cpp:341 hook, same value exchange.py uses).
+import sys,json,re,collections,statistics as S
+T0,T1=30.0,150.0
+out=[]
+for p in sys.argv[1:]:
+    name=re.search(r'(h\d)',p).group(1);F=collections.defaultdict(list)
+    for l in (__import__('gzip').open(p,'rt',errors='ignore') if p.endswith('.gz') else open(p,errors='ignore')):
+        if l.startswith('DUZS '):
+            f=l.split()
+            if len(f)<17: continue
+            t=float(f[1])
+            if T0-1<=t<=T1: F[int(f[2])].append((t,int(f[7]),int(f[10]),int(f[11]),int(f[14] and f[14]) if False else float(f[14]),int(f[15]),int(f[16])))
+    for b,fr in F.items():
+        n=len(fr);i=0
+        alive=lambda f: f[1]==0 and f[0]>=T0
+        while i<n:
+            f=fr[i]
+            if not(alive(f) and f[3]==1): i+=1;continue
+            edge=i==0 or fr[i-1][0]<f[0]-0.1 or not alive(fr[i-1]) or fr[i-1][3]==0
+            j=i
+            while j+1<n and alive(fr[j+1]) and fr[j+1][3]==1 and fr[j+1][0]-fr[j][0]<0.1: j+=1
+            if edge:
+                lat=None
+                for k in range(i+1,j+1):
+                    if fr[k][5]==fr[k-1][5] and fr[k][6]<fr[k-1][6]: lat=fr[k][0]-f[0];break
+                S_=fr[i:j+1]
+                out.append(dict(run=name,bot=b,t0=f[0],vis_dur=round(fr[j][0]-f[0],2),nd0=round(f[4]),att0=f[2],att_frac=round(sum(x[2] for x in S_)/len(S_),3),latency=None if lat is None else round(lat,2),censored=lat is None,wid=f[5]))
+            i=j+1
+out.sort(key=lambda e:(e['run'],e['t0'],e['bot']))
+json.dump(out,sys.stdout,indent=0)
+def b(x): return '<400' if x<400 else '400-799' if x<800 else '800-1199' if x<1200 else '1200+'
+print(len(out),'episodes',file=sys.stderr)
+for bk in ('<400','400-799','800-1199','1200+',None):
+    L=[e for e in out if bk is None or b(e['nd0'])==bk]
+    sh=[e['latency'] for e in L if not e['censored']]
+    print(bk or 'ALL',len(L),'fired',len(sh),'frac',round(len(sh)/max(1,len(L)),3),'median lat',round(S.median(sh),2) if sh else None,'p25/p75',[round(x,2) for x in S.quantiles(sh,n=4)[::2]] if len(sh)>3 else None,file=sys.stderr)
