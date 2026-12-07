@@ -1,0 +1,25 @@
+import { readFileSync, writeFileSync } from 'node:fs'
+import { it } from 'vitest'
+import { traceShot, type Body } from '../src/damage'
+const cells = JSON.parse(readFileSync('/tmp/hgc/cells.json', 'utf8')) as any[]
+const B1 = Number(process.env.HGC_B1 ?? 127)
+const world = { raycast: () => Number.POSITIVE_INFINITY }
+it('hgc', () => {
+  const out: any[] = []
+  for (const c of cells) {
+    const eye: [number, number, number] = [c.aorg[0], c.aorg[1], c.aorg[2] + 16.97]
+    const tgt = [c.end[0], c.end[1], c.end[2]]
+    const d = [tgt[0] - eye[0], tgt[1] - eye[1], tgt[2] - eye[2]]
+    const len = Math.hypot(d[0], d[1], d[2])
+    const dir: [number, number, number] = [d[0] / len, d[1] / len, d[2] / len]
+    const body: Body = {
+      id: 2, pos: [c.vorg[0], c.vorg[1], c.vorg[2] - 36], ducked: false, yaw: c.yaw,
+      gait: { b0: c.vb0, b1: B1, yaw: c.vgyaw, anglesX: c.vangx, seq: c.vgait },
+      aimFrame: process.env.HGC_FRAME0 ? 0 : c.vframe,
+      health: 100, armor: 0, helmet: false, alive: true,
+    }
+    const r = traceShot(world as any, eye, dir, [body], 1, 8192)
+    out.push({ ...c, sim: r.kind === 'player' ? (r.target === 2 ? r.group : 'other-entity') : 'none' })
+  }
+  writeFileSync(process.env.HGC_OUT ?? '/tmp/hgc/out.json', JSON.stringify(out))
+})
