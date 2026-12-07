@@ -90,7 +90,7 @@ export interface FightCtx {
   aggression?: number
   /** Holding a sniper rifle: crouches half the time, never dodges. */
   sniper?: boolean
-  /** Flat (Length2D) origin distance to the enemy: the dodge block's range (cs_bot_attack.cpp:491). Defaults to dist. */
+  /** Flat (Length2D) origin distance to the enemy: the dodge block's range (cs_bot_attack.cpp:492). Defaults to dist. */
   flatRange?: number
 }
 
