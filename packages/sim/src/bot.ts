@@ -705,7 +705,10 @@ export function botThink(game: Game, p: Player, rng: Rng, who: number | BotProfi
   const linger =
     !engaging &&
     m.lastEngaged >= game.freezeUntilTick &&
-    m.lastFoe?.alive !== false &&
+    // The attack ends when the bot becomes aware of its enemy's death (cs_bot_attack.cpp:172-184), the same skill-based
+    // window as the corpse engagement above; a death that was never stamped (no fight on) ends it at once.
+    (m.lastFoe?.alive !== false ||
+      (m.foeDiedAt >= 0 && !enemyDeathAware(m.foeDiedAt, game.tick, skill))) &&
     lingering(
       m.attack,
       game.tick,
@@ -770,7 +773,7 @@ export function botThink(game: Game, p: Player, rng: Rng, who: number | BotProfi
   m.fireToggle = !m.fireToggle
   let cmd: UserCmd = roamCmd ?? {
     forward: unstick ? 1 : ambushHold || linger ? 0 : forward,
-    side: unstick ? m.strafeDir : ambushHold || linger ? 0 : (atk?.side ?? 0),
+    side: unstick ? m.strafeDir : ambushHold ? 0 : (atk?.side ?? 0),
     jump: unstick ? game.tick % 20 === 0 : (atk?.jump ?? false),
     duck: !unstick && !ambushHold && (linger || (atk?.duck ?? false)),
     walk:

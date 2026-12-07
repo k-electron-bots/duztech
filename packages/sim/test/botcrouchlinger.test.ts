@@ -1,8 +1,9 @@
 import { describe, expect, it } from 'vitest'
 import { botMemOf, botThink } from '../src/bot'
-import { Game, type Player } from '../src/game'
 import { crouchLingerTicks } from '../src/botattack'
 import { noticeAlways } from '../src/botnoticable'
+import { Game, type Player } from '../src/game'
+import { newGun } from '../src/gun'
 import { loadArena } from '../src/maps/arena'
 import { Rng } from '../src/rng'
 
@@ -10,21 +11,22 @@ noticeAlways()
 
 // Row 1.214: a crouch-and-hold fight outlasts a lost sighting (cs_bot_attack.cpp:431-445; the crouch only ends in OnExit :565-572 / StandUp :407).
 const map = loadArena()
-const prof = (aggression: number) => ({
-  skill: 0.5,
+const prof = (aggression: number, skill = 0.5) => ({
+  skill,
   aggression,
   reactionTime: 0.2,
   attackDelay: 0,
   legacy: false,
 })
 
-function fight(seed: number, aggression: number) {
+const DIST = 900 // beyond 750u every bot rolls the 50 percent crouch-hold chance, any aggression
+function fight(seed: number, aggression: number, weapon?: string, skill = 0.5) {
   const g = new Game(map, 5)
   g.awaitingStart = false
   g.addPlayer(1, 'a', 'T', true)
   g.addPlayer(2, 'b', 'CT', false)
   g.step()
-  g.freezeUntilTick = 0
+  g.freezeUntilTick = -100000 // well past the round-start safe time (the safe-time knife is not under test)
   g.phase = 'live'
   const a = g.players.get(1) as Player
   const foe = g.players.get(2) as Player
@@ -32,28 +34,32 @@ function fight(seed: number, aggression: number) {
   a.move.onGround = true
   a.move.yaw = 90
   a.input.cmd = { ...a.input.cmd, yaw: 90 }
-  const home: [number, number, number] = [a.move.pos[0], a.move.pos[1] + 600, a.move.pos[2]]
+  if (weapon) {
+    const gun = newGun(weapon)
+    gun.reserve = 90
+    a.guns[1] = gun
+    a.slot = 1
+  }
+  const home: [number, number, number] = [a.move.pos[0], a.move.pos[1] + DIST, a.move.pos[2]]
   foe.move.pos = [...home]
   foe.move.yaw = -90
   const rng = new Rng(seed)
   const tick = (away: boolean) => {
-    foe.health = 100000
+    if (foe.alive) foe.health = 100000
     // away: behind arena geometry, no line of sight
     foe.move.pos = away ? [a.move.pos[0] - 2800, a.move.pos[1] + 2800, a.move.pos[2]] : [...home]
-    botThink(g, a, rng, prof(aggression))
+    botThink(g, a, rng, prof(aggression, skill))
     const cmd = { ...a.input.cmd }
     g.step()
-    if (process.env.DBG)
-      console.log(g.tick, foe.alive, cmd.duck, cmd.forward, a.move.pos.map(Math.round).join())
     return cmd
   }
   return { g, a, foe, tick, m: () => botMemOf(a) }
 }
 
 /** A seed whose engagement rolls crouch-and-hold and whose lost sighting rolls no ambush-hide. */
-function holdSeed(aggression: number): number {
+function holdSeed(aggression: number, weapon?: string): number {
   for (let seed = 1; seed < 400; seed++) {
-    const f = fight(seed, aggression)
+    const f = fight(seed, aggression, weapon)
     for (let i = 0; i < 30; i++) f.tick(false)
     if (!f.m()?.attack.crouchHold) continue
     f.tick(true)
@@ -61,6 +67,14 @@ function holdSeed(aggression: number): number {
     return seed
   }
   throw new Error('no seed')
+}
+
+/** An engaged crouch-holding bot, 30 ticks into the fight, ready to lose sight. */
+function engaged(aggression = 0, weapon?: string) {
+  const f = fight(holdSeed(aggression, weapon), aggression, weapon)
+  for (let i = 0; i < 30; i++) f.tick(false)
+  expect(f.m()?.attack.crouchHold).toBe(true)
+  return f
 }
 
 describe('a crouch-and-hold bot keeps its posture through a lost sighting (cs_bot_attack.cpp:431-445)', () => {
@@ -72,11 +86,8 @@ describe('a crouch-and-hold bot keeps its posture through a lost sighting (cs_bo
     expect(crouchLingerTicks(0.5, true)).toBe(600)
   })
   it('1-3 ticks without sight: still crouched and standing still', () => {
-    const seed = holdSeed(aggr)
     for (const lost of [1, 2, 3]) {
-      const f = fight(seed, aggr)
-      for (let i = 0; i < 30; i++) f.tick(false)
-      expect(f.m()?.attack.crouchHold).toBe(true)
+      const f = engaged()
       for (let i = 0; i < lost; i++) {
         const c = f.tick(true)
         expect(c.duck).toBe(true)
@@ -85,16 +96,20 @@ describe('a crouch-and-hold bot keeps its posture through a lost sighting (cs_bo
       }
     }
   })
-  it('well inside the window it is still crouched, after the window it is released', () => {
-    const seed = holdSeed(aggr)
-    const f = fight(seed, aggr)
-    for (let i = 0; i < 30; i++) f.tick(false)
-    let c = f.tick(true)
-    for (let i = 1; i < 480; i++) c = f.tick(true)
-    expect(c.duck).toBe(true)
-    for (let i = 0; i < 60; i++) c = f.tick(true)
-    expect(c.duck).toBe(false)
-  })
+  // The window is measured from the last tick the enemy was in sight (m.lastEngaged), the source's GetLastSawEnemyTimestamp.
+  const window = (aggression: number, weapon: string | undefined, ticks: number) => {
+    const f = engaged(aggression, weapon)
+    f.tick(true)
+    for (let i = 1; i < ticks - 20; i++) f.tick(true)
+    expect(f.tick(true).duck).toBe(true)
+    for (let i = 0; i < 40; i++) f.tick(true)
+    expect(f.tick(true).duck).toBe(false)
+  }
+  it('aggression 0 pistol-class: crouched through 5 s of lost sight, released after', () =>
+    window(0, undefined, 500))
+  it('aggression 1: the window is 3 s (2 + 0 + 1), not 5', () => window(1, undefined, 300))
+  it('a sniper rifle adds 3 s, not 1: aggression 0.5 awp holds through 6 s (2 + 1 + 3)', () =>
+    window(0.5, 'awp', 600))
   it('a bot that is not crouch-holding is unchanged: no lingering duck', () => {
     for (let seed = 1; seed < 400; seed++) {
       const f = fight(seed, aggr)
@@ -118,11 +133,34 @@ describe('a crouch-and-hold bot keeps its posture through a lost sighting (cs_bo
     }
     throw new Error('no seed')
   })
-  it('a dead enemy ends it once the bot is aware of the death (:172-184)', () => {
-    const seed = holdSeed(aggr)
-    const f = fight(seed, aggr)
-    for (let i = 0; i < 30; i++) f.tick(false)
+  it('a retreat in progress ends it (duck = crouchHold and not retreating)', () => {
+    const f = engaged()
+    f.tick(true)
+    const mem = f.m()
+    if (mem) mem.attack.retreatUntil = f.g.tick + 1000
+    expect(f.tick(true).duck).toBe(false)
+  })
+  it('the previous round does not carry over: a new round start ends it', () => {
+    const f = engaged()
+    f.tick(true)
+    expect(f.tick(true).duck).toBe(true)
+    f.g.freezeUntilTick = f.g.tick + 10
+    expect(f.tick(true).duck).toBe(false)
+  })
+  it('a stuck-hop in the window does not break the hold: the unstick is suppressed while lingering', () => {
+    const f = engaged()
+    f.tick(true)
+    const mem = f.m()
+    if (mem) mem.unstickUntil = f.g.tick + 50
+    const c = f.tick(true)
+    expect(c.duck).toBe(true)
+    expect(c.forward).toBe(0)
+  })
+  it('a dead enemy ends it once the bot is aware of the death (:172-184): held while unaware, released after 1 - skill s', () => {
+    const f = engaged()
     f.foe.alive = false
+    f.tick(true) // stamps the death
+    for (let i = 0; i < 20; i++) expect(f.tick(true).duck).toBe(true)
     let c = f.tick(true)
     for (let i = 0; i < 150; i++) c = f.tick(true)
     expect(c.duck).toBe(false)
