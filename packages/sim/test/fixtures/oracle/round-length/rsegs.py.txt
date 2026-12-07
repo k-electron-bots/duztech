@@ -1,0 +1,23 @@
+import sys,collections
+# DUZJ-based rounds in game time: round boundary when alive count rises vs the previous sample
+def load(p):
+    S=collections.OrderedDict()
+    for l in open(p,errors='ignore'):
+        if l.startswith('DUZJ '):
+            f=l.split(); S.setdefault(float(f[1]),[]).append((int(f[2]),int(f[3]),f[10],int(f[8]),int(f[9]),float(f[4]),float(f[5])))
+    return S
+for p in sys.argv[1:]:
+    S=load(p);ts=sorted(S);rounds=[];cur=[];prev=0
+    for t in ts:
+        n=len(S[t])
+        if n>prev+1 and cur: rounds.append(cur);cur=[]
+        cur.append(t);prev=n
+    rounds.append(cur)
+    print(p)
+    for r in rounds:
+        dur=r[-1]-r[0]
+        last=S[r[-1]]
+        print('  game-t %.0f-%.0f len~%.0f alive_end %d'%(r[0],r[-1],dur,len(last)), 'states_end',collections.Counter(x[2] for x in last).most_common(), 'T/CT',collections.Counter(x[1] for x in last))
+        if dur>=150:
+            for t in r[-31::10]:
+                print('     t=%.0f n=%d'%(t,len(S[t])),sorted(collections.Counter((x[1],x[2],'att' if x[3] else ('vis' if x[4] else '-')) for x in S[t]).items()))

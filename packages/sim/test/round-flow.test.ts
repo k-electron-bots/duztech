@@ -40,7 +40,7 @@ const stepN = (g: Game, n: number) => {
   for (let i = 0; i < n; i++) ev.push(...g.step())
   return ev
 }
-const spawnsOf = (team: 'T' | 'CT') => map.spawns[team].map((s) => s.join(','))
+const spawnsOf = (team: 'T' | 'CT') => map.spawnAir[team].map((s) => s.join(','))
 
 describe('round flow: states and timing', () => {
   it('pins the reference numbers: freeze 6 s, dwell 5.0 s, round timer 5 min, 2 spare mags', () => {
@@ -455,7 +455,7 @@ describe('round flow: freeze and no mid-round respawn', () => {
     }
     stepN(g, 50)
     expect(g.phase).toBe('freeze')
-    expect(p.move.pos).toEqual(start)
+    expect(p.move.pos.slice(0, 2)).toEqual(start.slice(0, 2)) // x/y held; z falls (respawn is 25u above the floor, player.cpp:6231)
     expect(p.guns[2]?.ammo).toBe(clip)
     expect(p.move.yaw).toBe(33)
     expect(p.slot).toBe(3)
@@ -480,7 +480,7 @@ describe('round flow: freeze and no mid-round respawn', () => {
     expect(g.phase).toBe('freeze')
     expect(p.slot).toBe(1)
     expect([awp.reloadDoneTick, awp.scoped, awp.ammo]).toEqual([0, 0, 3])
-    expect(p.move.pos).toEqual(start)
+    expect(p.move.pos.slice(0, 2)).toEqual(start.slice(0, 2)) // x/y held; z falls (respawn is 25u above the floor, player.cpp:6231)
   })
 
   it('movement and firing work once the freeze ends', () => {

@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { botMemOf, botThink } from '../src/bot'
+import { aimGateForClass, botMemOf, botThink } from '../src/bot'
 import { Game, type Player } from '../src/game'
 import { newGun } from '../src/gun'
 import { loadArena } from '../src/maps/arena'
@@ -507,4 +507,79 @@ describe('enemy-death awareness pins', () => {
     }
     expect(fireFar).toBe(false)
   })
+})
+
+// Row 1.213: the aim gate is range dependent (cs_bot_weapon.cpp:61-79, onTargetGate in botfire.ts). The yaw error is read here
+// against the foe's origin, not the aim spot, so each bound is the source tolerance atan(32/range) plus the spot's sideways
+// offset on the body (up to ~16u) and the lead, rounded up: 400u 4.57 -> 6.5, 800u 2.29 -> 3.0, 1200u 1.53 -> 2.8. The old
+// fixed 4 + (1 - skill) * 6 deg (7 at skill 0.5) fired up to 8.6 / 7.8 / 5.9 deg off at those ranges (measured before the change).
+describe('the aim gate narrows with range (row 1.213)', () => {
+  const wrap = (d: number) => ((((d + 180) % 360) + 360) % 360) - 180
+  it.each([
+    [400, 6.5],
+    [800, 3.0],
+    [1200, 2.8],
+  ])(
+    'a skill 0.5 rifle at %iu never fires more than %f deg off the foe',
+    (range, bound) => {
+      let fires = 0
+      let maxErr = 0
+      for (let seed = 1; seed <= 8; seed++) {
+        const { g, a, foe, hold } = duel('m4a1', range)
+        const rng = new Rng(seed)
+        for (let i = 0; i < 600; i++) {
+          hold()
+          botThink(g, a, rng, prof(0.5))
+          if (a.input.fire) {
+            fires++
+            const yaw =
+              (Math.atan2(foe.move.pos[1] - a.move.pos[1], foe.move.pos[0] - a.move.pos[0]) * 180) /
+              Math.PI
+            maxErr = Math.max(maxErr, Math.abs(wrap(yaw - a.input.cmd.yaw)))
+          }
+          g.step()
+        }
+      }
+      expect(fires).toBeGreaterThan(100)
+      expect(maxErr).toBeLessThan(bound)
+    },
+    60000,
+  )
+  it('the sniper class gets the 16u half width, rifles and pistols the 32u one (1.5 deg error at 800u)', () => {
+    // atan(16/800) = 1.146 deg, atan(32/800) = 2.291 deg: 1.5 deg is on target for a rifle and off target for a sniper rifle.
+    expect(aimGateForClass(1.5, 800, 'sniper')).toBe(false)
+    expect(aimGateForClass(1.5, 800, 'rifle')).toBe(true)
+    expect(aimGateForClass(1.5, 800, 'pistol')).toBe(true)
+    expect(aimGateForClass(1.5, 800, undefined)).toBe(true)
+    expect(aimGateForClass(1.0, 800, 'sniper')).toBe(true)
+  })
+
+  // botThink-level pin: the class at the call site, not just the helper. At skill 1 the aim error is 0, so the residual yaw
+  // error is set exactly: the view starts `err + turn` off the foe each tick and the turn limit ((50 + 1 x 140) x 0.01 =
+  // 1.9 deg per tick) leaves `err` behind. Formula: half 32 at 800u = atan(32/800) = 2.29 deg, half 16 = atan(16/800) = 1.15 deg,
+  // so a 1.5 deg residual is on target for a rifle and off target for a sniper rifle; 0.5 deg is on target for both.
+  // Eye-vs-origin and the aim spot offset are inside the range and angle (the foe is level, the spot is on the origin line at skill 1).
+  const firesAtResidual = (weapon: string, err: number) => {
+    let fires = 0
+    for (let seed = 1; seed <= 6; seed++) {
+      const { g, a, foe, hold } = duel(weapon, 800)
+      const rng = new Rng(seed)
+      for (let i = 0; i < 400; i++) {
+        hold()
+        const toFoe =
+          (Math.atan2(foe.move.pos[1] - a.move.pos[1], foe.move.pos[0] - a.move.pos[0]) * 180) /
+          Math.PI
+        a.input.cmd = { ...a.input.cmd, yaw: toFoe + err + 1.9 }
+        botThink(g, a, rng, prof(1))
+        if (a.input.fire) fires++
+        g.step()
+      }
+    }
+    return fires
+  }
+  it('botThink: 1.5 deg off at 800u, the rifle fires and the sniper rifle holds fire; at 0.5 deg both fire', () => {
+    expect(firesAtResidual('m4a1', 1.5)).toBeGreaterThan(20)
+    expect(firesAtResidual('awp', 0.5)).toBeGreaterThan(5)
+    expect(firesAtResidual('awp', 1.5)).toBe(0)
+  }, 60000)
 })

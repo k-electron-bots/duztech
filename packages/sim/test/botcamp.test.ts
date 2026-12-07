@@ -107,13 +107,24 @@ describe('safe time and camping (slice 4b)', () => {
       let holdTick = -1
       let doneTick = -1
       let moving = 0
+      let settled = false
       for (let t = 0; t < 120 * TICK_RATE && doneTick < 0; t++) {
         botThink(g, a, rng, 0.6)
         g.step()
         const st = campStateOf(a)
         if (st === 'go' && goTick < 0) goTick = g.tick
         if (st === 'hold' && holdTick < 0) holdTick = g.tick
-        if (st === 'hold' && g.tick > holdTick + 90 && Math.hypot(a.move.vel[0], a.move.vel[1]) > 5)
+        // "Still" = grounded and settled. A bot whose go leg ends mid-drop enters hold in the air and its momentum carries it down
+        // the ledges (seed 1 after the respawn-fall change: 192 -> 96 over ~100 ticks, hold has no input but the brake). Falling
+        // or sliding before the first settled tick is not motion by choice; after it, any horizontal speed counts.
+        if (st === 'hold' && a.move.onGround && Math.hypot(a.move.vel[0], a.move.vel[1]) <= 5)
+          settled = true
+        if (
+          st === 'hold' &&
+          settled &&
+          g.tick > holdTick + 90 &&
+          Math.hypot(a.move.vel[0], a.move.vel[1]) > 5
+        )
           moving++
         if (st === 'none' && holdTick >= 0) doneTick = g.tick
       }
@@ -123,7 +134,8 @@ describe('safe time and camping (slice 4b)', () => {
       expect(holdTick).toBeGreaterThan(goTick)
       expect(doneTick - holdTick).toBeGreaterThanOrEqual(10 * TICK_RATE)
       expect(doneTick - holdTick).toBeLessThanOrEqual(30 * TICK_RATE + 1)
-      expect(moving).toBe(0) // still, once it has slid to a stop (first 1.5 s)
+      expect(settled).toBe(true) // every camper comes to rest
+      expect(moving).toBe(0) // and stays still once settled
     }
     expect(camped).toBeGreaterThanOrEqual(1)
     expect(camped).toBeLessThanOrEqual(10)

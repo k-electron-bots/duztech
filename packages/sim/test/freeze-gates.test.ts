@@ -62,6 +62,8 @@ describe('freeze duck/jump (stock cvar defaults allow both during freeze)', () =
   })
   it('a jump during the freeze gives upward velocity', () => {
     const { g, a } = frozenGame()
+    for (let i = 0; i < 30; i++) g.step() // the respawn is 25u above the floor (player.cpp:6231): land first (24 ticks), a jump needs ground
+    expect(a.move.onGround).toBe(true)
     a.input = { ...a.input, cmd: { ...a.input.cmd, jump: true } }
     let maxVz = 0
     for (let i = 0; i < 15; i++) {

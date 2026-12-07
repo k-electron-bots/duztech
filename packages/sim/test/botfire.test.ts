@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { fireDelayTicks, knifeOutInSafeTime } from '../src/botfire'
+import { fireDelayTicks, onTargetGate, knifeOutInSafeTime } from '../src/botfire'
 import type { Rng } from '../src/rng'
 
 // Spec 010 B4: FireWeaponAtEnemy delay by weapon, skill and range (cs_bot_weapon.cpp:119-168) and the safe-time knife
@@ -58,5 +58,29 @@ describe('the safe-time knife is for skill above 0.33', () => {
     expect(knifeOutInSafeTime(0.33)).toBe(false)
     expect(knifeOutInSafeTime(0.34)).toBe(true)
     expect(knifeOutInSafeTime(0)).toBe(false)
+  })
+})
+
+describe('aim gate: range-dependent tolerance (cs_bot_weapon.cpp:61-79)', () => {
+  // Tolerance angle = atan(halfSize / range): 32 u for rifles and pistols, 16 u for a sniper rifle.
+  const edge = (r: number, half: number) => (Math.atan(half / r) * 180) / Math.PI
+  it.each([
+    [400, 4.5739],
+    [800, 2.2906],
+    [1000, 1.8326],
+    [1200, 1.5274],
+  ])('a rifle at %i u fires inside %f deg and holds outside it', (r, deg) => {
+    expect(edge(r, 32)).toBeCloseTo(deg, 3)
+    expect(onTargetGate(deg - 0.01, r, false)).toBe(true)
+    expect(onTargetGate(deg + 0.01, r, false)).toBe(false)
+  })
+  it('a sniper rifle needs half the width: 1.146 deg at 800 u', () => {
+    expect(onTargetGate(1.14, 800, true)).toBe(true)
+    expect(onTargetGate(1.16, 800, true)).toBe(false)
+    expect(onTargetGate(2, 800, false)).toBe(true) // same error is fine for a rifle
+  })
+  it('the gate is strict and shut at range 0', () => {
+    expect(onTargetGate(edge(400, 32), 400, false)).toBe(false)
+    expect(onTargetGate(0, 0, false)).toBe(false)
   })
 })

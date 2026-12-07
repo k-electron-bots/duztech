@@ -1,0 +1,2604 @@
+L 12/06/2026 - 18:58:04: World triggered "Round_End"
+DUZJ 20.00 1 1 -1152.00 -896.00 -27.97 0.0 0 0 Buy 0 0 0
+DUZJ 20.00 2 2 -2368.00 -672.00 -2.03 0.0 0 0 Buy 0 0 0
+DUZJ 22.01 1 1 -1152.00 -896.00 -27.97 0.0 0 0 Buy 0 0 0
+DUZJ 22.01 2 2 -2368.00 -672.00 -27.97 0.0 0 0 Buy 0 0 0
+DUZJ 22.01 3 1 -1088.00 -832.00 -27.97 0.0 0 0 Buy 0 0 0
+DUZJ 22.01 4 2 -2368.00 -416.00 -2.03 0.0 0 0 Buy 0 0 0
+L 12/06/2026 - 18:58:07: World triggered "Round_Start"
+DUZJ 24.00 1 1 -1024.00 -768.00 -27.97 0.0 0 0 Buy 0 0 0
+DUZJ 24.00 2 2 -2368.00 -672.00 -27.97 0.0 0 0 Buy 0 0 0
+DUZJ 24.00 3 1 -1024.00 -640.00 -27.97 0.0 0 0 Buy 0 0 0
+DUZJ 24.00 4 2 -2368.00 -416.00 -27.97 0.0 0 0 Buy 0 0 0
+DUZJ 24.00 5 1 -1024.00 -512.00 -27.97 0.0 0 0 Buy 0 0 0
+DUZJ 24.00 6 2 -2304.00 -512.00 -1.43 0.0 0 0 Buy 0 0 0
+DUZJ 26.00 1 1 -1024.00 -768.00 -27.97 0.0 0 0 Buy 0 0 0
+DUZJ 26.00 2 2 -2368.00 -672.00 -27.97 0.0 0 0 Buy 0 0 0
+DUZJ 26.00 3 1 -1024.00 -640.00 -27.97 0.0 0 0 Buy 0 0 0
+DUZJ 26.00 4 2 -2368.00 -416.00 -27.97 0.0 0 0 Buy 0 0 0
+DUZJ 26.00 5 1 -1024.00 -512.00 -27.97 0.0 0 0 Buy 0 0 0
+DUZJ 26.00 6 2 -2304.00 -512.00 -27.97 0.0 0 0 Buy 0 0 0
+DUZJ 26.00 7 1 -1088.00 -576.00 -27.97 0.0 0 0 Buy 0 0 0
+DUZJ 26.00 8 2 -2240.00 -608.00 -1.50 0.0 0 0 Buy 0 0 0
+DUZJ 28.01 1 1 -1034.79 -467.46 -27.97 -250.0 0 0 Hunt 0 0 0
+DUZJ 28.01 2 2 -2131.08 -707.29 4.03 0.0 0 0 Hunt 0 0 0
+DUZJ 28.01 3 1 -1265.16 -614.16 52.03 0.0 0 0 Hunt 0 0 0
+DUZJ 28.01 4 2 -2207.40 -337.42 -27.97 100.0 1 1 Hunt 0 0 0
+DUZJ 28.01 5 1 -1219.87 -284.31 -27.97 250.0 0 0 Hunt 0 0 0
+DUZJ 28.01 6 2 -2316.96 -465.93 -27.97 -250.0 0 0 Hunt 0 0 0
+DUZJ 28.01 7 1 -1088.00 -576.00 -27.97 0.0 0 0 Buy 0 0 0
+DUZJ 28.01 8 2 -2240.00 -608.00 -27.97 0.0 0 0 Buy 0 0 0
+DUZJ 28.01 9 1 -1152.00 -736.00 -27.97 0.0 0 0 Buy 0 0 0
+DUZJ 28.01 10 2 -2368.00 -672.00 -1.50 0.0 0 0 Buy 0 0 0
+DUZDMG t=29.3747 victim=5 attacker=4 dmg=24.0 type=4098 hitgroup=2 hp=100 armor=100 dist=726
+DUZDMG t=29.6829 victim=5 attacker=4 dmg=24.0 type=4098 hitgroup=2 hp=88 armor=94 dist=692
+DUZDMG t=29.9897 victim=5 attacker=4 dmg=24.0 type=4098 hitgroup=2 hp=76 armor=88 dist=660
+DUZJ 30.00 1 1 -1097.86 -222.22 4.03 -100.0 0 0 Hunt 0 0 0
+DUZJ 30.00 2 2 -2032.34 -561.34 36.03 92.0 1 1 Hunt 0 0 0
+DUZJ 30.00 3 1 -1235.82 -270.28 -27.97 -100.0 0 0 Hunt 0 0 0
+DUZJ 30.00 4 2 -2014.05 -322.56 -27.97 100.0 1 1 Hunt 0 0 0
+DUZJ 30.00 5 1 -1359.44 -248.11 -27.97 -100.0 0 0 Hunt 0 0 0
+DUZJ 30.00 6 2 -2211.66 -334.86 -27.97 250.0 0 0 Hunt 0 0 0
+DUZJ 30.00 7 1 -1303.90 -749.04 68.03 0.0 0 0 Hunt 0 0 0
+DUZJ 30.00 8 2 -2239.50 -560.03 -27.97 0.0 0 0 Hunt 0 0 0
+DUZJ 30.00 9 1 -1152.00 -736.00 -27.97 0.0 0 0 Buy 0 0 0
+DUZJ 30.00 10 2 -2143.66 -896.70 4.03 0.0 0 0 MoveTo 0 0 0
+DUZJ 30.00 11 1 -1152.00 -512.00 -27.97 0.0 0 0 Buy 0 0 0
+DUZJ 30.00 12 2 -2368.00 -672.00 -0.90 0.0 0 0 Buy 0 0 0
+DUZDMG t=30.1939 victim=5 attacker=4 dmg=25.0 type=4098 hitgroup=2 hp=64 armor=82 dist=638
+DUZDMG t=30.4976 victim=5 attacker=4 dmg=18.8 type=4098 hitgroup=7 hp=52 armor=75 dist=604
+DUZDMG t=30.7014 victim=5 attacker=4 dmg=19.5 type=4098 hitgroup=7 hp=34 armor=75 dist=578
+DUZDMG t=31.1125 victim=3 attacker=4 dmg=24.0 type=4098 hitgroup=5 hp=100 armor=100 dist=678
+DUZJ 32.00 1 1 -1102.10 -213.30 4.03 100.0 0 0 Hunt 0 0 0
+DUZJ 32.00 2 2 -2032.34 -561.55 36.03 92.0 1 1 Hunt 0 0 0
+DUZJ 32.00 3 1 -1279.66 -275.68 -27.97 -250.0 0 0 InvestigateNoise 0 0 0
+DUZJ 32.00 4 2 -1879.75 -319.55 -77.05 -250.0 0 1 Hide 0 0 0
+DUZJ 32.00 5 1 -1434.86 -308.01 -27.97 -250.0 0 0 InvestigateNoise 0 0 0
+DUZJ 32.00 6 2 -2139.79 -310.30 -45.97 0.0 1 1 Hunt 0 0 0
+DUZJ 32.00 7 1 -1271.28 -760.99 52.03 92.0 0 0 Hunt 0 0 0
+DUZJ 32.00 8 2 -2254.46 -560.40 -27.97 100.0 1 0 Hunt 0 0 0
+DUZJ 32.00 9 1 -1241.69 -593.48 57.79 -250.0 0 0 Hunt 0 0 0
+DUZJ 32.00 10 2 -2043.75 -991.97 -27.97 0.0 1 1 MoveTo 0 0 0
+DUZJ 32.00 11 1 -1152.00 -512.00 -27.97 0.0 0 0 Buy 0 0 0
+DUZJ 32.00 12 2 -2278.81 -759.72 -17.68 250.0 0 0 Hunt 0 0 0
+DUZDMG t=32.5102 victim=3 attacker=6 dmg=17.2 type=4098 hitgroup=6 hp=88 armor=94 dist=771
+DUZDMG t=33.4233 victim=3 attacker=6 dmg=30.0 type=4098 hitgroup=3 hp=71 armor=94 dist=667
+DUZJ 34.01 1 1 -1107.44 -213.50 32.45 100.0 0 0 Hunt 0 0 0
+DUZJ 34.01 2 2 -2032.34 -561.74 36.03 92.0 0 1 Hide 1 1 8
+DUZJ 34.01 3 1 -1485.24 -368.60 -27.97 -100.0 0 0 InvestigateNoise 0 0 0
+DUZJ 34.01 4 2 -1903.97 -342.05 -66.81 -250.0 0 1 Hide 0 0 0
+DUZJ 34.01 5 1 -1650.55 -245.07 -15.55 -250.0 0 0 Hunt 0 0 0
+DUZJ 34.01 6 2 -2134.61 -360.18 -27.97 -250.0 0 1 Hide 0 0 0
+DUZJ 34.01 7 1 -1271.61 -759.01 52.03 92.0 0 0 Hunt 0 0 0
+DUZJ 34.01 8 2 -2064.37 -562.38 36.03 230.0 0 1 Hide 1 1 2
+DUZJ 34.01 9 1 -1294.78 -542.40 68.03 0.0 0 0 Hunt 0 0 0
+DUZJ 34.01 10 2 -2043.75 -991.97 -27.97 0.0 1 1 MoveTo 0 0 0
+DUZJ 34.01 11 1 -1342.65 -273.44 17.81 -100.0 0 0 Hunt 0 0 0
+DUZJ 34.01 12 2 -2391.98 -508.54 -27.97 0.0 0 0 MoveTo 0 0 0
+DUZDMG t=35.2845 victim=5 attacker=4 dmg=22.5 type=4098 hitgroup=6 hp=15 armor=75 dist=227
+L 12/06/2026 - 18:58:20: "Duz4<4><BOT><CT>" killed "Duz3<5><BOT><TERRORIST>" with "usp"
+DUZJ 36.00 1 1 -1131.71 -212.28 4.03 250.0 0 0 Hunt 0 0 0
+DUZJ 36.00 2 2 -2059.58 -602.42 36.03 0.0 0 1 Hide 0 0 0
+DUZJ 36.00 3 1 -1626.01 -444.00 -4.91 -250.0 0 1 MoveTo 0 0 0
+DUZJ 36.00 4 2 -1903.99 -334.35 -89.44 -250.0 0 1 Hide 0 0 0
+DUZJ 36.00 6 2 -2156.27 -647.31 13.95 0.0 0 1 Hide 0 0 0
+DUZJ 36.00 7 1 -1272.20 -731.20 95.70 250.0 0 0 Hunt 0 0 0
+DUZJ 36.00 8 2 -2078.37 -802.42 36.03 -230.0 0 1 Hide 0 0 0
+DUZJ 36.00 9 1 -1264.42 -390.42 -15.38 250.0 0 0 Hunt 0 0 0
+DUZJ 36.00 10 2 -2043.75 -991.97 -45.97 0.0 1 1 Hide 0 0 0
+DUZJ 36.00 11 1 -1346.50 -348.17 -27.97 250.0 0 0 Hunt 0 0 0
+DUZJ 36.00 12 2 -2312.79 -357.27 -27.97 0.0 1 1 MoveTo 0 0 0
+DUZJ 38.00 1 1 -1089.35 -116.33 128.63 0.0 0 0 Hunt 0 0 0
+DUZJ 38.00 2 2 -2159.61 -469.16 -11.97 0.0 0 0 Hide 0 0 0
+DUZJ 38.00 3 1 -1734.18 -372.95 -147.47 -100.0 0 1 MoveTo 0 0 0
+DUZJ 38.00 4 2 -1903.99 -304.53 -78.43 -250.0 0 1 Hide 0 0 0
+DUZJ 38.00 6 2 -2095.76 -856.20 38.67 -230.0 0 1 Hide 0 0 0
+DUZJ 38.00 7 1 -1184.00 -688.46 -23.93 0.0 0 0 Hunt 0 0 0
+DUZJ 38.00 8 2 -2106.82 -963.01 -27.97 -230.0 0 0 Hide 0 0 0
+DUZJ 38.00 9 1 -1262.35 -322.11 -27.97 0.0 0 0 Hunt 0 0 0
+DUZJ 38.00 10 2 -2043.75 -991.97 -45.97 0.0 1 1 Hide 0 0 0
+DUZJ 38.00 11 1 -1335.70 -341.83 -27.97 -250.0 0 0 Hunt 0 0 0
+DUZJ 38.00 12 2 -2312.79 -357.27 -45.97 0.0 1 1 Hide 0 0 0
+DUZJ 40.00 1 1 -1068.90 -65.74 192.86 100.0 0 0 Hunt 0 0 0
+DUZJ 40.00 2 2 -1961.86 -295.56 -27.97 230.0 1 1 Hunt 0 0 0
+DUZJ 40.00 3 1 -1876.86 -366.99 -125.34 -250.0 0 0 MoveTo 0 0 0
+DUZJ 40.00 4 2 -2179.30 -352.54 -27.99 0.0 0 1 Hide 0 0 0
+DUZJ 40.00 6 2 -2359.97 -973.15 -27.97 -230.0 0 1 Hide 0 0 0
+DUZJ 40.00 7 1 -1187.58 -238.48 -27.97 -250.0 0 0 Hunt 0 0 0
+DUZJ 40.00 8 2 -2075.78 -968.52 -27.97 0.0 0 0 Hide 0 0 0
+DUZJ 40.00 9 1 -1335.29 -322.84 -27.97 -100.0 0 0 Hunt 0 0 0
+DUZJ 40.00 10 2 -2042.51 -992.00 -45.97 0.0 1 0 Hide 0 0 0
+DUZJ 40.00 11 1 -1243.30 -362.46 -27.97 250.0 0 0 Hunt 0 0 0
+DUZJ 40.00 12 2 -2312.79 -357.27 -45.97 0.0 1 1 Hide 0 0 0
+DUZJ 42.00 1 1 -1068.40 -56.44 197.95 250.0 0 0 Hunt 0 0 0
+DUZJ 42.00 2 2 -1776.80 -265.09 -133.59 -230.0 1 1 Hunt 0 0 0
+DUZJ 42.00 3 1 -1887.05 -383.16 -168.36 0.0 1 1 Hunt 0 0 0
+DUZJ 42.00 4 2 -2068.66 -392.51 36.03 250.0 1 1 Hunt 0 0 0
+DUZJ 42.00 6 2 -2655.97 -981.41 -45.97 0.0 1 1 Hide 0 0 0
+DUZJ 42.00 7 1 -1428.73 -236.07 -27.97 230.0 0 0 Hunt 0 0 0
+DUZJ 42.00 8 2 -2075.78 -968.52 -27.97 0.0 0 0 Hide 0 0 0
+DUZJ 42.00 9 1 -1594.64 -205.52 -27.97 -250.0 0 0 Hunt 0 0 0
+DUZJ 42.00 10 2 -2042.51 -992.00 -45.97 0.0 1 1 Hide 0 0 0
+DUZJ 42.00 11 1 -1322.73 -597.15 68.03 0.0 0 0 Hunt 0 0 0
+DUZJ 42.00 12 2 -2312.79 -357.27 -45.97 0.0 1 1 Hide 0 0 0
+DUZJ 44.01 1 1 -1070.58 -54.36 164.03 100.0 0 0 Hunt 0 0 0
+DUZJ 44.01 2 2 -1903.99 -254.40 -101.96 -230.0 0 0 Hide 0 0 0
+DUZJ 44.01 3 1 -1886.88 -383.37 -219.97 0.0 1 1 Hunt 0 0 0
+DUZJ 44.01 4 2 -2136.91 -467.39 62.54 230.0 0 0 Hide 0 0 0
+DUZJ 44.01 6 2 -2655.97 -981.41 -27.97 0.0 0 0 MoveTo 0 0 0
+DUZJ 44.01 7 1 -1185.34 -483.47 -27.97 -230.0 0 0 Hunt 0 0 0
+DUZJ 44.01 8 2 -2074.48 -968.54 -27.97 0.0 1 1 Idle 0 0 0
+DUZJ 44.01 9 1 -1900.53 47.97 -156.29 -250.0 0 0 Hunt 0 0 0
+DUZJ 44.01 10 2 -2041.33 -992.00 -45.97 0.0 1 1 Hide 0 0 0
+DUZJ 44.01 11 1 -1444.49 -733.01 -27.97 -92.0 0 0 Hunt 0 0 0
+DUZJ 44.01 12 2 -2312.79 -357.27 -45.97 0.0 1 0 Hide 0 0 0
+DUZJ 46.00 1 1 -1115.43 -108.52 116.03 -250.0 0 0 Hunt 0 0 0
+DUZJ 46.00 2 2 -1903.99 -239.60 -79.81 -230.0 0 1 Hide 0 0 0
+DUZJ 46.00 3 1 -1886.88 -383.37 -219.97 0.0 1 1 Hunt 0 0 0
+DUZJ 46.00 4 2 -2392.48 -381.82 -27.97 0.0 0 1 Hide 0 0 0
+DUZJ 46.00 6 2 -2655.97 -981.41 -45.97 0.0 1 1 Idle 0 0 0
+DUZJ 46.00 7 1 -1328.93 -716.35 99.28 -230.0 0 0 InvestigateNoise 0 0 0
+DUZJ 46.00 8 2 -2074.48 -968.54 -27.97 0.0 1 1 Idle 0 0 0
+DUZJ 46.00 9 1 -1903.99 47.99 -127.22 -250.0 0 0 Hunt 0 0 0
+DUZJ 46.00 10 2 -2041.33 -992.00 -45.97 0.0 1 1 Hide 0 0 0
+DUZJ 46.00 11 1 -1419.97 -821.15 -27.97 0.0 0 0 InvestigateNoise 0 0 0
+DUZJ 46.00 12 2 -2312.79 -357.27 -45.97 0.0 1 1 Hide 0 0 0
+DUZDMG t=46.7633 victim=11 attacker=8 dmg=30.0 type=4098 hitgroup=2 hp=100 armor=100 dist=629
+DUZDMG t=46.8757 victim=11 attacker=8 dmg=30.0 type=4098 hitgroup=2 hp=79 armor=95 dist=636
+DUZDMG t=46.9722 victim=11 attacker=8 dmg=30.0 type=4098 hitgroup=2 hp=58 armor=91 dist=641
+DUZDMG t=47.0561 victim=11 attacker=10 dmg=31.2 type=4098 hitgroup=3 hp=37 armor=86 dist=613
+DUZDMG t=47.2502 victim=1 attacker=1 dmg=7.3 type=32 hitgroup=0 hp=100 armor=100 dist=0
+DUZDMG t=47.4931 victim=11 attacker=8 dmg=120.0 type=4098 hitgroup=1 hp=22 armor=78 dist=656
+L 12/06/2026 - 18:58:32: "Duz12<8><BOT><CT>" killed "Duz7<11><BOT><TERRORIST>" with "m4a1"
+DUZJ 48.00 1 1 -1176.63 -209.61 -27.97 0.0 0 0 InvestigateNoise 0 0 0
+DUZJ 48.00 2 2 -1903.99 -226.73 -69.23 -230.0 0 1 Hide 0 0 0
+DUZJ 48.00 3 1 -1887.58 -405.69 -219.97 0.0 0 0 Hunt 0 0 0
+DUZJ 48.00 4 2 -2603.58 -86.38 -27.97 230.0 0 0 Hide 0 0 0
+DUZJ 48.00 6 2 -2655.97 -981.41 -45.97 0.0 1 1 Idle 0 0 0
+DUZJ 48.00 7 1 -1526.48 -819.39 -27.97 0.0 1 1 InvestigateNoise 0 0 0
+DUZJ 48.00 8 2 -2074.48 -968.54 -27.97 0.0 1 1 Idle 0 0 0
+DUZJ 48.00 9 1 -1889.13 33.44 -135.07 250.0 0 0 Hunt 0 0 0
+DUZJ 48.00 10 2 -2041.33 -992.00 -45.97 0.0 1 1 Hide 0 0 0
+DUZJ 48.00 12 2 -2312.79 -357.27 -45.97 0.0 1 1 Hide 0 0 0
+DUZDMG t=49.3266 victim=3 attacker=0 dmg=3.0 type=16384 hitgroup=3 hp=56 armor=86 dist=-1
+DUZJ 50.01 1 1 -1223.28 -692.16 4.03 -250.0 0 0 InvestigateNoise 0 0 0
+DUZJ 50.01 2 2 -1904.00 -260.02 -89.96 -230.0 0 0 Hide 0 0 0
+DUZJ 50.01 3 1 -1903.97 -778.76 -219.99 -250.0 0 0 Hunt 0 0 0
+DUZJ 50.01 4 2 -2592.96 31.97 -45.97 0.0 0 0 Hide 0 0 0
+DUZJ 50.01 6 2 -2462.28 -706.78 -27.97 0.0 0 0 Hunt 0 0 0
+DUZJ 50.01 7 1 -1526.50 -819.41 -27.97 0.0 1 1 InvestigateNoise 0 0 0
+DUZJ 50.01 8 2 -2074.48 -968.54 -27.97 0.0 1 1 Idle 0 0 0
+DUZJ 50.01 9 1 -1680.03 -184.38 -118.88 250.0 0 0 InvestigateNoise 0 0 0
+DUZJ 50.01 10 2 -2041.33 -992.00 -45.97 0.0 1 1 Hide 0 0 0
+DUZJ 50.01 12 2 -2312.79 -357.27 -45.97 0.0 1 0 Hide 0 0 0
+DUZDMG t=50.3331 victim=3 attacker=0 dmg=4.0 type=16384 hitgroup=3 hp=53 armor=86 dist=-1
+DUZDMG t=51.3369 victim=3 attacker=0 dmg=5.0 type=16384 hitgroup=3 hp=49 armor=86 dist=-1
+DUZDMG t=51.6022 victim=9 attacker=2 dmg=31.0 type=4098 hitgroup=2 hp=100 armor=100 dist=227
+DUZJ 52.01 1 1 -1409.35 -680.86 99.95 -230.0 0 0 InvestigateNoise 0 0 0
+DUZJ 52.01 2 2 -1904.00 -233.46 -79.67 -230.0 0 1 Hide 0 0 0
+DUZJ 52.01 3 1 -1903.97 -834.43 -192.40 -250.0 0 0 Hunt 0 0 0
+DUZJ 52.01 4 2 -2592.96 31.97 -45.97 0.0 0 0 Hide 0 0 0
+DUZJ 52.01 6 2 -2525.30 -283.11 -27.97 0.0 0 0 Hunt 0 0 0
+DUZJ 52.01 7 1 -1526.50 -819.41 -27.97 0.0 1 1 InvestigateNoise 0 0 0
+DUZJ 52.01 8 2 -2122.07 -984.78 -27.97 -230.0 0 1 Hide 0 0 0
+DUZJ 52.01 9 1 -1684.64 -271.61 -98.15 -250.0 0 0 InvestigateNoise 0 0 0
+DUZJ 52.01 10 2 -2041.33 -992.00 -45.97 0.0 1 1 Hide 0 0 0
+DUZJ 52.01 12 2 -2442.50 -223.72 -27.97 250.0 0 1 Hide 0 0 0
+DUZDMG t=52.3451 victim=3 attacker=0 dmg=5.0 type=16384 hitgroup=3 hp=44 armor=86 dist=-1
+DUZDMG t=53.3505 victim=3 attacker=0 dmg=5.0 type=16384 hitgroup=3 hp=39 armor=86 dist=-1
+DUZJ 54.00 1 1 -1571.03 -717.23 -27.97 -230.0 0 0 InvestigateNoise 0 0 0
+DUZJ 54.00 2 2 -1904.00 -244.65 -104.95 -230.0 0 1 Hide 0 0 0
+DUZJ 54.00 3 1 -1708.85 -881.83 -189.39 250.0 0 0 Hunt 0 0 0
+DUZJ 54.00 4 2 -2592.96 31.97 -45.97 0.0 0 0 Hide 0 0 0
+DUZJ 54.00 6 2 -2630.21 -206.70 -27.97 0.0 1 0 Hunt 0 0 0
+DUZJ 54.00 7 1 -1526.50 -819.41 -27.97 0.0 1 1 InvestigateNoise 0 0 0
+DUZJ 54.00 8 2 -2110.38 -963.67 -27.97 0.0 0 0 MoveTo 0 0 0
+DUZJ 54.00 9 1 -1903.97 -289.19 -96.24 -250.0 0 0 InvestigateNoise 0 0 0
+DUZJ 54.00 10 2 -2041.33 -992.00 -45.97 0.0 1 1 Hide 0 0 0
+DUZJ 54.00 12 2 -2607.89 -109.37 4.31 250.0 0 0 Hide 0 0 0
+DUZDMG t=54.3565 victim=3 attacker=0 dmg=5.0 type=16384 hitgroup=3 hp=34 armor=86 dist=-1
+DUZDMG t=55.3639 victim=3 attacker=0 dmg=5.0 type=16384 hitgroup=3 hp=29 armor=86 dist=-1
+DUZJ 56.01 1 1 -1854.25 -977.06 -157.43 -230.0 0 0 InvestigateNoise 0 0 0
+DUZJ 56.01 2 2 -1904.00 -276.44 -74.53 -230.0 0 1 Hide 0 0 0
+DUZJ 56.01 3 1 -1680.03 -891.87 -164.69 250.0 0 0 Hunt 0 0 0
+DUZJ 56.01 4 2 -2611.86 -118.14 -27.97 -230.0 0 0 InvestigateNoise 0 0 0
+DUZJ 56.01 6 2 -2578.15 -243.47 -27.97 230.0 0 0 MoveTo 1 1 12
+DUZJ 56.01 7 1 -1513.50 -656.75 -27.97 0.0 0 0 Hide 0 0 0
+DUZJ 56.01 8 2 -2186.00 -965.32 -27.97 0.0 1 0 InvestigateNoise 0 0 0
+DUZJ 56.01 9 1 -1903.98 -327.21 -66.88 -250.0 0 0 InvestigateNoise 0 0 0
+DUZJ 56.01 10 2 -2055.09 -978.24 -27.97 -250.0 0 1 Hide 0 0 0
+DUZJ 56.01 12 2 -2544.56 -224.03 0.45 0.0 0 1 Hide 1 1 6
+DUZDMG t=56.3719 victim=3 attacker=0 dmg=5.0 type=16384 hitgroup=3 hp=24 armor=86 dist=-1
+DUZDMG t=57.3746 victim=3 attacker=0 dmg=5.0 type=16384 hitgroup=3 hp=19 armor=86 dist=-1
+DUZJ 58.01 1 1 -1904.00 -987.64 -128.79 -92.0 0 0 InvestigateNoise 0 0 0
+DUZJ 58.01 2 2 -1904.00 -194.39 -81.92 -230.0 1 1 Idle 0 0 0
+DUZJ 58.01 3 1 -1680.03 -950.06 -168.45 250.0 0 0 InvestigateNoise 0 0 0
+DUZJ 58.01 4 2 -2506.87 -310.08 -27.97 -230.0 0 0 InvestigateNoise 0 0 0
+DUZJ 58.01 6 2 -2543.60 -192.09 20.03 0.0 1 1 MoveTo 0 0 0
+DUZJ 58.01 7 1 -1427.73 -378.80 -27.97 230.0 0 0 Hide 0 0 0
+DUZJ 58.01 8 2 -2186.00 -965.32 -27.97 0.0 1 0 InvestigateNoise 0 0 0
+DUZJ 58.01 9 1 -1904.00 -356.12 -79.31 -250.0 0 0 InvestigateNoise 0 0 0
+DUZJ 58.01 10 2 -2104.19 -958.67 -27.97 -250.0 0 0 Hide 0 0 0
+DUZJ 58.01 12 2 -2541.74 25.98 244.03 -250.0 0 1 Hide 0 0 0
+DUZDMG t=58.3761 victim=3 attacker=0 dmg=5.0 type=16384 hitgroup=3 hp=14 armor=86 dist=-1
+DUZDMG t=59.3797 victim=3 attacker=0 dmg=5.0 type=16384 hitgroup=3 hp=9 armor=86 dist=-1
+DUZJ 60.00 1 1 -1904.00 -988.75 -138.97 -92.0 0 0 InvestigateNoise 0 0 0
+DUZJ 60.00 2 2 -1851.94 47.97 -106.47 0.0 1 1 Idle 0 0 0
+DUZJ 60.00 3 1 -1854.90 -950.79 -136.41 -250.0 0 0 InvestigateNoise 0 0 0
+DUZJ 60.00 4 2 -2322.29 -381.63 -27.97 0.0 1 1 InvestigateNoise 0 0 0
+DUZJ 60.00 6 2 -2543.60 -192.09 20.03 0.0 1 1 MoveTo 0 0 0
+DUZJ 60.00 7 1 -1248.88 -432.53 51.28 -230.0 0 0 Hide 0 0 0
+DUZJ 60.00 8 2 -2186.00 -965.32 -27.97 0.0 0 0 MoveTo 0 0 0
+DUZJ 60.00 9 1 -1904.00 -311.58 -90.78 -250.0 0 0 InvestigateNoise 0 0 0
+DUZJ 60.00 10 2 -2102.53 -978.91 -27.97 0.0 0 0 InvestigateNoise 0 0 0
+DUZJ 60.00 12 2 -2559.18 177.99 260.03 0.0 0 0 Hide 0 0 0
+DUZDMG t=60.3887 victim=3 attacker=0 dmg=5.0 type=16384 hitgroup=3 hp=4 armor=86 dist=-1
+L 12/06/2026 - 18:58:45: "Duz6<3><BOT><TERRORIST>" committed suicide with "worldspawn" (world)
+DUZJ 62.01 1 1 -1904.00 -989.85 -106.49 -92.0 0 0 InvestigateNoise 0 0 0
+DUZJ 62.01 2 2 -1799.75 47.26 -96.28 -230.0 0 0 Hide 0 0 0
+DUZJ 62.01 4 2 -2322.29 -381.63 -27.97 0.0 1 1 InvestigateNoise 0 0 0
+DUZJ 62.01 6 2 -2543.60 -192.09 20.03 0.0 1 1 MoveTo 0 0 0
+DUZJ 62.01 7 1 -1276.98 -428.15 34.03 0.0 0 0 Hide 0 0 0
+DUZJ 62.01 8 2 -2116.31 -946.88 -0.12 230.0 0 0 MoveTo 1 1 10
+DUZJ 62.01 9 1 -1932.00 -311.85 11.21 -100.0 0 0 InvestigateNoise 0 0 0
+DUZJ 62.01 10 2 -2099.82 -978.91 -27.97 250.0 0 0 InvestigateNoise 1 1 8
+DUZJ 62.01 12 2 -2570.73 253.61 260.03 250.0 0 0 Hunt 0 0 0
+DUZDMG t=63.8969 victim=12 attacker=12 dmg=15.9 type=32 hitgroup=0 hp=100 armor=0 dist=0
+DUZJ 64.01 1 1 -1904.00 -990.86 -86.54 0.0 1 1 InvestigateNoise 0 0 0
+DUZJ 64.01 2 2 -1903.98 34.52 -96.07 -230.0 0 1 Hide 0 0 0
+DUZJ 64.01 4 2 -2322.29 -381.63 -27.97 0.0 1 1 InvestigateNoise 0 0 0
+DUZJ 64.01 6 2 -2543.60 -192.09 20.03 0.0 1 1 MoveTo 0 0 0
+DUZJ 64.01 7 1 -1276.98 -428.15 34.03 0.0 0 0 Hide 0 0 0
+DUZJ 64.01 8 2 -1747.33 -947.63 -139.56 0.0 0 1 MoveTo 0 0 0
+DUZJ 64.01 9 1 -2070.83 -295.08 -27.97 -100.0 0 0 InvestigateNoise 0 0 0
+DUZJ 64.01 10 2 -1984.45 -770.86 -27.97 0.0 0 0 InvestigateNoise 0 0 0
+DUZJ 64.01 12 2 -2510.88 -221.73 91.98 250.0 1 1 Hunt 0 0 0
+DUZJ 66.00 1 1 -1904.00 -990.87 -179.14 0.0 1 1 InvestigateNoise 0 0 0
+DUZJ 66.00 2 2 -1904.00 -21.95 -73.52 -230.0 0 1 Hide 0 0 0
+DUZJ 66.00 4 2 -2377.43 -487.85 -27.97 0.0 1 1 InvestigateNoise 0 0 0
+DUZJ 66.00 6 2 -2543.60 -192.09 20.03 0.0 1 1 Hide 0 0 0
+DUZJ 66.00 7 1 -1276.98 -428.15 34.03 0.0 0 0 Hide 0 0 0
+DUZJ 66.00 8 2 -1744.22 -895.18 -132.98 -230.0 0 1 MoveTo 0 0 0
+DUZJ 66.00 9 1 -2256.53 -243.12 -27.97 0.0 1 1 InvestigateNoise 0 0 0
+DUZJ 66.00 10 2 -1955.78 -348.62 -27.97 250.0 0 0 InvestigateNoise 0 0 0
+DUZJ 66.00 12 2 -2467.31 -307.81 -27.97 0.0 1 1 Hunt 0 0 0
+DUZDMG t=67.0468 victim=1 attacker=0 dmg=3.0 type=16384 hitgroup=0 hp=93 armor=100 dist=-1
+DUZDMG t=67.3608 victim=9 attacker=4 dmg=124.0 type=4098 hitgroup=1 hp=79 armor=95 dist=273
+L 12/06/2026 - 18:58:52: "Duz4<4><BOT><CT>" killed "Duz5<9><BOT><TERRORIST>" with "m4a1"
+DUZJ 68.00 1 1 -1904.00 -990.87 -219.97 0.0 1 1 InvestigateNoise 0 0 0
+DUZJ 68.00 2 2 -1904.00 -131.45 -66.20 -230.0 0 1 Hide 0 0 0
+DUZJ 68.00 4 2 -2438.49 -465.77 -27.97 0.0 0 0 Hide 0 0 0
+DUZJ 68.00 6 2 -2543.60 -192.09 20.03 0.0 0 0 Hide 0 0 0
+DUZJ 68.00 7 1 -1339.46 -473.24 106.64 -230.0 0 0 MoveTo 0 0 0
+DUZJ 68.00 8 2 -1762.83 -898.54 -128.96 -230.0 0 0 Hunt 0 0 0
+DUZJ 68.00 10 2 -1680.03 -319.42 -147.50 250.0 0 0 InvestigateNoise 0 0 0
+DUZJ 68.00 12 2 -2467.31 -307.81 -27.97 0.0 0 0 Hunt 0 0 0
+DUZDMG t=68.0531 victim=1 attacker=0 dmg=4.0 type=16384 hitgroup=0 hp=90 armor=100 dist=-1
+DUZDMG t=69.0564 victim=1 attacker=0 dmg=5.0 type=16384 hitgroup=0 hp=86 armor=100 dist=-1
+DUZJ 70.01 1 1 -1904.00 -990.87 -219.97 0.0 1 1 InvestigateNoise 0 0 0
+DUZJ 70.01 2 2 -2244.81 -225.66 -27.97 -230.0 0 1 Hide 0 0 0
+DUZJ 70.01 4 2 -2471.13 -459.93 -27.97 0.0 0 0 Hide 0 0 0
+DUZJ 70.01 6 2 -2190.24 -127.51 -27.97 230.0 1 1 Hide 0 0 0
+DUZJ 70.01 7 1 -1709.22 -495.20 8.32 -230.0 0 0 MoveTo 0 0 0
+DUZJ 70.01 8 2 -1680.24 -932.20 -151.58 0.0 1 1 Hunt 0 0 0
+DUZJ 70.01 10 2 -1680.00 -265.34 -120.26 250.0 0 0 InvestigateNoise 0 0 0
+DUZJ 70.01 12 2 -2466.89 -315.08 -27.97 0.0 1 0 Hunt 0 0 0
+DUZDMG t=70.0592 victim=1 attacker=0 dmg=5.0 type=16384 hitgroup=0 hp=81 armor=100 dist=-1
+DUZDMG t=70.4747 victim=8 attacker=1 dmg=23.2 type=4098 hitgroup=7 hp=100 armor=100 dist=232
+DUZDMG t=71.0638 victim=1 attacker=0 dmg=5.0 type=16384 hitgroup=0 hp=76 armor=100 dist=-1
+DUZDMG t=71.4919 victim=8 attacker=1 dmg=23.2 type=4098 hitgroup=7 hp=77 armor=100 dist=231
+DUZDMG t=71.5827 victim=8 attacker=1 dmg=23.2 type=4098 hitgroup=7 hp=54 armor=100 dist=231
+DUZDMG t=71.6734 victim=8 attacker=1 dmg=23.2 type=4098 hitgroup=7 hp=31 armor=100 dist=231
+DUZDMG t=71.7651 victim=8 attacker=1 dmg=23.2 type=4098 hitgroup=7 hp=8 armor=100 dist=231
+L 12/06/2026 - 18:58:56: "Duz10<1><BOT><TERRORIST>" killed "Duz12<8><BOT><CT>" with "m4a1"
+DUZJ 72.01 1 1 -1904.00 -990.87 -219.97 0.0 1 1 InvestigateNoise 0 0 0
+DUZJ 72.01 2 2 -2425.18 -191.68 -27.97 0.0 0 0 Hunt 0 0 0
+DUZJ 72.01 4 2 -2515.13 -263.01 -27.97 230.0 0 0 Hide 0 0 0
+DUZJ 72.01 6 2 -2049.42 -89.37 -27.97 0.0 1 1 Hide 0 0 0
+DUZJ 72.01 7 1 -1905.18 -479.48 35.85 -230.0 0 1 MoveTo 0 0 0
+DUZJ 72.01 10 2 -1680.00 -418.37 -143.41 250.0 1 1 InvestigateNoise 0 0 0
+DUZJ 72.01 12 2 -2405.90 -248.64 -27.97 250.0 0 0 Hunt 0 0 0
+DUZDMG t=72.0694 victim=1 attacker=0 dmg=5.0 type=16384 hitgroup=0 hp=71 armor=100 dist=-1
+DUZDMG t=73.0739 victim=1 attacker=0 dmg=5.0 type=16384 hitgroup=0 hp=66 armor=100 dist=-1
+DUZJ 74.00 1 1 -1702.61 -1007.84 -219.98 230.0 0 0 Hunt 0 0 0
+DUZJ 74.00 2 2 -2294.40 -229.30 -27.97 0.0 1 0 Hunt 0 0 0
+DUZJ 74.00 4 2 -2553.66 -51.25 164.03 230.0 0 0 Hide 0 0 0
+DUZJ 74.00 6 2 -2049.42 -89.37 -27.97 0.0 1 1 Hide 0 0 0
+DUZJ 74.00 7 1 -1981.17 -472.13 3.99 0.0 0 0 InvestigateNoise 0 0 0
+DUZJ 74.00 10 2 -1680.00 -281.99 -153.28 250.0 1 1 InvestigateNoise 0 0 0
+DUZJ 74.00 12 2 -2294.37 -280.05 -27.97 0.0 1 0 Hunt 0 0 0
+DUZDMG t=74.0823 victim=1 attacker=0 dmg=5.0 type=16384 hitgroup=0 hp=61 armor=100 dist=-1
+DUZDMG t=75.0903 victim=1 attacker=0 dmg=5.0 type=16384 hitgroup=0 hp=56 armor=100 dist=-1
+DUZJ 76.00 1 1 -1759.73 -1006.90 -206.69 0.0 0 0 Hunt 0 0 0
+DUZJ 76.00 2 2 -2294.40 -229.30 -27.97 0.0 1 0 Hunt 0 0 0
+DUZJ 76.00 4 2 -2500.87 43.12 242.03 230.0 0 0 Hide 0 0 0
+DUZJ 76.00 6 2 -2049.42 -89.37 -27.97 0.0 1 1 Hide 0 0 0
+DUZJ 76.00 7 1 -1982.20 -436.27 -27.97 0.0 1 1 InvestigateNoise 0 0 0
+DUZJ 76.00 10 2 -1680.00 -324.30 -158.21 250.0 1 1 InvestigateNoise 0 0 0
+DUZJ 76.00 12 2 -2294.37 -280.05 -27.97 0.0 1 0 Hunt 0 0 0
+DUZDMG t=76.0959 victim=1 attacker=0 dmg=5.0 type=16384 hitgroup=0 hp=51 armor=100 dist=-1
+DUZDMG t=77.0989 victim=1 attacker=0 dmg=5.0 type=16384 hitgroup=0 hp=46 armor=100 dist=-1
+DUZJ 78.00 1 1 -1760.36 -1006.92 -219.97 0.0 0 0 Hunt 0 0 0
+DUZJ 78.00 2 2 -2112.22 -282.19 -27.97 230.0 0 0 MoveTo 0 0 0
+DUZJ 78.00 4 2 -2490.94 57.50 242.03 0.0 0 0 Hide 0 0 0
+DUZJ 78.00 6 2 -2409.83 -212.09 -27.97 -230.0 0 0 Hide 0 0 0
+DUZJ 78.00 7 1 -1982.20 -436.27 -27.97 0.0 1 1 InvestigateNoise 0 0 0
+DUZJ 78.00 10 2 -1680.00 -211.38 -172.61 250.0 1 1 InvestigateNoise 0 0 0
+DUZJ 78.00 12 2 -2172.93 -373.54 -27.97 250.0 0 0 MoveTo 0 0 0
+DUZDMG t=78.1090 victim=1 attacker=0 dmg=5.0 type=16384 hitgroup=0 hp=41 armor=100 dist=-1
+DUZDMG t=78.8501 victim=10 attacker=0 dmg=3.0 type=16384 hitgroup=0 hp=100 armor=0 dist=-1
+DUZDMG t=79.1181 victim=1 attacker=0 dmg=5.0 type=16384 hitgroup=0 hp=36 armor=100 dist=-1
+DUZDMG t=79.8512 victim=10 attacker=0 dmg=4.0 type=16384 hitgroup=0 hp=97 armor=0 dist=-1
+DUZJ 80.01 1 1 -1680.03 -1008.00 -195.98 230.0 0 0 Hunt 0 0 0
+DUZJ 80.01 2 2 -1875.83 -469.49 -138.85 -92.0 0 0 MoveTo 0 0 0
+DUZJ 80.01 4 2 -2532.31 283.40 260.03 230.0 0 0 Hunt 0 0 0
+DUZJ 80.01 6 2 -2596.08 -71.53 -27.97 0.0 0 0 Hide 0 0 0
+DUZJ 80.01 7 1 -1982.20 -436.27 -27.97 0.0 1 0 InvestigateNoise 0 0 0
+DUZJ 80.01 10 2 -1680.00 -270.13 -177.71 250.0 1 1 InvestigateNoise 0 0 0
+DUZJ 80.01 12 2 -2028.63 -233.27 -27.97 -250.0 1 1 MoveTo 0 0 0
+DUZDMG t=80.1261 victim=1 attacker=0 dmg=5.0 type=16384 hitgroup=0 hp=31 armor=100 dist=-1
+DUZDMG t=80.8536 victim=10 attacker=0 dmg=5.0 type=16384 hitgroup=0 hp=93 armor=0 dist=-1
+DUZDMG t=81.1273 victim=1 attacker=0 dmg=5.0 type=16384 hitgroup=0 hp=26 armor=100 dist=-1
+DUZDMG t=81.8603 victim=10 attacker=0 dmg=5.0 type=16384 hitgroup=0 hp=88 armor=0 dist=-1
+DUZJ 82.00 1 1 -1680.03 -1008.00 -187.35 230.0 0 0 Hunt 0 0 0
+DUZJ 82.00 2 2 -1903.97 -493.96 -218.87 0.0 1 1 Hunt 0 0 0
+DUZJ 82.00 4 2 -2655.80 620.35 260.03 230.0 0 0 Hunt 0 0 0
+DUZJ 82.00 6 2 -2580.57 31.97 -45.97 0.0 0 0 Hide 0 0 0
+DUZJ 82.00 7 1 -1982.20 -436.27 -27.97 0.0 1 1 InvestigateNoise 0 0 0
+DUZJ 82.00 10 2 -1820.44 -270.31 -145.40 -250.0 0 0 Hide 0 0 0
+DUZJ 82.00 12 2 -2103.26 -166.70 -27.97 0.0 1 1 MoveTo 0 0 0
+DUZDMG t=82.1353 victim=1 attacker=0 dmg=5.0 type=16384 hitgroup=0 hp=21 armor=100 dist=-1
+DUZDMG t=82.8607 victim=10 attacker=0 dmg=5.0 type=16384 hitgroup=0 hp=83 armor=0 dist=-1
+DUZDMG t=83.1364 victim=1 attacker=0 dmg=5.0 type=16384 hitgroup=0 hp=16 armor=100 dist=-1
+DUZDMG t=83.8629 victim=10 attacker=0 dmg=5.0 type=16384 hitgroup=0 hp=78 armor=0 dist=-1
+DUZJ 84.01 1 1 -1680.03 -1008.00 -154.91 230.0 0 0 Hunt 0 0 0
+DUZJ 84.01 2 2 -1903.97 -493.97 -219.97 0.0 1 1 Hunt 0 0 0
+DUZJ 84.01 4 2 -2339.70 574.50 260.03 -230.0 0 0 Hunt 0 0 0
+DUZJ 84.01 6 2 -2580.57 31.97 -45.97 0.0 0 0 Hide 0 0 0
+DUZJ 84.01 7 1 -1982.20 -436.27 -27.97 0.0 1 0 InvestigateNoise 0 0 0
+DUZJ 84.01 10 2 -1903.97 -270.31 -129.16 -250.0 0 0 Hide 0 0 0
+DUZJ 84.01 12 2 -2103.26 -166.70 -27.97 0.0 1 1 MoveTo 0 0 0
+DUZDMG t=84.1371 victim=1 attacker=0 dmg=5.0 type=16384 hitgroup=0 hp=11 armor=100 dist=-1
+DUZDMG t=84.8668 victim=10 attacker=0 dmg=5.0 type=16384 hitgroup=0 hp=73 armor=0 dist=-1
+DUZDMG t=85.1421 victim=1 attacker=0 dmg=5.0 type=16384 hitgroup=0 hp=6 armor=100 dist=-1
+DUZDMG t=85.8757 victim=10 attacker=0 dmg=5.0 type=16384 hitgroup=0 hp=68 armor=0 dist=-1
+DUZJ 86.01 1 1 -1680.01 -1008.00 -135.11 230.0 0 0 Hunt 0 0 0
+DUZJ 86.01 2 2 -1903.97 -493.97 -219.97 0.0 1 1 Hunt 0 0 0
+DUZJ 86.01 4 2 -2373.06 260.24 260.03 -230.0 0 0 Hunt 0 0 0
+DUZJ 86.01 6 2 -2580.57 31.97 -45.97 0.0 0 0 Hide 0 0 0
+DUZJ 86.01 7 1 -1925.56 -722.30 -27.97 0.0 0 1 Hide 0 0 0
+DUZJ 86.01 10 2 -1904.00 -270.31 -136.16 -250.0 0 0 InvestigateNoise 0 0 0
+DUZJ 86.01 12 2 -2056.41 -208.52 -27.97 250.0 1 1 MoveTo 0 0 0
+DUZDMG t=86.1509 victim=1 attacker=0 dmg=5.0 type=16384 hitgroup=0 hp=1 armor=100 dist=-1
+L 12/06/2026 - 18:59:11: "Duz10<1><BOT><TERRORIST>" committed suicide with "worldspawn" (world)
+DUZDMG t=86.8801 victim=10 attacker=0 dmg=5.0 type=16384 hitgroup=0 hp=63 armor=0 dist=-1
+DUZDMG t=87.8846 victim=10 attacker=0 dmg=5.0 type=16384 hitgroup=0 hp=58 armor=0 dist=-1
+DUZJ 88.01 2 2 -1903.97 -427.71 -219.97 -230.0 0 0 InvestigateNoise 0 0 0
+DUZJ 88.01 4 2 -2362.82 533.88 260.03 230.0 0 0 Hunt 0 0 0
+DUZJ 88.01 6 2 -2580.57 31.97 -45.97 0.0 0 0 Hide 0 0 0
+DUZJ 88.01 7 1 -1936.24 -991.97 -45.97 0.0 0 1 Hide 0 0 0
+DUZJ 88.01 10 2 -1904.00 -270.31 -104.17 -250.0 0 0 InvestigateNoise 0 0 0
+DUZJ 88.01 12 2 -1746.84 -376.00 -111.40 -250.0 0 0 Hide 0 0 0
+DUZDMG t=88.8896 victim=10 attacker=0 dmg=5.0 type=16384 hitgroup=0 hp=53 armor=0 dist=-1
+DUZDMG t=89.8905 victim=10 attacker=0 dmg=5.0 type=16384 hitgroup=0 hp=48 armor=0 dist=-1
+DUZJ 90.00 2 2 -1903.97 -311.71 -219.87 -230.0 0 0 InvestigateNoise 0 0 0
+DUZJ 90.00 4 2 -2646.28 675.94 260.03 -230.0 0 0 Hunt 0 0 0
+DUZJ 90.00 6 2 -2604.24 -3.30 -27.97 0.0 0 0 InvestigateNoise 0 0 0
+DUZJ 90.00 7 1 -1936.24 -991.97 -45.97 0.0 0 1 Hide 0 0 0
+DUZJ 90.00 10 2 -1904.00 -270.31 -104.80 0.0 0 0 Hunt 0 0 0
+DUZJ 90.00 12 2 -1903.98 -383.79 -95.84 -250.0 0 1 Hide 0 0 0
+DUZDMG t=91.5922 victim=2 attacker=0 dmg=3.0 type=16384 hitgroup=0 hp=100 armor=100 dist=-1
+DUZJ 92.01 2 2 -1903.97 -311.61 -219.99 0.0 0 0 Hunt 0 0 0
+DUZJ 92.01 4 2 -2612.07 238.80 260.03 -230.0 0 0 Hunt 0 0 0
+DUZJ 92.01 6 2 -2525.73 -204.36 40.46 230.0 0 0 InvestigateNoise 0 0 0
+DUZJ 92.01 7 1 -1936.24 -991.97 -27.97 0.0 0 0 Idle 0 0 0
+DUZJ 92.01 10 2 -1904.00 -313.68 -130.46 0.0 0 0 InvestigateNoise 0 0 0
+DUZJ 92.01 12 2 -1903.99 -402.26 -93.48 0.0 1 1 Hide 0 0 0
+DUZDMG t=92.5946 victim=2 attacker=0 dmg=4.0 type=16384 hitgroup=0 hp=97 armor=100 dist=-1
+DUZDMG t=93.6013 victim=2 attacker=0 dmg=5.0 type=16384 hitgroup=0 hp=93 armor=100 dist=-1
+DUZJ 94.00 2 2 -1903.97 -311.88 -191.13 -230.0 0 0 Hunt 0 0 0
+DUZJ 94.00 4 2 -2513.02 -30.16 200.34 -230.0 0 0 Hunt 0 0 0
+DUZJ 94.00 6 2 -2380.26 -196.02 -27.97 230.0 0 0 InvestigateNoise 0 0 0
+DUZJ 94.00 7 1 -2106.32 -950.64 -27.97 -92.0 0 0 InvestigateNoise 0 0 0
+DUZJ 94.00 10 2 -1904.00 -391.16 -132.59 0.0 0 0 InvestigateNoise 0 0 0
+DUZJ 94.00 12 2 -1899.23 -484.90 -168.59 0.0 1 0 Hide 0 0 0
+DUZDMG t=94.6067 victim=2 attacker=0 dmg=5.0 type=16384 hitgroup=0 hp=88 armor=100 dist=-1
+DUZDMG t=95.6076 victim=2 attacker=0 dmg=5.0 type=16384 hitgroup=0 hp=83 armor=100 dist=-1
+DUZJ 96.00 2 2 -1903.97 -302.18 -187.99 -230.0 0 0 Hunt 0 0 0
+DUZJ 96.00 4 2 -2521.52 -108.85 160.05 0.0 0 0 Hunt 0 0 0
+DUZJ 96.00 6 2 -2101.92 -356.49 -27.97 230.0 0 0 InvestigateNoise 0 0 0
+DUZJ 96.00 7 1 -2263.95 -805.88 -27.97 -92.0 0 0 InvestigateNoise 0 0 0
+DUZJ 96.00 10 2 -1904.00 -418.67 -134.31 -250.0 0 0 Hunt 0 0 0
+DUZJ 96.00 12 2 -1900.73 -458.47 -219.97 -250.0 0 0 MoveTo 0 0 0
+DUZDMG t=96.6124 victim=2 attacker=0 dmg=5.0 type=16384 hitgroup=0 hp=78 armor=100 dist=-1
+DUZDMG t=97.6136 victim=2 attacker=0 dmg=5.0 type=16384 hitgroup=0 hp=73 armor=100 dist=-1
+DUZJ 98.01 2 2 -1904.00 -308.96 -157.09 -230.0 0 0 Hunt 0 0 0
+DUZJ 98.01 4 2 -2490.57 -99.33 155.08 -230.0 0 0 Hunt 0 0 0
+DUZJ 98.01 6 2 -1959.88 -583.91 -27.97 0.0 0 0 InvestigateNoise 0 0 0
+DUZJ 98.01 7 1 -2396.20 -588.14 -27.97 -92.0 0 0 InvestigateNoise 0 0 0
+DUZJ 98.01 10 2 -1904.00 -385.78 -104.69 -250.0 0 0 InvestigateNoise 0 0 0
+DUZJ 98.01 12 2 -1903.97 -418.84 -188.42 -250.0 0 0 MoveTo 0 0 0
+DUZDMG t=98.6183 victim=2 attacker=0 dmg=5.0 type=16384 hitgroup=0 hp=68 armor=100 dist=-1
+DUZDMG t=99.6206 victim=2 attacker=0 dmg=5.0 type=16384 hitgroup=0 hp=63 armor=100 dist=-1
+DUZDMG t=99.7517 victim=4 attacker=4 dmg=6.9 type=32 hitgroup=0 hp=100 armor=100 dist=0
+DUZJ 100.01 2 2 -1904.00 -307.76 -130.75 -230.0 0 0 Hunt 0 0 0
+DUZJ 100.01 4 2 -2366.58 -119.20 -27.97 0.0 0 0 Hunt 0 0 0
+DUZJ 100.01 6 2 -1986.82 -805.15 14.65 0.0 0 0 InvestigateNoise 0 0 0
+DUZJ 100.01 7 1 -2342.94 -507.27 -27.97 -230.0 0 0 Hunt 0 0 0
+DUZJ 100.01 10 2 -1904.00 -385.62 -90.66 -250.0 0 0 InvestigateNoise 0 0 0
+DUZJ 100.01 12 2 -1903.97 -423.04 -186.63 -250.0 0 0 MoveTo 0 0 0
+DUZDMG t=100.6242 victim=2 attacker=0 dmg=5.0 type=16384 hitgroup=0 hp=58 armor=100 dist=-1
+DUZDMG t=101.6280 victim=2 attacker=0 dmg=5.0 type=16384 hitgroup=0 hp=53 armor=100 dist=-1
+DUZJ 102.00 2 2 -1904.00 -400.03 -139.95 -230.0 0 0 InvestigateNoise 1 1 12
+DUZJ 102.00 4 2 -2311.09 -443.23 -27.97 -92.0 0 0 InvestigateNoise 0 0 0
+DUZJ 102.00 6 2 -1985.07 -808.07 -17.21 0.0 0 0 InvestigateNoise 0 0 0
+DUZJ 102.00 7 1 -2310.52 -504.89 -27.97 92.0 0 0 InvestigateNoise 0 0 0
+DUZJ 102.00 10 2 -1904.00 -542.62 -87.55 -250.0 0 0 InvestigateNoise 0 0 0
+DUZJ 102.00 12 2 -1903.97 -432.28 -171.93 -250.0 0 0 InvestigateNoise 1 1 2
+DUZDMG t=102.6296 victim=2 attacker=0 dmg=5.0 type=16384 hitgroup=0 hp=48 armor=100 dist=-1
+DUZDMG t=103.6382 victim=2 attacker=0 dmg=5.0 type=16384 hitgroup=0 hp=43 armor=100 dist=-1
+DUZDMG t=103.7490 victim=12 attacker=0 dmg=3.0 type=16384 hitgroup=0 hp=85 armor=0 dist=-1
+DUZJ 104.00 2 2 -1904.00 -441.05 -66.84 -230.0 0 0 InvestigateNoise 0 0 0
+DUZJ 104.00 4 2 -2528.48 -475.39 -27.97 -230.0 0 0 InvestigateNoise 0 0 0
+DUZJ 104.00 6 2 -1986.01 -734.52 -27.97 0.0 0 0 Idle 0 0 0
+DUZJ 104.00 7 1 -2305.31 -753.39 -27.97 230.0 0 0 MoveTo 0 0 0
+DUZJ 104.00 10 2 -1934.10 -626.57 -27.97 0.0 0 0 InvestigateNoise 0 0 0
+DUZJ 104.00 12 2 -1904.00 -455.81 -160.46 -250.0 0 0 InvestigateNoise 0 0 0
+DUZDMG t=104.7500 victim=12 attacker=0 dmg=4.0 type=16384 hitgroup=0 hp=82 armor=0 dist=-1
+DUZDMG t=105.7518 victim=12 attacker=0 dmg=5.0 type=16384 hitgroup=0 hp=78 armor=0 dist=-1
+DUZJ 106.01 2 2 -1984.24 -420.56 -27.97 -230.0 0 0 InvestigateNoise 0 0 0
+DUZJ 106.01 4 2 -2376.19 -556.31 -27.97 0.0 0 0 Hunt 0 0 0
+DUZJ 106.01 6 2 -1960.93 -669.84 -27.97 0.0 0 0 InvestigateNoise 0 0 0
+DUZJ 106.01 7 1 -2022.07 -969.14 -27.97 230.0 0 0 MoveTo 0 0 0
+DUZJ 106.01 10 2 -1957.43 -555.34 -27.97 0.0 0 0 InvestigateNoise 0 0 0
+DUZJ 106.01 12 2 -1904.00 -482.43 -160.46 -250.0 0 0 InvestigateNoise 0 0 0
+DUZDMG t=106.7573 victim=12 attacker=0 dmg=5.0 type=16384 hitgroup=0 hp=73 armor=0 dist=-1
+DUZDMG t=107.7667 victim=12 attacker=0 dmg=5.0 type=16384 hitgroup=0 hp=68 armor=0 dist=-1
+DUZJ 108.00 2 2 -1968.80 -452.11 11.43 -230.0 0 0 InvestigateNoise 0 0 0
+DUZJ 108.00 4 2 -2372.87 -633.36 -27.97 0.0 0 0 Idle 0 0 0
+DUZJ 108.00 6 2 -1971.74 -562.24 -27.97 0.0 0 0 InvestigateNoise 1 1 10
+DUZJ 108.00 7 1 -1987.90 -919.46 -27.97 0.0 1 1 MoveTo 0 0 0
+DUZJ 108.00 10 2 -1957.43 -530.21 -27.97 0.0 0 0 InvestigateNoise 1 1 6
+DUZJ 108.00 12 2 -1904.00 -502.93 -135.36 0.0 0 0 InvestigateNoise 0 0 0
+DUZDMG t=108.7676 victim=12 attacker=0 dmg=5.0 type=16384 hitgroup=0 hp=63 armor=0 dist=-1
+DUZDMG t=109.7682 victim=12 attacker=0 dmg=5.0 type=16384 hitgroup=0 hp=58 armor=0 dist=-1
+DUZJ 110.00 2 2 -1979.79 -483.66 -27.97 230.0 0 0 InvestigateNoise 0 0 0
+DUZJ 110.00 4 2 -2362.60 -348.39 -27.97 230.0 0 0 InvestigateNoise 0 0 0
+DUZJ 110.00 6 2 -1971.74 -562.24 -27.97 0.0 0 0 InvestigateNoise 1 1 10
+DUZJ 110.00 7 1 -1987.90 -919.46 -27.97 0.0 1 1 MoveTo 0 0 0
+DUZJ 110.00 10 2 -1957.43 -530.21 -27.97 0.0 0 0 InvestigateNoise 1 1 6
+DUZJ 110.00 12 2 -1904.00 -514.75 -117.64 -250.0 0 0 InvestigateNoise 0 0 0
+DUZDMG t=110.7734 victim=12 attacker=0 dmg=5.0 type=16384 hitgroup=0 hp=53 armor=0 dist=-1
+DUZDMG t=111.7760 victim=12 attacker=0 dmg=5.0 type=16384 hitgroup=0 hp=48 armor=0 dist=-1
+DUZJ 112.00 2 2 -1964.16 -498.18 -27.97 0.0 0 0 InvestigateNoise 1 1 10
+DUZJ 112.00 4 2 -1942.25 -358.09 5.55 -230.0 0 0 InvestigateNoise 0 0 0
+DUZJ 112.00 6 2 -1971.84 -562.24 -27.97 0.0 0 0 InvestigateNoise 1 1 10
+DUZJ 112.00 7 1 -1987.90 -919.46 -27.97 0.0 1 1 Hide 0 0 0
+DUZJ 112.00 10 2 -1957.43 -530.21 -27.97 0.0 0 0 InvestigateNoise 1 1 2
+DUZJ 112.00 12 2 -1904.00 -519.41 -114.93 -250.0 0 0 InvestigateNoise 0 0 0
+DUZDMG t=112.7804 victim=12 attacker=0 dmg=5.0 type=16384 hitgroup=0 hp=43 armor=0 dist=-1
+DUZDMG t=113.7881 victim=12 attacker=0 dmg=5.0 type=16384 hitgroup=0 hp=38 armor=0 dist=-1
+DUZJ 114.00 2 2 -1963.88 -498.18 -27.97 230.0 0 0 InvestigateNoise 1 1 10
+DUZJ 114.00 4 2 -1903.97 -491.48 -134.44 -230.0 0 0 InvestigateNoise 0 0 0
+DUZJ 114.00 6 2 -1971.84 -562.24 -27.97 0.0 0 0 InvestigateNoise 1 1 10
+DUZJ 114.00 7 1 -1987.90 -919.46 -27.97 0.0 1 1 Hide 0 0 0
+DUZJ 114.00 10 2 -1957.43 -530.21 -27.97 0.0 0 0 InvestigateNoise 1 1 2
+DUZJ 114.00 12 2 -1902.33 -551.46 -83.55 250.0 1 1 InvestigateNoise 0 0 0
+DUZDMG t=114.7964 victim=12 attacker=0 dmg=5.0 type=16384 hitgroup=0 hp=33 armor=0 dist=-1
+DUZDMG t=115.7981 victim=12 attacker=0 dmg=5.0 type=16384 hitgroup=0 hp=28 armor=0 dist=-1
+DUZJ 116.00 2 2 -1876.24 -460.90 -2.36 230.0 0 0 Hunt 0 0 0
+DUZJ 116.00 4 2 -1903.97 -608.30 -149.86 -230.0 0 0 InvestigateNoise 0 0 0
+DUZJ 116.00 6 2 -1964.09 -552.66 -27.97 0.0 0 0 Hunt 1 1 10
+DUZJ 116.00 7 1 -1987.21 -939.79 -27.97 -230.0 0 1 Hide 0 0 0
+DUZJ 116.00 10 2 -1969.26 -520.12 -11.40 0.0 0 0 Hunt 1 1 6
+DUZJ 116.00 12 2 -1895.46 -671.69 -131.39 0.0 1 0 InvestigateNoise 0 0 0
+DUZDMG t=116.8035 victim=12 attacker=0 dmg=5.0 type=16384 hitgroup=0 hp=23 armor=0 dist=-1
+DUZDMG t=117.8048 victim=12 attacker=0 dmg=5.0 type=16384 hitgroup=0 hp=18 armor=0 dist=-1
+DUZJ 118.01 2 2 -1754.22 -408.19 4.03 -230.0 0 0 InvestigateNoise 0 0 0
+DUZJ 118.01 4 2 -1904.00 -504.82 -143.59 230.0 0 0 InvestigateNoise 0 0 0
+DUZJ 118.01 6 2 -1965.88 -548.07 -27.97 0.0 0 0 InvestigateNoise 1 1 10
+DUZJ 118.01 7 1 -2100.99 -969.49 62.37 230.0 0 0 Hide 0 0 0
+DUZJ 118.01 10 2 -1953.80 -514.20 -9.06 250.0 0 0 InvestigateNoise 1 1 6
+DUZJ 118.01 12 2 -1895.42 -672.32 -219.97 0.0 1 0 InvestigateNoise 0 0 0
+DUZDMG t=118.8109 victim=12 attacker=0 dmg=5.0 type=16384 hitgroup=0 hp=13 armor=0 dist=-1
+DUZDMG t=119.8192 victim=12 attacker=0 dmg=5.0 type=16384 hitgroup=0 hp=8 armor=0 dist=-1
+DUZJ 120.00 2 2 -1975.14 -552.64 1.76 230.0 0 0 InvestigateNoise 0 0 0
+DUZJ 120.00 4 2 -1904.00 -399.85 -120.98 -230.0 0 0 InvestigateNoise 0 0 0
+DUZJ 120.00 6 2 -1950.41 -773.68 -27.97 0.0 0 0 InvestigateNoise 0 0 0
+DUZJ 120.00 7 1 -1993.78 -970.20 -27.97 0.0 0 0 Hide 0 0 0
+DUZJ 120.00 10 2 -1964.48 -660.24 -27.97 0.0 0 0 InvestigateNoise 0 0 0
+DUZJ 120.00 12 2 -1903.99 -463.23 -217.32 -250.0 0 0 MoveTo 0 0 0
+DUZDMG t=120.8206 victim=12 attacker=0 dmg=5.0 type=16384 hitgroup=0 hp=3 armor=0 dist=-1
+L 12/06/2026 - 18:59:45: "Duz2<12><BOT><CT>" committed suicide with "worldspawn" (world)
+DUZJ 122.00 2 2 -1956.90 -608.33 -27.97 0.0 1 0 InvestigateNoise 0 0 0
+DUZJ 122.00 4 2 -1904.00 -413.00 -119.79 -230.0 0 0 InvestigateNoise 0 0 0
+DUZJ 122.00 6 2 -1997.75 -973.16 -27.97 -230.0 0 0 Hide 0 0 0
+DUZJ 122.00 7 1 -1903.97 -995.45 -170.74 0.0 1 1 Idle 0 0 0
+DUZJ 122.00 10 2 -1924.99 -894.79 -27.97 0.0 1 1 InvestigateNoise 0 0 0
+DUZJ 124.01 2 2 -1986.34 -707.54 -27.97 0.0 1 0 InvestigateNoise 0 0 0
+DUZJ 124.01 4 2 -1904.00 -426.31 -103.48 -230.0 0 0 InvestigateNoise 0 0 0
+DUZJ 124.01 6 2 -2108.96 -911.99 18.03 0.0 0 0 Hide 0 0 0
+DUZJ 124.01 7 1 -1903.97 -995.54 -219.97 0.0 1 1 Idle 0 0 0
+DUZJ 124.01 10 2 -1924.99 -894.79 -27.97 0.0 1 1 InvestigateNoise 0 0 0
+DUZJ 126.01 2 2 -1954.14 -991.97 0.29 230.0 0 0 MoveTo 0 0 0
+DUZJ 126.01 4 2 -1904.00 -430.38 -72.39 -230.0 0 0 InvestigateNoise 0 0 0
+DUZJ 126.01 6 2 -2108.96 -911.99 18.03 0.0 0 0 Hide 0 0 0
+DUZJ 126.01 7 1 -1903.97 -995.54 -219.97 0.0 1 1 Idle 0 0 0
+DUZJ 126.01 10 2 -1924.99 -894.79 -27.97 0.0 1 1 InvestigateNoise 0 0 0
+DUZJ 128.00 2 2 -1876.26 -972.76 -144.33 0.0 1 1 MoveTo 0 0 0
+DUZJ 128.00 4 2 -1904.00 -433.62 -72.47 0.0 0 0 InvestigateNoise 0 0 0
+DUZJ 128.00 6 2 -2108.96 -911.99 18.03 0.0 0 0 Hide 0 0 0
+DUZJ 128.00 7 1 -1903.97 -995.54 -219.99 0.0 1 1 Idle 0 0 0
+DUZJ 128.00 10 2 -1924.99 -894.79 -27.97 0.0 1 1 InvestigateNoise 0 0 0
+DUZJ 130.00 2 2 -1875.22 -972.89 -219.97 0.0 1 1 MoveTo 0 0 0
+DUZJ 130.00 4 2 -1904.00 -435.17 -88.61 0.0 0 0 InvestigateNoise 0 0 0
+DUZJ 130.00 6 2 -2107.51 -639.73 36.03 -92.0 0 0 Hunt 0 0 0
+DUZJ 130.00 7 1 -1903.99 -1007.97 -219.97 0.0 1 1 Idle 0 0 0
+DUZJ 130.00 10 2 -1960.10 -938.07 -27.97 250.0 0 0 Hide 0 0 0
+DUZJ 132.01 2 2 -1875.22 -972.89 -219.97 0.0 1 1 MoveTo 0 0 0
+DUZJ 132.01 4 2 -1934.93 -417.39 -27.97 -230.0 0 0 Hunt 0 0 0
+DUZJ 132.01 6 2 -2192.39 -763.46 -27.97 0.0 0 0 Hunt 0 0 0
+DUZJ 132.01 7 1 -1903.99 -1007.97 -219.97 0.0 1 1 Idle 0 0 0
+DUZJ 132.01 10 2 -2342.50 -848.37 -27.97 -250.0 0 0 Hide 0 0 0
+DUZDMG t=132.8722 victim=7 attacker=0 dmg=3.0 type=16384 hitgroup=0 hp=100 armor=100 dist=-1
+DUZDMG t=133.8792 victim=7 attacker=0 dmg=4.0 type=16384 hitgroup=0 hp=97 armor=100 dist=-1
+DUZJ 134.00 2 2 -1875.22 -972.89 -219.97 0.0 1 1 MoveTo 0 0 0
+DUZJ 134.00 4 2 -1984.14 -403.77 16.88 0.0 0 0 Hunt 0 0 0
+DUZJ 134.00 6 2 -2140.20 -941.89 4.03 92.0 0 0 Hunt 0 0 0
+DUZJ 134.00 7 1 -1903.99 -1007.97 -219.97 0.0 1 1 Idle 0 0 0
+DUZJ 134.00 10 2 -2503.54 -394.50 -27.97 -250.0 0 0 Hide 0 0 0
+DUZDMG t=134.8819 victim=7 attacker=0 dmg=5.0 type=16384 hitgroup=0 hp=93 armor=100 dist=-1
+DUZDMG t=135.8915 victim=7 attacker=0 dmg=5.0 type=16384 hitgroup=0 hp=88 armor=100 dist=-1
+DUZJ 136.00 2 2 -1875.22 -972.89 -219.97 0.0 1 1 MoveTo 0 0 0
+DUZJ 136.00 4 2 -1984.12 -401.87 15.92 0.0 0 0 Hunt 0 0 0
+DUZJ 136.00 6 2 -2249.60 -905.99 -27.97 -92.0 0 0 Hunt 0 0 0
+DUZJ 136.00 7 1 -1903.99 -1007.97 -219.97 0.0 1 1 Idle 0 0 0
+DUZJ 136.00 10 2 -2489.34 -150.41 50.03 0.0 0 0 Hide 0 0 0
+DUZDMG t=136.8985 victim=7 attacker=0 dmg=5.0 type=16384 hitgroup=0 hp=83 armor=100 dist=-1
+DUZDMG t=137.9084 victim=7 attacker=0 dmg=5.0 type=16384 hitgroup=0 hp=78 armor=100 dist=-1
+DUZJ 138.01 2 2 -1893.99 -847.58 -219.97 230.0 0 1 Hide 0 0 0
+DUZJ 138.01 4 2 -1967.81 -378.25 6.61 230.0 0 0 Hunt 0 0 0
+DUZJ 138.01 6 2 -2391.71 -738.95 -27.97 0.0 0 0 Hunt 0 0 0
+DUZJ 138.01 7 1 -1903.99 -1007.97 -219.97 0.0 1 1 Idle 0 0 0
+DUZJ 138.01 10 2 -2489.34 -150.41 50.03 0.0 0 0 Hide 0 0 0
+DUZDMG t=138.9171 victim=7 attacker=0 dmg=5.0 type=16384 hitgroup=0 hp=73 armor=100 dist=-1
+DUZDMG t=139.2173 victim=2 attacker=7 dmg=31.0 type=4098 hitgroup=4 hp=100 armor=100 dist=46
+DUZDMG t=139.4102 victim=2 attacker=0 dmg=3.0 type=16384 hitgroup=4 hp=79 armor=95 dist=-1
+DUZDMG t=139.5014 victim=2 attacker=7 dmg=31.0 type=4098 hitgroup=2 hp=76 armor=95 dist=49
+DUZDMG t=139.7789 victim=2 attacker=7 dmg=31.0 type=4098 hitgroup=2 hp=55 armor=90 dist=48
+DUZDMG t=139.9235 victim=7 attacker=0 dmg=5.0 type=16384 hitgroup=0 hp=68 armor=100 dist=-1
+DUZJ 140.00 2 2 -1904.00 -960.97 -219.97 -230.0 1 1 Idle 0 0 0
+DUZJ 140.00 4 2 -2018.48 -368.80 -27.97 -230.0 0 0 Hunt 0 0 0
+DUZJ 140.00 6 2 -2444.26 -562.64 -27.97 0.0 0 0 Hunt 0 0 0
+DUZJ 140.00 7 1 -1886.16 -1007.97 -219.97 0.0 1 1 Idle 0 0 0
+DUZJ 140.00 10 2 -2489.34 -150.41 50.03 0.0 0 0 Hide 0 0 0
+DUZDMG t=140.4127 victim=2 attacker=0 dmg=4.0 type=16384 hitgroup=2 hp=34 armor=86 dist=-1
+DUZDMG t=140.9318 victim=7 attacker=0 dmg=5.0 type=16384 hitgroup=0 hp=63 armor=100 dist=-1
+DUZDMG t=141.4127 victim=2 attacker=0 dmg=5.0 type=16384 hitgroup=2 hp=30 armor=86 dist=-1
+DUZDMG t=141.9406 victim=7 attacker=0 dmg=5.0 type=16384 hitgroup=0 hp=58 armor=100 dist=-1
+DUZJ 142.00 2 2 -1894.16 -696.65 -219.97 0.0 1 1 Idle 0 0 0
+DUZJ 142.00 4 2 -2079.85 -368.16 -27.97 -230.0 0 0 Hunt 0 0 0
+DUZJ 142.00 6 2 -2497.75 -385.05 -27.97 0.0 0 0 Hunt 0 0 0
+DUZJ 142.00 7 1 -1903.98 -995.23 -219.97 0.0 0 0 Hunt 0 0 0
+DUZJ 142.00 10 2 -2516.43 -180.59 50.96 0.0 0 0 Hunt 0 0 0
+DUZDMG t=142.4203 victim=2 attacker=0 dmg=5.0 type=16384 hitgroup=2 hp=25 armor=86 dist=-1
+DUZDMG t=142.9488 victim=7 attacker=0 dmg=5.0 type=16384 hitgroup=0 hp=53 armor=100 dist=-1
+DUZDMG t=143.4208 victim=2 attacker=0 dmg=5.0 type=16384 hitgroup=2 hp=20 armor=86 dist=-1
+DUZDMG t=143.9579 victim=7 attacker=0 dmg=5.0 type=16384 hitgroup=0 hp=48 armor=100 dist=-1
+DUZJ 144.01 2 2 -1873.18 -633.94 -219.97 0.0 1 1 Idle 0 0 0
+DUZJ 144.01 4 2 -2079.85 -368.16 -27.97 -230.0 0 0 Hunt 0 0 0
+DUZJ 144.01 6 2 -2544.68 -232.55 -11.97 0.0 0 0 Hunt 0 0 0
+DUZJ 144.01 7 1 -1903.98 -995.18 -219.97 0.0 1 1 Hunt 0 0 0
+DUZJ 144.01 10 2 -2439.16 -243.64 -17.91 0.0 0 0 Hunt 0 0 0
+DUZDMG t=144.4243 victim=2 attacker=0 dmg=5.0 type=16384 hitgroup=2 hp=15 armor=86 dist=-1
+DUZDMG t=144.9656 victim=7 attacker=0 dmg=5.0 type=16384 hitgroup=0 hp=43 armor=100 dist=-1
+DUZDMG t=145.4319 victim=2 attacker=0 dmg=5.0 type=16384 hitgroup=2 hp=10 armor=86 dist=-1
+DUZDMG t=145.9722 victim=7 attacker=0 dmg=5.0 type=16384 hitgroup=0 hp=38 armor=100 dist=-1
+DUZJ 146.00 2 2 -1706.98 -495.36 -219.97 230.0 1 1 Idle 0 0 0
+DUZJ 146.00 4 2 -2042.63 -351.66 -4.72 0.0 0 0 Hunt 0 0 0
+DUZJ 146.00 6 2 -2544.21 -133.76 84.03 0.0 0 0 Hunt 0 0 0
+DUZJ 146.00 7 1 -1903.98 -995.18 -219.97 0.0 1 1 Hunt 0 0 0
+DUZJ 146.00 10 2 -2333.29 -644.03 -27.97 250.0 0 0 Hunt 0 0 0
+DUZDMG t=146.4380 victim=2 attacker=0 dmg=5.0 type=16384 hitgroup=2 hp=5 armor=86 dist=-1
+L 12/06/2026 - 19:00:11: "Duz9<2><BOT><CT>" committed suicide with "worldspawn" (world)
+DUZDMG t=146.9806 victim=7 attacker=0 dmg=5.0 type=16384 hitgroup=0 hp=33 armor=100 dist=-1
+DUZDMG t=147.9857 victim=7 attacker=0 dmg=5.0 type=16384 hitgroup=0 hp=28 armor=100 dist=-1
+DUZJ 148.01 4 2 -2207.79 -339.85 -27.97 0.0 0 0 Hunt 0 0 0
+DUZJ 148.01 6 2 -2512.81 -98.99 136.40 0.0 0 0 Hunt 0 0 0
+DUZJ 148.01 7 1 -1903.99 -936.85 -219.97 0.0 0 0 InvestigateNoise 0 0 0
+DUZJ 148.01 10 2 -2131.58 -991.97 -27.97 250.0 0 0 Hunt 0 0 0
+DUZDMG t=148.9960 victim=7 attacker=0 dmg=5.0 type=16384 hitgroup=0 hp=23 armor=100 dist=-1
+DUZDMG t=150.0051 victim=7 attacker=0 dmg=5.0 type=16384 hitgroup=0 hp=18 armor=100 dist=-1
+DUZJ 150.01 4 2 -2592.55 -216.73 -27.97 230.0 0 0 Hunt 0 0 0
+DUZJ 150.01 6 2 -2508.97 -109.04 125.48 -230.0 0 0 Hunt 0 0 0
+DUZJ 150.01 7 1 -1903.99 -960.94 -219.97 0.0 1 1 Hunt 0 0 0
+DUZJ 150.01 10 2 -1923.98 -938.90 -27.97 0.0 1 1 Hunt 0 0 0
+DUZDMG t=151.0084 victim=7 attacker=0 dmg=5.0 type=16384 hitgroup=0 hp=13 armor=100 dist=-1
+DUZJ 152.01 4 2 -2403.53 -217.26 -27.97 230.0 0 0 Hunt 0 0 0
+DUZJ 152.01 6 2 -2508.24 -122.90 107.63 -230.0 0 0 Hunt 0 0 0
+DUZJ 152.01 7 1 -1903.99 -961.09 -219.97 0.0 1 1 Hunt 0 0 0
+DUZJ 152.01 10 2 -1923.98 -938.90 -27.97 0.0 1 1 Hunt 0 0 0
+DUZDMG t=152.0169 victim=7 attacker=0 dmg=5.0 type=16384 hitgroup=0 hp=8 armor=100 dist=-1
+DUZDMG t=153.0171 victim=7 attacker=0 dmg=5.0 type=16384 hitgroup=0 hp=3 armor=100 dist=-1
+L 12/06/2026 - 19:00:18: "Duz8<7><BOT><TERRORIST>" committed suicide with "worldspawn" (world)
+L 12/06/2026 - 19:00:18: Team "CT" triggered "CTs_Win" (CT "1") (T "0")
+L 12/06/2026 - 19:00:18: World triggered "Round_End"
+DUZJ 154.00 4 2 -2005.47 -331.76 -27.97 230.0 0 0 Hunt 0 0 0
+DUZJ 154.00 6 2 -2484.06 -215.90 52.17 -230.0 0 0 Hunt 0 0 0
+DUZJ 154.00 10 2 -1930.85 -938.90 -27.97 -100.0 0 0 Hunt 0 0 0
+DUZJ 156.01 4 2 -1980.97 -506.26 -27.97 -230.0 0 0 Hunt 0 0 0
+DUZJ 156.01 6 2 -2287.22 -322.02 -27.97 230.0 0 0 Hunt 0 0 0
+DUZJ 156.01 10 2 -2113.44 -953.37 -27.97 -100.0 0 0 Hunt 0 0 0
+DUZJ 158.01 4 2 -1962.72 -742.21 -27.97 0.0 0 0 Hunt 0 0 0
+DUZJ 158.01 6 2 -1961.98 -397.32 -27.97 -92.0 0 0 Hunt 0 0 0
+DUZJ 158.01 10 2 -2311.73 -820.42 -27.97 -100.0 0 0 Hunt 0 0 0
+L 12/06/2026 - 19:00:23: World triggered "Round_Start"
+DUZJ 160.01 1 1 -1152.00 -896.00 -27.97 0.0 0 0 Buy 0 0 0
+DUZJ 160.01 2 2 -2368.00 -416.00 -27.97 0.0 0 0 Buy 0 0 0
+DUZJ 160.01 3 1 -1088.00 -832.00 -27.97 0.0 0 0 Buy 0 0 0
+DUZJ 160.01 4 2 -2304.00 -512.00 -27.97 0.0 0 0 Buy 0 0 0
+DUZJ 160.01 5 1 -1024.00 -896.00 -27.97 0.0 0 0 Buy 0 0 0
+DUZJ 160.01 6 2 -2368.00 -608.00 -27.97 0.0 0 0 Buy 0 0 0
+DUZJ 160.01 7 1 -1024.00 -768.00 -27.97 0.0 0 0 Buy 0 0 0
+DUZJ 160.01 8 2 -2240.00 -608.00 -27.97 0.0 0 0 Buy 0 0 0
+DUZJ 160.01 9 1 -1024.00 -640.00 -27.97 0.0 0 0 Buy 0 0 0
+DUZJ 160.01 10 2 -2224.00 -864.00 -27.97 0.0 0 0 Buy 0 0 0
+DUZJ 160.01 11 1 -1024.00 -512.00 -27.97 0.0 0 0 Buy 0 0 0
+DUZJ 160.01 12 2 -2240.00 -736.00 -27.97 0.0 0 0 Buy 0 0 0
+DUZJ 162.00 1 1 -1359.97 -673.26 90.86 -250.0 0 0 Hunt 0 0 0
+DUZJ 162.00 2 2 -2258.09 -720.99 -27.97 250.0 0 0 Hunt 0 0 0
+DUZJ 162.00 3 1 -1352.42 -627.16 70.67 -250.0 0 0 Hunt 0 0 0
+DUZJ 162.00 4 2 -2165.55 -402.71 -27.97 0.0 0 0 Hunt 0 0 0
+DUZJ 162.00 5 1 -1024.00 -854.59 -27.97 0.0 0 0 Hunt 0 0 0
+DUZJ 162.00 6 2 -2537.67 -335.65 -27.97 0.0 0 0 Hunt 0 0 0
+DUZJ 162.00 7 1 -1053.28 -738.72 -27.97 -250.0 0 0 Hunt 0 0 0
+DUZJ 162.00 8 2 -2152.81 -931.11 -11.97 250.0 0 0 Hunt 0 0 0
+DUZJ 162.00 9 1 -1053.28 -610.72 -27.97 -250.0 0 0 Hunt 0 0 0
+DUZJ 162.00 10 2 -1966.54 -944.91 -27.99 0.0 1 1 Hunt 0 0 0
+DUZJ 162.00 11 1 -1109.14 -527.79 -27.97 -250.0 0 0 Hunt 0 0 0
+DUZJ 162.00 12 2 -2119.02 -985.11 -27.97 250.0 0 0 Hunt 0 0 0
+DUZDMG t=163.8046 victim=1 attacker=10 dmg=16.0 type=4098 hitgroup=2 hp=100 armor=0 dist=512
+DUZDMG t=163.9480 victim=1 attacker=10 dmg=16.0 type=4098 hitgroup=2 hp=84 armor=0 dist=510
+DUZJ 164.01 1 1 -1476.02 -684.04 -27.97 -92.0 0 0 Hunt 0 0 0
+DUZJ 164.01 2 2 -2012.36 -991.97 -27.97 240.0 1 1 MoveTo 0 0 0
+DUZJ 164.01 3 1 -1278.79 -497.02 66.35 -250.0 0 0 Hide 0 0 0
+DUZJ 164.01 4 2 -2053.33 -308.44 -27.97 0.0 1 1 InvestigateNoise 0 0 0
+DUZJ 164.01 5 1 -1024.00 -366.70 -27.97 0.0 0 0 Hide 0 0 0
+DUZJ 164.01 6 2 -2465.10 -270.91 -27.97 0.0 1 1 Hunt 0 0 0
+DUZJ 164.01 7 1 -1250.00 -350.57 -27.97 -100.0 0 0 Hunt 0 0 0
+DUZJ 164.01 8 2 -1946.47 -980.71 -27.97 100.0 1 1 Hunt 0 0 0
+DUZJ 164.01 9 1 -1289.87 -339.95 -27.97 -100.0 0 0 Hunt 0 0 0
+DUZJ 164.01 10 2 -1986.22 -688.56 -27.99 0.0 1 1 Hunt 0 0 0
+DUZJ 164.01 11 1 -1250.26 -310.36 43.06 250.0 0 0 Hunt 0 0 0
+DUZJ 164.01 12 2 -2199.36 -911.95 -27.97 0.0 0 0 Hunt 0 0 0
+DUZDMG t=164.0298 victim=1 attacker=10 dmg=16.0 type=4098 hitgroup=5 hp=68 armor=0 dist=510
+DUZDMG t=164.1528 victim=1 attacker=10 dmg=16.0 type=4098 hitgroup=5 hp=52 armor=0 dist=510
+DUZDMG t=164.2348 victim=1 attacker=10 dmg=16.0 type=4098 hitgroup=5 hp=36 armor=0 dist=509
+DUZDMG t=164.3579 victim=1 attacker=10 dmg=16.0 type=4098 hitgroup=5 hp=20 armor=0 dist=509
+DUZDMG t=165.2786 victim=1 attacker=10 dmg=12.8 type=4098 hitgroup=7 hp=4 armor=0 dist=457
+L 12/06/2026 - 19:00:30: "Duz1<10><BOT><CT>" killed "Duz10<1><BOT><TERRORIST>" with "tmp"
+DUZDMG t=165.3822 victim=7 attacker=6 dmg=21.8 type=4098 hitgroup=6 hp=100 armor=100 dist=1226
+DUZDMG t=166.0051 victim=12 attacker=6 dmg=10.5 type=4098 hitgroup=6 hp=100 armor=100 dist=418
+DUZJ 166.01 2 2 -1819.27 -991.97 -83.72 250.0 1 1 MoveTo 0 0 0
+DUZJ 166.01 3 1 -1317.71 -326.08 -27.97 250.0 0 0 Hide 0 0 0
+DUZJ 166.01 4 2 -2168.63 -304.97 -27.97 -230.0 0 1 Hide 0 0 0
+DUZJ 166.01 5 1 -941.31 31.97 -27.97 0.0 0 0 Hide 0 0 0
+DUZJ 166.01 6 2 -2546.52 -516.71 -27.97 0.0 0 1 Hide 0 0 0
+DUZJ 166.01 7 1 -1267.33 -375.25 -27.97 250.0 0 0 Hunt 0 0 0
+DUZJ 166.01 8 2 -1831.29 -932.07 -123.04 -250.0 0 0 Hunt 0 0 0
+DUZJ 166.01 9 1 -1437.43 -402.70 -27.97 0.0 1 1 Hunt 0 0 0
+DUZJ 166.01 10 2 -1944.60 -573.11 -27.99 -100.0 0 1 Hide 0 0 0
+DUZJ 166.01 11 1 -1334.71 -119.76 -27.97 -250.0 0 0 Hunt 0 0 0
+DUZJ 166.01 12 2 -2135.42 -441.29 4.03 250.0 0 0 Hunt 0 0 0
+DUZDMG t=167.2109 victim=9 attacker=10 dmg=13.5 type=4098 hitgroup=7 hp=100 armor=100 dist=289
+DUZDMG t=167.5324 victim=9 attacker=10 dmg=13.5 type=4098 hitgroup=6 hp=87 armor=100 dist=231
+DUZJ 168.01 2 2 -1680.03 -892.68 -123.06 0.0 1 1 MoveTo 0 0 0
+DUZJ 168.01 3 1 -1136.03 20.61 -27.97 0.0 0 0 Hide 0 0 0
+DUZJ 168.01 4 2 -2480.43 -229.15 -11.97 -230.0 0 1 Hide 0 0 0
+DUZJ 168.01 5 1 -941.31 31.97 -45.97 0.0 0 0 Hide 0 0 0
+DUZJ 168.01 6 2 -2284.36 -840.34 -27.97 230.0 0 0 Hide 0 0 0
+DUZJ 168.01 7 1 -1169.65 -756.55 -27.97 0.0 0 0 Hunt 0 0 0
+DUZJ 168.01 8 2 -1867.66 -910.19 -145.65 0.0 1 1 Hunt 0 0 0
+DUZJ 168.01 9 1 -1757.26 -517.28 4.03 0.0 1 1 Hunt 0 0 0
+DUZJ 168.01 10 2 -1984.45 -359.73 -27.99 -100.0 0 1 Hide 0 0 0
+DUZJ 168.01 11 1 -1724.72 31.97 17.02 -250.0 0 0 Hunt 0 0 0
+DUZJ 168.01 12 2 -2084.81 -287.85 -27.97 0.0 1 1 Hunt 0 0 0
+DUZJ 170.01 2 2 -1680.03 -799.30 -167.44 0.0 1 0 MoveTo 0 0 0
+DUZJ 170.01 3 1 -1136.03 -18.92 -27.97 0.0 0 0 Hunt 0 0 0
+DUZJ 170.01 4 2 -2655.97 -194.53 -27.97 0.0 1 1 Idle 0 0 0
+DUZJ 170.01 5 1 -941.31 31.97 -45.97 0.0 0 0 Hide 0 0 0
+DUZJ 170.01 6 2 -2106.85 -955.31 -27.97 -230.0 0 0 Hide 0 0 0
+DUZJ 170.01 7 1 -1227.32 -757.39 4.03 -250.0 0 0 InvestigateNoise 0 0 0
+DUZJ 170.01 8 2 -1867.71 -910.15 -219.97 0.0 1 0 Hunt 0 0 0
+DUZJ 170.01 9 1 -1757.26 -340.66 -38.21 0.0 1 1 Hunt 0 0 0
+DUZJ 170.01 10 2 -2168.13 -375.96 -13.65 -100.0 0 1 Hide 0 0 0
+DUZJ 170.01 11 1 -1903.97 47.97 -153.64 -250.0 0 0 Hunt 0 0 0
+DUZJ 170.01 12 2 -2084.81 -287.85 -27.97 0.0 1 1 Hunt 0 0 0
+DUZDMG t=171.1633 victim=3 attacker=4 dmg=29.0 type=4098 hitgroup=5 hp=100 armor=0 dist=1448
+DUZDMG t=171.2546 victim=3 attacker=4 dmg=29.0 type=4098 hitgroup=5 hp=71 armor=0 dist=1451
+DUZDMG t=171.5719 victim=3 attacker=4 dmg=29.0 type=4098 hitgroup=2 hp=42 armor=0 dist=1454
+DUZJ 172.00 2 2 -1798.19 -908.13 -202.57 -250.0 0 1 Hide 0 0 0
+DUZJ 172.00 3 1 -1200.33 -297.24 -27.97 0.0 0 0 Hunt 0 0 0
+DUZJ 172.00 4 2 -2655.97 -194.53 -27.97 0.0 1 1 Idle 0 0 0
+DUZJ 172.00 5 1 -941.31 31.97 -45.97 0.0 0 0 Hide 0 0 0
+DUZJ 172.00 6 2 -1934.97 -986.84 -27.97 0.0 1 1 Hide 0 0 0
+DUZJ 172.00 7 1 -1414.05 -804.27 97.35 -230.0 0 0 InvestigateNoise 0 0 0
+DUZJ 172.00 8 2 -1867.71 -910.15 -219.97 0.0 1 1 Hunt 0 0 0
+DUZJ 172.00 9 1 -1680.03 -392.68 -148.80 250.0 1 0 Hunt 0 0 0
+DUZJ 172.00 10 2 -2338.61 -351.83 -27.97 -100.0 0 1 Hide 0 0 0
+DUZJ 172.00 11 1 -1774.07 -81.10 -127.39 250.0 0 0 Hunt 0 0 0
+DUZJ 172.00 12 2 -2084.81 -287.85 -27.97 0.0 1 1 Hunt 0 0 0
+DUZDMG t=172.5936 victim=12 attacker=4 dmg=30.0 type=4098 hitgroup=4 hp=100 armor=100 dist=579
+DUZJ 174.00 2 2 -1903.97 -955.89 -219.97 0.0 1 1 Hide 0 0 0
+DUZJ 174.00 3 1 -1244.49 -448.99 64.17 -250.0 0 0 Hunt 0 0 0
+DUZJ 174.00 4 2 -2548.02 -224.93 -8.49 -230.0 0 1 Hide 0 0 0
+DUZJ 174.00 5 1 -941.31 -4.84 -27.97 0.0 0 0 Hunt 0 0 0
+DUZJ 174.00 6 2 -1956.44 -977.67 -45.97 0.0 1 1 Hide 0 0 0
+DUZJ 174.00 7 1 -1782.45 -760.02 -64.54 -92.0 0 0 InvestigateNoise 0 0 0
+DUZJ 174.00 8 2 -1903.97 -840.05 -219.97 0.0 1 1 Hunt 0 0 0
+DUZJ 174.00 9 1 -1680.02 -374.60 -131.90 250.0 0 0 Hide 0 0 0
+DUZJ 174.00 10 2 -2405.53 -400.99 -27.97 0.0 0 0 MoveTo 0 0 0
+DUZJ 174.00 11 1 -1680.03 -110.99 -113.21 250.0 0 0 Hide 0 0 0
+DUZJ 174.00 12 2 -2084.81 -287.85 -27.97 0.0 1 1 Hunt 0 0 0
+DUZJ 176.00 2 2 -1903.97 -956.01 -219.97 0.0 1 1 Hide 0 0 0
+DUZJ 176.00 3 1 -1324.23 -365.08 -27.97 -250.0 0 0 InvestigateNoise 0 0 0
+DUZJ 176.00 4 2 -2548.68 -218.53 -13.97 0.0 1 1 Hide 0 0 0
+DUZJ 176.00 5 1 -1120.80 -219.99 4.03 250.0 0 0 Hunt 0 0 0
+DUZJ 176.00 6 2 -1956.44 -977.67 -27.97 0.0 0 0 Hunt 0 0 0
+DUZJ 176.00 7 1 -1903.97 -644.72 -162.02 -230.0 0 0 InvestigateNoise 0 0 0
+DUZJ 176.00 8 2 -1903.99 -840.57 -204.10 -250.0 0 1 Hide 0 0 0
+DUZJ 176.00 9 1 -1680.02 -392.15 -113.06 250.0 0 0 Hide 0 0 0
+DUZJ 176.00 10 2 -2375.08 -487.48 -27.97 0.0 1 1 Hunt 0 0 0
+DUZJ 176.00 11 1 -1680.01 -110.99 -97.22 250.0 0 0 Hide 0 0 0
+DUZJ 176.00 12 2 -2179.82 -410.17 -27.97 250.0 0 0 Hide 0 0 0
+DUZDMG t=176.8851 victim=8 attacker=0 dmg=3.0 type=16384 hitgroup=7 hp=100 armor=100 dist=-1
+DUZDMG t=177.8917 victim=8 attacker=0 dmg=4.0 type=16384 hitgroup=7 hp=97 armor=100 dist=-1
+DUZDMG t=177.9750 victim=2 attacker=0 dmg=3.0 type=16384 hitgroup=2 hp=100 armor=0 dist=-1
+DUZJ 178.01 2 2 -1903.97 -956.01 -219.97 0.0 1 1 Hide 1 1 8
+DUZJ 178.01 3 1 -1804.86 -364.32 -72.40 -100.0 0 0 InvestigateNoise 0 0 0
+DUZJ 178.01 4 2 -2563.63 -216.85 4.03 -230.0 0 1 Hide 0 0 0
+DUZJ 178.01 5 1 -1103.81 -112.48 151.34 -250.0 0 0 Hunt 0 0 0
+DUZJ 178.01 6 2 -2003.10 -991.97 -27.97 0.0 0 0 Hide 0 0 0
+DUZJ 178.01 7 1 -1903.99 -480.45 -138.83 -230.0 0 0 InvestigateNoise 0 0 0
+DUZJ 178.01 8 2 -1903.99 -919.88 -220.00 -250.0 0 0 Hide 1 1 2
+DUZJ 178.01 9 1 -1680.02 -404.84 -100.95 250.0 0 0 Hide 0 0 0
+DUZJ 178.01 10 2 -2375.08 -487.48 -27.97 0.0 1 1 Hunt 0 0 0
+DUZJ 178.01 11 1 -1623.77 -110.99 -27.97 250.0 0 0 Hide 0 0 0
+DUZJ 178.01 12 2 -2154.38 -848.16 -11.97 0.0 0 0 Hide 0 0 0
+DUZDMG t=178.8376 victim=5 attacker=5 dmg=8.0 type=32 hitgroup=0 hp=100 armor=100 dist=0
+DUZDMG t=178.9012 victim=8 attacker=0 dmg=5.0 type=16384 hitgroup=7 hp=93 armor=100 dist=-1
+DUZDMG t=178.9840 victim=2 attacker=0 dmg=4.0 type=16384 hitgroup=2 hp=97 armor=0 dist=-1
+DUZDMG t=179.9014 victim=8 attacker=0 dmg=5.0 type=16384 hitgroup=7 hp=88 armor=100 dist=-1
+DUZDMG t=179.9854 victim=2 attacker=0 dmg=5.0 type=16384 hitgroup=2 hp=93 armor=0 dist=-1
+DUZJ 180.01 2 2 -1903.97 -956.01 -219.97 0.0 1 1 Hide 0 0 0
+DUZJ 180.01 3 1 -1903.97 -354.96 -152.03 -100.0 0 0 InvestigateNoise 0 0 0
+DUZJ 180.01 4 2 -2595.13 31.97 -27.97 0.0 0 0 Hide 0 0 0
+DUZJ 180.01 5 1 -1165.48 -368.73 -27.97 0.0 0 0 Hunt 0 0 0
+DUZJ 180.01 6 2 -2106.56 -984.90 -27.97 230.0 0 0 Hide 1 1 12
+DUZJ 180.01 7 1 -1903.99 -478.62 -109.03 -230.0 0 0 InvestigateNoise 0 0 0
+DUZJ 180.01 8 2 -1903.99 -894.12 -219.72 -250.0 0 1 Hide 0 0 0
+DUZJ 180.01 9 1 -1680.01 -649.94 -84.93 250.0 0 0 Hide 0 0 0
+DUZJ 180.01 10 2 -2375.08 -487.48 -27.97 0.0 1 0 Hunt 0 0 0
+DUZJ 180.01 11 1 -1162.29 -174.62 -27.97 0.0 0 0 Hide 0 0 0
+DUZJ 180.01 12 2 -2140.48 -981.37 -27.97 -180.0 0 0 MoveTo 1 1 6
+DUZDMG t=180.9096 victim=8 attacker=0 dmg=5.0 type=16384 hitgroup=7 hp=83 armor=100 dist=-1
+DUZDMG t=180.9936 victim=2 attacker=0 dmg=5.0 type=16384 hitgroup=2 hp=88 armor=0 dist=-1
+DUZDMG t=181.9143 victim=8 attacker=0 dmg=5.0 type=16384 hitgroup=7 hp=78 armor=100 dist=-1
+DUZDMG t=181.9991 victim=2 attacker=0 dmg=5.0 type=16384 hitgroup=2 hp=83 armor=0 dist=-1
+DUZJ 182.01 2 2 -1903.97 -977.37 -201.15 -250.0 0 1 Hide 0 0 0
+DUZJ 182.01 3 1 -1896.30 -229.77 -141.81 250.0 0 0 InvestigateNoise 0 0 0
+DUZJ 182.01 4 2 -2595.13 31.97 -45.97 0.0 0 0 Hide 0 0 0
+DUZJ 182.01 5 1 -1172.32 -817.89 -27.97 -250.0 0 0 InvestigateNoise 0 0 0
+DUZJ 182.01 6 2 -1943.68 -942.34 -45.97 0.0 1 1 Hide 0 0 0
+DUZJ 182.01 7 1 -1903.99 -654.82 -133.70 -230.0 0 0 InvestigateNoise 0 0 0
+DUZJ 182.01 8 2 -1903.99 -910.77 -219.99 -250.0 0 1 Hide 0 0 0
+DUZJ 182.01 9 1 -1680.01 -954.57 -107.48 250.0 0 0 Hide 0 0 0
+DUZJ 182.01 10 2 -2375.08 -487.48 -27.97 0.0 1 1 Hunt 0 0 0
+DUZJ 182.01 11 1 -1136.03 31.97 -27.97 0.0 0 0 Hunt 0 0 0
+DUZJ 182.01 12 2 -2029.83 -970.80 -27.97 0.0 1 1 MoveTo 0 0 0
+DUZDMG t=182.1687 victim=9 attacker=0 dmg=3.0 type=16384 hitgroup=6 hp=74 armor=100 dist=-1
+DUZDMG t=182.9196 victim=8 attacker=0 dmg=5.0 type=16384 hitgroup=7 hp=73 armor=100 dist=-1
+DUZDMG t=183.0047 victim=2 attacker=0 dmg=5.0 type=16384 hitgroup=2 hp=78 armor=0 dist=-1
+DUZDMG t=183.1736 victim=9 attacker=0 dmg=4.0 type=16384 hitgroup=6 hp=71 armor=100 dist=-1
+DUZDMG t=183.9286 victim=8 attacker=0 dmg=5.0 type=16384 hitgroup=7 hp=68 armor=100 dist=-1
+DUZJ 184.00 2 2 -1903.97 -974.26 -193.24 -250.0 0 1 Hide 0 0 0
+DUZJ 184.00 3 1 -1680.00 -213.86 -112.77 250.0 0 0 InvestigateNoise 0 0 0
+DUZJ 184.00 4 2 -2595.13 31.97 -45.97 0.0 0 0 Hide 0 0 0
+DUZJ 184.00 5 1 -1491.38 -663.62 -24.13 -230.0 0 0 InvestigateNoise 0 0 0
+DUZJ 184.00 6 2 -1943.68 -942.34 -45.97 0.0 1 1 Hide 0 0 0
+DUZJ 184.00 7 1 -1904.00 -866.84 -115.39 -92.0 0 0 InvestigateNoise 0 0 0
+DUZJ 184.00 8 2 -1903.99 -899.11 -219.88 -250.0 0 1 Hide 0 0 0
+DUZJ 184.00 9 1 -1820.04 -965.56 -93.15 -100.0 0 0 InvestigateNoise 0 0 0
+DUZJ 184.00 10 2 -2375.08 -487.48 -27.97 0.0 1 0 Hunt 0 0 0
+DUZJ 184.00 11 1 -1200.70 -229.81 -27.97 250.0 0 0 InvestigateNoise 0 0 0
+DUZJ 184.00 12 2 -2052.84 -971.32 -27.97 -250.0 1 1 MoveTo 0 0 0
+DUZDMG t=184.0135 victim=2 attacker=0 dmg=5.0 type=16384 hitgroup=2 hp=73 armor=0 dist=-1
+DUZDMG t=184.1829 victim=9 attacker=0 dmg=5.0 type=16384 hitgroup=6 hp=67 armor=100 dist=-1
+DUZDMG t=184.9390 victim=8 attacker=0 dmg=5.0 type=16384 hitgroup=7 hp=63 armor=100 dist=-1
+DUZDMG t=185.0217 victim=2 attacker=0 dmg=5.0 type=16384 hitgroup=2 hp=68 armor=0 dist=-1
+DUZDMG t=185.1880 victim=9 attacker=0 dmg=5.0 type=16384 hitgroup=6 hp=62 armor=100 dist=-1
+DUZDMG t=185.9471 victim=8 attacker=0 dmg=5.0 type=16384 hitgroup=7 hp=58 armor=100 dist=-1
+DUZJ 186.01 2 2 -1903.97 -965.66 -170.40 -250.0 0 1 Hide 0 0 0
+DUZJ 186.01 3 1 -1680.00 -213.86 -110.97 250.0 0 0 InvestigateNoise 0 0 0
+DUZJ 186.01 4 2 -2595.13 31.97 -45.97 0.0 0 0 Hide 0 0 0
+DUZJ 186.01 5 1 -1821.89 -826.09 -131.58 -92.0 0 0 InvestigateNoise 0 0 0
+DUZJ 186.01 6 2 -1968.32 -951.05 -27.97 -230.0 0 1 Hide 0 0 0
+DUZJ 186.01 7 1 -1904.00 -915.50 -91.65 -230.0 0 0 InvestigateNoise 0 0 0
+DUZJ 186.01 8 2 -1903.99 -918.67 -220.00 -250.0 0 1 Hide 0 0 0
+DUZJ 186.01 9 1 -1858.22 -985.84 -68.25 -250.0 0 0 Hunt 0 0 0
+DUZJ 186.01 10 2 -2509.72 -831.51 -27.97 0.0 0 0 Hide 0 0 0
+DUZJ 186.01 11 1 -985.01 -239.60 -27.97 -100.0 0 0 InvestigateNoise 0 0 0
+DUZJ 186.01 12 2 -2131.73 -972.39 -27.97 0.0 1 1 MoveTo 0 0 0
+DUZDMG t=186.0303 victim=2 attacker=0 dmg=5.0 type=16384 hitgroup=2 hp=63 armor=0 dist=-1
+DUZDMG t=186.0716 victim=7 attacker=0 dmg=3.0 type=16384 hitgroup=6 hp=79 armor=100 dist=-1
+DUZDMG t=186.2800 victim=6 attacker=12 dmg=24.0 type=4098 hitgroup=6 hp=100 armor=100 dist=121
+DUZDMG t=186.5944 victim=6 attacker=12 dmg=41.2 type=4098 hitgroup=3 hp=100 armor=100 dist=67
+DUZDMG t=186.8000 victim=6 attacker=12 dmg=41.2 type=4098 hitgroup=3 hp=100 armor=100 dist=38
+DUZDMG t=186.9552 victim=8 attacker=0 dmg=5.0 type=16384 hitgroup=7 hp=53 armor=100 dist=-1
+DUZDMG t=187.0377 victim=2 attacker=0 dmg=5.0 type=16384 hitgroup=2 hp=58 armor=0 dist=-1
+DUZDMG t=187.0794 victim=7 attacker=0 dmg=4.0 type=16384 hitgroup=6 hp=76 armor=100 dist=-1
+DUZDMG t=187.9552 victim=8 attacker=0 dmg=5.0 type=16384 hitgroup=7 hp=48 armor=100 dist=-1
+DUZJ 188.01 2 2 -1903.97 -965.66 -176.98 0.0 0 0 Hunt 1 0 7
+DUZJ 188.01 3 1 -1680.00 -216.25 -95.99 250.0 0 0 InvestigateNoise 0 0 0
+DUZJ 188.01 4 2 -2595.13 31.97 -27.97 0.0 0 0 Hunt 0 0 0
+DUZJ 188.01 5 1 -1903.97 -877.40 -160.18 -230.0 1 1 InvestigateNoise 0 0 0
+DUZJ 188.01 6 2 -2120.53 -944.00 -45.97 0.0 0 0 Hide 0 0 0
+DUZJ 188.01 7 1 -1904.00 -932.97 -165.49 0.0 1 1 InvestigateNoise 1 0 2
+DUZJ 188.01 8 2 -1850.81 -876.86 -196.12 0.0 0 1 Hide 0 0 0
+DUZJ 188.01 9 1 -1903.97 -992.00 -97.49 0.0 1 1 InvestigateNoise 0 0 0
+DUZJ 188.01 10 2 -2655.97 -991.97 -27.97 0.0 0 0 MoveTo 0 0 0
+DUZJ 188.01 11 1 -1145.11 -433.30 -27.97 0.0 0 0 Hunt 0 0 0
+DUZJ 188.01 12 2 -2226.41 -991.89 -27.97 0.0 0 0 MoveTo 0 0 0
+DUZDMG t=188.0392 victim=2 attacker=0 dmg=5.0 type=16384 hitgroup=2 hp=53 armor=0 dist=-1
+DUZDMG t=188.0811 victim=7 attacker=0 dmg=5.0 type=16384 hitgroup=6 hp=72 armor=100 dist=-1
+DUZDMG t=188.9588 victim=8 attacker=0 dmg=5.0 type=16384 hitgroup=7 hp=43 armor=100 dist=-1
+DUZDMG t=189.0426 victim=2 attacker=0 dmg=5.0 type=16384 hitgroup=2 hp=48 armor=0 dist=-1
+DUZDMG t=189.0843 victim=7 attacker=0 dmg=5.0 type=16384 hitgroup=6 hp=67 armor=100 dist=-1
+DUZDMG t=189.8817 victim=8 attacker=7 dmg=124.0 type=4098 hitgroup=1 hp=38 armor=100 dist=41
+L 12/06/2026 - 19:00:54: "Duz8<7><BOT><TERRORIST>" killed "Duz12<8><BOT><CT>" with "m4a1"
+DUZJ 190.00 2 2 -1903.97 -944.63 -164.62 0.0 1 1 InvestigateNoise 0 0 0
+DUZJ 190.00 3 1 -1666.00 -224.75 -14.26 250.0 0 0 InvestigateNoise 0 0 0
+DUZJ 190.00 4 2 -2622.85 -321.85 -27.97 230.0 0 0 InvestigateNoise 0 0 0
+DUZJ 190.00 5 1 -1903.97 -852.95 -184.33 -230.0 1 1 InvestigateNoise 0 0 0
+DUZJ 190.00 6 2 -2153.50 -787.72 2.35 0.0 0 0 Hunt 0 0 0
+DUZJ 190.00 7 1 -1903.93 -901.21 -219.97 0.0 1 1 InvestigateNoise 0 0 0
+DUZJ 190.00 9 1 -1903.97 -1007.97 -169.94 0.0 1 1 InvestigateNoise 0 0 0
+DUZJ 190.00 10 2 -2524.60 -717.80 -27.97 0.0 0 0 Hunt 0 0 0
+DUZJ 190.00 11 1 -1249.95 -665.97 64.24 -250.0 0 0 InvestigateNoise 0 0 0
+DUZJ 190.00 12 2 -2078.07 -988.28 -27.97 0.0 0 0 Hunt 0 0 0
+DUZDMG t=190.0529 victim=2 attacker=0 dmg=5.0 type=16384 hitgroup=2 hp=43 armor=0 dist=-1
+DUZDMG t=190.0847 victim=7 attacker=0 dmg=5.0 type=16384 hitgroup=6 hp=62 armor=100 dist=-1
+DUZDMG t=191.0582 victim=2 attacker=0 dmg=5.0 type=16384 hitgroup=2 hp=38 armor=0 dist=-1
+DUZDMG t=191.0895 victim=7 attacker=0 dmg=5.0 type=16384 hitgroup=6 hp=57 armor=100 dist=-1
+DUZJ 192.01 2 2 -1903.97 -944.63 -219.97 0.0 1 0 InvestigateNoise 0 0 0
+DUZJ 192.01 3 1 -1248.81 -236.70 -27.97 250.0 0 0 InvestigateNoise 0 0 0
+DUZJ 192.01 4 2 -2203.07 -431.77 -27.97 230.0 1 0 InvestigateNoise 0 0 0
+DUZJ 192.01 5 1 -1766.08 -603.77 -211.27 0.0 1 1 InvestigateNoise 0 0 0
+DUZJ 192.01 6 2 -2443.92 -546.78 -27.97 -230.0 0 0 InvestigateNoise 0 0 0
+DUZJ 192.01 7 1 -1727.57 -899.45 -219.99 230.0 0 0 Hunt 0 0 0
+DUZJ 192.01 9 1 -1903.97 -1007.97 -219.97 0.0 1 1 InvestigateNoise 0 0 0
+DUZJ 192.01 10 2 -2204.40 -628.62 -27.97 0.0 0 0 Idle 0 0 0
+DUZJ 192.01 11 1 -1462.50 -734.92 -14.47 -250.0 0 0 InvestigateNoise 0 0 0
+DUZJ 192.01 12 2 -2101.96 -973.73 -27.97 -250.0 0 1 Hide 0 0 0
+DUZDMG t=192.0594 victim=2 attacker=0 dmg=5.0 type=16384 hitgroup=2 hp=33 armor=0 dist=-1
+DUZDMG t=192.0906 victim=7 attacker=0 dmg=5.0 type=16384 hitgroup=6 hp=52 armor=100 dist=-1
+DUZDMG t=193.0602 victim=2 attacker=0 dmg=5.0 type=16384 hitgroup=2 hp=28 armor=0 dist=-1
+DUZDMG t=193.0910 victim=7 attacker=0 dmg=5.0 type=16384 hitgroup=6 hp=47 armor=100 dist=-1
+DUZDMG t=193.6632 victim=7 attacker=2 dmg=37.5 type=4098 hitgroup=3 hp=42 armor=100 dist=225
+DUZJ 194.00 2 2 -1903.97 -893.49 -200.07 -250.0 0 1 Hide 0 0 0
+DUZJ 194.00 3 1 -1278.61 -476.34 52.03 -250.0 0 0 InvestigateNoise 0 0 0
+DUZJ 194.00 4 2 -2031.48 -447.61 36.03 0.0 0 0 Hide 0 0 0
+DUZJ 194.00 5 1 -1737.83 -591.64 -219.97 0.0 1 1 InvestigateNoise 0 0 0
+DUZJ 194.00 6 2 -2538.40 -461.86 -27.97 0.0 0 0 InvestigateNoise 0 0 0
+DUZJ 194.00 7 1 -1680.03 -946.28 -193.11 230.0 0 0 Hunt 0 0 0
+DUZJ 194.00 9 1 -1903.97 -1007.97 -219.97 0.0 1 1 InvestigateNoise 0 0 0
+DUZJ 194.00 10 2 -2054.09 -509.94 36.03 0.0 1 0 InvestigateNoise 0 0 0
+DUZJ 194.00 11 1 -1843.03 -906.82 -120.35 -250.0 0 0 InvestigateNoise 0 0 0
+DUZJ 194.00 12 2 -2153.21 -978.12 -27.97 0.0 0 0 Hide 0 0 0
+DUZDMG t=194.0645 victim=2 attacker=0 dmg=5.0 type=16384 hitgroup=2 hp=23 armor=0 dist=-1
+DUZDMG t=194.0952 victim=7 attacker=0 dmg=5.0 type=16384 hitgroup=3 hp=24 armor=90 dist=-1
+DUZDMG t=194.1758 victim=7 attacker=2 dmg=22.5 type=4098 hitgroup=7 hp=19 armor=90 dist=230
+L 12/06/2026 - 19:00:59: "Duz9<2><BOT><CT>" killed "Duz8<7><BOT><TERRORIST>" with "usp"
+DUZDMG t=195.0658 victim=2 attacker=0 dmg=5.0 type=16384 hitgroup=2 hp=18 armor=0 dist=-1
+DUZJ 196.00 2 2 -1903.97 -947.72 -201.96 -250.0 0 0 Hide 0 0 0
+DUZJ 196.00 3 1 -1456.02 -539.83 -27.97 -250.0 0 0 InvestigateNoise 0 0 0
+DUZJ 196.00 4 2 -2044.32 -424.60 36.03 0.0 1 1 MoveTo 0 0 0
+DUZJ 196.00 5 1 -1765.19 -554.60 -219.97 0.0 0 1 Hide 0 0 0
+DUZJ 196.00 6 2 -2288.03 -547.91 -27.97 230.0 1 0 InvestigateNoise 0 0 0
+DUZJ 196.00 9 1 -1826.85 -1006.58 -219.98 250.0 0 1 Hide 0 0 0
+DUZJ 196.00 10 2 -2033.63 -740.42 36.03 250.0 1 1 InvestigateNoise 0 0 0
+DUZJ 196.00 11 1 -1903.97 -913.65 -126.71 -250.0 1 1 InvestigateNoise 0 0 0
+DUZJ 196.00 12 2 -1912.33 -898.76 16.79 250.0 1 1 MoveTo 0 0 0
+DUZDMG t=196.0664 victim=2 attacker=0 dmg=5.0 type=16384 hitgroup=2 hp=13 armor=0 dist=-1
+DUZDMG t=196.3638 victim=9 attacker=2 dmg=124.0 type=4098 hitgroup=1 hp=67 armor=100 dist=136
+DUZDMG t=197.0698 victim=2 attacker=0 dmg=5.0 type=16384 hitgroup=2 hp=8 armor=0 dist=-1
+DUZDMG t=197.6935 victim=5 attacker=0 dmg=3.0 type=16384 hitgroup=0 hp=93 armor=100 dist=-1
+DUZJ 198.00 2 2 -1904.00 -926.40 -202.37 -250.0 0 1 Idle 0 0 0
+DUZJ 198.00 3 1 -1803.78 -432.03 39.36 -250.0 0 0 InvestigateNoise 0 0 0
+DUZJ 198.00 4 2 -2044.32 -424.60 36.03 0.0 1 1 MoveTo 0 0 0
+DUZJ 198.00 5 1 -1680.03 -409.96 -220.00 230.0 0 1 Hide 0 0 0
+DUZJ 198.00 6 2 -2137.16 -593.91 4.03 0.0 1 1 InvestigateNoise 0 0 0
+DUZJ 198.00 9 1 -1680.03 -799.71 -220.00 230.0 0 1 Hide 0 0 0
+DUZJ 198.00 10 2 -2025.21 -992.00 -27.97 0.0 1 0 InvestigateNoise 0 0 0
+DUZJ 198.00 11 1 -1903.97 -844.16 -130.90 -250.0 1 1 InvestigateNoise 1 0 12
+DUZJ 198.00 12 2 -1903.97 -810.01 -167.51 -250.0 1 1 MoveTo 1 0 11
+DUZDMG t=198.0724 victim=2 attacker=0 dmg=5.0 type=16384 hitgroup=2 hp=3 armor=0 dist=-1
+L 12/06/2026 - 19:01:03: "Duz9<2><BOT><CT>" committed suicide with "worldspawn" (world)
+DUZDMG t=198.6938 victim=5 attacker=0 dmg=4.0 type=16384 hitgroup=0 hp=90 armor=100 dist=-1
+DUZDMG t=199.6543 victim=9 attacker=0 dmg=3.0 type=16384 hitgroup=1 hp=5 armor=69 dist=-1
+DUZDMG t=199.6949 victim=5 attacker=0 dmg=5.0 type=16384 hitgroup=0 hp=86 armor=100 dist=-1
+DUZJ 200.00 3 1 -1900.25 -428.92 -140.18 -250.0 0 0 InvestigateNoise 0 0 0
+DUZJ 200.00 4 2 -2044.32 -424.60 36.03 0.0 0 0 Hide 0 0 0
+DUZJ 200.00 5 1 -1680.03 -413.27 -219.99 230.0 0 1 Hide 0 0 0
+DUZJ 200.00 6 2 -2137.16 -593.91 4.03 0.0 1 0 InvestigateNoise 0 0 0
+DUZJ 200.00 9 1 -1681.71 -508.41 -219.95 -230.0 0 0 Hunt 0 0 0
+DUZJ 200.00 10 2 -1789.40 -848.12 -144.35 100.0 0 1 MoveTo 0 0 0
+DUZJ 200.00 11 1 -1903.97 -843.52 -131.86 -250.0 1 1 InvestigateNoise 0 0 0
+DUZJ 200.00 12 2 -1904.00 -738.40 -219.66 0.0 1 1 MoveTo 0 0 0
+DUZDMG t=200.1429 victim=9 attacker=12 dmg=36.2 type=4098 hitgroup=3 hp=2 armor=69 dist=309
+L 12/06/2026 - 19:01:05: "Duz2<12><BOT><CT>" killed "Duz5<9><BOT><TERRORIST>" with "usp"
+DUZDMG t=200.7002 victim=5 attacker=0 dmg=5.0 type=16384 hitgroup=0 hp=81 armor=100 dist=-1
+DUZDMG t=201.7087 victim=5 attacker=0 dmg=5.0 type=16384 hitgroup=0 hp=76 armor=100 dist=-1
+DUZJ 202.00 3 1 -1872.03 -534.28 -186.48 250.0 0 0 Hunt 0 0 0
+DUZJ 202.00 4 2 -2044.32 -424.60 18.03 0.0 0 0 Hide 0 0 0
+DUZJ 202.00 5 1 -1686.00 -694.33 -219.97 230.0 0 1 Hide 0 0 0
+DUZJ 202.00 6 2 -2137.16 -593.91 4.03 0.0 1 0 InvestigateNoise 0 0 0
+DUZJ 202.00 10 2 -1680.01 -864.41 -145.51 250.0 0 0 Hunt 0 0 0
+DUZJ 202.00 11 1 -1903.25 -852.95 -161.08 250.0 0 1 Hide 0 0 0
+DUZJ 202.00 12 2 -1901.13 -811.83 -219.97 0.0 0 0 Hide 0 0 0
+DUZDMG t=202.7175 victim=5 attacker=0 dmg=5.0 type=16384 hitgroup=0 hp=71 armor=100 dist=-1
+DUZDMG t=203.7188 victim=5 attacker=0 dmg=5.0 type=16384 hitgroup=0 hp=66 armor=100 dist=-1
+DUZJ 204.01 3 1 -1901.36 -646.87 -219.97 0.0 1 1 Hunt 0 0 0
+DUZJ 204.01 4 2 -2044.32 -424.60 18.03 0.0 0 0 Hide 0 0 0
+DUZJ 204.01 5 1 -1680.03 -891.71 -206.21 230.0 0 1 Hide 0 0 0
+DUZJ 204.01 6 2 -2455.20 -549.44 -27.97 -230.0 0 0 Hide 0 0 0
+DUZJ 204.01 10 2 -1680.57 -893.98 -114.09 250.0 0 0 Hunt 0 0 0
+DUZJ 204.01 11 1 -1694.46 -646.30 -147.70 250.0 0 1 Hide 0 0 0
+DUZJ 204.01 12 2 -1903.97 -880.41 -219.99 0.0 1 1 Hide 0 0 0
+DUZDMG t=204.7216 victim=5 attacker=0 dmg=5.0 type=16384 hitgroup=0 hp=61 armor=100 dist=-1
+DUZDMG t=205.7271 victim=5 attacker=0 dmg=5.0 type=16384 hitgroup=0 hp=56 armor=100 dist=-1
+DUZDMG t=205.7993 victim=11 attacker=0 dmg=3.0 type=16384 hitgroup=1 hp=100 armor=0 dist=-1
+DUZJ 206.00 3 1 -1902.14 -646.93 -219.97 0.0 1 1 Hunt 0 0 0
+DUZJ 206.00 4 2 -2044.32 -424.60 18.03 0.0 0 0 Hide 0 0 0
+DUZJ 206.00 5 1 -1680.02 -990.28 -196.01 -230.0 0 1 Hide 0 0 0
+DUZJ 206.00 6 2 -2561.92 -233.65 -11.97 0.0 0 0 Hide 0 0 0
+DUZJ 206.00 10 2 -1680.03 -916.82 -165.28 0.0 1 1 Hunt 0 0 0
+DUZJ 206.00 11 1 -1680.01 -417.38 -134.58 250.0 0 1 Hide 0 0 0
+DUZJ 206.00 12 2 -1730.96 -1002.95 -219.97 0.0 1 1 Hide 0 0 0
+DUZDMG t=206.7290 victim=5 attacker=0 dmg=5.0 type=16384 hitgroup=0 hp=51 armor=100 dist=-1
+DUZDMG t=206.7999 victim=11 attacker=0 dmg=4.0 type=16384 hitgroup=1 hp=97 armor=0 dist=-1
+DUZDMG t=207.7303 victim=5 attacker=0 dmg=5.0 type=16384 hitgroup=0 hp=46 armor=100 dist=-1
+DUZDMG t=207.8018 victim=11 attacker=0 dmg=5.0 type=16384 hitgroup=1 hp=93 armor=0 dist=-1
+DUZJ 208.01 3 1 -1902.14 -646.93 -219.97 0.0 1 1 Hunt 0 0 0
+DUZJ 208.01 4 2 -2044.32 -424.60 18.03 0.0 0 0 Hide 0 0 0
+DUZJ 208.01 5 1 -1680.02 -957.98 -219.97 0.0 1 1 Hunt 0 0 0
+DUZJ 208.01 6 2 -2540.73 -1.68 194.03 0.0 0 0 Hide 0 0 0
+DUZJ 208.01 10 2 -1680.00 -842.22 -219.97 0.0 1 1 Hunt 0 0 0
+DUZJ 208.01 11 1 -1680.01 -547.55 -145.22 250.0 0 1 Hide 0 0 0
+DUZJ 208.01 12 2 -1903.97 -1007.99 -220.00 -250.0 1 1 Hide 0 0 0
+DUZDMG t=208.5017 victim=12 attacker=0 dmg=3.0 type=16384 hitgroup=4 hp=100 armor=100 dist=-1
+DUZDMG t=208.7339 victim=5 attacker=0 dmg=5.0 type=16384 hitgroup=0 hp=41 armor=100 dist=-1
+DUZDMG t=208.8048 victim=11 attacker=0 dmg=5.0 type=16384 hitgroup=1 hp=88 armor=0 dist=-1
+DUZDMG t=209.5023 victim=12 attacker=0 dmg=4.0 type=16384 hitgroup=4 hp=97 armor=100 dist=-1
+DUZDMG t=209.7348 victim=5 attacker=0 dmg=5.0 type=16384 hitgroup=0 hp=36 armor=100 dist=-1
+DUZDMG t=209.8071 victim=11 attacker=0 dmg=5.0 type=16384 hitgroup=1 hp=83 armor=0 dist=-1
+DUZJ 210.01 3 1 -1902.14 -646.93 -219.97 0.0 1 1 Hunt 0 0 0
+DUZJ 210.01 4 2 -2045.17 -490.56 36.03 0.0 1 1 Hunt 0 0 0
+DUZJ 210.01 5 1 -1680.02 -958.01 -219.97 0.0 1 1 Hunt 0 0 0
+DUZJ 210.01 6 2 -2540.73 -1.68 194.03 0.0 0 0 Hide 0 0 0
+DUZJ 210.01 10 2 -1680.00 -842.00 -219.99 0.0 1 1 Hunt 0 0 0
+DUZJ 210.01 11 1 -1680.01 -816.07 -134.00 250.0 0 1 Hide 0 0 0
+DUZJ 210.01 12 2 -1903.97 -1007.99 -220.00 -250.0 1 1 Hide 0 0 0
+DUZDMG t=210.5034 victim=12 attacker=0 dmg=5.0 type=16384 hitgroup=4 hp=93 armor=100 dist=-1
+DUZDMG t=210.7368 victim=5 attacker=0 dmg=5.0 type=16384 hitgroup=0 hp=31 armor=100 dist=-1
+DUZDMG t=210.8104 victim=11 attacker=0 dmg=5.0 type=16384 hitgroup=1 hp=78 armor=0 dist=-1
+DUZDMG t=211.4685 victim=10 attacker=0 dmg=3.0 type=16384 hitgroup=0 hp=100 armor=100 dist=-1
+DUZDMG t=211.5104 victim=12 attacker=0 dmg=5.0 type=16384 hitgroup=4 hp=88 armor=100 dist=-1
+DUZDMG t=211.7086 victim=3 attacker=0 dmg=3.0 type=16384 hitgroup=2 hp=13 armor=0 dist=-1
+DUZDMG t=211.7397 victim=5 attacker=0 dmg=5.0 type=16384 hitgroup=0 hp=26 armor=100 dist=-1
+DUZDMG t=211.8131 victim=11 attacker=0 dmg=5.0 type=16384 hitgroup=1 hp=73 armor=0 dist=-1
+DUZJ 212.00 3 1 -1858.50 -693.20 -219.97 250.0 0 1 Hide 0 0 0
+DUZJ 212.00 4 2 -2020.11 -372.77 68.03 230.0 1 1 Hide 0 0 0
+DUZJ 212.00 5 1 -1680.02 -958.01 -219.97 0.0 1 1 Hunt 0 0 0
+DUZJ 212.00 6 2 -2540.73 -1.68 194.03 0.0 0 0 Hide 0 0 0
+DUZJ 212.00 10 2 -1680.00 -842.00 -219.97 0.0 1 1 Hunt 0 0 0
+DUZJ 212.00 11 1 -1680.01 -829.71 -119.02 250.0 0 0 Hunt 0 0 0
+DUZJ 212.00 12 2 -1903.97 -979.27 -219.96 -250.0 0 1 Hide 0 0 0
+DUZDMG t=212.4728 victim=10 attacker=0 dmg=4.0 type=16384 hitgroup=0 hp=97 armor=100 dist=-1
+DUZDMG t=212.5134 victim=12 attacker=0 dmg=5.0 type=16384 hitgroup=4 hp=83 armor=100 dist=-1
+DUZDMG t=212.7171 victim=3 attacker=0 dmg=4.0 type=16384 hitgroup=2 hp=10 armor=0 dist=-1
+DUZDMG t=212.7475 victim=5 attacker=0 dmg=5.0 type=16384 hitgroup=0 hp=21 armor=100 dist=-1
+DUZDMG t=212.8188 victim=11 attacker=0 dmg=5.0 type=16384 hitgroup=1 hp=68 armor=0 dist=-1
+DUZDMG t=212.9513 victim=10 attacker=3 dmg=28.0 type=4098 hitgroup=4 hp=93 armor=100 dist=53
+DUZDMG t=213.0320 victim=10 attacker=3 dmg=28.0 type=4098 hitgroup=2 hp=80 armor=92 dist=41
+DUZDMG t=213.1134 victim=10 attacker=3 dmg=112.0 type=4098 hitgroup=1 hp=67 armor=85 dist=33
+DUZDMG t=213.4791 victim=10 attacker=0 dmg=5.0 type=16384 hitgroup=1 hp=14 armor=55 dist=-1
+DUZDMG t=213.5213 victim=12 attacker=0 dmg=5.0 type=16384 hitgroup=4 hp=78 armor=100 dist=-1
+DUZDMG t=213.7250 victim=3 attacker=0 dmg=5.0 type=16384 hitgroup=2 hp=6 armor=0 dist=-1
+DUZDMG t=213.7554 victim=5 attacker=0 dmg=5.0 type=16384 hitgroup=0 hp=16 armor=100 dist=-1
+DUZDMG t=213.8279 victim=11 attacker=0 dmg=5.0 type=16384 hitgroup=1 hp=63 armor=0 dist=-1
+DUZJ 214.00 3 1 -1680.03 -926.56 -219.97 250.0 0 1 Hide 0 0 0
+DUZJ 214.00 4 2 -1920.78 -374.09 -27.97 0.0 1 0 Hide 0 0 0
+DUZJ 214.00 5 1 -1680.02 -988.77 -219.97 0.0 0 1 Hide 0 0 0
+DUZJ 214.00 6 2 -2530.73 -17.25 224.86 230.0 0 0 Hunt 0 0 0
+DUZJ 214.00 10 2 -1716.21 -814.98 -219.97 -250.0 0 1 Hide 0 0 0
+DUZJ 214.00 11 1 -1680.01 -501.69 -154.01 250.0 0 0 Hunt 0 0 0
+DUZJ 214.00 12 2 -1903.97 -974.71 -189.48 -250.0 0 1 Hide 0 0 0
+DUZDMG t=214.4851 victim=10 attacker=0 dmg=5.0 type=16384 hitgroup=1 hp=9 armor=55 dist=-1
+DUZDMG t=214.5054 victim=3 attacker=10 dmg=19.0 type=4098 hitgroup=4 hp=1 armor=0 dist=148
+L 12/06/2026 - 19:01:19: "Duz1<10><BOT><CT>" killed "Duz6<3><BOT><TERRORIST>" with "tmp"
+DUZDMG t=214.5265 victim=12 attacker=0 dmg=5.0 type=16384 hitgroup=4 hp=73 armor=100 dist=-1
+DUZDMG t=214.7627 victim=5 attacker=0 dmg=5.0 type=16384 hitgroup=0 hp=11 armor=100 dist=-1
+DUZDMG t=214.8355 victim=11 attacker=0 dmg=5.0 type=16384 hitgroup=1 hp=58 armor=0 dist=-1
+DUZDMG t=215.4944 victim=10 attacker=0 dmg=5.0 type=16384 hitgroup=1 hp=4 armor=55 dist=-1
+L 12/06/2026 - 19:01:20: "Duz1<10><BOT><CT>" committed suicide with "worldspawn" (world)
+DUZDMG t=215.5350 victim=12 attacker=0 dmg=5.0 type=16384 hitgroup=4 hp=68 armor=100 dist=-1
+DUZDMG t=215.7682 victim=5 attacker=0 dmg=5.0 type=16384 hitgroup=0 hp=6 armor=100 dist=-1
+DUZDMG t=215.8398 victim=11 attacker=0 dmg=5.0 type=16384 hitgroup=1 hp=53 armor=0 dist=-1
+DUZJ 216.00 4 2 -1937.54 -373.82 -27.97 0.0 1 1 Hide 0 0 0
+DUZJ 216.00 5 1 -1680.03 -1008.00 -190.90 230.0 0 1 Hide 0 0 0
+DUZJ 216.00 6 2 -2520.12 -133.41 84.03 230.0 0 0 Hunt 0 0 0
+DUZJ 216.00 11 1 -1680.01 -394.43 -167.56 250.0 0 1 Hunt 0 0 0
+DUZJ 216.00 12 2 -1903.99 -976.24 -188.57 250.0 0 1 Hide 0 0 0
+DUZDMG t=216.5430 victim=12 attacker=0 dmg=5.0 type=16384 hitgroup=4 hp=63 armor=100 dist=-1
+DUZDMG t=216.7775 victim=5 attacker=0 dmg=5.0 type=16384 hitgroup=0 hp=1 armor=100 dist=-1
+L 12/06/2026 - 19:01:21: "Duz3<5><BOT><TERRORIST>" committed suicide with "worldspawn" (world)
+DUZDMG t=216.8491 victim=11 attacker=0 dmg=5.0 type=16384 hitgroup=1 hp=48 armor=0 dist=-1
+DUZDMG t=217.5444 victim=12 attacker=0 dmg=5.0 type=16384 hitgroup=4 hp=58 armor=100 dist=-1
+DUZDMG t=217.8586 victim=11 attacker=0 dmg=5.0 type=16384 hitgroup=1 hp=43 armor=0 dist=-1
+DUZJ 218.00 4 2 -1983.03 -373.11 -27.97 0.0 1 1 Hide 0 0 0
+DUZJ 218.00 6 2 -2524.46 -292.59 -27.97 230.0 0 0 Hunt 0 0 0
+DUZJ 218.00 11 1 -1712.00 -394.36 -145.23 -250.0 0 0 InvestigateNoise 0 0 0
+DUZJ 218.00 12 2 -1903.99 -927.45 -160.80 -250.0 0 1 Hide 0 0 0
+DUZDMG t=218.5475 victim=12 attacker=0 dmg=5.0 type=16384 hitgroup=4 hp=53 armor=100 dist=-1
+DUZDMG t=218.8633 victim=11 attacker=0 dmg=5.0 type=16384 hitgroup=1 hp=38 armor=0 dist=-1
+DUZDMG t=219.5567 victim=12 attacker=0 dmg=5.0 type=16384 hitgroup=4 hp=48 armor=100 dist=-1
+DUZDMG t=219.8727 victim=11 attacker=0 dmg=5.0 type=16384 hitgroup=1 hp=33 armor=0 dist=-1
+DUZJ 220.01 4 2 -1983.03 -373.11 -27.97 0.0 1 1 Hide 0 0 0
+DUZJ 220.01 6 2 -2330.37 -536.69 -27.97 230.0 0 0 Hunt 0 0 0
+DUZJ 220.01 11 1 -1712.00 -394.36 -142.66 -250.0 0 0 InvestigateNoise 0 0 0
+DUZJ 220.01 12 2 -1903.99 -983.57 -125.65 -250.0 0 1 Hide 0 0 0
+DUZDMG t=220.5659 victim=12 attacker=0 dmg=5.0 type=16384 hitgroup=4 hp=43 armor=100 dist=-1
+DUZDMG t=220.8811 victim=11 attacker=0 dmg=5.0 type=16384 hitgroup=1 hp=28 armor=0 dist=-1
+DUZDMG t=221.5707 victim=12 attacker=0 dmg=5.0 type=16384 hitgroup=4 hp=38 armor=100 dist=-1
+DUZDMG t=221.8900 victim=11 attacker=0 dmg=5.0 type=16384 hitgroup=1 hp=23 armor=0 dist=-1
+DUZJ 222.00 4 2 -2168.50 -366.43 16.81 0.0 0 1 Hide 0 0 0
+DUZJ 222.00 6 2 -2075.47 -528.85 45.92 230.0 0 0 Hunt 0 0 0
+DUZJ 222.00 11 1 -1680.03 -394.36 -125.45 250.0 0 0 InvestigateNoise 0 0 0
+DUZJ 222.00 12 2 -1903.99 -985.76 -165.32 0.0 0 0 Hunt 0 0 0
+DUZDMG t=222.5789 victim=12 attacker=0 dmg=5.0 type=16384 hitgroup=4 hp=33 armor=100 dist=-1
+DUZDMG t=222.8956 victim=11 attacker=0 dmg=5.0 type=16384 hitgroup=1 hp=18 armor=0 dist=-1
+DUZDMG t=223.5849 victim=12 attacker=0 dmg=5.0 type=16384 hitgroup=4 hp=28 armor=100 dist=-1
+DUZDMG t=223.9049 victim=11 attacker=0 dmg=5.0 type=16384 hitgroup=1 hp=13 armor=0 dist=-1
+DUZJ 224.01 4 2 -2128.34 -627.05 20.03 0.0 0 0 Idle 0 0 0
+DUZJ 224.01 6 2 -2132.57 -764.44 65.89 0.0 0 0 Hunt 0 0 0
+DUZJ 224.01 11 1 -1680.00 -394.36 -99.03 250.0 0 0 InvestigateNoise 0 0 0
+DUZJ 224.01 12 2 -1801.89 -823.80 -134.29 0.0 1 1 Hunt 0 0 0
+DUZDMG t=224.5883 victim=12 attacker=0 dmg=5.0 type=16384 hitgroup=4 hp=23 armor=100 dist=-1
+DUZDMG t=224.9128 victim=11 attacker=0 dmg=5.0 type=16384 hitgroup=1 hp=8 armor=0 dist=-1
+DUZDMG t=225.5948 victim=12 attacker=0 dmg=5.0 type=16384 hitgroup=4 hp=18 armor=100 dist=-1
+DUZDMG t=225.9230 victim=11 attacker=0 dmg=5.0 type=16384 hitgroup=1 hp=3 armor=0 dist=-1
+L 12/06/2026 - 19:01:30: "Duz7<11><BOT><TERRORIST>" committed suicide with "worldspawn" (world)
+L 12/06/2026 - 19:01:30: Team "CT" triggered "CTs_Win" (CT "2") (T "0")
+L 12/06/2026 - 19:01:30: World triggered "Round_End"
+DUZJ 226.01 4 2 -2158.85 -564.36 -11.97 230.0 0 0 Hunt 0 0 0
+DUZJ 226.01 6 2 -2346.69 -490.67 -27.97 -230.0 0 0 Hunt 0 0 0
+DUZJ 226.01 12 2 -1786.67 -800.03 -210.05 0.0 1 1 Hunt 0 0 0
+DUZDMG t=226.5973 victim=12 attacker=0 dmg=5.0 type=16384 hitgroup=4 hp=13 armor=100 dist=-1
+DUZDMG t=227.6022 victim=12 attacker=0 dmg=5.0 type=16384 hitgroup=4 hp=8 armor=100 dist=-1
+DUZJ 228.01 4 2 -2156.97 -566.35 -11.97 -92.0 0 0 Hunt 0 0 0
+DUZJ 228.01 6 2 -2541.23 -138.77 84.03 0.0 0 0 Hunt 0 0 0
+DUZJ 228.01 12 2 -1903.97 -906.90 -218.02 -250.0 0 0 Hunt 0 0 0
+DUZDMG t=228.6042 victim=12 attacker=0 dmg=5.0 type=16384 hitgroup=4 hp=3 armor=100 dist=-1
+L 12/06/2026 - 19:01:33: "Duz2<12><BOT><CT>" committed suicide with "worldspawn" (world)
+DUZJ 230.00 4 2 -2121.62 -505.84 43.80 -230.0 0 0 Hunt 0 0 0
+DUZJ 230.00 6 2 -2587.50 55.71 269.63 -230.0 0 0 Hunt 0 0 0
+L 12/06/2026 - 19:01:35: World triggered "Round_Start"
+DUZJ 232.01 1 1 -1088.00 -512.00 -27.97 0.0 0 0 Buy 0 0 0
+DUZJ 232.01 2 2 -2304.00 -640.00 -27.97 0.0 0 0 Buy 0 0 0
+DUZJ 232.01 3 1 -1088.00 -640.00 -27.97 0.0 0 0 Buy 0 0 0
+DUZJ 232.01 4 2 -2304.00 -768.00 -27.97 0.0 0 0 Buy 0 0 0
+DUZJ 232.01 5 1 -1152.00 -736.00 -27.97 0.0 0 0 Buy 0 0 0
+DUZJ 232.01 6 2 -2368.00 -416.00 -27.97 0.0 0 0 Buy 0 0 0
+DUZJ 232.01 7 1 -1152.00 -576.00 -27.97 0.0 0 0 Buy 0 0 0
+DUZJ 232.01 8 2 -2304.00 -512.00 -27.97 0.0 0 0 Buy 0 0 0
+DUZJ 232.01 9 1 -1152.00 -896.00 -27.97 0.0 0 0 Buy 0 0 0
+DUZJ 232.01 10 2 -2224.00 -672.00 -27.97 0.0 0 0 Buy 0 0 0
+DUZJ 232.01 11 1 -1088.00 -832.00 -27.97 0.0 0 0 Buy 0 0 0
+DUZJ 232.01 12 2 -2224.00 -864.00 -27.97 0.0 0 0 Buy 0 0 0
+DUZJ 234.00 1 1 -1088.00 -512.00 -27.97 0.0 0 0 Hunt 0 0 0
+DUZJ 234.00 2 2 -2385.13 -559.24 -27.97 -250.0 0 0 Hunt 0 0 0
+DUZJ 234.00 3 1 -1141.10 -669.38 -27.97 -250.0 0 0 Hunt 0 0 0
+DUZJ 234.00 4 2 -2246.33 -851.36 -27.97 250.0 0 0 Hunt 0 0 0
+DUZJ 234.00 5 1 -1152.00 -736.00 -27.97 0.0 0 0 Hunt 0 0 0
+DUZJ 234.00 6 2 -2253.49 -416.00 -27.97 250.0 0 0 Hunt 0 0 0
+DUZJ 234.00 7 1 -1150.16 -510.77 -27.97 0.0 0 0 Hunt 0 0 0
+DUZJ 234.00 8 2 -2405.64 -475.48 -27.97 -250.0 0 0 Hunt 0 0 0
+DUZJ 234.00 9 1 -1211.30 -803.37 -11.97 -250.0 0 0 Hunt 0 0 0
+DUZJ 234.00 10 2 -2229.37 -666.63 -27.97 -250.0 0 0 Hunt 0 0 0
+DUZJ 234.00 11 1 -1088.00 -724.15 -27.97 0.0 0 0 Hunt 0 0 0
+DUZJ 234.00 12 2 -2218.11 -750.26 -27.97 250.0 0 0 Hunt 0 0 0
+DUZJ 236.00 1 1 -985.59 -225.99 -27.97 0.0 0 0 Hide 0 0 0
+DUZJ 236.00 2 2 -2525.25 -306.28 -27.97 -100.0 1 0 Hunt 0 0 0
+DUZJ 236.00 3 1 -1548.33 -679.20 -45.97 0.0 0 0 Hide 0 0 0
+DUZJ 236.00 4 2 -1861.03 -947.82 -48.21 230.0 1 1 Hunt 0 0 0
+DUZJ 236.00 5 1 -1152.43 -429.30 -27.97 0.0 0 0 Hide 0 0 0
+DUZJ 236.00 6 2 -2028.81 -325.18 -27.97 100.0 1 1 Hunt 0 0 0
+DUZJ 236.00 7 1 -978.02 -83.41 -27.97 0.0 0 0 Hide 0 0 0
+DUZJ 236.00 8 2 -2464.64 -272.12 -27.97 100.0 1 0 Hunt 0 0 0
+DUZJ 236.00 9 1 -1373.21 -624.82 111.51 -250.0 0 0 Hunt 0 0 0
+DUZJ 236.00 10 2 -2530.15 -496.48 -27.97 0.0 1 0 InvestigateNoise 0 0 0
+DUZJ 236.00 11 1 -1088.00 -337.97 -27.97 0.0 0 0 Hunt 0 0 0
+DUZJ 236.00 12 2 -2102.22 -536.91 36.03 0.0 1 1 InvestigateNoise 0 0 0
+DUZDMG t=236.9043 victim=2 attacker=10 dmg=76.1 type=16777216 hitgroup=2 hp=100 armor=100 dist=253
+DUZDMG t=236.9043 victim=8 attacker=10 dmg=59.7 type=16777216 hitgroup=1 hp=100 armor=100 dist=259
+DUZDMG t=236.9043 victim=10 attacker=10 dmg=37.4 type=16777216 hitgroup=1 hp=100 armor=100 dist=0
+DUZDMG t=236.9043 victim=12 attacker=10 dmg=13.6 type=16777216 hitgroup=4 hp=100 armor=100 dist=435
+DUZJ 238.01 1 1 -941.11 31.97 -45.97 0.0 0 0 Hide 0 0 0
+DUZJ 238.01 2 2 -2111.72 -294.14 -27.97 250.0 1 1 MoveTo 0 0 0
+DUZJ 238.01 3 1 -1548.61 -679.20 -45.97 0.0 0 0 Hide 0 0 0
+DUZJ 238.01 4 2 -1680.03 -951.67 -122.32 230.0 1 0 Hunt 0 0 0
+DUZJ 238.01 5 1 -1111.56 -149.52 64.58 0.0 0 0 Hide 0 0 0
+DUZJ 238.01 6 2 -1926.09 -341.60 -27.97 0.0 1 1 Hunt 0 0 0
+DUZJ 238.01 7 1 -1007.99 31.97 -45.97 0.0 0 0 Hide 0 0 0
+DUZJ 238.01 8 2 -2431.25 -257.11 -27.97 0.0 0 1 Hide 0 0 0
+DUZJ 238.01 9 1 -1538.56 -355.78 -27.97 250.0 0 0 Hide 0 0 0
+DUZJ 238.01 10 2 -2530.15 -496.48 -27.97 0.0 1 0 InvestigateNoise 0 0 0
+DUZJ 238.01 11 1 -1061.81 -170.91 52.03 -250.0 0 0 Hunt 0 0 0
+DUZJ 238.01 12 2 -2102.22 -536.91 36.03 0.0 1 1 InvestigateNoise 0 0 0
+DUZDMG t=238.5620 victim=9 attacker=2 dmg=26.0 type=4098 hitgroup=4 hp=100 armor=0 dist=510
+DUZJ 240.00 1 1 -941.11 31.97 -45.97 0.0 0 0 Hide 0 0 0
+DUZJ 240.00 2 2 -1858.04 -275.79 -93.06 250.0 1 1 MoveTo 0 0 0
+DUZJ 240.00 3 1 -1548.61 -679.20 -45.97 0.0 0 0 Hide 0 0 0
+DUZJ 240.00 4 2 -1690.83 -947.37 -100.53 -230.0 0 0 MoveTo 0 0 0
+DUZJ 240.00 5 1 -1111.47 -212.56 45.09 0.0 0 0 Hunt 0 0 0
+DUZJ 240.00 6 2 -1926.09 -341.60 -27.97 0.0 1 1 Hunt 0 0 0
+DUZJ 240.00 7 1 -1012.81 -234.22 -11.97 -250.0 0 0 InvestigateNoise 0 0 0
+DUZJ 240.00 8 2 -2602.27 -162.02 -27.97 -240.0 0 0 Hide 0 0 0
+DUZJ 240.00 9 1 -1289.75 -105.10 -27.97 240.0 0 0 Hide 0 0 0
+DUZJ 240.00 10 2 -2530.15 -496.48 -27.97 0.0 1 0 InvestigateNoise 0 0 0
+DUZJ 240.00 11 1 -1087.67 -71.48 173.77 250.0 0 0 Hunt 0 0 0
+DUZJ 240.00 12 2 -2099.98 -752.04 36.03 0.0 0 1 Hide 0 0 0
+DUZJ 242.00 1 1 -941.11 31.97 -45.97 0.0 0 0 Hide 0 0 0
+DUZJ 242.00 2 2 -1680.03 -158.97 -120.88 250.0 1 0 MoveTo 0 0 0
+DUZJ 242.00 3 1 -1548.66 -675.90 -27.97 0.0 0 0 InvestigateNoise 0 0 0
+DUZJ 242.00 4 2 -1891.41 -836.76 -103.71 0.0 1 1 MoveTo 0 0 0
+DUZJ 242.00 5 1 -1112.32 -230.14 -11.97 -240.0 0 0 Hunt 0 0 0
+DUZJ 242.00 6 2 -2259.24 -271.22 -27.97 -230.0 0 1 Hide 0 0 0
+DUZJ 242.00 7 1 -1447.93 -366.65 -27.97 -250.0 0 0 InvestigateNoise 0 0 0
+DUZJ 242.00 8 2 -2546.79 -40.76 180.03 0.0 0 1 Hide 0 0 0
+DUZJ 242.00 9 1 -1136.03 31.97 -45.97 0.0 0 0 Hide 0 0 0
+DUZJ 242.00 10 2 -2530.15 -496.48 -27.97 0.0 1 1 InvestigateNoise 0 0 0
+DUZJ 242.00 11 1 -1061.88 -108.58 133.65 -250.0 0 0 Hunt 0 0 0
+DUZJ 242.00 12 2 -2133.54 -970.67 -45.97 250.0 0 0 Hide 0 0 0
+DUZJ 244.00 1 1 -941.11 31.97 -45.97 0.0 0 0 Hide 0 0 0
+DUZJ 244.00 2 2 -1703.92 -122.70 -106.30 0.0 0 0 Hide 0 0 0
+DUZJ 244.00 3 1 -1548.79 -298.78 -27.97 -92.0 0 0 InvestigateNoise 0 0 0
+DUZJ 244.00 4 2 -1895.52 -836.31 -196.51 0.0 1 1 MoveTo 0 0 0
+DUZJ 244.00 5 1 -1108.86 -233.59 -11.97 -240.0 0 0 Hunt 0 0 0
+DUZJ 244.00 6 2 -2635.07 -177.39 -27.97 0.0 0 1 Hide 0 0 0
+DUZJ 244.00 7 1 -1653.04 -397.81 -27.97 0.0 0 0 Hunt 0 0 0
+DUZJ 244.00 8 2 -2537.49 202.78 260.03 0.0 0 0 Hide 0 0 0
+DUZJ 244.00 9 1 -1136.03 31.97 -45.97 0.0 0 0 Hide 0 0 0
+DUZJ 244.00 10 2 -2530.15 -496.48 -27.97 0.0 1 1 InvestigateNoise 0 0 0
+DUZJ 244.00 11 1 -1059.39 -105.61 123.24 -250.0 0 0 Hunt 0 0 0
+DUZJ 244.00 12 2 -1902.42 -961.91 17.01 -250.0 0 1 Hide 0 0 0
+DUZDMG t=245.6780 victim=5 attacker=10 dmg=11.2 type=4098 hitgroup=7 hp=100 armor=0 dist=1330
+DUZDMG t=245.9116 victim=7 attacker=10 dmg=20.0 type=4098 hitgroup=3 hp=100 armor=100 dist=1040
+DUZDMG t=245.9826 victim=5 attacker=10 dmg=11.2 type=4098 hitgroup=7 hp=89 armor=0 dist=1342
+DUZJ 246.00 1 1 -941.11 31.97 -45.97 0.0 0 0 Hide 0 0 0
+DUZJ 246.00 2 2 -1704.94 -122.62 -200.31 0.0 0 0 Hide 0 0 0
+DUZJ 246.00 3 1 -1526.79 -263.18 -27.97 230.0 0 0 Hunt 0 0 0
+DUZJ 246.00 4 2 -1895.52 -836.31 -219.97 0.0 1 0 MoveTo 0 0 0
+DUZJ 246.00 5 1 -1261.90 -173.90 -27.99 -96.0 0 0 Hunt 0 0 0
+DUZJ 246.00 6 2 -2588.64 31.97 -27.97 0.0 0 0 Hunt 0 0 0
+DUZJ 246.00 7 1 -1565.47 -193.01 -27.97 -250.0 0 0 InvestigateNoise 0 0 0
+DUZJ 246.00 8 2 -2583.97 448.03 260.03 0.0 0 0 Hide 0 0 0
+DUZJ 246.00 9 1 -1178.01 -10.02 -27.97 -240.0 0 0 Hunt 0 0 0
+DUZJ 246.00 10 2 -2604.43 -183.11 -27.97 0.0 0 1 Hide 0 0 0
+DUZJ 246.00 11 1 -1061.72 -138.37 84.03 0.0 0 0 Hunt 0 0 0
+DUZJ 246.00 12 2 -1903.97 -925.05 -156.48 -250.0 0 1 Hide 0 0 0
+DUZJ 248.01 1 1 -975.97 -166.21 -27.97 -250.0 0 0 Hunt 0 0 0
+DUZJ 248.01 2 2 -1903.97 -294.83 -219.99 -250.0 1 1 Hunt 0 0 0
+DUZJ 248.01 3 1 -1307.51 -203.19 -27.97 0.0 0 0 Hunt 0 0 0
+DUZJ 248.01 4 2 -1903.97 -836.01 -219.97 0.0 0 0 Hunt 0 0 0
+DUZJ 248.01 5 1 -1264.64 -191.10 -27.97 0.0 0 0 Hunt 0 0 0
+DUZJ 248.01 6 2 -2605.81 -163.35 -27.97 0.0 0 0 Hunt 0 0 0
+DUZJ 248.01 7 1 -1749.21 -186.74 -108.70 -250.0 0 0 InvestigateNoise 0 0 0
+DUZJ 248.01 8 2 -2583.97 448.03 242.03 0.0 0 0 Hide 0 0 0
+DUZJ 248.01 9 1 -1547.80 -131.12 -27.97 -240.0 0 0 InvestigateNoise 0 0 0
+DUZJ 248.01 10 2 -2635.64 -198.38 -27.97 0.0 0 0 Hide 0 0 0
+DUZJ 248.01 11 1 -1054.50 -22.93 224.40 0.0 0 0 Hide 0 0 0
+DUZJ 248.01 12 2 -1903.98 -926.75 -126.55 -250.0 0 1 Hide 0 0 0
+DUZDMG t=248.1787 victim=4 attacker=0 dmg=3.0 type=16384 hitgroup=0 hp=100 armor=100 dist=-1
+DUZDMG t=248.3401 victim=3 attacker=10 dmg=15.0 type=4098 hitgroup=2 hp=100 armor=0 dist=1349
+DUZDMG t=248.4111 victim=3 attacker=10 dmg=18.8 type=4098 hitgroup=3 hp=85 armor=0 dist=1349
+DUZDMG t=249.1861 victim=4 attacker=0 dmg=4.0 type=16384 hitgroup=0 hp=97 armor=100 dist=-1
+DUZJ 250.00 1 1 -1196.13 -572.57 -27.97 0.0 0 0 Hunt 0 0 0
+DUZJ 250.00 2 2 -1903.97 -370.63 -220.00 -250.0 1 1 Hunt 0 0 0
+DUZJ 250.00 3 1 -1307.51 -203.19 -27.97 0.0 0 0 InvestigateNoise 0 0 0
+DUZJ 250.00 4 2 -1871.94 -954.36 -217.27 0.0 0 0 Hunt 0 0 0
+DUZJ 250.00 5 1 -1264.64 -191.10 -27.97 0.0 0 0 InvestigateNoise 0 0 0
+DUZJ 250.00 6 2 -2598.17 -193.75 -27.97 0.0 0 1 Hide 0 0 0
+DUZJ 250.00 7 1 -1903.99 -173.46 -93.93 -250.0 0 0 InvestigateNoise 0 0 0
+DUZJ 250.00 8 2 -2583.97 448.03 260.03 0.0 0 0 Hunt 0 0 0
+DUZJ 250.00 9 1 -1903.97 -131.31 -150.16 -250.0 0 0 InvestigateNoise 0 0 0
+DUZJ 250.00 10 2 -2646.71 31.97 -27.97 0.0 0 0 Hide 0 0 0
+DUZJ 250.00 11 1 -1103.55 302.03 260.03 0.0 0 0 Hide 0 0 0
+DUZJ 250.00 12 2 -1903.98 -873.43 -143.05 0.0 1 1 Hide 0 0 0
+DUZDMG t=250.1880 victim=4 attacker=0 dmg=5.0 type=16384 hitgroup=0 hp=93 armor=100 dist=-1
+DUZDMG t=251.1927 victim=4 attacker=0 dmg=5.0 type=16384 hitgroup=0 hp=88 armor=100 dist=-1
+DUZDMG t=251.9334 victim=2 attacker=0 dmg=3.0 type=16384 hitgroup=0 hp=100 armor=100 dist=-1
+DUZJ 252.01 1 1 -1334.69 -664.51 101.69 -250.0 0 0 Hunt 0 0 0
+DUZJ 252.01 2 2 -1903.99 -364.12 -219.97 0.0 1 1 Hunt 0 0 0
+DUZJ 252.01 3 1 -1394.00 -203.33 -27.97 -230.0 0 0 InvestigateNoise 0 0 0
+DUZJ 252.01 4 2 -1903.97 -978.65 -190.83 -230.0 0 0 Hunt 0 0 0
+DUZJ 252.01 5 1 -1107.13 -363.01 -27.97 -240.0 0 0 Hunt 0 0 0
+DUZJ 252.01 6 2 -2655.97 -0.06 -45.97 0.0 0 0 Hide 1 1 10
+DUZJ 252.01 7 1 -1903.99 -121.77 -110.20 -250.0 0 0 InvestigateNoise 0 0 0
+DUZJ 252.01 8 2 -2511.07 425.97 260.03 240.0 0 0 Hunt 0 0 0
+DUZJ 252.01 9 1 -1903.99 -62.06 -125.32 0.0 0 0 Hunt 0 0 0
+DUZJ 252.01 10 2 -2651.45 31.97 -45.97 0.0 0 0 Hide 1 1 6
+DUZJ 252.01 11 1 -1111.97 398.48 242.03 0.0 0 0 Hide 0 0 0
+DUZJ 252.01 12 2 -1903.98 -864.75 -219.97 0.0 1 1 Hide 0 0 0
+DUZDMG t=252.1929 victim=4 attacker=0 dmg=5.0 type=16384 hitgroup=0 hp=83 armor=100 dist=-1
+DUZDMG t=252.9410 victim=2 attacker=0 dmg=4.0 type=16384 hitgroup=0 hp=97 armor=100 dist=-1
+DUZDMG t=253.1941 victim=4 attacker=0 dmg=5.0 type=16384 hitgroup=0 hp=78 armor=100 dist=-1
+DUZDMG t=253.8253 victim=1 attacker=1 dmg=2.8 type=32 hitgroup=0 hp=100 armor=0 dist=0
+DUZDMG t=253.9492 victim=2 attacker=0 dmg=5.0 type=16384 hitgroup=0 hp=93 armor=100 dist=-1
+DUZJ 254.00 1 1 -1441.37 -672.75 -27.97 -100.0 0 0 Hunt 0 0 0
+DUZJ 254.00 2 2 -1903.99 -370.01 -219.97 -250.0 1 1 Hunt 0 0 0
+DUZJ 254.00 3 1 -1820.74 -204.04 -121.11 -250.0 0 0 InvestigateNoise 0 0 0
+DUZJ 254.00 4 2 -1903.97 -947.21 -219.97 0.0 1 0 Hunt 0 0 0
+DUZJ 254.00 5 1 -1166.91 -824.07 -27.97 -240.0 0 0 Hunt 0 0 0
+DUZJ 254.00 6 2 -2655.97 -0.06 -45.97 0.0 0 0 Hide 1 1 10
+DUZJ 254.00 7 1 -1903.99 -107.70 -77.74 -250.0 0 0 InvestigateNoise 0 0 0
+DUZJ 254.00 8 2 -2523.59 -25.36 299.78 0.0 1 1 Hunt 0 0 0
+DUZJ 254.00 9 1 -1680.03 -91.99 -135.38 250.0 0 0 Hunt 0 0 0
+DUZJ 254.00 10 2 -2651.45 31.97 -27.97 0.0 0 0 Hunt 1 1 6
+DUZJ 254.00 11 1 -1111.97 398.48 242.03 0.0 0 0 Hide 0 0 0
+DUZJ 254.00 12 2 -1903.98 -864.74 -219.97 0.0 1 1 Hide 0 0 0
+DUZDMG t=254.1957 victim=4 attacker=0 dmg=5.0 type=16384 hitgroup=0 hp=73 armor=100 dist=-1
+DUZDMG t=254.6745 victim=8 attacker=8 dmg=22.9 type=32 hitgroup=0 hp=100 armor=100 dist=0
+DUZDMG t=254.9582 victim=2 attacker=0 dmg=5.0 type=16384 hitgroup=0 hp=88 armor=100 dist=-1
+DUZDMG t=255.2040 victim=4 attacker=0 dmg=5.0 type=16384 hitgroup=0 hp=68 armor=100 dist=-1
+DUZDMG t=255.9660 victim=2 attacker=0 dmg=5.0 type=16384 hitgroup=0 hp=83 armor=100 dist=-1
+DUZJ 256.01 1 1 -1537.23 -462.21 -27.97 0.0 0 0 InvestigateNoise 0 0 0
+DUZJ 256.01 2 2 -1903.99 -388.07 -219.97 0.0 1 1 Hunt 0 0 0
+DUZJ 256.01 3 1 -1903.97 -204.78 -148.99 -250.0 0 0 InvestigateNoise 0 0 0
+DUZJ 256.01 4 2 -1903.97 -947.20 -219.97 0.0 1 0 Hunt 0 0 0
+DUZJ 256.01 5 1 -1236.50 -976.00 -27.97 0.0 0 0 Hunt 0 0 0
+DUZJ 256.01 6 2 -2655.97 -0.06 -45.97 0.0 0 0 Hide 1 1 10
+DUZJ 256.01 7 1 -1903.99 -90.57 -69.03 -250.0 0 0 InvestigateNoise 0 0 0
+DUZJ 256.01 8 2 -2487.78 -289.21 -27.97 0.0 1 1 Hunt 0 0 0
+DUZJ 256.01 9 1 -1680.01 -95.70 -102.90 250.0 0 0 Hunt 0 0 0
+DUZJ 256.01 10 2 -2651.45 31.97 -27.97 0.0 0 0 InvestigateNoise 1 1 6
+DUZJ 256.01 11 1 -1111.97 398.48 242.03 0.0 0 0 Hide 0 0 0
+DUZJ 256.01 12 2 -1903.98 -864.74 -219.97 0.0 1 1 Hide 0 0 0
+DUZDMG t=256.2083 victim=4 attacker=0 dmg=5.0 type=16384 hitgroup=0 hp=63 armor=100 dist=-1
+DUZDMG t=256.5121 victim=12 attacker=0 dmg=3.0 type=16384 hitgroup=0 hp=100 armor=100 dist=-1
+DUZDMG t=256.9666 victim=2 attacker=0 dmg=5.0 type=16384 hitgroup=0 hp=78 armor=100 dist=-1
+DUZDMG t=257.2118 victim=4 attacker=0 dmg=5.0 type=16384 hitgroup=0 hp=58 armor=100 dist=-1
+DUZDMG t=257.5154 victim=12 attacker=0 dmg=4.0 type=16384 hitgroup=0 hp=97 armor=100 dist=-1
+DUZDMG t=257.9752 victim=2 attacker=0 dmg=5.0 type=16384 hitgroup=0 hp=73 armor=100 dist=-1
+DUZJ 258.01 1 1 -1867.67 -315.96 -135.20 -250.0 0 0 InvestigateNoise 0 0 0
+DUZJ 258.01 2 2 -1903.99 -380.21 -203.36 -250.0 0 1 Hide 0 0 0
+DUZJ 258.01 3 1 -1904.00 -205.43 -118.29 -250.0 0 0 InvestigateNoise 0 0 0
+DUZJ 258.01 4 2 -1903.97 -947.20 -219.97 0.0 1 1 Hunt 0 0 0
+DUZJ 258.01 5 1 -1191.83 -944.76 -27.97 0.0 0 0 Hunt 0 0 0
+DUZJ 258.01 6 2 -2655.97 -0.06 -45.97 0.0 0 0 Hide 1 1 10
+DUZJ 258.01 7 1 -1903.99 -74.55 -85.01 -250.0 0 0 InvestigateNoise 0 0 0
+DUZJ 258.01 8 2 -2496.90 -265.70 -27.97 -240.0 0 1 Hide 0 0 0
+DUZJ 258.01 9 1 -1680.01 -95.70 -45.61 250.0 0 0 Hunt 0 0 0
+DUZJ 258.01 10 2 -2642.40 31.97 -27.97 0.0 0 0 Hunt 1 1 6
+DUZJ 258.01 11 1 -1111.97 398.48 242.03 0.0 0 0 Hide 0 0 0
+DUZJ 258.01 12 2 -1903.98 -897.11 -219.97 -250.0 0 1 Hide 0 0 0
+DUZDMG t=258.2175 victim=4 attacker=0 dmg=5.0 type=16384 hitgroup=0 hp=53 armor=100 dist=-1
+DUZDMG t=258.5218 victim=12 attacker=0 dmg=5.0 type=16384 hitgroup=0 hp=93 armor=100 dist=-1
+DUZDMG t=258.9856 victim=2 attacker=0 dmg=5.0 type=16384 hitgroup=0 hp=68 armor=100 dist=-1
+DUZDMG t=259.2252 victim=4 attacker=0 dmg=5.0 type=16384 hitgroup=0 hp=48 armor=100 dist=-1
+DUZDMG t=259.5229 victim=12 attacker=0 dmg=5.0 type=16384 hitgroup=0 hp=88 armor=100 dist=-1
+DUZDMG t=259.9886 victim=2 attacker=0 dmg=5.0 type=16384 hitgroup=0 hp=63 armor=100 dist=-1
+DUZJ 260.01 1 1 -1903.97 -314.38 -141.16 -250.0 0 0 InvestigateNoise 0 0 0
+DUZJ 260.01 2 2 -1903.99 -403.95 -187.48 -250.0 0 1 Hide 0 0 0
+DUZJ 260.01 3 1 -1904.00 -206.09 -86.39 -250.0 0 0 InvestigateNoise 0 0 0
+DUZJ 260.01 4 2 -1903.97 -947.05 -219.97 -230.0 0 1 Hide 1 1 12
+DUZJ 260.01 5 1 -1191.94 -788.70 -27.97 0.0 0 0 Hunt 0 0 0
+DUZJ 260.01 6 2 -2612.12 -235.93 -27.97 -230.0 0 0 Hunt 0 0 0
+DUZJ 260.01 7 1 -2015.30 31.97 -28.00 -250.0 0 0 Hunt 0 0 0
+DUZJ 260.01 8 2 -2538.87 -109.59 116.03 -240.0 0 1 Hide 0 0 0
+DUZJ 260.01 9 1 -1740.74 -95.70 -20.57 -240.0 0 0 InvestigateNoise 0 0 0
+DUZJ 260.01 10 2 -2613.79 -125.48 -27.97 245.0 0 0 InvestigateNoise 0 0 0
+DUZJ 260.01 11 1 -1111.97 398.48 242.03 0.0 0 0 Hide 0 0 0
+DUZJ 260.01 12 2 -1903.98 -912.39 -220.00 -250.0 0 1 Hide 1 1 4
+DUZDMG t=260.2253 victim=4 attacker=0 dmg=5.0 type=16384 hitgroup=0 hp=43 armor=100 dist=-1
+DUZDMG t=260.5266 victim=12 attacker=0 dmg=5.0 type=16384 hitgroup=0 hp=83 armor=100 dist=-1
+DUZDMG t=260.9888 victim=2 attacker=0 dmg=5.0 type=16384 hitgroup=0 hp=58 armor=100 dist=-1
+DUZDMG t=261.2350 victim=4 attacker=0 dmg=5.0 type=16384 hitgroup=0 hp=38 armor=100 dist=-1
+DUZDMG t=261.5313 victim=12 attacker=0 dmg=5.0 type=16384 hitgroup=0 hp=78 armor=100 dist=-1
+DUZDMG t=261.9972 victim=2 attacker=0 dmg=5.0 type=16384 hitgroup=0 hp=53 armor=100 dist=-1
+DUZJ 262.01 1 1 -1904.00 -283.90 -132.60 0.0 0 0 InvestigateNoise 0 0 0
+DUZJ 262.01 2 2 -1903.99 -408.68 -156.08 -250.0 0 1 Hide 0 0 0
+DUZJ 262.01 3 1 -1904.00 -159.97 -99.08 0.0 0 0 InvestigateNoise 0 0 0
+DUZJ 262.01 4 2 -1903.97 -972.51 -187.56 -230.0 0 1 Hide 0 0 0
+DUZJ 262.01 5 1 -1337.46 -719.72 68.03 -96.0 0 0 Hunt 0 0 0
+DUZJ 262.01 6 2 -2598.82 -318.08 -27.97 0.0 1 1 Hunt 0 0 0
+DUZJ 262.01 7 1 -2355.87 -93.82 -28.00 -100.0 0 0 InvestigateNoise 0 0 0
+DUZJ 262.01 8 2 -2548.42 329.33 260.03 -240.0 0 0 Hide 0 0 0
+DUZJ 262.01 9 1 -1903.97 -95.70 -153.01 -250.0 0 0 InvestigateNoise 0 0 0
+DUZJ 262.01 10 2 -2407.46 -307.33 -27.97 0.0 1 1 InvestigateNoise 0 0 0
+DUZJ 262.01 11 1 -1111.97 382.35 260.03 0.0 0 0 Hunt 0 0 0
+DUZJ 262.01 12 2 -1903.98 -921.84 -220.00 -250.0 0 1 Hide 0 0 0
+DUZDMG t=262.2417 victim=4 attacker=0 dmg=5.0 type=16384 hitgroup=0 hp=33 armor=100 dist=-1
+DUZDMG t=262.5389 victim=12 attacker=0 dmg=5.0 type=16384 hitgroup=0 hp=73 armor=100 dist=-1
+DUZDMG t=263.0003 victim=2 attacker=0 dmg=5.0 type=16384 hitgroup=0 hp=48 armor=100 dist=-1
+DUZDMG t=263.2465 victim=4 attacker=0 dmg=5.0 type=16384 hitgroup=0 hp=28 armor=100 dist=-1
+DUZDMG t=263.5427 victim=12 attacker=0 dmg=5.0 type=16384 hitgroup=0 hp=68 armor=100 dist=-1
+DUZDMG t=264.0038 victim=2 attacker=0 dmg=5.0 type=16384 hitgroup=0 hp=43 armor=100 dist=-1
+DUZJ 264.00 1 1 -1904.00 -116.92 -139.38 0.0 0 0 InvestigateNoise 1 1 9
+DUZJ 264.00 2 2 -1903.99 -447.86 -152.86 -250.0 0 1 Hide 0 0 0
+DUZJ 264.00 3 1 -1916.55 -15.34 -43.31 -230.0 0 0 InvestigateNoise 0 0 0
+DUZJ 264.00 4 2 -1903.97 -978.75 -160.90 -230.0 0 1 Hide 0 0 0
+DUZJ 264.00 5 1 -1511.06 -730.68 -27.97 0.0 0 0 Hunt 0 0 0
+DUZJ 264.00 6 2 -2598.82 -318.08 -27.97 0.0 1 1 Hunt 0 0 0
+DUZJ 264.00 7 1 -2297.61 -242.08 -28.00 0.0 1 1 InvestigateNoise 0 0 0
+DUZJ 264.00 8 2 -2584.00 448.03 260.03 0.0 0 0 Hide 0 0 0
+DUZJ 264.00 9 1 -1904.00 -84.31 -123.88 0.0 0 0 Hunt 1 1 1
+DUZJ 264.00 10 2 -2344.44 -280.18 -27.97 -245.0 0 1 Hide 0 0 0
+DUZJ 264.00 11 1 -1047.29 -46.28 242.75 0.0 0 0 Hunt 0 0 0
+DUZJ 264.00 12 2 -1903.98 -933.73 -220.00 -250.0 0 0 Hide 0 0 0
+DUZDMG t=264.2471 victim=4 attacker=0 dmg=5.0 type=16384 hitgroup=0 hp=23 armor=100 dist=-1
+DUZDMG t=264.4982 victim=7 attacker=10 dmg=20.0 type=4098 hitgroup=2 hp=85 armor=97 dist=161
+DUZDMG t=264.5511 victim=12 attacker=0 dmg=5.0 type=16384 hitgroup=0 hp=63 armor=100 dist=-1
+DUZDMG t=264.8098 victim=7 attacker=6 dmg=124.0 type=4098 hitgroup=1 hp=70 armor=95 dist=267
+L 12/06/2026 - 19:02:09: "Duz11<6><BOT><CT>" killed "Duz8<7><BOT><TERRORIST>" with "m4a1"
+DUZDMG t=265.0061 victim=2 attacker=0 dmg=5.0 type=16384 hitgroup=0 hp=38 armor=100 dist=-1
+DUZDMG t=265.2472 victim=4 attacker=0 dmg=5.0 type=16384 hitgroup=0 hp=18 armor=100 dist=-1
+DUZDMG t=265.5558 victim=12 attacker=0 dmg=5.0 type=16384 hitgroup=0 hp=58 armor=100 dist=-1
+DUZDMG t=266.0088 victim=2 attacker=0 dmg=5.0 type=16384 hitgroup=0 hp=33 armor=100 dist=-1
+DUZJ 266.01 1 1 -1904.00 47.97 -188.25 -250.0 0 0 InvestigateNoise 0 0 0
+DUZJ 266.01 2 2 -1903.99 -448.93 -123.34 -250.0 0 1 Hide 0 0 0
+DUZJ 266.01 3 1 -2044.07 -80.61 -27.97 0.0 1 1 InvestigateNoise 0 0 0
+DUZJ 266.01 4 2 -1806.92 -965.32 -160.87 230.0 1 0 Idle 0 0 0
+DUZJ 266.01 5 1 -1550.85 -349.25 -27.97 -240.0 0 1 MoveTo 0 0 0
+DUZJ 266.01 6 2 -2544.40 -0.77 212.03 230.0 0 1 Hide 0 0 0
+DUZJ 266.01 8 2 -2584.00 448.03 242.03 0.0 0 0 Hide 0 0 0
+DUZJ 266.01 9 1 -1680.02 -79.06 -106.48 250.0 0 0 InvestigateNoise 0 0 0
+DUZJ 266.01 10 2 -2558.82 -208.03 20.64 0.0 0 1 Hide 0 0 0
+DUZJ 266.01 11 1 -1010.54 -69.81 148.03 0.0 1 1 Hunt 0 0 0
+DUZJ 266.01 12 2 -1891.96 -892.33 -219.97 250.0 1 0 Idle 0 0 0
+DUZDMG t=266.2529 victim=4 attacker=0 dmg=5.0 type=16384 hitgroup=0 hp=13 armor=100 dist=-1
+DUZDMG t=266.5619 victim=12 attacker=0 dmg=5.0 type=16384 hitgroup=0 hp=53 armor=100 dist=-1
+DUZDMG t=267.0120 victim=2 attacker=0 dmg=5.0 type=16384 hitgroup=0 hp=28 armor=100 dist=-1
+DUZDMG t=267.2594 victim=4 attacker=0 dmg=5.0 type=16384 hitgroup=0 hp=8 armor=100 dist=-1
+DUZDMG t=267.5697 victim=12 attacker=0 dmg=5.0 type=16384 hitgroup=0 hp=48 armor=100 dist=-1
+DUZJ 268.01 1 1 -1904.00 47.97 -156.77 -250.0 0 0 InvestigateNoise 0 0 0
+DUZJ 268.01 2 2 -1903.99 -446.91 -98.62 -250.0 1 1 Hide 0 0 0
+DUZJ 268.01 3 1 -2044.07 -80.61 -27.97 0.0 1 0 InvestigateNoise 0 0 0
+DUZJ 268.01 4 2 -1680.03 -881.97 -167.72 230.0 1 1 Idle 0 0 0
+DUZJ 268.01 5 1 -1903.97 -307.76 -150.01 -250.0 0 0 MoveTo 0 0 0
+DUZJ 268.01 6 2 -2541.06 390.29 260.03 230.0 0 0 InvestigateNoise 0 0 0
+DUZJ 268.01 8 2 -2584.00 448.03 242.03 0.0 0 0 Hide 0 0 0
+DUZJ 268.01 9 1 -1680.02 -80.26 -101.39 250.0 0 0 InvestigateNoise 0 0 0
+DUZJ 268.01 10 2 -2596.25 -229.65 -27.97 245.0 0 1 Hide 0 0 0
+DUZJ 268.01 11 1 -1010.54 -69.81 148.03 0.0 0 0 Hunt 0 0 0
+DUZJ 268.01 12 2 -1680.03 -839.22 -220.00 250.0 1 1 Idle 0 0 0
+DUZDMG t=268.0177 victim=2 attacker=0 dmg=5.0 type=16384 hitgroup=0 hp=23 armor=100 dist=-1
+DUZDMG t=268.2625 victim=4 attacker=0 dmg=5.0 type=16384 hitgroup=0 hp=3 armor=100 dist=-1
+L 12/06/2026 - 19:02:13: "Duz4<4><BOT><CT>" committed suicide with "worldspawn" (world)
+DUZDMG t=268.4042 victim=3 attacker=10 dmg=18.0 type=4098 hitgroup=4 hp=67 armor=0 dist=556
+DUZDMG t=268.5756 victim=12 attacker=0 dmg=5.0 type=16384 hitgroup=0 hp=43 armor=100 dist=-1
+DUZDMG t=269.0207 victim=2 attacker=0 dmg=5.0 type=16384 hitgroup=0 hp=18 armor=100 dist=-1
+DUZDMG t=269.5791 victim=12 attacker=0 dmg=5.0 type=16384 hitgroup=0 hp=38 armor=100 dist=-1
+DUZDMG t=269.6706 victim=1 attacker=0 dmg=3.0 type=16384 hitgroup=0 hp=98 armor=0 dist=-1
+DUZJ 270.01 1 1 -1893.10 37.08 -139.02 250.0 0 0 Hunt 0 0 0
+DUZJ 270.01 2 2 -1900.12 -462.48 -157.31 250.0 1 0 Hide 0 0 0
+DUZJ 270.01 3 1 -2163.53 -249.73 -27.97 0.0 0 0 InvestigateNoise 0 0 0
+DUZJ 270.01 5 1 -1903.99 -307.74 -121.49 -250.0 0 0 MoveTo 0 0 0
+DUZJ 270.01 6 2 -2530.23 -15.08 303.97 -230.0 0 0 InvestigateNoise 0 0 0
+DUZJ 270.01 8 2 -2475.71 554.37 260.03 0.0 0 0 Hunt 0 0 0
+DUZJ 270.01 9 1 -1521.59 -118.07 -27.97 250.0 0 0 InvestigateNoise 0 0 0
+DUZJ 270.01 10 2 -2487.48 -173.44 52.03 245.0 0 1 Hide 0 0 0
+DUZJ 270.01 11 1 -1139.49 -228.51 5.26 0.0 0 1 Hunt 0 0 0
+DUZJ 270.01 12 2 -1680.00 -680.88 -219.98 0.0 1 1 Idle 0 0 0
+DUZDMG t=270.0284 victim=2 attacker=0 dmg=5.0 type=16384 hitgroup=0 hp=13 armor=100 dist=-1
+DUZDMG t=270.5875 victim=12 attacker=0 dmg=5.0 type=16384 hitgroup=0 hp=33 armor=100 dist=-1
+DUZDMG t=270.6794 victim=1 attacker=0 dmg=4.0 type=16384 hitgroup=0 hp=95 armor=0 dist=-1
+DUZDMG t=270.8915 victim=6 attacker=6 dmg=46.4 type=32 hitgroup=0 hp=100 armor=100 dist=0
+DUZDMG t=271.0332 victim=2 attacker=0 dmg=5.0 type=16384 hitgroup=0 hp=8 armor=100 dist=-1
+DUZDMG t=271.5923 victim=12 attacker=0 dmg=5.0 type=16384 hitgroup=0 hp=28 armor=100 dist=-1
+DUZDMG t=271.6834 victim=1 attacker=0 dmg=5.0 type=16384 hitgroup=0 hp=91 armor=0 dist=-1
+DUZDMG t=271.8456 victim=3 attacker=6 dmg=31.0 type=4098 hitgroup=5 hp=49 armor=0 dist=229
+DUZDMG t=271.9374 victim=3 attacker=6 dmg=31.0 type=4098 hitgroup=2 hp=18 armor=0 dist=239
+L 12/06/2026 - 19:02:16: "Duz11<6><BOT><CT>" killed "Duz6<3><BOT><TERRORIST>" with "m4a1"
+DUZJ 272.01 1 1 -1848.88 -67.25 -134.78 -250.0 0 0 InvestigateNoise 0 0 0
+DUZJ 272.01 2 2 -1872.02 -424.97 -165.33 250.0 1 0 Hide 0 0 0
+DUZJ 272.01 5 1 -1903.99 -228.41 -136.41 -250.0 0 0 InvestigateNoise 0 0 0
+DUZJ 272.01 6 2 -2655.97 -93.99 -27.97 -230.0 1 1 InvestigateNoise 0 0 0
+DUZJ 272.01 8 2 -2448.41 521.04 260.03 240.0 0 0 Hunt 0 0 0
+DUZJ 272.01 9 1 -1089.24 -282.45 -27.97 0.0 0 0 MoveTo 0 0 0
+DUZJ 272.01 10 2 -2374.81 -138.04 -45.97 -245.0 0 1 Hide 0 0 0
+DUZJ 272.01 11 1 -1204.69 -690.45 -11.97 0.0 0 0 Hunt 0 0 0
+DUZJ 272.01 12 2 -1680.00 -637.87 -220.00 0.0 1 1 Idle 0 0 0
+DUZDMG t=272.0402 victim=2 attacker=0 dmg=5.0 type=16384 hitgroup=0 hp=3 armor=100 dist=-1
+L 12/06/2026 - 19:02:17: "Duz9<2><BOT><CT>" committed suicide with "worldspawn" (world)
+DUZDMG t=272.5994 victim=12 attacker=0 dmg=5.0 type=16384 hitgroup=0 hp=23 armor=100 dist=-1
+DUZDMG t=272.6913 victim=1 attacker=0 dmg=5.0 type=16384 hitgroup=0 hp=86 armor=0 dist=-1
+DUZDMG t=273.6051 victim=12 attacker=0 dmg=5.0 type=16384 hitgroup=0 hp=18 armor=100 dist=-1
+DUZDMG t=273.6966 victim=1 attacker=0 dmg=5.0 type=16384 hitgroup=0 hp=81 armor=0 dist=-1
+DUZJ 274.00 1 1 -1904.00 -67.54 -102.41 -250.0 0 0 InvestigateNoise 0 0 0
+DUZJ 274.00 5 1 -1903.99 -220.32 -104.62 -250.0 0 0 InvestigateNoise 0 0 0
+DUZJ 274.00 6 2 -2610.85 31.97 -45.97 0.0 0 0 Hide 0 0 0
+DUZJ 274.00 8 2 -2513.53 179.67 260.03 240.0 0 0 Hunt 0 0 0
+DUZJ 274.00 9 1 -1420.37 -347.25 -27.97 -240.0 0 0 MoveTo 0 0 0
+DUZJ 274.00 10 2 -2394.86 -86.08 -45.97 -245.0 0 1 Hide 0 0 0
+DUZJ 274.00 11 1 -1153.01 -404.53 -27.97 0.0 0 0 InvestigateNoise 0 0 0
+DUZJ 274.00 12 2 -1717.18 -638.39 -219.97 -250.0 0 1 Hide 0 0 0
+DUZDMG t=274.6069 victim=12 attacker=0 dmg=5.0 type=16384 hitgroup=0 hp=13 armor=100 dist=-1
+DUZDMG t=274.6978 victim=1 attacker=0 dmg=5.0 type=16384 hitgroup=0 hp=76 armor=0 dist=-1
+DUZDMG t=275.6099 victim=12 attacker=0 dmg=5.0 type=16384 hitgroup=0 hp=8 armor=100 dist=-1
+DUZDMG t=275.7008 victim=1 attacker=0 dmg=5.0 type=16384 hitgroup=0 hp=71 armor=0 dist=-1
+DUZDMG t=275.7812 victim=8 attacker=8 dmg=45.9 type=32 hitgroup=0 hp=78 armor=100 dist=0
+DUZJ 276.00 1 1 -1904.00 -67.54 -87.32 -250.0 0 0 InvestigateNoise 0 0 0
+DUZJ 276.00 5 1 -1903.99 -220.32 -75.46 -250.0 0 0 InvestigateNoise 0 0 0
+DUZJ 276.00 6 2 -2610.85 31.97 -45.97 0.0 0 0 Hide 0 0 0
+DUZJ 276.00 8 2 -2414.52 -173.44 -27.97 0.0 1 0 Hunt 0 0 0
+DUZJ 276.00 9 1 -1853.93 -335.84 -135.16 -250.0 0 0 MoveTo 0 0 0
+DUZJ 276.00 10 2 -2409.57 -66.31 -27.97 0.0 1 0 Hide 0 0 0
+DUZJ 276.00 11 1 -1116.97 -60.84 164.03 250.0 0 0 InvestigateNoise 0 0 0
+DUZJ 276.00 12 2 -1903.97 -924.22 -220.00 -250.0 0 1 Hide 0 0 0
+DUZDMG t=276.6195 victim=12 attacker=0 dmg=5.0 type=16384 hitgroup=0 hp=3 armor=100 dist=-1
+L 12/06/2026 - 19:02:21: "Duz2<12><BOT><CT>" committed suicide with "worldspawn" (world)
+DUZJ 278.01 1 1 -1680.03 -67.54 -81.69 250.0 0 0 InvestigateNoise 0 0 0
+DUZJ 278.01 5 1 -1822.91 -220.21 -83.08 250.0 0 0 InvestigateNoise 0 0 0
+DUZJ 278.01 6 2 -2610.85 31.97 -45.97 0.0 0 0 Hide 0 0 0
+DUZJ 278.01 8 2 -2453.81 -246.66 -27.97 240.0 0 1 Hide 0 0 0
+DUZJ 278.01 9 1 -1903.97 -266.13 -145.38 -250.0 0 0 MoveTo 0 0 0
+DUZJ 278.01 10 2 -2415.96 -113.51 -27.97 245.0 0 1 Hide 0 0 0
+DUZJ 278.01 11 1 -1063.42 -55.49 201.49 -250.0 0 0 Hunt 0 0 0
+DUZJ 280.01 1 1 -1580.77 -88.70 -27.97 250.0 0 0 InvestigateNoise 0 0 0
+DUZJ 280.01 5 1 -1649.48 -219.95 -1.53 250.0 0 0 InvestigateNoise 0 0 0
+DUZJ 280.01 6 2 -2620.63 -51.51 -27.97 230.0 0 0 Hunt 0 0 0
+DUZJ 280.01 8 2 -2473.62 -224.61 -11.97 -240.0 0 1 Hide 0 0 0
+DUZJ 280.01 9 1 -1904.00 -61.09 -157.47 -250.0 0 0 InvestigateNoise 0 0 0
+DUZJ 280.01 10 2 -2349.15 -150.22 -27.97 0.0 0 1 Hide 0 0 0
+DUZJ 280.01 11 1 -1069.62 -53.17 200.08 250.0 0 0 Hunt 0 0 0
+DUZJ 282.00 1 1 -1856.38 -131.88 -134.95 -250.0 0 0 InvestigateNoise 0 0 0
+DUZJ 282.00 5 1 -1340.38 -219.52 -27.97 250.0 0 0 InvestigateNoise 0 0 0
+DUZJ 282.00 6 2 -2617.57 -258.09 -45.97 0.0 1 1 InvestigateNoise 0 0 0
+DUZJ 282.00 8 2 -2528.92 -90.14 132.03 -240.0 0 0 Hide 0 0 0
+DUZJ 282.00 9 1 -1904.00 1.44 -142.66 -250.0 0 0 InvestigateNoise 0 0 0
+DUZJ 282.00 10 2 -2587.79 -201.42 -8.35 -245.0 0 1 Hide 0 0 0
+DUZJ 282.00 11 1 -1064.10 -68.41 196.52 0.0 0 0 Hunt 0 0 0
+DUZJ 284.01 1 1 -1903.97 -132.19 -141.90 -250.0 0 0 InvestigateNoise 0 0 0
+DUZJ 284.01 5 1 -1191.72 -488.61 -27.97 0.0 0 0 InvestigateNoise 0 0 0
+DUZJ 284.01 6 2 -2617.57 -258.09 -45.97 0.0 1 0 InvestigateNoise 0 0 0
+DUZJ 284.01 8 2 -2516.35 11.30 210.03 -240.0 0 0 Hide 0 0 0
+DUZJ 284.01 9 1 -1904.00 0.25 -138.45 -250.0 0 0 InvestigateNoise 0 0 0
+DUZJ 284.01 10 2 -2576.02 -166.15 -27.97 0.0 0 0 MoveTo 0 0 0
+DUZJ 284.01 11 1 -1057.33 -134.13 97.79 0.0 0 0 Hunt 0 0 0
+DUZJ 286.00 1 1 -1834.89 -132.19 -132.42 250.0 0 0 Hunt 0 0 0
+DUZJ 286.00 5 1 -1198.23 -501.86 -27.97 0.0 0 0 InvestigateNoise 0 0 0
+DUZJ 286.00 6 2 -2617.57 -258.09 -45.97 0.0 1 1 InvestigateNoise 0 0 0
+DUZJ 286.00 8 2 -2514.35 32.63 281.48 0.0 0 1 Hide 0 0 0
+DUZJ 286.00 9 1 -1904.00 0.25 -110.91 0.0 0 0 Hunt 0 0 0
+DUZJ 286.00 10 2 -2419.36 -274.83 -27.97 245.0 1 1 Hunt 0 0 0
+DUZJ 286.00 11 1 -1063.09 -238.86 17.33 -250.0 0 0 Hunt 0 0 0
+DUZDMG t=287.6723 victim=9 attacker=0 dmg=3.0 type=16384 hitgroup=4 hp=74 armor=0 dist=-1
+DUZJ 288.01 1 1 -1680.01 -132.19 -105.73 250.0 0 0 InvestigateNoise 0 0 0
+DUZJ 288.01 5 1 -1198.21 -510.95 -27.97 0.0 0 0 InvestigateNoise 0 0 0
+DUZJ 288.01 6 2 -2576.03 -201.52 -11.93 -230.0 0 0 Hide 0 0 0
+DUZJ 288.01 8 2 -2499.14 47.57 242.03 0.0 1 1 Hide 0 0 0
+DUZJ 288.01 9 1 -1869.32 -128.36 -93.90 -250.0 0 0 InvestigateNoise 0 0 0
+DUZJ 288.01 10 2 -2089.02 -479.86 36.03 245.0 1 0 Hunt 0 0 0
+DUZJ 288.01 11 1 -1193.20 -611.14 -27.97 -250.0 0 0 Hunt 0 0 0
+DUZDMG t=288.6775 victim=9 attacker=0 dmg=4.0 type=16384 hitgroup=4 hp=71 armor=0 dist=-1
+DUZDMG t=289.6868 victim=9 attacker=0 dmg=5.0 type=16384 hitgroup=4 hp=67 armor=0 dist=-1
+DUZJ 290.00 1 1 -1680.01 -132.19 -104.11 250.0 0 0 InvestigateNoise 0 0 0
+DUZJ 290.00 5 1 -1187.54 -690.94 -27.97 240.0 0 0 InvestigateNoise 0 0 0
+DUZJ 290.00 6 2 -2576.39 23.88 -45.97 0.0 0 0 Hide 0 0 0
+DUZJ 290.00 8 2 -2499.14 47.57 242.03 0.0 1 1 Hide 0 0 0
+DUZJ 290.00 9 1 -1680.03 -212.28 -100.73 250.0 0 0 InvestigateNoise 0 0 0
+DUZJ 290.00 10 2 -2034.98 -920.86 36.03 245.0 1 1 Hunt 0 0 0
+DUZJ 290.00 11 1 -1311.94 -677.95 68.03 -250.0 0 0 InvestigateNoise 0 0 0
+DUZJ 292.01 1 1 -1542.59 -132.19 -27.97 250.0 0 0 InvestigateNoise 0 0 0
+DUZJ 292.01 5 1 -1316.19 -668.96 68.03 -240.0 0 0 InvestigateNoise 0 0 0
+DUZJ 292.01 6 2 -2576.39 23.88 -45.97 0.0 0 0 Hide 0 0 0
+DUZJ 292.01 8 2 -2517.40 53.21 260.03 0.0 0 1 Hide 0 0 0
+DUZJ 292.01 9 1 -1392.21 -208.33 -27.97 240.0 0 0 InvestigateNoise 0 0 0
+DUZJ 292.01 10 2 -1843.25 -992.00 -106.27 0.0 1 1 Hunt 0 0 0
+DUZJ 292.01 11 1 -1651.84 -735.03 11.23 -250.0 0 0 InvestigateNoise 0 0 0
+DUZJ 294.01 1 1 -1165.28 -250.32 -27.97 0.0 0 0 InvestigateNoise 0 0 0
+DUZJ 294.01 5 1 -1397.85 -617.29 100.03 -240.0 0 0 InvestigateNoise 0 0 0
+DUZJ 294.01 6 2 -2576.39 23.88 -45.97 0.0 0 0 Hide 0 0 0
+DUZJ 294.01 8 2 -2484.11 440.88 260.03 -240.0 0 0 Hide 0 0 0
+DUZJ 294.01 9 1 -1173.27 -376.63 -27.97 0.0 0 0 InvestigateNoise 0 0 0
+DUZJ 294.01 10 2 -1838.75 -991.30 -199.90 -245.0 0 1 Hide 0 0 0
+DUZJ 294.01 11 1 -1903.97 -642.24 -159.11 -250.0 0 0 InvestigateNoise 0 0 0
+DUZJ 296.00 1 1 -1213.78 -674.40 -11.97 -250.0 0 0 InvestigateNoise 0 0 0
+DUZJ 296.00 5 1 -1616.21 -793.02 -27.97 0.0 0 0 InvestigateNoise 0 0 0
+DUZJ 296.00 6 2 -2576.39 23.88 -45.97 0.0 0 0 Hide 0 0 0
+DUZJ 296.00 8 2 -2583.97 615.97 242.03 0.0 0 0 Hide 0 0 0
+DUZJ 296.00 9 1 -1218.87 -717.22 4.03 240.0 0 0 InvestigateNoise 0 0 0
+DUZJ 296.00 10 2 -1903.97 -928.03 -209.79 -245.0 0 1 Hide 0 0 0
+DUZJ 296.00 11 1 -1904.00 -639.28 -127.30 -250.0 0 0 InvestigateNoise 0 0 0
+DUZJ 298.01 1 1 -1533.23 -725.56 -27.97 -250.0 0 0 InvestigateNoise 0 0 0
+DUZJ 298.01 5 1 -1651.93 -978.22 -27.97 0.0 0 0 Hunt 0 0 0
+DUZJ 298.01 6 2 -2582.53 -65.86 -27.97 230.0 0 0 Hunt 0 0 0
+DUZJ 298.01 8 2 -2583.97 615.97 242.03 0.0 0 0 Hide 0 0 0
+DUZJ 298.01 9 1 -1183.13 -663.73 -27.99 0.0 0 0 InvestigateNoise 0 0 0
+DUZJ 298.01 10 2 -1904.00 -1007.62 -191.08 -245.0 0 1 Hide 0 0 0
+DUZJ 298.01 11 1 -1904.00 -863.65 -149.39 0.0 0 0 InvestigateNoise 0 0 0
+DUZJ 300.01 1 1 -1801.81 -857.33 -148.42 -100.0 0 0 InvestigateNoise 0 0 0
+DUZJ 300.01 5 1 -1570.80 -764.82 -27.97 0.0 0 0 Hunt 0 0 0
+DUZJ 300.01 6 2 -2625.62 -231.78 -27.97 0.0 1 1 InvestigateNoise 0 0 0
+DUZJ 300.01 8 2 -2583.97 615.97 242.03 0.0 0 0 Hide 0 0 0
+DUZJ 300.01 9 1 -1372.07 -679.91 91.45 -240.0 0 0 InvestigateNoise 0 0 0
+DUZJ 300.01 10 2 -1904.00 -944.85 -175.02 -245.0 0 1 Hide 0 0 0
+DUZJ 300.01 11 1 -1740.19 -738.48 -152.99 250.0 0 0 InvestigateNoise 0 0 0
+DUZDMG t=301.4648 victim=9 attacker=9 dmg=1.7 type=32 hitgroup=0 hp=74 armor=0 dist=0
+DUZJ 302.00 1 1 -1903.99 -799.57 -129.37 -250.0 0 0 Hunt 0 0 0
+DUZJ 302.00 5 1 -1474.91 -314.95 -27.97 240.0 0 0 Hunt 0 0 0
+DUZJ 302.00 6 2 -2552.27 -261.36 -27.97 -230.0 0 1 Hide 0 0 0
+DUZJ 302.00 8 2 -2583.97 615.97 242.03 0.0 0 0 Hide 0 0 0
+DUZJ 302.00 9 1 -1512.14 -670.52 -27.97 -240.0 0 0 InvestigateNoise 0 0 0
+DUZJ 302.00 10 2 -1904.00 -919.95 -141.21 -245.0 0 1 Hide 0 0 0
+DUZJ 302.00 11 1 -1680.02 -491.49 -138.53 250.0 0 0 InvestigateNoise 0 0 0
+DUZDMG t=303.7858 victim=10 attacker=0 dmg=3.0 type=16384 hitgroup=0 hp=82 armor=90 dist=-1
+DUZJ 304.01 1 1 -1903.99 -505.53 -155.74 -250.0 0 0 InvestigateNoise 0 0 0
+DUZJ 304.01 5 1 -1760.12 -255.31 -26.95 -240.0 0 0 InvestigateNoise 0 0 0
+DUZJ 304.01 6 2 -2547.31 -39.46 180.03 -230.0 0 1 Hide 0 0 0
+DUZJ 304.01 8 2 -2583.97 615.97 242.03 0.0 0 0 Hide 0 0 0
+DUZJ 304.01 9 1 -1859.88 -536.00 -147.66 250.0 0 0 InvestigateNoise 0 0 0
+DUZJ 304.01 10 2 -1904.00 -934.02 -145.31 -245.0 0 0 Hunt 0 0 0
+DUZJ 304.01 11 1 -1711.97 -384.54 -143.04 -250.0 0 0 InvestigateNoise 0 0 0
+DUZDMG t=304.6450 victim=11 attacker=0 dmg=3.0 type=16384 hitgroup=1 hp=100 armor=0 dist=-1
+DUZDMG t=304.7883 victim=10 attacker=0 dmg=4.0 type=16384 hitgroup=0 hp=79 armor=90 dist=-1
+DUZDMG t=305.6460 victim=11 attacker=0 dmg=4.0 type=16384 hitgroup=1 hp=97 armor=0 dist=-1
+DUZDMG t=305.7971 victim=10 attacker=0 dmg=5.0 type=16384 hitgroup=0 hp=75 armor=90 dist=-1
+DUZJ 306.01 1 1 -1903.99 -456.61 -128.14 -250.0 0 0 InvestigateNoise 0 0 0
+DUZJ 306.01 5 1 -1903.97 -255.43 -150.83 -250.0 0 0 InvestigateNoise 0 0 0
+DUZJ 306.01 6 2 -2521.28 342.21 260.03 -230.0 0 0 Hide 0 0 0
+DUZJ 306.01 8 2 -2583.98 614.47 260.03 240.0 0 0 Hunt 0 0 0
+DUZJ 306.01 9 1 -1903.99 -559.81 -123.97 -250.0 0 0 InvestigateNoise 0 0 0
+DUZJ 306.01 10 2 -1904.00 -930.92 -132.29 -245.0 0 0 Hunt 0 0 0
+DUZJ 306.01 11 1 -1712.00 -384.49 -117.14 -250.0 0 0 InvestigateNoise 0 0 0
+DUZDMG t=306.6523 victim=11 attacker=0 dmg=5.0 type=16384 hitgroup=1 hp=93 armor=0 dist=-1
+DUZDMG t=306.8050 victim=10 attacker=0 dmg=5.0 type=16384 hitgroup=0 hp=70 armor=90 dist=-1
+DUZDMG t=307.6603 victim=11 attacker=0 dmg=5.0 type=16384 hitgroup=1 hp=88 armor=0 dist=-1
+DUZDMG t=307.8122 victim=10 attacker=0 dmg=5.0 type=16384 hitgroup=0 hp=65 armor=90 dist=-1
+DUZJ 308.00 1 1 -1903.99 -456.61 -99.96 0.0 0 0 Hunt 0 0 0
+DUZJ 308.00 5 1 -1850.29 -255.77 -128.76 250.0 0 0 Hunt 0 0 0
+DUZJ 308.00 6 2 -2504.45 461.06 260.03 230.0 0 0 Hide 0 0 0
+DUZJ 308.00 8 2 -2484.59 390.40 260.03 240.0 0 0 Hunt 0 0 0
+DUZJ 308.00 9 1 -1903.99 -564.00 -120.31 -250.0 0 0 InvestigateNoise 0 0 0
+DUZJ 308.00 10 2 -1904.00 -922.35 -102.68 -245.0 0 0 Hunt 0 0 0
+DUZJ 308.00 11 1 -1791.52 -367.34 -85.23 -250.0 0 0 InvestigateNoise 0 0 0
+DUZDMG t=308.6632 victim=11 attacker=0 dmg=5.0 type=16384 hitgroup=1 hp=83 armor=0 dist=-1
+DUZDMG t=308.8159 victim=10 attacker=0 dmg=5.0 type=16384 hitgroup=0 hp=60 armor=90 dist=-1
+DUZDMG t=309.6685 victim=11 attacker=0 dmg=5.0 type=16384 hitgroup=1 hp=78 armor=0 dist=-1
+DUZDMG t=309.8207 victim=10 attacker=0 dmg=5.0 type=16384 hitgroup=0 hp=55 armor=90 dist=-1
+DUZJ 310.00 1 1 -1903.99 -550.22 -148.94 -250.0 0 0 Hunt 1 1 9
+DUZJ 310.00 5 1 -1680.01 -255.24 -100.62 250.0 0 0 Hunt 0 0 0
+DUZJ 310.00 6 2 -2503.91 417.66 260.03 230.0 0 0 Hide 0 0 0
+DUZJ 310.00 8 2 -2546.41 -25.07 283.02 -240.0 0 0 Hunt 0 0 0
+DUZJ 310.00 9 1 -1884.88 -582.26 -98.69 250.0 0 0 Hunt 1 1 1
+DUZJ 310.00 10 2 -1904.00 -917.42 -96.56 -245.0 0 0 Hunt 0 0 0
+DUZJ 310.00 11 1 -1903.97 -367.02 -84.69 -250.0 0 0 InvestigateNoise 0 0 0
+DUZDMG t=311.2417 victim=1 attacker=0 dmg=3.0 type=16384 hitgroup=0 hp=98 armor=0 dist=-1
+DUZJ 312.00 1 1 -1903.99 -767.93 -122.10 -250.0 0 0 Hunt 0 0 0
+DUZJ 312.00 5 1 -1680.01 -254.62 -97.21 250.0 0 0 Hunt 0 0 0
+DUZJ 312.00 6 2 -2525.33 -26.06 300.74 0.0 1 1 Hide 0 0 0
+DUZJ 312.00 8 2 -2476.55 -144.50 84.03 0.0 1 1 Hunt 0 0 0
+DUZJ 312.00 9 1 -1680.01 -450.78 -86.39 250.0 0 0 Hunt 0 0 0
+DUZJ 312.00 10 2 -1904.00 -909.43 -75.27 0.0 0 0 InvestigateNoise 0 0 0
+DUZJ 312.00 11 1 -2196.11 -302.82 -27.97 -250.0 0 0 InvestigateNoise 0 0 0
+DUZDMG t=312.2480 victim=1 attacker=0 dmg=4.0 type=16384 hitgroup=0 hp=95 armor=0 dist=-1
+DUZDMG t=312.6898 victim=6 attacker=6 dmg=22.6 type=32 hitgroup=0 hp=54 armor=100 dist=0
+DUZDMG t=313.2572 victim=1 attacker=0 dmg=5.0 type=16384 hitgroup=0 hp=91 armor=0 dist=-1
+DUZDMG t=313.9684 victim=10 attacker=6 dmg=10.5 type=4098 hitgroup=7 hp=70 armor=90 dist=1046
+DUZJ 314.00 1 1 -1903.99 -945.61 -96.00 0.0 0 0 Hunt 0 0 0
+DUZJ 314.00 5 1 -1700.74 -254.41 8.67 -250.0 0 0 InvestigateNoise 0 0 0
+DUZJ 314.00 6 2 -2533.89 -80.77 149.65 230.0 0 1 Hide 0 0 0
+DUZJ 314.00 8 2 -2577.91 -47.63 163.23 -240.0 1 1 Hunt 0 0 0
+DUZJ 314.00 9 1 -1680.01 -405.79 -82.10 250.0 0 0 Hunt 0 0 0
+DUZJ 314.00 10 2 -1940.93 -924.84 -27.97 -98.0 0 0 InvestigateNoise 0 0 0
+DUZJ 314.00 11 1 -2478.87 -220.84 4.03 -100.0 0 0 InvestigateNoise 0 0 0
+DUZDMG t=314.2653 victim=1 attacker=0 dmg=5.0 type=16384 hitgroup=0 hp=86 armor=0 dist=-1
+DUZDMG t=314.6702 victim=8 attacker=8 dmg=10.5 type=32 hitgroup=0 hp=33 armor=100 dist=0
+DUZDMG t=315.2701 victim=1 attacker=0 dmg=5.0 type=16384 hitgroup=0 hp=81 armor=0 dist=-1
+DUZJ 316.00 1 1 -1785.23 -858.30 -131.70 250.0 0 0 Hunt 0 0 0
+DUZJ 316.00 5 1 -1680.03 -254.14 -150.22 250.0 0 0 InvestigateNoise 0 0 0
+DUZJ 316.00 6 2 -2504.19 186.09 260.03 -230.0 0 0 Hide 0 0 0
+DUZJ 316.00 8 2 -2612.95 -39.46 -27.97 0.0 1 1 Hunt 0 0 0
+DUZJ 316.00 9 1 -1903.11 -299.67 -70.78 -250.0 0 0 InvestigateNoise 0 0 0
+DUZJ 316.00 10 2 -1987.66 -883.83 -27.97 0.0 1 1 InvestigateNoise 0 0 0
+DUZJ 316.00 11 1 -2532.10 -464.03 -27.97 0.0 0 0 InvestigateNoise 0 0 0
+DUZDMG t=316.2771 victim=1 attacker=0 dmg=5.0 type=16384 hitgroup=0 hp=76 armor=0 dist=-1
+DUZDMG t=317.2813 victim=1 attacker=0 dmg=5.0 type=16384 hitgroup=0 hp=71 armor=0 dist=-1
+DUZJ 318.00 1 1 -1680.03 -619.31 -103.80 250.0 0 0 Hunt 0 0 0
+DUZJ 318.00 5 1 -1680.00 -253.59 -117.77 250.0 0 0 InvestigateNoise 0 0 0
+DUZJ 318.00 6 2 -2451.23 606.65 260.03 0.0 0 0 Hunt 0 0 0
+DUZJ 318.00 8 2 -2510.67 -400.67 -27.97 240.0 1 1 Hunt 0 0 0
+DUZJ 318.00 9 1 -1903.97 -289.25 -62.13 -250.0 0 0 InvestigateNoise 0 0 0
+DUZJ 318.00 10 2 -1987.66 -883.83 -27.97 0.0 1 1 InvestigateNoise 0 0 0
+DUZJ 318.00 11 1 -2325.16 -867.23 -27.97 250.0 0 0 InvestigateNoise 0 0 0
+DUZDMG t=318.2864 victim=1 attacker=0 dmg=5.0 type=16384 hitgroup=0 hp=66 armor=0 dist=-1
+DUZDMG t=319.2965 victim=1 attacker=0 dmg=5.0 type=16384 hitgroup=0 hp=61 armor=0 dist=-1
+DUZJ 320.01 1 1 -1694.16 -437.46 -77.87 -250.0 0 0 InvestigateNoise 0 0 0
+DUZJ 320.01 5 1 -1680.00 -252.94 -93.50 250.0 0 0 InvestigateNoise 0 0 0
+DUZJ 320.01 6 2 -2479.35 541.47 260.03 0.0 0 0 InvestigateNoise 0 0 0
+DUZJ 320.01 8 2 -2496.83 -380.83 -27.97 -240.0 0 1 Hide 0 0 0
+DUZJ 320.01 9 1 -1903.97 -296.35 -91.49 0.0 0 0 Hunt 0 0 0
+DUZJ 320.01 10 2 -1987.66 -883.83 -27.97 0.0 1 0 InvestigateNoise 0 0 0
+DUZJ 320.01 11 1 -2151.24 -975.31 -27.97 -250.0 0 0 InvestigateNoise 0 0 0
+DUZJ 322.00 1 1 -1712.00 -434.73 -66.28 -250.0 0 0 InvestigateNoise 0 0 0
+DUZJ 322.00 5 1 -1680.00 -252.37 -86.76 250.0 0 0 InvestigateNoise 0 0 0
+DUZJ 322.00 6 2 -2479.35 541.47 260.03 0.0 0 0 InvestigateNoise 0 0 0
+DUZJ 322.00 8 2 -2587.59 19.60 -27.97 0.0 0 0 Hide 0 0 0
+DUZJ 322.00 9 1 -1903.99 -371.10 -71.15 -250.0 0 0 InvestigateNoise 0 0 0
+DUZJ 322.00 10 2 -1987.66 -883.83 -27.97 0.0 1 0 InvestigateNoise 0 0 0
+DUZJ 322.00 11 1 -2436.52 -721.16 -27.97 0.0 0 0 InvestigateNoise 0 0 0
+DUZJ 324.00 1 1 -1712.00 -439.53 -87.71 -250.0 0 0 InvestigateNoise 0 0 0
+DUZJ 324.00 5 1 -1543.39 -252.31 -27.97 250.0 0 0 InvestigateNoise 0 0 0
+DUZJ 324.00 6 2 -2506.85 430.36 260.03 92.0 0 0 InvestigateNoise 0 0 0
+DUZJ 324.00 8 2 -2655.99 -3.52 -27.97 0.0 1 1 Hunt 0 0 0
+DUZJ 324.00 9 1 -1903.99 -378.16 -58.49 -240.0 0 0 InvestigateNoise 0 0 0
+DUZJ 324.00 10 2 -1942.81 -692.59 -1.39 -245.0 0 0 MoveTo 0 0 0
+DUZJ 324.00 11 1 -2372.81 -687.94 -27.97 250.0 0 0 Hunt 0 0 0
+DUZJ 326.00 1 1 -1853.55 -556.27 -81.76 -100.0 0 0 InvestigateNoise 0 0 0
+DUZJ 326.00 5 1 -1168.68 -284.74 -27.97 0.0 0 0 InvestigateNoise 0 0 0
+DUZJ 326.00 6 2 -2522.25 252.37 260.03 92.0 0 0 InvestigateNoise 0 0 0
+DUZJ 326.00 8 2 -2655.99 -3.52 -27.97 0.0 1 1 Hunt 0 0 0
+DUZJ 326.00 9 1 -1901.77 -534.16 -101.41 0.0 0 0 InvestigateNoise 0 0 0
+DUZJ 326.00 10 2 -1921.42 -394.72 -27.97 0.0 1 1 MoveTo 0 0 0
+DUZJ 326.00 11 1 -2398.41 -534.86 -27.97 -250.0 0 0 InvestigateNoise 0 0 0
+DUZJ 328.01 1 1 -1918.12 -607.90 -27.97 0.0 1 1 InvestigateNoise 0 0 0
+DUZJ 328.01 5 1 -1231.93 -718.69 4.03 240.0 0 0 InvestigateNoise 0 0 0
+DUZJ 328.01 6 2 -2514.43 115.79 260.03 0.0 1 1 InvestigateNoise 0 0 0
+DUZJ 328.01 8 2 -2655.99 -3.52 -27.97 0.0 1 0 Hunt 0 0 0
+DUZJ 328.01 9 1 -1879.58 -679.76 -77.64 250.0 0 0 Hunt 0 0 0
+DUZJ 328.01 10 2 -1921.42 -394.72 -27.97 0.0 1 1 MoveTo 0 0 0
+DUZJ 328.01 11 1 -2474.89 -227.32 -11.97 0.0 0 0 InvestigateNoise 0 0 0
+DUZJ 330.01 1 1 -1918.12 -607.90 -27.97 0.0 1 1 InvestigateNoise 0 0 0
+DUZJ 330.01 5 1 -1424.32 -676.66 92.22 -240.0 0 0 InvestigateNoise 0 0 0
+DUZJ 330.01 6 2 -2514.43 115.79 260.03 0.0 1 1 InvestigateNoise 0 0 0
+DUZJ 330.01 8 2 -2655.99 -3.52 -27.97 0.0 1 1 Hunt 0 0 0
+DUZJ 330.01 9 1 -1828.94 -536.02 -90.18 -100.0 0 0 InvestigateNoise 0 0 0
+DUZJ 330.01 10 2 -1921.42 -394.72 -27.97 0.0 1 1 Hide 0 0 0
+DUZJ 330.01 11 1 -2532.86 -325.16 -27.97 0.0 0 0 InvestigateNoise 0 0 0
+DUZJ 332.00 1 1 -1918.12 -607.90 -27.97 0.0 1 1 InvestigateNoise 0 0 0
+DUZJ 332.00 5 1 -1741.72 -757.30 -10.97 -240.0 0 0 InvestigateNoise 0 0 0
+DUZJ 332.00 6 2 -2514.43 115.79 260.03 0.0 1 1 InvestigateNoise 0 0 0
+DUZJ 332.00 8 2 -2655.99 -3.52 -27.97 0.0 1 1 Hunt 0 0 0
+DUZJ 332.00 9 1 -1903.97 -438.00 -75.19 -100.0 0 0 InvestigateNoise 0 0 0
+DUZJ 332.00 10 2 -1921.42 -394.72 -45.97 0.0 1 1 Hide 0 0 0
+DUZJ 332.00 11 1 -2265.63 -711.55 -27.97 250.0 0 0 InvestigateNoise 0 0 0
+DUZJ 334.01 1 1 -1918.12 -607.90 -27.97 0.0 1 1 InvestigateNoise 0 0 0
+DUZJ 334.01 5 1 -1895.18 -710.53 -162.70 0.0 0 0 InvestigateNoise 0 0 0
+DUZJ 334.01 6 2 -2480.03 207.49 260.03 0.0 0 0 Hide 0 0 0
+DUZJ 334.01 8 2 -2647.22 -50.85 -27.97 240.0 0 0 Hide 0 0 0
+DUZJ 334.01 9 1 -1904.00 -440.55 -79.32 -100.0 0 0 Idle 0 0 0
+DUZJ 334.01 10 2 -1924.94 -387.73 -45.97 0.0 1 1 Hide 0 0 0
+DUZJ 334.01 11 1 -1994.56 -945.03 -27.97 250.0 0 0 InvestigateNoise 0 0 0
+DUZJ 336.01 1 1 -1918.12 -607.90 -27.97 0.0 1 1 InvestigateNoise 0 0 0
+DUZJ 336.01 5 1 -1903.97 -500.99 -146.84 -100.0 0 0 InvestigateNoise 0 0 0
+DUZJ 336.01 6 2 -2480.06 207.43 260.03 92.0 0 0 InvestigateNoise 0 0 0
+DUZJ 336.01 8 2 -2346.53 -310.74 -27.97 240.0 0 0 Hide 0 0 0
+DUZJ 336.01 9 1 -1872.03 -414.33 -148.10 250.0 0 0 InvestigateNoise 0 0 0
+DUZJ 336.01 10 2 -1924.94 -387.73 -45.97 0.0 1 1 Hide 0 0 0
+DUZJ 336.01 11 1 -1903.97 -571.15 -148.81 -250.0 0 0 InvestigateNoise 0 0 0
+DUZJ 338.00 1 1 -1802.95 -723.69 -129.37 0.0 0 1 Hide 0 0 0
+DUZJ 338.00 5 1 -1904.00 -444.30 -124.88 -250.0 0 0 InvestigateNoise 1 1 11
+DUZJ 338.00 6 2 -2518.36 18.88 302.76 0.0 0 0 InvestigateNoise 0 0 0
+DUZJ 338.00 8 2 -2156.92 -325.77 -27.97 0.0 0 0 Hide 0 0 0
+DUZJ 338.00 9 1 -1903.97 -387.93 -117.16 -250.0 0 0 InvestigateNoise 1 0 10
+DUZJ 338.00 10 2 -1924.94 -387.73 -45.97 0.0 1 1 Hide 1 0 9
+DUZJ 338.00 11 1 -1903.99 -478.96 -151.52 -250.0 0 0 InvestigateNoise 1 1 5
+DUZJ 340.00 1 1 -1680.03 -856.42 -129.24 250.0 0 1 Hide 0 0 0
+DUZJ 340.00 5 1 -1904.00 -444.30 -119.60 -100.0 0 0 InvestigateNoise 0 0 0
+DUZJ 340.00 6 2 -2544.84 -52.36 215.36 230.0 0 0 InvestigateNoise 0 0 0
+DUZJ 340.00 8 2 -2156.93 -325.89 -27.97 240.0 0 0 Hide 0 0 0
+DUZJ 340.00 9 1 -1876.79 -388.90 -137.10 -250.0 0 0 Idle 0 0 0
+DUZJ 340.00 10 2 -1924.94 -387.73 -45.97 0.0 1 1 Hide 0 0 0
+DUZJ 340.00 11 1 -1903.99 -500.50 -154.52 -250.0 0 0 InvestigateNoise 0 0 0
+DUZJ 342.00 1 1 -1680.03 -858.21 -127.42 250.0 0 1 Hide 0 0 0
+DUZJ 342.00 5 1 -1876.52 -445.76 -92.27 -100.0 0 0 InvestigateNoise 0 0 0
+DUZJ 342.00 6 2 -2536.02 -97.69 145.72 92.0 0 0 InvestigateNoise 0 0 0
+DUZJ 342.00 8 2 -2042.75 -407.07 60.86 240.0 0 1 Hide 0 0 0
+DUZJ 342.00 9 1 -1872.03 -385.31 -166.21 250.0 0 0 InvestigateNoise 0 0 0
+DUZJ 342.00 10 2 -1924.94 -387.73 -45.97 0.0 1 1 Hide 0 0 0
+DUZJ 342.00 11 1 -1903.99 -485.80 -130.58 -250.0 0 0 InvestigateNoise 0 0 0
+DUZJ 344.01 1 1 -1680.03 -858.77 -132.04 0.0 0 1 Hide 0 0 0
+DUZJ 344.01 5 1 -1904.00 -443.08 -71.39 -250.0 0 0 InvestigateNoise 0 0 0
+DUZJ 344.01 6 2 -2541.21 -114.18 114.35 92.0 0 0 InvestigateNoise 0 0 0
+DUZJ 344.01 8 2 -2046.15 -313.38 -27.97 0.0 0 0 Hunt 0 0 0
+DUZJ 344.01 9 1 -1872.03 -392.92 -173.12 250.0 0 0 InvestigateNoise 0 0 0
+DUZJ 344.01 10 2 -1924.94 -387.73 -45.97 0.0 1 1 Hide 0 0 0
+DUZJ 344.01 11 1 -1728.05 -723.62 -130.24 250.0 0 0 InvestigateNoise 0 0 0
+DUZDMG t=345.3744 victim=5 attacker=8 dmg=21.8 type=4098 hitgroup=7 hp=78 armor=0 dist=57
+DUZDMG t=345.4661 victim=5 attacker=8 dmg=21.8 type=4098 hitgroup=7 hp=57 armor=0 dist=67
+DUZDMG t=345.5591 victim=5 attacker=8 dmg=21.8 type=4098 hitgroup=7 hp=36 armor=0 dist=79
+DUZDMG t=345.6512 victim=5 attacker=8 dmg=21.8 type=4098 hitgroup=7 hp=15 armor=0 dist=93
+L 12/06/2026 - 19:03:30: "Duz12<8><BOT><CT>" killed "Duz3<5><BOT><TERRORIST>" with "famas"
+DUZJ 346.01 1 1 -1680.03 -858.74 -225.49 0.0 1 1 Hide 0 0 0
+DUZJ 346.01 6 2 -2532.49 -153.72 68.03 -230.0 0 0 Hide 0 0 0
+DUZJ 346.01 8 2 -2019.86 -294.85 -27.97 0.0 1 1 Hunt 0 0 0
+DUZJ 346.01 9 1 -1872.03 -386.37 -168.11 100.0 0 0 InvestigateNoise 0 0 0
+DUZJ 346.01 10 2 -2001.55 -226.04 -27.97 -250.0 0 1 Hide 0 0 0
+DUZJ 346.01 11 1 -1680.03 -788.79 -136.42 0.0 1 1 InvestigateNoise 0 0 0
+DUZDMG t=346.0916 victim=9 attacker=0 dmg=3.0 type=16384 hitgroup=0 hp=73 armor=0 dist=-1
+DUZDMG t=347.1004 victim=9 attacker=0 dmg=4.0 type=16384 hitgroup=0 hp=70 armor=0 dist=-1
+DUZDMG t=347.4267 victim=11 attacker=0 dmg=3.0 type=16384 hitgroup=1 hp=100 armor=0 dist=-1
+DUZJ 348.00 1 1 -1680.03 -858.74 -237.97 0.0 0 0 Hide 0 0 0
+DUZJ 348.00 6 2 -2520.36 -5.25 236.53 0.0 0 0 Hide 0 0 0
+DUZJ 348.00 8 2 -2020.42 -292.57 -27.97 0.0 1 0 Hunt 0 0 0
+DUZJ 348.00 9 1 -1872.00 -383.73 -142.21 100.0 0 0 InvestigateNoise 0 0 0
+DUZJ 348.00 10 2 -2475.79 -276.12 -27.97 -250.0 0 0 Hide 0 0 0
+DUZJ 348.00 11 1 -1680.03 -791.65 -219.97 0.0 1 1 InvestigateNoise 0 0 0
+DUZDMG t=348.1019 victim=9 attacker=0 dmg=5.0 type=16384 hitgroup=0 hp=66 armor=0 dist=-1
+DUZDMG t=348.4360 victim=11 attacker=0 dmg=4.0 type=16384 hitgroup=1 hp=97 armor=0 dist=-1
+DUZDMG t=349.1079 victim=9 attacker=0 dmg=5.0 type=16384 hitgroup=0 hp=61 armor=0 dist=-1
+DUZDMG t=349.3807 victim=1 attacker=0 dmg=3.0 type=16384 hitgroup=0 hp=98 armor=0 dist=-1
+DUZDMG t=349.4413 victim=11 attacker=0 dmg=5.0 type=16384 hitgroup=1 hp=93 armor=0 dist=-1
+DUZJ 350.01 1 1 -1680.03 -858.74 -237.97 0.0 0 0 Hide 0 0 0
+DUZJ 350.01 6 2 -2519.04 -30.96 196.03 230.0 0 0 Hide 0 0 0
+DUZJ 350.01 8 2 -2020.42 -292.57 -27.97 0.0 1 0 Hunt 0 0 0
+DUZJ 350.01 9 1 -1904.00 -383.73 -119.88 -100.0 0 0 InvestigateNoise 0 0 0
+DUZJ 350.01 10 2 -2624.96 -180.28 -27.97 -250.0 0 0 Hide 0 0 0
+DUZJ 350.01 11 1 -1680.03 -791.65 -219.97 0.0 1 1 InvestigateNoise 0 0 0
+DUZDMG t=350.1106 victim=9 attacker=0 dmg=5.0 type=16384 hitgroup=0 hp=56 armor=0 dist=-1
+DUZDMG t=350.3828 victim=1 attacker=0 dmg=4.0 type=16384 hitgroup=0 hp=95 armor=0 dist=-1
+DUZDMG t=350.4441 victim=11 attacker=0 dmg=5.0 type=16384 hitgroup=1 hp=88 armor=0 dist=-1
+DUZDMG t=351.1191 victim=9 attacker=0 dmg=5.0 type=16384 hitgroup=0 hp=51 armor=0 dist=-1
+DUZDMG t=351.3920 victim=1 attacker=0 dmg=5.0 type=16384 hitgroup=0 hp=91 armor=0 dist=-1
+DUZDMG t=351.4542 victim=11 attacker=0 dmg=5.0 type=16384 hitgroup=1 hp=83 armor=0 dist=-1
+DUZJ 352.00 1 1 -1680.03 -858.74 -219.97 0.0 0 0 Hunt 0 0 0
+DUZJ 352.00 6 2 -2396.74 -60.38 22.39 -230.0 0 0 Hide 0 0 0
+DUZJ 352.00 8 2 -2020.42 -292.57 -27.97 0.0 0 0 MoveTo 0 0 0
+DUZJ 352.00 9 1 -1904.00 -323.61 -121.98 -100.0 0 0 InvestigateNoise 0 0 0
+DUZJ 352.00 10 2 -2655.97 31.97 -45.97 0.0 0 0 Hide 0 0 0
+DUZJ 352.00 11 1 -1680.03 -791.65 -219.97 0.0 1 1 InvestigateNoise 0 0 0
+DUZDMG t=352.1260 victim=6 attacker=6 dmg=21.3 type=32 hitgroup=0 hp=32 armor=100 dist=0
+DUZDMG t=352.1260 victim=9 attacker=0 dmg=5.0 type=16384 hitgroup=0 hp=46 armor=0 dist=-1
+DUZDMG t=352.4001 victim=1 attacker=0 dmg=5.0 type=16384 hitgroup=0 hp=86 armor=0 dist=-1
+DUZDMG t=352.4615 victim=11 attacker=0 dmg=5.0 type=16384 hitgroup=1 hp=78 armor=0 dist=-1
+DUZDMG t=353.1360 victim=9 attacker=0 dmg=5.0 type=16384 hitgroup=0 hp=41 armor=0 dist=-1
+DUZDMG t=353.4030 victim=1 attacker=0 dmg=5.0 type=16384 hitgroup=0 hp=81 armor=0 dist=-1
+DUZDMG t=353.4645 victim=11 attacker=0 dmg=5.0 type=16384 hitgroup=1 hp=73 armor=0 dist=-1
+DUZJ 354.01 1 1 -1680.03 -858.64 -219.97 250.0 0 0 Hunt 0 0 0
+DUZJ 354.01 6 2 -2419.45 -4.55 -45.97 -230.0 0 0 Hide 0 0 0
+DUZJ 354.01 8 2 -2020.42 -292.57 -27.97 0.0 0 0 MoveTo 0 0 0
+DUZJ 354.01 9 1 -1904.00 -298.84 -89.54 -100.0 0 0 InvestigateNoise 0 0 0
+DUZJ 354.01 10 2 -2655.97 31.97 -45.97 0.0 0 0 Hide 0 0 0
+DUZJ 354.01 11 1 -1719.27 -830.83 -219.97 -250.0 0 0 Hide 0 0 0
+DUZDMG t=354.1403 victim=9 attacker=0 dmg=5.0 type=16384 hitgroup=0 hp=36 armor=0 dist=-1
+DUZDMG t=354.4114 victim=1 attacker=0 dmg=5.0 type=16384 hitgroup=0 hp=76 armor=0 dist=-1
+DUZDMG t=354.4746 victim=11 attacker=0 dmg=5.0 type=16384 hitgroup=1 hp=68 armor=0 dist=-1
+DUZDMG t=355.1439 victim=9 attacker=0 dmg=5.0 type=16384 hitgroup=0 hp=31 armor=0 dist=-1
+DUZDMG t=355.4154 victim=1 attacker=0 dmg=5.0 type=16384 hitgroup=0 hp=71 armor=0 dist=-1
+DUZDMG t=355.4770 victim=11 attacker=0 dmg=5.0 type=16384 hitgroup=1 hp=63 armor=0 dist=-1
+DUZJ 356.01 1 1 -1680.00 -513.71 -220.00 250.0 0 0 Hunt 0 0 0
+DUZJ 356.01 6 2 -2441.83 11.11 -45.97 0.0 0 0 Hide 0 0 0
+DUZJ 356.01 8 2 -1919.06 -416.98 -27.97 0.0 1 1 MoveTo 0 0 0
+DUZJ 356.01 9 1 -1921.01 -299.09 -27.97 -100.0 0 0 InvestigateNoise 0 0 0
+DUZJ 356.01 10 2 -2606.03 -125.03 -27.97 250.0 0 0 Hunt 0 0 0
+DUZJ 356.01 11 1 -1903.97 -954.17 -220.00 -250.0 0 1 Hide 0 0 0
+DUZDMG t=356.4188 victim=1 attacker=0 dmg=5.0 type=16384 hitgroup=0 hp=66 armor=0 dist=-1
+DUZDMG t=356.4810 victim=11 attacker=0 dmg=5.0 type=16384 hitgroup=1 hp=58 armor=0 dist=-1
+DUZDMG t=357.4229 victim=1 attacker=0 dmg=5.0 type=16384 hitgroup=0 hp=61 armor=0 dist=-1
+DUZDMG t=357.4852 victim=11 attacker=0 dmg=5.0 type=16384 hitgroup=1 hp=53 armor=0 dist=-1
+DUZJ 358.00 1 1 -1680.00 -442.02 -191.93 250.0 0 0 Hunt 0 0 0
+DUZJ 358.00 6 2 -2433.99 -8.76 -45.97 0.0 1 1 Hide 0 0 0
+DUZJ 358.00 8 2 -1919.06 -416.98 -27.97 0.0 1 1 MoveTo 0 0 0
+DUZJ 358.00 9 1 -2128.55 -301.32 -27.97 0.0 1 1 Idle 0 0 0
+DUZJ 358.00 10 2 -2513.02 -303.72 -27.97 0.0 1 1 Hunt 0 0 0
+DUZJ 358.00 11 1 -1903.97 -920.69 -194.12 -250.0 0 0 Hunt 0 0 0
+DUZDMG t=358.4241 victim=1 attacker=0 dmg=5.0 type=16384 hitgroup=0 hp=56 armor=0 dist=-1
+DUZDMG t=358.4856 victim=11 attacker=0 dmg=5.0 type=16384 hitgroup=1 hp=48 armor=0 dist=-1
+DUZDMG t=359.4265 victim=1 attacker=0 dmg=5.0 type=16384 hitgroup=0 hp=51 armor=0 dist=-1
+DUZDMG t=359.4883 victim=11 attacker=0 dmg=5.0 type=16384 hitgroup=1 hp=43 armor=0 dist=-1
+DUZJ 360.00 1 1 -1680.00 -442.02 -183.65 250.0 0 0 Hunt 0 0 0
+DUZJ 360.00 6 2 -2433.99 -8.76 -45.97 0.0 1 1 Hide 0 0 0
+DUZJ 360.00 8 2 -1919.06 -416.98 -27.97 0.0 1 1 MoveTo 0 0 0
+DUZJ 360.00 9 1 -2166.51 -301.87 -27.97 0.0 1 1 Idle 0 0 0
+DUZJ 360.00 10 2 -2513.02 -303.72 -27.97 0.0 1 1 Hunt 0 0 0
+DUZJ 360.00 11 1 -1903.97 -926.32 -219.99 -250.0 0 0 Hunt 0 0 0
+DUZDMG t=360.4280 victim=1 attacker=0 dmg=5.0 type=16384 hitgroup=0 hp=46 armor=0 dist=-1
+DUZDMG t=360.4886 victim=11 attacker=0 dmg=5.0 type=16384 hitgroup=1 hp=38 armor=0 dist=-1
+DUZDMG t=361.4335 victim=1 attacker=0 dmg=5.0 type=16384 hitgroup=0 hp=41 armor=0 dist=-1
+DUZDMG t=361.4953 victim=11 attacker=0 dmg=5.0 type=16384 hitgroup=1 hp=33 armor=0 dist=-1
+DUZJ 362.01 1 1 -1680.00 -442.02 -151.21 250.0 0 0 Hunt 0 0 0
+DUZJ 362.01 6 2 -2433.99 -8.76 -45.97 0.0 1 1 Hide 0 0 0
+DUZJ 362.01 8 2 -1919.06 -416.98 -27.97 0.0 1 1 MoveTo 0 0 0
+DUZJ 362.01 9 1 -2166.51 -301.87 -27.97 0.0 1 1 Idle 0 0 0
+DUZJ 362.01 10 2 -2513.02 -303.72 -27.97 0.0 1 1 Hunt 0 0 0
+DUZJ 362.01 11 1 -1888.50 -951.04 -189.58 -250.0 0 0 Hunt 0 0 0
+DUZDMG t=362.4390 victim=1 attacker=0 dmg=5.0 type=16384 hitgroup=0 hp=36 armor=0 dist=-1
+DUZDMG t=362.5019 victim=11 attacker=0 dmg=5.0 type=16384 hitgroup=1 hp=28 armor=0 dist=-1
+DUZDMG t=363.4468 victim=1 attacker=0 dmg=5.0 type=16384 hitgroup=0 hp=31 armor=0 dist=-1
+DUZDMG t=363.5084 victim=11 attacker=0 dmg=5.0 type=16384 hitgroup=1 hp=23 armor=0 dist=-1
+DUZJ 364.00 1 1 -1680.00 -442.02 -134.34 250.0 0 0 Hunt 0 0 0
+DUZJ 364.00 6 2 -2433.99 -8.76 -45.97 0.0 1 1 Hide 0 0 0
+DUZJ 364.00 8 2 -1919.06 -416.98 -45.97 0.0 1 1 Hide 0 0 0
+DUZJ 364.00 9 1 -2166.51 -301.87 -27.97 0.0 1 1 Idle 0 0 0
+DUZJ 364.00 10 2 -2513.02 -303.72 -27.97 0.0 0 1 Hide 0 0 0
+DUZJ 364.00 11 1 -1903.97 -950.16 -187.35 -250.0 0 0 Hunt 0 0 0
+DUZDMG t=364.4525 victim=1 attacker=0 dmg=5.0 type=16384 hitgroup=0 hp=26 armor=0 dist=-1
+DUZDMG t=364.5135 victim=11 attacker=0 dmg=5.0 type=16384 hitgroup=1 hp=18 armor=0 dist=-1
+DUZDMG t=365.4584 victim=1 attacker=0 dmg=5.0 type=16384 hitgroup=0 hp=21 armor=0 dist=-1
+DUZDMG t=365.5206 victim=11 attacker=0 dmg=5.0 type=16384 hitgroup=1 hp=13 armor=0 dist=-1
+DUZJ 366.01 1 1 -1711.97 -441.71 -125.81 -100.0 0 0 InvestigateNoise 0 0 0
+DUZJ 366.01 6 2 -2480.06 -295.99 -27.97 -230.0 0 1 Hide 0 0 0
+DUZJ 366.01 8 2 -1919.06 -416.98 -45.97 0.0 1 1 Hide 0 0 0
+DUZJ 366.01 9 1 -2166.51 -301.87 -27.97 0.0 1 1 Idle 0 0 0
+DUZJ 366.01 10 2 -2520.68 -103.10 116.03 -250.0 0 1 Hide 0 0 0
+DUZJ 366.01 11 1 -1903.97 -950.16 -160.42 -100.0 0 0 InvestigateNoise 0 0 0
+DUZDMG t=366.4610 victim=1 attacker=0 dmg=5.0 type=16384 hitgroup=0 hp=16 armor=0 dist=-1
+DUZDMG t=366.5233 victim=11 attacker=0 dmg=5.0 type=16384 hitgroup=1 hp=8 armor=0 dist=-1
+DUZDMG t=367.4662 victim=1 attacker=0 dmg=5.0 type=16384 hitgroup=0 hp=11 armor=0 dist=-1
+DUZDMG t=367.5284 victim=11 attacker=0 dmg=5.0 type=16384 hitgroup=1 hp=3 armor=0 dist=-1
+L 12/06/2026 - 19:03:52: "Duz7<11><BOT><TERRORIST>" committed suicide with "worldspawn" (world)
+DUZJ 368.00 1 1 -1712.00 -441.06 -93.69 -100.0 0 0 InvestigateNoise 0 0 0
+DUZJ 368.00 6 2 -2510.92 -79.69 149.65 0.0 0 1 Hide 0 0 0
+DUZJ 368.00 8 2 -1919.06 -416.98 -45.97 0.0 1 1 Hide 0 0 0
+DUZJ 368.00 9 1 -2166.51 -301.87 -27.97 0.0 1 1 Idle 0 0 0
+DUZJ 368.00 10 2 -2518.29 31.60 244.03 -250.0 0 1 Hide 0 0 0
+DUZDMG t=368.4662 victim=1 attacker=0 dmg=5.0 type=16384 hitgroup=0 hp=6 armor=0 dist=-1
+DUZDMG t=369.4694 victim=1 attacker=0 dmg=5.0 type=16384 hitgroup=0 hp=1 armor=0 dist=-1
+L 12/06/2026 - 19:03:54: "Duz10<1><BOT><TERRORIST>" committed suicide with "worldspawn" (world)
+DUZJ 370.01 6 2 -2480.21 179.40 260.03 -230.0 0 0 Hide 0 0 0
+DUZJ 370.01 8 2 -2035.84 -346.40 -27.97 0.0 0 0 Hide 0 0 0
+DUZJ 370.01 9 1 -2236.55 -302.89 -27.97 -250.0 1 1 Idle 0 0 0
+DUZJ 370.01 10 2 -2511.21 455.81 260.03 -250.0 0 0 Hide 0 0 0
+DUZJ 372.00 6 2 -2556.97 115.28 260.03 92.0 0 0 InvestigateNoise 0 0 0
+DUZJ 372.00 8 2 -2151.13 -404.07 -11.97 96.0 0 0 InvestigateNoise 0 0 0
+DUZJ 372.00 9 1 -2440.47 -305.86 -27.97 0.0 1 1 Idle 0 0 0
+DUZJ 372.00 10 2 -2584.00 448.03 242.03 0.0 0 0 Hide 0 0 0
+DUZJ 374.00 6 2 -2471.40 -30.78 196.03 0.0 1 1 InvestigateNoise 0 0 0
+DUZJ 374.00 8 2 -2151.10 -603.16 -11.97 96.0 0 0 InvestigateNoise 0 0 0
+DUZJ 374.00 9 1 -2440.47 -305.86 -27.97 0.0 1 0 Idle 0 0 0
+DUZJ 374.00 10 2 -2584.00 448.03 242.03 0.0 0 0 Hide 0 0 0
+DUZJ 376.01 6 2 -2471.40 -30.78 196.03 0.0 1 1 InvestigateNoise 0 0 0
+DUZJ 376.01 8 2 -2317.54 -633.28 -27.97 -240.0 0 0 Hunt 0 0 0
+DUZJ 376.01 9 1 -2435.77 -226.68 -27.97 -250.0 0 1 Hunt 0 0 0
+DUZJ 376.01 10 2 -2495.81 455.22 260.03 0.0 0 0 Hunt 0 0 0
+DUZJ 378.00 6 2 -2478.34 -21.24 196.03 -230.0 0 1 Hide 0 0 0
+DUZJ 378.00 8 2 -2344.30 -426.66 -27.97 -96.0 0 0 InvestigateNoise 0 0 0
+DUZJ 378.00 9 1 -2530.52 -242.64 -27.97 -250.0 0 1 Hunt 0 0 0
+DUZJ 378.00 10 2 -2521.84 24.80 292.72 250.0 0 0 Hunt 0 0 0
+DUZJ 380.01 6 2 -2559.59 167.40 260.03 0.0 0 0 Hide 0 0 0
+DUZJ 380.01 8 2 -2392.45 -271.45 -27.97 0.0 0 0 InvestigateNoise 0 0 0
+DUZJ 380.01 9 1 -2557.17 -201.83 2.03 0.0 1 1 InvestigateNoise 0 0 0
+DUZJ 380.01 10 2 -2405.37 -1.39 84.27 0.0 1 0 Hunt 0 0 0
+DUZDMG t=380.2026 victim=10 attacker=10 dmg=31.2 type=32 hitgroup=0 hp=82 armor=90 dist=0
+DUZDMG t=381.1121 victim=8 attacker=9 dmg=30.0 type=4098 hitgroup=3 hp=23 armor=100 dist=57
+DUZJ 382.01 6 2 -2551.39 79.48 260.03 92.0 0 0 InvestigateNoise 0 0 0
+DUZJ 382.01 8 2 -2523.41 -170.37 52.03 96.0 0 0 InvestigateNoise 0 0 0
+DUZJ 382.01 9 1 -2565.54 -202.59 2.03 0.0 1 1 InvestigateNoise 0 0 0
+DUZJ 382.01 10 2 -2272.98 31.97 -27.97 0.0 1 0 Hunt 0 0 0
+DUZDMG t=383.8699 victim=8 attacker=9 dmg=18.0 type=4098 hitgroup=6 hp=8 armor=92 dist=49
+L 12/06/2026 - 19:04:08: "Duz5<9><BOT><TERRORIST>" killed "Duz12<8><BOT><CT>" with "glock18"
+DUZJ 384.00 6 2 -2528.60 -60.87 164.03 0.0 1 1 InvestigateNoise 0 0 0
+DUZJ 384.00 9 1 -2565.54 -202.59 2.03 0.0 1 1 InvestigateNoise 0 0 0
+DUZJ 384.00 10 2 -2085.88 -140.49 -27.97 0.0 0 0 Hunt 0 0 0
+DUZJ 386.01 6 2 -2528.60 -60.87 164.03 0.0 1 1 InvestigateNoise 0 0 0
+DUZJ 386.01 9 1 -2581.77 -201.05 -27.97 0.0 0 1 Hide 0 0 0
+DUZJ 386.01 10 2 -2291.96 -237.98 -27.97 -100.0 0 0 InvestigateNoise 0 0 0
+DUZJ 388.01 6 2 -2528.60 -60.87 164.03 0.0 1 0 InvestigateNoise 0 0 0
+DUZJ 388.01 9 1 -2583.31 31.97 -45.97 0.0 0 0 Hide 0 0 0
+DUZJ 388.01 10 2 -2466.31 -248.65 10.10 -250.0 0 0 InvestigateNoise 0 0 0
+DUZJ 390.01 6 2 -2519.40 -69.47 206.03 230.0 0 0 MoveTo 0 0 0
+DUZJ 390.01 9 1 -2583.31 31.97 -45.97 0.0 0 1 Hide 0 0 0
+DUZJ 390.01 10 2 -2606.25 -216.84 -27.97 0.0 0 0 InvestigateNoise 0 0 0
+DUZJ 392.00 6 2 -2507.02 -152.25 117.60 230.0 0 0 MoveTo 0 0 0
+DUZJ 392.00 9 1 -2598.41 -50.08 -27.97 -96.0 0 0 InvestigateNoise 0 0 0
+DUZJ 392.00 10 2 -2458.75 -183.21 63.89 250.0 0 0 Hunt 0 0 0
+DUZJ 394.01 6 2 -2605.41 -236.71 -22.20 -92.0 0 1 MoveTo 0 0 0
+DUZJ 394.01 9 1 -2585.59 -149.85 -27.97 0.0 1 1 InvestigateNoise 0 0 0
+DUZJ 394.01 10 2 -2085.05 -256.14 -27.97 250.0 0 0 Hunt 0 0 0
+DUZJ 396.01 6 2 -2584.09 -118.25 -27.97 0.0 0 0 Hunt 0 0 0
+DUZJ 396.01 9 1 -2591.13 -46.34 -27.97 0.0 1 1 InvestigateNoise 0 0 0
+DUZJ 396.01 10 2 -1922.73 -417.07 -27.97 -100.0 0 0 InvestigateNoise 0 0 0
+DUZJ 398.01 6 2 -2576.00 -221.86 -27.97 230.0 0 0 Hunt 0 0 0
+DUZJ 398.01 9 1 -2591.13 -46.34 -27.97 0.0 1 1 InvestigateNoise 0 0 0
+DUZJ 398.01 10 2 -2119.66 -302.88 -27.97 -100.0 0 0 InvestigateNoise 0 0 0
+DUZJ 400.00 6 2 -2537.11 -130.18 84.03 -230.0 0 0 Hunt 0 0 0
+DUZJ 400.00 9 1 -2591.13 -46.34 -27.97 0.0 1 1 InvestigateNoise 0 0 0
+DUZJ 400.00 10 2 -2381.02 -229.26 -27.97 -100.0 0 0 InvestigateNoise 0 0 0
+DUZJ 402.00 6 2 -2588.21 301.76 260.03 -230.0 0 0 Hunt 0 0 0
+DUZJ 402.00 9 1 -2592.27 -185.39 -27.97 -240.0 0 0 MoveTo 1 0 10
+DUZJ 402.00 10 2 -2598.91 -217.95 -6.52 100.0 0 0 InvestigateNoise 1 0 9
+DUZJ 404.01 6 2 -2619.90 338.33 260.03 230.0 0 0 Hunt 0 0 0
+DUZJ 404.01 9 1 -2535.52 -183.28 36.03 0.0 0 0 MoveTo 0 0 0
+DUZJ 404.01 10 2 -2582.58 -216.70 -20.28 0.0 0 0 InvestigateNoise 0 0 0
+DUZJ 406.00 6 2 -2541.67 74.89 260.03 -250.0 1 1 Hunt 0 0 0
+DUZJ 406.00 9 1 -2543.07 -27.83 196.03 0.0 1 1 InvestigateNoise 0 0 0
+DUZJ 406.00 10 2 -2594.39 -327.66 -27.97 100.0 0 0 InvestigateNoise 0 0 0
+DUZJ 408.00 6 2 -2596.20 271.35 260.03 0.0 1 0 Hunt 0 0 0
+DUZJ 408.00 9 1 -2540.67 -52.67 164.03 0.0 1 0 InvestigateNoise 0 0 0
+DUZJ 408.00 10 2 -2520.88 -507.72 -27.97 100.0 0 0 InvestigateNoise 0 0 0
+DUZJ 410.01 6 2 -2617.77 271.98 260.03 0.0 0 0 MoveTo 0 0 0
+DUZJ 410.01 9 1 -2535.35 -48.03 171.72 240.0 0 0 MoveTo 0 0 0
+DUZJ 410.01 10 2 -2416.80 -672.08 -27.97 100.0 0 0 InvestigateNoise 0 0 0
+DUZJ 412.01 6 2 -2499.93 21.88 247.08 250.0 0 1 MoveTo 0 0 0
+DUZJ 412.01 9 1 -2541.48 10.39 228.03 0.0 0 1 MoveTo 0 0 0
+DUZJ 412.01 10 2 -2277.92 -813.80 -27.97 100.0 0 0 InvestigateNoise 0 0 0
+DUZDMG t=412.1262 victim=6 attacker=9 dmg=36.2 type=4098 hitgroup=3 hp=11 armor=100 dist=41
+L 12/06/2026 - 19:04:37: "Duz5<9><BOT><TERRORIST>" killed "Duz11<6><BOT><CT>" with "galil"
+DUZDMG t=413.3354 victim=9 attacker=9 dmg=27.3 type=32 hitgroup=0 hp=73 armor=0 dist=0
+DUZJ 414.00 9 1 -2576.73 -5.88 -27.97 -240.0 0 0 Hunt 0 0 0
+DUZJ 414.00 10 2 -2247.16 -832.23 -45.97 0.0 1 0 InvestigateNoise 0 0 0
+DUZJ 416.00 9 1 -2554.79 -415.82 -27.97 240.0 0 0 Hunt 0 0 0
+DUZJ 416.00 10 2 -2247.16 -832.23 -45.97 0.0 1 1 InvestigateNoise 0 0 0
+DUZJ 418.01 9 1 -2488.37 -485.45 -27.97 0.0 1 1 Hunt 0 0 0
+DUZJ 418.01 10 2 -2247.16 -832.23 -45.97 0.0 1 1 InvestigateNoise 0 0 0
+DUZJ 420.00 9 1 -2488.37 -485.45 -27.97 0.0 1 1 Hunt 0 0 0
+DUZJ 420.00 10 2 -2247.16 -832.23 -45.97 0.0 1 1 InvestigateNoise 0 0 0
+DUZJ 422.00 9 1 -2488.37 -485.45 -27.97 0.0 1 0 Hunt 0 0 0
+DUZJ 422.00 10 2 -2013.91 -959.65 -27.97 0.0 0 0 Hide 0 0 0
+DUZJ 424.00 9 1 -2488.37 -485.45 -27.97 0.0 1 0 Hunt 0 0 0
+DUZJ 424.00 10 2 -1924.25 -990.06 -45.97 0.0 0 0 Hide 0 0 0
+DUZJ 426.00 9 1 -2543.17 -610.44 -27.97 240.0 0 0 MoveTo 0 0 0
+DUZJ 426.00 10 2 -1924.25 -990.06 -45.97 0.0 0 0 Hide 0 0 0
+DUZJ 428.01 9 1 -2200.66 -922.65 -27.97 240.0 0 1 MoveTo 0 0 0
+DUZJ 428.01 10 2 -1924.25 -990.06 -27.97 0.0 0 1 Idle 0 0 0
+DUZDMG t=428.5302 victim=10 attacker=9 dmg=29.0 type=4098 hitgroup=5 hp=51 armor=90 dist=168
+DUZDMG t=428.6339 victim=10 attacker=9 dmg=29.0 type=4098 hitgroup=2 hp=29 armor=87 dist=159
+DUZDMG t=429.0336 victim=10 attacker=9 dmg=116.0 type=4098 hitgroup=1 hp=7 armor=84 dist=135
+L 12/06/2026 - 19:04:54: "Duz5<9><BOT><TERRORIST>" killed "Duz1<10><BOT><CT>" with "galil"
+L 12/06/2026 - 19:04:54: Team "TERRORIST" triggered "Terrorists_Win" (CT "2") (T "1")
+L 12/06/2026 - 19:04:54: World triggered "Round_End"
+DUZJ 430.00 9 1 -2114.59 -991.36 -27.97 -240.0 0 0 Hunt 0 0 0
+DUZJ 432.00 9 1 -2398.21 -708.86 -27.97 0.0 0 0 Hunt 0 0 0
+DUZJ 434.01 9 1 -2529.04 -277.17 -27.97 0.0 0 0 Hunt 0 0 0
+L 12/06/2026 - 19:04:59: World triggered "Round_Start"
+DUZJ 436.01 1 1 -1024.00 -896.00 -27.97 0.0 0 0 Buy 0 0 0
+DUZJ 436.01 2 2 -2224.00 -800.00 -27.97 0.0 0 0 Buy 0 0 0
+DUZJ 436.01 3 1 -1152.00 -800.00 -27.97 0.0 0 0 Buy 0 0 0
+DUZJ 436.01 4 2 -2304.00 -640.00 -27.97 0.0 0 0 Buy 0 0 0
+DUZJ 436.01 5 1 -1024.00 -768.00 -27.97 0.0 0 0 Buy 0 0 0
+DUZJ 436.01 6 2 -2304.00 -768.00 -27.97 0.0 0 0 Buy 0 0 0
+DUZJ 436.01 7 1 -1024.00 -640.00 -27.97 0.0 0 0 Buy 0 0 0
+DUZJ 436.01 8 2 -2368.00 -416.00 -27.97 0.0 0 0 Buy 0 0 0
+DUZJ 436.01 9 1 -1024.00 -512.00 -27.97 0.0 0 0 Buy 0 0 0
+DUZJ 436.01 10 2 -2304.00 -512.00 -27.97 0.0 0 0 Buy 0 0 0
+DUZJ 436.01 11 1 -1088.00 -576.00 -27.97 0.0 0 0 Buy 0 0 0
+DUZJ 436.01 12 2 -2224.00 -672.00 -27.97 0.0 0 0 Buy 0 0 0
+DUZJ 438.00 1 1 -1026.29 -593.54 -27.97 -250.0 0 0 Hide 0 0 0
+DUZJ 438.00 2 2 -2066.25 -982.50 -45.97 250.0 0 0 Hide 0 0 0
+DUZJ 438.00 3 1 -1229.72 -859.00 19.55 250.0 0 0 Hunt 0 0 0
+DUZJ 438.00 4 2 -2277.79 -393.84 -27.97 250.0 0 0 Hunt 1 1 8
+DUZJ 438.00 5 1 -1024.00 -462.74 -27.97 0.0 0 0 Hide 0 0 0
+DUZJ 438.00 6 2 -2443.68 -516.59 -27.97 250.0 0 0 Hunt 0 0 0
+DUZJ 438.00 7 1 -1182.22 -728.83 -27.97 250.0 0 0 Hide 0 0 0
+DUZJ 438.00 8 2 -2310.16 -416.00 -27.97 250.0 0 0 Hunt 1 1 4
+DUZJ 438.00 9 1 -1253.81 -280.23 -27.97 -250.0 0 0 Hunt 0 0 0
+DUZJ 438.00 10 2 -2164.57 -404.87 -27.97 250.0 0 0 Hunt 0 0 0
+DUZJ 438.00 11 1 -1211.67 -405.46 -11.97 0.0 0 0 Hunt 0 0 0
+DUZJ 438.00 12 2 -2319.25 -515.85 -27.97 250.0 0 0 InvestigateNoise 0 0 0
+DUZJ 440.00 1 1 -1136.03 -163.10 -27.97 0.0 0 0 Hide 0 0 0
+DUZJ 440.00 2 2 -1974.96 -962.19 -27.97 250.0 1 1 Hide 0 0 0
+DUZJ 440.00 3 1 -1047.27 -813.16 -27.97 0.0 0 0 Hide 0 0 0
+DUZJ 440.00 4 2 -2031.20 -369.51 36.03 92.0 1 1 Hunt 0 0 0
+DUZJ 440.00 5 1 -981.32 3.24 -27.97 -230.0 0 0 Hide 0 0 0
+DUZJ 440.00 6 2 -2244.70 -329.44 -45.97 0.0 1 1 Hunt 0 0 0
+DUZJ 440.00 7 1 -928.03 -991.97 -45.97 0.0 0 0 Hide 0 0 0
+DUZJ 440.00 8 2 -2258.08 -402.62 -27.97 230.0 0 0 InvestigateNoise 0 0 0
+DUZJ 440.00 9 1 -1384.33 -275.79 -27.97 0.0 0 0 Hide 0 0 0
+DUZJ 440.00 10 2 -2068.55 -323.73 -27.97 100.0 1 1 Hunt 0 0 0
+DUZJ 440.00 11 1 -1335.30 -278.14 -27.97 0.0 0 0 Hunt 0 0 0
+DUZJ 440.00 12 2 -2292.52 -437.42 -27.97 -250.0 0 0 InvestigateNoise 0 0 0
+DUZJ 442.01 1 1 -1136.03 31.97 -45.97 0.0 0 0 Hide 0 0 0
+DUZJ 442.01 2 2 -1761.13 -966.69 -127.51 0.0 0 0 Hunt 0 0 0
+DUZJ 442.01 3 1 -1028.10 -327.25 -27.97 250.0 0 0 Hide 0 0 0
+DUZJ 442.01 4 2 -2030.92 -369.50 36.03 92.0 1 1 Hunt 0 0 0
+DUZJ 442.01 5 1 -992.62 31.97 -45.97 0.0 0 0 Hide 0 0 0
+DUZJ 442.01 6 2 -2244.70 -329.44 -45.97 0.0 1 1 Hunt 0 0 0
+DUZJ 442.01 7 1 -928.03 -991.97 -45.97 0.0 0 0 Hide 0 0 0
+DUZJ 442.01 8 2 -2175.12 -384.36 -45.97 0.0 1 1 InvestigateNoise 0 0 0
+DUZJ 442.01 9 1 -1384.33 -275.79 -27.97 0.0 0 0 Hunt 0 0 0
+DUZJ 442.01 10 2 -1885.57 -323.66 -57.34 100.0 1 1 Hunt 0 0 0
+DUZJ 442.01 11 1 -1335.30 -278.14 -27.97 0.0 0 0 Hunt 0 0 0
+DUZJ 442.01 12 2 -2289.51 -358.49 -27.97 0.0 1 1 InvestigateNoise 0 0 0
+DUZJ 444.01 1 1 -1139.54 -10.82 -27.97 -245.0 0 0 InvestigateNoise 0 0 0
+DUZJ 444.01 2 2 -1771.21 -966.53 -107.51 250.0 1 1 Idle 0 0 0
+DUZJ 444.01 3 1 -982.43 -0.06 -27.97 0.0 0 0 Hide 1 1 5
+DUZJ 444.01 4 2 -2030.92 -369.50 36.03 92.0 1 1 Hunt 0 0 0
+DUZJ 444.01 5 1 -992.62 32.00 -45.97 0.0 0 0 Hide 1 1 3
+DUZJ 444.01 6 2 -2244.70 -329.44 -45.97 0.0 1 1 Hunt 0 0 0
+DUZJ 444.01 7 1 -928.03 -991.97 -45.97 0.0 0 0 Hide 0 0 0
+DUZJ 444.01 8 2 -2175.12 -384.36 -45.97 0.0 1 1 InvestigateNoise 0 0 0
+DUZJ 444.01 9 1 -1384.33 -275.79 -27.97 0.0 0 0 Hunt 0 0 0
+DUZJ 444.01 10 2 -1816.02 -323.66 -159.66 0.0 1 0 Hunt 0 0 0
+DUZJ 444.01 11 1 -1337.27 -278.14 -27.97 0.0 0 0 Hunt 0 0 0
+DUZJ 444.01 12 2 -2289.51 -358.49 -27.97 0.0 1 1 InvestigateNoise 0 0 0
+DUZJ 446.01 1 1 -1327.83 -275.27 -27.97 0.0 0 0 InvestigateNoise 0 0 0
+DUZJ 446.01 2 2 -1680.03 -973.93 -107.47 250.0 1 1 Idle 0 0 0
+DUZJ 446.01 3 1 -982.43 -0.06 -45.97 0.0 0 0 Hide 1 1 5
+DUZJ 446.01 4 2 -2030.92 -369.50 36.03 0.0 1 1 Hunt 0 0 0
+DUZJ 446.01 5 1 -992.62 32.00 -27.97 0.0 0 0 InvestigateNoise 1 1 3
+DUZJ 446.01 6 2 -2244.70 -329.44 -45.97 0.0 1 1 Hunt 0 0 0
+DUZJ 446.01 7 1 -928.03 -991.97 -45.97 0.0 0 0 Hide 0 0 0
+DUZJ 446.01 8 2 -2175.12 -384.36 -45.97 0.0 1 1 InvestigateNoise 0 0 0
+DUZJ 446.01 9 1 -1674.35 -275.79 15.57 -240.0 0 0 Hunt 0 0 0
+DUZJ 446.01 10 2 -1821.13 -323.66 -219.97 -100.0 1 1 Hunt 0 0 0
+DUZJ 446.01 11 1 -1400.20 -278.14 -27.97 -100.0 0 0 Hunt 0 0 0
+DUZJ 446.01 12 2 -2289.51 -358.49 -27.97 0.0 1 1 InvestigateNoise 0 0 0
+DUZDMG t=447.5553 victim=11 attacker=6 dmg=37.5 type=4098 hitgroup=3 hp=100 armor=100 dist=734
+DUZJ 448.00 1 1 -1412.46 -266.72 -27.97 245.0 0 0 Hunt 0 0 0
+DUZJ 448.00 2 2 -1680.01 -979.02 -123.57 250.0 1 0 Idle 0 0 0
+DUZJ 448.00 3 1 -982.43 -0.06 -45.97 0.0 0 0 Hide 1 1 5
+DUZJ 448.00 4 2 -2135.69 -352.20 -22.63 -230.0 0 1 Hide 0 0 0
+DUZJ 448.00 5 1 -992.62 32.00 -27.97 0.0 0 0 InvestigateNoise 1 1 3
+DUZJ 448.00 6 2 -2360.98 -236.10 -27.97 -220.0 0 1 Hide 0 0 0
+DUZJ 448.00 7 1 -928.03 -991.97 -45.97 0.0 0 0 Hide 0 0 0
+DUZJ 448.00 8 2 -2175.12 -384.36 -45.97 0.0 1 1 InvestigateNoise 0 0 0
+DUZJ 448.00 9 1 -1903.97 -184.45 -160.73 -250.0 0 0 Hunt 0 0 0
+DUZJ 448.00 10 2 -1904.00 -323.66 -202.00 -250.0 0 1 Hide 0 0 0
+DUZJ 448.00 11 1 -1553.67 -278.14 -27.97 -100.0 0 0 Hunt 0 0 0
+DUZJ 448.00 12 2 -2289.51 -358.49 -27.97 0.0 1 1 InvestigateNoise 0 0 0
+DUZDMG t=448.2628 victim=1 attacker=4 dmg=10.5 type=4098 hitgroup=7 hp=100 armor=0 dist=789
+DUZDMG t=448.8643 victim=4 attacker=6 dmg=31.0 type=4098 hitgroup=2 hp=100 armor=100 dist=248
+DUZDMG t=448.9771 victim=4 attacker=6 dmg=31.0 type=4098 hitgroup=2 hp=100 armor=100 dist=243
+DUZDMG t=448.9771 victim=11 attacker=6 dmg=27.5 type=4098 hitgroup=3 hp=72 armor=95 dist=952
+DUZDMG t=449.0901 victim=4 attacker=6 dmg=31.0 type=4098 hitgroup=5 hp=100 armor=100 dist=239
+DUZDMG t=449.0901 victim=11 attacker=6 dmg=27.5 type=4098 hitgroup=3 hp=52 armor=91 dist=972
+DUZDMG t=449.2028 victim=4 attacker=6 dmg=31.0 type=4098 hitgroup=2 hp=100 armor=100 dist=234
+DUZDMG t=449.2028 victim=11 attacker=6 dmg=27.5 type=4098 hitgroup=3 hp=32 armor=88 dist=992
+DUZDMG t=449.3150 victim=4 attacker=6 dmg=31.0 type=4098 hitgroup=2 hp=100 armor=100 dist=223
+DUZDMG t=449.3150 victim=11 attacker=6 dmg=27.5 type=4098 hitgroup=3 hp=12 armor=85 dist=1005
+L 12/06/2026 - 19:05:14: "Duz11<6><BOT><CT>" killed "Duz7<11><BOT><TERRORIST>" with "m249"
+DUZDMG t=449.5922 victim=1 attacker=4 dmg=11.0 type=4098 hitgroup=5 hp=90 armor=0 dist=1218
+DUZJ 450.01 1 1 -1220.61 -365.23 -45.97 0.0 1 0 InvestigateNoise 0 0 0
+DUZJ 450.01 2 2 -1680.01 -891.61 -144.87 250.0 1 1 Idle 0 0 0
+DUZJ 450.01 3 1 -982.43 -0.06 -45.97 0.0 0 0 Hide 1 1 5
+DUZJ 450.01 4 2 -2512.27 -244.54 -16.89 -230.0 0 1 Hide 0 0 0
+DUZJ 450.01 5 1 -992.62 31.97 -27.97 0.0 0 0 Hunt 1 1 3
+DUZJ 450.01 6 2 -2595.19 -101.24 -27.97 0.0 0 0 Hide 0 0 0
+DUZJ 450.01 7 1 -928.03 -991.97 -45.97 0.0 0 0 Hide 0 0 0
+DUZJ 450.01 8 2 -2459.94 -401.02 -27.97 -250.0 0 0 Hide 0 0 0
+DUZJ 450.01 9 1 -1680.03 -238.76 -135.44 250.0 0 0 InvestigateNoise 0 0 0
+DUZJ 450.01 10 2 -1903.97 -306.16 -170.27 -250.0 0 1 Hide 0 0 0
+DUZJ 450.01 12 2 -2354.09 -258.76 -27.97 -250.0 0 1 Hide 0 0 0
+DUZDMG t=450.5048 victim=1 attacker=4 dmg=10.0 type=4098 hitgroup=2 hp=79 armor=0 dist=1366
+DUZJ 452.00 1 1 -1220.61 -365.23 -45.97 0.0 1 0 InvestigateNoise 0 0 0
+DUZJ 452.00 2 2 -1680.01 -731.20 -162.18 0.0 1 1 Idle 0 0 0
+DUZJ 452.00 3 1 -982.43 -0.06 -45.97 0.0 0 0 Hide 1 1 5
+DUZJ 452.00 4 2 -2577.33 -156.41 -27.97 230.0 0 0 Hide 0 0 0
+DUZJ 452.00 5 1 -992.62 31.97 -27.97 0.0 0 0 InvestigateNoise 1 1 3
+DUZJ 452.00 6 2 -2597.24 31.97 -45.97 0.0 0 0 Hide 0 0 0
+DUZJ 452.00 7 1 -928.03 -988.31 -27.97 0.0 0 0 Hunt 0 0 0
+DUZJ 452.00 8 2 -2535.66 -184.42 36.03 0.0 0 1 Hide 0 0 0
+DUZJ 452.00 9 1 -1680.03 -248.67 -119.57 250.0 0 0 InvestigateNoise 0 0 0
+DUZJ 452.00 10 2 -1904.00 -305.93 -149.07 -250.0 0 1 Hide 0 0 0
+DUZJ 452.00 12 2 -2556.19 -148.44 68.03 -250.0 0 1 Hide 0 0 0
+DUZDMG t=453.0461 victim=1 attacker=4 dmg=13.8 type=4098 hitgroup=3 hp=69 armor=0 dist=1337
+DUZDMG t=453.0881 victim=2 attacker=0 dmg=3.0 type=16384 hitgroup=0 hp=100 armor=0 dist=-1
+DUZJ 454.01 1 1 -1211.37 -294.15 -27.97 -245.0 0 0 Hunt 0 0 0
+DUZJ 454.01 2 2 -1881.05 -920.96 -209.23 0.0 0 0 Hide 0 0 0
+DUZJ 454.01 3 1 -982.43 -0.06 -45.97 0.0 0 0 Hide 1 1 5
+DUZJ 454.01 4 2 -2534.66 -109.87 116.03 0.0 0 1 Hide 1 1 12
+DUZJ 454.01 5 1 -992.62 31.97 -27.97 0.0 0 0 Hunt 1 1 3
+DUZJ 454.01 6 2 -2597.24 31.97 -45.97 0.0 0 0 Hide 0 0 0
+DUZJ 454.01 7 1 -985.52 -525.12 -27.97 0.0 0 0 Hunt 0 0 0
+DUZJ 454.01 8 2 -2545.44 4.13 250.04 250.0 0 1 Hide 0 0 0
+DUZJ 454.01 9 1 -1680.00 -248.67 -103.31 0.0 0 0 Hunt 0 0 0
+DUZJ 454.01 10 2 -1904.00 -304.92 -138.05 -250.0 0 1 Hide 0 0 0
+DUZJ 454.01 12 2 -2517.68 -77.36 130.03 -250.0 0 1 Hide 1 1 4
+DUZDMG t=454.0883 victim=2 attacker=0 dmg=4.0 type=16384 hitgroup=0 hp=97 armor=0 dist=-1
+DUZDMG t=454.1393 victim=10 attacker=0 dmg=3.0 type=16384 hitgroup=1 hp=100 armor=0 dist=-1
+DUZDMG t=454.3552 victim=9 attacker=10 dmg=13.5 type=4098 hitgroup=7 hp=100 armor=100 dist=227
+DUZDMG t=454.4358 victim=9 attacker=10 dmg=13.5 type=4098 hitgroup=6 hp=87 armor=100 dist=226
+DUZDMG t=455.0966 victim=2 attacker=0 dmg=5.0 type=16384 hitgroup=0 hp=93 armor=0 dist=-1
+DUZDMG t=455.1473 victim=10 attacker=0 dmg=4.0 type=16384 hitgroup=1 hp=97 armor=0 dist=-1
+DUZJ 456.01 1 1 -1441.39 -291.65 -27.97 -245.0 0 0 Hunt 0 0 0
+DUZJ 456.01 2 2 -1903.97 -950.33 -189.02 -250.0 0 0 Hide 0 0 0
+DUZJ 456.01 3 1 -982.43 -0.06 -45.97 0.0 0 0 Hide 1 1 5
+DUZJ 456.01 4 2 -2230.72 -142.35 -27.97 0.0 1 1 Idle 0 0 0
+DUZJ 456.01 5 1 -992.62 31.97 -27.97 0.0 0 0 Hunt 1 1 3
+DUZJ 456.01 6 2 -2610.52 -27.94 -27.97 220.0 0 0 InvestigateNoise 0 0 0
+DUZJ 456.01 7 1 -1105.91 -192.03 33.31 -250.0 0 0 Hunt 0 0 0
+DUZJ 456.01 8 2 -2508.97 62.09 260.03 250.0 0 1 Hide 0 0 0
+DUZJ 456.01 9 1 -1800.27 -249.33 -83.39 -250.0 0 0 InvestigateNoise 0 0 0
+DUZJ 456.01 10 2 -1904.00 -115.29 -122.86 -250.0 1 1 Idle 0 0 0
+DUZJ 456.01 12 2 -2537.04 -23.85 196.03 0.0 0 1 Hide 0 0 0
+DUZDMG t=456.1007 victim=2 attacker=0 dmg=5.0 type=16384 hitgroup=0 hp=88 armor=0 dist=-1
+DUZDMG t=456.1513 victim=10 attacker=0 dmg=5.0 type=16384 hitgroup=1 hp=93 armor=0 dist=-1
+DUZDMG t=457.1108 victim=2 attacker=0 dmg=5.0 type=16384 hitgroup=0 hp=83 armor=0 dist=-1
+DUZDMG t=457.1513 victim=10 attacker=0 dmg=5.0 type=16384 hitgroup=1 hp=88 armor=0 dist=-1
+DUZJ 458.01 1 1 -1838.02 -199.83 -133.82 -245.0 0 0 InvestigateNoise 0 0 0
+DUZJ 458.01 2 2 -1903.97 -928.61 -188.23 -250.0 0 1 Hide 0 0 0
+DUZJ 458.01 3 1 -982.43 -0.06 -45.97 0.0 0 0 Hide 1 1 5
+DUZJ 458.01 4 2 -2202.81 -145.32 -27.97 0.0 1 1 Idle 0 0 0
+DUZJ 458.01 5 1 -992.62 31.97 -27.97 0.0 0 0 InvestigateNoise 1 1 3
+DUZJ 458.01 6 2 -2585.12 -267.81 -45.97 0.0 1 0 InvestigateNoise 0 0 0
+DUZJ 458.01 7 1 -1266.02 -202.60 -27.97 250.0 0 0 Hunt 0 0 0
+DUZJ 458.01 8 2 -2565.90 42.20 277.96 0.0 1 1 Hunt 0 0 0
+DUZJ 458.01 9 1 -1903.97 -251.76 -73.63 -250.0 0 0 InvestigateNoise 0 0 0
+DUZJ 458.01 10 2 -1903.99 -60.87 -145.71 -250.0 1 1 Idle 0 0 0
+DUZJ 458.01 12 2 -2470.34 11.96 232.07 -250.0 0 1 Hide 0 0 0
+DUZDMG t=458.1109 victim=2 attacker=0 dmg=5.0 type=16384 hitgroup=0 hp=78 armor=0 dist=-1
+DUZDMG t=458.1611 victim=10 attacker=0 dmg=5.0 type=16384 hitgroup=1 hp=83 armor=0 dist=-1
+DUZDMG t=459.1162 victim=2 attacker=0 dmg=5.0 type=16384 hitgroup=0 hp=73 armor=0 dist=-1
+DUZDMG t=459.1667 victim=10 attacker=0 dmg=5.0 type=16384 hitgroup=1 hp=78 armor=0 dist=-1
+DUZJ 460.01 1 1 -1903.97 -198.69 -138.20 -245.0 0 0 InvestigateNoise 0 0 0
+DUZJ 460.01 2 2 -1903.97 -938.07 -155.79 -250.0 0 0 Hide 0 0 0
+DUZJ 460.01 3 1 -982.43 -0.06 -45.97 0.0 0 0 Hide 1 1 5
+DUZJ 460.01 4 2 -2375.79 -126.94 -27.97 0.0 1 1 Idle 0 0 0
+DUZJ 460.01 5 1 -992.62 31.97 -27.97 0.0 0 0 InvestigateNoise 1 1 3
+DUZJ 460.01 6 2 -2585.12 -267.81 -45.97 0.0 1 1 InvestigateNoise 0 0 0
+DUZJ 460.01 7 1 -988.25 -218.03 -27.97 -250.0 0 0 Hunt 0 0 0
+DUZJ 460.01 8 2 -2571.12 32.67 260.03 0.0 1 1 Hunt 0 0 0
+DUZJ 460.01 9 1 -2142.00 -247.08 -27.97 -100.0 0 0 InvestigateNoise 0 0 0
+DUZJ 460.01 10 2 -1891.59 -4.33 -202.24 -250.0 1 1 Idle 0 0 0
+DUZJ 460.01 12 2 -2482.80 447.93 260.03 -250.0 0 0 Hide 0 0 0
+DUZDMG t=460.1164 victim=2 attacker=0 dmg=5.0 type=16384 hitgroup=0 hp=68 armor=0 dist=-1
+DUZDMG t=460.1668 victim=10 attacker=0 dmg=5.0 type=16384 hitgroup=1 hp=73 armor=0 dist=-1
+DUZDMG t=461.1185 victim=2 attacker=0 dmg=5.0 type=16384 hitgroup=0 hp=63 armor=0 dist=-1
+DUZDMG t=461.1692 victim=10 attacker=0 dmg=5.0 type=16384 hitgroup=1 hp=68 armor=0 dist=-1
+DUZJ 462.01 1 1 -1873.79 -198.69 -129.85 245.0 0 0 InvestigateNoise 0 0 0
+DUZJ 462.01 2 2 -1903.99 -931.08 -125.72 -250.0 0 0 Hide 0 0 0
+DUZJ 462.01 3 1 -982.43 -0.06 -45.97 0.0 0 0 Hide 1 1 5
+DUZJ 462.01 4 2 -2447.97 -117.63 -27.97 -250.0 1 1 Idle 0 0 0
+DUZJ 462.01 5 1 -992.62 31.97 -27.97 0.0 0 0 Hunt 1 1 3
+DUZJ 462.01 6 2 -2585.12 -267.81 -45.97 0.0 1 1 InvestigateNoise 0 0 0
+DUZJ 462.01 7 1 -1118.49 -162.09 75.48 -250.0 0 0 Hunt 0 0 0
+DUZJ 462.01 8 2 -2571.12 32.67 260.03 0.0 1 1 Hunt 0 0 0
+DUZJ 462.01 9 1 -2372.59 -208.72 -27.97 -240.0 0 0 InvestigateNoise 0 0 0
+DUZJ 462.01 10 2 -1903.99 47.97 -219.97 0.0 1 1 Idle 0 0 0
+DUZJ 462.01 12 2 -2583.97 607.66 242.03 0.0 0 0 Hide 0 0 0
+DUZDMG t=462.1269 victim=2 attacker=0 dmg=5.0 type=16384 hitgroup=0 hp=58 armor=0 dist=-1
+DUZDMG t=462.1775 victim=10 attacker=0 dmg=5.0 type=16384 hitgroup=1 hp=63 armor=0 dist=-1
+DUZDMG t=462.8017 victim=9 attacker=6 dmg=38.8 type=4098 hitgroup=3 hp=74 armor=100 dist=149
+DUZDMG t=462.9146 victim=9 attacker=6 dmg=38.8 type=4098 hitgroup=3 hp=45 armor=95 dist=150
+DUZDMG t=463.0271 victim=9 attacker=6 dmg=38.8 type=4098 hitgroup=3 hp=16 armor=90 dist=151
+L 12/06/2026 - 19:05:28: "Duz11<6><BOT><CT>" killed "Duz5<9><BOT><TERRORIST>" with "m249"
+DUZDMG t=463.1281 victim=2 attacker=0 dmg=5.0 type=16384 hitgroup=0 hp=53 armor=0 dist=-1
+DUZDMG t=463.1790 victim=10 attacker=0 dmg=5.0 type=16384 hitgroup=1 hp=58 armor=0 dist=-1
+DUZJ 464.01 1 1 -1680.00 -198.69 -99.61 245.0 0 0 InvestigateNoise 0 0 0
+DUZJ 464.01 2 2 -1903.99 -927.20 -170.43 -250.0 0 0 Hunt 0 0 0
+DUZJ 464.01 3 1 -982.43 -0.06 -45.97 0.0 0 0 Hide 1 1 5
+DUZJ 464.01 4 2 -2161.53 -147.19 -27.97 250.0 1 1 Idle 0 0 0
+DUZJ 464.01 5 1 -992.62 31.97 -27.97 0.0 0 0 Hunt 1 1 3
+DUZJ 464.01 6 2 -2585.12 -267.81 -45.97 0.0 1 1 InvestigateNoise 0 0 0
+DUZJ 464.01 7 1 -1269.76 -136.17 -45.97 0.0 1 1 Hunt 0 0 0
+DUZJ 464.01 8 2 -2571.12 32.67 260.03 0.0 1 1 Hunt 0 0 0
+DUZJ 464.01 10 2 -1903.99 47.97 -219.97 0.0 1 1 Idle 0 0 0
+DUZJ 464.01 12 2 -2583.90 607.55 260.03 250.0 0 0 Hunt 0 0 0
+DUZDMG t=464.1296 victim=2 attacker=0 dmg=5.0 type=16384 hitgroup=0 hp=48 armor=0 dist=-1
+DUZDMG t=464.1800 victim=10 attacker=0 dmg=5.0 type=16384 hitgroup=1 hp=53 armor=0 dist=-1
+DUZDMG t=465.1385 victim=2 attacker=0 dmg=5.0 type=16384 hitgroup=0 hp=43 armor=0 dist=-1
+DUZDMG t=465.1897 victim=10 attacker=0 dmg=5.0 type=16384 hitgroup=1 hp=48 armor=0 dist=-1
+DUZJ 466.00 1 1 -1903.97 -198.69 -94.50 -98.0 0 0 InvestigateNoise 0 0 0
+DUZJ 466.00 2 2 -1903.99 -938.38 -144.69 -250.0 0 0 InvestigateNoise 0 0 0
+DUZJ 466.00 3 1 -982.43 -0.06 -45.97 0.0 0 0 Hide 1 1 5
+DUZJ 466.00 4 2 -2453.86 -241.85 -12.20 250.0 0 0 Hide 0 0 0
+DUZJ 466.00 5 1 -992.62 31.97 -27.97 0.0 0 0 InvestigateNoise 1 1 3
+DUZJ 466.00 6 2 -2585.12 -267.81 -45.97 0.0 1 1 InvestigateNoise 0 0 0
+DUZJ 466.00 7 1 -1269.76 -136.17 -45.97 0.0 1 1 Hunt 0 0 0
+DUZJ 466.00 8 2 -2571.12 43.45 242.03 0.0 0 1 Hide 0 0 0
+DUZJ 466.00 10 2 -1903.99 47.58 -219.97 -250.0 0 1 Hide 0 0 0
+DUZJ 466.00 12 2 -2527.31 196.25 260.03 250.0 0 0 Hunt 0 0 0
+DUZDMG t=466.1388 victim=2 attacker=0 dmg=5.0 type=16384 hitgroup=0 hp=38 armor=0 dist=-1
+DUZDMG t=466.1914 victim=10 attacker=0 dmg=5.0 type=16384 hitgroup=1 hp=43 armor=0 dist=-1
+DUZDMG t=467.1441 victim=2 attacker=0 dmg=5.0 type=16384 hitgroup=0 hp=33 armor=0 dist=-1
+DUZDMG t=467.1949 victim=10 attacker=0 dmg=5.0 type=16384 hitgroup=1 hp=38 armor=0 dist=-1
+DUZJ 468.00 1 1 -1904.00 -198.69 -66.68 -98.0 0 0 InvestigateNoise 0 0 0
+DUZJ 468.00 2 2 -1903.99 -931.15 -116.55 -250.0 0 0 InvestigateNoise 0 0 0
+DUZJ 468.00 3 1 -982.43 -0.06 -45.97 0.0 0 0 Hide 1 1 5
+DUZJ 468.00 4 2 -2615.29 -12.53 -27.97 -250.0 0 0 Hide 0 0 0
+DUZJ 468.00 5 1 -992.62 31.97 -27.97 0.0 0 0 InvestigateNoise 1 1 3
+DUZJ 468.00 6 2 -2533.69 -141.64 80.53 -220.0 0 1 Hide 0 0 0
+DUZJ 468.00 7 1 -1269.76 -136.17 -45.97 0.0 1 1 Hunt 0 0 0
+DUZJ 468.00 8 2 -2481.56 432.04 260.03 0.0 0 0 Hide 0 0 0
+DUZJ 468.00 10 2 -1903.99 -41.42 -220.00 -250.0 0 1 Hide 0 0 0
+DUZJ 468.00 12 2 -2501.90 -61.11 206.04 -250.0 0 0 Hunt 0 0 0
+DUZDMG t=468.1493 victim=2 attacker=0 dmg=5.0 type=16384 hitgroup=0 hp=28 armor=0 dist=-1
+DUZDMG t=468.2017 victim=10 attacker=0 dmg=5.0 type=16384 hitgroup=1 hp=33 armor=0 dist=-1
+DUZDMG t=469.1551 victim=2 attacker=0 dmg=5.0 type=16384 hitgroup=0 hp=23 armor=0 dist=-1
+DUZDMG t=469.2057 victim=10 attacker=0 dmg=5.0 type=16384 hitgroup=1 hp=28 armor=0 dist=-1
+DUZDMG t=469.4897 victim=12 attacker=12 dmg=9.5 type=32 hitgroup=0 hp=100 armor=100 dist=0
+DUZJ 470.01 1 1 -1904.00 -198.69 -87.23 -98.0 0 0 InvestigateNoise 0 0 0
+DUZJ 470.01 2 2 -1903.99 -941.01 -115.00 0.0 0 0 Hunt 0 0 0
+DUZJ 470.01 3 1 -982.43 -0.06 -45.97 0.0 0 0 Hide 1 1 5
+DUZJ 470.01 4 2 -2557.13 -286.80 -27.97 250.0 0 0 Hunt 0 0 0
+DUZJ 470.01 5 1 -992.62 31.97 -27.97 0.0 0 0 Hunt 1 1 3
+DUZJ 470.01 6 2 -2512.28 26.04 244.03 -220.0 0 1 Hide 0 0 0
+DUZJ 470.01 7 1 -1269.76 -136.17 -45.97 0.0 1 1 Hunt 0 0 0
+DUZJ 470.01 8 2 -2448.03 615.97 242.03 0.0 0 0 Hide 0 0 0
+DUZJ 470.01 10 2 -1903.99 2.74 -219.31 -250.0 1 1 Idle 0 0 0
+DUZJ 470.01 12 2 -2337.74 -80.17 -27.97 0.0 1 1 Hunt 0 0 0
+DUZDMG t=470.1575 victim=2 attacker=0 dmg=5.0 type=16384 hitgroup=0 hp=18 armor=0 dist=-1
+DUZDMG t=470.2086 victim=10 attacker=0 dmg=5.0 type=16384 hitgroup=1 hp=23 armor=0 dist=-1
+DUZDMG t=471.1582 victim=2 attacker=0 dmg=5.0 type=16384 hitgroup=0 hp=13 armor=0 dist=-1
+DUZDMG t=471.2094 victim=10 attacker=0 dmg=5.0 type=16384 hitgroup=1 hp=18 armor=0 dist=-1
+DUZDMG t=471.8683 victim=7 attacker=12 dmg=14.0 type=4098 hitgroup=5 hp=100 armor=100 dist=937
+DUZDMG t=471.9499 victim=7 attacker=12 dmg=14.0 type=4098 hitgroup=5 hp=93 armor=96 dist=920
+DUZJ 472.00 1 1 -1680.03 -203.85 -106.76 245.0 0 0 InvestigateNoise 0 0 0
+DUZJ 472.00 2 2 -1903.99 -936.20 -92.22 0.0 1 1 InvestigateNoise 0 0 0
+DUZJ 472.00 3 1 -982.43 -0.06 -45.97 0.0 0 0 Hide 1 1 5
+DUZJ 472.00 4 2 -2114.43 -382.14 20.03 0.0 1 1 Hunt 0 0 0
+DUZJ 472.00 5 1 -992.62 31.97 -27.97 0.0 0 0 Hunt 1 1 3
+DUZJ 472.00 6 2 -2513.87 359.15 260.03 0.0 0 0 Idle 0 0 0
+DUZJ 472.00 7 1 -1249.73 -248.22 -27.97 250.0 0 0 Hide 0 0 0
+DUZJ 472.00 8 2 -2448.03 615.97 242.03 0.0 0 0 Hide 0 0 0
+DUZJ 472.00 10 2 -1903.99 24.96 -219.97 0.0 1 1 Idle 0 0 0
+DUZJ 472.00 12 2 -2147.75 -112.98 -27.97 250.0 1 1 Hunt 0 0 0
+DUZDMG t=472.1633 victim=2 attacker=0 dmg=5.0 type=16384 hitgroup=0 hp=8 armor=0 dist=-1
+DUZDMG t=472.1939 victim=7 attacker=12 dmg=15.0 type=4098 hitgroup=2 hp=86 armor=93 dist=865
+DUZDMG t=472.2146 victim=10 attacker=0 dmg=5.0 type=16384 hitgroup=1 hp=13 armor=0 dist=-1
+DUZDMG t=472.2753 victim=7 attacker=12 dmg=15.0 type=4098 hitgroup=2 hp=79 armor=89 dist=845
+DUZDMG t=472.4987 victim=7 attacker=12 dmg=18.8 type=4098 hitgroup=3 hp=72 armor=85 dist=791
+DUZDMG t=472.9055 victim=7 attacker=12 dmg=18.8 type=4098 hitgroup=3 hp=63 armor=80 dist=698
+DUZDMG t=473.1697 victim=2 attacker=0 dmg=5.0 type=16384 hitgroup=0 hp=3 armor=0 dist=-1
+L 12/06/2026 - 19:05:38: "Duz9<2><BOT><CT>" committed suicide with "worldspawn" (world)
+DUZDMG t=473.2201 victim=10 attacker=0 dmg=5.0 type=16384 hitgroup=1 hp=8 armor=0 dist=-1
+DUZJ 474.00 1 1 -1647.42 -207.18 -27.97 0.0 0 0 Hunt 0 0 0
+DUZJ 474.00 3 1 -982.43 -0.06 -45.97 0.0 0 0 Hide 1 1 5
+DUZJ 474.00 4 2 -2106.20 -383.23 36.03 0.0 1 1 Idle 0 0 0
+DUZJ 474.00 5 1 -992.62 31.97 -27.97 0.0 0 0 InvestigateNoise 1 1 3
+DUZJ 474.00 6 2 -2608.53 281.23 260.03 220.0 0 0 Hunt 0 0 0
+DUZJ 474.00 7 1 -1170.80 -396.52 -27.97 250.0 0 0 Hide 0 0 0
+DUZJ 474.00 8 2 -2459.09 604.91 260.03 -230.0 0 0 Hunt 0 0 0
+DUZJ 474.00 10 2 -1903.99 25.42 -219.97 0.0 1 1 Idle 0 0 0
+DUZJ 474.00 12 2 -1882.00 -157.88 -120.42 0.0 1 1 Idle 0 0 0
+DUZDMG t=474.2227 victim=10 attacker=0 dmg=5.0 type=16384 hitgroup=1 hp=3 armor=0 dist=-1
+L 12/06/2026 - 19:05:39: "Duz1<10><BOT><CT>" committed suicide with "worldspawn" (world)
+DUZJ 476.01 1 1 -1796.73 -201.55 -116.87 -245.0 0 0 Hunt 0 0 0
+DUZJ 476.01 3 1 -982.43 -0.06 -45.97 0.0 0 0 Hide 1 1 5
+DUZJ 476.01 4 2 -2106.20 -383.23 36.03 0.0 1 1 Idle 0 0 0
+DUZJ 476.01 5 1 -992.62 31.97 -27.97 0.0 0 0 InvestigateNoise 1 1 3
+DUZJ 476.01 6 2 -2655.97 443.36 260.03 -220.0 0 0 Hunt 0 0 0
+DUZJ 476.01 7 1 -976.21 -839.47 -27.97 250.0 0 0 Hide 0 0 0
+DUZJ 476.01 8 2 -2505.54 231.54 260.03 0.0 0 0 Hunt 0 0 0
+DUZJ 476.01 12 2 -1904.00 -82.61 -173.99 -250.0 1 1 Idle 0 0 0
+DUZJ 478.01 1 1 -1903.97 -187.90 -89.80 -245.0 0 0 Hunt 0 0 0
+DUZJ 478.01 3 1 -982.43 -0.06 -45.97 0.0 0 0 Hide 1 1 5
+DUZJ 478.01 4 2 -2031.21 -411.12 18.03 0.0 0 1 Hide 0 0 0
+DUZJ 478.01 5 1 -992.62 31.97 -27.97 0.0 0 0 Hunt 1 1 3
+DUZJ 478.01 6 2 -2443.18 701.86 260.03 220.0 0 0 Hunt 0 0 0
+DUZJ 478.01 7 1 -928.03 -991.97 -45.97 0.0 0 0 Hide 0 0 0
+DUZJ 478.01 8 2 -2505.39 -66.48 218.74 0.0 0 0 Hunt 0 0 0
+DUZJ 478.01 12 2 -1903.72 47.97 -219.97 0.0 1 1 Idle 0 0 0
+DUZJ 480.01 1 1 -1903.97 -170.31 -88.72 -245.0 0 0 Hunt 0 0 0
+DUZJ 480.01 3 1 -982.43 -0.06 -45.97 0.0 0 0 Hide 1 1 5
+DUZJ 480.01 4 2 -2031.21 -411.12 18.03 0.0 0 1 Hide 0 0 0
+DUZJ 480.01 5 1 -992.62 31.97 -27.97 0.0 0 0 Hunt 1 1 3
+DUZJ 480.01 6 2 -2004.71 702.40 260.03 220.0 0 0 Hunt 0 0 0
+DUZJ 480.01 7 1 -928.03 -991.97 -45.97 0.0 0 0 Hide 0 0 0
+DUZJ 480.01 8 2 -2509.02 -129.04 100.91 0.0 0 0 Hunt 0 0 0
+DUZJ 480.01 12 2 -1889.43 47.97 -220.00 -250.0 1 1 Idle 0 0 0
+DUZJ 482.00 1 1 -1685.67 -171.41 -70.52 245.0 0 0 Hunt 0 0 0
+DUZJ 482.00 3 1 -982.43 -0.06 -45.97 0.0 0 0 Hide 1 1 5
+DUZJ 482.00 4 2 -2031.21 -411.12 18.03 0.0 0 0 Hide 0 0 0
+DUZJ 482.00 5 1 -992.62 31.97 -27.97 0.0 0 0 Hunt 1 1 3
+DUZJ 482.00 6 2 -1565.24 706.25 260.03 220.0 0 0 Hunt 0 0 0
+DUZJ 482.00 7 1 -928.03 -991.97 -45.97 0.0 0 0 Hide 0 0 0
+DUZJ 482.00 8 2 -2376.63 -420.49 -27.97 230.0 1 1 Hunt 0 0 0
+DUZJ 482.00 12 2 -1818.61 1.95 -219.97 0.0 0 1 Hide 0 0 0
+DUZJ 484.00 1 1 -1396.17 -180.61 -27.97 245.0 0 0 InvestigateNoise 0 0 0
+DUZJ 484.00 3 1 -982.43 -0.06 -45.97 0.0 0 0 Hide 1 1 5
+DUZJ 484.00 4 2 -2031.21 -411.12 18.03 0.0 0 0 Hide 0 0 0
+DUZJ 484.00 5 1 -992.62 31.97 -27.97 0.0 0 0 Hunt 1 1 3
+DUZJ 484.00 6 2 -1332.51 643.65 260.03 -220.0 0 0 Hunt 0 0 0
+DUZJ 484.00 7 1 -928.03 -991.97 -45.97 0.0 0 0 Hide 0 0 0
+DUZJ 484.00 8 2 -2031.87 -497.78 36.03 230.0 1 1 Hunt 0 0 0
+DUZJ 484.00 12 2 -1903.97 -117.12 -220.00 0.0 0 0 Hide 0 0 0
+DUZDMG t=485.4854 victim=12 attacker=0 dmg=3.0 type=16384 hitgroup=0 hp=91 armor=100 dist=-1
+DUZJ 486.00 1 1 -1172.98 -505.65 -27.97 0.0 0 0 InvestigateNoise 0 0 0
+DUZJ 486.00 3 1 -982.43 -0.06 -45.97 0.0 0 0 Hide 1 1 5
+DUZJ 486.00 4 2 -2031.21 -411.12 18.03 0.0 0 0 Hide 0 0 0
+DUZJ 486.00 5 1 -992.62 31.97 -27.97 0.0 0 0 Hunt 1 1 3
+DUZJ 486.00 6 2 -1735.80 545.59 260.03 -220.0 0 0 Hunt 0 0 0
+DUZJ 486.00 7 1 -932.54 -850.77 -27.97 0.0 0 0 InvestigateNoise 0 0 0
+DUZJ 486.00 8 2 -2032.16 -538.51 36.03 230.0 1 0 Hunt 0 0 0
+DUZJ 486.00 12 2 -1903.97 -221.40 -220.00 0.0 0 0 Hide 0 0 0
+DUZDMG t=486.4873 victim=12 attacker=0 dmg=4.0 type=16384 hitgroup=0 hp=88 armor=100 dist=-1
+DUZDMG t=487.4889 victim=12 attacker=0 dmg=5.0 type=16384 hitgroup=0 hp=84 armor=100 dist=-1
+DUZJ 488.00 1 1 -1273.62 -734.28 52.03 -245.0 0 0 InvestigateNoise 0 0 0
+DUZJ 488.00 3 1 -982.43 -0.06 -45.97 0.0 0 0 Hide 1 1 5
+DUZJ 488.00 4 2 -2043.68 -418.16 36.03 -230.0 0 0 InvestigateNoise 0 0 0
+DUZJ 488.00 5 1 -992.62 31.97 -27.97 0.0 0 0 Hunt 1 1 3
+DUZJ 488.00 6 2 -2167.54 609.21 260.03 -220.0 0 0 Hunt 0 0 0
+DUZJ 488.00 7 1 -1027.48 -369.29 -27.97 0.0 0 0 InvestigateNoise 0 0 0
+DUZJ 488.00 8 2 -2032.16 -538.51 36.03 230.0 1 1 Hunt 0 0 0
+DUZJ 488.00 12 2 -1903.97 -93.22 -217.19 -250.0 0 0 Hide 0 0 0
+DUZDMG t=488.4907 victim=12 attacker=0 dmg=5.0 type=16384 hitgroup=0 hp=79 armor=100 dist=-1
+DUZDMG t=489.4948 victim=12 attacker=0 dmg=5.0 type=16384 hitgroup=0 hp=74 armor=100 dist=-1
+DUZJ 490.00 1 1 -1530.62 -656.39 -27.97 -245.0 0 0 InvestigateNoise 0 0 0
+DUZJ 490.00 3 1 -982.43 -0.06 -45.97 0.0 0 0 Hide 1 1 5
+DUZJ 490.00 4 2 -2032.05 -526.13 36.03 250.0 1 1 InvestigateNoise 0 0 0
+DUZJ 490.00 5 1 -992.62 31.97 -27.97 0.0 0 0 InvestigateNoise 1 1 3
+DUZJ 490.00 6 2 -2523.37 686.37 260.03 -220.0 0 0 Hunt 0 0 0
+DUZJ 490.00 7 1 -1162.87 -163.70 -27.97 -250.0 0 0 InvestigateNoise 0 0 0
+DUZJ 490.00 8 2 -2032.68 -611.50 36.03 250.0 1 1 Hunt 0 0 0
+DUZJ 490.00 12 2 -1903.97 -11.15 -213.42 -250.0 0 0 Hide 0 0 0
+DUZDMG t=490.5039 victim=12 attacker=0 dmg=5.0 type=16384 hitgroup=0 hp=69 armor=100 dist=-1
+DUZDMG t=491.5055 victim=12 attacker=0 dmg=5.0 type=16384 hitgroup=0 hp=64 armor=100 dist=-1
+DUZJ 492.00 1 1 -1903.97 -636.90 -151.02 -98.0 0 0 InvestigateNoise 0 0 0
+DUZJ 492.00 3 1 -982.43 -0.06 -45.97 0.0 0 0 Hide 1 1 5
+DUZJ 492.00 4 2 -2154.23 -465.04 17.55 0.0 1 0 InvestigateNoise 0 0 0
+DUZJ 492.00 5 1 -992.62 31.97 -27.97 0.0 0 0 InvestigateNoise 1 1 3
+DUZJ 492.00 6 2 -2632.03 431.16 260.03 220.0 0 0 Hunt 0 0 0
+DUZJ 492.00 7 1 -1546.63 -103.59 -27.97 -100.0 0 0 InvestigateNoise 0 0 0
+DUZJ 492.00 8 2 -2114.87 -619.88 34.83 250.0 0 1 Hide 0 0 0
+DUZJ 492.00 12 2 -1903.97 -0.30 -200.98 0.0 0 1 Hide 0 0 0
+DUZDMG t=492.5073 victim=12 attacker=0 dmg=5.0 type=16384 hitgroup=0 hp=59 armor=100 dist=-1
+DUZDMG t=493.5135 victim=12 attacker=0 dmg=5.0 type=16384 hitgroup=0 hp=54 armor=100 dist=-1
+DUZJ 494.01 1 1 -1904.00 -630.60 -122.51 -98.0 0 0 InvestigateNoise 0 0 0
+DUZJ 494.01 3 1 -982.43 -0.06 -45.97 0.0 0 0 Hide 1 1 5
+DUZJ 494.01 4 2 -2032.77 -623.02 36.03 250.0 1 1 InvestigateNoise 0 0 0
+DUZJ 494.01 5 1 -992.62 31.97 -27.97 0.0 0 0 InvestigateNoise 1 1 3
+DUZJ 494.01 6 2 -2497.86 18.57 304.73 -220.0 0 0 Hunt 0 0 0
+DUZJ 494.01 7 1 -1514.74 -170.30 -27.97 250.0 0 0 Hunt 0 0 0
+DUZJ 494.01 8 2 -2123.35 -973.10 -7.93 0.0 0 0 Hide 0 0 0
+DUZJ 494.01 12 2 -1903.97 -9.67 -219.97 0.0 1 0 Hide 0 0 0
+DUZDMG t=494.5154 victim=12 attacker=0 dmg=5.0 type=16384 hitgroup=0 hp=49 armor=100 dist=-1
+DUZDMG t=495.5172 victim=12 attacker=0 dmg=5.0 type=16384 hitgroup=0 hp=44 armor=100 dist=-1
+DUZJ 496.00 1 1 -1795.72 -743.33 -140.46 245.0 0 0 Hunt 0 0 0
+DUZJ 496.00 3 1 -953.67 -99.42 -27.97 0.0 0 0 InvestigateNoise 0 0 0
+DUZJ 496.00 4 2 -2035.16 -947.59 35.84 250.0 1 0 InvestigateNoise 0 0 0
+DUZJ 496.00 5 1 -992.62 31.97 -27.97 0.0 0 0 Hunt 0 0 0
+DUZJ 496.00 6 2 -2530.53 -152.22 68.03 0.0 1 1 Hunt 0 0 0
+DUZJ 496.00 7 1 -1146.44 -361.32 -27.97 0.0 0 0 InvestigateNoise 0 0 0
+DUZJ 496.00 8 2 -1748.45 -991.97 -122.20 250.0 1 0 Idle 0 0 0
+DUZJ 496.00 12 2 -1903.97 -9.68 -219.97 0.0 1 1 Hide 0 0 0
+DUZDMG t=496.5208 victim=12 attacker=0 dmg=5.0 type=16384 hitgroup=0 hp=39 armor=100 dist=-1
+DUZDMG t=497.5226 victim=12 attacker=0 dmg=5.0 type=16384 hitgroup=0 hp=34 armor=100 dist=-1
+DUZJ 498.01 1 1 -1680.03 -942.02 -120.65 245.0 0 0 Hunt 0 0 0
+DUZJ 498.01 3 1 -1086.56 -185.83 36.03 -250.0 0 0 InvestigateNoise 0 0 0
+DUZJ 498.01 4 2 -2329.90 -972.40 -27.97 -250.0 0 1 Hide 0 0 0
+DUZJ 498.01 5 1 -1041.36 -271.04 -27.97 -230.0 0 0 Hunt 0 0 0
+DUZJ 498.01 6 2 -2530.53 -152.22 68.03 0.0 1 1 Hunt 0 0 0
+DUZJ 498.01 7 1 -1241.05 -743.30 52.58 -250.0 0 0 InvestigateNoise 0 0 0
+DUZJ 498.01 8 2 -1680.03 -991.97 -150.35 250.0 1 0 Idle 0 0 0
+DUZJ 498.01 12 2 -1903.97 -9.68 -219.97 0.0 1 1 Hide 0 0 0
+DUZDMG t=498.5259 victim=12 attacker=0 dmg=5.0 type=16384 hitgroup=0 hp=29 armor=100 dist=-1
+DUZDMG t=499.5302 victim=12 attacker=0 dmg=5.0 type=16384 hitgroup=0 hp=24 armor=100 dist=-1
+DUZJ 500.01 1 1 -1848.46 -946.79 -97.19 -245.0 1 1 InvestigateNoise 0 0 0
+DUZJ 500.01 3 1 -1287.47 -180.91 -27.97 -100.0 0 0 InvestigateNoise 0 0 0
+DUZJ 500.01 4 2 -2655.97 -992.00 -27.97 0.0 0 0 MoveTo 0 0 0
+DUZJ 500.01 5 1 -1364.81 -255.66 -27.97 -92.0 0 0 Hunt 0 0 0
+DUZJ 500.01 6 2 -2530.53 -152.22 68.03 0.0 1 1 Hunt 0 0 0
+DUZJ 500.01 7 1 -1449.22 -743.56 15.80 -250.0 0 0 InvestigateNoise 0 0 0
+DUZJ 500.01 8 2 -1815.97 -898.28 -125.95 0.0 1 1 MoveTo 0 0 0
+DUZJ 500.01 12 2 -1903.97 -9.68 -219.97 0.0 0 0 Hide 0 0 0
+DUZDMG t=500.5323 victim=12 attacker=0 dmg=5.0 type=16384 hitgroup=0 hp=19 armor=100 dist=-1
+DUZDMG t=501.5368 victim=12 attacker=0 dmg=5.0 type=16384 hitgroup=0 hp=14 armor=100 dist=-1
+DUZJ 502.01 1 1 -1903.97 -930.46 -94.44 -245.0 1 1 InvestigateNoise 0 0 0
+DUZJ 502.01 3 1 -1487.12 -159.19 -27.97 -250.0 0 0 Hunt 0 0 0
+DUZJ 502.01 4 2 -2431.44 -901.38 -27.97 -230.0 0 0 Hunt 0 0 0
+DUZJ 502.01 5 1 -1190.03 -238.85 -27.97 0.0 0 0 Hunt 0 0 0
+DUZJ 502.01 6 2 -2530.53 -152.22 68.03 0.0 1 1 Hunt 0 0 0
+DUZJ 502.01 7 1 -1834.32 -779.61 -125.60 -250.0 0 0 InvestigateNoise 0 0 0
+DUZJ 502.01 8 2 -1829.47 -885.16 -207.94 0.0 1 1 MoveTo 0 0 0
+DUZJ 502.01 12 2 -1903.98 -110.51 -219.97 0.0 0 1 Hide 0 0 0
+DUZDMG t=502.5458 victim=12 attacker=0 dmg=5.0 type=16384 hitgroup=0 hp=9 armor=100 dist=-1
+DUZDMG t=503.1308 victim=1 attacker=0 dmg=3.0 type=16384 hitgroup=3 hp=56 armor=0 dist=-1
+DUZDMG t=503.5459 victim=12 attacker=0 dmg=5.0 type=16384 hitgroup=0 hp=4 armor=100 dist=-1
+L 12/06/2026 - 19:06:08: "Duz2<12><BOT><CT>" committed suicide with "worldspawn" (world)
+DUZJ 504.00 1 1 -1903.97 -912.31 -95.03 -245.0 1 1 InvestigateNoise 0 0 0
+DUZJ 504.00 3 1 -1753.77 -157.80 -147.62 250.0 0 0 InvestigateNoise 0 0 0
+DUZJ 504.00 4 2 -2471.46 -558.88 -27.97 230.0 0 0 Hunt 0 0 0
+DUZJ 504.00 5 1 -1223.15 -632.37 4.03 -92.0 0 0 Hunt 0 0 0
+DUZJ 504.00 6 2 -2524.29 -136.89 100.85 220.0 0 0 MoveTo 0 0 0
+DUZJ 504.00 7 1 -1903.97 -786.04 -202.92 0.0 1 1 InvestigateNoise 0 0 0
+DUZJ 504.00 8 2 -1829.47 -885.16 -219.97 0.0 1 1 MoveTo 0 0 0
+DUZDMG t=504.1363 victim=1 attacker=0 dmg=4.0 type=16384 hitgroup=3 hp=53 armor=0 dist=-1
+DUZDMG t=505.1392 victim=1 attacker=0 dmg=5.0 type=16384 hitgroup=3 hp=49 armor=0 dist=-1
+DUZJ 506.01 1 1 -1903.97 -882.93 -131.71 -245.0 1 1 InvestigateNoise 0 0 0
+DUZJ 506.01 3 1 -1680.01 -157.80 -122.54 250.0 0 0 InvestigateNoise 0 0 0
+DUZJ 506.01 4 2 -2301.73 -427.67 -27.97 0.0 0 0 InvestigateNoise 0 0 0
+DUZJ 506.01 5 1 -1245.80 -702.63 20.03 -92.0 0 0 Hunt 0 0 0
+DUZJ 506.01 6 2 -2539.40 63.82 260.03 88.0 0 1 MoveTo 0 0 0
+DUZJ 506.01 7 1 -1903.97 -786.05 -219.97 0.0 1 1 InvestigateNoise 0 0 0
+DUZJ 506.01 8 2 -1829.47 -885.16 -219.97 0.0 1 1 MoveTo 0 0 0
+DUZDMG t=506.1403 victim=1 attacker=0 dmg=5.0 type=16384 hitgroup=3 hp=44 armor=0 dist=-1
+DUZDMG t=507.1434 victim=1 attacker=0 dmg=5.0 type=16384 hitgroup=3 hp=39 armor=0 dist=-1
+DUZDMG t=507.7859 victim=8 attacker=0 dmg=3.0 type=16384 hitgroup=6 hp=100 armor=0 dist=-1
+DUZJ 508.01 1 1 -1861.71 -856.04 -126.50 245.0 0 1 Hide 0 0 0
+DUZJ 508.01 3 1 -1680.01 -157.80 -118.79 250.0 0 0 InvestigateNoise 0 0 0
+DUZJ 508.01 4 2 -2214.29 -377.11 -27.97 0.0 1 1 InvestigateNoise 0 0 0
+DUZJ 508.01 5 1 -1401.24 -708.04 100.03 -92.0 0 0 Hunt 0 0 0
+DUZJ 508.01 6 2 -2539.13 -0.91 212.03 0.0 1 1 Idle 0 0 0
+DUZJ 508.01 7 1 -1903.97 -786.05 -219.97 0.0 1 1 InvestigateNoise 0 0 0
+DUZJ 508.01 8 2 -1829.47 -885.16 -219.97 0.0 1 1 MoveTo 0 0 0
+DUZDMG t=508.1517 victim=1 attacker=0 dmg=5.0 type=16384 hitgroup=3 hp=34 armor=0 dist=-1
+DUZDMG t=508.7899 victim=8 attacker=0 dmg=4.0 type=16384 hitgroup=6 hp=97 armor=0 dist=-1
+DUZDMG t=509.1565 victim=1 attacker=0 dmg=5.0 type=16384 hitgroup=3 hp=29 armor=0 dist=-1
+DUZDMG t=509.2792 victim=5 attacker=5 dmg=2.2 type=32 hitgroup=0 hp=100 armor=100 dist=0
+DUZDMG t=509.7968 victim=8 attacker=0 dmg=5.0 type=16384 hitgroup=6 hp=93 armor=0 dist=-1
+DUZJ 510.00 1 1 -1680.03 -862.27 -135.88 245.0 0 1 Hide 0 0 0
+DUZJ 510.00 3 1 -1680.01 -157.80 -89.54 0.0 0 0 Hunt 0 0 0
+DUZJ 510.00 4 2 -2214.29 -377.11 -27.97 0.0 1 1 InvestigateNoise 0 0 0
+DUZJ 510.00 5 1 -1465.82 -732.50 -27.97 -92.0 0 0 Hunt 0 0 0
+DUZJ 510.00 6 2 -2539.13 -0.91 212.03 0.0 1 1 Idle 0 0 0
+DUZJ 510.00 7 1 -1903.97 -786.05 -219.97 0.0 1 1 InvestigateNoise 0 0 0
+DUZJ 510.00 8 2 -1829.47 -885.16 -219.97 0.0 1 1 MoveTo 0 0 0
+DUZDMG t=510.1620 victim=1 attacker=0 dmg=5.0 type=16384 hitgroup=3 hp=24 armor=0 dist=-1
+DUZDMG t=510.7989 victim=8 attacker=0 dmg=5.0 type=16384 hitgroup=6 hp=88 armor=0 dist=-1
+DUZDMG t=511.1662 victim=1 attacker=0 dmg=5.0 type=16384 hitgroup=3 hp=19 armor=0 dist=-1
+DUZDMG t=511.8088 victim=8 attacker=0 dmg=5.0 type=16384 hitgroup=6 hp=83 armor=0 dist=-1
+DUZJ 512.00 1 1 -1680.02 -856.24 -121.36 245.0 0 0 Hunt 0 0 0
+DUZJ 512.00 3 1 -1679.51 -157.80 -43.27 250.0 0 0 Hunt 0 0 0
+DUZJ 512.00 4 2 -2214.29 -377.11 -27.97 0.0 1 1 InvestigateNoise 0 0 0
+DUZJ 512.00 5 1 -1408.00 -956.14 -27.97 230.0 0 0 Hunt 0 0 0
+DUZJ 512.00 6 2 -2539.13 -0.91 212.03 0.0 1 1 Idle 0 0 0
+DUZJ 512.00 7 1 -1680.03 -941.00 -219.97 250.0 0 1 Hide 0 0 0
+DUZJ 512.00 8 2 -1885.82 -942.42 -219.97 0.0 1 1 MoveTo 0 0 0
+DUZDMG t=512.1734 victim=1 attacker=0 dmg=5.0 type=16384 hitgroup=3 hp=14 armor=0 dist=-1
+DUZDMG t=512.8121 victim=8 attacker=0 dmg=5.0 type=16384 hitgroup=6 hp=78 armor=0 dist=-1
+DUZDMG t=512.9736 victim=7 attacker=8 dmg=20.2 type=4098 hitgroup=7 hp=54 armor=76 dist=214
+DUZDMG t=513.1750 victim=1 attacker=0 dmg=5.0 type=16384 hitgroup=3 hp=9 armor=0 dist=-1
+DUZDMG t=513.7571 victim=7 attacker=0 dmg=3.0 type=16384 hitgroup=7 hp=34 armor=76 dist=-1
+DUZDMG t=513.8176 victim=8 attacker=0 dmg=5.0 type=16384 hitgroup=6 hp=73 armor=0 dist=-1
+DUZJ 514.00 1 1 -1680.02 -852.33 -91.91 245.0 0 0 Hunt 0 0 0
+DUZJ 514.00 3 1 -1313.28 -209.60 -27.97 250.0 0 0 Hunt 0 0 0
+DUZJ 514.00 4 2 -2214.29 -377.11 -27.97 0.0 1 1 InvestigateNoise 0 0 0
+DUZJ 514.00 5 1 -1137.07 -876.08 -27.97 0.0 0 0 Hunt 0 0 0
+DUZJ 514.00 6 2 -2539.13 -0.91 212.03 0.0 1 1 Idle 0 0 0
+DUZJ 514.00 7 1 -1680.03 -1004.66 -188.03 250.0 0 1 Hide 0 0 0
+DUZJ 514.00 8 2 -1889.62 -944.70 -219.97 0.0 1 1 MoveTo 0 0 0
+DUZDMG t=514.1838 victim=1 attacker=0 dmg=5.0 type=16384 hitgroup=3 hp=4 armor=0 dist=-1
+L 12/06/2026 - 19:06:19: "Duz10<1><BOT><TERRORIST>" committed suicide with "worldspawn" (world)
+DUZDMG t=514.7623 victim=7 attacker=0 dmg=4.0 type=16384 hitgroup=7 hp=31 armor=76 dist=-1
+DUZDMG t=514.8229 victim=8 attacker=0 dmg=5.0 type=16384 hitgroup=6 hp=68 armor=0 dist=-1
+DUZDMG t=515.7640 victim=7 attacker=0 dmg=5.0 type=16384 hitgroup=7 hp=27 armor=76 dist=-1
+DUZDMG t=515.8251 victim=8 attacker=0 dmg=5.0 type=16384 hitgroup=6 hp=63 armor=0 dist=-1
+DUZJ 516.01 3 1 -1415.17 -217.60 -27.97 100.0 0 0 InvestigateNoise 0 0 0
+DUZJ 516.01 4 2 -2455.79 -346.03 -27.97 -230.0 0 1 Hide 0 0 0
+DUZJ 516.01 5 1 -1247.97 -725.77 42.68 230.0 0 0 Hunt 0 0 0
+DUZJ 516.01 6 2 -2539.13 -0.91 212.03 0.0 1 1 Idle 0 0 0
+DUZJ 516.01 7 1 -1680.03 -994.99 -195.54 250.0 0 0 Hunt 0 0 0
+DUZJ 516.01 8 2 -1837.99 -959.87 -210.46 250.0 0 1 Hide 0 0 0
+DUZDMG t=516.0164 victim=7 attacker=8 dmg=27.0 type=4098 hitgroup=4 hp=22 armor=76 dist=161
+DUZDMG t=516.7662 victim=7 attacker=0 dmg=5.0 type=16384 hitgroup=4 hp=9 armor=69 dist=-1
+DUZDMG t=516.8273 victim=8 attacker=0 dmg=5.0 type=16384 hitgroup=6 hp=58 armor=0 dist=-1
+DUZDMG t=517.7666 victim=7 attacker=0 dmg=5.0 type=16384 hitgroup=4 hp=4 armor=69 dist=-1
+L 12/06/2026 - 19:06:22: "Duz8<7><BOT><TERRORIST>" committed suicide with "worldspawn" (world)
+DUZDMG t=517.8372 victim=8 attacker=0 dmg=5.0 type=16384 hitgroup=6 hp=53 armor=0 dist=-1
+DUZJ 518.01 3 1 -1218.84 -229.80 -27.97 100.0 0 0 InvestigateNoise 0 0 0
+DUZJ 518.01 4 2 -2604.68 -20.64 -27.97 0.0 0 0 Hide 0 0 0
+DUZJ 518.01 5 1 -1385.34 -716.88 91.76 0.0 0 0 Hunt 0 0 0
+DUZJ 518.01 6 2 -2546.06 74.85 260.03 -220.0 0 1 Hide 0 0 0
+DUZJ 518.01 8 2 -1796.93 -968.13 -219.97 0.0 1 1 Hide 0 0 0
+DUZDMG t=518.8427 victim=8 attacker=0 dmg=5.0 type=16384 hitgroup=6 hp=48 armor=0 dist=-1
+DUZDMG t=519.8484 victim=8 attacker=0 dmg=5.0 type=16384 hitgroup=6 hp=43 armor=0 dist=-1
+DUZJ 520.00 3 1 -1191.94 -417.05 -27.97 0.0 0 0 InvestigateNoise 0 0 0
+DUZJ 520.00 4 2 -2576.01 31.38 -27.97 230.0 0 0 Hunt 0 0 0
+DUZJ 520.00 5 1 -1238.92 -719.49 79.01 -230.0 0 0 Hunt 0 0 0
+DUZJ 520.00 6 2 -2487.14 471.71 260.03 220.0 0 0 Hide 0 0 0
+DUZJ 520.00 8 2 -1903.97 -974.81 -219.97 -250.0 0 0 Hide 0 0 0
+DUZDMG t=520.8500 victim=8 attacker=0 dmg=5.0 type=16384 hitgroup=6 hp=38 armor=0 dist=-1
+DUZDMG t=521.8513 victim=8 attacker=0 dmg=5.0 type=16384 hitgroup=6 hp=33 armor=0 dist=-1
+DUZJ 522.00 3 1 -1191.93 -613.25 -27.97 0.0 0 0 InvestigateNoise 0 0 0
+DUZJ 522.00 4 2 -2509.95 -312.93 -27.97 92.0 0 0 InvestigateNoise 0 0 0
+DUZJ 522.00 5 1 -1173.48 -674.67 -27.97 0.0 0 0 Hunt 0 0 0
+DUZJ 522.00 6 2 -2465.58 448.03 242.03 0.0 0 0 Hide 0 0 0
+DUZJ 522.00 8 2 -1903.97 -937.63 -219.97 0.0 0 0 Hide 0 0 0
+DUZDMG t=522.8564 victim=8 attacker=0 dmg=5.0 type=16384 hitgroup=6 hp=28 armor=0 dist=-1
+DUZDMG t=523.8582 victim=8 attacker=0 dmg=5.0 type=16384 hitgroup=6 hp=23 armor=0 dist=-1
+DUZJ 524.00 3 1 -1256.38 -691.92 36.03 -100.0 0 0 InvestigateNoise 0 0 0
+DUZJ 524.00 4 2 -2328.49 -383.65 -27.97 92.0 0 0 InvestigateNoise 0 0 0
+DUZJ 524.00 5 1 -1157.60 -472.89 -27.97 -230.0 0 0 Hunt 0 0 0
+DUZJ 524.00 6 2 -2465.58 448.03 242.03 0.0 0 0 Hide 0 0 0
+DUZJ 524.00 8 2 -1903.97 -936.62 -219.97 0.0 0 0 Hide 0 0 0
+DUZDMG t=524.8604 victim=8 attacker=0 dmg=5.0 type=16384 hitgroup=6 hp=18 armor=0 dist=-1
+DUZDMG t=525.8647 victim=8 attacker=0 dmg=5.0 type=16384 hitgroup=6 hp=13 armor=0 dist=-1
+DUZJ 526.01 3 1 -1450.27 -672.27 -27.97 -100.0 0 0 InvestigateNoise 0 0 0
+DUZJ 526.01 4 2 -2056.86 -512.17 36.03 -250.0 0 1 Hide 0 0 0
+DUZJ 526.01 5 1 -1250.13 -220.88 -27.97 92.0 0 0 InvestigateNoise 0 0 0
+DUZJ 526.01 6 2 -2465.58 448.03 242.03 0.0 0 0 Hide 0 0 0
+DUZJ 526.01 8 2 -1903.97 -970.59 -219.97 0.0 1 0 Hide 0 0 0
+DUZDMG t=526.8662 victim=8 attacker=0 dmg=5.0 type=16384 hitgroup=6 hp=8 armor=0 dist=-1
+DUZDMG t=527.8687 victim=8 attacker=0 dmg=5.0 type=16384 hitgroup=6 hp=3 armor=0 dist=-1
+L 12/06/2026 - 19:06:32: "Duz12<8><BOT><CT>" committed suicide with "worldspawn" (world)
+DUZJ 528.00 3 1 -1633.44 -618.27 -27.97 -100.0 0 0 InvestigateNoise 0 0 0
+DUZJ 528.00 4 2 -2144.28 -749.45 4.03 0.0 0 0 Hide 0 0 0
+DUZJ 528.00 5 1 -1192.10 -360.86 -27.97 0.0 0 0 InvestigateNoise 0 0 0
+DUZJ 528.00 6 2 -2465.58 448.03 242.03 0.0 0 0 Hide 0 0 0
+DUZJ 530.01 3 1 -1791.70 -583.03 -153.20 -100.0 0 0 InvestigateNoise 0 0 0
+DUZJ 530.01 4 2 -2084.59 -948.02 24.83 250.0 0 0 Hide 0 0 0
+DUZJ 530.01 5 1 -1192.07 -540.99 -27.97 0.0 0 0 InvestigateNoise 0 0 0
+DUZJ 530.01 6 2 -2465.58 448.03 242.03 0.0 0 0 Hide 0 0 0
+DUZJ 532.01 3 1 -1888.89 -544.20 -131.09 250.0 0 0 Hunt 0 0 0
+DUZJ 532.01 4 2 -2039.99 -965.34 -28.50 250.0 0 0 Hide 0 0 0
+DUZJ 532.01 5 1 -1257.97 -689.23 36.03 -92.0 0 0 InvestigateNoise 0 0 0
+DUZJ 532.01 6 2 -2511.97 405.44 260.03 0.0 0 0 Hunt 0 0 0
+DUZJ 534.00 3 1 -1872.02 -459.03 -137.79 100.0 0 0 InvestigateNoise 0 0 0
+DUZJ 534.00 4 2 -2019.92 -973.67 -18.57 250.0 0 1 Hide 0 0 0
+DUZJ 534.00 5 1 -1398.68 -663.30 100.03 -92.0 0 0 InvestigateNoise 0 0 0
+DUZJ 534.00 6 2 -2653.35 615.64 260.03 0.0 0 0 Hunt 0 0 0
+DUZDMG t=535.0989 victim=5 attacker=5 dmg=2.9 type=32 hitgroup=0 hp=98 armor=100 dist=0
+DUZJ 536.00 3 1 -1872.01 -458.94 -105.27 100.0 0 0 InvestigateNoise 0 0 0
+DUZJ 536.00 4 2 -1900.08 -985.93 -97.33 0.0 0 1 InvestigateNoise 0 0 0
+DUZJ 536.00 5 1 -1490.84 -621.61 -27.97 -92.0 0 0 InvestigateNoise 0 0 0
+DUZJ 536.00 6 2 -2292.75 728.40 260.03 220.0 0 0 Hunt 0 0 0
+DUZJ 538.00 3 1 -1900.86 -509.01 -85.23 0.0 0 0 InvestigateNoise 0 0 0
+DUZJ 538.00 4 2 -1725.77 -927.71 -88.97 0.0 0 1 InvestigateNoise 0 0 0
+DUZJ 538.00 5 1 -1670.56 -483.57 16.75 -230.0 0 0 InvestigateNoise 0 0 0
+DUZJ 538.00 6 2 -1860.25 739.17 260.03 220.0 0 0 Hunt 0 0 0
+DUZJ 540.00 3 1 -1903.98 -661.09 -104.27 0.0 1 1 InvestigateNoise 0 0 0
+DUZJ 540.00 4 2 -1680.01 -833.91 -85.39 100.0 0 1 InvestigateNoise 0 0 0
+DUZJ 540.00 5 1 -1711.97 -470.46 -152.28 -100.0 0 0 Idle 0 0 0
+DUZJ 540.00 6 2 -1427.85 742.34 260.03 220.0 0 0 Hunt 0 0 0
+DUZDMG t=540.9589 victim=3 attacker=0 dmg=3.0 type=16384 hitgroup=2 hp=100 armor=100 dist=-1
+DUZDMG t=541.9680 victim=3 attacker=0 dmg=4.0 type=16384 hitgroup=2 hp=97 armor=100 dist=-1
+DUZJ 542.01 3 1 -1903.98 -663.53 -197.50 0.0 1 1 InvestigateNoise 0 0 0
+DUZJ 542.01 4 2 -1796.65 -815.48 -79.11 -250.0 0 0 Hunt 0 0 0
+DUZJ 542.01 5 1 -1791.55 -652.61 -139.98 -250.0 0 0 Hunt 0 0 0
+DUZJ 542.01 6 2 -1533.75 664.61 260.03 -220.0 0 0 Hunt 0 0 0
+DUZDMG t=542.9695 victim=3 attacker=0 dmg=5.0 type=16384 hitgroup=2 hp=93 armor=100 dist=-1
+DUZDMG t=543.9794 victim=3 attacker=0 dmg=5.0 type=16384 hitgroup=2 hp=88 armor=100 dist=-1
+DUZJ 544.00 3 1 -1903.98 -663.53 -219.97 0.0 1 1 InvestigateNoise 0 0 0
+DUZJ 544.00 4 2 -1903.97 -955.55 -85.89 -250.0 0 0 Hunt 0 0 0
+DUZJ 544.00 5 1 -1903.97 -683.94 -126.57 -250.0 0 0 Hunt 0 0 0
+DUZJ 544.00 6 2 -1947.49 552.04 260.03 -220.0 0 0 Hunt 0 0 0
+DUZDMG t=544.9813 victim=3 attacker=0 dmg=5.0 type=16384 hitgroup=2 hp=83 armor=100 dist=-1
+DUZDMG t=545.9832 victim=3 attacker=0 dmg=5.0 type=16384 hitgroup=2 hp=78 armor=100 dist=-1
+DUZJ 546.00 3 1 -1903.98 -663.53 -219.97 0.0 1 1 InvestigateNoise 0 0 0
+DUZJ 546.00 4 2 -1903.99 -979.27 -71.58 -230.0 0 0 Hunt 0 0 0
+DUZJ 546.00 5 1 -1904.00 -683.94 -109.96 -250.0 0 0 Hunt 0 0 0
+DUZJ 546.00 6 2 -2357.07 631.44 260.03 -220.0 0 0 Hunt 0 0 0
+DUZDMG t=546.9841 victim=3 attacker=0 dmg=5.0 type=16384 hitgroup=2 hp=73 armor=100 dist=-1
+DUZDMG t=547.9922 victim=3 attacker=0 dmg=5.0 type=16384 hitgroup=2 hp=68 armor=100 dist=-1
+DUZJ 548.00 3 1 -1903.98 -663.53 -219.97 0.0 0 1 Hide 0 0 0
+DUZJ 548.00 4 2 -1903.99 -984.04 -86.34 -250.0 0 0 Hunt 0 0 0
+DUZJ 548.00 5 1 -1709.01 -535.82 -87.94 0.0 0 0 Hunt 0 0 0
+DUZJ 548.00 6 2 -2391.36 659.50 260.03 220.0 0 0 Hunt 0 0 0
+DUZDMG t=548.9963 victim=3 attacker=0 dmg=5.0 type=16384 hitgroup=2 hp=63 armor=100 dist=-1
+DUZDMG t=550.0032 victim=3 attacker=0 dmg=5.0 type=16384 hitgroup=2 hp=58 armor=100 dist=-1
+DUZJ 550.00 3 1 -1680.03 -415.78 -219.97 250.0 0 1 Hide 0 0 0
+DUZJ 550.00 4 2 -1903.99 -978.54 -80.15 -250.0 0 0 Hunt 0 0 0
+DUZJ 550.00 5 1 -1680.03 -437.06 -98.09 250.0 0 0 Hunt 0 0 0
+DUZJ 550.00 6 2 -2375.60 663.59 260.03 -220.0 0 0 Hunt 0 0 0
+DUZDMG t=551.0085 victim=3 attacker=0 dmg=5.0 type=16384 hitgroup=2 hp=53 armor=100 dist=-1
+DUZDMG t=552.0090 victim=3 attacker=0 dmg=5.0 type=16384 hitgroup=2 hp=48 armor=100 dist=-1
+DUZJ 552.01 3 1 -1680.03 -388.55 -188.70 250.0 0 0 Hide 0 0 0
+DUZJ 552.01 4 2 -2180.66 -918.45 -17.82 -250.0 0 0 Hunt 0 0 0
+DUZJ 552.01 5 1 -1679.68 -441.74 -2.35 100.0 0 0 InvestigateNoise 0 0 0
+DUZJ 552.01 6 2 -2393.79 655.97 260.03 -220.0 0 0 Hunt 0 0 0
+DUZDMG t=553.0138 victim=3 attacker=0 dmg=5.0 type=16384 hitgroup=2 hp=43 armor=100 dist=-1
+DUZJ 554.00 3 1 -1680.03 -475.51 -195.53 250.0 0 0 Hide 0 0 0
+DUZJ 554.00 4 2 -2357.17 -505.62 -27.97 -230.0 0 0 Hunt 0 0 0
+DUZJ 554.00 5 1 -1708.83 -509.07 -150.70 0.0 0 0 InvestigateNoise 0 0 0
+DUZJ 554.00 6 2 -2557.68 682.54 260.03 -220.0 0 0 Hunt 0 0 0
+DUZDMG t=554.0208 victim=3 attacker=0 dmg=5.0 type=16384 hitgroup=2 hp=38 armor=100 dist=-1
+DUZDMG t=555.0283 victim=3 attacker=0 dmg=5.0 type=16384 hitgroup=2 hp=33 armor=100 dist=-1
+DUZJ 556.00 3 1 -1680.03 -762.46 -220.00 250.0 0 0 Hide 0 0 0
+DUZJ 556.00 4 2 -2608.08 -181.41 -27.97 230.0 0 0 Hunt 0 0 0
+DUZJ 556.00 5 1 -1774.50 -618.15 -127.24 0.0 0 0 InvestigateNoise 0 0 0
+DUZJ 556.00 6 2 -2632.01 408.86 260.03 220.0 0 0 Hunt 0 0 0
+DUZDMG t=556.0336 victim=3 attacker=0 dmg=5.0 type=16384 hitgroup=2 hp=28 armor=100 dist=-1
+DUZDMG t=557.0353 victim=3 attacker=0 dmg=5.0 type=16384 hitgroup=2 hp=23 armor=100 dist=-1
+DUZJ 558.00 3 1 -1687.82 -966.01 -220.00 -250.0 0 0 Hide 0 0 0
+DUZJ 558.00 4 2 -2417.95 -320.61 -27.97 230.0 0 0 Hunt 0 0 0
+DUZJ 558.00 5 1 -1723.61 -573.96 -148.78 0.0 0 0 Hunt 0 0 0
+DUZJ 558.00 6 2 -2533.24 -4.73 305.02 -220.0 0 0 Hunt 0 0 0
+DUZDMG t=558.0415 victim=3 attacker=0 dmg=5.0 type=16384 hitgroup=2 hp=18 armor=100 dist=-1
+DUZDMG t=559.0477 victim=3 attacker=0 dmg=5.0 type=16384 hitgroup=2 hp=13 armor=100 dist=-1
+DUZJ 560.01 3 1 -1680.03 -966.68 -187.39 250.0 0 1 Hide 0 0 0
+DUZJ 560.01 4 2 -1976.51 -347.81 -27.97 230.0 0 0 Hunt 0 0 0
+DUZJ 560.01 5 1 -1711.97 -500.09 -130.95 -100.0 0 0 InvestigateNoise 0 0 0
+DUZJ 560.01 6 2 -2528.55 -64.82 199.38 220.0 0 0 Hunt 0 0 0
+DUZDMG t=560.0510 victim=3 attacker=0 dmg=5.0 type=16384 hitgroup=2 hp=8 armor=100 dist=-1
+DUZDMG t=561.0515 victim=3 attacker=0 dmg=5.0 type=16384 hitgroup=2 hp=3 armor=100 dist=-1
+L 12/06/2026 - 19:07:06: "Duz6<3><BOT><TERRORIST>" committed suicide with "worldspawn" (world)
+DUZJ 562.01 4 2 -1981.59 -444.11 -27.97 92.0 0 0 Hunt 0 0 0
+DUZJ 562.01 5 1 -1712.00 -462.33 -102.21 -100.0 0 0 InvestigateNoise 0 0 0
+DUZJ 562.01 6 2 -2513.72 -134.98 84.03 220.0 0 0 Hunt 0 0 0
+DUZJ 564.00 4 2 -1975.21 -513.34 -27.97 -230.0 0 0 Hunt 0 0 0
+DUZJ 564.00 5 1 -1712.00 -443.25 -99.56 -100.0 0 0 InvestigateNoise 0 0 0
+DUZJ 564.00 6 2 -2490.46 -340.68 -27.97 220.0 0 0 Hunt 0 0 0
+DUZJ 566.00 4 2 -2106.52 -367.85 -27.97 -230.0 0 0 Hunt 0 0 0
+DUZJ 566.00 5 1 -1712.00 -443.66 -73.16 -100.0 0 0 InvestigateNoise 0 0 0
+DUZJ 566.00 6 2 -2138.55 -339.62 -27.97 220.0 0 0 Hunt 0 0 0
+DUZJ 568.00 4 2 -2035.65 -514.14 36.03 0.0 0 0 Hunt 0 0 0
+DUZJ 568.00 5 1 -1712.00 -505.88 -71.39 -250.0 0 0 InvestigateNoise 0 0 0
+DUZJ 568.00 6 2 -2003.95 -326.66 -27.97 220.0 0 0 Hunt 0 0 0
+DUZJ 570.01 4 2 -2086.33 -273.74 -27.97 230.0 0 0 Hunt 0 0 0
+DUZJ 570.01 5 1 -1810.14 -568.35 -84.58 -100.0 0 0 InvestigateNoise 0 0 0
+DUZJ 570.01 6 2 -1969.09 -382.50 -27.97 -220.0 0 0 Hunt 0 0 0
+L 12/06/2026 - 19:07:15: Team "CT" triggered "CTs_Win" (CT "3") (T "1")
+L 12/06/2026 - 19:07:15: World triggered "Round_End"

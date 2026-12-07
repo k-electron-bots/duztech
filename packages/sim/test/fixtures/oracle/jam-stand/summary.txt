@@ -1,0 +1,23 @@
+/tmp/jm-a1.log botsec 978 jam 2 stand 3 jam/win 0.0041 stand/win 0.0061
+/tmp/jm-a2.log botsec 1128 jam 0 stand 4 jam/win 0.0000 stand/win 0.0071
+/tmp/jm-b1.log botsec 922 jam 0 stand 1 jam/win 0.0000 stand/win 0.0022
+/tmp/jm-b2.log botsec 878 jam 0 stand 0 jam/win 0.0000 stand/win 0.0000
+/tmp/jm-c1.log botsec 882 jam 2 stand 10 jam/win 0.0045 stand/win 0.0227
+/tmp/jm-c2.log botsec 934 jam 0 stand 5 jam/win 0.0000 stand/win 0.0107
+/tmp/jm-c3.log botsec 918 jam 0 stand 0 jam/win 0.0000 stand/win 0.0000
+/tmp/jm-c4.log botsec 1192 jam 0 stand 2 jam/win 0.0000 stand/win 0.0034
+/tmp/jm-d1.log botsec 1064 jam 0 stand 5 jam/win 0.0000 stand/win 0.0094
+/tmp/jm-d2.log botsec 1034 jam 3 stand 12 jam/win 0.0058 stand/win 0.0232
+/tmp/jm-d3.log botsec 1132 jam 3 stand 9 jam/win 0.0053 stand/win 0.0159
+/tmp/jm-d4.log botsec 806 jam 0 stand 1 jam/win 0.0000 stand/win 0.0025
+attacking flag (IsAttacking) jam A rate/window 0.0025 events 5 botsec 3934
+attacking flag (IsAttacking) jam N rate/window 0.0013 events 5 botsec 7934
+attacking flag (IsAttacking) stand A rate/window 0.0178 events 35 botsec 3934
+attacking flag (IsAttacking) stand N rate/window 0.0043 events 17 botsec 7934
+attacking or enemy visible jam E rate/window 0.0023 events 6 botsec 5180
+attacking or enemy visible jam N rate/window 0.0012 events 4 botsec 6688
+attacking or enemy visible stand E rate/window 0.0151 events 39 botsec 5180
+attacking or enemy visible stand N rate/window 0.0039 events 13 botsec 6688
+pooled jam 0.0017 stand 0.0088 mean-of-runs jam 0.0016 stand 0.0086 max jam 0.0058 max stand 0.0232 n botsec 11868
+jam by state/engaged [(('Hunt', 'none'), 4), (('MoveTo', 'att'), 3), (('Hide', 'vis'), 1), (('Buy', 'att'), 1), (('Idle', 'att'), 1)]
+stand by state/engaged [(('Idle', 'att'), 10), (('InvestigateNoise', 'att'), 9), (('Hunt', 'none'), 7), (('Hunt', 'att'), 6), (('MoveTo', 'att'), 5), (('Hide', 'vis'), 4), (('Hide', 'none'), 4), (('Hide', 'att'), 3), (('Buy', 'att'), 2), (('InvestigateNoise', 'none'), 1), (('MoveTo', 'none'), 1)]

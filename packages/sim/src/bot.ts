@@ -11,6 +11,7 @@ import {
   KNIFE_RANGE,
   fireDelayTicks,
   knifeAttack,
+  onTargetGate,
   preyFacingBot,
   knifeOutInSafeTime,
 } from './botfire'
@@ -18,7 +19,15 @@ import { ATTENTION_TICKS, type VisibleParts, isNoticable, noticeConfig } from '.
 import { keepCurrentThreat, lookingAtMe, pickSniperThreat } from './botthreat'
 import { enemyDeathAware, hidingHearsNoise, reactedClue } from './botnotice'
 import { clearClue, freshHeard, senseOf } from './botsense'
-import { type AttackMem, FIGHT_GAP, ambushing, attackStep, loseEnemy, newAttack } from './botattack'
+import {
+  type AttackMem,
+  FIGHT_GAP,
+  ambushing,
+  attackStep,
+  lingering,
+  loseEnemy,
+  newAttack,
+} from './botattack'
 import {
   type Watch,
   isOutnumbered,
@@ -45,6 +54,7 @@ import {
 import {
   equipAllowed,
   findNearbyRetreatSpot,
+  spotClosestToEnemy,
   hideToReloadWantsSpot,
   spotOccupied,
   reloadDecision,
@@ -213,6 +223,17 @@ export function visibleParts(game: Game, eye: Vec3, yaw: number, t: Player): Vis
 /** Counters for tests: how often the sniper preference picked a threat, and how often that differed from the closest-threat choice. No effect on behavior. */
 export const sniperStats = { picks: 0, changed: 0 }
 
+/**
+ * The aim gate as botThink applies it (row 1.213): the sniper flag selects the 16u half width (a sniper rifle) over the 32u one.
+ * `weaponCls` is the active weapon's class, the same value botThink reads for its sniper checks.
+ */
+export function aimGateForClass(
+  yawErrDeg: number,
+  range2d: number,
+  weaponCls: string | undefined,
+): boolean {
+  return onTargetGate(yawErrDeg, range2d, weaponCls === 'sniper')
+}
 export function botThink(game: Game, p: Player, rng: Rng, who: number | BotProfile = 0.5): void {
   const prof = typeof who === 'number' ? legacyProfile(who) : who
   const skill = prof.skill
@@ -680,14 +701,29 @@ export function botThink(game: Game, p: Player, rng: Rng, who: number | BotProfi
       m.camp.state = 'none'
   }
   const ambushHold = !engaging && (ambushing(m.attack, game.tick) || m.camp.state === 'hold')
+  // A crouch-and-hold fight outlasts a lost sighting by the chase delay (cs_bot_attack.cpp:431-445): crouched and still.
+  const linger =
+    !engaging &&
+    m.lastEngaged >= game.freezeUntilTick &&
+    // The attack ends when the bot becomes aware of its enemy's death (cs_bot_attack.cpp:172-184), the same skill-based
+    // window as the corpse engagement above; a death that was never stamped (no fight on) ends it at once.
+    (m.lastFoe?.alive !== false ||
+      (m.foeDiedAt >= 0 && !enemyDeathAware(m.foeDiedAt, game.tick, skill))) &&
+    lingering(
+      m.attack,
+      game.tick,
+      m.lastEngaged,
+      prof.aggression,
+      weapon(p.guns[p.slot]?.weaponId ?? 'knife').cls === 'sniper',
+    )
   // A stationary hold is not stuck: the stuck-hop would send a bot at a bank into the pool.
-  const unstick = game.tick < m.unstickUntil && !ambushHold
+  const unstick = game.tick < m.unstickUntil && !ambushHold && !linger
   // No enemy in sight: an unarmed bot with a free pickup in reach routes to it over the nav graph, otherwise it roams.
   let roamCmd: UserCmd | null = null
   // A jump edge in flight is finished by the follower even when an enemy shows up: combat movement in the air
   // zeroes steering, and the run-up falls short of the far side (void falls, seeds 3 and 9 of the in-world test).
   const midJump = m.roam.agent !== null && m.roam.agent.f.jt >= 0
-  if (midJump || (!ambushHold && !retreating && (!engaging || knifeOut))) {
+  if (midJump || (!ambushHold && !linger && !retreating && (!engaging || knifeOut))) {
     let node = -1
     const nav = navFor(game.map)
     if (pickupGoal) node = nav.nearest(pickupGoal, 96)
@@ -736,10 +772,10 @@ export function botThink(game: Game, p: Player, rng: Rng, who: number | BotProfi
   const slot = p.slot
   m.fireToggle = !m.fireToggle
   let cmd: UserCmd = roamCmd ?? {
-    forward: unstick ? 1 : ambushHold ? 0 : forward,
+    forward: unstick ? 1 : ambushHold || linger ? 0 : forward,
     side: unstick ? m.strafeDir : ambushHold ? 0 : (atk?.side ?? 0),
     jump: unstick ? game.tick % 20 === 0 : (atk?.jump ?? false),
-    duck: !unstick && !ambushHold && (atk?.duck ?? false),
+    duck: !unstick && !ambushHold && (linger || (atk?.duck ?? false)),
     walk:
       engaging &&
       bestD > 700 &&
@@ -1002,9 +1038,9 @@ export function botThink(game: Game, p: Player, rng: Rng, who: number | BotProfi
   }
   // Hide-to-reload retreat (ReloadCheck tail, cs_bot_weapon.cpp:738-757): after a reload starts, a bot
   // with recently-seen nearby enemies rolls hideChance and, within 5 s of the last sighting, searches
-  // the nav hiding spots. The arena nav carries no hiding spots (row 1.192), so the search always
-  // comes back empty on this map and the IgnoreEnemies(10 s) + Run + Hide tail is unreachable (the
-  // replica has no Hide state); the gate chain and the search are ported, the tail is not.
+  // the nav hiding spots (the arena's list is loaded from the rig export, scripts/gen-hiding-spots.mjs). The
+  // search runs and draws its random pick like the source, but the IgnoreEnemies(10 s) + Run + Hide tail is
+  // not ported on this path (the replica has no Hide state here, row 1.192): the result is not used.
   if (act === 'reload') {
     const nearby = Math.min(enemiesRemaining, watchCounts(m.watch, game.tick).enemies)
     if (hideToReloadWantsSpot(nearby, skill, sinceSaw, () => rng.next())) {
@@ -1029,6 +1065,13 @@ export function botThink(game: Game, p: Player, rng: Rng, who: number | BotProfi
             if (game.map.world.raycast(eye, dir, d) >= d) return true
           }
           return false
+        },
+        (pos) => {
+          const living: { pos: Vec3; isEnemy: boolean }[] = []
+          for (const o of game.players.values()) {
+            if (o.alive) living.push({ pos: o.move.pos, isEnemy: o.team !== p.team })
+          }
+          return spotClosestToEnemy(living, pos)
         },
         (n) => Math.floor(rng.next() * n),
       )
@@ -1093,6 +1136,17 @@ export function botThink(game: Game, p: Player, rng: Rng, who: number | BotProfi
     }
   }
   if (holdStill) cmd = { ...cmd, forward: 0, side: 0, jump: false }
+  // The aim gate (cs_bot_weapon.cpp:61-79): yaw error against cos(atan(halfSize / 2D range to the aim spot)), row 1.213 [R].
+  const aimRange2d = spot
+    ? Math.hypot(spot[0] + lead[0] - p.move.pos[0], spot[1] + lead[1] - p.move.pos[1])
+    : best
+      ? Math.hypot(best.move.pos[0] - p.move.pos[0], best.move.pos[1] - p.move.pos[1])
+      : 0
+  const onAim = aimGateForClass(
+    Math.abs(wrap(aimYaw - cmd.yaw)),
+    aimRange2d,
+    gun0 ? weapon(gun0.weaponId).cls : undefined,
+  )
   // Knife branch of FireWeaponAtEnemy (row 1.198 [R]): inside 75 (2D to the aim spot) the bot forces running, then backstabs a
   // prey facing away or rolls 33.3 percent secondary, else primary. `facing` is IsPlayerFacingMe (bot.h:400) on the origin
   // vectors with the prey's view yaw plus its active gun's punch yaw.
@@ -1105,7 +1159,7 @@ export function botThink(game: Game, p: Player, rng: Rng, who: number | BotProfi
     stunOk &&
     p.guns[slot]?.weaponId === 'knife' &&
     game.tick > m.fireAt &&
-    Math.abs(wrap(aimYaw - cmd.yaw)) < 4 + (1 - skill) * 6
+    onAim
   ) {
     const r2 = Math.hypot(spot[0] - p.move.pos[0], spot[1] - p.move.pos[1])
     const facingMe = preyFacingBot(
@@ -1159,7 +1213,7 @@ export function botThink(game: Game, p: Player, rng: Rng, who: number | BotProfi
           !scopeWait &&
           (!sniper || notMoving(p.move.vel)) &&
           game.tick > m.fireAt && // strict, as the source (gpGlobals->time > m_fireWeaponTimestamp)
-          Math.abs(wrap(aimYaw - cmd.yaw)) < 4 + (1 - skill) * 6 &&
+          onAim &&
           m.fireToggle,
     reload: act === 'reload',
     scope: scopeNow,

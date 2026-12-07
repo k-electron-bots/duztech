@@ -1,0 +1,57 @@
+import sys,json,statistics,collections
+sys.path.insert(0,'/tmp/stl')
+import rounds as R
+def rsegs(p):
+    S=collections.OrderedDict()
+    for l in open(p,errors='ignore'):
+        if l.startswith('DUZJ '):
+            f=l.split(); S.setdefault(float(f[1]),0); S[float(f[1])]+=1
+    ts=sorted(S);out=[];cur=[];prev=0
+    for t in ts:
+        n=S[t]
+        if n>prev+1 and cur: out.append(cur);cur=[]
+        cur.append(t);prev=n
+    out.append(cur)
+    return [(r[0],r[-1],sum(S[t]*2 for t in r)) for r in out if r[-1]-r[0]>=30]
+def table(paths,skip_first=True):
+    rows=[];per_run={}
+    for p in paths:
+        w=[r for r in R.run(p) if r['end'] is not None]
+        rs=rsegs(p)
+        ok=len(w)==len(rs) or len(rs)>=len(w)
+        rs=rs[:len(w)] if len(rs)>=len(w) else rs
+        runrows=[]
+        for k,(r,s) in enumerate(zip(w,rs)):
+            if skip_first and k==0: continue
+            dur=(r['end']-r['start']).total_seconds()
+            kills=[x[0] for x in r['kills']]; world=[x[0] for x in r.get('world',[])]
+            runrows.append(dict(run=p,k=k,dur=dur,kills=kills,world=world,botsec=s[2],first_kill=min(kills) if kills else None))
+        per_run[p]=runrows;rows+=runrows
+    return per_run,rows
+def seg(rows,world=False):
+    out=collections.OrderedDict()
+    for sidx in range(0,4):
+        a=sidx*60;b=a+60;k=0;e=0.0
+        for r in rows:
+            ev=[t for t in (r['world'] if world else r['kills']) if a<=t<b]
+            k+=len(ev); e+=max(0,min(r['dur'],b)-a)
+        out['%d-%d'%(a,b)]=(k,round(e,1),round(k/(e/60),2) if e else None)
+    return out
+if __name__=='__main__':
+    per,rows=table(sys.argv[1:])
+    res={'per_run':{}}
+    for p,rr in per.items():
+        live=sum(r['dur'] for r in rr);k=sum(len(r['kills']) for r in rr);w=sum(len(r['world']) for r in rr);bs=sum(r['botsec'] for r in rr)
+        print(p,'rounds',len(rr),'live s',live,'kills',k,'per60 %.2f'%(60*k/live),'world',w,'per60 %.2f'%(60*w/live),'botsec',bs,'kills/botsec %.5f'%(k/bs),'world/botsec %.5f'%(w/bs))
+        print('   segments kills',dict(seg(rr)));print('   segments world',dict(seg(rr,True)))
+        res['per_run'][p]=dict(rounds=len(rr),live=live,kills=k,world=w,botsec=bs,seg_kills=seg(rr),seg_world=seg(rr,True))
+    live=sum(r['dur'] for r in rows);k=sum(len(r['kills']) for r in rows);w=sum(len(r['world']) for r in rows);bs=sum(r['botsec'] for r in rows)
+    print('POOLED rounds',len(rows),'live',live,'kills',k,'per60 %.2f'%(60*k/live),'world',w,'per60 %.2f'%(60*w/live),'botsec',bs,'kills/botsec %.5f'%(k/bs),'world/botsec %.5f'%(w/bs))
+    print('seg kills',dict(seg(rows)));print('seg world',dict(seg(rows,True)))
+    fk=[r['first_kill'] for r in rows if r['first_kill'] is not None]
+    print('first kill s: n',len(fk),'median',statistics.median(fk),'min',min(fk),'max',max(fk),sorted(fk),'rounds with none',sum(1 for r in rows if r['first_kill'] is None))
+    pr=[60*len(r['kills'])/r['dur'] for r in rows]
+    print('per-round kills/60s: mean %.2f min %.2f max %.2f'%(statistics.mean(pr),min(pr),max(pr)))
+    # boundary suicides
+    res['pooled']=dict(rounds=len(rows),live=live,kills=k,world=w,botsec=bs,seg_kills=seg(rows),seg_world=seg(rows,True),first_kill=fk)
+    json.dump(res,open('/tmp/stl/killtab.json','w'),indent=1,default=str)
