@@ -1,0 +1,33 @@
+import sys,re,datetime,collections,json
+# server log lines: L MM/DD/YYYY - HH:MM:SS: ...  ; DUZJ samples give game t
+def ts(l):
+    m=re.match(r'L (\d+)/(\d+)/(\d+) - (\d+):(\d+):(\d+): (.*)',l)
+    if not m: return None
+    mo,d,y,H,M,S=map(int,m.groups()[:6]); return datetime.datetime(y,mo,d,H,M,S),m.group(7)
+def run(p):
+    rounds=[];cur=None;kills=[];ev=[]
+    for l in open(p,errors='ignore'):
+        r=ts(l.rstrip('\n'))
+        if not r: continue
+        t,txt=r
+        if 'Round_Start' in txt: cur=dict(start=t,kills=[],end=None,win=None); rounds.append(cur)
+        elif ' killed ' in txt and cur and cur['end'] is None:
+            m=re.search(r'"([^"]*)<(\d+)><[^>]*><(\w*)>" killed "([^"]*)<(\d+)><[^>]*><(\w*)>" with "(\w*)"',txt)
+            if m: cur['kills'].append(((t-cur['start']).total_seconds(),m.group(3),m.group(6),m.group(7),m.group(1),m.group(4)))
+        elif 'committed suicide' in txt and cur and cur['end'] is None:
+            m=re.search(r'<(\w*)>" committed suicide with "(\w*)"',txt)
+            cur.setdefault('world',[]).append(((t-cur['start']).total_seconds(),m.group(1) if m else '?'))
+        elif 'Round_End' in txt and cur and cur['end'] is None: cur['end']=t
+        elif '_Win' in txt and cur: cur['win']=txt.split('"')[1] if '"' in txt else txt
+    return rounds
+if __name__=='__main__':
+    out={}
+    for p in sys.argv[1:]:
+        rs=run(p);o=[]
+        for r in rs:
+            if r['end'] is None: o.append(dict(start=str(r['start']),dur=None,kills=[k[:4] for k in r['kills']],win=r['win'],open=True)); continue
+            o.append(dict(start=str(r['start']),dur=(r['end']-r['start']).total_seconds(),kills=[k[:4] for k in r['kills']],world=r.get('world',[]),win=r['win']))
+        out[p]=o
+        print(p)
+        for x in o: print('  dur',x['dur'],'kills',len(x['kills']),'world',len(x.get('world',[])),'first',(x['kills'][0][0] if x['kills'] else None),'win',x['win'],'open' if x.get('open') else '')
+    json.dump(out,open('/tmp/stl/rounds.json','w'),indent=1)
