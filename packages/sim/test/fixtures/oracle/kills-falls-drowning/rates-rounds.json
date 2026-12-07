@@ -1,0 +1,32 @@
+{
+ "with_last": {
+  "live": 2499.0,
+  "botsec": 18540,
+  "kills": 75,
+  "world": 119,
+  "falls": 96,
+  "fallhp": 1097,
+  "drown_eps": 197,
+  "drown_died": 141,
+  "kills60": 1.8,
+  "world60": 2.86,
+  "falls_per_botsec": 0.00518,
+  "kills_per_botsec": 0.00405,
+  "falls60": 2.3
+ },
+ "without_last": {
+  "live": 2467.0,
+  "botsec": 18154,
+  "kills": 74,
+  "world": 119,
+  "falls": 95,
+  "fallhp": 1094,
+  "drown_eps": 192,
+  "drown_died": 141,
+  "kills60": 1.8,
+  "world60": 2.89,
+  "falls_per_botsec": 0.00523,
+  "kills_per_botsec": 0.00408,
+  "falls60": 2.31
+ }
+}

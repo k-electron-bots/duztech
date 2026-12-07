@@ -83,6 +83,24 @@ export function loseEnemy(a: AttackMem, rng: Rng, tick: number): void {
 }
 export const ambushing = (a: AttackMem, tick: number): boolean => tick < a.ambushUntil
 
+/**
+ * How long a crouch-and-hold fight outlasts the last sighting: the chase delay chaseTime = 2 + 2 x (1 - aggression) s, +3 s
+ * with a sniper rifle, else +1 s while crouching (cs_bot_attack.cpp:431-445). Until then the attack state keeps running:
+ * the bot stays crouched and still (the posture only changes in OnExit, :565-572, or StandUp, :407).
+ */
+export const crouchLingerTicks = (aggression = AGGRESSION, sniper = false): number =>
+  Math.round((2 + 2 * (1 - aggression) + (sniper ? 3 : 1)) * TICK_RATE)
+
+/** True while a crouch-hold bot that lost sight of its enemy still holds position crouched (no retreat; an ambush-hide is its own hold, bot.ts ambushHold, and stands). */
+export const lingering = (
+  a: AttackMem,
+  tick: number,
+  lastEngaged: number,
+  aggression = AGGRESSION,
+  sniper = false,
+): boolean =>
+  a.duck && tick >= a.retreatUntil && tick - lastEngaged <= crouchLingerTicks(aggression, sniper)
+
 export interface AttackMove {
   forward: number
   side: number
