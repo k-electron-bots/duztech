@@ -1,5 +1,6 @@
-import { describe, expect, it } from 'vitest'
+import { afterEach, describe, expect, it } from 'vitest'
 import { attackerSeen, botMemOf, botThink } from '../src/bot'
+import { cadenceEveryFrame, cadenceReset } from '../src/botcadence'
 import { newPanic, panicSpot, shouldPanic, surpriseDelayTicks } from '../src/botpanic'
 import { Game, type Player } from '../src/game'
 import { loadArena } from '../src/maps/arena'
@@ -136,8 +137,16 @@ function make() {
   return { g, a, b, prof, rng: new Rng(3) }
 }
 
+// Seam policy (judge 12-07): the decision-logic tests below (a look spot is set, a plain-view hit is consumed, the stun length roll) opt in to the
+// every-frame seam (cadenceEveryFrame, default OFF, reset after each test) because they hand-set g.tick and call botThink without stepping, which
+// real cadence reads as non-Update frames; none asserts a duration, rate or tick count under the seam. The two timing tests run at REAL cadence
+// with g.step and no seam, and a seam-off headline test below proves a hit from behind panics within one Update period.
+afterEach(() => cadenceReset())
+const UPDATE = 12
+
 describe('panic through botThink', () => {
   it('a hit from an enemy behind the bot makes it panic: a look spot is set', () => {
+    cadenceEveryFrame()
     const { g, a, b, prof, rng } = make()
     botThink(g, a, rng, prof)
     expect(botMemOf(a)?.look.spot).toBeNull()
@@ -147,19 +156,46 @@ describe('panic through botThink', () => {
     botThink(g, a, rng, prof)
     expect(botMemOf(a)?.look.spot).not.toBeNull()
   })
-  it('the same hit is not panicked on twice, and a hit within 5 s of a panic is ignored', () => {
-    const { g, a, b, prof, rng } = make()
-    botThink(g, a, rng, prof)
+  // Real cadence, no seam. A panic draws the stun length, rand(0.1, 0.2) s: counting those draws counts panics. The first hit panics (one draw,
+  // within one Update period), and a new hit 1 s later is inside the 5 s lockout (cs_bot.cpp TakeDamage), so there is no second draw. (The old
+  // assertion compared look.spot, which now finishes arriving within that second; surprisedAt clears when the stun ends.)
+  it('headline at real cadence: a hit from behind panics within one Update period; the same hit is not panicked on twice, a hit within 5 s is ignored', () => {
+    const { g, a, b, prof } = make()
+    const rng = new Rng(3)
+    let stunDraws = 0
+    const real = rng.range.bind(rng)
+    rng.range = (lo: number, hi: number) => {
+      if (lo === 0.1 && hi === 0.2) stunDraws++
+      return real(lo, hi)
+    }
+    for (let t = 0; t < 2 * UPDATE; t++) {
+      botThink(g, a, rng, prof)
+      g.step()
+    }
+    expect(stunDraws).toBe(0)
+    const hit = g.tick
     a.lastAttackerId = b.id
-    a.lastAttackedTick = g.tick
-    botThink(g, a, rng, prof)
-    const first = botMemOf(a)?.look.spot
-    g.tick += 100 // 1 s later: a new hit, but still surprised
-    a.lastAttackedTick = g.tick
-    botThink(g, a, rng, prof)
-    expect(botMemOf(a)?.look.spot).toEqual(first)
+    a.lastAttackedTick = hit
+    let t = 0
+    for (; t < UPDATE + 1 && stunDraws === 0; t++) {
+      botThink(g, a, rng, prof)
+      g.step()
+    }
+    expect(stunDraws).toBe(1)
+    expect(g.tick - hit).toBeLessThanOrEqual(UPDATE + 1)
+    for (let i = 0; i < 100; i++) {
+      botThink(g, a, rng, prof)
+      g.step()
+    }
+    a.lastAttackedTick = g.tick // a new hit 1 s later, still inside the 5 s lockout
+    for (let i = 0; i < 2 * UPDATE; i++) {
+      botThink(g, a, rng, prof)
+      g.step()
+    }
+    expect(stunDraws).toBe(1)
   })
   it('a hit from an enemy standing in plain view does not cause a panic', () => {
+    cadenceEveryFrame()
     const { g, a, b, prof, rng } = make()
     b.move.pos = [a.move.pos[0], a.move.pos[1] + 300, a.move.pos[2]]
     botThink(g, a, rng, prof)
@@ -212,24 +248,27 @@ describe('panic through botThink', () => {
 })
 
 describe('the stun delays the first shot', () => {
+  // Real cadence, no seam: acquire the enemy through real ticks, then stamp the stun and run real ticks until the first pull.
   function firstFire(delay: number) {
     const { g, a, b } = make()
     const prof = { skill: 0.6, aggression: 0.5, reactionTime: 0, attackDelay: 0, legacy: false }
     const rng = new Rng(3)
     b.move.pos = [a.move.pos[0], a.move.pos[1] + 300, a.move.pos[2]] // in plain view
-    botThink(g, a, rng, prof)
-    const m = botMemOf(a)
+    const m0 = () => botMemOf(a)
+    for (let i = 0; i < 4 * UPDATE && (m0()?.seenSince ?? -1) < 0; i++) {
+      botThink(g, a, rng, prof)
+      g.step()
+    }
+    const m = m0()
     if (!m) throw new Error('no mem')
     const seen = m.seenSince
-    const t0 = g.tick
-    m.panic.surprisedAt = t0
+    m.panic.surprisedAt = g.tick
     m.panic.delay = delay
     let fired = -1
-    for (let i = 0; i < 200 && fired < 0; i++) {
-      g.tick++
+    for (let i = 0; i < 400 && fired < 0; i++) {
       botThink(g, a, rng, prof)
-      g.tick++ // fixture does not step the world; the Upkeep cadence reads the tick
       if (a.input.fire) fired = g.tick
+      g.step()
     }
     return { fired, seen, m }
   }
@@ -243,7 +282,8 @@ describe('the stun delays the first shot', () => {
     // beyond the delay, and never fires before it. Old 5080, new 5086 on this fixture.
     const UPKEEP_FRAMES = Math.ceil(1 / 30 / 0.01)
     expect(r.fired).toBeGreaterThanOrEqual(r.seen + d)
-    expect(r.fired).toBeLessThanOrEqual(r.seen + d + 2 * UPKEEP_FRAMES)
+    // Real cadence: the decision that pulls is made on an Update frame (up to 12 ticks after the stun ends), then the Upkeep toggle's off period.
+    expect(r.fired).toBeLessThanOrEqual(r.seen + d + UPDATE + 2 * UPKEEP_FRAMES)
     expect(r.fired).toBeGreaterThan(base.fired) // the stun really delayed it
     expect(r.m.panic.surprisedAt).toBeLessThan(0) // ClearSurpriseDelay
     expect(r.m.panic.delay).toBe(0)
@@ -252,6 +292,7 @@ describe('the stun delays the first shot', () => {
 
 describe('the stun length roll', () => {
   it('a panic rolls the stun from rand(0.1, 0.2) s', () => {
+    cadenceEveryFrame()
     const { g, a, b, prof } = make()
     const rng = new Rng(3)
     const calls: [number, number][] = []
