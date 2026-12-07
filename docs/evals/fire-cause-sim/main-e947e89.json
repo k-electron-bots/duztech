@@ -1,0 +1,31 @@
+{
+ "seeds": 20,
+ "episodes": 1771,
+ "visibleSeconds": 6314.8,
+ "sharePct": {
+  "N2 reaction/attack-delay wait": 9.4,
+  "F10 clear shot, off target": 6.2,
+  "F13 fired": 2.6,
+  "F3 fire timestamp not elapsed": 78.1,
+  "other (on target, no fire)": 3,
+  "F7 reloading": 0.7,
+  "F8 clip empty": 0.2
+ },
+ "offTargetFrames": 165656,
+ "medianErrDeg": 7.868373229883218,
+ "medianErrByRange": {
+  "<400": null,
+  "400-799": 28.0268533307825,
+  "800+": 5.269029715837519
+ },
+ "offShareByState": {
+  "chasing": 87.4,
+  "retreating": 12.6,
+  "fight": 0
+ },
+ "medianErrByState": {
+  "chasing": 9.999927754462647,
+  "retreating": 3.0496241693382444,
+  "fight": 76.06560307403242
+ }
+}
