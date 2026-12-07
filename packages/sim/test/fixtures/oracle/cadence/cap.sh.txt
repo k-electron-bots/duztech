@@ -1,0 +1,8 @@
+#!/bin/bash
+# cap.sh NAME  (NAME like accel-40) ; replay in/NAME.in.csv on aim_duztec from the sim arena start
+N=$1; SECS=${2:-14}
+cd /tmp/cad
+export DUZ_T0=24 DUZ_SETPOS=${SETPOS:--2499.99,-987.99,-27.9688}
+nice -n 10 ~/rig/run.sh /tmp/cad/in/$N.in.csv /tmp/cad/out/$N.out.csv aim_duztec $SECS > /dev/null 2>&1
+cp /tmp/srv.log /tmp/cad/srv-$N.log
+wc -l < out/$N.out.csv
