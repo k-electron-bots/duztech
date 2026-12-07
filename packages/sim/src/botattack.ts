@@ -92,6 +92,8 @@ export interface FightCtx {
   sniper?: boolean
   /** Flat (Length2D) origin distance to the enemy: the dodge block's range (cs_bot_attack.cpp:492). Defaults to dist. */
   flatRange?: number
+  /** False while the enemy is out of view: the band then applies at any skill (cs_bot_attack.cpp:501). Default true. */
+  visible?: boolean
 }
 
 /** The enemy slipped out of sight: about a third of the time hold still and wait for it (3 to 15 s). */
@@ -107,6 +109,16 @@ export const ambushing = (a: AttackMem, tick: number): boolean => tick < a.ambus
  */
 export const crouchLingerTicks = (aggression = AGGRESSION, sniper = false): number =>
   Math.round((2 + 2 * (1 - aggression) + (sniper ? 3 : 1)) * TICK_RATE)
+
+/**
+ * How long the attack state outlasts the last sighting before it switches to the last known position:
+ * chaseTime = 2 + 2 x (1 - aggression) s, +3 sniper, else +1 crouching (cs_bot_attack.cpp:439-446).
+ */
+export const unseenFightTicks = (
+  aggression = AGGRESSION,
+  sniper = false,
+  crouching = false,
+): number => Math.round((2 + 2 * (1 - aggression) + (sniper ? 3 : crouching ? 1 : 0)) * TICK_RATE)
 
 /** True while a crouch-hold bot that lost sight of its enemy still holds position crouched (no retreat; an ambush-hide is its own hold, bot.ts ambushHold, and stands). */
 export const lingering = (
@@ -175,7 +187,7 @@ export function attackStep(
     forward = -1
   } else if (a.dodges && !sniper && !a.crouchHold) {
     // The dodge block (:489-534): the range band and the dodge states.
-    if (skill < BAND_SKILL) {
+    if (skill < BAND_SKILL || ctx?.visible === false) {
       const mid = a.combatRange
       if (flat > mid + RANGE_BAND) forward = 1
       else if (flat < mid - RANGE_BAND) forward = -1

@@ -26,6 +26,7 @@ import {
   attackStep,
   combatRangeFor,
   lingering,
+  unseenFightTicks,
   loseEnemy,
   newAttack,
 } from './botattack'
@@ -723,6 +724,51 @@ export function botThink(game: Game, p: Player, rng: Rng, who: number | BotProfi
       prof.aggression,
       weapon(p.guns[p.slot]?.weaponId ?? 'knife').cls === 'sniper',
     )
+  // Row 1.239: the attack state keeps running while the enemy is out of view, until chaseTime has passed since the last
+  // sighting (cs_bot_attack.cpp:439-461). Its dodge block runs against the enemy's LIVE origin, unseen (:174, :492), and the
+  // range band applies at any skill when the enemy is not visible (:501) [R]. This replaces the roam/hunt movement in that
+  // window; the chase to the last known position starts after it (botchase.ts). The view is the look-around's, not the
+  // attack state's (cs_bot_vision.cpp:403, no SetLookAt in the window except gunfire :376): yaw is left as is [U].
+  const sniperNow = weapon(p.guns[p.slot]?.weaponId ?? 'knife').cls === 'sniper'
+  let atkU: ReturnType<typeof attackStep> | null = null
+  const unseenFoe = m.lastFoe
+  const unseenFight =
+    !engaging &&
+    !linger &&
+    !ambushHold &&
+    !knifeOut &&
+    !sniperNow &&
+    unseenFoe !== null &&
+    unseenFoe !== undefined &&
+    unseenFoe.alive &&
+    m.lastEngaged >= game.freezeUntilTick &&
+    game.tick - m.lastEngaged <= unseenFightTicks(prof.aggression, false, m.attack.duck)
+  if (unseenFight && unseenFoe) {
+    const toMe =
+      (Math.atan2(p.move.pos[1] - unseenFoe.move.pos[1], p.move.pos[0] - unseenFoe.move.pos[0]) * 180) / Math.PI
+    atkU = attackStep(
+      m.attack,
+      rng,
+      game.tick,
+      Math.hypot(
+        unseenFoe.move.pos[0] - p.move.pos[0],
+        unseenFoe.move.pos[1] - p.move.pos[1],
+        unseenFoe.move.pos[2] - p.move.pos[2],
+      ),
+      skill,
+      false,
+      Math.abs(wrap(unseenFoe.move.yaw - toMe)) < 90,
+      Math.hypot(p.move.vel[0], p.move.vel[1]) > 40,
+      {
+        outnumbered: false,
+        aggression: prof.aggression,
+        sniper: false,
+        visible: false,
+        flatRange: Math.hypot(unseenFoe.move.pos[0] - p.move.pos[0], unseenFoe.move.pos[1] - p.move.pos[1]),
+      },
+    )
+    retreating = game.tick < m.attack.retreatUntil
+  }
   // A stationary hold is not stuck: the stuck-hop would send a bot at a bank into the pool.
   const unstick = game.tick < m.unstickUntil && !ambushHold && !linger
   // No enemy in sight: an unarmed bot with a free pickup in reach routes to it over the nav graph, otherwise it roams.
@@ -730,7 +776,7 @@ export function botThink(game: Game, p: Player, rng: Rng, who: number | BotProfi
   // A jump edge in flight is finished by the follower even when an enemy shows up: combat movement in the air
   // zeroes steering, and the run-up falls short of the far side (void falls, seeds 3 and 9 of the in-world test).
   const midJump = m.roam.agent !== null && m.roam.agent.f.jt >= 0
-  if (midJump || (!ambushHold && !linger && !retreating && (!engaging || knifeOut))) {
+  if (midJump || (!ambushHold && !linger && !retreating && !unseenFight && (!engaging || knifeOut))) {
     let node = -1
     const nav = navFor(game.map)
     if (pickupGoal) node = nav.nearest(pickupGoal, 96)
@@ -779,10 +825,10 @@ export function botThink(game: Game, p: Player, rng: Rng, who: number | BotProfi
   const slot = p.slot
   m.fireToggle = !m.fireToggle
   let cmd: UserCmd = roamCmd ?? {
-    forward: unstick ? 1 : ambushHold || linger ? 0 : forward,
-    side: unstick ? m.strafeDir : ambushHold ? 0 : (atk?.side ?? 0),
-    jump: unstick ? game.tick % 20 === 0 : (atk?.jump ?? false),
-    duck: !unstick && !ambushHold && (linger || (atk?.duck ?? false)),
+    forward: unstick ? 1 : ambushHold || linger ? 0 : atkU ? atkU.forward : forward,
+    side: unstick ? m.strafeDir : ambushHold ? 0 : (atk?.side ?? atkU?.side ?? 0),
+    jump: unstick ? game.tick % 20 === 0 : (atk?.jump ?? atkU?.jump ?? false),
+    duck: !unstick && !ambushHold && (linger || (atk?.duck ?? atkU?.duck ?? false)),
     walk:
       engaging &&
       bestD > 700 &&
