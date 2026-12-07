@@ -1,3 +1,4 @@
+# SUPERSEDED model (accumulating term, kept as a note): regressors 2cos(33 deg t)*dt/0.033 and 2sin(13 deg t)*dt/0.033. The judge corrected the model: SetLookAngles resets m_lookYaw each Upkeep (cs_bot_update.cpp:120, :138), so drift is a bounded offset, and the per-command change is its derivative. See drift_gain_reset.py.txt.
 # Drift-term regression (judge check on #745). Source term (cs_bot_update.cpp:165-174): m_lookYaw += 2.0*cos(33 deg * time), m_lookPitch += 2.0*sin(13 deg * time) once per Upkeep.
 # Stationary (<10 u/s), alive, no enemy visible, not engaged DUZCMD series, continuous (consecutive commands 20-80 ms apart), length >= 5 s, runs 1-8.
 # Per series: (a) dyaw ~ g * [2cos(33 deg t) * dt/0.033] single regressor, g = fitted gain (1 = source term present as predicted, 0 = absent); same for dpitch with 2sin(13 deg t);

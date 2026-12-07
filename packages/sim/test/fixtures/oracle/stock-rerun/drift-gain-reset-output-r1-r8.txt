@@ -1,0 +1,25 @@
+series: 19 (predicted amplitude per command: yaw 0.047 deg, pitch 0.019 deg at dt 0.041)
+run bot  t0-t1        n  yaw_gain(se)   pitch_gain(se)  med|dyaw|  state
+r4  9     46.0-  64.2  440  -13.07 (7.21)   -1.25 (2.76)   0.040   Hide
+r6  4    118.8- 132.0  320    3.08 (3.94)    6.03 (9.26)   0.040   Hide
+r2  4     73.1-  85.5  302   18.48 (8.47)   -6.49 (6.12)   0.040   Hide
+r1  6    132.3- 141.7  228   15.17 (9.80)    0.86 (1.40)   0.040   Hide
+r1  10    95.2- 103.9  210  -12.88 (3.96)    7.26 (3.80)   0.030   Hide
+r7  12    76.3-  84.2  192  -12.30 (10.47)    1.98 (0.83)   0.050   Hide
+r2  4    107.4- 115.2  189    0.91 (7.29)   -2.06 (14.74)   0.040   Hide
+r7  6    133.5- 141.1  183   16.55 (4.44)    1.63 (11.79)   0.040   Hide
+r6  7    118.6- 126.2  182  116.78 (17.90)   -0.56 (1.35)   0.050   Hide
+r6  11    42.8-  50.2  181   22.01 (11.87)    6.52 (4.16)   0.050   Hide
+r5  11    85.2-  92.3  173   -2.21 (20.96)   -1.68 (7.83)   0.630   Hide
+r5  1     57.7-  64.8  172    6.52 (4.87)  -10.76 (28.07)   0.040   InvestigateNoise
+r4  8    143.0- 150.0  168    7.88 (4.77)  -49.91 (42.44)   0.040   Hide
+r1  4    131.4- 138.1  162   -4.21 (4.29)    8.21 (8.52)   0.040   Hide
+r5  9    139.8- 145.8  146    0.41 (2.15)   -2.75 (2.22)   0.040   Hide
+r4  5     42.1-  48.1  144  -109.05 (12.21)    2.14 (7.77)   0.050   Hide
+r1  2     41.5-  47.4  144  -15.85 (4.48)    0.80 (0.37)   0.040   Hide
+r7  3    132.7- 138.4  139    6.87 (10.05)    4.23 (2.63)   0.030   Hide
+r3  6     99.9- 105.1  126   16.49 (9.05)   -3.75 (12.98)   0.050   Hide
+POOLED all 19 series (19 series, 3801 pairs): yaw gain 2.711 se 2.199 | pitch gain -0.049 se 2.268 | per-series yaw gain median 3.08 mean 3.24 sd 38.29, pitch median 0.80 mean -2.08 sd 12.20
+POOLED Hide-state series (18 series, 3629 pairs): yaw gain 2.525 se 2.292 | pitch gain 0.180 se 2.169 | per-series yaw gain median 2.00 mean 3.06 sd 39.33, pitch median 0.83 mean -1.60 sd 12.35
+SUPPLEMENTARY burst-trimmed all: yaw pairs 2752 of 3801 gain 0.906 se 0.011 | pitch pairs 3218 gain 0.943 se 0.019
+SUPPLEMENTARY burst-trimmed Hide: yaw pairs 2603 of 3629 gain 0.899 se 0.012 | pitch pairs 3107 gain 0.943 se 0.019
