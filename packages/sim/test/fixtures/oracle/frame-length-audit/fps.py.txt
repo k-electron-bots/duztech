@@ -1,7 +1,7 @@
 # usage: cd packages/sim/test/fixtures/oracle && python3 frame-length-audit/fps.py.txt > frame-length-audit/fps.txt
 # per oracle out.csv with a time column: mean game-time per row, per entity
 import csv,glob,statistics as S
-print('file rows ent span_s mean_dt_ms fps dt_min dt_max')
+print('file rows ent span_s mean_dt_ms fps dt_min dt_max median_dt_ms')
 for f in sorted(glob.glob('**/*.out.csv',recursive=True)):
     R=list(csv.DictReader(open(f)))
     if not R or 'time' not in R[0]: continue
@@ -10,4 +10,4 @@ for f in sorted(glob.glob('**/*.out.csv',recursive=True)):
     for e,t in by.items():
         if len(t)<20: continue
         d=[b-a for a,b in zip(t,t[1:]) if b>a]
-        print(f,len(t),e,round(t[-1]-t[0],3),round(S.mean(d)*1000,3),round(1/S.mean(d),2),round(min(d)*1000,1),round(max(d)*1000,1))
+        print(f,len(t),e,round(t[-1]-t[0],3),round(S.mean(d)*1000,3),round(1/S.mean(d),2),round(min(d)*1000,1),round(max(d)*1000,1),round(S.median(d)*1000,3))
