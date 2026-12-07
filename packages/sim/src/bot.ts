@@ -26,6 +26,7 @@ import {
   attackStep,
   lingering,
   loseEnemy,
+  combatRangeFor,
   newAttack,
 } from './botattack'
 import {
@@ -252,7 +253,7 @@ export function botThink(game: Game, p: Player, rng: Rng, who: number | BotProfi
       dead.equipAt = -1e9
       dead.scopeAt = -1e9
       dead.scopeSent = false
-      dead.attack = newAttack()
+      dead.attack = newAttack(dead.attack.combatRange)
       dead.roam.agent = null
       dead.roam.target = -1
       resetStuck(dead.stuck, p.move.pos)
@@ -289,7 +290,7 @@ export function botThink(game: Game, p: Player, rng: Rng, who: number | BotProfi
       scopeSent: false,
       mustRunUntil: 0,
       roam: newRoam(game.map),
-      attack: newAttack(),
+      attack: newAttack(combatRangeFor(game.seed, p.id)),
       wasEngaging: false,
       fightSince: -1,
       watch: newWatch(),
