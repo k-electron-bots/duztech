@@ -1,6 +1,7 @@
 import { GRAVITY } from './constants'
-import type { EdgeExtra, NavEdge, NavGraph, NavNode } from './nav'
 import type { PlayerMove, UserCmd } from './movement'
+import type { EdgeExtra, NavEdge, NavGraph, NavNode } from './nav'
+import { nodeComponents } from './navcomp'
 import type { Vec3 } from './vec'
 
 const ARRIVE_XY = 14
@@ -302,6 +303,14 @@ export interface NavAgent {
   retry: number
   /** Danger penalty added to route costs; a route that cannot avoid it still goes. */
   extra?: EdgeExtra
+  /**
+   * Final position when the goal has no route in the oracle .nav graph: the route ends at the closest reachable node and the
+   * bot then walks straight to the goal position (cs_bot_pathfind.cpp:1648-1652 [R], effectiveGoalArea = closestArea when no path exists, and the
+   * end position :1712-1716 stays the goal's). Null when the goal is reachable.
+   */
+  end: Vec3 | null
+  /** Ticks spent on the straight final leg. A replan resets it, so repeated replans mid-leg restart the cap [U]. */
+  endTicks: number
 }
 
 export function newAgent(g: NavGraph, m: PlayerMove, goal: number, extra?: EdgeExtra): NavAgent {
@@ -313,12 +322,16 @@ export function newAgent(g: NavGraph, m: PlayerMove, goal: number, extra?: EdgeE
     misses: new Map(),
     retry: 0,
     extra,
+    end: null,
+    endTicks: 0,
   }
   replan(g, a, m)
   return a
 }
 
 export const MAX_MISSES = 3
+/** Cap on the straight final leg so a bot pinned against a wall gives the goal up. [U] */
+export const END_LEG_TICKS = 1200
 /** Radius for finding a node to rejoin the graph from when none is within 96u. */
 const REPLAN_FAR = 320
 
@@ -334,8 +347,35 @@ export function replan(g: NavGraph, a: NavAgent, m: PlayerMove): void {
   // Off the graph (a ledge no jump landing made a node for): walk to the nearest node within a wider radius.
   let from = g.nearest(m.pos, 96)
   if (from < 0) from = g.nearest(m.pos, REPLAN_FAR)
-  const avoid = (u: number, v: number) => (a.misses.get(u * 65536 + v) ?? 0) >= MAX_MISSES
-  const path = from >= 0 ? (g.path(from, a.goal, avoid, a.extra) ?? g.path(from, a.goal)) : null
+  let goal = a.goal
+  let confine = (_u: number, _v: number) => false
+  a.end = null
+  if (from >= 0) {
+    // The reference searches the .nav graph, which has two components; a goal in the other one has no route and the
+    // path ends at the closest area the search reached (NavAreaBuildPath closestArea: the visited area whose centre is nearest the goal by 3D length, nav_area.h:622-690; used at cs_bot_pathfind.cpp:1648-1652 [R]). Replica: the same-component node nearest the goal node, 3D [U].
+    const comp = nodeComponents(g)
+    const fc = comp[from] as number
+    if (comp[a.goal] !== fc) {
+      const gp = nodePos(g, a.goal)
+      let bd = Number.POSITIVE_INFINITY
+      for (const n of g.nodes) {
+        if (comp[n.id] !== fc) continue
+        const d = Math.hypot(n.pos[0] - gp[0], n.pos[1] - gp[1], n.pos[2] - gp[2])
+        if (d < bd) {
+          bd = d
+          goal = n.id
+        }
+      }
+      a.end = [gp[0], gp[1], gp[2]]
+      confine = (_u, v) => comp[v] !== fc
+    }
+  }
+  a.endTicks = 0
+  const avoid = (u: number, v: number) =>
+    confine(u, v) || (a.misses.get(u * 65536 + v) ?? 0) >= MAX_MISSES
+  const confined = (u: number, v: number) => confine(u, v)
+  const path =
+    from >= 0 ? (g.path(from, goal, avoid, a.extra) ?? g.path(from, goal, confined)) : null
   a.ok = path !== null
   a.f = newFollow(path ?? [])
   // Head for the first node first (index 0 is where we are standing).
@@ -366,7 +406,15 @@ export function agentStep(g: NavGraph, a: NavAgent, m: PlayerMove, probe?: Floor
     if (!a.ok) return { cmd: none, done: false, lost: true }
   }
   const f = a.f
-  if (f.i >= f.path.length) return { cmd: none, done: true, lost: false }
+  if (f.i >= f.path.length) {
+    if (!a.end) return { cmd: none, done: true, lost: false }
+    // Straight leg to the unreachable goal, no floor or water checks: the source bot has none (row 1.223).
+    const dx = a.end[0] - m.pos[0]
+    const dy = a.end[1] - m.pos[1]
+    if (Math.hypot(dx, dy) < ARRIVE_XY || ++a.endTicks > END_LEG_TICKS)
+      return { cmd: none, done: true, lost: false }
+    return { cmd: { ...none, yaw: yawTo(dx, dy), forward: 1 }, done: false, lost: false }
+  }
   if (f.i === 0) {
     // Walk to the nearest path node first, then run the path proper.
     const n = g.nodes[f.path[0] as number] as NavNode
@@ -381,7 +429,8 @@ export function agentStep(g: NavGraph, a: NavAgent, m: PlayerMove, probe?: Floor
       }
     }
     f.idle = 0
-    if (f.i >= f.path.length) return { cmd: none, done: true, lost: false }
+    if (f.i >= f.path.length && !a.end) return { cmd: none, done: true, lost: false }
+    if (f.i >= f.path.length) return { cmd: none, done: false, lost: false }
   }
   const tgt = g.nodes[f.path[f.i] as number] as NavNode
   const prev = g.nodes[f.path[f.i - 1] as number] as NavNode
@@ -398,5 +447,7 @@ export function agentStep(g: NavGraph, a: NavAgent, m: PlayerMove, probe?: Floor
     replan(g, a, m)
     return { cmd: none, done: false, lost: true }
   }
+  // Route finished at the closest area: the straight leg to the goal position follows (next tick).
+  if (o.done && a.end) return { ...o, done: false }
   return o
 }

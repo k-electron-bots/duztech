@@ -1,13 +1,13 @@
 import { beforeEach, describe, expect, it } from 'vitest'
-import { HIT_HOLD, botMemOf, botThink, jumpRingClear, visibleEnemy } from '../src/bot'
-import { JUMP_FLOOR_RING, floorRingClear, newAgent } from '../src/botnav'
-import { type NavNode, navFor } from '../src/nav'
-import { botHear } from '../src/botsense'
+import { botMemOf, botThink, HIT_HOLD, jumpRingClear, visibleEnemy } from '../src/bot'
+import { floorRingClear, JUMP_FLOOR_RING, newAgent } from '../src/botnav'
+import { noticeAlways, noticeLive } from '../src/botnoticable'
 import { enemyDeathAware } from '../src/botnotice'
+import { botHear } from '../src/botsense'
 import { Game, type Player } from '../src/game'
 import { loadArena } from '../src/maps/arena'
+import { type NavNode, navFor } from '../src/nav'
 import { Rng } from '../src/rng'
-import { noticeAlways, noticeLive } from '../src/botnoticable'
 
 // Legacy duel setups assume an enemy in view is noticed at once: they opt out of the IsNoticable roll (row 1.196). The pooled fight
 // smoke below turns it back on, so that test runs the production path.
@@ -116,28 +116,11 @@ describe('bots seam', () => {
     expect(off).toBe(0)
   }, 120000)
 
-  it.each([0.6, 1])(
-    '6v6 bots stay out of the water pool at skill %s: no tick wet on 8 seeds',
-    (skill) => {
-      let wet = 0
-      for (let seed = 1; seed <= 8; seed++) {
-        const g = new Game(loadArena(), seed)
-        g.awaitingStart = false
-        const rng = new Rng(seed)
-        const hr = new Rng(seed + 1000)
-        for (let i = 0; i < 6; i++) {
-          g.addPlayer(i + 1, `t${i}`, 'T', true)
-          g.addPlayer(i + 101, `ct${i}`, 'CT', true)
-        }
-        for (let t = 0; t < 40 * 60; t++) {
-          for (const p of g.players.values()) botThink(g, p, rng, skill)
-          botHear(g, g.step(), hr)
-          for (const p of g.players.values()) if (p.alive && p.move.waterLevel >= 1) wet++
-        }
-      }
-      expect(wet).toBe(0)
-    },
-    120000,
+  // SUPERSEDED (row 1.223): "no tick wet" was a replica guard with no source counterpart (the reference bot has no water
+  // avoidance). Replacement: "drowning rate within the oracle bar" in test/drowning-rate.test.ts, added when the bar is scored.
+  it.skip.each([0.6, 1])(
+    'SUPERSEDED 6v6 bots stay out of the water pool at skill %s: no tick wet on 8 seeds',
+    () => {},
   )
 
   it('a hidden enemy gives no goal and no aim lock; a visible one does', () => {
@@ -172,8 +155,8 @@ describe('bots seam', () => {
     expect(a.input.cmd.forward).not.toBe(-1)
   })
 
-  describe('water guard at the pool bank (enemy 150u west, so the bot backs off east, toward the pool)', () => {
-    // Bank west of the pool, pool toward +x. The water begins 30 to 60u past x = -1950 at this row (found with waterProbe).
+  describe('no water guard at the pool bank (enemy 150u west, so the bot backs off east, toward the pool)', () => {
+    // Bank west of the pool, pool toward +x. The water begins 30 to 60u past x = -1950 at this row.
     const setup = (x: number, vel = 0, dist = -150, water = 0) => {
       const g = new Game(loadArena(), 5)
       g.awaitingStart = false
@@ -200,20 +183,21 @@ describe('bots seam', () => {
       }
       return n
     }
-    it('holds still with water 30u ahead', () => {
-      expect(backOffRuns(-1940)).toBe(0)
+    // Row 1.223: the reference bot has no water avoidance, so none of these guards exist any more. The same setups used
+    // to hold the bot still (0 of 30 seeds backed off at 30u, at most 22 at 60u) and brake a slide toward the water.
+    it('backs off into water 30u ahead like on dry floor', () => {
+      expect(backOffRuns(-1940)).toBeGreaterThan(15)
     })
-    it('mostly holds still with water only 60u ahead (the edge is ragged, so a few seeds slip through)', () => {
-      // Without the 60u probe all 30 seeds back into the pool from here (mutation-checked); with it only the seeds whose heading skirts the edge do.
-      expect(backOffRuns(-1970)).toBeLessThanOrEqual(22)
+    it('backs off into water 60u ahead like on dry floor', () => {
+      expect(backOffRuns(-1970)).toBeGreaterThan(15)
     })
-    it('a bot already wading is not frozen, so it can get out', () => {
-      expect(backOffRuns(-1940, 0, -150, 1)).toBeGreaterThan(15)
+    it('a bot already wading backs off exactly as often as a dry one', () => {
+      expect(backOffRuns(-1940, 0, -150, 1)).toBe(backOffRuns(-1940))
     })
-    it('a bot sliding toward the water brakes', () => {
+    it('a bot sliding toward the water does not brake for it', () => {
       const { g, a } = setup(-1940, 200, 400)
       botThink(g, a, new Rng(1), 0.6)
-      expect(a.input.cmd.forward).toBe(-1)
+      expect(a.input.cmd.forward).not.toBe(-1)
     })
   })
 
@@ -253,32 +237,24 @@ describe('bots seam', () => {
     expect(closed).toBeGreaterThan(5)
   })
 
-  it('a hop needs floor within JUMP_FLOOR_RING (180u) and dry ground within 240u in every direction', () => {
+  it('a hop needs floor within JUMP_FLOOR_RING (180u) in every direction (water is not checked, row 1.223)', () => {
     const floor = () => true
-    const dry = () => false
-    expect(jumpRingClear(floor, dry, [0, 0, 0])).toBe(true)
+    expect(jumpRingClear(floor, [0, 0, 0])).toBe(true)
     // A lip 100u east and 150u east both count, 190u does not: the ring is JUMP_FLOOR_RING.
     expect(JUMP_FLOOR_RING).toBe(180)
-    expect(jumpRingClear((x) => x < 100, dry, [0, 0, 0])).toBe(false)
-    expect(jumpRingClear((x) => x < 130, dry, [0, 0, 0])).toBe(false)
-    expect(jumpRingClear((x) => x < 170, dry, [0, 0, 0])).toBe(false)
-    expect(jumpRingClear((x) => x < 190, dry, [0, 0, 0])).toBe(true)
+    expect(jumpRingClear((x) => x < 100, [0, 0, 0])).toBe(false)
+    expect(jumpRingClear((x) => x < 130, [0, 0, 0])).toBe(false)
+    expect(jumpRingClear((x) => x < 170, [0, 0, 0])).toBe(false)
+    expect(jumpRingClear((x) => x < 190, [0, 0, 0])).toBe(true)
     // A gap of 30u inside the ring counts even with floor on both sides (seed 1 of the danger-layer branch: floor at 120u
     // and 180u, a gap between).
-    expect(jumpRingClear((x) => x < 130 || x > 170, dry, [0, 0, 0])).toBe(false)
+    expect(jumpRingClear((x) => x < 130 || x > 170, [0, 0, 0])).toBe(false)
     // A lip on a diagonal 60u out counts: all eight directions are checked, not four.
     expect(
-      jumpRingClear((x, y) => !(Math.abs(x - 42.4) < 1 && Math.abs(y - 42.4) < 1), dry, [0, 0, 0]),
+      jumpRingClear((x, y) => !(Math.abs(x - 42.4) < 1 && Math.abs(y - 42.4) < 1), [0, 0, 0]),
     ).toBe(false)
     // A lip behind (west) counts too.
-    expect(jumpRingClear((x) => x > -100, dry, [0, 0, 0])).toBe(false)
-    // Water on a diagonal 60u out counts too.
-    expect(
-      jumpRingClear(floor, (x, y) => Math.abs(x - 42.4) < 1 && Math.abs(y - 42.4) < 1, [0, 0, 0]),
-    ).toBe(false)
-    // Water at 240u north, not beyond.
-    expect(jumpRingClear(floor, (_x, y) => y >= 240, [0, 0, 0])).toBe(false)
-    expect(jumpRingClear(floor, (_x, y) => y >= 300, [0, 0, 0])).toBe(true)
+    expect(jumpRingClear((x) => x > -100, [0, 0, 0])).toBe(false)
   })
 
   it('a jump edge in flight is finished by the follower even with an enemy in sight', () => {
@@ -405,6 +381,9 @@ describe('bots seam', () => {
       const b = g.players.get(2) as Player
       a.move.pos = [-1544, -1030, 224]
       a.move.onGround = true
+      // Face the enemy: this spot is off the .nav footprint (row 1.228 removed the south-rim lip
+      // nodes), so roam no longer turns the bot the way the old denser graph did.
+      a.move.yaw = 90
       const seen: [number, number, number] = [-1544, -630, 224]
       b.move.pos = [...seen]
       const rng = new Rng(3)
