@@ -165,7 +165,7 @@ describe('botThink wiring literals (spec 010 B1 review)', () => {
   }
   it('the same setup: a pistol bot at skill 1 enters dodge states, an AWP bot never does (sniper flag)', () => {
     cadenceReset() // a count of ticks in a state: real cadence, not the seam
-    // Expected at real cadence: 80 percent of bots dodge (dodgeChance 80 x skill 1, cs_bot_attack.cpp:93; the sim's roll is attackStep, botattack.ts:157 `dodgeChance = 80 * skill`), and a dodging bot is in a non-STEADY state
+    // Expected at real cadence: 80 percent of bots dodge (dodgeChance 80 x skill 1, cs_bot_attack.cpp:123; the sim's roll is attackStep, botattack.ts:157 `dodgeChance = 80 * skill`), and a dodging bot is in a non-STEADY state
     // 2/3 of the time (the next state differs from the current one, :520-526), so about 0.53 of engaged ticks; the literal 200 of 1200 is under it.
     let usp = 0
     let awp = 0
