@@ -1,5 +1,7 @@
 # Bot stall and standoff distribution in the reference (ReGameDLL bots, aim_duztec)
 
+> **ARTIFACT-DERIVED / SUPERSEDED-PENDING-RERUN**: this is a natural-run capture from the old rig, which carried g_flBotCommandInterval = 0.0f (aim spring frozen, bot think every frame; see docs/oracle-f10-view-spring.md and docs/oracle-visible-fire-cause.md, #710). Numbers below are NOT stock-ReGameDLL values until the stock 1.0/30.0 rerun (docs/oracle-stock-rerun.md, in progress) replaces them. Method and raw fixtures stand. Former label VERIFIED means only: measured as logged, under the artifact.
+
 ## Setup
 - 6 T + 6 CT stock ReGameDLL (FIXES+ADD+API) CS bots, no replay input, default cvars, freezetime 0, map aim_duztec, rig HLDS.
 - 12 bots was blocked by config, not by a limit: the rig BotProfile.db only had profiles Duz1 and Duz2 (bot_add fails past 2) and run.sh used maxplayers 8. I added Duz3-Duz12 and maxplayers 16 (rig config only).
