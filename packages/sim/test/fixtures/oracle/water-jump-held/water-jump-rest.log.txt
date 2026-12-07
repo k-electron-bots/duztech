@@ -1,0 +1,2 @@
+L 12/07/2026 - 02:44:27: World triggered "Round_Draw" (CT "0") (T "0")
+L 12/07/2026 - 02:44:27: World triggered "Round_End"
