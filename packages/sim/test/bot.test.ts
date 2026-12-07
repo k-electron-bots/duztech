@@ -55,8 +55,12 @@ describe('bots seam', () => {
   }, 120000)
   // SUPERSEDED (judge, row 1.236 triage): the "inside the arena" half asserted a replica boundary the oracle does not have (no kill
   // plane, rig probe #651); a source-faithful knockback can carry a bot over the open east edge near x -900 (seed 6, player 2, tick
-  // 3420 on work/reacquire). Replacement owned by the sims lane: fall-into-void count before/after the nav footprint filter.
-  it.skip('SUPERSEDED: nobody ends outside the arena box after 60 simulated seconds (pooled over 30 seeds)', () => {
+  // 3420 on work/reacquire). Replacement owned by the sims lane: packages/sim/test/void-class.test.ts, four quantities:
+  // (1) a position-continuity bound (no per-tick jump beyond the move speed plus knockback), (2) fall events classified by the #681
+  // harness coordinates (oracle fall coordinates vs the sim's), (3) finite positions (kept ACTIVE above), (4) void falls logged, not
+  // asserted, as a count before and after the nav footprint filter. If void-class.test.ts is not in by the merge slot, this skip
+  // plus row 1.236 triage is the fallback.
+  it.skip('SUPERSEDED by test/void-class.test.ts: nobody ends outside the arena box after 60 simulated seconds (pooled over 30 seeds)', () => {
     for (const pos of pooled().ends) {
       expect(pos[2]).toBeGreaterThan(-400)
       expect(pos[0]).toBeGreaterThan(-3100)
