@@ -107,17 +107,26 @@ export interface WeaponBox {
 }
 
 /** Dropped weapon boxes expire after 300 s. */
-/** Drowning air window: the first damage tick lands 1168 frames after submersion (11.68 s at the
- * rig's exact 10 ms frame, row 1.71; rig-VERIFIED, #77). The earlier ~12.0 s wall-clock reading
- * is superseded by the exact-frame capture. */
 /** [U] Armor given with every default loadout (no buy phase). */
 export const SPAWN_ARMOR = 100
 
-export const DROWN_FIRST_TICK = 1168
-/** Drowning damage cadence: frame gaps alternate 97, 98, 97, ... after the first tick
- * (rig-VERIFIED frame list, #77). The k-th tick (0-based) lands at
- * DROWN_FIRST_TICK + 97*k + floor(k/2) frames under. */
-export const drownTickAt = (k: number): number => DROWN_FIRST_TICK + 97 * k + Math.floor(k / 2)
+/**
+ * Drowning timing (row 1.223, oracle game-time t, fixtures/oracle/round-length/run-1..3.txt).
+ * Source (player.cpp:3207-3260, player.h:84): air_finished = time + AIRTIME (12 s) on every tick that is not
+ * waterlevel 3; at waterlevel 3 a hit needs time > air_finished (strict, :3239) and time > pain_finished (:3241),
+ * then pain_finished = time + 1 (:3260). At exact 10 ms ticks a strict compare against t0 + 12 s needs one more
+ * tick than the span, so the first hit is the 1201st wet tick (DROWN_FIRST_TICK = 1200 ticks after the first wet
+ * tick) and the next hit is 101 ticks later (float32 time, 28k phases: 101 in 99.95%). The oracle gaps are
+ * continuous 1.0000-1.0105 s, mean 1.0049 s, because its real-time server has jittered frame lengths: the sim's
+ * 1.010 s is 0.5% above that mean, a [U] residual of frame jitter and not tuned.
+ * SUPERSEDED: the earlier 1168 frames / 97-98 frame gaps (row 1.12) read the rig frame as 10 ms; 1168 / 12 s is
+ * 97.3 frames per game second, so that frame was about 10.28 ms.
+ */
+export const DROWN_AIR_TICKS = 12 * TICK_RATE
+export const DROWN_FIRST_TICK = DROWN_AIR_TICKS
+export const DROWN_PAIN_TICKS = 1 * TICK_RATE + 1
+/** The k-th (0-based) drown hit lands this many ticks after the first wet tick. */
+export const drownTickAt = (k: number): number => DROWN_FIRST_TICK + DROWN_PAIN_TICKS * k
 
 export const WEAPON_BOX_LIFETIME_TICKS = 300 * TICK_RATE
 /** The box inherits this fraction of the victim's velocity. */
