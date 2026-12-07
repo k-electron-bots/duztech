@@ -1,4 +1,4 @@
-import { describe, expect, it } from 'vitest'
+import { afterEach, beforeEach, describe, expect, it } from 'vitest'
 import {
   GLANCE_MIN,
   LAST_ENEMY_FRESH,
@@ -374,6 +374,7 @@ describe('looking around', () => {
 
 // Wiring through botThink: the look-around ctx carries feet, the fight state and the live enemy (bot.ts).
 import { botThink, botMemOf } from '../src/bot'
+import { cadenceEveryFrame, cadenceFirstFrameDue, cadenceReset } from './support/cadence-seam'
 import { senseOf } from '../src/botsense'
 import { Game, type Player } from '../src/game'
 import { newGun } from '../src/gun'
@@ -400,6 +401,10 @@ function wmake() {
 }
 
 describe('noise look through botThink', () => {
+  // Where the view turns is decision logic read on hand-set ticks: every think is a full Update (test seam). The seam-off test below runs the
+  // fight-gap pin at real cadence from a fresh bot (first think due, then Updates 12 apart).
+  beforeEach(() => cadenceEveryFrame())
+  afterEach(() => cadenceReset())
   it('the 1000u range is measured 3D from the feet: 999 behind turns the view, 1001 does not', () => {
     const look = (dy: number) => {
       const { g, a, b, prof, rng } = wmake()
@@ -418,8 +423,8 @@ describe('noise look through botThink', () => {
     expect(look(-1001)).toBeNull()
   })
 
-  it('in a fight gap, gunfire turns the view only when 100u closer than the enemy being fought', () => {
-    const look = (noiseY: number) => {
+  const fightGapLook = (noiseY: number) => {
+    {
       const { g, a, b, prof, rng } = wmake()
       b.move.pos = [a.move.pos[0], a.move.pos[1] + 300, a.move.pos[2]] as Vec3
       g.tick = 1000
@@ -441,15 +446,25 @@ describe('noise look through botThink', () => {
       botThink(g, a, rng, prof)
       return m.look.spot
     }
-    expect(look(51)).toBeNull()
-    expect(look(49)).toEqual([-1540.68, 35 + 49, 224.03 + 36])
+  }
+  it('in a fight gap, gunfire turns the view only when 100u closer than the enemy being fought', () => {
+    expect(fightGapLook(51)).toBeNull()
+    expect(fightGapLook(49)).toEqual([-1540.68, 35 + 49, 224.03 + 36])
+  })
+  it('seam off: the same fight-gap pin at real cadence (fresh bot first think due, next Update 20 ticks later)', () => {
+    cadenceFirstFrameDue()
+    expect(fightGapLook(51)).toBeNull()
+    expect(fightGapLook(49)).toEqual([-1540.68, 35 + 49, 224.03 + 36])
   })
 })
 
 describe('last-enemy look through botThink', () => {
+  // Same: decision logic on hand-set ticks under the seam, one seam-off test at real cadence.
+  beforeEach(() => cadenceEveryFrame())
+  afterEach(() => cadenceReset())
   // Wiring pins: bot.ts hands m.chase to lookAround (bot.ts:760). Nulling that field passes every
   // unit-level pin, so the look has to be produced and blocked through botThink itself.
-  const sightThenLose = (preLook: boolean) => {
+  const sightThenLose = (preLook: boolean, secondTick = 1010) => {
     const { g, a, b, prof, rng } = wmake()
     b.move.pos = [a.move.pos[0], a.move.pos[1] + 300, a.move.pos[2]] as Vec3
     g.tick = 1000
@@ -462,7 +477,7 @@ describe('last-enemy look through botThink', () => {
     // b slips out of sight below the platform edge (the fight-gap pin's hide spot)
     b.move.pos = [a.move.pos[0], a.move.pos[1] + 100, a.move.pos[2] - 50] as Vec3
     if (preLook) setLook(m.look, [9, 9, 9], 1e9, 0, LOOK_PRI_MED)
-    g.tick = 1010 // 10 ticks since the sighting: fresh (LAST_ENEMY_FRESH is 25)
+    g.tick = secondTick // 10 ticks since the sighting: fresh (LAST_ENEMY_FRESH is 25)
     botThink(g, a, rng, prof)
     return m.look
   }
@@ -473,6 +488,13 @@ describe('last-enemy look through botThink', () => {
     expect(look.pri).toBe(1) // PRIORITY_MEDIUM
     expect(look.hold).toBeGreaterThanOrEqual(2 * TICK_RATE)
     expect(look.hold).toBeLessThanOrEqual(3 * TICK_RATE)
+  })
+
+  it('seam off: at real cadence the fresh sighting turns the view at the next Update (12 ticks after the first think)', () => {
+    cadenceFirstFrameDue()
+    const look = sightThenLose(false, 1012)
+    expect(look.spot).toEqual([-1540.68, 35 + 300, 224.03])
+    expect(look.pri).toBe(1)
   })
 
   it('a medium-or-higher look already running blocks it (cs_bot_vision.cpp:429 IsLookingAtSpot(PRIORITY_MEDIUM))', () => {

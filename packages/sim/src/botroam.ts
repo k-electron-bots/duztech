@@ -150,7 +150,7 @@ export function roamStep(
     mem.agent = newAgent(g, m, t, extra)
   }
   mem.agent.f.hold = mem.hold
-  const o = agentStep(g, mem.agent, m, mem.probe)
+  const o = agentStep(g, mem.agent, m, mem.probe, tick)
   if (o.done) {
     mem.seen.set(mem.target, tick)
     mem.agent = null

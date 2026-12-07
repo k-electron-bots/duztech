@@ -18,12 +18,16 @@ export interface Cadence {
 export const frameTime = (tick: number, frameDt: number = FRAME_DT): number =>
   Math.fround(tick * frameDt)
 /** Spawn stamps at `time` (bot.cpp:42-43). */
-export const spawnCadence = (time: number): Cadence => ({
-  next: Math.fround(time + COMMAND_INTERVAL),
-  nextFull: Math.fround(time + FULL_THINK_INTERVAL),
-})
+export const spawnCadence = (time: number): Cadence =>
+  cadenceSwitches.firstDue
+    ? { next: Math.fround(time), nextFull: Math.fround(time) }
+    : {
+        next: Math.fround(time + COMMAND_INTERVAL),
+        nextFull: Math.fround(time + FULL_THINK_INTERVAL),
+      }
 /** One frame at `time`: whether Upkeep runs and whether the full Update runs (only inside an Upkeep frame). Mutates the stamps. */
 export function stepCadence(c: Cadence, time: number): { upkeep: boolean; full: boolean } {
+  if (cadenceSwitches.everyFrame) return { upkeep: true, full: true }
   if (time >= c.next) {
     c.next = Math.fround(time + COMMAND_INTERVAL)
     let full = false
@@ -35,3 +39,9 @@ export function stepCadence(c: Cadence, time: number): { upkeep: boolean; full: 
   }
   return { upkeep: false, full: false }
 }
+
+/**
+ * Test-controlled timing switches [U]. Production never writes them: the only writer is test/support/cadence-seam.ts, which no src file
+ * imports (test/cadence-seam-guard.test.ts checks every src file). Both default OFF, i.e. the real cadence.
+ */
+export const cadenceSwitches = { everyFrame: false, firstDue: false }

@@ -1,4 +1,5 @@
-import { describe, expect, it } from 'vitest'
+import { afterEach, beforeEach, describe, expect, it } from 'vitest'
+import { cadenceFirstFrameDue, cadenceReset } from './support/cadence-seam'
 import { botThink } from '../src/bot'
 import { type BotProfile, pickProfile } from '../src/botprofile'
 import { Game, type Player } from '../src/game'
@@ -6,6 +7,10 @@ import { loadArena } from '../src/maps/arena'
 import { Rng } from '../src/rng'
 import type { Vec3 } from '../src/vec'
 import { noticeAlways } from '../src/botnoticable'
+
+// Single-call fixtures: the first think of a fresh bot is a full Update frame (test seam, later frames run the real cadence).
+beforeEach(() => cadenceFirstFrameDue())
+afterEach(() => cadenceReset())
 
 // Legacy duel setups assume an enemy in view is noticed at once: this suite opts out of the IsNoticable roll (row 1.196).
 noticeAlways()
@@ -135,5 +140,27 @@ describe('aggression from the profile', () => {
   it('low aggression ends the safe time sooner (16 s) than high (20 s)', () => {
     expect(knifeOut(0.2)).toBe(false)
     expect(knifeOut(1)).toBe(true)
+  })
+  it('seam off: through the real cadence the same holds once the first Update has run (13 frames)', () => {
+    cadenceReset()
+    const real = (aggression: number): boolean => {
+      const g = new Game(map, 5)
+      g.awaitingStart = false
+      g.addPlayer(1, 'a', 'T', true)
+      g.addPlayer(2, 'b', 'CT', false)
+      g.step()
+      const a = g.players.get(1) as Player
+      g.freezeUntilTick = g.tick
+      g.phase = 'live'
+      g.tick += 1800
+      const rng = new Rng(1)
+      for (let i = 0; i < 13; i++) {
+        botThink(g, a, rng, prof(0.5, 0.3, 0, aggression))
+        g.step()
+      }
+      return a.input.slot === 3
+    }
+    expect(real(0.2)).toBe(false)
+    expect(real(1)).toBe(true)
   })
 })

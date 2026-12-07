@@ -30,8 +30,13 @@ function open(seed = 3) {
       // ring and walks a real route to a node 600 to 1500u away in that component, never the straight leg of a cross-component goal.
       const c0 = comp[nav.nearest(me.move.pos, 96)]
       const r = new Rng(seed + 1000)
-      const starts = nav.nodes.filter((n) => comp[n.id] === c0 && floorRingClear(m.roam.probe, n.pos))
-      const start = starts[Math.floor(r.next() * starts.length)] as { id: number; pos: [number, number, number] }
+      const starts = nav.nodes.filter(
+        (n) => comp[n.id] === c0 && floorRingClear(m.roam.probe, n.pos),
+      )
+      const start = starts[Math.floor(r.next() * starts.length)] as {
+        id: number
+        pos: [number, number, number]
+      }
       me.move.pos = [...start.pos]
       me.move.vel = [0, 0, 0]
       const far = nav.nodes.filter((n) => {
@@ -44,7 +49,13 @@ function open(seed = 3) {
     }
     // A routed goal only (agent.end null): a goal in the other .nav component has no route, the bot ends on a straight leg to it that carries
     // it away from the foe and into the channel (row 1.223, pinned in botnav-crossing.test.ts: null g.path() plus the fallback plan).
-    if (m?.roam.agent && !m.roam.agent.end && m.roam.agent.f.jt < 0 && me.move.onGround && floorRingClear(m.roam.probe, me.move.pos)) {
+    if (
+      m?.roam.agent &&
+      !m.roam.agent.end &&
+      m.roam.agent.f.jt < 0 &&
+      me.move.onGround &&
+      floorRingClear(m.roam.probe, me.move.pos)
+    ) {
       m.around.nextGlance = 1e9
       m.look.spot = null
       m.look.ret = false
@@ -60,12 +71,33 @@ const force = (m: NonNullable<ReturnType<typeof botMemOf>>) => {
   m.stuck.jumpAt = 1e9
   m.stuck.spot = [1e6, 1e6, 0]
 }
+/**
+ * The monitor samples on a stamp (m.stuck.nextSample, due at the bot's first Update), not on tick % 10. The old fixture aligned g.tick so the
+ * think fell between samples; the same intent now is a stamp that is not due. Run a whole Update period (13 real ticks) so the bot thinks
+ * at its real Update frame. The assertions after it are unchanged.
+ */
+function thinkBetweenSamples(
+  g: Game,
+  me: ReturnType<typeof open>['me'],
+  rng: Rng,
+  m: NonNullable<ReturnType<typeof botMemOf>>,
+) {
+  m.stuck.nextSample = 1e9
+  for (let i = 0; i < 13; i++) {
+    botThink(g, me, rng, 0.6)
+    g.step()
+  }
+}
 /** Put the enemy 250u away along the first of 16 headings, scanned from the bot's own yaw, with a clear line to the bot's eye (so it stands in the view cone). */
 function placeFoe(g: Game, me: ReturnType<typeof open>['me'], foe: ReturnType<typeof open>['foe']) {
   const eye = g.eyePos(me)
   for (let k = 0; k < 16; k++) {
     const a = (me.move.yaw * Math.PI) / 180 + (k * Math.PI) / 8
-    const pos: [number, number, number] = [me.move.pos[0] + Math.cos(a) * 250, me.move.pos[1] + Math.sin(a) * 250, me.move.pos[2]]
+    const pos: [number, number, number] = [
+      me.move.pos[0] + Math.cos(a) * 250,
+      me.move.pos[1] + Math.sin(a) * 250,
+      me.move.pos[2],
+    ]
     const to = [pos[0] - eye[0], pos[1] - eye[1], pos[2] + 48 - eye[2]] as const
     const d = Math.hypot(to[0], to[1], to[2])
     if (g.map.world.raycast(eye, [to[0] / d, to[1] / d, to[2] / d], d) >= d - 1) {
@@ -105,8 +137,7 @@ describe('stuck monitor while attacking [R]', () => {
     }
     expect(m.wasEngaging).toBe(true)
     force(m)
-    g.tick = Math.ceil((g.tick + 1) / 10) * 10 + 1
-    botThink(g, me, rng, 0.6)
+    thinkBetweenSamples(g, me, rng, m)
     expect(m.wasEngaging).toBe(true)
     expect(m.stuck.stuck).toBe(false)
   })
@@ -114,9 +145,36 @@ describe('stuck monitor while attacking [R]', () => {
     const { g, me, rng, m } = open()
     expect(m.wasEngaging).toBe(false)
     force(m)
-    g.tick = Math.ceil((g.tick + 1) / 10) * 10 + 1
-    botThink(g, me, rng, 0.6)
+    thinkBetweenSamples(g, me, rng, m)
     expect(m.wasEngaging).toBe(false)
     expect(m.stuck.stuck).toBe(true)
+  })
+  it('the real sample stamp: a non-attacking stuck bot is sampled at its first Update and stays stuck while it has not moved off the spot', () => {
+    const { g, me, rng, m } = open()
+    force(m)
+    m.stuck.spot = [...me.move.pos]
+    m.stuck.nextSample = 0
+    for (let i = 0; i < 13 && m.stuck.nextSample === 0; i++) {
+      botThink(g, me, rng, 0.6)
+      g.step()
+    }
+    expect(m.stuck.nextSample).toBeGreaterThan(0)
+    expect(m.stuck.stuck).toBe(true)
+  })
+  it('the same real sample for an attacking bot: nothing is sampled and the flag is cleared', () => {
+    const { g, me, foe, rng, m } = open()
+    expect(placeFoe(g, me, foe)).toBe(true)
+    for (let t = 0; t < 400 && !m.wasEngaging; t++) {
+      botThink(g, me, rng, 0.6)
+      g.step()
+    }
+    force(m)
+    m.stuck.spot = [...me.move.pos]
+    m.stuck.nextSample = 0
+    for (let i = 0; i < 13; i++) {
+      botThink(g, me, rng, 0.6)
+      g.step()
+    }
+    expect(m.stuck.stuck).toBe(false)
   })
 })

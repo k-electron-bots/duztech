@@ -4,8 +4,9 @@
 //    :539-541 same while on the knife; EquipBestWeapon (cs_bot_weapon.cpp:440-471) = primary if HasAnyAmmo (clip != 0 or reserve > 0),
 //    else pistol, else knife, throttled 5 s by the equip timer that a primary or pistol DoEquip restarts; no skill gate.
 // Seed end states of the hunt (601, 104, 105, 351, 355, 606, 852) are the field cases: every alive bot held an empty weapon.
-import { describe, expect, it } from 'vitest'
+import { afterEach, beforeEach, describe, expect, it } from 'vitest'
 import { botMemOf, botThink } from '../src/bot'
+import { cadenceEveryFrame, cadenceFirstFrameDue, cadenceReset } from './support/cadence-seam'
 import { noticeAlways } from '../src/botnoticable'
 import { equipBestDecision } from '../src/botreload'
 import { Game, type Player } from '../src/game'
@@ -69,7 +70,27 @@ describe('equipBestDecision (CCSBot::Update equip checks, EquipBestWeapon)', () 
   })
 })
 
+/** One Update period in 10 ms frames (bot.cpp:65-80, cs_bot_update.cpp:32-186 nested Update). */
+const UPDATE_FRAMES = 12
+
 describe('1.221 through botThink, enemy in view (engaged)', () => {
+  // What the bot equips or reloads is decision logic read on single thinks: every think is a full Update (test seam). The timing pins
+  // (the 5 s equip throttle) and the seam-off test run at real cadence with a fresh bot whose first think is due.
+  beforeEach(() => cadenceEveryFrame())
+  afterEach(() => cadenceReset())
+  it('seam off: at real cadence an empty rifle with reserve starts the reload within one Update period of the first think', () => {
+    cadenceReset()
+    const { g, a, prof, rifle, rng } = make(0.5)
+    rifle.ammo = 0
+    rifle.reserve = 60
+    let reload = false
+    for (let t = 0; t < UPDATE_FRAMES + 1 && !reload; t++) {
+      botThink(g, a, rng, prof)
+      reload = a.input.reload
+      g.tick++
+    }
+    expect(reload).toBe(true)
+  })
   it('pin 1: clip 0, reserve left, skill 0.5, enemy visible: the reload starts at once', () => {
     const { g, a, prof, rifle, rng } = make(0.5)
     rifle.ammo = 0
@@ -127,11 +148,12 @@ describe('1.221 through botThink, enemy in view (engaged)', () => {
       expect(a.input.slot === 1 || a.input.slot === 2).toBe(false)
     }
   })
-  it('pin 3d: the 5 s equip throttle holds the swap back until it elapses', () => {
+  it('pin 3d: the 5 s equip throttle holds the swap back until the first Update at or after it elapses', () => {
+    cadenceFirstFrameDue() // real cadence from a fresh bot: the first think is an Update, the next 12 frames later
     const { g, a, prof, rifle, rng } = make(0.5)
     rifle.ammo = 0
     rifle.reserve = 0
-    botThink(g, a, rng, prof) // creates the bot mem; this call equips the pistol (timer starts)
+    botThink(g, a, rng, prof) // creates the bot mem; this Update equips the pistol (timer starts)
     apply(a)
     const m = botMemOf(a)
     if (!m) throw new Error('no bot mem')
@@ -140,29 +162,38 @@ describe('1.221 through botThink, enemy in view (engaged)', () => {
     pistol.ammo = 0
     pistol.reserve = 0
     rifle.reserve = 60 // the primary has ammo again: a throttled bot must wait
-    g.tick = m.equipAt + 499
-    a.slot = 2
-    botThink(g, a, rng, prof)
-    expect(a.input.slot).toBe(0)
-    g.tick = m.equipAt + 500
-    botThink(g, a, rng, prof)
-    expect(a.input.slot).toBe(1)
+    // SUPERSEDED: ticks equipAt+499 (blocked) and equipAt+500 (swaps), decisions every tick. Run the clock tick by tick from just before the
+    // throttle opens: no swap before equipAt+500, and the swap lands on the first Update at or after it, within one Update period.
+    const start = m.equipAt
+    let swapAt = -1
+    for (let t = start + 450; t <= start + 500 + UPDATE_FRAMES && swapAt < 0; t++) {
+      g.tick = t
+      a.slot = 2
+      botThink(g, a, rng, prof)
+      if (a.input.slot === 1) swapAt = t - start
+    }
+    expect(swapAt).toBeGreaterThanOrEqual(500)
+    expect(swapAt).toBeLessThanOrEqual(500 + UPDATE_FRAMES)
   })
 })
 
 describe('1.233 reload retry (hunt seed 105: CT ak47 0/30 held the button for 70k ticks, the room only starts a reload on the rising edge)', () => {
-  it('the bot drops the reload button the tick after sending it, so a refused first try is retried on the next edge', () => {
+  afterEach(() => cadenceReset())
+  it('the bot drops the reload button on the Update after sending it, so a refused first try is retried on the next edge', () => {
+    // [U] edge retry at real cadence: decisions are Updates (12 frames apart), and the press persists between them (bot.cpp:77-80).
+    // SUPERSEDED: the tick after sending (decisions every tick).
+    cadenceFirstFrameDue()
     const { g, a, prof, rifle, rng } = make(0.5)
     rifle.ammo = 0
     rifle.reserve = 30
     botThink(g, a, rng, prof)
     expect(a.input.reload).toBe(true)
     a.prevReload = true // the room recorded the press and refused it (mid attack cycle)
-    g.tick++
+    g.tick += UPDATE_FRAMES
     botThink(g, a, rng, prof)
     expect(a.input.reload).toBe(false)
     a.prevReload = false
-    g.tick++
+    g.tick += UPDATE_FRAMES
     botThink(g, a, rng, prof)
     expect(a.input.reload).toBe(true)
   })

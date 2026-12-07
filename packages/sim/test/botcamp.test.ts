@@ -1,4 +1,5 @@
-import { describe, expect, it } from 'vitest'
+import { afterEach, beforeEach, describe, expect, it } from 'vitest'
+import { cadenceEveryFrame, cadenceReset } from './support/cadence-seam'
 import { botThink, campStateOf } from '../src/bot'
 import {
   CAMP_CHANCE,
@@ -16,6 +17,10 @@ import { roamPlan } from '../src/botroam'
 import { type NavNode, navFor } from '../src/nav'
 import { Rng } from '../src/rng'
 import { noticeAlways } from '../src/botnoticable'
+
+// Decision-logic breadth: every tick is a full Update (test seam).
+beforeEach(() => cadenceEveryFrame())
+afterEach(() => cadenceReset())
 
 // Legacy duel setups assume an enemy in view is noticed at once: this suite opts out of the IsNoticable roll (row 1.196).
 noticeAlways()
@@ -49,6 +54,26 @@ describe('safe time and camping (slice 4b)', () => {
       g.step()
     }
     botThink(g, a, new Rng(1), 0.6)
+    expect(a.input.slot).not.toBe(3)
+  })
+
+  it('seam off: at real cadence the knife is out in safe time and the gun back once it is over (decided at an Update)', () => {
+    cadenceReset()
+    const g = new Game(map, 3)
+    g.awaitingStart = false
+    g.addPlayer(1, 'a', 'T', true)
+    g.step()
+    const a = g.players.get(1) as Player
+    const rng = new Rng(1)
+    while (g.tick < g.freezeUntilTick + 20) {
+      botThink(g, a, rng, 0.6)
+      g.step()
+    }
+    expect(a.input.slot).toBe(3)
+    while (g.tick < g.freezeUntilTick + safeTimeTicks(0.5) + 20) {
+      botThink(g, a, rng, 0.6)
+      g.step()
+    }
     expect(a.input.slot).not.toBe(3)
   })
 

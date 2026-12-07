@@ -1,4 +1,5 @@
-import { describe, expect, it } from 'vitest'
+import { afterEach, beforeEach, describe, expect, it } from 'vitest'
+import { cadenceEveryFrame, cadenceReset } from './support/cadence-seam'
 import { botMemOf, botThink } from '../src/bot'
 import { acquiredFor, acquireUpdate, newAcquire } from '../src/botacquire'
 import { equipAllowed, reloadDecision, shouldRearm } from '../src/botreload'
@@ -8,6 +9,10 @@ import { loadArena } from '../src/maps/arena'
 import { Rng } from '../src/rng'
 import type { Vec3 } from '../src/vec'
 import { noticeAlways } from '../src/botnoticable'
+
+// Single-call fixtures: every tick is a full Update frame (test seam, later frames run the real cadence).
+beforeEach(() => cadenceEveryFrame())
+afterEach(() => cadenceReset())
 
 // Legacy duel setups assume an enemy in view is noticed at once: this suite opts out of the IsNoticable roll (row 1.196).
 noticeAlways()
@@ -165,7 +170,7 @@ describe('equip throttle through botThink', () => {
     botThink(g, a, rng, prof)
     return { a, m }
   }
-  it('an empty-clip swap to the pistol 499 ticks after the last equip is refused, 500 is allowed', () => {
+  it('stamp: an empty-clip swap to the pistol 499 ticks after the last equip is refused, 500 is allowed', () => {
     const early = pistolSwap(500) // one tick passes in the helper: 501 elapsed
     expect(early.a.input.slot).toBe(2)
     const late = pistolSwap(498) // 499 elapsed
@@ -181,6 +186,8 @@ describe('equip throttle through botThink', () => {
 })
 
 describe('the surprise stun counts from the acquire stamp', () => {
+  // A latency pin: real cadence (seam off for this block), the shot comes at the first Update after the stun ends.
+  beforeEach(() => cadenceReset())
   it('a 10 tick sight loss does not restart the stun clock: first shot at acquire + delay', () => {
     const { g, a, b, prof, rng } = make(0.6)
     const p0 = { ...prof, reactionTime: 0 }
@@ -199,7 +206,46 @@ describe('the surprise stun counts from the acquire stamp', () => {
       botThink(g, a, rng, p0)
       if (a.input.fire) fired = g.tick
     }
-    expect(fired).toBe(5100)
+    // SUPERSEDED: toBe(5100) (a decision every tick). The stun is a time compare at an Update frame, so the first shot is the first Update at or after it.
+    expect(fired).toBeGreaterThanOrEqual(5100)
+    expect(fired).toBeLessThanOrEqual(5100 + 2 * 12) // one Update for the stun, one for the aim gate after re-sight (observed 5120)
+  })
+})
+
+// "stamp" tests are game-time arithmetic (cs_bot_weapon.cpp:415-480 compares gpGlobals->time with the equip stamp), cadence independent, so they
+// run under the every-frame seam. The seam-off counterparts below check the same event lands within [N, N + 12 frames] of the stamp time.
+describe('equip throttle at real cadence (seam off)', () => {
+  beforeEach(() => cadenceReset())
+  const EQUIP_TICKS = 500 // the 5 s throttle, cs_bot_weapon.cpp
+  const UPDATE_FRAMES = 12
+  /** Frames from the stamp time until the bot asks for the pistol (slot 2), or -1 within 3 Update periods after the throttle opens. */
+  const swapAfter = (elapsedAtStart: number) => {
+    const { g, a, b, prof, rifle, rng } = make(0.6)
+    behind(b, a)
+    g.tick = 1000
+    botThink(g, a, rng, prof) // spawn stamps
+    const m = botMemOf(a)
+    if (!m) throw new Error('no mem')
+    const stamp = g.tick - elapsedAtStart
+    m.equipAt = stamp
+    rifle.ammo = 0
+    ahead(b, a)
+    const frames = Math.max(0, EQUIP_TICKS - elapsedAtStart) + 3 * UPDATE_FRAMES
+    for (let i = 0; i < frames; i++) {
+      g.tick++
+      botThink(g, a, rng, prof)
+      if (a.input.slot === 2) return g.tick - stamp
+    }
+    return -1
+  }
+  it('open throttle: the swap comes at the first Update (within 12 frames); at 499 elapsed it waits for the throttle, then the next Update', () => {
+    const open = swapAfter(1000)
+    expect(open).toBeGreaterThan(1000)
+    expect(open).toBeLessThanOrEqual(1000 + UPDATE_FRAMES + 1)
+    const gated = swapAfter(EQUIP_TICKS - 1)
+    // SUPERSEDED (seam-on stamp test: allowed at exactly 500 elapsed): the swap is decided at an Update frame at or after the stamp opens.
+    expect(gated).toBeGreaterThanOrEqual(EQUIP_TICKS)
+    expect(gated).toBeLessThanOrEqual(EQUIP_TICKS + UPDATE_FRAMES + 1)
   })
 })
 
@@ -229,12 +275,12 @@ describe('equip timer wiring through botThink', () => {
     }
     return { m, rearmedAt }
   }
-  it('a rearm at 500 ticks since the last equip goes through and stamps the equip time', () => {
+  it('stamp: a rearm at 500 ticks since the last equip goes through and stamps the equip time', () => {
     const r = rearm(500)
     expect(r.rearmedAt).toBeGreaterThan(0)
     expect(r.m.equipAt).toBe(r.rearmedAt)
   })
-  it('a rearm at 499 ticks since the last equip is refused: it stays on the pistol', () => {
+  it('stamp: a rearm at 499 ticks since the last equip is refused: it stays on the pistol', () => {
     const r = rearm(499)
     expect(r.rearmedAt).toBe(-1)
     expect(r.m.pistolHold).toBe(true)

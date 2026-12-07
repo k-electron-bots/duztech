@@ -1,4 +1,5 @@
-import { describe, expect, it } from 'vitest'
+import { afterEach, beforeEach, describe, expect, it } from 'vitest'
+import { cadenceEveryFrame, cadenceReset } from './support/cadence-seam'
 import { botThink } from '../src/bot'
 import {
   areaAt,
@@ -20,6 +21,10 @@ import { navFor } from '../src/nav'
 import { Rng } from '../src/rng'
 import type { Vec3 } from '../src/vec'
 import { noticeAlways } from '../src/botnoticable'
+
+// Single-call fixtures: every tick is a full Update frame (test seam, later frames run the real cadence).
+beforeEach(() => cadenceEveryFrame())
+afterEach(() => cadenceReset())
 
 // Legacy duel setups assume an enemy in view is noticed at once: this suite opts out of the IsNoticable roll (row 1.196).
 noticeAlways()
@@ -352,6 +357,24 @@ describe('bot reload through botThink', () => {
     botThink(g, a, rng, prof)
     expect(a.input.reload).toBe(true)
   })
+  it('seam off: at real cadence a half-empty rifle starts its reload at the first Update (within 13 frames), a 20-round one never does', () => {
+    cadenceReset()
+    const run = (ammo: number) => {
+      const { g, a, b, prof, rifle, rng } = make(0.4)
+      hide(b, a)
+      rifle.ammo = ammo
+      g.tick = 1000
+      let reloaded = false
+      for (let i = 0; i < 13; i++) {
+        botThink(g, a, rng, prof)
+        if (a.input.reload) reloaded = true
+        g.step()
+      }
+      return reloaded
+    }
+    expect(run(12)).toBe(true)
+    expect(run(20)).toBe(false)
+  })
   it('a rifle above 60% is left alone', () => {
     const { g, a, b, prof, rifle, rng } = make(0.4)
     hide(b, a)
@@ -400,7 +423,7 @@ describe('bot reload through botThink', () => {
     botThink(g, a, rng, prof)
     expect(a.input.reload).toBe(true)
   })
-  it('stays on the pistol while the fight lasts, and rearms after 5 s without seeing an enemy', () => {
+  it('stamp: stays on the pistol while the fight lasts, and rearms after 5 s without seeing an enemy', () => {
     const { g, a, b, prof, rifle, rng } = make(0.6)
     b.health = 1e6
     show(b, a)

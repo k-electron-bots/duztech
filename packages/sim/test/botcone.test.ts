@@ -1,10 +1,15 @@
-import { describe, expect, it } from 'vitest'
+import { afterEach, beforeEach, describe, expect, it } from 'vitest'
+import { cadenceEveryFrame, cadenceReset } from './support/cadence-seam'
 import { botMemOf, botThink, lookAtSpot } from '../src/bot'
 import { Game, type Player } from '../src/game'
 import { loadArena } from '../src/maps/arena'
 import { Rng } from '../src/rng'
 import type { Vec3 } from '../src/vec'
 import { noticeAlways } from '../src/botnoticable'
+
+// Decision-logic breadth: every tick is a full Update (test seam).
+beforeEach(() => cadenceEveryFrame())
+afterEach(() => cadenceReset())
 
 // Legacy duel setups assume an enemy in view is noticed at once: this suite opts out of the IsNoticable roll (row 1.196).
 noticeAlways()
@@ -62,6 +67,27 @@ describe('a bot sees only inside its view cone', () => {
     botThink(g, a, new Rng(1), 0.6)
     return botMemOf(a)?.lastFoe === b
   }
+  it('seam off: at real cadence the enemy straight ahead is engaged within one Update period, one 180 degrees off never is', () => {
+    cadenceReset()
+    const run = (off: number): boolean | null => {
+      const { g, a, b } = make()
+      const at = spotAt(a, off)
+      if (!at) return null
+      b.move.pos = at
+      b.health = 100000
+      const rng = new Rng(1)
+      let saw = false
+      for (let i = 0; i < 13; i++) {
+        botThink(g, a, rng, 0.6)
+        if (botMemOf(a)?.lastFoe === b) saw = true
+        g.step()
+      }
+      return saw
+    }
+    expect(run(0)).toBe(true)
+    const behind = run(180)
+    if (behind !== null) expect(behind).toBe(false)
+  })
   it('sees an enemy straight ahead and 50 degrees off', () => {
     expect(engaged(0)).toBe(true)
     expect(engaged(50)).toBe(true)

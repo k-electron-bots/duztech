@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest'
 import { botMemOf, botThink } from '../src/bot'
+import { cadenceEveryFrame, cadenceReset } from './support/cadence-seam'
 import { newAgent } from '../src/botnav'
 import { newRoam, pickWaypoint, roamPlan, roamStep } from '../src/botroam'
 import { senseOf } from '../src/botsense'
@@ -226,7 +227,21 @@ describe('danger layer (ported from the reference nav-area danger code [R], sour
     )
     expect(Math.max(...dangerFor(game, 'T').v)).toBeGreaterThan(0)
   })
-  it('a bot hunting a heard clue routes round its own team danger, and a bot of the other team does not', () => {
+  // Which route a bot plans is decision logic: its first think is a full Update (test seam). The next test runs the same scene at real cadence.
+  const routeScene = (real: boolean) => {
+    if (real) cadenceReset()
+    else cadenceEveryFrame()
+    try {
+      routeBody(real)
+    } finally {
+      cadenceReset()
+    }
+  }
+  it('a bot hunting a heard clue routes round its own team danger, and a bot of the other team does not', () =>
+    routeScene(false))
+  it('seam off: the same route choice at real cadence, planned within one Update period', () =>
+    routeScene(true))
+  const routeBody = (real: boolean) => {
     const map = loadArena()
     const g = navFor(map)
     // Find a pair of nodes whose plain route has a middle node that a danger penalty can route around.
@@ -263,14 +278,18 @@ describe('danger layer (ported from the reference nav-area danger code [R], sour
         const dm = dangerFor(game, 'T')
         for (let i = 0; i < 10; i++) addDeath(dm, g, (g.nodes[pair.mid] as NavNode).pos, game.tick)
       }
-      botThink(game, p, new Rng(1), 0.6)
+      const rng = new Rng(1)
+      for (let t = 0; t < (real ? 13 : 1); t++) {
+        botThink(game, p, rng, 0.6)
+        game.tick += real ? 1 : 0
+      }
       return botMemOf(p)?.roam.agent?.f.path ?? []
     }
     const plain = route('T', false)
     expect(plain).toContain(pair.mid)
     expect(route('T', true)).not.toContain(pair.mid)
     expect(route('CT', true)).toEqual(plain)
-  })
+  }
   it('roaming with no goal plans its waypoint and its route with the penalty it is given', () => {
     const map = loadArena()
     const g = navFor(map)

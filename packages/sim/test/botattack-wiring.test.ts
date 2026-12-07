@@ -1,5 +1,6 @@
-import { describe, expect, it } from 'vitest'
+import { afterEach, beforeEach, describe, expect, it } from 'vitest'
 import { botMemOf, botThink } from '../src/bot'
+import { cadenceEveryFrame, cadenceReset } from './support/cadence-seam'
 import { Game, type Player } from '../src/game'
 import { newGun } from '../src/gun'
 import { loadArena } from '../src/maps/arena'
@@ -52,6 +53,9 @@ function setup(opts: { foes: number; friend: boolean; weapon?: string }) {
 }
 
 describe('outnumbered comes from what the bot has seen (cs_bot.cpp:659-673, cs_bot_vision.cpp:735-897)', () => {
+  // Decision logic (who the bot counts, what it chooses) read on single thinks: every think is a full Update (test seam).
+  beforeEach(() => cadenceEveryFrame())
+  afterEach(() => cadenceReset())
   const firstForward = (foes: number, friend: boolean, seed: number) => {
     const { g, a } = setup({ foes, friend })
     botThink(g, a, new Rng(seed), prof(0.5, 0))
@@ -64,6 +68,20 @@ describe('outnumbered comes from what the bot has seen (cs_bot.cpp:659-673, cs_b
       // 3 to 15 s from tick 1, at 100 ticks a second.
       expect(r.m?.attack.retreatUntil).toBeGreaterThanOrEqual(1 + 300)
       expect(r.m?.attack.retreatUntil).toBeLessThanOrEqual(1 + 1500)
+    }
+  })
+  it('seam off: at real cadence the coward decision lands within one Update period (12 ticks) of the first think', () => {
+    cadenceReset()
+    for (let seed = 1; seed <= 20; seed++) {
+      const { g, a } = setup({ foes: 2, friend: false })
+      const rng = new Rng(seed)
+      let coward = false
+      for (let t = 0; t < 13 && !coward; t++) {
+        botThink(g, a, rng, prof(0.5, 0))
+        coward = botMemOf(a)?.attack.coward === true
+        g.step()
+      }
+      expect(coward).toBe(true)
     }
   })
   it('one enemy: not outnumbered, no fall back', () => {
@@ -102,6 +120,9 @@ describe('a bot holding a sniper rifle never dodges; a pistol bot of the same sk
 })
 
 describe('the watch record resets at a new round', () => {
+  // Decision logic (who the bot counts, what it chooses) read on single thinks: every think is a full Update (test seam).
+  beforeEach(() => cadenceEveryFrame())
+  afterEach(() => cadenceReset())
   it('kept within a round, replaced when the round start tick changes', () => {
     const { g, a } = setup({ foes: 2, friend: false })
     const rng = new Rng(3)
@@ -118,6 +139,9 @@ describe('the watch record resets at a new round', () => {
 })
 
 describe('botThink wiring literals (spec 010 B1 review)', () => {
+  // Decision logic (who the bot counts, what it chooses) read on single thinks: every think is a full Update (test seam).
+  beforeEach(() => cadenceEveryFrame())
+  afterEach(() => cadenceReset())
   const think = (
     opts: Parameters<typeof setup>[0],
     seed: number,
@@ -128,7 +152,11 @@ describe('botThink wiring literals (spec 010 B1 review)', () => {
     const { g, a } = setup(opts)
     const rng = new Rng(seed)
     let dodged = 0
+    const foe = g.players.get(2) as Player
     for (let i = 0; i < ticks; i++) {
+      // The foe faces the bot every tick (IsPlayerFacingMe gates dodging, cs_bot_attack.cpp:509). g.step() resets a non-bot's yaw to its input
+      // yaw, so without this the foe faced the bot only on the first think: the old pin counted that one dodge window (every-tick cadence).
+      foe.move.yaw = -90
       botThink(g, a, rng, prof(skill, aggr))
       if ((botMemOf(a)?.attack.dodgeState ?? 0) !== 0) dodged++
       g.step()
@@ -136,6 +164,9 @@ describe('botThink wiring literals (spec 010 B1 review)', () => {
     return { g, a, dodged }
   }
   it('the same setup: a pistol bot at skill 1 enters dodge states, an AWP bot never does (sniper flag)', () => {
+    cadenceReset() // a count of ticks in a state: real cadence, not the seam
+    // Expected at real cadence: 80 percent of bots dodge (dodgeChance 80 x skill 1, cs_bot_attack.cpp:123; the sim's roll is attackStep, botattack.ts:157 `dodgeChance = 80 * skill`), and a dodging bot is in a non-STEADY state
+    // 2/3 of the time (the next state differs from the current one, :520-526), so about 0.53 of engaged ticks; the literal 200 of 1200 is under it.
     let usp = 0
     let awp = 0
     for (let seed = 1; seed <= 12; seed++) {
@@ -143,6 +174,17 @@ describe('botThink wiring literals (spec 010 B1 review)', () => {
       awp += think({ foes: 1, friend: false, weapon: 'awp' }, seed, 100).dodged
     }
     expect(usp).toBeGreaterThan(200)
+    expect(awp).toBe(0)
+  })
+  it('seam off: at real cadence over 100 ticks a pistol bot at skill 1 still enters dodge states and an AWP bot never does', () => {
+    cadenceReset()
+    let usp = 0
+    let awp = 0
+    for (let seed = 1; seed <= 12; seed++) {
+      usp += think({ foes: 1, friend: false, weapon: 'usp' }, seed, 100).dodged
+      awp += think({ foes: 1, friend: false, weapon: 'awp' }, seed, 100).dodged
+    }
+    expect(usp).toBeGreaterThan(0)
     expect(awp).toBe(0)
   })
   it('a knife bot beyond 500u keeps closing in and never crouch-holds (knife flag, knife forward rule)', () => {

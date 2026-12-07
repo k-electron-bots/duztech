@@ -1,4 +1,5 @@
-import { describe, expect, it } from 'vitest'
+import { afterEach, beforeEach, describe, expect, it } from 'vitest'
+import { cadenceEveryFrame, cadenceReset } from './support/cadence-seam'
 import { botMemOf, botThink } from '../src/bot'
 import {
   leadVector,
@@ -15,6 +16,10 @@ import { loadArena } from '../src/maps/arena'
 import { Rng } from '../src/rng'
 import type { Vec3 } from '../src/vec'
 import { noticeAlways } from '../src/botnoticable'
+
+// Single-call fixtures: every tick is a full Update frame (test seam, later frames run the real cadence).
+beforeEach(() => cadenceEveryFrame())
+afterEach(() => cadenceReset())
 
 // Legacy duel setups assume an enemy in view is noticed at once: this suite opts out of the IsNoticable roll (row 1.196).
 noticeAlways()
@@ -325,6 +330,25 @@ describe('AWP wiring through botThink', () => {
     expect(run(1)).toBe(false)
     expect(run(0)).toBe(true)
   })
+  it('seam off: at real cadence the AWP bot at 800u scopes within a few Updates (low zoom), and does not press when already zoomed past the need', () => {
+    cadenceReset()
+    const run = (scoped: number) => {
+      const { g, a, b, gun, prof, rng } = make(0.6)
+      gun.scoped = scoped
+      place(b, a, 800)
+      g.tick = 3000
+      let pressed = false
+      for (let i = 0; i < 4 * 12; i++) {
+        g.tick++
+        place(b, a, 800)
+        botThink(g, a, rng, prof)
+        if (a.input.scope) pressed = true
+      }
+      return pressed
+    }
+    expect(run(0)).toBe(true)
+    expect(run(2)).toBe(false)
+  })
   it('scoping presses attack2 on alternate ticks (a press edge), and not at all when already zoomed past the need', () => {
     const { g, a, b, prof, rng } = make(0.6)
     place(b, a, 800)
@@ -565,11 +589,11 @@ describe('sniper wiring: unseen enemy, camp and fight state, pre-zoom ray', () =
     expect(camp({ hold: true, attacking: false, level: 1, yaw: 0 })).toBe(true) // 1 -> 2
     expect(camp({ hold: true, attacking: false, level: 2, yaw: 0 })).toBe(false)
   })
-  it('a view whose look spring still has velocity (5 deg/s pitch, IsViewMoving reads m_lookPitchVel) counts as moving: no zoom in', () => {
+  it('a view whose look spring still has velocity (10 deg/s pitch, IsViewMoving reads m_lookPitchVel) counts as moving: no zoom in', () => {
     // Valid only at the current VIEW_STILL_DEG_S = 1 deg/s: the source threshold is 100 deg/s (cs_bot_weapon.cpp:185, cs_bot_vision.cpp:456),
     // a ledger row for its own PR after A and B; changing it re-derives the 5 / 0.5 values here.
-    // SUPERSEDED: the old pin faked the motion with a 0.05 deg per-tick pitch delta; the source reads the spring velocity.
-    expect(camp({ hold: true, attacking: false, level: 0, pitchVel: 5 })).toBe(false)
+    // SUPERSEDED: the old pin faked the motion with a 0.05 deg per-tick pitch delta; the source reads the spring velocity. SUPERSEDED: the fixture velocity was 5 deg/s; the Update reads it after that frame's Upkeep damped it (botspring.ts), so 10 deg/s is set to leave > 1 deg/s.
+    expect(camp({ hold: true, attacking: false, level: 0, pitchVel: 10 })).toBe(false)
     expect(camp({ hold: true, attacking: false, level: 0, pitchVel: 0.5 })).toBe(true)
   })
   it('death resets the scope memory', () => {

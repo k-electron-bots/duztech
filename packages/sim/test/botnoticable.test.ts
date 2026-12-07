@@ -31,6 +31,15 @@ const base: NoticeInput = {
   deltaT: 0.1,
 }
 
+import { frameTime, spawnCadence, stepCadence } from '../src/botcadence'
+/** Update ticks the cadence gives a bot first thought at tick `from`. */
+function cadenceTicks(from: number, n: number): { full: number[] } {
+  const c = spawnCadence(frameTime(from))
+  const full: number[] = []
+  for (let t = from; t < from + n; t++) if (stepCadence(c, frameTime(t)).full) full.push(t)
+  return { full }
+}
+
 describe('noticeChance (exact formula, percent)', () => {
   it('cover weights are chest 40, head 10, sides 20 + 20, feet 10', () => {
     expect(COVER_CHANCE).toEqual({ chest: 40, head: 10, left: 20, right: 20, feet: 10 })
@@ -198,7 +207,8 @@ describe('IsNoticable wired into botThink (seam off)', () => {
   })
   it('a running foe is noticed at the first roll in every seed', () => {
     for (let seed = 1; seed <= 20; seed++) {
-      const { out } = trace(1100, (f) => (f.move.vel = [0, 250, 0]), seed, 12)
+      const { out } = trace(1100, (f) => (f.move.vel = [0, 250, 0]), seed, 30)
+      // SUPERSEDED: 12 ticks. The first roll is the bot's first Update, 12 frames after its first think (bot.cpp:42-43), so 12 ticks hold none.
       expect(out.some((o) => o.noticed)).toBe(true)
     }
   })
@@ -229,21 +239,24 @@ describe('IsNoticable wired into botThink (seam off)', () => {
     [3, 50],
     [7, 31],
   ] as const) {
-    it(`the held result changes only on the attention tick (tick + ${botId}) % 10 === 0 (bot ${botId}, foe ${foeId})`, () => {
+    it(`the held result changes only on Update frames, one roll per Update (bot ${botId}, foe ${foeId})`, () => {
+      // SUPERSEDED: the attention tick (tick + botId) % 10 === 0, a replica phase. The source rolls once per Update call
+      // (UpdateReactionQueue, cs_bot_vision.cpp:1054), Update frames being 12 apart (bot.cpp:65-80).
       let changes = 0
       for (let seed = 1; seed <= 20; seed++) {
         const { out } = trace(650, (f) => (f.move.vel = [0, 100, 0]), seed, 100, botId, foeId)
+        const first = (out[0] as { tick: number }).tick
+        const full = new Set(cadenceTicks(first, 650).full)
         for (let i = 1; i < out.length; i++) {
           const prev = out[i - 1] as { noticed: boolean; has: boolean }
           const cur = out[i] as { tick: number; noticed: boolean; has: boolean }
           if (cur.noticed !== prev.noticed || cur.has !== prev.has) {
             changes++
-            expect((cur.tick + botId) % 10).toBe(0)
+            expect(full.has(cur.tick)).toBe(true)
           }
         }
-        // The first roll entry appears on the first attention tick at or after the first think.
-        const first = out.find((o) => o.has)
-        if (first) expect((first.tick + botId) % 10).toBe(0)
+        const firstRoll = out.find((o) => o.has)
+        if (firstRoll) expect(full.has(firstRoll.tick)).toBe(true)
       }
       expect(changes).toBeGreaterThan(0)
     })

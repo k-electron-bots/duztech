@@ -8,6 +8,9 @@ import { newGun } from '../src/gun'
 import { loadArena } from '../src/maps/arena'
 import { Rng } from '../src/rng'
 
+/** One Update period in 10 ms frames (bot.cpp:65-80). */
+const UPDATE_FRAMES = 12
+
 // Silencer check [R] (CCSBot::SilencerCheck, cs_bot_weapon.cpp:760-800, REGAMEDLL_FIXES branch, which the oracle builds with):
 // no toggle while defusing, reloading or attacking; only a weapon with a removable silencer (m4a1, usp); not within 3.5 s of
 // last seeing an enemy; not with enemies nearby; the secondary-attack timer must be clear; no shield; and the bot toggles when
@@ -155,8 +158,12 @@ describe('silencer wired into botThink', () => {
       pin(a)
       each(a, g, gun)
       botThink(g, a, rng, prof(0.9))
-      // The bot's memory only exists after its first think, so the stamp in the nearby test lands from tick 2 on.
-      if (i >= 2 && a.input.scope) n++
+      // Stamps must be written after the first Update, as in the real game: noteSeen lives inside Updates (bot.ts:534, 585), nothing stamps before one.
+      // The bot's memory only exists after its first think, and the first Update (the first think is not one at real cadence) opens a fresh
+      // watch record (bot.ts watchRound), wiping a stamp that landed before it. So the stamp only counts from the second Update, and the
+      // first Update's attack2 persists until that Update's ResetCommand (bot.cpp:77-80). Presses are counted from the second Update on.
+      // SUPERSEDED: counted from tick 2 (every think was an Update).
+      if (i >= 2 * UPDATE_FRAMES && a.input.scope) n++
       g.step()
     }
     return { n, silenced: gun.silenced }

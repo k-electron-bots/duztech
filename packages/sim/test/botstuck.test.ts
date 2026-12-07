@@ -7,6 +7,7 @@ import {
   newStuck,
   stuckStep,
 } from '../src/botstuck'
+import { TICK_RATE } from '../src/constants'
 import { Rng } from '../src/rng'
 import type { Vec3 } from '../src/vec'
 
@@ -35,6 +36,38 @@ describe('stuck monitor and wiggle [R]', () => {
     const rng = new Rng(8)
     for (let t = 0; t <= 50; t++) stuckStep(s, t, [t === 50 ? 3 : 0, 0, 0], false, false, rng)
     expect(s.stuck).toBe(true)
+  })
+  it('real cadence: called once per Update (12 ticks) the monitor declares a motionless bot stuck within two Updates of the every-tick call, and a 60 u/s runner never', () => {
+    const stuckAt = (step: number, speed: number) => {
+      const s = newStuck()
+      const rng = new Rng(3)
+      for (let t = 0; t < 600; t += step) {
+        stuckStep(s, t, [(speed * t) / 60, 0, 0], false, false, rng)
+        if (s.stuck) return t
+      }
+      return -1
+    }
+    const every = stuckAt(1, 0)
+    const upd = stuckAt(12, 0)
+    expect(every).toBeGreaterThan(0)
+    expect(upd).toBeGreaterThanOrEqual(every)
+    expect(upd - every).toBeLessThanOrEqual(24)
+    expect(stuckAt(1, 60)).toBe(-1)
+    expect(stuckAt(12, 60)).toBe(-1)
+  })
+  it('real cadence: the wiggle hop stamp fires within 0.5 s plus one Update of the stuck call (m_stuckJumpTimestamp = time + 0..0.5 s), stepped every 12 ticks', () => {
+    const s = newStuck()
+    const rng = new Rng(4)
+    let stuckT = -1
+    let hopT = -1
+    for (let t = 0; t < 600 && hopT < 0; t += 12) {
+      const w = stuckStep(s, t, [0, 0, 0], false, false, rng)
+      if (s.stuck && stuckT < 0) stuckT = t
+      if (w?.jump) hopT = t
+    }
+    expect(stuckT).toBeGreaterThan(0)
+    expect(hopT - stuckT).toBeGreaterThanOrEqual(0)
+    expect(hopT - stuckT).toBeLessThanOrEqual(Math.round(0.5 * TICK_RATE) + 12)
   })
   it('old samples drop out: fast then still becomes stuck within five still samples', () => {
     const s = newStuck()

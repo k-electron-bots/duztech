@@ -1,4 +1,5 @@
-import { describe, expect, it } from 'vitest'
+import { afterEach, beforeEach, describe, expect, it } from 'vitest'
+import { cadenceEveryFrame, cadenceReset } from './support/cadence-seam'
 import { botMemOf, botThink } from '../src/bot'
 import { CLUE_TTL, botHear, freshHeard, senseOf } from '../src/botsense'
 import { Game, type GameEvent, type Player } from '../src/game'
@@ -7,6 +8,10 @@ import { nodeComponents } from '../src/navcomp'
 import { navFor } from '../src/nav'
 import { Rng } from '../src/rng'
 import type { Vec3 } from '../src/vec'
+
+// Decision-logic breadth: every tick is a full Update (test seam).
+beforeEach(() => cadenceEveryFrame())
+afterEach(() => cadenceReset())
 
 const map = loadArena()
 function duel(seed = 1) {
@@ -120,6 +125,29 @@ describe('bot hearing (slice 3)', () => {
     }
   })
 
+  it('seam off: at real cadence a reached clue is cleared at the first Update (within 13 frames), a far one is kept', () => {
+    cadenceReset()
+    for (const [dx, cleared] of [
+      [80, true],
+      [130, false],
+    ] as const) {
+      const { g, t } = duel()
+      t.guns = { 3: t.guns[3], 2: t.guns[2], 1: t.guns[1] ?? t.guns[2] }
+      const rng = new Rng(1)
+      botThink(g, t, rng, 0.6)
+      senseOf(t).heard = {
+        pos: [t.move.pos[0] + dx, t.move.pos[1], t.move.pos[2]],
+        tick: g.tick - 100,
+        priority: 0,
+      }
+      for (let i = 0; i < 13; i++) {
+        g.tick++
+        botThink(g, t, rng, 0.6)
+      }
+      expect(senseOf(t).heard === null).toBe(cleared)
+    }
+  })
+
   it('a clue is fresh through CLUE_TTL ticks and stale one tick later', () => {
     const { g, t, ct } = duel()
     ct.move.pos = at(t, 300)
@@ -175,7 +203,8 @@ function huntRunFull(seed: number, noisy: boolean, spot: Vec3): { k: number; cle
   }
   return { k: -1, clean }
 }
-const huntRun = (seed: number, noisy: boolean, spot: Vec3): number => huntRunFull(seed, noisy, spot).k
+const huntRun = (seed: number, noisy: boolean, spot: Vec3): number =>
+  huntRunFull(seed, noisy, spot).k
 
 /** Nodes spread over the CT half where the enemy stands still (picked by a scan: out of sight of the T spawn). */
 const SPOTS: Vec3[] = [
@@ -291,11 +320,22 @@ describe('bot hunting on same-component spots (row 1.223)', () => {
     // n=31 distinct runs, mean 575.7, sd 547.9, SE 98.4, bound = mean + 2 SE = 772.6. Floor: subset >= 30 distinct runs.
     // The dive share (runs that DO take an end leg: 17 of 48 distinct) is a report line here, not a bar; its bar is the hunt-draw
     // cross-component share row (within 5 pp of the exact area fraction over >= 1000 plans). botnav-crossing.test.ts pins the leg itself.
-    const seeds = [1, 4, 5, 6]
+    // PR B: the run set is widened to seeds 7-9 (84 runs) because the 12-frame Update changes which runs are clean (25 of 48 under the old seeds,
+    // under the floor of 30). The floor stays 30 and the bound stays 772.6; the measured mean is 332 over 37 clean runs.
+    const seeds = [1, 4, 5, 6, 7, 8, 9]
     const runs = SPOTS1.flatMap((sp) => seeds.map((sd) => huntRunFull(sd, false, sp)))
     const clean = runs.filter((r) => r.clean).map((r) => (r.k < 0 ? 2400 : r.k))
     const mean = clean.reduce((a, b) => a + b, 0) / clean.length
-    console.log('HUNT1 clean n', clean.length, 'mean', Math.round(mean), 'dive runs', runs.length - clean.length, 'of', runs.length)
+    console.log(
+      'HUNT1 clean n',
+      clean.length,
+      'mean',
+      Math.round(mean),
+      'dive runs',
+      runs.length - clean.length,
+      'of',
+      runs.length,
+    )
     expect(clean.length).toBeGreaterThanOrEqual(30)
     expect(mean).toBeLessThan(772.6)
   }, 120000)

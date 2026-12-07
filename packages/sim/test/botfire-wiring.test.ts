@@ -1,9 +1,10 @@
-import { describe, expect, it } from 'vitest'
+import { afterEach, beforeEach, describe, expect, it } from 'vitest'
 import { aimGateForClass, botMemOf, botThink } from '../src/bot'
 import { Game, type Player } from '../src/game'
 import { newGun } from '../src/gun'
 import { loadArena } from '../src/maps/arena'
 import { Rng } from '../src/rng'
+import { cadenceEveryFrame, cadenceReset } from './support/cadence-seam'
 import { noticeAlways } from '../src/botnoticable'
 
 // Legacy duel setups assume an enemy in view is noticed at once: this suite opts out of the IsNoticable roll (row 1.196).
@@ -46,7 +47,24 @@ function duel(weapon: string, range: number, dz = 0) {
   return { g, a, foe, hold }
 }
 
-/** For each seed: the wait set after the first shot, and the ticks until the bot next pulls the trigger. */
+/** Frames between two Updates (3 Upkeeps of 4 frames, bot.cpp:65-80, bot.h:34/37). */
+const UPDATE_FRAMES = 12
+/** A pull is an Update frame (the full think moved its stamp) whose command holds IN_ATTACK. */
+function pullTicks(g: Game, a: Player, hold: () => void, rng: Rng, skill: number, frames: number) {
+  const pulls: number[] = []
+  let lastFull = botMemOf(a)?.cad?.nextFull
+  for (let i = 0; i < frames; i++) {
+    hold()
+    botThink(g, a, rng, prof(skill))
+    const nf = botMemOf(a)?.cad?.nextFull
+    if (nf !== lastFull && a.input.fire) pulls.push(g.tick)
+    lastFull = nf
+    g.step()
+  }
+  return pulls
+}
+
+/** For each seed: the wait set after the first shot, and the ticks until the bot's next pulling Update. */
 function shots(weapon: string, range: number, skill: number, dz = 0) {
   const out: { wait: number; gap: number }[] = []
   for (let seed = 1; seed <= 8; seed++) {
@@ -54,10 +72,14 @@ function shots(weapon: string, range: number, skill: number, dz = 0) {
     const rng = new Rng(seed)
     let first = -1
     let wait = -1
-    for (let i = 0; i < 260; i++) {
+    let lastFull = botMemOf(a)?.cad?.nextFull
+    for (let i = 0; i < 400; i++) {
       hold()
       botThink(g, a, rng, prof(skill))
-      if (a.input.fire) {
+      const nf = botMemOf(a)?.cad?.nextFull
+      const update = nf !== lastFull
+      lastFull = nf
+      if (update && a.input.fire) {
         if (first < 0) {
           first = g.tick
           wait = (botMemOf(a)?.fireAt ?? 0) - g.tick
@@ -73,12 +95,12 @@ function shots(weapon: string, range: number, skill: number, dz = 0) {
 }
 
 describe('the wait after a shot (cs_bot_weapon.cpp:119-171), observed in the trigger pulls', () => {
-  it('a pistol at skill 0.76 rapid fires: the next pull is within two ticks', () => {
+  it('a pistol at skill 0.76 rapid fires: no wait, the next pulling Update is one Update period later (SUPERSEDED: within two ticks)', () => {
     const d = shots('usp', 600, 0.76)
     expect(d.length).toBe(8)
     for (const x of d) {
       expect(x.wait).toBe(0)
-      expect(x.gap).toBeLessThanOrEqual(2)
+      expect(x.gap).toBe(UPDATE_FRAMES)
     }
   })
   it('a pistol at skill 0.75 waits 5 to 30 ticks', () => {
@@ -88,6 +110,7 @@ describe('the wait after a shot (cs_bot_weapon.cpp:119-171), observed in the tri
       expect(x.wait).toBeGreaterThanOrEqual(5)
       expect(x.wait).toBeLessThanOrEqual(30)
       expect(x.gap).toBeGreaterThan(x.wait)
+      expect(x.gap).toBeLessThanOrEqual(x.wait + UPDATE_FRAMES)
     }
     expect(Math.max(...d.map((x) => x.wait))).toBeGreaterThan(Math.min(...d.map((x) => x.wait)))
   })
@@ -98,10 +121,11 @@ describe('the wait after a shot (cs_bot_weapon.cpp:119-171), observed in the tri
       expect(x.wait).toBeGreaterThanOrEqual(20)
       expect(x.wait).toBeLessThanOrEqual(60)
       expect(x.gap).toBeGreaterThan(x.wait)
+      // Beyond 800u the aim gate also has to hold at the Update that follows the wait, so the pull can come later than wait + one period.
     }
     for (const x of shots('m4a1', 300, 0.6)) {
       expect(x.wait).toBe(0)
-      expect(x.gap).toBeLessThanOrEqual(2)
+      expect(x.gap).toBe(UPDATE_FRAMES)
     }
   })
   it('an AWP bot beyond 800u waits 5 to 40 ticks, not the slow-class 20 to 60', () => {
@@ -117,7 +141,7 @@ describe('the wait after a shot (cs_bot_weapon.cpp:119-171), observed in the tri
     expect(d.length).toBe(8)
     for (const x of d) {
       expect(x.wait).toBe(0)
-      expect(x.gap).toBeLessThanOrEqual(2)
+      expect(x.gap).toBe(UPDATE_FRAMES)
     }
   })
   it('the range is flat: 395u across and 100u up (407u in 3D) still sprays, 405u across does not', () => {
@@ -131,6 +155,9 @@ describe('the wait after a shot (cs_bot_weapon.cpp:119-171), observed in the tri
 })
 
 describe('the safe-time knife', () => {
+  // Logic breadth: every tick is a full Update (test seam). The headline behavior also runs through the real cadence in the last describe.
+  beforeEach(() => cadenceEveryFrame())
+  afterEach(() => cadenceReset())
   const slotAt = (skill: number) => {
     const g = new Game(loadArena(), 5)
     g.awaitingStart = false
@@ -151,50 +178,84 @@ describe('the safe-time knife', () => {
   })
 })
 
-describe('the wait is enforced, strictly (time > timestamp)', () => {
+describe('the wait is enforced, strictly (time > timestamp), at Update frames', () => {
   for (const extra of [25, 26]) {
-    it(`fireAt ${extra} ticks out: no pull up to it, the first pull one or two ticks after`, () => {
+    it(`fireAt ${extra} ticks out: no pulling Update up to it, the first one within an Update period after`, () => {
       const { g, a, hold } = duel('m4a1', 900)
       const rng = new Rng(2)
       let started = false
-      for (let i = 0; i < 150 && !started; i++) {
+      let lastFull = botMemOf(a)?.cad?.nextFull
+      for (let i = 0; i < 300 && !started; i++) {
         hold()
         botThink(g, a, rng, prof(0.6))
-        if (a.input.fire) started = true
-        else g.step()
+        const nf = botMemOf(a)?.cad?.nextFull
+        if (nf !== lastFull && a.input.fire) started = true
+        lastFull = nf
+        if (!started) g.step()
       }
       expect(started).toBe(true)
       const m = botMemOf(a)
       if (!m) throw new Error('no mem')
       const at = g.tick + extra
       m.fireAt = at
-      const pulls: number[] = []
-      let flips = 0
-      let lastToggle = botMemOf(a)?.fireToggle
-      for (let i = 0; i < 40; i++) {
-        g.step()
-        hold()
-        botThink(g, a, rng, prof(0.6))
-        const tg = botMemOf(a)?.fireToggle
-        if (tg !== lastToggle) flips++
-        lastToggle = tg
-        if (a.input.fire) pulls.push(g.tick - at)
-      }
+      const pulls = pullTicks(g, a, hold, rng, 0.6, 60).map((t) => t - at)
       expect(pulls.length).toBeGreaterThan(0)
       expect(Math.min(...pulls)).toBeGreaterThanOrEqual(1)
-      // SUPERSEDED: was <= 2 (the rapid-fire toggle flipped every tick). The toggle is Upkeep content (cs_bot_update.cpp:37-38) and
-      // Upkeep comes every 1/30 s = 4 server frames of 10 ms (bot.cpp:65-80, bot.h:34), so the toggle can be off for up to one Upkeep
-      // period when the wait ends: first pull within 1 + 4 frames.
-      const UPKEEP_FRAMES = Math.ceil(1 / 30 / 0.01)
-      expect(Math.min(...pulls)).toBeLessThanOrEqual(1 + UPKEEP_FRAMES)
-      // The toggle flips once per Upkeep: over 40 frames at a 3-to-4 frame period that is 10 to 14 flips (a per-frame toggle gives 39).
-      expect(flips).toBeGreaterThanOrEqual(Math.floor(40 / UPKEEP_FRAMES))
-      expect(flips).toBeLessThanOrEqual(Math.ceil(40 / (UPKEEP_FRAMES - 1)))
+      // SUPERSEDED: was first pull <= 2 ticks after (decisions every tick). Decisions are Update frames (12 apart).
+      expect(Math.min(...pulls)).toBeLessThanOrEqual(UPDATE_FRAMES)
     })
   }
+  it('a rifle holds IN_ATTACK through the Update period (SUPERSEDED: toggled every tick); only a pistol at skill > 0.75 toggles, once per Upkeep', () => {
+    const run = (weapon: string, skill: number) => {
+      const { g, a, hold } = duel(weapon, 300)
+      const rng = new Rng(3)
+      const seq: boolean[] = []
+      for (let i = 0; i < 120; i++) {
+        hold()
+        botThink(g, a, rng, prof(skill))
+        seq.push(a.input.fire)
+        g.step()
+      }
+      let flips = 0
+      for (let i = 1; i < seq.length; i++) if (seq[i] !== seq[i - 1]) flips++
+      const first = seq.indexOf(true)
+      const last = seq.lastIndexOf(true)
+      const runs: number[] = []
+      let len = 0
+      for (const f of seq) {
+        if (f) len++
+        else if (len) {
+          runs.push(len)
+          len = 0
+        }
+      }
+      if (len) runs.push(len)
+      return { flips, span: last - first + 1, runs }
+    }
+    // A hold persists across Upkeeps until the next Update's ResetCommand (bot.cpp:77-80), so a rifle fires one unbroken run that is a whole
+    // number of Update periods. SUPERSEDED: flips <= 1 over 120 ticks (counted the end of the hold as a toggle).
+    const rifle = run('m4a1', 0.6)
+    expect(rifle.runs.length).toBe(1)
+    expect((rifle.runs[0] as number) % UPDATE_FRAMES).toBe(0)
+    // Source order per Upkeep (bot.cpp:65-80): Upkeep toggles (cs_bot_update.cpp:37-38), then on the Update frame ResetCommand and Update; the attack state
+    // StopRapidFire (cs_bot_attack.cpp:160), the pistol re-arms (cs_bot_weapon.cpp:134) and PrimaryAttack sets IN_ATTACK. This pins the button state, not the toggle count.
+    // A pistol at skill > 0.75 XORs IN_ATTACK on every Upkeep while rapid-fire is on (cs_bot_update.cpp:37-38, TogglePrimaryAttack bot.cpp:194).
+    // Upkeeps are 4 frames apart, so a 12-frame Update period holds 3 toggles, but the Update frame is nested in the Upkeep and runs after its
+    // toggle: ResetCommand then PrimaryAttack set IN_ATTACK back on (bot.cpp:77-80, cs_bot_weapon.cpp:119-134), so the toggle on the Update
+    // frame is overwritten and 2 are visible per period (off at +4, on at +8). Over N firing Updates that is 2 per Update, plus the rise at the
+    // first and the fall after the last: flips = 2N + 2 (observed span 48 = 4 Updates, 10 flips, runs 4/8/8/8/4).
+    // SUPERSEDED: 15 to 30 flips over 120 ticks (a rate pin from the every-tick model). The firing span here is 4 Updates, so the exact count replaces it.
+    const pistol = run('usp', 0.76)
+    expect(pistol.span % UPDATE_FRAMES).toBe(0)
+    expect(pistol.flips).toBe(2 * (pistol.span / UPDATE_FRAMES) + 2)
+    expect(pistol.runs.length).toBeGreaterThan(rifle.runs.length)
+  })
 })
 
 describe('an engaged bot pushing into a teammate steps aside (body-block unstick covers the attack band)', () => {
+  // Logic breadth: every tick is a full Update (test seam). The headline behavior also runs through the real cadence in the last describe.
+  beforeEach(() => cadenceEveryFrame())
+  afterEach(() => cadenceReset())
   it('a bot holding the range band at 900u with a teammate 30u ahead enters the sidestep in some seeds, within 100 ticks', () => {
     let stepped = 0
     for (let seed = 1; seed <= 12; seed++) {
@@ -221,6 +282,9 @@ describe('an engaged bot pushing into a teammate steps aside (body-block unstick
 })
 
 describe('enemy-death awareness (spec 010 B2b): the bot keeps engaging the body for 1 - skill seconds', () => {
+  // Logic breadth: every tick is a full Update (test seam). The headline behavior also runs through the real cadence in the last describe.
+  beforeEach(() => cadenceEveryFrame())
+  afterEach(() => cadenceReset())
   /** Engaged flags for the ticks after the foe dies, first think after death is tick 0. */
   function afterDeath(skill: number, n: number) {
     const { g, a, foe, hold } = duel('usp', 600)
@@ -288,6 +352,9 @@ describe('enemy-death awareness (spec 010 B2b): the bot keeps engaging the body 
 })
 
 describe('a live enemy in view beats the body', () => {
+  // Logic breadth: every tick is a full Update (test seam). The headline behavior also runs through the real cadence in the last describe.
+  beforeEach(() => cadenceEveryFrame())
+  afterEach(() => cadenceReset())
   it('with a second enemy in view when the first dies, the bot is fighting the second at once', () => {
     const { g, a, foe, hold } = duel('usp', 600)
     g.addPlayer(8, 'c', 'CT', false)
@@ -311,6 +378,9 @@ describe('a live enemy in view beats the body', () => {
 })
 
 describe('a body is only engaged while the fight is on', () => {
+  // Logic breadth: every tick is a full Update (test seam). The headline behavior also runs through the real cadence in the last describe.
+  beforeEach(() => cadenceEveryFrame())
+  afterEach(() => cadenceReset())
   it('a bot that was not fighting does not start engaging a dead lastFoe in view', () => {
     const { g, a, foe, hold } = duel('usp', 600)
     const rng = new Rng(4)
@@ -331,6 +401,9 @@ describe('a body is only engaged while the fight is on', () => {
 })
 
 describe('the corpse stays the enemy through the whole window (m_enemy, cs_bot_update.cpp:428-465)', () => {
+  // Logic breadth: every tick is a full Update (test seam). The headline behavior also runs through the real cadence in the last describe.
+  beforeEach(() => cadenceEveryFrame())
+  afterEach(() => cadenceReset())
   it('a blocked line drops only the shots: a line that returns inside the window re-acquires the body', () => {
     const { g, a, foe, hold } = duel('usp', 600)
     const rng = new Rng(4)
@@ -369,6 +442,9 @@ describe('the corpse stays the enemy through the whole window (m_enemy, cs_bot_u
 })
 
 describe('a wall between the bot and the body hides the body', () => {
+  // Logic breadth: every tick is a full Update (test seam). The headline behavior also runs through the real cadence in the last describe.
+  beforeEach(() => cadenceEveryFrame())
+  afterEach(() => cadenceReset())
   it('the bot does not keep engaging a body its line to the body is blocked from', () => {
     const { g, a, foe, hold } = duel('usp', 600)
     const rng = new Rng(4)
@@ -398,6 +474,9 @@ describe('a wall between the bot and the body hides the body', () => {
 })
 
 describe('enemy-death awareness pins', () => {
+  // Logic breadth: every tick is a full Update (test seam). The headline behavior also runs through the real cadence in the last describe.
+  beforeEach(() => cadenceEveryFrame())
+  afterEach(() => cadenceReset())
   /** Engage for 80 ticks, then kill the foe and hand back the running fixture. */
   function killed(skill: number, weapon = 'usp', range = 600) {
     const { g, a, foe, hold } = duel(weapon, range)
@@ -588,31 +667,76 @@ describe('the aim gate narrows with range (row 1.213)', () => {
   // per-tick turn limit left `err`; the view now moves only on Upkeep frames (the spring), so the residual is set directly. Formula: half 32 at 800u = atan(32/800) = 2.29 deg, half 16 = atan(16/800) = 1.15 deg,
   // so a 1.5 deg residual is on target for a rifle and off target for a sniper rifle; 0.5 deg is on target for both.
   // Eye-vs-origin and the aim spot offset are inside the range and angle (the foe is level, the spot is on the origin line at skill 1).
-  const firesAtResidual = (weapon: string, err: number) => {
-    let fires = 0
+  // Real cadence: the Update decides on the view AFTER that frame's Upkeep (cs_bot_update.cpp:177-184 before :188+), which the spring has
+  // already moved toward the held spot, so the residual the gate sees is read after botThink, not the one placed before it. The gate
+  // half-angle: atan(32/800) = 2.29 deg for a rifle, atan(16/800) = 1.15 deg for a sniper rifle. Every Update that fires must be inside its class cone.
+  const updates = (weapon: string, err: number) => {
+    const rows: { res: number; fire: boolean }[] = []
     for (let seed = 1; seed <= 6; seed++) {
       const { g, a, foe, hold } = duel(weapon, 800)
       const rng = new Rng(seed)
+      let lastFull = botMemOf(a)?.cad?.nextFull
       for (let i = 0; i < 400; i++) {
         hold()
         const toFoe =
           (Math.atan2(foe.move.pos[1] - a.move.pos[1], foe.move.pos[0] - a.move.pos[0]) * 180) /
           Math.PI
         a.input.cmd = { ...a.input.cmd, yaw: toFoe + err }
-        const heldBefore = botMemOf(a)?.held
         botThink(g, a, rng, prof(1))
-        // Read between Upkeep frames only: on an Upkeep frame the spring first moves the view (cs_bot_update.cpp:177-184, Upkeep
-        // before Update), so the residual there is no longer `err`. A held aim product marks the non-Upkeep frames.
-        const upkeepFrame = botMemOf(a)?.held !== heldBefore
-        if (a.input.fire && !upkeepFrame) fires++
+        const nf = botMemOf(a)?.cad?.nextFull
+        if (nf !== lastFull)
+          rows.push({ res: Math.abs(a.input.cmd.yaw - toFoe), fire: a.input.fire })
+        lastFull = nf
         g.step()
       }
     }
-    return fires
+    return rows
   }
-  it('botThink: 1.5 deg off at 800u, the rifle fires and the sniper rifle holds fire; at 0.5 deg both fire', () => {
-    expect(firesAtResidual('m4a1', 1.5)).toBeGreaterThan(20)
-    expect(firesAtResidual('awp', 0.5)).toBeGreaterThan(5)
-    expect(firesAtResidual('awp', 1.5)).toBe(0)
+  it('botThink: every firing Update has the view inside its class cone; the rifle fires in the 1.15 to 2.29 deg band, the sniper rifle never does', () => {
+    const half = (h: number) => (Math.atan(h / 800) * 180) / Math.PI
+    const rifle = updates('m4a1', 1.5)
+    const awp = updates('awp', 1.5)
+    for (const r of rifle) if (r.fire) expect(r.res).toBeLessThanOrEqual(half(32) + 0.01)
+    for (const r of awp) if (r.fire) expect(r.res).toBeLessThanOrEqual(half(16) + 0.01)
+    expect(rifle.filter((r) => r.fire && r.res > half(16) + 0.01).length).toBeGreaterThan(0)
   }, 60000)
+})
+
+describe('real cadence (seam off): the headline behaviors of the seam-on blocks above', () => {
+  it('safe-time knife: skill 0.34 takes the knife within an Update period, skill 0.33 never does', () => {
+    const slotOver = (skill: number) => {
+      const g = new Game(loadArena(), 5)
+      g.awaitingStart = false
+      g.addPlayer(1, 'a', 'T', true)
+      g.step()
+      g.freezeUntilTick = 1000
+      g.phase = 'live'
+      g.tick = 1010
+      const a = g.players.get(1) as Player
+      a.guns[1] = newGun('m4a1')
+      a.slot = 1
+      const rng = new Rng(1)
+      const slots = new Set<number>()
+      for (let i = 0; i < 2 * UPDATE_FRAMES; i++) {
+        botThink(g, a, rng, prof(skill))
+        slots.add(a.input.slot)
+        g.step()
+      }
+      return slots
+    }
+    expect(slotOver(0.34).has(3)).toBe(true)
+    expect(slotOver(0.33).has(3)).toBe(false)
+  })
+  it('a foe in the open is engaged within a few Update periods at real cadence', () => {
+    const { g, a, hold } = duel('m4a1', 600)
+    const rng = new Rng(4)
+    let fired = false
+    for (let i = 0; i < 6 * UPDATE_FRAMES && !fired; i++) {
+      hold()
+      botThink(g, a, rng, prof(0.6))
+      fired = a.input.fire
+      g.step()
+    }
+    expect(fired).toBe(true)
+  })
 })

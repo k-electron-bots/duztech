@@ -77,7 +77,7 @@ import {
 } from './botpanic'
 import { JAM_RANGE, type JamMem, hullOverlap, jamStep, newJam } from './botjam'
 import { type StuckMem, newStuck, resetStuck, stuckStep } from './botstuck'
-import { CLEAR_SAMPLE_TICKS, clearedFor, noteEntered } from './botcleared'
+import { clearedFor, noteEntered } from './botcleared'
 import { type Cadence, COMMAND_INTERVAL, frameTime, spawnCadence, stepCadence } from './botcadence'
 import { lookSpringStep, newLookSpring, type LookSpring } from './botspring'
 import { acquireUpdate, acquiredFor, newAcquire, type AcquireMem } from './botacquire'
@@ -90,9 +90,13 @@ interface BotMem {
   strafeDir: number
   strafeUntil: number
   stuckTicks: number
+  stuckSampleAt: number
+  stuckLastAt: number
+  attnAt: number
   lastPos: Vec3
   unstickUntil: number
-  fireToggle: boolean
+  /** Tick of the last unstick hop: the hop repeats every 20 ticks of elapsed time, however often the bot thinks. [U] */
+  unstickHopAt: number
   /** Tick the next shot is allowed (the source's m_fireWeaponTimestamp). */
   fireAt: number
   yawErrNoise: number
@@ -105,6 +109,12 @@ interface BotMem {
   cad: Cadence | null
   /** The Upkeep products held between Upkeep frames: aim spot, lead, aim yaw/pitch (cs_bot_update.cpp:41-120). */
   held: { aimYaw: number; aimPitch: number; spot: Vec3 | null; lead: Vec3 } | null
+  /** The enemy Upkeep aims at between Updates (m_enemy while IsAimingAtEnemy, cs_bot_update.cpp:41). */
+  aimTarget: Player | null
+  /** m_isRapidFiring (StartRapidFire, cs_bot_weapon.cpp:134; StopRapidFire each attack Update, cs_bot_attack.cpp:160). */
+  rapid: boolean
+  /** The IN_ATTACK flag as ExecuteCommand sends it: set by an Update, XORed by Upkeep when rapid firing (bot.cpp:194). */
+  attackBtn: boolean
   /** The look-at yaw of the last Upkeep frame (null: no look-at turn) and the tick of that frame. */
   lookHeld: number | null
   lastUpkeep: number
@@ -165,6 +175,13 @@ interface BotMem {
  * landing costs nothing. The reference bot has no jump edges (it walks areas and hops over small steps), so this is our own rule. [U]
  */
 export const HIT_HOLD = 60
+/** Unstick hop on a stamp: true on the first think at least 20 ticks after the last hop (was tick % 20, which aliases with the 12-frame Update). [U] */
+function unstickJump(m: BotMem, tick: number): boolean {
+  if (tick - m.unstickHopAt < 20) return false
+  m.unstickHopAt = tick
+  return true
+}
+
 const mem = new WeakMap<Player, BotMem>()
 /** Test hook: the bot's private memory. */
 export const botMemOf = (p: Player): BotMem | undefined => mem.get(p)
@@ -248,6 +265,148 @@ export function aimGateForClass(
 ): boolean {
   return onTargetGate(yawErrDeg, range2d, weaponCls === 'sniper')
 }
+/** The aim block of Upkeep (cs_bot_update.cpp:41-120): lead, aim spot by visible part, aim error. Rolls the aim offset only when `upkeep`. */
+function aimProducts(
+  game: Game,
+  p: Player,
+  m: BotMem,
+  rng: Rng,
+  prof: BotProfile,
+  skill: number,
+  eye: Vec3,
+  target: Player | null,
+  goalYaw: number,
+  upkeep: boolean,
+): { aimYaw: number; aimPitch: number; spot: Vec3 | null; lead: Vec3 } {
+  let aimYaw = goalYaw
+  let aimPitch = 0
+  // Above skill 0.5 the aim leads a moving target (cs_bot_update.cpp:50-56, botsnipe.ts).
+  const lead = target ? leadVector(skill, target.move.vel, p.move.vel) : ([0, 0, 0] as Vec3)
+  // The aim spot (cs_bot_update.cpp:47-105, botaimspot.ts): the enemy's origin, GetFeetZ + HalfHumanHeight
+  // standing and + StepHeight crouched (cs_bot.h:1438-1451), plus the skill/weapon/visibility drop. The lead
+  // is added to this spot (:50-56) and the aim error on top of that (:114-117).
+  let spot: Vec3 | null = null
+  if (target) {
+    // The feet offset is the AIMING bot's own posture (cs_bot_update.cpp:47: pev->origin.z - GetFeetZ()); the
+    // origin is the enemy's, from its posture.
+    const feetOffset = p.move.ducked ? 18 : 36
+    const originZ = target.move.pos[2] + (target.move.ducked ? 18 : 36)
+    const gun = p.guns[p.slot]
+    const cls = weapon(gun?.weaponId ?? 'knife').cls
+    const parts = enemyParts(game.map.world, eye, target, originZ)
+    const tx = target.move.pos[0] - p.move.pos[0]
+    const ty = target.move.pos[1] - p.move.pos[1]
+    const tl = Math.hypot(tx, ty) || 1
+    const off = aimSpotOffset(
+      {
+        pistol: cls === 'pistol',
+        awp: gun?.weaponId === 'awp',
+        shotgun: cls === 'shotgun',
+        lmg: cls === 'lmg',
+        sniper: cls === 'sniper',
+      },
+      skill,
+      // IsActiveWeaponRecoilHigh: the active weapon's stored m_flAccuracy > 0.4 (game_shared/bot/bot.h:352).
+      // SMGs cross it after the first shot, the rifles after sustained fire.
+      !!gun && gun.acc > 0.4,
+      parts,
+      feetOffset,
+      [tx / tl, ty / tl],
+    )
+    spot = [target.move.pos[0] + off.dx, target.move.pos[1] + off.dy, originZ + off.dz]
+  }
+  if (spot) {
+    const dx = spot[0] + lead[0] - eye[0]
+    const dy = spot[1] + lead[1] - eye[1]
+    const dz = spot[2] + lead[2] - eye[2]
+    aimYaw = (Math.atan2(dy, dx) * 180) / Math.PI
+    aimPitch = (-Math.atan2(dz, Math.hypot(dx, dy)) * 180) / Math.PI
+  }
+  if (prof.legacy) {
+    if (game.tick >= m.noiseUntil) {
+      m.yawErrNoise = rng.range(-1, 1) * (1.4 - skill) * 5
+      m.noiseUntil = game.tick + Math.round(0.25 * TICK_RATE)
+    }
+  } else if (target && spot) {
+    // Source aim error (botaim.ts): acquire on a new sight, then ease toward re-rolled goals; the error is in
+    // world units around the aim spot.
+    const range = Math.hypot(
+      target.move.pos[0] - eye[0],
+      target.move.pos[1] - eye[1],
+      target.move.pos[2] - eye[2],
+    )
+    if (upkeep) {
+      if (m.aimPending) {
+        m.aimPending = false
+        aimAcquire(m.aim, rng, game.tick, skill, wrap(aimYaw - p.input.cmd.yaw), range)
+      }
+      aimUpdate(m.aim, rng, game.tick, skill, range, p.input.cmd.yaw)
+    }
+    const ox = spot[0] + lead[0] + m.aim.off[0] - eye[0]
+    const oy = spot[1] + lead[1] + m.aim.off[1] - eye[1]
+    const oz = spot[2] + lead[2] + m.aim.off[2] - eye[2]
+    aimYaw = (Math.atan2(oy, ox) * 180) / Math.PI
+    aimPitch = (-Math.atan2(oz, Math.hypot(ox, oy)) * 180) / Math.PI
+  }
+  return { aimYaw, aimPitch, spot, lead }
+}
+
+/**
+ * A server frame that is not a full think (bot.cpp:65-80): only Upkeep runs, if it is due. ExecuteCommand re-sends the last Update's speeds
+ * and buttons (ResetCommand runs only on the full think, :77), so p.input persists; Upkeep moves the view (aim block, look-at machine,
+ * spring) and, while rapid firing, XORs IN_ATTACK (:194, cs_bot_update.cpp:37-38).
+ */
+function upkeepFrame(
+  game: Game,
+  p: Player,
+  m: BotMem,
+  rng: Rng,
+  prof: BotProfile,
+  upkeep: boolean,
+): void {
+  p.input = { ...p.input, viewTick: game.tick }
+  if (!upkeep) return
+  const skill = prof.skill
+  const eye = game.eyePos(p)
+  const cur = p.input.cmd
+  const target = m.aimTarget?.alive ? m.aimTarget : null
+  let aimYaw = m.held?.aimYaw ?? cur.yaw
+  let aimPitch = m.held?.aimPitch ?? cur.pitch
+  if (target) {
+    const ap = aimProducts(game, p, m, rng, prof, skill, eye, target, cur.yaw, true)
+    m.held = { aimYaw: ap.aimYaw, aimPitch: ap.aimPitch, spot: ap.spot, lead: ap.lead }
+    aimYaw = ap.aimYaw
+    aimPitch = ap.aimPitch
+  }
+  const fighting = m.fightSince >= 0 && game.tick - m.lastEngaged <= FIGHT_GAP
+  const frozen = game.tick < game.freezeUntilTick
+  const sp = frozen
+    ? { yaw: cur.yaw, pitch: cur.pitch }
+    : lookSpringStep(
+        m.spring,
+        cur.yaw,
+        cur.pitch,
+        aimYaw + (prof.legacy ? m.yawErrNoise : 0),
+        aimPitch,
+        fighting,
+        COMMAND_INTERVAL,
+      )
+  let yaw = sp.yaw
+  if (!target && m.look.spot !== null) {
+    const span = Math.max(1, game.tick - m.lastUpkeep)
+    const turn = (50 + skill * 140) * DT
+    m.lookHeld = lookYaw(m.look, eye, cur.yaw, turn * span, game.tick, sp.yaw)
+    if (m.lookHeld !== null && m.look.spot !== null) yaw = m.lookHeld
+  }
+  m.lastUpkeep = game.tick
+  let fire = p.input.fire
+  if (m.rapid) {
+    m.attackBtn = !m.attackBtn
+    fire = m.attackBtn
+  }
+  p.input = { ...p.input, cmd: { ...cur, yaw, pitch: sp.pitch }, fire }
+}
+
 export function botThink(game: Game, p: Player, rng: Rng, who: number | BotProfile = 0.5): void {
   const prof = typeof who === 'number' ? legacyProfile(who) : who
   const skill = prof.skill
@@ -261,6 +420,9 @@ export function botThink(game: Game, p: Player, rng: Rng, who: number | BotProfi
       dead.seenSince = -1
       dead.cad = null // a respawn gets the spawn stamps again (bot.cpp:42-43)
       dead.held = null
+      dead.aimTarget = null
+      dead.rapid = false
+      dead.attackBtn = false
       dead.lookHeld = null
       dead.recogSince = -1
       dead.acquire = newAcquire()
@@ -289,9 +451,12 @@ export function botThink(game: Game, p: Player, rng: Rng, who: number | BotProfi
       strafeDir: 1,
       strafeUntil: 0,
       stuckTicks: 0,
+      stuckSampleAt: 0,
+      stuckLastAt: game.tick,
+      attnAt: 0,
       lastPos: [...p.move.pos] as Vec3,
       unstickUntil: 0,
-      fireToggle: false,
+      unstickHopAt: -1000,
       fireAt: 0,
       yawErrNoise: 0,
       aim: newAim(),
@@ -299,6 +464,9 @@ export function botThink(game: Game, p: Player, rng: Rng, who: number | BotProfi
       spring: newLookSpring(),
       cad: null,
       held: null,
+      aimTarget: null,
+      rapid: false,
+      attackBtn: false,
       lookHeld: null,
       lastUpkeep: game.tick,
       seenSince: -1,
@@ -335,16 +503,25 @@ export function botThink(game: Game, p: Player, rng: Rng, who: number | BotProfi
     }
     mem.set(p, m)
   }
-  // Team map sense [R]: entering a node clears it for the team (botcleared.ts).
-  if (game.tick % CLEAR_SAMPLE_TICKS === 0)
-    noteEntered(navFor(game.map), clearedFor(game, p.team), m.lastClear, p.move.pos, game.tick)
   // Bot think cadence (game_shared/bot/bot.cpp:65-80) [R]: Upkeep (aim, look, view spring, rapid-fire toggle) only on its frame. The full
   // Update cadence (1/10 s) is PR B; the decision pass below still runs every tick. A bot first seen alive gets the spawn stamps.
   const now = frameTime(game.tick)
   if (!m.cad) m.cad = spawnCadence(now)
-  const upkeep = stepCadence(m.cad, now).upkeep
+  const step = stepCadence(m.cad, now)
+  const upkeep = step.upkeep
   if (p.health < m.hp) m.hurtAt = game.tick
   m.hp = p.health
+  // Only the full think runs the decision pass (ResetCommand + Update, bot.cpp:77-79); other frames hold the command and run Upkeep.
+  if (!step.full) {
+    upkeepFrame(game, p, m, rng, prof, upkeep)
+    return
+  }
+  // StopRapidFire: top of the attack OnUpdate (cs_bot_attack.cpp:160), OnExit (:582) and no enemy (cs_bot_weapon.cpp:38) all run inside a full
+  // Update; this Update re-arms it below only through the on-target pistol branch (cs_bot_weapon.cpp:134).
+  m.rapid = false
+  // Team map sense [R]: entering a node clears it for the team (botcleared.ts). The source does this once per Update call, right after StuckCheck
+  // (cs_bot_update.cpp:288-298: current area, m_lastKnownArea, SetClearedTimestamp), a count of Update calls, so no tick modulo.
+  noteEntered(navFor(game.map), clearedFor(game, p.team), m.lastClear, p.move.pos, game.tick)
   chaseRound(m.chase, game.freezeUntilTick)
   if (m.watchRound !== game.freezeUntilTick) {
     m.watchRound = game.freezeUntilTick
@@ -371,7 +548,9 @@ export function botThink(game: Game, p: Player, rng: Rng, who: number | BotProfi
   let bestSeen = false
   const seenThreats: { o: Player; range: number; d: number }[] = []
   let stuck = false
-  const attentionTick = (game.tick + p.id) % ATTENTION_TICKS === 0
+  // UpdateReactionQueue runs once per Update call (cs_bot_vision.cpp:1054, from CCSBot::Update): a stamp compare at Update frames (no tick modulo).
+  const attentionTick = game.tick >= m.attnAt
+  if (attentionTick) m.attnAt = game.tick + ATTENTION_TICKS
   const noticedNow = new Map<number, boolean>()
   for (const o of game.players.values()) {
     if (!o.alive || o.team === p.team) continue
@@ -524,6 +703,7 @@ export function botThink(game: Game, p: Player, rng: Rng, who: number | BotProfi
   // Goal: a free primary pickup if unarmed and one is near, else the enemy.
   // A bot only knows about an enemy it can see: no tracking through walls.
   const target = visibleEnemy(best, bestSeen)
+  m.aimTarget = target // IsAimingAtEnemy: Upkeep keeps aiming at it until the next Update
   let goal: Vec3 | null = target ? target.move.pos : null
   let pickupGoal: Vec3 | null = null
   if (!p.guns[1]) {
@@ -541,77 +721,22 @@ export function botThink(game: Game, p: Player, rng: Rng, who: number | BotProfi
 
   const gx = goal ? goal[0] - p.move.pos[0] : 0
   const gy = goal ? goal[1] - p.move.pos[1] : 0
+  // No goal: the held yaw is the heading in force when the Update ran. Source: m_lookAheadAngle (cs_bot.h:826) is written only in UpdatePathMovement
+  // (cs_bot_pathfind.cpp:1458) from state OnUpdate (move_to :263, hunt :171, hide :413, investigate_noise :129, follow :214, attack :268), i.e. at
+  // the full think; each Upkeep runs SetLookAngles(m_lookAheadAngle, 0) (cs_bot_update.cpp:138) with that same angle, so it is held, not recomputed. [R]
   const goalYaw = goal ? (Math.atan2(gy, gx) * 180) / Math.PI : p.input.cmd.yaw
-  let aimYaw = goalYaw
-  let aimPitch = 0
-  // Above skill 0.5 the aim leads a moving target (cs_bot_update.cpp:50-56, botsnipe.ts).
-  let lead = target ? leadVector(skill, target.move.vel, p.move.vel) : ([0, 0, 0] as Vec3)
-  // The aim spot (cs_bot_update.cpp:47-105, botaimspot.ts): the enemy's origin, GetFeetZ + HalfHumanHeight
-  // standing and + StepHeight crouched (cs_bot.h:1438-1451), plus the skill/weapon/visibility drop. The lead
-  // is added to this spot (:50-56) and the aim error on top of that (:114-117).
-  let spot: Vec3 | null = null
-  if (target) {
-    // The feet offset is the AIMING bot's own posture (cs_bot_update.cpp:47: pev->origin.z - GetFeetZ()); the
-    // origin is the enemy's, from its posture.
-    const feetOffset = p.move.ducked ? 18 : 36
-    const originZ = target.move.pos[2] + (target.move.ducked ? 18 : 36)
-    const gun = p.guns[p.slot]
-    const cls = weapon(gun?.weaponId ?? 'knife').cls
-    const parts = enemyParts(game.map.world, eye, target, originZ)
-    const tx = target.move.pos[0] - p.move.pos[0]
-    const ty = target.move.pos[1] - p.move.pos[1]
-    const tl = Math.hypot(tx, ty) || 1
-    const off = aimSpotOffset(
-      {
-        pistol: cls === 'pistol',
-        awp: gun?.weaponId === 'awp',
-        shotgun: cls === 'shotgun',
-        lmg: cls === 'lmg',
-        sniper: cls === 'sniper',
-      },
-      skill,
-      // IsActiveWeaponRecoilHigh: the active weapon's stored m_flAccuracy > 0.4 (game_shared/bot/bot.h:352).
-      // SMGs cross it after the first shot, the rifles after sustained fire.
-      !!gun && gun.acc > 0.4,
-      parts,
-      feetOffset,
-      [tx / tl, ty / tl],
-    )
-    spot = [target.move.pos[0] + off.dx, target.move.pos[1] + off.dy, originZ + off.dz]
-  }
-  if (spot) {
-    const dx = spot[0] + lead[0] - eye[0]
-    const dy = spot[1] + lead[1] - eye[1]
-    const dz = spot[2] + lead[2] - eye[2]
-    aimYaw = (Math.atan2(dy, dx) * 180) / Math.PI
-    aimPitch = (-Math.atan2(dz, Math.hypot(dx, dy)) * 180) / Math.PI
-  }
-  if (prof.legacy) {
-    if (game.tick >= m.noiseUntil) {
-      m.yawErrNoise = rng.range(-1, 1) * (1.4 - skill) * 5
-      m.noiseUntil = game.tick + Math.round(0.25 * TICK_RATE)
-    }
-  } else if (target && spot) {
-    // Source aim error (botaim.ts): acquire on a new sight, then ease toward re-rolled goals; the error is in
-    // world units around the aim spot.
-    const range = Math.hypot(
-      target.move.pos[0] - eye[0],
-      target.move.pos[1] - eye[1],
-      target.move.pos[2] - eye[2],
-    )
-    if (upkeep) {
-      if (m.aimPending) {
-        m.aimPending = false
-        aimAcquire(m.aim, rng, game.tick, skill, wrap(aimYaw - p.input.cmd.yaw), range)
-      }
-      aimUpdate(m.aim, rng, game.tick, skill, range, p.input.cmd.yaw)
-    }
-    const ox = spot[0] + lead[0] + m.aim.off[0] - eye[0]
-    const oy = spot[1] + lead[1] + m.aim.off[1] - eye[1]
-    const oz = spot[2] + lead[2] + m.aim.off[2] - eye[2]
-    aimYaw = (Math.atan2(oy, ox) * 180) / Math.PI
-    aimPitch = (-Math.atan2(oz, Math.hypot(ox, oy)) * 180) / Math.PI
-  }
+  let { aimYaw, aimPitch, spot, lead } = aimProducts(
+    game,
+    p,
+    m,
+    rng,
+    prof,
+    skill,
+    eye,
+    target,
+    goalYaw,
+    upkeep,
+  )
   // Upkeep products (UpdateAimOffset, lead, aim spot, aim error, SetLookAngles: cs_bot_update.cpp:41-120) are computed on the Upkeep
   // frame and held until the next; FireWeaponAtEnemy reads the held aim spot against the current view.
   if (upkeep) m.held = { aimYaw, aimPitch, spot, lead }
@@ -645,8 +770,11 @@ export function botThink(game: Game, p: Player, rng: Rng, who: number | BotProfi
 
   // Stuck detection.
   const moved = Math.hypot(p.move.pos[0] - m.lastPos[0], p.move.pos[1] - m.lastPos[1])
-  if (game.tick % 15 === 0) {
-    m.stuckTicks = moved < 20 ? m.stuckTicks + 15 : 0
+  // [U] sim-only monitor (the source has StuckCheck, botstuck.ts). Stamp compare at Update frames; it counts the elapsed ticks since its last sample.
+  if (game.tick >= m.stuckSampleAt) {
+    m.stuckTicks = moved < 20 ? m.stuckTicks + (game.tick - m.stuckLastAt) : 0
+    m.stuckLastAt = game.tick
+    m.stuckSampleAt = game.tick + 15
     m.lastPos = [...p.move.pos] as Vec3
   }
   if (m.stuckTicks >= 45) {
@@ -849,11 +977,10 @@ export function botThink(game: Game, p: Player, rng: Rng, who: number | BotProfi
     m.roam.huntSince = -1
   }
   const slot = p.slot
-  if (upkeep) m.fireToggle = !m.fireToggle // TogglePrimaryAttack runs in Upkeep (cs_bot_update.cpp:37-38)
   let cmd: UserCmd = roamCmd ?? {
     forward: unstick ? 1 : ambushHold || linger ? 0 : forward,
     side: unstick ? m.strafeDir : ambushHold ? 0 : (atk?.side ?? 0),
-    jump: unstick ? game.tick % 20 === 0 : (atk?.jump ?? false),
+    jump: unstick ? unstickJump(m, game.tick) : (atk?.jump ?? false),
     duck: !unstick && !ambushHold && (linger || (atk?.duck ?? false)),
     walk:
       engaging &&
@@ -864,6 +991,9 @@ export function botThink(game: Game, p: Player, rng: Rng, who: number | BotProfi
     yaw,
     pitch,
   }
+  // The path step just ran: m_lookAheadAngle is written by UpdatePathMovement during THIS Update (cs_bot_pathfind.cpp:1458) and the Upkeeps
+  // after it use that value, so the held yaw is this Update's route heading, not the previous Update's. [R]
+  if (upkeep && !target && roamCmd && m.held) m.held = { ...m.held, aimYaw: roamCmd.yaw }
   // Body-block unstick: a bot on a route that keeps pushing into another player steps right, then backs off and replans.
   {
     let near = false
@@ -1315,8 +1445,7 @@ export function botThink(game: Game, p: Player, rng: Rng, who: number | BotProfi
           !scopeWait &&
           (!sniper || notMoving(p.move.vel)) &&
           game.tick > m.fireAt && // strict, as the source (gpGlobals->time > m_fireWeaponTimestamp)
-          onAim &&
-          m.fireToggle,
+          onAim,
     // [U] Source: IN_RELOAD is held level-triggered and ReloadCheck re-calls it each update (game_shared/bot/bot.cpp:204),
     // so a refused try is retried one frame later. The room starts a reload on the rising edge only (game.ts:917), so the
     // sim alternates press and release: the retry costs 2 ticks, not 1 frame. A refused first try (mid attack cycle,
@@ -1339,6 +1468,14 @@ export function botThink(game: Game, p: Player, rng: Rng, who: number | BotProfi
               : 0,
     viewTick: game.tick,
   }
+  // IN_ATTACK is set by this Update (PrimaryAttack) and held; StartRapidFire only for a pistol at skill > 0.75 through the on-target branch
+  // (cs_bot_weapon.cpp:124-134), cleared by the attack state's next Update (cs_bot_attack.cpp:160) [R].
+  m.attackBtn = p.input.fire
+  m.rapid =
+    p.input.fire &&
+    p.guns[slot]?.weaponId !== 'knife' &&
+    weapon(p.guns[slot]?.weaponId ?? 'knife').cls === 'pistol' &&
+    skill > 0.75
   // The shot just allowed sets the wait before the next (cs_bot_weapon.cpp:119-171).
   const firing = p.guns[slot]
   if ((p.input.fire || knifeAct === 'secondary') && best && firing) {

@@ -76,6 +76,8 @@ describe('bots body-blocking each other', () => {
   // move it; landing-stack and the cadence branch each breach on different seeds with indistinguishable
   // distributions, Mann-Whitney z < 2). The guards below keep what the old ceilings were for (the 0.178-class
   // knot) and stop pinning which seed breaches:
+  // CURRENT VALUES are the POOLED constants in the code below (maxJam 0.06, maxStand 0.15, meanJam 0.012, meanStand 0.03, tail 6); the 0.10 / 0.20 / 10
+  // figures in this history were the original pins and are stale text, not the guard.
   //   1. catastrophic: no seed at or above jam 0.10 or stand 0.20 (a knot-class regression; 0.20 is 1.79x
   //      main's own max stand 0.1119, the anti-pile-disabled fault class measures 0.305);
   //   2. bulk: mean jam <= 0.012 and mean stand <= 0.030 (main 0.0049 / 0.0161, headroom about 2x);

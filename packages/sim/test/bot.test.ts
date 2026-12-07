@@ -1,17 +1,31 @@
-import { beforeEach, describe, expect, it } from 'vitest'
-import { botMemOf, botThink, HIT_HOLD, jumpRingClear, visibleEnemy } from '../src/bot'
+import { afterEach, beforeEach, describe, expect, it } from 'vitest'
+import { cadenceEveryFrame, cadenceReset } from './support/cadence-seam'
+import {
+  aimGateForClass,
+  botMemOf,
+  botThink,
+  HIT_HOLD,
+  jumpRingClear,
+  visibleEnemy,
+} from '../src/bot'
 import { floorRingClear, JUMP_FLOOR_RING, newAgent } from '../src/botnav'
 import { noticeAlways, noticeLive } from '../src/botnoticable'
-import { enemyDeathAware } from '../src/botnotice'
 import { botHear } from '../src/botsense'
 import { Game, type Player } from '../src/game'
 import { loadArena } from '../src/maps/arena'
 import { type NavNode, navFor } from '../src/nav'
 import { Rng } from '../src/rng'
+import { weapon } from '../src/weapons'
 
 // Legacy duel setups assume an enemy in view is noticed at once: they opt out of the IsNoticable roll (row 1.196). The pooled fight
 // smoke below turns it back on, so that test runs the production path.
-beforeEach(() => noticeAlways())
+// Decision-logic breadth: every tick is a full Update (test seam). The three world tests (the pooled 6v6 fights and the yaw-off fire check)
+// reset it and run the real cadence, so the headline behavior is pinned both ways.
+beforeEach(() => {
+  noticeAlways()
+  cadenceEveryFrame()
+})
+afterEach(() => cadenceReset())
 
 describe('bots seam', () => {
   // Pooled over 30 seeds (seed i, rng seed i), 6v6, 60 simulated seconds, bot skill 0.6. Replaces the single fixed-seed
@@ -27,6 +41,7 @@ describe('bots seam', () => {
     noticeLive()
     const kills: number[] = []
     const ends: number[][] = []
+    let aliveTicks = 0
     for (let seed = 1; seed <= 30; seed++) {
       const g = new Game(loadArena(), seed)
       g.awaitingStart = false
@@ -39,18 +54,25 @@ describe('bots seam', () => {
       for (let t = 0; t < 60 * 60; t++) {
         for (const p of g.players.values()) botThink(g, p, rng, 0.6)
         for (const e of g.step()) if (e.t === 'kill') k++
+        for (const p of g.players.values()) if (p.alive) aliveTicks++
       }
       kills.push(k)
       for (const p of g.players.values()) ends.push([...p.move.pos])
     }
-    return { kills, ends }
+    return { kills, ends, aliveTicks }
   }
   it('6v6 bots fight for 60 simulated seconds: kills happen (pooled over 30 seeds), nobody goes NaN', () => {
-    const { kills, ends } = pooled()
+    cadenceReset()
+    const { kills, ends, aliveTicks } = pooled()
+    console.log(
+      `36 s from spawn (informational): ${(kills.reduce((x, y) => x + y, 0) / (aliveTicks / 6000)).toFixed(3)} kills per alive bot-minute`,
+    )
     for (const pos of ends) expect(pos.every(Number.isFinite)).toBe(true)
     const mean = kills.reduce((a, b) => a + b, 0) / kills.length
     expect(mean).toBeGreaterThanOrEqual(3)
-    expect(mean).toBeLessThanOrEqual(8)
+    // SUPERSEDED (judge 12-07): the sim-derived upper tripwire `mean <= 8` (2df6025 measured 7.4; pre-B 4.7). Real cadence moved the pool to 8.8 because
+    // bots reach and hold fights longer (engaged share 14.5% -> 20.9% of alive time against stock 31.6%, fired fraction flat at 0.26, kills per shot flat);
+    // that is toward the stock, so an upper bound on kills is the wrong direction. Replaced by the stock band pin below, not re-pinned.
     expect(Math.min(...kills)).toBeGreaterThanOrEqual(1)
   }, 120000)
   // SUPERSEDED (judge, row 1.236 triage): the "inside the arena" half asserted a replica boundary the oracle does not have (no kill
@@ -68,10 +90,38 @@ describe('bots seam', () => {
     }
   }, 120000)
 
-  it('a bot never fires while its commanded yaw is far off the enemy it sees (path-following yaw)', () => {
+  // The stock-band kills bar (#735) is in test/kills-band.test.ts, on one scenario (default profile, 20 seeds, ticks 3000-15000): this file's
+  // beforeEach (noticeAlways) would change that scenario's number (pooled() itself runs live notice). Informational only (INFERRED basis, not a parity claim): the 36 s-from-spawn pool
+  // above, skill 0.6, measures 1.943 kills per alive bot-minute.
+
+  // INFERRED-basis pin (judge 12-07), not a parity claim: pooled() runs live notice (noticeLive) but 36 s from spawn and skill 0.6, not the default-profile scenario, so the number is
+  // sensitive to the window (the single scenario in kills-band.test.ts gives 1.620 at 5f14ed5, 1.589 at 33f66d0 SUPERSEDED). Named bar (#735, stock exchange): stock kills per alive bot-minute 1.69-2.17 per run, cluster mean 1.92. Measured on this pool
+  // (30 seeds, 3600 ticks = 36 s, 12 bots, skill 0.6, from spawn, so a rough comparison until the single scenario of row 1.261 is used here).
+  // Status: measured 1.943 at b3b09f3, inside the band (not a re-pin of the old 8: the bar is the stock's, named a priori by the judge).
+  it('INFERRED basis (live notice, 36 s from spawn): kills per alive bot-minute sit in the stock cluster band 1.69-2.17 (#735)', () => {
+    cadenceReset()
+    const { kills, aliveTicks } = pooled()
+    const perBotMin = kills.reduce((a, b) => a + b, 0) / (aliveTicks / 100 / 60)
+    console.log(`kills per alive bot-minute ${perBotMin.toFixed(3)} (stock band 1.69-2.17)`)
+    expect(perBotMin).toBeGreaterThanOrEqual(1.69)
+    expect(perBotMin).toBeLessThanOrEqual(2.17)
+  }, 120000)
+
+  // Aim-gate invariant (judge 12-07). An OFF-FIRE is a fire frame DECIDED by this Update (cad.nextFull advanced on this botThink; not an IN_ATTACK
+  // held from a previous Update through Upkeeps, which the source keeps for up to 12 frames, bot.cpp:77-80) at which the yaw error between the
+  // commanded yaw and the yaw to the ORIGIN of the bot's own target is outside aimGateForClass at the 2D range to that target. The target is the
+  // enemy FireWeaponAtEnemy fires at, GetEnemy() (cs_bot_weapon.cpp:35-45): m.lastFoe is set from the same `best` in the same Update that sets the
+  // fire. The aim spot differs from the origin by a few degrees, so the origin error is checked against the gate's own tolerance. The old basis (the
+  // NEAREST visible enemy) counted a bot aimed at its target (error 0.2-3 degrees) as off when a nearer enemy was also visible (seeds 12 and 15 at
+  // real cadence; seed 8 at a423ea0): that is the threat-ordering question (ledger, parity), counted below as informational, not asserted.
+  // A dead lastFoe inside its awareness window is the sim-side row 1.199 [U] allowance; the source fires at no dead enemy.
+  it('a bot never fires an Update-decided shot while its commanded yaw is outside the aim gate of its own target (path-following yaw)', () => {
+    cadenceReset()
     let off = 0
     let fires = 0
-    for (const seed of [4, 7, 8, 9]) {
+    let nearestDiffers = 0
+    let wrongSpot = 0
+    for (const seed of [4, 7, 8, 9, 12, 15]) {
       const g = new Game(loadArena(), seed)
       g.awaitingStart = false
       const rng = new Rng(seed)
@@ -82,54 +132,69 @@ describe('bots seam', () => {
       }
       for (let t = 0; t < 40 * 60; t++) {
         for (const p of g.players.values()) {
+          const fullBefore = botMemOf(p)?.cad?.nextFull
           botThink(g, p, rng, 0.6)
-          if (!p.alive || !p.input.fire) continue
-          const eye = g.eyePos(p)
-          // Legitimate targets: the nearest live visible enemy, or the dead lastFoe's body inside its awareness
-          // window (row 1.199).
+          // SUPERSEDED: every tick was checked; the held IN_ATTACK between Updates is source behavior and not asserted.
+          if (!p.alive || !p.input.fire || botMemOf(p)?.cad?.nextFull === fullBefore) continue
           const m = botMemOf(p)
-          const lastFoe = m?.lastFoe
-          let minErr = 1e9
+          const target = m?.lastFoe
+          if (!target) continue
+          const eye = g.eyePos(p)
+          const yawErr = (o: Player) => {
+            const yawTo =
+              (Math.atan2(o.move.pos[1] - eye[1], o.move.pos[0] - eye[0]) * 180) / Math.PI
+            return Math.abs(((((yawTo - p.input.cmd.yaw + 180) % 360) + 360) % 360) - 180)
+          }
+          const gun = p.guns[p.slot]
+          // The gate's own inputs: the held aim yaw of this Update and the 2D range to the held aim spot plus lead (bot.ts onAim).
+          const held = m.held
+          if (!held?.spot) continue
+          const wrap = (a: number) => ((((a + 180) % 360) + 360) % 360) - 180
+          const r2 = Math.hypot(
+            held.spot[0] + held.lead[0] - p.move.pos[0],
+            held.spot[1] + held.lead[1] - p.move.pos[1],
+          )
+          fires++
+          // The held spot must be the target's: within 8 degrees of the yaw to its origin (aim offset and lead are a few degrees).
+          if (
+            yawErr(target) > 0 &&
+            Math.abs(wrap(held.aimYaw - (p.input.cmd.yaw + yawErr(target)))) > 8 &&
+            Math.abs(wrap(held.aimYaw - (p.input.cmd.yaw - yawErr(target)))) > 8
+          )
+            wrongSpot++
+          if (
+            !aimGateForClass(
+              Math.abs(wrap(held.aimYaw - p.input.cmd.yaw)),
+              r2,
+              gun ? weapon(gun.weaponId).cls : undefined,
+            )
+          )
+            off++
+          // Informational: the nearest visible enemy is not the target (threat audit).
           let bestLive = 1e9
+          let nearest: Player | null = null
           for (const o of g.players.values()) {
             if (!o.alive || o.team === p.team) continue
             const dx = o.move.pos[0] - eye[0]
             const dy = o.move.pos[1] - eye[1]
             const dz = o.move.pos[2] + 48 - eye[2]
             const d = Math.hypot(dx, dy, dz)
-            const seen = g.map.world.raycast(eye, [dx / d, dy / d, dz / d], d) >= d - 1
-            if (seen && d < bestLive) {
+            if (d < bestLive && g.map.world.raycast(eye, [dx / d, dy / d, dz / d], d) >= d - 1) {
               bestLive = d
-              const yawTo = (Math.atan2(dy, dx) * 180) / Math.PI
-              minErr = Math.abs(((((yawTo - p.input.cmd.yaw + 180) % 360) + 360) % 360) - 180)
+              nearest = o
             }
           }
-          if (
-            lastFoe &&
-            !lastFoe.alive &&
-            m &&
-            m.foeDiedAt >= 0 &&
-            !enemyDeathAware(m.foeDiedAt, g.tick, 0.6)
-          ) {
-            const dx = lastFoe.move.pos[0] - eye[0]
-            const dy = lastFoe.move.pos[1] - eye[1]
-            const dz = lastFoe.move.pos[2] + 48 - eye[2]
-            const d = Math.hypot(dx, dy, dz)
-            const seen = g.map.world.raycast(eye, [dx / d, dy / d, dz / d], d) >= d - 1
-            if (seen) {
-              const yawTo = (Math.atan2(dy, dx) * 180) / Math.PI
-              const err = Math.abs(((((yawTo - p.input.cmd.yaw + 180) % 360) + 360) % 360) - 180)
-              if (err < minErr) minErr = err
-            }
-          }
-          fires++
-          if (minErr > 45) off++
+          if (nearest && nearest !== target) nearestDiffers++
         }
         botHear(g, g.step(), hr)
       }
     }
-    expect(fires).toBeGreaterThan(200)
+    console.log(
+      `aim-gate: ${fires} Update-decided fires, ${off} off the gate, ${nearestDiffers} with a nearer visible enemy than the target`,
+    )
+    expect(fires).toBeGreaterThan(500) // self-coverage: measured about 1000 over these 6 seeds
     expect(off).toBe(0)
+    expect(wrongSpot).toBe(0)
   }, 120000)
 
   // SUPERSEDED (row 1.223): "no tick wet" was a replica guard with no source counterpart (the reference bot has no water
@@ -551,6 +616,7 @@ describe('bots seam', () => {
       m.stuck.dirUntil = 1e9
       m.stuck.jumpAt = 1e9
       m.stuck.spot = [1e6, 1e6, 0] // far away would count as free, so keep the spot where the monitor does not check it this tick
+      m.stuck.nextSample = 1e9 // stamp form of "off the sample tick": the monitor does not re-judge the forced state (the stuck sample is a stamp, not tick % 10)
     }
     it('a stuck bot on open floor takes the wiggle direction over its route command', () => {
       for (const [dir, f, s] of [
@@ -603,6 +669,7 @@ describe('bots seam', () => {
   })
 
   it('6v6 bots with hearing wired like the room stay in the world on 40 seeds at skill 0.6 and 1', () => {
+    cadenceReset()
     // Known residual (spec 004): a sweep of seeds 41 to 160 still had a few falls. This pins seeds 1 to 40 clean.
     const bad: string[] = []
     for (const skill of [0.6, 1]) {

@@ -36,6 +36,8 @@ export interface JamMem {
   until: number
   strikes: number
   lastStrike: number
+  /** Tick of the previous jamStep call (-1 before the first). */
+  lastCall: number
 }
 export const newJam = (): JamMem => ({
   ticks: 0,
@@ -43,6 +45,7 @@ export const newJam = (): JamMem => ({
   until: 0,
   strikes: 0,
   lastStrike: -100000,
+  lastCall: -1,
 })
 
 export interface JamOut {
@@ -61,6 +64,9 @@ export function jamStep(
   speed: number,
   blockerNear: boolean,
 ): JamOut {
+  const gap = tick - j.lastCall
+  const dt = j.lastCall < 0 || gap > 13 ? 1 : Math.max(1, gap)
+  j.lastCall = tick
   if (j.phase !== 'none') {
     if (tick < j.until)
       return j.phase === 'side'
@@ -74,7 +80,9 @@ export function jamStep(
       return { side: 0, forward: null, replan: true }
     }
   }
-  if (pushing && speed < JAM_SPEED && blockerNear) j.ticks++
+  // JAM_DETECT_TICKS is a count of ticks, but jamStep runs once per full think (12 ticks apart, bot.cpp:65-80): add the elapsed ticks since
+  // the previous call, not 1, so the detector takes the same game time at any call rate. 1 per call when called every tick. [U]
+  if (pushing && speed < JAM_SPEED && blockerNear) j.ticks += dt
   else j.ticks = 0
   if (j.ticks >= JAM_DETECT_TICKS) {
     j.ticks = 0
