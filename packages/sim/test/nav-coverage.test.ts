@@ -1,8 +1,17 @@
+import { readFileSync } from 'node:fs'
 import { describe, expect, it } from 'vitest'
 import { CONTENTS_SOLID, CONTENTS_WATER, type Hull } from '../src/bsp'
 import { loadArena } from '../src/maps/arena'
 import { navFor, supported } from '../src/nav'
+import { insideNavFootprint, parseOracleNav } from '../src/oraclenav'
 import type { Vec3 } from '../src/vec'
+
+// Row 1.228 (judge-ruled): points outside the oracle .nav's own area footprints are covered by
+// nothing in the oracle either, so missing them is parity, not a gap. The footprint is parsed by
+// code from the committed fixture — this adds no hand-set inset.
+const oracleAreas = parseOracleNav(
+  readFileSync(new URL('./fixtures/oracle/nav-hiding-spots/aim_duztec.nav', import.meta.url)),
+)
 
 const map = loadArena()
 const g = navFor(map)
@@ -85,11 +94,14 @@ describe('nav coverage (slice 1 review)', () => {
     // the generous flood (rooftops, voids), or underwater (bots path on dry land by design; a
     // swimming player is never onGround, so no node or edge can end there).
     const bad = missed.filter((p) => reachable.has(p) && !wet(p))
+    // Row 1.228: misses outside the .nav footprint (plateau lips, the south rim, the off-footprint
+    // terraces) are the oracle's own non-coverage — measured 131 points, all outside the footprint.
+    const inFootprint = bad.filter((p) => insideNavFootprint(oracleAreas, p))
     // Known gap, found by the slice-1 review: a crouch-jump ledge over the pit beside the CT spawn
     // (a real simulated jump lands on it). Closing it needs generator landing discovery — claiming
     // jump landings as nodes, with drop links back down — which is its own change. No OTHER dry,
-    // reachable, standable point may be off the graph.
-    for (const p of bad) {
+    // reachable, standable point INSIDE the footprint may be off the graph.
+    for (const p of inFootprint) {
       expect(p[0]).toBeGreaterThanOrEqual(-2304)
       expect(p[0]).toBeLessThanOrEqual(-2144)
       expect(p[1]).toBeGreaterThanOrEqual(-560)
