@@ -91,14 +91,14 @@ describe('bots seam', () => {
   }, 120000)
 
   // The stock-band kills bar (#735) is in test/kills-band.test.ts, on one scenario (default profile, 20 seeds, ticks 3000-15000): this file's
-  // beforeEach (noticeAlways) changes that scenario's number. Informational only (INFERRED basis, not a parity claim): the 36 s-from-spawn pool
+  // beforeEach (noticeAlways) would change that scenario's number (pooled() itself runs live notice). Informational only (INFERRED basis, not a parity claim): the 36 s-from-spawn pool
   // above, skill 0.6, measures 1.943 kills per alive bot-minute.
 
-  // INFERRED-basis pin (judge 12-07), not a parity claim: this file runs noticeAlways (a test convenience, not stock) and 36 s from spawn, so the number is
-  // sensitive to both (the single live-notice scenario in kills-band.test.ts gives 1.589). Named bar (#735, stock exchange): stock kills per alive bot-minute 1.69-2.17 per run, cluster mean 1.92. Measured on this pool
+  // INFERRED-basis pin (judge 12-07), not a parity claim: pooled() runs live notice (noticeLive) but 36 s from spawn and skill 0.6, not the default-profile scenario, so the number is
+  // sensitive to the window (the single scenario in kills-band.test.ts gives 1.589). Named bar (#735, stock exchange): stock kills per alive bot-minute 1.69-2.17 per run, cluster mean 1.92. Measured on this pool
   // (30 seeds, 3600 ticks = 36 s, 12 bots, skill 0.6, from spawn, so a rough comparison until the single scenario of row 1.261 is used here).
   // Status: measured 1.943 at b3b09f3, inside the band (not a re-pin of the old 8: the bar is the stock's, named a priori by the judge).
-  it('INFERRED basis (noticeAlways, 36 s from spawn): kills per alive bot-minute sit in the stock cluster band 1.69-2.17 (#735)', () => {
+  it('INFERRED basis (live notice, 36 s from spawn): kills per alive bot-minute sit in the stock cluster band 1.69-2.17 (#735)', () => {
     cadenceReset()
     const { kills, aliveTicks } = pooled()
     const perBotMin = kills.reduce((a, b) => a + b, 0) / (aliveTicks / 100 / 60)
