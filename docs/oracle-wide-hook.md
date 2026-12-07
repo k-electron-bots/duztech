@@ -16,3 +16,13 @@ Scope note: per owner steer the wet-entry diagnosis and the oracle water-pitch s
 ## Notes
 
 DUZE state distribution: Hide 32563, InvestigateNoise 14701, Hunt 12319, MoveTo 7978, Idle 7542 rows. DUZRSPOT-PRE pre-filter counts: 7 calls with n=0 (range 200 ambush calls near the pit), median n=21 at range 1000. The F10 fire-cause split and the hit-group parity sweep are the next captures and get their own fixtures/PRs; this PR is capture + fixture inventory only.
+
+## Judge-required notes (added before merge)
+
+1. Clustering: this is a single run, 12 bots, one map. All shares below are 12-bot-cluster estimates, not per-frame independent samples. SEs are computed across per-bot shares (sd of the 12 per-bot shares / sqrt(12)):
+   - engaged 27.7% pooled (657/2370), SE 5.7 pp (per-bot range 0.0-52.5)
+   - hide 27.3% pooled (648/2370), SE 3.0 pp (range 6.5-39.1)
+   - hunt 26.2% pooled (622/2370), SE 3.9 pp (range 3.4-44.7)
+   - other 18.7% pooled (443/2370), SE 6.0 pp (range 3.5-73.2)
+2. DUZST oracle bucket shares: hide 648/2370 = 27.3%, engaged 657/2370 = 27.7%, camp 0.0% (no camp samples; bots carry stock pistols only all run, per DUZWS).
+3. DUZE rows are not time-uniform (the hook prints only for bots in combat-relevant states and rates vary by state), so DUZE row shares are NOT state shares. Use DUZST for state shares; DUZE is the per-frame fire-decision record only.
