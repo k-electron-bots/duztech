@@ -94,3 +94,17 @@ describe('legacyProfile keeps the old numeric skill behavior', () => {
     expect(p.legacy).toBe(true)
   })
 })
+
+import { ORACLE_DEFAULT_PROFILE as ODP } from '../src/botprofile'
+describe('oracle Default profile (harness) [R]', () => {
+  it('is the rig Default block: skill .5, aggression .5, reaction 0.5 db -> 0.4 s, attack delay 0, not legacy', () => {
+    expect(ODP).toEqual({
+      skill: 0.5,
+      aggression: 0.5,
+      reactionTime: 0.4,
+      attackDelay: 0,
+      prefersSilencer: false,
+      legacy: false,
+    })
+  })
+})
