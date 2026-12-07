@@ -19,7 +19,7 @@ Round time is wall-clock 1 s resolution from the server log (Round_Start to Roun
 - Impact z (32 u buckets): -32 (the pit floor, origin z about -28): 112 events; 0: 1; 64: 4; 96: 2; 128: 4.
 - Drop = peak z in the previous 2.5 s minus impact z: 150-199 u 77 events, 200-249 u 20, 250-299 u 9, 300-349 u 15, 350+ 2. The per-event rows (time, victim, x, y, z, peak z, drop, damage, hp before and after) are in falls.json.
 - Most frequent impact cells (100 u grid): (-1400,-700) 20, (-1200,-100) 16, (-1400,-600) 11, (-2400,-100) 10, (-1400,-800) 8. Naming of the drop (plateau edge, stairs, etc.) is not done; positions are given only.
-- Rate: 123 events over 18540 alive bot-seconds in the kills table rounds is not used; over all samples, see falls.json (event times and ids).
+- Rate: 123 events over 23948 alive bot-seconds (all DUZJ samples of the 6 runs, 2 s each, incl. join phase) = 0.0051 per bot-second.
 
 ## Caveats
 Small samples (22 rounds). Wall-clock second resolution for round timing. Type 16777216 (6 events of the first 3 runs, 44 hp) was not identified. Peak-z drop is an estimate from per-frame positions, not a logged fall start.
