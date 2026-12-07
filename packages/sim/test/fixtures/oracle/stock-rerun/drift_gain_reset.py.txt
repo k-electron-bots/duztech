@@ -1,0 +1,57 @@
+# Drift gain, reset model (judge-corrected). Source (cs_bot_update.cpp:165-174) after SetLookAngles reset (:120, :138): lookYaw offset = 2 cos(33 deg t), lookPitch offset = 2 sin(13 deg t), bounded.
+# Predicted per-command change: dyaw = -2 * (33 deg/s in rad/s) * sin(33 deg t) * dt ; dpitch = +2 * (13 deg/s in rad/s) * cos(13 deg t) * dt  (degrees; t = DUZCMD t, command gpGlobals time).
+# Gain g = least squares slope of observed per-command change on that regressor (1 = source amplitude present, 0 = absent), se from residuals.
+# Series as in drift_gain.py.txt (stationary under 10 u/s, alive, no enemy visible, not engaged, continuous commands 20-80 ms, >= 5 s, t30..150, r1-r8).
+# Pooled = one regression over all pairs of the series set (and the median/mean of per-series gains). Hide = series whose DUZST-state mode is Hide (non-stationary segments are never in the set).
+import collections, csv, gzip, math, statistics as st, sys, bisect
+D = sys.argv[1] if len(sys.argv) > 1 else 'packages/sim/test/fixtures/oracle/stock-rerun'
+W1 = math.radians(33.0); W2 = math.radians(13.0)
+def wrap(a): return (a + 180) % 360 - 180
+def fit(x, y):
+    sxx = sum(v * v for v in x); g = sum(a * b for a, b in zip(x, y)) / sxx
+    res = sum((b - g * a) ** 2 for a, b in zip(x, y)); return g, math.sqrt(res / max(len(x) - 1, 1) / sxx)
+series = []
+for r in range(1, 9):
+    flags = {}
+    for row in csv.DictReader(gzip.open('%s/r%d.cmdjoin.csv.gz' % (D, r), 'rt')):
+        flags[(row['bot'], int(row['cmd_idx']))] = (row['dead'], row['enemy_visible'], row['engaged'])
+    stt = collections.defaultdict(list)
+    for l in gzip.open('%s/r%d.duzst-ws.txt.gz' % (D, r), 'rt'):
+        if l.startswith('DUZST '): x = l.split(); stt[x[2]].append((float(x[1]), x[4]))
+    idx = collections.Counter(); prev = {}; seg = {}
+    def flush(b):
+        s = seg.pop(b, None)
+        if s and s[-1][0] - s[0][0] >= 5.0: series.append((r, b, s, stt.get(b, [])))
+    for l in gzip.open('%s/r%d.duzcmd.txt.gz' % (D, r), 'rt'):
+        d = dict(x.split('=', 1) for x in l.split()[1:]); b = d['id']; k = idx[b]; idx[b] += 1
+        t = float(d['t']); pit, yaw = (float(v) for v in d['va'].split(',')); ox, oy, _ = (float(v) for v in d['org'].split(','))
+        fl = flags.get((b, k)); ok = fl is not None and fl[0] == '0' and fl[1] in ('0', '-1') and fl[2] != '1' and 30 <= t <= 150
+        p = prev.get(b); prev[b] = (t, pit, yaw, ox, oy, ok)
+        if not (ok and p and p[5]) or not (0.02 <= t - p[0] <= 0.08): flush(b); continue
+        if math.hypot(ox - p[3], oy - p[4]) / (t - p[0]) >= 10: flush(b); continue
+        seg.setdefault(b, []).append((t, wrap(yaw - p[2]), pit - p[1], t - p[0]))
+    for b in list(seg): flush(b)
+rows = []
+for r, b, s, sl in series:
+    xs = [-2 * W1 * math.sin(W1 * t) * dt for t, _, _, dt in s]  # W1 in rad/s, t in s: phase = 33 deg * t in rad = W1 * t
+    ps = [2 * W2 * math.cos(W2 * t) * dt for t, _, _, dt in s]
+    gy, sey = fit(xs, [q[1] for q in s]); gp, sep = fit(ps, [q[2] for q in s])
+    sts = [q[0] for q in sl]; m = collections.Counter()
+    for t in [q[0] for q in s][::25]:
+        j = bisect.bisect_left(sts, t)
+        if j < len(sl): m[sl[j][1] if abs(sts[j] - t) < 1.0 else sl[j - 1][1]] += 1
+    rows.append(dict(r=r, b=b, t0=s[0][0], t1=s[-1][0], n=len(s), gy=gy, sey=sey, gp=gp, sep=sep, state=m.most_common(1)[0][0] if m else '-', xs=xs, ps=ps, dy=[q[1] for q in s], dp=[q[2] for q in s], med=st.median(abs(q[1]) for q in s)))
+print('series: %d (predicted amplitude per command: yaw %.3f deg, pitch %.3f deg at dt 0.041)' % (len(rows), 2 * W1 * 0.041, 2 * W2 * 0.041))
+print('run bot  t0-t1        n  yaw_gain(se)   pitch_gain(se)  med|dyaw|  state')
+for o in sorted(rows, key=lambda o: -(o['t1'] - o['t0'])):
+    print('r%d  %-3s %6.1f-%6.1f %4d  %6.2f (%.2f)  %6.2f (%.2f)   %.3f   %s' % (o['r'], o['b'], o['t0'], o['t1'], o['n'], o['gy'], o['sey'], o['gp'], o['sep'], o['med'], o['state']))
+for name, sel in (('all %d series' % len(rows), rows), ('Hide-state series', [o for o in rows if o['state'] == 'Hide'])):
+    X = sum((o['xs'] for o in sel), []); Y = sum((o['dy'] for o in sel), []); P = sum((o['ps'] for o in sel), []); Q = sum((o['dp'] for o in sel), [])
+    gy, sey = fit(X, Y); gp, sep = fit(P, Q)
+    print('POOLED %s (%d series, %d pairs): yaw gain %.3f se %.3f | pitch gain %.3f se %.3f | per-series yaw gain median %.2f mean %.2f sd %.2f, pitch median %.2f mean %.2f sd %.2f' % (name, len(sel), len(X), gy, sey, gp, sep, st.median(o['gy'] for o in sel), st.mean(o['gy'] for o in sel), st.pstdev(o['gy'] for o in sel), st.median(o['gp'] for o in sel), st.mean(o['gp'] for o in sel), st.pstdev(o['gp'] for o in sel)))
+# Supplementary (post-hoc, NOT the a-priori test, no label from it): drop burst pairs (|dyaw| > 0.2 deg or |dpitch| > 0.1 deg per command) and refit pooled.
+# va is logged with %.2f (0.01 deg resolution) against a 0.047 deg predicted yaw amplitude.
+for name, sel in (('all', rows), ('Hide', [o for o in rows if o['state'] == 'Hide'])):
+    kx = [(x, y) for o in sel for x, y in zip(o['xs'], o['dy']) if abs(y) <= 0.2]; kp = [(x, y) for o in sel for x, y in zip(o['ps'], o['dp']) if abs(y) <= 0.1]
+    gy, sey = fit([a for a, _ in kx], [b for _, b in kx]); gp, sep = fit([a for a, _ in kp], [b for _, b in kp])
+    print('SUPPLEMENTARY burst-trimmed %s: yaw pairs %d of %d gain %.3f se %.3f | pitch pairs %d gain %.3f se %.3f' % (name, len(kx), sum(len(o['dy']) for o in sel), gy, sey, len(kp), gp, sep))
