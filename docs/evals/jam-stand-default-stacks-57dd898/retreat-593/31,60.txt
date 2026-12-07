@@ -1,0 +1,60 @@
+PJE 31 E {"jamE":0,"jamN":0,"standE":1,"standN":3,"wE":43,"wN":203,"wA":45,"wB":201,"standA":1,"standB":3,"jamA":0,"jamB":0} perN {"Nstand:ambushOld":3,"Estand:unstick":1} bs 492
+PJR 31 {"rounds":[51.01,12.7],"firstKills":[5.47,5.56],"open":1}
+PJE 32 E {"jamE":0,"jamN":0,"standE":0,"standN":1,"wE":68,"wN":167,"wA":69,"wB":166,"standA":0,"standB":1,"jamA":0,"jamB":0} perN {"Nstand:unstick":1} bs 470
+PJR 32 {"rounds":[67.71],"firstKills":[5.31,11.08],"open":1}
+PJE 33 E {"jamE":0,"jamN":1,"standE":0,"standN":3,"wE":60,"wN":164,"wA":60,"wB":164,"standA":0,"standB":3,"jamA":0,"jamB":1} perN {"Nstand:unstick":3,"Njam:unstick":1} bs 448
+PJR 33 {"rounds":[24.73,46.74],"firstKills":[3.99,9],"open":0}
+PJE 34 E {"jamE":0,"jamN":14,"standE":4,"standN":17,"wE":110,"wN":145,"wA":111,"wB":144,"standA":4,"standB":17,"jamA":0,"jamB":14} perN {"Estand:unstick":4,"Njam:unstick":13,"Nstand:unstick":13,"Nstand:hide":3,"Njam:other":1,"Nstand:other":1} bs 510
+PJR 34 {"rounds":[12.83,31.88],"firstKills":[7.03,7.06,6.14],"open":1}
+PJE 35 E {"jamE":0,"jamN":5,"standE":0,"standN":12,"wE":46,"wN":166,"wA":51,"wB":161,"standA":1,"standB":11,"jamA":1,"jamB":4} perN {"Nstand:ambushOld":5,"Njam:unstick":4,"Nstand:unstick":5,"Nstand:other":1,"Njam:hide":1,"Nstand:hide":1} bs 424
+PJR 35 {"rounds":[54.43],"firstKills":[6.83,8.68],"open":1}
+PJE 36 E {"jamE":0,"jamN":0,"standE":0,"standN":1,"wE":63,"wN":172,"wA":66,"wB":169,"standA":0,"standB":1,"jamA":0,"jamB":0} perN {"Nstand:ambushOld":1} bs 470
+PJR 36 {"rounds":[38.71,21.36],"firstKills":[8.37,5.76,5.42],"open":1}
+PJE 37 E {"jamE":0,"jamN":0,"standE":0,"standN":1,"wE":58,"wN":137,"wA":58,"wB":137,"standA":0,"standB":1,"jamA":0,"jamB":0} perN {"Nstand:ambushOld":1} bs 390
+PJR 37 {"rounds":[41.89],"firstKills":[10.41,9.3],"open":1}
+PJE 38 E {"jamE":1,"jamN":0,"standE":3,"standN":1,"wE":91,"wN":179,"wA":93,"wB":177,"standA":3,"standB":1,"jamA":1,"jamB":0} perN {"Ejam:unstick":1,"Estand:unstick":3,"Nstand:hide":1} bs 540
+PJR 38 {"rounds":[46.05,23.42],"firstKills":[5.29,8.56],"open":0}
+PJE 39 E {"jamE":0,"jamN":0,"standE":0,"standN":1,"wE":80,"wN":162,"wA":82,"wB":160,"standA":0,"standB":1,"jamA":0,"jamB":0} perN {"Nstand:unstick":1} bs 484
+PJR 39 {"rounds":[27.71],"firstKills":[5.59,6.04],"open":1}
+PJE 40 E {"jamE":1,"jamN":0,"standE":1,"standN":1,"wE":78,"wN":197,"wA":90,"wB":185,"standA":1,"standB":1,"jamA":1,"jamB":0} perN {"Ejam:unstick":1,"Estand:unstick":1,"Nstand:ambushOld":1} bs 550
+PJR 40 {"rounds":[30.59,22.16],"firstKills":[5.77,6.76,7.08],"open":1}
+PJE 41 E {"jamE":0,"jamN":0,"standE":0,"standN":0,"wE":51,"wN":143,"wA":52,"wB":142,"standA":0,"standB":0,"jamA":0,"jamB":0} perN {} bs 388
+PJR 41 {"rounds":[38.47,39.7],"firstKills":[4.89,5.76],"open":0}
+PJE 42 E {"jamE":0,"jamN":0,"standE":0,"standN":1,"wE":66,"wN":165,"wA":70,"wB":161,"standA":0,"standB":1,"jamA":0,"jamB":0} perN {"Nstand:unstick":1} bs 462
+PJR 42 {"rounds":[50.75],"firstKills":[9.43,6.74],"open":1}
+PJE 43 E {"jamE":0,"jamN":0,"standE":0,"standN":0,"wE":82,"wN":167,"wA":83,"wB":166,"standA":0,"standB":0,"jamA":0,"jamB":0} perN {} bs 498
+PJR 43 {"rounds":[55.83,18.72],"firstKills":[6.11,6.24],"open":0}
+PJE 44 E {"jamE":0,"jamN":0,"standE":0,"standN":0,"wE":73,"wN":200,"wA":76,"wB":197,"standA":0,"standB":0,"jamA":0,"jamB":0} perN {} bs 546
+PJR 44 {"rounds":[35.01,11.18],"firstKills":[7.33,4.62,10.12],"open":1}
+PJE 45 E {"jamE":0,"jamN":0,"standE":0,"standN":0,"wE":86,"wN":165,"wA":91,"wB":160,"standA":0,"standB":0,"jamA":0,"jamB":0} perN {} bs 502
+PJR 45 {"rounds":[19.21,23.64],"firstKills":[8.65,7.44,4.04],"open":1}
+PJE 46 E {"jamE":1,"jamN":3,"standE":4,"standN":7,"wE":65,"wN":185,"wA":76,"wB":174,"standA":5,"standB":6,"jamA":1,"jamB":3} perN {"Nstand:ambushOld":2,"Nstand:unstick":4,"Estand:other":2,"Ejam:other":1,"Estand:unstick":2,"Njam:hide":1,"Nstand:hide":1,"Njam:unstick":2} bs 500
+PJR 46 {"rounds":[53.37,19.02],"firstKills":[9.23,6.62],"open":0}
+PJE 47 E {"jamE":0,"jamN":0,"standE":0,"standN":0,"wE":28,"wN":108,"wA":30,"wB":106,"standA":0,"standB":0,"jamA":0,"jamB":0} perN {} bs 272
+PJR 47 {"rounds":[70.37],"firstKills":[10.23,5.04],"open":1}
+PJE 48 E {"jamE":0,"jamN":0,"standE":0,"standN":0,"wE":105,"wN":157,"wA":108,"wB":154,"standA":0,"standB":0,"jamA":0,"jamB":0} perN {} bs 524
+PJR 48 {"rounds":[32.77,45.28],"firstKills":[9.19,8.16],"open":0}
+PJE 49 E {"jamE":0,"jamN":8,"standE":0,"standN":11,"wE":54,"wN":199,"wA":54,"wB":199,"standA":0,"standB":11,"jamA":0,"jamB":8} perN {"Njam:unstick":7,"Nstand:unstick":8,"Nstand:ambushOld":2,"Njam:other":1,"Nstand:other":1} bs 506
+PJR 49 {"rounds":[30.13,34.08],"firstKills":[5.69,7.08],"open":1}
+PJE 50 E {"jamE":0,"jamN":3,"standE":0,"standN":9,"wE":65,"wN":177,"wA":67,"wB":175,"standA":0,"standB":9,"jamA":0,"jamB":3} perN {"Nstand:ambushOld":6,"Njam:unstick":3,"Nstand:unstick":3} bs 484
+PJR 50 {"rounds":[58.39],"firstKills":[5.97,6.48],"open":1}
+PJE 51 E {"jamE":0,"jamN":0,"standE":0,"standN":1,"wE":88,"wN":181,"wA":88,"wB":181,"standA":0,"standB":1,"jamA":0,"jamB":0} perN {"Nstand:ambushOld":1} bs 538
+PJR 51 {"rounds":[11.91,33.8],"firstKills":[8.05,8.26,13.12],"open":1}
+PJE 52 E {"jamE":0,"jamN":0,"standE":1,"standN":0,"wE":89,"wN":110,"wA":90,"wB":109,"standA":1,"standB":0,"jamA":0,"jamB":0} perN {"Estand:hide":1} bs 398
+PJR 52 {"rounds":[28.25],"firstKills":[7.89,8.32],"open":1}
+PJE 53 E {"jamE":0,"jamN":0,"standE":1,"standN":0,"wE":101,"wN":178,"wA":104,"wB":175,"standA":1,"standB":0,"jamA":0,"jamB":0} perN {"Estand:unstick":1} bs 558
+PJR 53 {"rounds":[28.17,17.14],"firstKills":[3.09,5.68,7.68],"open":1}
+PJE 54 E {"jamE":2,"jamN":0,"standE":4,"standN":7,"wE":92,"wN":116,"wA":105,"wB":103,"standA":4,"standB":7,"jamA":2,"jamB":0} perN {"Nstand:unstick":1,"Estand:hide":4,"Ejam:hide":2,"Nstand:hide":6} bs 416
+PJR 54 {"rounds":[43.31],"firstKills":[7.97,5.12],"open":1}
+PJE 55 E {"jamE":0,"jamN":0,"standE":0,"standN":2,"wE":86,"wN":195,"wA":88,"wB":193,"standA":0,"standB":2,"jamA":0,"jamB":0} perN {"Nstand:ambushOld":2} bs 562
+PJR 55 {"rounds":[38.61,19.54],"firstKills":[6.65,4.68,6.18],"open":1}
+PJE 56 E {"jamE":0,"jamN":0,"standE":0,"standN":0,"wE":19,"wN":117,"wA":19,"wB":117,"standA":0,"standB":0,"jamA":0,"jamB":0} perN {} bs 272
+PJR 56 {"rounds":[74.67],"firstKills":[6.93],"open":1}
+PJE 57 E {"jamE":1,"jamN":0,"standE":1,"standN":1,"wE":84,"wN":195,"wA":84,"wB":195,"standA":1,"standB":1,"jamA":1,"jamB":0} perN {"Nstand:unstick":1,"Ejam:unstick":1,"Estand:unstick":1} bs 558
+PJR 57 {"rounds":[20.59,29.4],"firstKills":[6.03,5.66,7.6],"open":1}
+PJE 58 E {"jamE":1,"jamN":2,"standE":3,"standN":7,"wE":59,"wN":184,"wA":63,"wB":180,"standA":3,"standB":7,"jamA":1,"jamB":2} perN {"Nstand:unstick":3,"Njam:other":1,"Nstand:other":1,"Estand:unstick":3,"Njam:unstick":1,"Ejam:unstick":1,"Nstand:ambushOld":3} bs 486
+PJR 58 {"rounds":[51.25],"firstKills":[7.21,7.72],"open":1}
+PJE 59 E {"jamE":0,"jamN":0,"standE":0,"standN":2,"wE":63,"wN":192,"wA":64,"wB":191,"standA":0,"standB":2,"jamA":0,"jamB":0} perN {"Nstand:ambushOld":2} bs 510
+PJR 59 {"rounds":[45.15],"firstKills":[8.95,13.8],"open":1}
+PJE 60 E {"jamE":0,"jamN":0,"standE":1,"standN":0,"wE":113,"wN":138,"wA":116,"wB":135,"standA":1,"standB":0,"jamA":0,"jamB":0} perN {"Estand:hide":1} bs 502
+PJR 60 {"rounds":[18.05,31.38,13.04],"firstKills":[8.51,5.6,7.12],"open":0}
