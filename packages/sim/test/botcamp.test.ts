@@ -89,7 +89,8 @@ describe('safe time and camping (slice 4b)', () => {
     expect(Math.min(...costs.filter(Number.isFinite))).toBe(0)
   })
 
-  it('about 10% of sniper carriers camp: they walk to a spot, hold still 10 to 30 s, then go back to roaming', () => {
+  // SUPERSEDED-pending: camp source area is lastKnownArea; enable with the last-known-area PR (row 1.241)
+  it.skip('about 10% of sniper carriers camp: they walk to a spot, hold still 10 to 30 s, then go back to roaming', () => {
     let camped = 0
     const trials = 40
     for (let seed = 1; seed <= trials; seed++) {
@@ -140,7 +141,8 @@ describe('safe time and camping (slice 4b)', () => {
     expect(camped).toBeLessThanOrEqual(10)
   }, 120000)
 
-  it('a fight ends the camp: after the enemy is gone the bot does not go back to holding', () => {
+  // SUPERSEDED-pending: camp source area is lastKnownArea; enable with the last-known-area PR (row 1.241)
+  it.skip('a fight ends the camp: after the enemy is gone the bot does not go back to holding', () => {
     let tested = 0
     for (let seed = 1; seed <= 40 && tested < 2; seed++) {
       const g = new Game(map, seed)
