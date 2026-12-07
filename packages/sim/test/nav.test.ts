@@ -94,10 +94,12 @@ describe('nav graph (slice 1)', () => {
       const rng = new Rng(Number(process.env.NAV_SEED ?? 77))
       const failed: string[] = []
       const N = Number(process.env.NAV_PAIRS ?? 150)
+      let tried = 0
       for (let k = 0; k < N; k++) {
         const a = Math.floor(rng.next() * g.nodes.length)
         const b = Math.floor(rng.next() * g.nodes.length)
         if (a === b || comp[a] !== comp[b] || !g.path(a, b)) continue
+        tried++
         const m = newPlayerMove([...(g.nodes[a] as NavNode).pos], 0)
         const ag = newAgent(g, m, b)
         let done = false
@@ -109,6 +111,8 @@ describe('nav graph (slice 1)', () => {
         }
         if (!done) failed.push(`${a}->${b}`)
       }
+      // A-priori floor (judge): at least 40% of the drawn pairs are walked, so the same-component skip cannot make this vacuous.
+      expect(tried).toBeGreaterThanOrEqual(Math.ceil(N * 0.4))
       expect(failed).toEqual([])
     },
     120000,
