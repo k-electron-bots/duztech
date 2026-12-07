@@ -39,7 +39,7 @@ import {
   watchCounts,
 } from './botwatch'
 import { dangerCost, dangerFor } from './botdanger'
-import { CAMP_CHANCE, campHoldTicks, campSpot, safeTimeTicks } from './botcamp'
+import { CAMP_CHANCE, adjustSafeTicks, campHoldTicks, campSpot, safeTimeTicks } from './botcamp'
 import { floorRingClear } from './botnav'
 import { navFor, waterProbe } from './nav'
 import { roamPlan } from './botroam'
@@ -100,6 +100,8 @@ interface BotMem {
   seenSince: number // tick the current target came into view, -1 when none
   /** Tick the reaction wait for the current enemy started (reset by a loss over REACQUIRE_HIDDEN_TICKS or a new target), -1 when none. */
   recogSince: number
+  /** The bot's persistent safe time in ticks of elapsed round time (m_safeTime): set at creation, only ever lowered (adjustSafeTicks). */
+  safeTicks: number
   /** The current enemy and when it was acquired (SetEnemy semantics, botacquire.ts). */
   acquire: AcquireMem
   /** Tick of the last equip (DoEquip's timer); -1e9 when none. */
@@ -290,6 +292,7 @@ export function botThink(game: Game, p: Player, rng: Rng, who: number | BotProfi
       noiseUntil: 0,
       seenSince: -1,
       recogSince: -1,
+      safeTicks: safeTimeTicks(prof.aggression),
       acquire: newAcquire(),
       equipAt: -1e9,
       equipRound: -1,
@@ -324,7 +327,11 @@ export function botThink(game: Game, p: Player, rng: Rng, who: number | BotProfi
   // Team map sense [R]: entering a node clears it for the team (botcleared.ts).
   if (game.tick % CLEAR_SAMPLE_TICKS === 0)
     noteEntered(navFor(game.map), clearedFor(game, p.team), m.lastClear, p.move.pos, game.tick)
-  if (p.health < m.hp) m.hurtAt = game.tick
+  if (p.health < m.hp) {
+    m.hurtAt = game.tick
+    // cs_bot.cpp:122 (OnTakeDamage): hurt ends the safe time. [U] any health loss counts, the source only a player attacker.
+    if (p.alive) m.safeTicks = adjustSafeTicks(m.safeTicks, game.tick - game.freezeUntilTick)
+  }
   m.hp = p.health
   chaseRound(m.chase, game.freezeUntilTick)
   if (m.watchRound !== game.freezeUntilTick) {
@@ -687,13 +694,18 @@ export function botThink(game: Game, p: Player, rng: Rng, who: number | BotProfi
     if (!knifeOut || retreating) forward = atk.forward
     if (retreating) forward = -1
   }
-  // Round-start safe time: nothing in sight, so the bot runs with the knife out. Seeing an enemy ends it.
-  const safe = !engaging && game.tick < game.freezeUntilTick + safeTimeTicks(prof.aggression)
-  // Camping: once per round, when safe time is over, a sniper carrier camps 10% of the time.
+  // IsSafe (cs_bot.cpp:809-815): elapsed round time under the bot's persistent safe time. A recognized threat lowers it
+  // (AdjustSafeTime, cs_bot_update.cpp:346; recognized = past the reaction wait); the blind caller (cs_bot_vision.cpp:1154) is inert,
+  // the replica has no flashbangs. The old `!engaging` term was replica-only [U] and is gone.
   if (
-    game.tick >= game.freezeUntilTick + safeTimeTicks(prof.aggression) &&
-    m.camp.round !== game.freezeUntilTick
-  ) {
+    engaging &&
+    m.recogSince >= 0 &&
+    game.tick - m.recogSince >= Math.round(prof.reactionTime * TICK_RATE)
+  )
+    m.safeTicks = adjustSafeTicks(m.safeTicks, game.tick - game.freezeUntilTick)
+  const safe = game.tick - game.freezeUntilTick < m.safeTicks
+  // Camping: once per round, when safe time is over, a sniper carrier camps 10% of the time.
+  if (game.tick - game.freezeUntilTick >= m.safeTicks && m.camp.round !== game.freezeUntilTick) {
     m.camp = { round: game.freezeUntilTick, state: 'none', node: -1, until: 0 }
     const prim = p.guns[1]
     // Source: GetFriendsRemaining() && IsSniper() && roll < 10 (cs_bot_idle.cpp deathmatch branch); friends are

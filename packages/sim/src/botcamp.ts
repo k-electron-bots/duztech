@@ -21,6 +21,15 @@ const COVER_LEN = 600
 export const safeTimeTicks = (aggression = AGGRESSION): number =>
   Math.round((SAFE_BASE_SECONDS + 5 * aggression) * TICK_RATE)
 
+/**
+ * CCSBot::AdjustSafeTime (cs_bot.cpp:839-846) [R]: a bot that meets a threat while elapsed round time is still under its safe time
+ * lowers the safe time to elapsed minus 2 s. It only ever lowers it. The safe time itself is set ONCE when the bot is created
+ * (CCSBot::Initialize, cs_bot_init.cpp:167, 15 + 5 x aggression) and is not reset per round, so the window ratchets down across
+ * rounds. Elapsed is `tick - freezeUntilTick`, negative during freeze (m_roundStartTimestamp = time + freezetime, cs_bot_manager.cpp:129).
+ */
+export const adjustSafeTicks = (safeTicks: number, elapsedTicks: number): number =>
+  safeTicks > elapsedTicks ? elapsedTicks - 2 * TICK_RATE : safeTicks
+
 /** Fraction of 12 horizontal sight lines of 600u from standing eye height that a wall blocks (1 = fully enclosed). */
 export function coverScore(map: GameMap, pos: Vec3): number {
   const eye: Vec3 = [pos[0], pos[1], pos[2] + 56]
