@@ -673,7 +673,10 @@ export function botThink(game: Game, p: Player, rng: Rng, who: number | BotProfi
     for (const o of game.players.values()) if (o.alive && o !== p && o.team === p.team) friends++
     if (friends > 0 && prim && weapon(prim.weaponId).cls === 'sniper' && rng.next() < CAMP_CHANCE) {
       const nav = navFor(game.map)
-      const from = nav.nearest(p.move.pos, 96)
+      // Hide(GetLastKnownArea(), ...) (cs_bot_idle.cpp:864-877): the camp starts from the last known area, so a bot in the
+      // water still camps; only a bot with none never does (OnUpdate :54-56). [R]
+      const here = nav.nearest(p.move.pos, 96)
+      const from = here >= 0 ? here : m.roam.lastFrom
       const spot = from >= 0 ? campSpot(game.map, nav, roamPlan(nav), from, rng) : -1
       if (spot >= 0) m.camp = { ...m.camp, state: 'go', node: spot }
     }
