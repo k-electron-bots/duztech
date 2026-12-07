@@ -1,6 +1,6 @@
 # Exchange and TTK from the four stock natural runs (r1-r4)
 
-Label: MEASURED (raw logs not committed) on the rig build f14d86f6 (see `oracle-stock-rerun.md`: both builds, 47 hunks classified, hunk 13 inert by logged evidence). Replaces the artifact-era #646 numbers (old rig, g_flBotCommandInterval 0). Source: `/tmp/stall-rerun2-r1..r4.log` (raw logs not committed; the committed analyzer and its printed output are `stock-rerun/exchange_ttk.py.txt`, `exchange-ttk-output.txt`, `exchange-kills.json`).
+Label: VERIFIED-measured (analyzer rerun from committed files, diff vs `exchange-ttk-output.txt` empty) on the rig build f14d86f6 (see `oracle-stock-rerun.md`: both builds, 47 hunks classified, hunk 13 inert by logged evidence). Replaces the artifact-era #646 numbers (old rig, g_flBotCommandInterval 0). Source: committed per-run extracts `stock-rerun/r{1..4}.duzs/duze-duzon/duzdmg.txt.gz` (raw logs `/tmp/stall-rerun2-r1..r4.log` not committed; the committed analyzer and its printed output are `stock-rerun/exchange_ttk.py.txt`, `exchange-ttk-output.txt`, `exchange-kills.json`).
 
 ## Usable comparison rates (judge ruling on #735)
 

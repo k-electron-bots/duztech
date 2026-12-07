@@ -1,4 +1,5 @@
-import sys, re, bisect, json, collections, statistics as st
+import itertools, sys, re, bisect, json, collections, gzip, os, statistics as st
+DIR = os.environ.get('DUZ_DIR', '/tmp/d/packages/sim/test/fixtures/oracle/stock-rerun')  # committed extracts r{N}.duzs/duze-duzon/duzdmg .txt.gz
 T0, T1 = float(sys.argv[1]) if len(sys.argv) > 1 else 30.0, float(sys.argv[2]) if len(sys.argv) > 2 else 150.0
 KNIFE = 29; NONGUN = {4, 9, 25, 0, -1}   # hegrenade 4, smoke 9, flash 25 (weapontype.h), none
 BANDS = [("<400", 0, 400), ("400-799", 400, 800), ("800+", 800, 1e9)]
@@ -8,7 +9,7 @@ def band(d):
     return None
 def load(path):
     W = collections.defaultdict(list); S = collections.defaultdict(list); E = []; D = []
-    for l in open(path, errors='ignore'):
+    for l in itertools.chain(*[gzip.open('%s.%s.txt.gz' % (path, k), 'rt') for k in ('duzs', 'duze-duzon', 'duzdmg')]):
         if l.startswith('DUZS '):
             x = l.split(); b = int(x[2]); S[b].append((float(x[1]), int(x[3]), int(x[7]), int(x[8]), int(x[15]), int(x[11]) if False else 0))
         elif l.startswith('DUZE '):
@@ -93,7 +94,7 @@ def ms(xs):
 out = {}
 allrows = []
 for r in (1, 2, 3, 4):
-    bots, C, hg, sb, hb, kills = run('/tmp/stall-rerun2-r%d.log' % r)
+    bots, C, hg, sb, hb, kills = run('%s/r%d' % (DIR, r))
     out[r] = (bots, C, hg, sb, hb, kills)
     sh = sum(C[b]['shots'] for b in bots); hi = sum(C[b]['hits'] for b in bots); ki = sum(C[b]['kills'] for b in bots); am = sum(C[b]['alive_s'] for b in bots) / 60
     print("r%d bots %d | shots %d hits %d (rate %.1f%%) kills %d alive bot-min %.1f -> kills/alive-bot-min %.3f | TTK %s | shots-to-kill %s" % (r, len(bots), sh, hi, 100 * hi / max(sh, 1), ki, am, ki / max(am, 1e-9), ms([k[3] for k in kills]), ms([k[4] for k in kills])))
