@@ -1,5 +1,7 @@
 # Oracle long-range stretches: visible flag, attack state, first-shot latency
 
+> **ARTIFACT-DERIVED / SUPERSEDED-PENDING-RERUN**: this is a natural-run capture from the old rig, which carried g_flBotCommandInterval = 0.0f (aim spring frozen, bot think every frame; see docs/oracle-f10-view-spring.md and docs/oracle-visible-fire-cause.md, #710). Numbers below are NOT stock-ReGameDLL values until the stock 1.0/30.0 rerun (docs/oracle-stock-rerun.md, in progress) replaces them. Method and raw fixtures stand. Former label VERIFIED means only: measured as logged, under the artifact.
+
 Same rig, runs and window as `docs/oracle-long-range-exchange.md` (12 bots, aim_duztec, h1-h4, t=30..150 s). Inputs are committed: `packages/sim/test/fixtures/oracle/bot-exchange/substate/window-h*.txt.gz` (rig log lines filtered to t=19..151 s, alive bots only, x/y/z zeroed; DUZS, DUZATK enter, DUZRET, DUZDMG). Scripts `lr-substate.py.txt` (per-stretch table) and `firstshot.py.txt` (first-shot latency); outputs `long-range-substate.json`, `first-shot.json`. The 26 stretches and 72 shots / 8 firing stretches reproduce the earlier doc exactly.
 
 ## Definitions (VERIFIED from the rig source, logs-only [R])

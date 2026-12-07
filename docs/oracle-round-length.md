@@ -1,5 +1,7 @@
 # Oracle round length, 12 bots on aim_duztec
 
+> **ARTIFACT-DERIVED / SUPERSEDED-PENDING-RERUN**: this is a natural-run capture from the old rig, which carried g_flBotCommandInterval = 0.0f (aim spring frozen, bot think every frame; see docs/oracle-f10-view-spring.md and docs/oracle-visible-fire-cause.md, #710). Numbers below are NOT stock-ReGameDLL values until the stock 1.0/30.0 rerun (docs/oracle-stock-rerun.md, in progress) replaces them. Method and raw fixtures stand. Former label VERIFIED means only: measured as logged, under the artifact.
+
 Rig: ReGameDLL source build, 6T+6CT stock bots (Duz1-12, Default profile), 3 runs of 540 s after join (rl-1..3), real time. Files in `fixtures/oracle/round-length/`: `run-N.txt` (server-log round/kill/suicide lines, DUZJ samples every 2 s, DUZDMG lines), `rounds.json`, `survivor-states.txt`, analyzers `rounds.py.txt`, `rsegs.py.txt`.
 
 Round durations (server-log Round_Start to Round_End, 1 s resolution), 13 completed rounds: 174, 130, 172, 57 | 127, 109, 97, 102, 93 | 131, 67, 199, 136 s. Min 57, max 199, median 127. No round exceeds 300 s; every round ended by team elimination (CTs_Win 10, TERRORIST win 3). The first round of each run includes the join phase (rl-1 first round 174 s).
