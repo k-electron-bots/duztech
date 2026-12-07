@@ -761,9 +761,9 @@ export function stepPlayer(
       m.fallVelocity = 0
       return
     }
-    // Swimming: no gravity. A jump press is a one-time swim-up impulse (1.10 rig showed a single impulse; whether the key was held throughout that run is not established, and the source water branch has no oldbuttons check).
+    // Swimming: no gravity. A jump press sets vz 100 every tick it is down: the water branch of PM_Jump has no oldbuttons check (pm_shared.cpp:2658-2670), rig capture water-bank-jump holds vz 96 (post-friction) for 70 rows.
     // Not on the trigger tick: the waterjump already set vz 225 this tick and the impulse would clobber it to 100.
-    if (!triggered && cmd.jump && !m.jumpHeld) {
+    if (!triggered && cmd.jump) {
       m.onGround = false
       m.vel[2] = WATER_JUMP_VZ
     }
