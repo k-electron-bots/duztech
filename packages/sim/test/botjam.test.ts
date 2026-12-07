@@ -1,10 +1,12 @@
+import { readFileSync } from 'node:fs'
 import { describe, expect, it } from 'vitest'
 import { botMemOf, botThink } from '../src/bot'
 import { senseOf } from '../src/botsense'
 import { Game } from '../src/game'
 import { newGun } from '../src/gun'
 import { loadArena } from '../src/maps/arena'
-import { type NavNode, navFor } from '../src/nav'
+import { type NavNode, floorProbe, navFor } from '../src/nav'
+import { parseOracleNav, strictlyInsideArea } from '../src/oraclenav'
 import { Rng } from '../src/rng'
 import {
   JAM_BACK_TICKS,
@@ -74,11 +76,49 @@ describe('body-block unstick', () => {
   })
 
   describe('wired into the bot', () => {
-    // Two armed bots 20u apart on open floor, one hunting a far clue. Game ticks are not advanced: the bot stands still
-    // and pushes forward into the other for as long as botThink is called.
+    // Anchored to oracle data, not node indices or hunt-draw geometry (judge: anchors from area ids; re-cuts
+    // renumber the graph, and the hunt draw is emergent). Base: the node strictly inside oracle area 1
+    // (aim_duztec.nav, box (-2400,50,224)-(-1150,925,224), the north deck) nearest the box centre with floor in
+    // every direction at 60u, so the sidestep the jam guard probes (30u and 60u along the step) is safe whichever
+    // way the route faces. The heard clue is the strictly-inside area-1 node farthest from base, aged 0.6 s: past
+    // every skill's reaction (0.45 s at skill 0), well inside the 6 s clue TTL, so the clue, not the hunt draw,
+    // drives the route from tick one. Same area always links, so the route exists in every re-cut. The blocker
+    // stands 20u ahead on the route line. Game ticks are not advanced: the bot stands still and pushes forward
+    // into the other for as long as botThink is called.
+    const areas = parseOracleNav(
+      new Uint8Array(readFileSync(new URL('./fixtures/oracle/nav-hiding-spots/aim_duztec.nav', import.meta.url))),
+    )
+    const oracleArea = (id: number) => {
+      const a = areas.find((x) => x.id === id)
+      if (!a) throw new Error(`no oracle area ${id}`)
+      return a
+    }
+    const insideNodes = (g: { nodes: NavNode[] }, id: number) =>
+      g.nodes.filter((n) => strictlyInsideArea(oracleArea(id), n.pos))
     const setup = () => {
       const map = loadArena()
       const g = navFor(map)
+      const probe = floorProbe(map)
+      const a1 = oracleArea(1)
+      const cx = (a1.lo[0] + a1.hi[0]) / 2
+      const cy = (a1.lo[1] + a1.hi[1]) / 2
+      const open = insideNodes(g, 1).filter((n) => {
+        for (let k = 0; k < 16; k++) {
+          const ang = (k * Math.PI) / 8
+          if (!probe(n.pos[0] + Math.cos(ang) * 60, n.pos[1] + Math.sin(ang) * 60, n.pos[2])) return false
+        }
+        return true
+      })
+      const base = open.sort(
+        (p, q) => Math.hypot(p.pos[0] - cx, p.pos[1] - cy) - Math.hypot(q.pos[0] - cx, q.pos[1] - cy) || p.id - q.id,
+      )[0]
+      if (!base) throw new Error('no open-floor node inside oracle area 1')
+      const far = insideNodes(g, 1).sort(
+        (p, q) =>
+          Math.hypot(q.pos[0] - base.pos[0], q.pos[1] - base.pos[1]) -
+            Math.hypot(p.pos[0] - base.pos[0], p.pos[1] - base.pos[1]) || p.id - q.id,
+      )[0]
+      if (!far) throw new Error('no far heard node inside oracle area 1')
       const game = new Game(map, 3)
       game.awaitingStart = false
       const a = game.addPlayer(1, 'a', 'T', true)
@@ -86,12 +126,13 @@ describe('body-block unstick', () => {
       game.step()
       a.guns[1] = newGun('ak47')
       b.guns[1] = newGun('ak47')
-      const [x, y, z] = (g.nodes[0] as NavNode).pos
-      a.move.pos.splice(0, 3, x, y, z)
+      a.move.pos.splice(0, 3, base.pos[0], base.pos[1], base.pos[2])
       a.move.onGround = true
-      b.move.pos.splice(0, 3, x + 20, y, z)
-      const far = (g.nodes[900] as NavNode).pos
-      senseOf(a).heard = { pos: [far[0], far[1], far[2]], tick: game.tick, priority: 0 }
+      const ux = far.pos[0] - base.pos[0]
+      const uy = far.pos[1] - base.pos[1]
+      const ul = Math.hypot(ux, uy)
+      b.move.pos.splice(0, 3, base.pos[0] + (ux / ul) * 20, base.pos[1] + (uy / ul) * 20, base.pos[2])
+      senseOf(a).heard = { pos: [far.pos[0], far.pos[1], far.pos[2]], tick: game.tick - 60, priority: 0 }
       return { game, a }
     }
     it('a bot pushing into a player on its route starts a sidestep', () => {
@@ -103,9 +144,22 @@ describe('body-block unstick', () => {
     })
     it('a sidestep does not walk the bot off a lip', () => {
       const { game, a } = setup()
-      a.move.pos.splice(0, 3, -2698, -276, 224) // the plateau lip, floor ends about 6u to the right
+      // Oracle area 491 (aim_duztec.nav, box (-2125,-775,-32)-(-2075,-650,0), the west bank's upper lane) ends at
+      // a drop to the west: the floor probe the jam guard uses fails 30u west of its nodes. The bot stands on the
+      // northernmost strictly-inside node with that drop and faces south along the lane (the oracle links area 491
+      // to its south neighbour 490, and the heard clue sits at 490's southernmost strictly-inside node), so the
+      // sidestep steps right, west, over the drop. The blocker stands 20u ahead on the route line.
+      const g = navFor(game.map)
+      const probe = floorProbe(game.map)
+      const lip = insideNodes(g, 491)
+        .filter((n) => !probe(n.pos[0] - 30, n.pos[1], n.pos[2]))
+        .sort((p, q) => q.pos[1] - p.pos[1] || p.id - q.id)[0]
+      const south = insideNodes(g, 490).sort((p, q) => p.pos[1] - q.pos[1] || p.id - q.id)[0]
+      if (!lip || !south) throw new Error('no west-drop lip inside oracle area 491')
+      a.move.pos.splice(0, 3, lip.pos[0], lip.pos[1], lip.pos[2])
       const b = game.players.get(2)
-      b?.move.pos.splice(0, 3, -2698 + 20, -276, 224)
+      b?.move.pos.splice(0, 3, lip.pos[0], lip.pos[1] - 20, lip.pos[2])
+      senseOf(a).heard = { pos: [south.pos[0], south.pos[1], south.pos[2]], tick: game.tick - 60, priority: 0 }
       const rng = new Rng(1)
       for (let i = 0; i < 80; i++) botThink(game, a, rng, 0.6)
       expect(botMemOf(a)?.jam.phase).toBe('side')
