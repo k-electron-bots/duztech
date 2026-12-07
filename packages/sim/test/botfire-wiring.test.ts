@@ -237,12 +237,15 @@ describe('the wait is enforced, strictly (time > timestamp), at Update frames', 
     const rifle = run('m4a1', 0.6)
     expect(rifle.runs.length).toBe(1)
     expect((rifle.runs[0] as number) % UPDATE_FRAMES).toBe(0)
-    // A pistol at skill > 0.75 toggles IN_ATTACK once per Upkeep (cs_bot_attack.cpp:160, StartRapidFire cs_bot_weapon.cpp:134). Each Update then
-    // resets it on, so one Update period holds two flips (off at the first Upkeep, on at the second). SUPERSEDED: 15 to 30 flips over 120 ticks.
+    // A pistol at skill > 0.75 XORs IN_ATTACK on every Upkeep while rapid-fire is on (cs_bot_update.cpp:37-38, TogglePrimaryAttack bot.cpp:194).
+    // Upkeeps are 4 frames apart, so a 12-frame Update period holds 3 toggles, but the Update frame is nested in the Upkeep and runs after its
+    // toggle: ResetCommand then PrimaryAttack set IN_ATTACK back on (bot.cpp:77-80, cs_bot_weapon.cpp:119-134), so the toggle on the Update
+    // frame is overwritten and 2 are visible per period (off at +4, on at +8). Over N firing Updates that is 2 per Update, plus the rise at the
+    // first and the fall after the last: flips = 2N + 2 (observed span 48 = 4 Updates, 10 flips, runs 4/8/8/8/4).
+    // SUPERSEDED: 15 to 30 flips over 120 ticks (a rate pin from the every-tick model). The firing span here is 4 Updates, so the exact count replaces it.
     const pistol = run('usp', 0.76)
-    const periods = pistol.span / UPDATE_FRAMES
-    expect(pistol.flips).toBeGreaterThanOrEqual(2 * Math.floor(periods))
-    expect(pistol.flips).toBeLessThanOrEqual(2 * Math.ceil(periods) + 2)
+    expect(pistol.span % UPDATE_FRAMES).toBe(0)
+    expect(pistol.flips).toBe(2 * (pistol.span / UPDATE_FRAMES) + 2)
     expect(pistol.runs.length).toBeGreaterThan(rifle.runs.length)
   })
 })
