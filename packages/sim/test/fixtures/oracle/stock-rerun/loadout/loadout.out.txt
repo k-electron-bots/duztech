@@ -1,0 +1,63 @@
+per run, per team: n lives, carried primary % (none = pistol only)
+r1 T n=17 {'m4a1': 23.5, 'none': 11.8, 'mp5navy': 11.8, 'm3': 11.8, 'p90': 11.8, 'scout': 5.9, 'mac10': 5.9, 'ak47': 5.9, 'sg552': 5.9, 'xm1014': 5.9}
+r1 CT n=30 {'none': 20.0, 'tmp': 20.0, 'mp5navy': 20.0, 'p90': 13.3, 'm4a1': 6.7, 'm3': 6.7, 'awp': 3.3, 'ump45': 3.3, 'famas': 3.3, 'scout': 3.3}
+   rounds seen: 5
+r2 T n=21 {'p90': 19.0, 'none': 14.3, 'm4a1': 14.3, 'galil': 14.3, 'ump45': 9.5, 'sg552': 9.5, 'mp5navy': 4.8, 'xm1014': 4.8, 'm3': 4.8, 'mac10': 4.8}
+r2 CT n=30 {'none': 33.3, 'tmp': 16.7, 'm4a1': 10.0, 'mp5navy': 10.0, 'ump45': 10.0, 'famas': 10.0, 'm3': 3.3, 'p90': 3.3, 'scout': 3.3}
+   rounds seen: 5
+r3 T n=21 {'m4a1': 28.6, 'm3': 9.5, 'sg552': 9.5, 'm249': 9.5, 'ump45': 9.5, 'galil': 9.5, 'mp5navy': 9.5, 'mac10': 4.8, 'p90': 4.8, 'awp': 4.8}
+r3 CT n=32 {'none': 31.2, 'mp5navy': 15.6, 'm3': 12.5, 'tmp': 9.4, 'p90': 9.4, 'm4a1': 6.2, 'ump45': 6.2, 'awp': 3.1, 'famas': 3.1, 'xm1014': 3.1}
+   rounds seen: 6
+r4 T n=21 {'galil': 19.0, 'none': 14.3, 'mac10': 14.3, 'ump45': 14.3, 'm4a1': 9.5, 'ak47': 9.5, 'xm1014': 4.8, 'm249': 4.8, 'sg552': 4.8, 'm3': 4.8}
+r4 CT n=25 {'tmp': 28.0, 'none': 20.0, 'm3': 16.0, 'mp5navy': 12.0, 'p90': 8.0, 'm4a1': 4.0, 'ump45': 4.0, 'famas': 4.0, 'aug': 4.0}
+   rounds seen: 5
+r5 T n=25 {'m4a1': 20.0, 'ak47': 16.0, 'mac10': 16.0, 'none': 8.0, 'galil': 8.0, 'm3': 8.0, 'mp5navy': 8.0, 'scout': 4.0, 'ump45': 4.0, 'xm1014': 4.0, 'p90': 4.0}
+r5 CT n=29 {'none': 34.5, 'mp5navy': 13.8, 'm3': 13.8, 'tmp': 6.9, 'ump45': 6.9, 'p90': 6.9, 'famas': 6.9, 'awp': 3.4, 'xm1014': 3.4, 'm4a1': 3.4}
+   rounds seen: 5
+r6 T n=17 {'none': 29.4, 'm4a1': 17.6, 'mac10': 11.8, 'm3': 11.8, 'p90': 11.8, 'mp5navy': 5.9, 'xm1014': 5.9, 'ak47': 5.9}
+r6 CT n=23 {'none': 34.8, 'm4a1': 13.0, 'p90': 13.0, 'mp5navy': 13.0, 'm3': 13.0, 'awp': 4.3, 'ump45': 4.3, 'tmp': 4.3}
+   rounds seen: 4
+r7 T n=19 {'none': 26.3, 'mac10': 15.8, 'mp5navy': 15.8, 'm4a1': 10.5, 'ak47': 10.5, 'm3': 5.3, 'galil': 5.3, 'sg552': 5.3, 'p90': 5.3}
+r7 CT n=29 {'mp5navy': 20.7, 'none': 17.2, 'famas': 17.2, 'm4a1': 13.8, 'm3': 10.3, 'tmp': 10.3, 'ump45': 6.9, 'p90': 3.4}
+   rounds seen: 5
+r8 T n=24 {'mac10': 20.8, 'm4a1': 16.7, 'm3': 16.7, 'none': 12.5, 'mp5navy': 12.5, 'galil': 8.3, 'p90': 8.3, 'ump45': 4.2}
+r8 CT n=18 {'none': 38.9, 'm4a1': 16.7, 'famas': 11.1, 'm3': 5.6, 'ump45': 5.6, 'tmp': 5.6, 'xm1014': 5.6, 'mp5navy': 5.6, 'sg550': 5.6}
+   rounds seen: 4
+POOLED (descriptive) and per-run spread (min-max of run %):
+T n=165 {'m4a1': 17.6, 'none': 13.9, 'mac10': 12.1, 'm3': 9.1, 'mp5navy': 8.5, 'galil': 8.5, 'p90': 7.9, 'ak47': 6.1, 'ump45': 5.5, 'sg552': 4.2, 'xm1014': 3.0, 'm249': 1.8, 'scout': 1.2, 'awp': 0.6}
+   ak47      pooled 6.1%  per-run min 0.0 max 16.0 sd 5.5
+   awp       pooled 0.6%  per-run min 0.0 max 4.8 sd 1.6
+   galil     pooled 8.5%  per-run min 0.0 max 19.0 sd 6.1
+   m249      pooled 1.8%  per-run min 0.0 max 9.5 sd 3.3
+   m3        pooled 9.1%  per-run min 4.8 max 16.7 sd 4.0
+   m4a1      pooled 17.6%  per-run min 9.5 max 28.6 sd 6.0
+   mac10     pooled 12.1%  per-run min 4.8 max 20.8 sd 5.7
+   mp5navy   pooled 8.5%  per-run min 0.0 max 15.8 sd 4.7
+   none      pooled 13.9%  per-run min 0.0 max 29.4 sd 8.8
+   p90       pooled 7.9%  per-run min 0.0 max 19.0 sd 5.6
+   scout     pooled 1.2%  per-run min 0.0 max 5.9 sd 2.2
+   sg552     pooled 4.2%  per-run min 0.0 max 9.5 sd 3.8
+   ump45     pooled 5.5%  per-run min 0.0 max 14.3 sd 5.0
+   xm1014    pooled 3.0%  per-run min 0.0 max 5.9 sd 2.5
+CT n=216 {'none': 28.2, 'mp5navy': 14.4, 'tmp': 13.0, 'm3': 10.2, 'm4a1': 8.8, 'p90': 7.4, 'famas': 6.9, 'ump45': 6.0, 'awp': 1.9, 'xm1014': 1.4, 'scout': 0.9, 'aug': 0.5, 'sg550': 0.5}
+   aug       pooled 0.5%  per-run min 0.0 max 4.0 sd 1.3
+   awp       pooled 1.9%  per-run min 0.0 max 4.3 sd 1.8
+   famas     pooled 6.9%  per-run min 0.0 max 17.2 sd 5.2
+   m3        pooled 10.2%  per-run min 3.3 max 16.0 sd 4.2
+   m4a1      pooled 8.8%  per-run min 3.4 max 16.7 sd 4.6
+   mp5navy   pooled 14.4%  per-run min 5.6 max 20.7 sd 4.7
+   none      pooled 28.2%  per-run min 17.2 max 38.9 sd 7.8
+   p90       pooled 7.4%  per-run min 0.0 max 13.3 sd 4.4
+   scout     pooled 0.9%  per-run min 0.0 max 3.3 sd 1.4
+   sg550     pooled 0.5%  per-run min 0.0 max 5.6 sd 1.8
+   tmp       pooled 13.0%  per-run min 4.3 max 28.0 sd 7.7
+   ump45     pooled 6.0%  per-run min 3.3 max 10.0 sd 2.0
+   xm1014    pooled 1.4%  per-run min 0.0 max 5.6 sd 2.1
+ROUND 1 vs LATER (pooled lives):
+T round1 n=47 {'m4a1': 51.1, 'none': 44.7, 'mac10': 4.3}
+T later n=118 {'mac10': 15.3, 'm3': 12.7, 'mp5navy': 11.9, 'galil': 11.9, 'p90': 11.0, 'ak47': 8.5, 'ump45': 7.6, 'sg552': 5.9, 'xm1014': 4.2, 'm4a1': 4.2, 'm249': 2.5, 'scout': 1.7, 'none': 1.7, 'awp': 0.8}
+CT round1 n=47 {'none': 68.1, 'm4a1': 23.4, 'awp': 8.5}
+CT later n=169 {'mp5navy': 18.3, 'none': 17.2, 'tmp': 16.6, 'm3': 13.0, 'p90': 9.5, 'famas': 8.9, 'ump45': 7.7, 'm4a1': 4.7, 'xm1014': 1.8, 'scout': 1.2, 'aug': 0.6, 'sg550': 0.6}
+PISTOL carried (pooled):
+T n=165 {'glock18': 98.2, 'deagle': 1.2, 'p228': 0.6}
+CT n=216 {'usp': 100.0}

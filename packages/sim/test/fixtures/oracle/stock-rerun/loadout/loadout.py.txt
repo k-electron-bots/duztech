@@ -1,0 +1,64 @@
+#!/usr/bin/env python3
+"""loadout.py LOG... : carried primary per life, stock r1-r8.
+DUZS t id team x y z dead hp armor att vis eid nid nd W C. Life = consecutive rows with dead==0 (dedup by (id,t)); lives shorter than 5 s alive are dropped.
+Carried primary = the non-pistol, non-knife, non-grenade, non-C4 weapon with the most ACTIVE seconds in that life, else 'none (pistol only)'.
+Carried pistol = the pistol with the most active seconds (info). Round index = life-start clusters (a new round when a life starts >5 s after the previous start)."""
+import sys,collections,json,statistics as st
+NAME={1:'p228',3:'scout',4:'hegrenade',5:'xm1014',6:'c4',7:'mac10',8:'aug',9:'smoke',10:'elite',11:'fiveseven',12:'ump45',13:'sg550',14:'galil',15:'famas',16:'usp',17:'glock18',18:'awp',19:'mp5navy',20:'m249',21:'m3',22:'m4a1',23:'tmp',24:'g3sg1',25:'flash',26:'deagle',27:'sg552',28:'ak47',29:'knife',30:'p90'}
+PISTOL={1,10,11,16,17,26}; SKIP={29,4,9,25,6,0}
+def lives(f):
+    last={};cur={};out=[]
+    for l in open(f,errors='replace'):
+        if not l.startswith('DUZS '): continue
+        p=l.split()
+        try: t=float(p[1]);b=int(p[2]);team=int(p[3]);dead=int(p[7]);W=int(p[15])
+        except: continue
+        pr=last.get(b)
+        if pr and pr[0]==t: continue
+        last[b]=(t,dead)
+        if dead!=0:
+            if b in cur: out.append(cur.pop(b))
+            continue
+        if b not in cur or (pr and pr[1]!=0): cur[b]=dict(b=b,team=team,t0=t,t1=t,w=collections.Counter(),pt=t)
+        L=cur[b]; dt=t-L['pt']
+        if 0<dt<=0.05: L['w'][W]+=dt
+        L['pt']=t; L['t1']=t
+    out+=list(cur.values()); return out
+res={}
+for f in sys.argv[1:]:
+    run=f.split('-')[-1].split('.')[0]
+    L=[x for x in lives(f) if x['t1']-x['t0']>=5]
+    L.sort(key=lambda x:x['t0']); rd=0;prev=None
+    for x in L:
+        if prev is None or x['t0']-prev>5: rd+=1
+        prev=x['t0']; x['round']=rd
+        prim=[(s,w) for w,s in x['w'].items() if w not in PISTOL and w not in SKIP]
+        x['prim']=NAME[max(prim)[1]] if prim else 'none'
+        pis=[(s,w) for w,s in x['w'].items() if w in PISTOL]
+        x['pis']=NAME[max(pis)[1]] if pis else 'none'
+    res[run]=L
+def tab(sel):
+    c=collections.Counter(x['prim'] for x in sel); n=len(sel)
+    return n,{k:round(100*v/n,1) for k,v in c.most_common()}
+out={}
+print('per run, per team: n lives, carried primary % (none = pistol only)')
+for run,L in sorted(res.items()):
+    for team,tn in((1,'T'),(2,'CT')):
+        n,t=tab([x for x in L if x['team']==team]); print(run,tn,'n=%d'%n,t); out.setdefault(run,{})[tn]=dict(n=n,pct=t)
+    print('   rounds seen:',max(x['round'] for x in L))
+allL=[x for L in res.values() for x in L]
+cats=sorted({x['prim'] for x in allL})
+print('POOLED (descriptive) and per-run spread (min-max of run %):')
+for team,tn in((1,'T'),(2,'CT')):
+    sel=[x for x in allL if x['team']==team]; n,t=tab(sel); print(tn,'n=%d'%n,t)
+    for k in cats:
+        v=[100*sum(1 for x in L if x['team']==team and x['prim']==k)/max(1,sum(1 for x in L if x['team']==team)) for L in res.values()]
+        if max(v)>=3: print('   %-9s pooled %.1f%%  per-run min %.1f max %.1f sd %.1f'%(k,t.get(k,0),min(v),max(v),st.pstdev(v)))
+print('ROUND 1 vs LATER (pooled lives):')
+for team,tn in((1,'T'),(2,'CT')):
+    for lab,sel in(('round1',[x for x in allL if x['team']==team and x['round']==1]),('later',[x for x in allL if x['team']==team and x['round']>1])):
+        n,t=tab(sel); print(tn,lab,'n=%d'%n,t)
+print('PISTOL carried (pooled):')
+for team,tn in((1,'T'),(2,'CT')):
+    c=collections.Counter(x['pis'] for x in allL if x['team']==team); n=sum(c.values()); print(tn,'n=%d'%n,{k:round(100*v/n,1) for k,v in c.most_common()})
+json.dump(out,open('/tmp/lo2/loadout.json','w'),indent=1)
