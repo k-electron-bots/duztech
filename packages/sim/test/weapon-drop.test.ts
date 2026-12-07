@@ -262,6 +262,37 @@ describe('box physics and pickup (issue #44)', () => {
     expect(g.boxes).toHaveLength(0)
   })
 
+  // Oracle: the box is removed one frame after nextthink = drop time + 300 s (t=340.0155 vs 340.0086, #591).
+  // Through the real drop call: bornTick must be set when the box is created, not when it lands.
+  it('a dropped box lives 30000 ticks from the drop itself, not from landing', () => {
+    // Own roster: a second T stays alive so the kill does not end the round (a restart clears boxes).
+    const g = new Game(loadArena(), 3)
+    g.awaitingStart = false
+    const a = g.addPlayer(1, 'victim', 'T')
+    g.addPlayer(2, 'survivor', 'T')
+    const c = g.addPlayer(3, 'killer', 'CT')
+    g.startRound()
+    while (g.phase === 'freeze') g.step()
+    a.move.pos = [-1500, -500, -64]
+    a.guns[1] = newGun('awp')
+    const dropTick = g.tick
+    kill(g, c, a)
+    expect(g.boxes).toHaveLength(1)
+    expect(g.boxes[0]?.resting).toBe(false) // still falling: landing comes later than the drop
+    let gone = -1
+    while (g.tick < dropTick + WEAPON_BOX_LIFETIME_TICKS + 5) {
+      g.step()
+      if (g.boxes.length === 0) {
+        gone = g.tick
+        break
+      }
+    }
+    expect(gone).toBeGreaterThan(0) // else: the box never expired
+    expect(WEAPON_BOX_LIFETIME_TICKS).toBe(30000)
+    expect(gone - dropTick).toBeGreaterThanOrEqual(30000)
+    expect(gone - dropTick).toBeLessThanOrEqual(30001)
+  })
+
   // --- review follow-ups (PR #46) ---
   const restingBox = (g: Game, at: [number, number, number], over: object = {}) => {
     const box = {
@@ -443,6 +474,33 @@ describe('player-initiated drop (row 1.120) [R] source-read', () => {
     expect(a.slot).toBe(2) // GetNextBestWeapon deploys the pistol
     expect(a.guns[2]?.deployUntilTick).toBeGreaterThan(g.tick)
     expect(ev).toContainEqual({ t: 'drop', id: a.id, weapon: 'm4a1' })
+  })
+
+  // The other bornTick site (the drop key): same 300 s lifetime, counted from the throw, not the landing.
+  it('a thrown box lives 30000 ticks from the throw itself, not from landing', () => {
+    const { g, a } = setup()
+    a.guns[1] = newGun('m4a1')
+    a.slot = 1
+    air(a)
+    const before = g.tick
+    a.input = dropCmd()
+    g.step()
+    a.input = emptyInput()
+    expect(g.boxes).toHaveLength(1)
+    expect(g.boxes[0]?.resting).toBe(false)
+    const throwTick = g.boxes[0]?.bornTick as number
+    expect(throwTick - before).toBeLessThanOrEqual(1) // set in the throwing step, not later
+    let gone = -1
+    while (g.tick < throwTick + WEAPON_BOX_LIFETIME_TICKS + 5) {
+      g.step()
+      if (g.boxes.length === 0) {
+        gone = g.tick
+        break
+      }
+    }
+    expect(gone).toBeGreaterThan(0) // else: the box never expired
+    expect(gone - throwTick).toBeGreaterThanOrEqual(30000)
+    expect(gone - throwTick).toBeLessThanOrEqual(30001)
   })
 
   it('throws along the 3D view: yaw 90 goes +y, pitch -45 throws up', () => {
