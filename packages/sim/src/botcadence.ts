@@ -24,6 +24,7 @@ export const spawnCadence = (time: number): Cadence => ({
 })
 /** One frame at `time`: whether Upkeep runs and whether the full Update runs (only inside an Upkeep frame). Mutates the stamps. */
 export function stepCadence(c: Cadence, time: number): { upkeep: boolean; full: boolean } {
+  if (everyFrame) return { upkeep: true, full: true }
   if (time >= c.next) {
     c.next = Math.fround(time + COMMAND_INTERVAL)
     let full = false
@@ -34,4 +35,17 @@ export function stepCadence(c: Cadence, time: number): { upkeep: boolean; full: 
     return { upkeep: true, full }
   }
   return { upkeep: false, full: false }
+}
+
+/**
+ * TEST SEAM [U]: decision-logic suites that do not assert latency or rate opt in with cadenceEveryFrame() so every tick is a full Update
+ * frame (the pre-cadence model). Default OFF; every opted-in file resets it in afterEach with cadenceReset(). Production code outside this
+ * file must never import it (test/cadence-seam-guard.test.ts fails if it does).
+ */
+let everyFrame = false
+export function cadenceEveryFrame(): void {
+  everyFrame = true
+}
+export function cadenceReset(): void {
+  everyFrame = false
 }
