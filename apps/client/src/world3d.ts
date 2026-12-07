@@ -44,7 +44,6 @@ export function buildMap(_map: GameMap, scene: THREE.Scene): void {
     const name = baseName(tex)
     const water = tex.startsWith('!')
     const col = colByTex.get(tex) as number[]
-    const chunks = [{ pos, col }]
     // Unlit: the bake carries world lighting (judge ruling, #336); real-time lights stay for avatars.
     const mat = new THREE.MeshBasicMaterial({
       color: COLORS[name] ?? 0x999999,
@@ -55,8 +54,8 @@ export function buildMap(_map: GameMap, scene: THREE.Scene): void {
     })
     // #81 PR B: procedural step bands + floor grid on solid world meshes; water stays flat.
     if (!water) applyProcedural(mat)
-    for (const chunk of chunks) {
-      const cpos = chunk.pos
+    {
+      const cpos = pos
       const geo = new THREE.BufferGeometry()
       geo.setAttribute('position', new THREE.Float32BufferAttribute(cpos, 3))
       // #81 PR B: tag real riser faces per triangle so the 16u step band lands on
@@ -74,7 +73,7 @@ export function buildMap(_map: GameMap, scene: THREE.Scene): void {
         }
       }
       geo.setAttribute('aStep', new THREE.BufferAttribute(step, 1))
-      geo.setAttribute('color', new THREE.Float32BufferAttribute(chunk.col, 3))
+      geo.setAttribute('color', new THREE.Float32BufferAttribute(col, 3))
       geo.computeVertexNormals()
       const mesh = new THREE.Mesh(geo, mat)
       // #81: the world casts (statues, sandbags, ledges, walls) and receives (floors).
