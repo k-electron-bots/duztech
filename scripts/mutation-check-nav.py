@@ -9,6 +9,7 @@ T = root / 'packages/sim/src/bot.ts'
 S = root / 'packages/sim/src/botsense.ts'
 A = root / 'packages/sim/src/botattack.ts'
 C = root / 'packages/sim/src/botcamp.ts'
+ON = root / 'packages/sim/src/oraclenav.ts'
 D = root / 'packages/sim/src/botdanger.ts'
 J = root / 'packages/sim/src/botjam.ts'
 K = root / 'packages/sim/src/botstuck.ts'
@@ -53,7 +54,16 @@ M = [
  # edge and node needs an onGround end state, so the generator output is identical (nav.test.ts also asserts no node is in water).
  ('gen: target-column check off', N, '> 14) continue', '> 4000) continue'),
  ('gen: nodes merge at any height', N, 'pos[2] - p[2]) <= 20) return { id, fresh: false }', 'pos[2] - p[2]) <= 2000) return { id, fresh: false }'),
- ('gen: prune keeps everything', N, 'if (Number.isFinite(fwd[n.id] as number) && seen[n.id])', 'if (true)'),
+ ('gen: prune keeps everything', N, '    if (keep[n.id]) {', '    if (true) {'),
+ # Row 1.228 footprint mutants (oraclenav.ts + the nav.ts wiring). Each must change the generated
+ # graph, which NAV_VERIFY catches against the committed arena-nav.json.
+ ('gen: footprint filter off', N, '      if (fp && !fp.keep(endPos)) continue', ''),
+ ('gen: footprint gate off (walk edges)', N, 'if (!a.edges.some((e) => e.to === b.id) && linked(a.id, b.id))', 'if (!a.edges.some((e) => e.to === b.id))'),
+ ('gen: footprint gate off (jump links)', N, '          if (!linked(a.id, bid)) continue', ''),
+ ('gen: footprint tolerance x4', ON, 'export const NAV_FOOTPRINT_XY = 25', 'export const NAV_FOOTPRINT_XY = 100'),
+ ('gen: footprint z-band off', ON, 'export const NAV_FOOTPRINT_Z = 4', 'export const NAV_FOOTPRINT_Z = 0'),
+ ('gen: footprint gate z-slack off', ON, 'export const NAV_GATE_Z = 32', 'export const NAV_GATE_Z = 0'),
+ ('gen: prune seeds one team only', N, "  const seeds = [...map.spawns.T, ...map.spawns.CT]", "  const seeds = [...map.spawns.T]"),
 
  ('roam: waypoints include risky nodes', R, 'if (risky.has(n.id)) continue', ''),
  ('roam: no preference for unvisited places', R, 'const fresh = Math.min(1, age / 3600)', 'const fresh = 1'),
