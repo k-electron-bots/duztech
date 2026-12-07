@@ -5,7 +5,7 @@
  * bot itself saw the enemy, never a live read of where he is now.
  * Ours [U]: the chase ends on arrival (within 96u, 48u of height), when the foe dies, and after CHASE_GIVE_UP
  * ticks. The source ends the chase at the end of the path to the last known position (cs_bot_move_to.cpp ~:263,
- * Idle ~:320) or on the victim death (cs_bot_attack.cpp:69-75), not by distance to the last-seen spot -
+ * Idle ~:320) or on the victim death (cs_bot_attack.cpp:352-362), not by distance to the last-seen spot -
  * ledger row 1.244.
  */
 import { AGGRESSION } from './botcamp'
