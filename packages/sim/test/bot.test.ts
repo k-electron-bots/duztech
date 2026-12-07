@@ -90,30 +90,15 @@ describe('bots seam', () => {
     }
   }, 120000)
 
-  // Aim-gate invariant (judge 12-07). An OFF-FIRE is a fire frame DECIDED by this Update (cad.nextFull advanced on this botThink; not an IN_ATTACK
-  // held from a previous Update through Upkeeps, which the source keeps for up to 12 frames, bot.cpp:77-80) at which the yaw error between the
-  // commanded yaw and the yaw to the ORIGIN of the bot's own target is outside aimGateForClass at the 2D range to that target. The target is the
-  // enemy FireWeaponAtEnemy fires at, GetEnemy() (cs_bot_weapon.cpp:35-45): m.lastFoe is set from the same `best` in the same Update that sets the
-  // fire. The aim spot differs from the origin by a few degrees, so the origin error is checked against the gate's own tolerance. The old basis (the
-  // NEAREST visible enemy) counted a bot aimed at its target (error 0.2-3 degrees) as off when a nearer enemy was also visible (seeds 12 and 15 at
-  // real cadence; seed 8 at a423ea0): that is the threat-ordering question (ledger, parity), counted below as informational, not asserted.
-  // A dead lastFoe inside its awareness window is the sim-side row 1.199 [U] allowance; the source fires at no dead enemy.
   // The stock-band kills bar (#735) is in test/kills-band.test.ts, on one scenario (default profile, 20 seeds, ticks 3000-15000): this file's
   // beforeEach (noticeAlways) changes that scenario's number. Informational only (INFERRED basis, not a parity claim): the 36 s-from-spawn pool
   // above, skill 0.6, measures 1.943 kills per alive bot-minute.
 
-  // Aim-gate invariant (judge 12-07). An OFF-FIRE is a fire frame DECIDED by this Update (cad.nextFull advanced on this botThink; not an IN_ATTACK
-  // held from a previous Update through Upkeeps, which the source keeps for up to 12 frames, bot.cpp:77-80) at which the yaw error between the
-  // commanded yaw and the yaw to the ORIGIN of the bot's own target is outside aimGateForClass at the 2D range to that target. The target is the
-  // enemy FireWeaponAtEnemy fires at, GetEnemy() (cs_bot_weapon.cpp:35-45): m.lastFoe is set from the same `best` in the same Update that sets the
-  // fire. The aim spot differs from the origin by a few degrees, so the origin error is checked against the gate's own tolerance. The old basis (the
-  // NEAREST visible enemy) counted a bot aimed at its target (error 0.2-3 degrees) as off when a nearer enemy was also visible (seeds 12 and 15 at
-  // real cadence; seed 8 at a423ea0): that is the threat-ordering question (ledger, parity), counted below as informational, not asserted.
-  // A dead lastFoe inside its awareness window is the sim-side row 1.199 [U] allowance; the source fires at no dead enemy.
-  // Named bar (#735, stock exchange, judge 12-07): stock kills per alive bot-minute 1.69-2.17 per run, cluster mean 1.92. Measured on this pool
+  // INFERRED-basis pin (judge 12-07), not a parity claim: this file runs noticeAlways (a test convenience, not stock) and 36 s from spawn, so the number is
+  // sensitive to both (the single live-notice scenario in kills-band.test.ts gives 1.589). Named bar (#735, stock exchange): stock kills per alive bot-minute 1.69-2.17 per run, cluster mean 1.92. Measured on this pool
   // (30 seeds, 3600 ticks = 36 s, 12 bots, skill 0.6, from spawn, so a rough comparison until the single scenario of row 1.261 is used here).
   // Status: measured 1.943 at b3b09f3, inside the band (not a re-pin of the old 8: the bar is the stock's, named a priori by the judge).
-  it('kills per alive bot-minute sit in the stock cluster band 1.69-2.17 (#735)', () => {
+  it('INFERRED basis (noticeAlways, 36 s from spawn): kills per alive bot-minute sit in the stock cluster band 1.69-2.17 (#735)', () => {
     cadenceReset()
     const { kills, aliveTicks } = pooled()
     const perBotMin = kills.reduce((a, b) => a + b, 0) / (aliveTicks / 100 / 60)
@@ -122,6 +107,14 @@ describe('bots seam', () => {
     expect(perBotMin).toBeLessThanOrEqual(2.17)
   }, 120000)
 
+  // Aim-gate invariant (judge 12-07). An OFF-FIRE is a fire frame DECIDED by this Update (cad.nextFull advanced on this botThink; not an IN_ATTACK
+  // held from a previous Update through Upkeeps, which the source keeps for up to 12 frames, bot.cpp:77-80) at which the yaw error between the
+  // commanded yaw and the yaw to the ORIGIN of the bot's own target is outside aimGateForClass at the 2D range to that target. The target is the
+  // enemy FireWeaponAtEnemy fires at, GetEnemy() (cs_bot_weapon.cpp:35-45): m.lastFoe is set from the same `best` in the same Update that sets the
+  // fire. The aim spot differs from the origin by a few degrees, so the origin error is checked against the gate's own tolerance. The old basis (the
+  // NEAREST visible enemy) counted a bot aimed at its target (error 0.2-3 degrees) as off when a nearer enemy was also visible (seeds 12 and 15 at
+  // real cadence; seed 8 at a423ea0): that is the threat-ordering question (ledger, parity), counted below as informational, not asserted.
+  // A dead lastFoe inside its awareness window is the sim-side row 1.199 [U] allowance; the source fires at no dead enemy.
   it('a bot never fires an Update-decided shot while its commanded yaw is outside the aim gate of its own target (path-following yaw)', () => {
     cadenceReset()
     let off = 0
