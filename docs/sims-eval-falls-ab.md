@@ -44,7 +44,7 @@ Every alive bot in all 9 holds a knife or an empty primary and pistol (0/0, slot
 | 2024 | 2 | 4436 | 92139 | 2 T, 1 CT, plateau, 0/0 |
 | 2025 | 10 | 6392 | 52362 | 1 CT, 1 T, plateau, 0/0 |
 | 2048 | 1 | 5627 | 94373 | 3 T, 2 CT, plateau, 0/0 except CT 1101 mac10 0/100 pistol 12/24 |
-| 2054 | 18 | 6670 | 41439 | 1 CT (224), 2 T (-64), 1 CT (112), reserves left on 4 of 4 |
+| 2054 | 18 | 6670 | 41439 | 1 CT (224), 2 T (-64), 1 CT (112), reserves left on T 1001, T 1002 and CT 1102; CT 1100 is 0/0 |
 | 2057 | 2 | 8879 | 85761 | 2 CT, 1 T, plateau, 0/0 |
 | 2065 | 3 | 5407 | 87071 | 2 T, 1 CT, mixed z, CT 1100 mp5 0/60 pistol 12/24 |
 
