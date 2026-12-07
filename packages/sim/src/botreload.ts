@@ -141,6 +141,104 @@ export function spotClosestToEnemy(
   return enemy
 }
 
+/** A nav area as the retreat-spot search needs it (see NavAreaDef in maps/arena.ts). */
+export interface ReachArea {
+  id: number
+  lo: Vec3
+  hi: Vec3
+  conns: number[][]
+}
+
+/** 2D distance from a point to an area's box (GetClosestPointOnArea, the z part is dropped by Make2D). */
+const closest2d = (a: ReachArea, p: Vec3): number => {
+  const x = Math.min(Math.max(p[0], a.lo[0]), a.hi[0])
+  const y = Math.min(Math.max(p[1], a.lo[1]), a.hi[1])
+  return Math.hypot(x - p[0], y - p[1])
+}
+const centre = (a: ReachArea): Vec3 => [
+  (a.lo[0] + a.hi[0]) / 2,
+  (a.lo[1] + a.hi[1]) / 2,
+  (a.lo[2] + a.hi[2]) / 2,
+]
+
+/**
+ * The area a bot stands in (the source's last known area, GetNavArea): the box containing its feet in 2D, the one whose
+ * floor is nearest in z when areas overlap; with none, the nearest box in 2D. [U] stand-in for UpdateLastKnownArea.
+ */
+export function areaAt(areas: readonly ReachArea[], pos: Vec3): ReachArea | null {
+  let best: ReachArea | null = null
+  let bestKey = Number.POSITIVE_INFINITY
+  for (const a of areas) {
+    const d2 = closest2d(a, pos)
+    const dz = Math.abs((a.lo[2] + a.hi[2]) / 2 - pos[2])
+    const key = d2 > 0 ? 1e6 + d2 : dz
+    if (key < bestKey) {
+      bestKey = key
+      best = a
+    }
+  }
+  return best
+}
+
+/**
+ * SearchSurroundingAreas (nav_area.h:927-961, :964+) from the bot's area: breadth-first over the four connection lists; an
+ * unmarked neighbour is added when its closest point is within maxRange of the bot in 2D AND the centre-to-centre distance
+ * along the first-found parent chain is at most 1.5 x maxRange ("some fudge due to large size areas"). The start area is
+ * always visited. Returns the visited area ids. [R] source-read, replayed against the oracle's 93 retreat calls.
+ */
+export function areasInReach(
+  areas: readonly ReachArea[],
+  start: ReachArea,
+  pos: Vec3,
+  maxRange: number,
+): Set<number> {
+  const byId = new Map<number, ReachArea>()
+  for (const a of areas) byId.set(a.id, a)
+  const marked = new Set<number>([start.id])
+  const cost = new Map<number, number>([[start.id, 0]])
+  const out = new Set<number>([start.id])
+  const queue: ReachArea[] = [start]
+  for (let i = 0; i < queue.length; i++) {
+    const u = queue[i] as ReachArea
+    const cu = centre(u)
+    for (const dir of u.conns) {
+      for (const id of dir) {
+        const v = byId.get(id)
+        if (!v || marked.has(id)) continue
+        marked.add(id)
+        if (closest2d(v, pos) < maxRange) {
+          const cv = centre(v)
+          const d = (cost.get(u.id) ?? 0) + Math.hypot(cv[0] - cu[0], cv[1] - cu[1], cv[2] - cu[2])
+          cost.set(id, d)
+          if (d <= 1.5 * maxRange) {
+            queue.push(v)
+            out.add(id)
+          }
+        }
+      }
+    }
+  }
+  return out
+}
+
+/** The hiding spots of every area the search reaches (the order within an area is the export's). */
+export function spotsInReach(
+  areas: readonly ReachArea[],
+  spots: readonly Vec3[],
+  spotAreas: readonly number[],
+  pos: Vec3,
+  startArea: ReachArea | null,
+  maxRange: number,
+): Vec3[] {
+  const start = startArea ?? areaAt(areas, pos)
+  if (!start) return []
+  const reach = areasInReach(areas, start, pos, maxRange)
+  const out: Vec3[] = []
+  for (let i = 0; i < spots.length; i++)
+    if (reach.has(spotAreas[i] as number)) out.push(spots[i] as Vec3)
+  return out
+}
+
 /**
  * FindNearbyRetreatSpot (cs_bot.cpp:874-890, CollectRetreatSpotsFunctor cs_bot.h:1485-1530), flattened
  * to a spot list: the source walks the nav areas' hiding-spot lists in BFS order and keeps the first

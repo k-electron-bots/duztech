@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest'
 import { botThink } from '../src/bot'
 import {
+  areaAt,
   findNearbyRetreatSpot,
   spotClosestToEnemy,
   hideToReloadWantsSpot,
@@ -285,7 +286,10 @@ describe('hide-to-reload retreat wiring (ReloadCheck tail, cs_bot_weapon.cpp:738
       m.lastEngaged = 1001 - sinceSaw
       const spots = g.map.hidingSpots
       // A spot the enemy cannot see (platform edge blocks the ray): in range, not occupied, not visible.
+      const spotAreas = g.map.hidingSpotAreas
       g.map.hidingSpots = [[a.move.pos[0], a.move.pos[1] + 100, a.move.pos[2] - 50]]
+      // the synthetic spot belongs to the bot's own nav area (the start area is always in reach)
+      g.map.hidingSpotAreas = [areaAt(g.map.navAreas, a.move.pos)?.id ?? -1]
       g.tick = 1001
       let n = 0
       const counting = {
@@ -297,6 +301,7 @@ describe('hide-to-reload retreat wiring (ReloadCheck tail, cs_bot_weapon.cpp:738
       } as Rng
       botThink(g, a, counting, prof)
       g.map.hidingSpots = spots
+      g.map.hidingSpotAreas = spotAreas
       expect(a.input.reload).toBe(true)
       return n
     }
