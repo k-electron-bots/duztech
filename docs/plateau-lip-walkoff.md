@@ -1,5 +1,10 @@
 # Walk-off at the plateau lips (rig probe, aim_duztec)
 
+Label: VERIFIED (measurement, committed fixture); "alive" rests on hp 100 and the log, see the caveat below.
+Rig command (runlip.sh): `env DUZ_TRACE=1 DUZ_GIVE='weapon_usp,' DUZ_SETPOS=X,Y,Z DUZ_BOTSTOP=1 ~/rig/run.sh NAME.in.csv NAME.out.csv aim_duztec 40`; west `runlip.sh lip-west-walk -2657 37 262 180 100 1500`, east `runlip.sh lip-east-walk -900 -60 262 0 100 1500`.
+Build: ReGameDLL source commit 1f16a7f25c14225931f8df1abc51f68d18ded839 plus the uncommitted rig-only env hooks (DUZ_* in animating.cpp, bot/, bot.cpp), FIXES+ADD+API defined; cs.so md5 5b6bedb3988e960157b385bd03d8b1ca; aim_duztec.bsp md5 d7acceed15d31d80285eb400c5ebc435.
+
+
 Judge-requested probe: does the oracle kill, clamp or remove a full-health bot that walks off the z=224 plateau into the void? Fixtures: `packages/sim/test/fixtures/oracle/plateau-lip/lip-{west,east}-walk.{in,out}.csv`, `.log.txt`, script `runlip.sh`. Rig: ReGameDLL source build on retail HLDS, map aim_duztec (real BSP), one bot (Duz), 1500 rows (about 14.4 s past the lip), weapon USP (DUZ_GIVE weapon_usp, default loadout wid 17 clip 20, no weapon change).
 
 Setup (VERIFIED, from the fixtures): bot placed with DUZ_SETPOS on the plateau (origin z 262, settles to 260.03 = feet 224 + 36, flags 8712 grounded), then a constant usercmd: forward 100 (u/s command), yaw 180 (west) or 0 (east), pitch 0, msec 10. No attacker, no damage, no knockback. West start (-2657, 37), east start (-900, -60).
