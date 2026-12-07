@@ -1,8 +1,9 @@
-import type { GameMap } from './maps/arena'
 import { CONTENTS_WATER, type Hull } from './bsp'
-import { type PlayerMove, type UserCmd, newPlayerMove, stepPlayer } from './movement'
-import type { Vec3 } from './vec'
+import type { GameMap } from './maps/arena'
 import navData from './maps/arena-nav.json'
+import { newPlayerMove, type PlayerMove, stepPlayer, type UserCmd } from './movement'
+import type { NavFootprint } from './oraclenav'
+import type { Vec3 } from './vec'
 
 /**
  * Bot navigation graph, generated from the arena collision data by flood-filling with the real
@@ -247,7 +248,12 @@ function jumpRobust(
 }
 
 /** Phase 2: long jump links (gaps, ledges, crouch-jumps) between lattice nodes the walk edges leave disconnected. */
-function addJumpLinks(map: GameMap, nodes: NavNode[], findNear: (p: Vec3) => number): void {
+function addJumpLinks(
+  map: GameMap,
+  nodes: NavNode[],
+  findNear: (p: Vec3) => number,
+  linked: (a: number, b: number) => boolean,
+): void {
   const live = finishGraph(nodes)
   const coarse = Array.from({ length: 16 }, (_, i) => -180 + i * 22.5)
   const fine = Array.from({ length: 48 }, (_, i) => -180 + i * 7.5)
@@ -267,6 +273,9 @@ function addJumpLinks(map: GameMap, nodes: NavNode[], findNear: (p: Vec3) => num
           const bid = findNear(land)
           if (bid < 0 || bid === a.id) continue
           const b = nodes[bid] as NavNode
+          // Judge-ruled (row 1.228): a link exists only where the .nav connects the areas
+          // the two nodes map to; jump/fall links are searched only between kept nodes.
+          if (!linked(a.id, bid)) continue
           // Land only on solid footing (a jump that ends on a lip is a coin flip for a real bot).
           if (!supported(map, land) && !solid(map, land)) continue
           if (!supported(map, b.pos) && !solid(map, b.pos)) continue
@@ -323,8 +332,9 @@ export function waterProbe(map: GameMap): (x: number, y: number, z: number) => b
     map.bsp.pointContents(h0, [x, y, z - 48]) === CONTENTS_WATER
 }
 
-export function buildNav(map: GameMap): NavGraph {
+export function buildNav(map: GameMap, fp?: NavFootprint): NavGraph {
   const nodes: NavNode[] = []
+  const nodeArea: number[][] = []
   const index = new Map<string, number[]>()
   const cellKey = (p: Vec3) => `${Math.round(p[0] / NAV_STEP)},${Math.round(p[1] / NAV_STEP)}`
   const addNode = (p: Vec3): { id: number; fresh: boolean } => {
@@ -336,20 +346,31 @@ export function buildNav(map: GameMap): NavGraph {
     }
     const id = nodes.length
     nodes.push({ id, pos: p, edges: [] })
+    nodeArea.push(fp ? fp.candidatesOf(p) : [])
     if (list) list.push(id)
     else index.set(k, [id])
     return { id, fresh: true }
+  }
+  // Judge-ruled (row 1.228): an edge exists only where the .nav connects the areas its
+  // endpoints map to (same area always links). No footprint: everything links, as before.
+  const linked = (a: number, b: number): boolean => {
+    if (!fp) return true
+    for (const A of nodeArea[a] as number[])
+      for (const B of nodeArea[b] as number[]) if (A === B || fp.linked(A, B)) return true
+    return false
   }
   const queue: number[] = []
   for (const team of ['T', 'CT'] as const)
     for (const s of map.spawns[team]) {
       const m = settle(map, s, 0)
       if (!m) continue
-      const r = addNode([
+      const at: Vec3 = [
         Math.round(s[0] / NAV_STEP) * NAV_STEP,
         Math.round(s[1] / NAV_STEP) * NAV_STEP,
         m.pos[2],
-      ])
+      ]
+      if (fp && !fp.keep(at)) continue
+      const r = addNode(at)
       if (r.fresh) queue.push(r.id)
     }
   for (let qi = 0; qi < queue.length; qi++) {
@@ -389,6 +410,8 @@ export function buildNav(map: GameMap): NavGraph {
       // The walker must land on the target column (a jump that overshoots is not a lattice edge).
       if (Math.hypot(res.pos[0] - target()[0], res.pos[1] - target()[1]) > 14) continue
       const endPos: Vec3 = res.pos
+      // Nodes live only inside the .nav footprint; the flood never steps off it.
+      if (fp && !fp.keep(endPos)) continue
       const r = addNode(endPos)
       if (r.id === a.id) continue
       if (!settle(map, nodes[r.id]?.pos as Vec3, 0)) continue
@@ -397,7 +420,7 @@ export function buildNav(map: GameMap): NavGraph {
         Math.hypot(b.pos[0] - a.pos[0], b.pos[1] - a.pos[1], b.pos[2] - a.pos[2]) *
           (jump ? 1.6 : 1) +
         (jump ? 30 : 0)
-      if (!a.edges.some((e) => e.to === b.id))
+      if (!a.edges.some((e) => e.to === b.id) && linked(a.id, b.id))
         a.edges.push({
           to: b.id,
           cost,
@@ -423,7 +446,7 @@ export function buildNav(map: GameMap): NavGraph {
     }
     return best
   }
-  addJumpLinks(map, nodes, findNear)
+  addJumpLinks(map, nodes, findNear, linked)
   const ok = nodes.map((n) => supported(map, n.pos))
   for (const n of nodes)
     for (const e of n.edges)
@@ -557,27 +580,35 @@ export function navFor(map: GameMap): NavGraph {
   return g
 }
 
-/** Keep only nodes that are reachable from AND can return to `seed` (drops one-way pockets a bot could never leave). */
-export function pruneToCore(nodes: NavNode[], seed: number): NavNode[] {
+/**
+ * Keep only nodes that are reachable from AND can return to one of `seeds` (drops one-way
+ * pockets a bot could never leave). Every spawn of both teams seeds the prune, so each
+ * side of a disconnected map keeps its own core.
+ */
+export function pruneToCore(nodes: NavNode[], seeds: number[]): NavNode[] {
   const g = finishGraph(nodes)
-  const fwd = g.costsFrom(seed)
   const rev: number[][] = nodes.map(() => [])
   for (const n of nodes) for (const e of n.edges) (rev[e.to] as number[]).push(n.id)
-  const seen = new Uint8Array(nodes.length)
-  const stack = [seed]
-  seen[seed] = 1
-  while (stack.length) {
-    const u = stack.pop() as number
-    for (const v of rev[u] as number[])
-      if (!seen[v]) {
-        seen[v] = 1
-        stack.push(v)
-      }
+  const keep = new Uint8Array(nodes.length)
+  for (const seed of seeds) {
+    const fwd = g.costsFrom(seed)
+    const seen = new Uint8Array(nodes.length)
+    const stack = [seed]
+    seen[seed] = 1
+    while (stack.length) {
+      const u = stack.pop() as number
+      for (const v of rev[u] as number[])
+        if (!seen[v]) {
+          seen[v] = 1
+          stack.push(v)
+        }
+    }
+    for (const n of nodes) if (Number.isFinite(fwd[n.id] as number) && seen[n.id]) keep[n.id] = 1
   }
   const remap = new Int32Array(nodes.length).fill(-1)
   const out: NavNode[] = []
   for (const n of nodes)
-    if (Number.isFinite(fwd[n.id] as number) && seen[n.id]) {
+    if (keep[n.id]) {
       remap[n.id] = out.length
       out.push({ id: out.length, pos: n.pos, edges: [] })
     }
@@ -664,12 +695,14 @@ export function landsOnFirstTouchdown(map: GameMap, from: Vec3, e: NavEdge, goal
   return true
 }
 
-export function generateNav(map: GameMap): NavData {
-  const g = buildNav(map)
+export function generateNav(map: GameMap, fp?: NavFootprint): NavData {
+  const g = buildNav(map, fp)
   for (const n of g.nodes)
     n.edges = n.edges.filter(
       (e) => !e.jump || landsOnFirstTouchdown(map, n.pos, e, (g.nodes[e.to] as NavNode).pos),
     )
-  const seed = g.nearest(map.spawns.T[0] as Vec3, 40)
-  return navToData(pruneToCore(g.nodes, seed))
+  const seeds = [...map.spawns.T, ...map.spawns.CT]
+    .map((s) => g.nearest(s as Vec3, 40))
+    .filter((id) => id >= 0)
+  return navToData(pruneToCore(g.nodes, seeds))
 }
