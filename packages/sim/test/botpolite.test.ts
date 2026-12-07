@@ -60,3 +60,44 @@ describe('politeStep [R]', () => {
     expect(politeStep(m, 0, 0.5, false, true)).toEqual({ wait: false, repath: false })
   })
 })
+
+describe('mutual head-on wait ends at the source bound (:1486-1500)', () => {
+  it("two bots in each other's way both wait 5 - 3 x aggression s, then both repath", () => {
+    const aggr = 0.5
+    const a = newPolite()
+    const b = newPolite()
+    // Two bots head-on: each is the other's blocker for as long as neither moves.
+    expect(friendInTheWay([0, 0, 0], [200, 0, 0], [[60, 0, 0]])).toBe(true)
+    expect(friendInTheWay([60, 0, 0], [-140, 0, 0], [[0, 0, 0]])).toBe(true)
+    const bound = politeDuration(aggr)
+    expect(bound).toBe(Math.round(3.5 * 100))
+    let waitedA = 0
+    let waitedB = 0
+    let repathA = -1
+    let repathB = -1
+    for (let t = 0; t < bound + 50; t++) {
+      const ra = politeStep(a, t, aggr, true, true)
+      const rb = politeStep(b, t, aggr, true, true)
+      if (ra.wait && repathA < 0) waitedA++
+      if (rb.wait && repathB < 0) waitedB++
+      if (ra.repath && repathA < 0) repathA = t
+      if (rb.repath && repathB < 0) repathB = t
+    }
+    expect(waitedA).toBe(bound)
+    expect(waitedB).toBe(bound)
+    expect(repathA).toBe(bound)
+    expect(repathB).toBe(bound)
+  })
+  it('after the repath a bot that is still blocked starts a fresh wait, never an unbounded one', () => {
+    const a = newPolite()
+    const bound = politeDuration(0.5)
+    let run = 0
+    let longest = 0
+    for (let t = 0; t < 5 * bound; t++) {
+      const r = politeStep(a, t, 0.5, true, true)
+      run = r.wait ? run + 1 : 0
+      longest = Math.max(longest, run)
+    }
+    expect(longest).toBeLessThanOrEqual(bound)
+  })
+})
