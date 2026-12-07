@@ -506,6 +506,37 @@ export function finishGraph(nodes: NavNode[]): NavGraph {
   }
   let edgeCount = 0
   for (const n of nodes) edgeCount += n.edges.length
+  // Weak-component labels, computed once: nodes in different components can never have a path, so
+  // path() across labels returns null without running Dijkstra over the whole reachable component.
+  // The answer is identical to the search's (a cross-component search only ever returns null); this
+  // matters because a hunt pick that lands in another component is dropped and re-picked next tick
+  // (cs_bot_hunt.cpp re-picks on ComputePath failure), and on a 64/67-component graph most draws
+  // fail — without the short-circuit each one is a full-component Dijkstra per bot per tick.
+  const comp = new Int32Array(nodes.length).fill(-1)
+  {
+    const rev: number[][] = nodes.map(() => [])
+    for (const n of nodes) for (const e of n.edges) (rev[e.to] as number[]).push(n.id)
+    let ncomp = 0
+    for (let i = 0; i < nodes.length; i++) {
+      if (comp[i] >= 0) continue
+      comp[i] = ncomp
+      const stack = [i]
+      while (stack.length) {
+        const u = stack.pop() as number
+        for (const e of (nodes[u] as NavNode).edges)
+          if (comp[e.to] < 0) {
+            comp[e.to] = ncomp
+            stack.push(e.to)
+          }
+        for (const v of rev[u] as number[])
+          if (comp[v] < 0) {
+            comp[v] = ncomp
+            stack.push(v)
+          }
+      }
+      ncomp++
+    }
+  }
   const dijkstra = (
     from: number,
     to = -1,
@@ -557,6 +588,7 @@ export function finishGraph(nodes: NavNode[]): NavGraph {
       return best
     },
     path(from, to, avoid, extra) {
+      if (comp[from] !== comp[to]) return null
       const { dist, prev } = dijkstra(from, to, avoid, extra)
       if (!Number.isFinite(dist[to] as number)) return null
       const out = [to]
