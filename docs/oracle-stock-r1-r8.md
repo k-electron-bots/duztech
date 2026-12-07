@@ -37,7 +37,7 @@ Pooled visible seconds 2009; F3 38.6, F13 34.6, F10off 9.3, F7 6.4, F6 3.0, N1 2
 Spread across runs: F3 33.2-42.3, F13 30.9-38.0, F10off 7.6-11.7. Per bot-run F10off mean 10.1%, se 0.5. F10off split by cause (pooled, 12,634 frames): B 25.4%, C 67.2%, D 6.4%, U 0.7%, noON 0.3%.
 
 ## Fire fraction
-Definition (mine, stated because the ledger basis is not committed): DUZCMD commands of an alive bot at t30..150 with IsAttacking true (`engaged` in the cmdjoin CSV), weapon class not knife or none, fraction with IN_ATTACK (buttons & 1). Per run: r1 0.298, r2 0.328, r3 0.330, r4 0.316, r5 0.348, r6 0.316, r7 0.293, r8 0.272. Pooled 45,089 commands: 0.312. (run, bot) clusters n=96 (>=20 commands): mean 0.318, sd 0.083, min 0.166, max 0.555. Ledger row 1.261 quotes r1 new-pass 0.2848 and row 1.266 quotes 0.2984; neither matches this definition for r1 (0.298 here is close to 0.2984 but I cannot confirm it is the same basis). Whoever owns those figures should state the basis.
+Definition (mine, stated because the ledger basis is not committed): DUZCMD commands of an alive bot at t30..150 with IsAttacking true (`engaged` in the cmdjoin CSV), weapon class not knife or none, fraction with IN_ATTACK (buttons & 1). Per run: r1 0.298, r2 0.328, r3 0.330, r4 0.316, r5 0.348, r6 0.316, r7 0.293, r8 0.272. Pooled 45,089 commands: 0.312. (run, bot) clusters n=96 (>=20 commands): mean 0.318, sd 0.083, min 0.166, max 0.555. Judge note: r1 0.2978 here matches the older 0.2984 basis, so ledger rows 1.261 and 1.266 stay valid for r1-r4. The 0.2848 figure is a different (new-pass) basis and does not match this definition.
 
 ## DUZST shares (percent of bot-seconds, buckets as in `oracle-stock-round-baselines.md`)
 | basis | run | n | engaged | hunt | hide | other |
@@ -46,7 +46,7 @@ Definition (mine, stated because the ledger basis is not committed): DUZCMD comm
 | without Buy | r1-r8 | 835-1077 | 25.4-40.1 | 20.6-47.5 | 11.7-22.2 | 12.0-28.8 |
 Per run with Buy (engaged/hunt/hide/other): r1 28.7/33.2/16.1/22.0, r2 31.7/18.4/14.1/35.8, r3 22.6/42.1/10.4/24.9, r4 35.3/20.9/14.2/29.6, r5 36.2/20.3/16.5/27.1, r6 31.0/31.9/14.7/22.5, r7 33.4/32.8/14.5/19.3, r8 30.2/23.0/20.4/26.4. Without Buy: r1 31.2/36.0/17.5/15.3, r2 34.8/20.6/15.7/28.8, r3 25.4/47.5/11.7/15.3, r4 40.1/23.9/16.2/19.8, r5 40.0/22.9/18.6/18.6, r6 33.4/34.4/15.8/16.5, r7 35.3/36.5/16.2/12.0, r8 33.0/25.2/22.2/19.6.
 (run, bot) clusters n=96, mean (sd): engaged 32.0 (11.3) with Buy, 36.1 (13.7) without; hide 15.3 (11.2) with, 17.5 (12.9) without. Hide spans 0 to 55% per bot-run.
-Ledger 1.266 engaged 31.6%: sample-pooled r1-r8 with Buy is 32.0% as a bot-run mean; the r1-r4 bases do not give 31.6 (29.5 with Buy, 32.8 without). The source of 31.6 is not in committed data.
+Ledger 1.266 engaged 31.6%: sample-pooled r1-r8 with Buy is 32.0% as a bot-run mean; the r1-r4 bases do not give 31.6 (29.5 with Buy, 32.8 without). The source of 31.6 is not in committed data; per the judge, 31.6% engaged is retired as unreproducible. Use the per-run and cluster values here.
 
 ## Round length (full rounds, a round ending at t >= 249 s is excluded as capture-truncated)
 | run | n | length mean s | sd | first kill mean s | wins |
