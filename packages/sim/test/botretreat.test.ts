@@ -4,6 +4,7 @@ import { newAttack, attackStep } from '../src/botattack'
 import { noticeAlways } from '../src/botnoticable'
 import { IGNORE_ENEMIES_TICKS, hideTick, isHiding, newHide, startHide } from '../src/botretreat'
 import { Game, type Player } from '../src/game'
+import { newGun } from '../src/gun'
 import { loadArena } from '../src/maps/arena'
 import { Rng } from '../src/rng'
 import type { Vec3 } from '../src/vec'
@@ -110,7 +111,10 @@ describe('TryToRetreat in the attack state', () => {
     let back = 0
     let running = 0
     for (let t = 0; t < 2000; t++) {
-      const r = attackStep(at, rng, t, 450, 0.3, false, true, true, { outnumbered: false, aggression: 1 })
+      const r = attackStep(at, rng, t, 450, 0.3, false, true, true, {
+        outnumbered: false,
+        aggression: 1,
+      })
       at.dodges = false
       if (t < at.retreatUntil) {
         running++
@@ -140,5 +144,61 @@ describe('TryToRetreat in the attack state', () => {
     expect(hideTick(h, [-90, 0, 0])).toEqual({ atSpot: false, crouch: true })
     expect(hideTick(h, [90, 0, 0])).toEqual({ atSpot: true, crouch: true })
     expect(h.ignoreUntil).toBe(0)
+  })
+})
+
+// Mid-travel re-engagement (cs_bot_update.cpp:355-405, cs_bot.cpp:725-742): while IgnoreEnemies runs the disposition is ignore and
+// no attack starts; once it has elapsed (or arrival reset it to OPPORTUNITY_FIRE, cs_bot_hide.cpp:372) a visible threat makes Attack
+// replace the Hide state (cs_bot_hide.cpp:452 OnExit). A knife bot hiding waits until the threat is within 250 (update.cpp:381-388).
+describe('Attack replaces Hide once enemies are no longer ignored', () => {
+  const saved = map.hidingSpots
+  afterAll(() => {
+    map.hidingSpots = saved
+  })
+  function hiding(ignoreTicks: number, knife = false, enemyDist = 600) {
+    const { g, a, b } = setup()
+    b.move.pos = [a.move.pos[0], a.move.pos[1] + enemyDist, a.move.pos[2]]
+    map.hidingSpots = []
+    const rng = new Rng(11)
+    for (let i = 0; i < 40; i++) botThink(g, a, rng, prof)
+    const m = botMemOf(a)
+    if (!m?.wasEngaging) throw new Error('setup: bot is not engaged')
+    if (knife) {
+      a.guns = { 3: newGun('knife') }
+      a.slot = 3
+    }
+    startHide(m.hide, [a.move.pos[0] + 800, a.move.pos[1], a.move.pos[2]], g.tick, rng, ignoreTicks)
+    m.hide.until = g.tick + 1500
+    for (let i = 0; i < 3; i++) {
+      g.step()
+      botThink(g, a, rng, prof)
+    }
+    return { m, g }
+  }
+  it('enemies ignored (timer running): the Hide state stays with an enemy in sight', () => {
+    const { m } = hiding(1000)
+    expect(m.hide.spot).not.toBeNull()
+  })
+  it('the ignore timer elapsed and an enemy is in sight: Attack replaces Hide', () => {
+    const { m } = hiding(0)
+    expect(m.hide.spot).toBeNull()
+  })
+  it('a knife bot that is hiding keeps hiding until the threat is within 250u', () => {
+    expect(hiding(0, true, 600).m.hide.spot).not.toBeNull()
+    expect(hiding(0, true, 200).m.hide.spot).toBeNull()
+  })
+  it('the Hide duration check waits for a reload to finish (cs_bot_hide.cpp:74-76)', () => {
+    const { m, g } = hiding(1000)
+    const a = [...g.players.values()][0] as Player
+    m.hide.until = g.tick // duration out
+    const gun = a.guns[a.slot]
+    if (!gun) throw new Error('setup: no gun')
+    gun.reloadDoneTick = g.tick + 500
+    const rng = new Rng(3)
+    botThink(g, a, rng, prof)
+    expect(m.hide.spot).not.toBeNull()
+    gun.reloadDoneTick = 0
+    botThink(g, a, rng, prof)
+    expect(m.hide.spot).toBeNull()
   })
 })

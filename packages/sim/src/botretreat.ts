@@ -11,10 +11,15 @@ import type { Vec3 } from './vec'
  * enemies starts no attack but still fires at the enemy it sees (cs_bot_update.cpp:485-488). Reaching the spot (within
  * 20u, cs_bot_hide.cpp:376-387) sets the disposition back to opportunity fire, which ends the ignoring; within 200u the bot crouches
  * (:371-374).
- * Not ported from the Hide state: the 50% ambush hold with its noise investigation, hurt-while-sitting re-search, and the
- * re-pick when the path fails (the replica hands the route to the nav follower and leaves when the hold time is up).
- * Known gap (row 1.192): the arena has no hiding spots, so on production data the search always misses and this is the
- * "no safe spots" branch.
+ * Ported from the update loop: with enemies no longer ignored (timer out, or arrival reset the disposition) a visible threat starts
+ * Attack, which replaces the Hide state (cs_bot_update.cpp:355-405, OnExit cs_bot_hide.cpp:452); a knife bot that is hiding waits
+ * until the threat is within 250 (:381-388). The Hide duration check waits for a reload to finish (cs_bot_hide.cpp:74-76).
+ * Not ported from the Hide state (named gaps, rows 1.219 and 1.220): (1) the en-route occupied-spot re-pick, up to 3 retries then
+ * Idle (cs_bot_hide.cpp:343-363) and the path-failure re-pick (:395+) are row 1.219; they are what bounds travel time in the source.
+ * Row 1.220, the rest: (2) EquipPistol 5 s throttle (cs_bot_weapon.cpp:471-481); (3) EquipBestWeapon on arrival (hide.cpp:379);
+ * (4) the arrival look-angle scan (hide.cpp:389-410); (5) the 50% hold-position roll with noise investigation (:43-57, :240-262);
+ * (6) hurt-while-sitting Idle (:327-332). Trigger for 1.220: the stack gate misses and the state breakdown points at Hide.
+ * Known gap (row 1.192): an empty list is the "no safe spots" branch.
  */
 export const RETREAT_MAX_RANGE = 1000
 export const IGNORE_ENEMIES_TICKS = 10 * TICK_RATE
@@ -36,9 +41,15 @@ export const isHiding = (h: HideMem, tick: number): boolean => h.spot !== null &
 export const isIgnoringEnemies = (h: HideMem, tick: number): boolean => tick < h.ignoreUntil
 
 /** TryToRetreat success: IgnoreEnemies(10 s), Hide(spot, RANDOM(3, 15) s). */
-export function startHide(h: HideMem, spot: Vec3, tick: number, rng: Rng): void {
+export function startHide(
+  h: HideMem,
+  spot: Vec3,
+  tick: number,
+  rng: Rng,
+  ignoreTicks: number = IGNORE_ENEMIES_TICKS,
+): void {
   h.spot = spot
-  h.ignoreUntil = tick + IGNORE_ENEMIES_TICKS
+  h.ignoreUntil = tick + ignoreTicks
   h.until = tick + Math.round(rng.range(HIDE_HOLD_MIN_S, HIDE_HOLD_MAX_S) * TICK_RATE)
 }
 

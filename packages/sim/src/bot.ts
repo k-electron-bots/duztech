@@ -621,8 +621,21 @@ export function botThink(game: Game, p: Player, rng: Rng, who: number | BotProfi
   }
   const knifeOut = p.guns[p.slot]?.weaponId === 'knife'
   // Hide state (TryToRetreat success): it ends when its duration is out; while IgnoreEnemies runs no attack starts.
-  if (m.hide.spot && game.tick >= m.hide.until) endHide(m.hide)
+  // The Hide state waits for a reload to finish before it leaves (cs_bot_hide.cpp:74-76: the whole duration check sits inside !IsActiveWeaponReloading).
+  const curGun = p.guns[p.slot]
+  const reloadingNow = !!curGun && (curGun.reloadDoneTick > 0 || curGun.shellState !== 0)
+  if (m.hide.spot && game.tick >= m.hide.until && !reloadingNow) endHide(m.hide)
   const ignoring = isIgnoringEnemies(m.hide, game.tick)
+  // Mid-travel re-engagement (cs_bot_update.cpp:355-405): with enemies no longer ignored, a visible threat starts Attack, which
+  // replaces the Hide state (OnExit, cs_bot_hide.cpp:452). A knife bot that is hiding waits until the threat is within 250.
+  if (m.hide.spot && engaging && best && !ignoring) {
+    const dEnemy = Math.hypot(
+      best.move.pos[0] - p.move.pos[0],
+      best.move.pos[1] - p.move.pos[1],
+      best.move.pos[2] - p.move.pos[2],
+    )
+    if (!(knifeOut && dEnemy >= 250)) endHide(m.hide)
+  }
   if (engaging && best && !ignoring) {
     const foe: Player = best
     // IsOutnumbered: friends seen in the last 3 s < enemies seen - 1 (cs_bot.cpp:659-673).
@@ -739,7 +752,8 @@ export function botThink(game: Game, p: Player, rng: Rng, who: number | BotProfi
       m.camp.state = 'none'
   }
   const hideHold = hideOn && spotNow.atSpot
-  const ambushHold = hideHold || (!engaging && (ambushing(m.attack, game.tick) || m.camp.state === 'hold'))
+  const ambushHold =
+    hideHold || (!engaging && (ambushing(m.attack, game.tick) || m.camp.state === 'hold'))
   // A stationary hold is not stuck: the stuck-hop would send a bot at a bank into the pool.
   const unstick = game.tick < m.unstickUntil && !ambushHold
   // No enemy in sight: an unarmed bot with a free pickup in reach routes to it over the nav graph, otherwise it roams.
