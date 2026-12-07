@@ -748,7 +748,7 @@ export function botThink(game: Game, p: Player, rng: Rng, who: number | BotProfi
         clearClue(p, clue)
       else node = nav.nearest(clue.pos, 160)
     }
-    // Lost sight of an enemy for a few seconds: go to where he was last seen (cs_bot_attack.cpp) [R].
+    // Lost sight of an enemy for a few seconds: go to where he was last seen (cs_bot_attack.cpp:439-461) [R].
     if (node < 0) {
       const spot = chaseGoal(
         m.chase,
@@ -757,6 +757,7 @@ export function botThink(game: Game, p: Player, rng: Rng, who: number | BotProfi
         p.move.ducked,
         m.lastFoe?.alive !== false,
         prof.aggression,
+        weapon(p.guns[p.slot]?.weaponId ?? 'knife').cls === 'sniper',
       )
       if (spot) node = nav.nearest(spot, 160)
     }

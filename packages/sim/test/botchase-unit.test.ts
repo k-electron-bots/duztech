@@ -66,3 +66,53 @@ describe('chase timing and ending [R] [U]', () => {
     expect(c.pos).toBeNull()
   })
 })
+
+describe('every arm of the chase trigger (cs_bot_attack.cpp:439-461) [R]', () => {
+  // The thresholds are 2.0 / 4.0 / 3.0 s at aggression 1 / 0 / 0.5, +3 s with a sniper rifle, else +1 s
+  // crouching; the 1.5 / 2.7 / 3.5 / 4.7 s figures in the superseded end-to-end pin were sample points, not
+  // thresholds. chaseGoal fires strictly past the threshold: one tick either side is pinned.
+  const far: [number, number, number] = [1000, 0, 0]
+  const spot: [number, number, number] = [0, 0, 0]
+  const fresh = (seenAt = 100) => {
+    const c = newChase()
+    seeEnemy(c, spot, seenAt)
+    return c
+  }
+  it('threshold 2.0 s at aggression 1, strict >, one tick either side', () => {
+    expect(chaseGoal(fresh(), far, 100 + 2 * TICK_RATE, false, true, 1)).toBeNull()
+    expect(chaseGoal(fresh(), far, 101 + 2 * TICK_RATE, false, true, 1)).toEqual(spot)
+  })
+  it('threshold 4.0 s at aggression 0, strict >, one tick either side', () => {
+    expect(chaseGoal(fresh(), far, 100 + 4 * TICK_RATE, false, true, 0)).toBeNull()
+    expect(chaseGoal(fresh(), far, 101 + 4 * TICK_RATE, false, true, 0)).toEqual(spot)
+  })
+  it('threshold 3.0 s at the 0.5 default, strict >, one tick either side', () => {
+    expect(chaseGoal(fresh(), far, 100 + 3 * TICK_RATE, false, true)).toBeNull()
+    expect(chaseGoal(fresh(), far, 101 + 3 * TICK_RATE, false, true)).toEqual(spot)
+  })
+  it('+3 s with a sniper rifle, superseding the crouch second, strict >, one tick either side', () => {
+    // aggression 1 with a sniper: 2 + 0 + 3 = 5 s; crouching does not add on top.
+    expect(chaseGoal(fresh(), far, 100 + 5 * TICK_RATE, false, true, 1, true)).toBeNull()
+    expect(chaseGoal(fresh(), far, 101 + 5 * TICK_RATE, false, true, 1, true)).toEqual(spot)
+    expect(chaseGoal(fresh(), far, 100 + 5 * TICK_RATE, true, true, 1, true)).toBeNull()
+    expect(chaseGoal(fresh(), far, 101 + 5 * TICK_RATE, true, true, 1, true)).toEqual(spot)
+  })
+  it('+1 s crouching when not sniping, strict >, one tick either side', () => {
+    // aggression 1 crouched: 2 + 0 + 1 = 3 s.
+    expect(chaseGoal(fresh(), far, 100 + 3 * TICK_RATE, true, true, 1)).toBeNull()
+    expect(chaseGoal(fresh(), far, 101 + 3 * TICK_RATE, true, true, 1)).toEqual(spot)
+  })
+  it('a fresh sighting restarts the wait (the visible case never chases)', () => {
+    // While the enemy is visible the caller refreshes the spot and never calls chaseGoal; the next
+    // hidden stretch is timed from the newest sighting.
+    const c = fresh()
+    seeEnemy(c, spot, 400)
+    expect(chaseGoal(c, far, 400 + 2 * TICK_RATE, false, true, 1)).toBeNull()
+    expect(chaseGoal(c, far, 401 + 2 * TICK_RATE, false, true, 1)).toEqual(spot)
+  })
+  it('an enemy never seen has no spot to chase: the heard-clue branch in bot.ts owns that case and starts at once', () => {
+    // !haveSeenEnemy in the source fires the move at once; the sim has no last-seen position without a
+    // sighting, so the unseen enemy is hunted through reactedClue (bot.ts hunt branch), not chaseGoal.
+    expect(chaseGoal(newChase(), far, 100000, false, true, 0)).toBeNull()
+  })
+})
