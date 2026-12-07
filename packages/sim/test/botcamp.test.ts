@@ -1,4 +1,5 @@
-import { describe, expect, it } from 'vitest'
+import { afterEach, beforeEach, describe, expect, it } from 'vitest'
+import { cadenceEveryFrame, cadenceReset } from '../src/botcadence'
 import { botThink, campStateOf } from '../src/bot'
 import {
   CAMP_CHANCE,
@@ -16,6 +17,10 @@ import { roamPlan } from '../src/botroam'
 import { type NavNode, navFor } from '../src/nav'
 import { Rng } from '../src/rng'
 import { noticeAlways } from '../src/botnoticable'
+
+// Decision-logic breadth: every tick is a full Update (test seam).
+beforeEach(() => cadenceEveryFrame())
+afterEach(() => cadenceReset())
 
 // Legacy duel setups assume an enemy in view is noticed at once: this suite opts out of the IsNoticable roll (row 1.196).
 noticeAlways()
