@@ -157,7 +157,7 @@ describe('panic through botThink', () => {
     expect(botMemOf(a)?.look.spot).not.toBeNull()
   })
   // Real cadence, no seam. A panic draws the stun length, rand(0.1, 0.2) s: counting those draws counts panics. The first hit panics (one draw,
-  // within one Update period), and a new hit 1 s later is inside the 5 s lockout (cs_bot.cpp TakeDamage), so there is no second draw. (The old
+  // within one Update period), and a new hit one Update later is inside the 5 s lockout (a hit 1 s later would not test it: the stun has cleared by then) (cs_bot.cpp TakeDamage), so there is no second draw. (The old
   // assertion compared look.spot, which now finishes arriving within that second; surprisedAt clears when the stun ends.)
   it('headline at real cadence: a hit from behind panics within one Update period; the same hit is not panicked on twice, a hit within 5 s is ignored', () => {
     const { g, a, b, prof } = make()
@@ -183,11 +183,11 @@ describe('panic through botThink', () => {
     }
     expect(stunDraws).toBe(1)
     expect(g.tick - hit).toBeLessThanOrEqual(UPDATE + 1)
-    for (let i = 0; i < 100; i++) {
+    for (let i = 0; i < UPDATE + 1; i++) {
       botThink(g, a, rng, prof)
       g.step()
     }
-    a.lastAttackedTick = g.tick // a new hit 1 s later, still inside the 5 s lockout
+    a.lastAttackedTick = g.tick // a new hit one Update later, inside the 5 s lockout
     for (let i = 0; i < 2 * UPDATE; i++) {
       botThink(g, a, rng, prof)
       g.step()
