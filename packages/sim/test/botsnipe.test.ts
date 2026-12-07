@@ -517,6 +517,7 @@ describe('sniper wiring: unseen enemy, camp and fight state, pre-zoom ray', () =
     level: number
     yaw?: number
     pitch?: number
+    pitchVel?: number
     vel?: Vec3
     skill?: number
   }) {
@@ -539,6 +540,7 @@ describe('sniper wiring: unseen enemy, camp and fight state, pre-zoom ray', () =
       m.scopeSent = false
       a.input.cmd = { ...a.input.cmd, yaw, pitch: opts.pitch ?? 0 }
       a.move.vel = opts.vel ?? [0, 0, 0]
+      m.spring.pitchVel = opts.pitchVel ?? 0
       if (opts.attacking) {
         m.fightSince = g.tick
         m.lastEngaged = g.tick
@@ -562,8 +564,10 @@ describe('sniper wiring: unseen enemy, camp and fight state, pre-zoom ray', () =
     expect(camp({ hold: true, attacking: false, level: 1, yaw: 0 })).toBe(true) // 1 -> 2
     expect(camp({ hold: true, attacking: false, level: 2, yaw: 0 })).toBe(false)
   })
-  it('a view that is still turning (pitch easing 0.05 deg per tick = 5 deg/s) counts as moving: no zoom in', () => {
-    expect(camp({ hold: true, attacking: false, level: 0, pitch: 0.05 })).toBe(false)
+  it('a view whose look spring still has velocity (5 deg/s pitch, IsViewMoving reads m_lookPitchVel) counts as moving: no zoom in', () => {
+    // SUPERSEDED: the old pin faked the motion with a 0.05 deg per-tick pitch delta; the source reads the spring velocity.
+    expect(camp({ hold: true, attacking: false, level: 0, pitchVel: 5 })).toBe(false)
+    expect(camp({ hold: true, attacking: false, level: 0, pitchVel: 0.5 })).toBe(true)
   })
   it('death resets the scope memory', () => {
     const { g, a, prof, rng } = make(0.6)

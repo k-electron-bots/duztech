@@ -1224,7 +1224,8 @@ export function botThink(game: Game, p: Player, rng: Rng, who: number | BotProfi
     } else if (!attacking && m.camp.state !== 'hold') {
       if (level !== 0) wantScope = true
     } else if (!attacking) {
-      const moving = viewMoving(wrap(yaw - cur.yaw) * TICK_RATE, (pitch - cur.pitch) * TICK_RATE)
+      // IsViewMoving reads the look spring's velocities (m_lookYawVel / m_lookPitchVel, deg/s), which only Upkeep changes [R].
+      const moving = viewMoving(m.spring.yawVel, m.spring.pitchVel)
       const rad = (pitch * Math.PI) / 180
       const yr = (yaw * Math.PI) / 180
       const dir: Vec3 = [Math.cos(rad) * Math.cos(yr), Math.cos(rad) * Math.sin(yr), -Math.sin(rad)]
