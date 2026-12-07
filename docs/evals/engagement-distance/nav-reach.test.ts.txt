@@ -1,0 +1,22 @@
+import { it } from 'vitest'
+import { loadArena } from '../src/maps/arena'
+import { navFor } from '../src/nav'
+import { Game } from '../src/game'
+it('nav', () => {
+  const m = loadArena(); const nav = navFor(m)
+  const C: Record<string, number> = {}
+  for (const n of nav.nodes) { const k = Math.floor(n.pos[0] / 100) * 100; if (k >= -2800 && k <= -1000) C[k] = (C[k] ?? 0) + 1 }
+  console.log('NAVX', nav.nodes.length, JSON.stringify(C))
+  // reachability from each spawn to oracle band points
+  const pts: [number, number, number][] = [[-1870, -916, -106], [-1900, -400, -100], [-1700, -400, -150], [-1800, -600, -200], [-1700, -1000, -200], [-1900, -1000, -250], [-1750, -700, -100]]
+  const spawns = [...m.spawns.T, ...m.spawns.CT]
+  for (const q of pts) {
+    const to = nav.nearest(q as any, 200)
+    let reach = 0, tot = 0
+    for (const s of spawns) { const fr = nav.nearest(s, 200); tot++; if (to >= 0 && fr >= 0 && nav.path(fr, to)) reach++ }
+    console.log('REACH', JSON.stringify(q), 'node', to, to >= 0 ? JSON.stringify(nav.nodes[to]!.pos.map(Math.round)) : '', 'from spawns', reach, '/', tot)
+  }
+  const zs: Record<string, number> = {}
+  for (const n of nav.nodes) if (n.pos[0] >= -1900 && n.pos[0] < -1500) { const k = Math.floor(n.pos[2] / 50) * 50; zs[k] = (zs[k] ?? 0) + 1 }
+  console.log('NAVZ band nodes by z', JSON.stringify(zs))
+})

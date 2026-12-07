@@ -41,6 +41,7 @@ function run(seed: number, secs: number) {
  if (e && !wasE.get(p.id)) { H('start' + Math.min(15, Math.floor(nd / 100))); console.log('FS', seed, p.team, Math.round(p.move.pos[0]), Math.round(p.move.pos[1]), Math.round(p.move.pos[2]), Math.round(nd), ((g.tick - live) / 100).toFixed(0)) }; wasE.set(p.id, e) }
       if (m.wasEngaging && nd > 525 && m.attack && m.attack.dodges && g.tick >= m.attack.retreatUntil) { H('B'); if (p.input.cmd.forward > 0) H('Bfwd'); if (Math.hypot(p.move.vel[0], p.move.vel[1]) > 100) H('Bfast'); H('Bkn' + (p.guns[p.slot]?.weaponId === 'knife' ? 1 : 0)) }
       if (m.wasEngaging && nd > 525 && m.attack && !m.attack.dodges && g.tick >= m.attack.retreatUntil) { H('N'); if (Math.hypot(p.move.vel[0], p.move.vel[1]) > 100) H('Nfast') }
+      { const ss = m.wasEngaging ? 'Attack' : (m.attack && m.attack.ambushUntil > g.tick) ? 'Ambush' : m.camp?.state === 'hold' ? 'CampHold' : m.camp?.state === 'go' ? 'CampGo' : (m.roam && m.roam.huntSince >= 0) ? 'RoamHunt' : m.chase?.pos ? 'Chase' : 'Other'; H('S_' + ss); H('X_' + Math.floor(p.move.pos[0] / 400) * 400); H('F_' + Math.floor(p.move.pos[0] / 100) * 100) }
       const k = m.hide && m.hide.spot !== null && g.tick < m.hide.until ? 'hide' : m.camp?.state === 'hold' ? 'camp' : (m.attack && m.attack.ambushUntil > g.tick) ? 'ambush' : m.wasEngaging ? 'engaged' : 'other'
       st[k] = (st[k] ?? 0) + 1
     }

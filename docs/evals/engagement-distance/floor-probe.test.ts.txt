@@ -1,0 +1,9 @@
+import { it } from 'vitest'
+import { loadArena } from '../src/maps/arena'
+it('floor', () => {
+  const m = loadArena()
+  for (const [x, y] of [[-1800, -600], [-1700, -1000], [-1900, -400], [-1600, -600], [-2000, -600], [-1400, -600], [-1870, -916]]) {
+    const d = m.world.raycast([x, y, 600], [0, 0, -1], 2000)
+    console.log('FLOOR', x, y, 'first hit z', Math.round(600 - d))
+  }
+})
