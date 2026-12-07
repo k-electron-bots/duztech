@@ -503,6 +503,9 @@ export function botThink(game: Game, p: Player, rng: Rng, who: number | BotProfi
     upkeepFrame(game, p, m, rng, prof, upkeep)
     return
   }
+  // StopRapidFire: top of the attack OnUpdate (cs_bot_attack.cpp:160), OnExit (:582) and no enemy (cs_bot_weapon.cpp:38) all run inside a full
+  // Update; this Update re-arms it below only through the on-target pistol branch (cs_bot_weapon.cpp:134).
+  m.rapid = false
   chaseRound(m.chase, game.freezeUntilTick)
   if (m.watchRound !== game.freezeUntilTick) {
     m.watchRound = game.freezeUntilTick
