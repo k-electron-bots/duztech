@@ -44,7 +44,11 @@ reasons are lattice geometry, not missing coverage:
 - 25 u-wide slope/bank strips vs the 32 u lattice (areas 166, 168, 191, 194, 316,
   406-409, 410, 411, 430-433, 436-439, 450-453, 456-459, 464-467, 470-473, 479-481,
   484-487, 490-493, 496-498, 500, 501): the box is narrower than the lattice step, so
-  columns straddle it by 1-16 u in x or y.
+  columns straddle it by 1-16 u in x or y. Four of them (410 at 25.7 u, 485 at 20.4 u,
+  486 at 24.7 u, 487 at 24.0 u) sit farther than 16 u from their nearest node — under
+  the z-32 terrace row or across a 25 u strip — and are covered by the combined xy/z
+  link-attribution gate (25 u xy and 32 u z), NOT by the 25 u xy footprint rule alone;
+  all four are spawn-reachable.
 - Area 368: float epsilon on the box edge (a node sits at the boundary coordinate).
 
 ## Distance to a drop (implementer 10's metric, hull-based)
