@@ -125,7 +125,11 @@ describe('button and speed run lengths vs the stock capture (run 1)', () => {
   // the owning PR lands, and that PR flips them to plain it.
   //   fwd bar : median forward-hold within 1 command of the stock AND every command speed in the stock discrete set (analog 0.5/0.9 is not).
   //   duck bar: median duck hold within 1 command AND the entry rate (runs per bot-second) within 10 pp of the stock.
-  const OWN_ROW = new Set<string>(['fwd'])
+  // duck median: the bar (within 1 command = 4.1 ticks) is narrower than one Update (12 ticks = 2.92 commands), so the run lengths sit on a 12-tick grid
+  // and the plain pin passes or fails by one Update (judge 12-07, ruling b): it.fails with the bar unchanged. 60-seed pooled median 14.59 commands
+  // (n=131 runs) at b3b09f3, 11.67 (n=176) at da5a026. The real gap is row 1.257 (ducks ~20x less than stock); re-evaluate in Update units as a
+  // distribution vs stock by bot-run cluster after the duck entry PR.
+  const OWN_ROW = new Set<string>(['fwd', 'duck'])
   const STOCK_DISCRETE = new Set([-1, 0, 1])
   for (const k of Object.keys(STOCK) as (keyof typeof STOCK)[]) {
     const test = OWN_ROW.has(k) ? it.fails : it
