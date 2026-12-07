@@ -3,13 +3,13 @@
 import { writeFileSync } from 'node:fs'
 import { describe, it } from 'vitest'
 import { botThink } from '../src/bot'
-import { cadenceReset } from '../src/botcadence'
 import { noticeLive } from '../src/botnoticable'
 import { ORACLE_DEFAULT_PROFILE } from '../src/botprofile'
 import { botHear } from '../src/botsense'
 import { Game } from '../src/game'
 import { loadArena } from '../src/maps/arena'
 import { Rng } from '../src/rng'
+import { cadenceReset } from './support/cadence-seam'
 
 // Stationary share, stock definition (stock_extra.py section 3): alive bot, xy speed over the forward 0.5 s (net displacement / 0.5 s)
 // below 5 / 10 / 20 u/s; sample every tick in the window, alive at both ends. Measurement only.

@@ -18,6 +18,8 @@ import type { DuzeRow, DuzonRow, RunLog } from './f10-taxonomy'
 //  - vis = wasEngaging && recogOk: the reaction queue is a stand-in (recogOk is not a FireWeaponAtEnemy gate; the source's SetEnemy models it).
 //  - N1-N4 and F0 have no sim counterpart (att=1, disp=0, reacq=0 fixed): report them as the UNMAPPED share, never merged into F10 or F13.
 //    The sim N2 share is therefore 0 by construction and is reported separately.
+//  - exitCode fallback: `fired ? 13 : 10`. Any non-fire the earlier gates do not explain is mapped to code 10 (aim), so the F10 cause share can include non-fires with no
+//    named gate. Read the F10off share as an upper bound on aim-caused non-fires, not a measured cause.
 //  - Frame grid is 10 ms; the rig's StartFrame grid differs (the log-order DUZON join degenerates to same-frame here).
 export const SIM_DT = 0.01
 
