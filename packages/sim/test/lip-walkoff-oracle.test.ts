@@ -1,8 +1,10 @@
 import { readFileSync } from 'node:fs'
 import { describe, expect, it } from 'vitest'
-import { FREEZE_SECONDS, ROUND_TIME_SECONDS, TICK_RATE } from '../src/constants'
+import { FALL_SAFE_VELOCITY, FREEZE_SECONDS, ROUND_TIME_SECONDS, TICK_RATE } from '../src/constants'
+import { fallDamage } from '../src/damage'
 import { Game, type GameEvent } from '../src/game'
 import { loadArena } from '../src/maps/arena'
+import { newPlayerMove, stepPlayer } from '../src/movement'
 
 // Plateau lip walk-off differential (docs/plateau-lip-walkoff.md, VERIFIED measurement): the rig bot is placed at
 // DUZ_SETPOS on the z=224 plateau and walks off a lip with a constant usercmd (forward 100, yaw 180 west or 0 east,
@@ -89,7 +91,7 @@ describe('sim Game vs oracle: walk off the plateau lips (docs/plateau-lip-walkof
         expect(Math.abs(s.y - o.y)).toBeLessThan(0.02)
         // vz: exact while accelerating (+0, +100: -4, -804). At terminal the rig reports -2000 and the sim -2004: the sim clamps
         // at checkVelocity (movement.ts:287-292, MAX_VELOCITY :93) and then applies the end-of-frame half gravity (:826-828), so
-        // the reported vz sits 4 u/s past the clamp. Positions agree, so z is unaffected. No consumer sees it: terminal speed
+        // the reported vz sits 4 u/s past the clamp. Positions agree, so z is unaffected. [R] reasoning, no rig run: no consumer sees it. Terminal speed
         // needs a drop of about 2500 u (2000^2 / (2 x 800)) and the lowest walkable floor is z -256 (docs/plateau-lip-oracle.md:9),
         // 480 u below the plateau (about 876 u/s at impact), so fall damage (fallVelocity, :834) and the landing punch only ever see speeds
         // below 2000; in the void nothing lands. Hence a bound of 4 u/s, not an exact match.
@@ -108,7 +110,7 @@ describe('round clock with a void survivor (row 1.46, [R] for the void case)', (
   // re-arms the clock, m_fRoundStartTime = time + 60). So a round whose only living T is in the void, with a CT alive on the
   // floor, stays open through the 300 s expiry and the re-armed 360 s windows. The void-survivor combination itself is
   // source-read only [R]: no rig fixture has a void survivor held through an expiry.
-  it('one T alive in the void, one CT alive: no round end across 300 s + two 360 s windows, the T is still alive', () => {
+  it('round-clock case only, not a walk-off (T placed by setting pos directly to -2704, 37, -300): one T alive in the void, one CT alive: no round end across 300 s + two 360 s windows, the T is still alive', () => {
     const g = new Game(loadArena(), 7)
     g.awaitingStart = false
     const t = g.addPlayer(1, 't', 'T')
@@ -127,5 +129,26 @@ describe('round clock with a void survivor (row 1.46, [R] for the void case)', (
     expect(t.health).toBe(100)
     expect(t.move.pos[2]).toBeLessThan(-4096)
     expect(ct.alive).toBe(true)
+  })
+})
+
+describe('consumer pin: plateau (224) to the lowest walkable floor (-256), a 480 u drop', () => {
+  // Fall damage is pinned to the rig profile in test/fall-damage.test.ts (drops 100-700 u, within 0.05 hp), which brackets 480 u.
+  // Same fall distance gives the same velocity on any floor height (same file), so the -64 pit column x=-2300 stands in
+  // for the -256 floor. The landing speed is far below terminal and equals the source formula (v - 500) x (100/600) x 1.25.
+  it('lands at the free-fall speed (under 2000) and takes the source-formula damage for that speed', () => {
+    const idle = { forward: 0, side: 0, jump: false, duck: false, walk: false, yaw: 180, pitch: 0 }
+    const bsp = loadArena().bsp
+    const m = newPlayerMove([-2300, -416, -64 + 480])
+    let v = 0
+    for (let i = 0; i < 600 && v === 0; i++) {
+      stepPlayer(bsp, m, idle, 250)
+      v = m.landed
+    }
+    const closed = Math.sqrt(2 * 800 * 480)
+    expect(v).toBeGreaterThan(closed * 0.985)
+    expect(v).toBeLessThan(closed)
+    expect(v).toBeLessThan(2000)
+    expect(fallDamage(v)).toBeCloseTo((v - FALL_SAFE_VELOCITY) * (100 / 600) * 1.25, 9)
   })
 })
