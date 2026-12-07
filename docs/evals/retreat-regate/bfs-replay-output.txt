@@ -1,0 +1,3 @@
+calls 93
+range 1000 calls 67 SL has spot outside BFS reach: 67 (100%) | mean share of SL set outside BFS: 0.35 | BFS reach has no spot (unfiltered): 0 | SL none: 0 | BFS none but SL nonempty: 0 | oracle candidates outside my BFS model: 0 of 345
+range 200 calls 26 SL has spot outside BFS reach: 13 (50%) | mean share of SL set outside BFS: 0.35 | BFS reach has no spot (unfiltered): 0 | SL none: 6 | BFS none but SL nonempty: 0 | oracle candidates outside my BFS model: 0 of 20
