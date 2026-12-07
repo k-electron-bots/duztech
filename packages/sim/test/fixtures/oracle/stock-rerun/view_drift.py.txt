@@ -1,0 +1,48 @@
+# View drift baseline from DUZCMD view angles (va=pitch,yaw per bot command), runs 1-8, t30..150, alive, no enemy visible, not engaged.
+# Join: DUZCMD line k of bot b = cmd_idx k of that bot in r{N}.cmdjoin.csv.gz (same source order). Moving/stationary split from DUZCMD org (xy speed over consecutive commands, under 10 u/s = stationary).
+# Per consecutive command pair (same bot, both qualifying, dt 20-80 ms): dyaw, dpitch (wrapped), angular speed = hypot(dyaw, dpitch)/dt. Autocorrelation lag 1 of dyaw and dpitch per (run, bot), then mean over clusters.
+import csv, gzip, math, statistics as st, sys, collections
+D = sys.argv[1] if len(sys.argv) > 1 else 'packages/sim/test/fixtures/oracle/stock-rerun'
+def wrap(a): return (a + 180) % 360 - 180
+def pct(a, q): a = sorted(a); return a[min(len(a) - 1, int(q * len(a)))]
+def ac1(a):
+    if len(a) < 30: return None
+    m = st.mean(a); v = sum((x - m) ** 2 for x in a)
+    return sum((a[i] - m) * (a[i + 1] - m) for i in range(len(a) - 1)) / v if v > 0 else None
+SUB = {'noenemy_all': lambda sp: True, 'noenemy_stationary<10u/s': lambda sp: sp < 10, 'noenemy_moving>=10u/s': lambda sp: sp >= 10}
+allv = {k: {'dy': [], 'dp': [], 'w': [], 'ac_y': [], 'ac_p': []} for k in SUB}
+for r in range(1, 9):
+    flags = {}
+    for row in csv.DictReader(gzip.open('%s/r%d.cmdjoin.csv.gz' % (D, r), 'rt')):
+        flags[(row['bot'], int(row['cmd_idx']))] = (row['dead'], row['enemy_visible'], row['engaged'])
+    idx = collections.Counter(); prev = {}; ser = collections.defaultdict(lambda: collections.defaultdict(lambda: ([], [])))
+    run = {k: {'dy': [], 'dp': [], 'w': []} for k in SUB}
+    for l in gzip.open('%s/r%d.duzcmd.txt.gz' % (D, r), 'rt'):
+        d = dict(x.split('=', 1) for x in l.split()[1:])
+        b = d['id']; k = idx[b]; idx[b] += 1
+        t = float(d['t']); pit, yaw = (float(v) for v in d['va'].split(',')); ox, oy, oz = (float(v) for v in d['org'].split(','))
+        fl = flags.get((b, k)); ok = fl is not None and fl[0] == '0' and fl[1] in ('0', '-1') and fl[2] != '1' and 30 <= t <= 150
+        p = prev.get(b); prev[b] = (t, pit, yaw, ox, oy, ok)
+        if not ok or not p or not p[5]: continue
+        dt = t - p[0]
+        if not (0.02 <= dt <= 0.08): continue
+        dy = wrap(yaw - p[2]); dp = pit - p[1]; sp = math.hypot(ox - p[3], oy - p[4]) / dt
+        w = math.hypot(dy, dp) / dt
+        for name, f in SUB.items():
+            if f(sp):
+                run[name]['dy'].append(dy); run[name]['dp'].append(dp); run[name]['w'].append(w)
+                ser[name][b][0].append(dy); ser[name][b][1].append(dp)
+    for name in SUB:
+        v = run[name]
+        for key in ('dy', 'dp', 'w'): allv[name][key] += v[key]
+        acy = [ac1(s[0]) for s in ser[name].values()]; acp = [ac1(s[1]) for s in ser[name].values()]
+        acy = [x for x in acy if x is not None]; acp = [x for x in acp if x is not None]
+        allv[name]['ac_y'] += acy; allv[name]['ac_p'] += acp
+        n = len(v['w'])
+        if n < 30: print('r%d %s n=%d (too few)' % (r, name, n)); continue
+        ay = [abs(x) for x in v['dy']]; ap = [abs(x) for x in v['dp']]
+        print('r%d %-26s n=%6d |dyaw| med %.3f p90 %.3f p99 %.2f | |dpitch| med %.3f p90 %.3f p99 %.2f | speed deg/s med %.1f p90 %.1f p99 %.1f, share>100 deg/s %.3f | ac1 yaw %.2f pitch %.2f (bots %d)' % (r, name, n, st.median(ay), pct(ay, .9), pct(ay, .99), st.median(ap), pct(ap, .9), pct(ap, .99), st.median(v['w']), pct(v['w'], .9), pct(v['w'], .99), sum(x > 100 for x in v['w']) / n, st.mean(acy) if acy else float('nan'), st.mean(acp) if acp else float('nan'), len(acy)))
+print('== pooled r1-r8 (descriptive) ==')
+for name in SUB:
+    v = allv[name]; n = len(v['w']); ay = [abs(x) for x in v['dy']]; ap = [abs(x) for x in v['dp']]
+    print('%-26s n=%d |dyaw| med %.3f p90 %.3f p99 %.2f sd(dyaw) %.3f | |dpitch| med %.3f p90 %.3f p99 %.2f sd(dpitch) %.3f | speed med %.1f p90 %.1f p99 %.1f share>100 %.3f | ac1 yaw mean %.2f sd %.2f, pitch mean %.2f sd %.2f over %d bot-runs' % (name, n, st.median(ay), pct(ay, .9), pct(ay, .99), st.pstdev(v['dy']), st.median(ap), pct(ap, .9), pct(ap, .99), st.pstdev(v['dp']), st.median(v['w']), pct(v['w'], .9), pct(v['w'], .99), sum(x > 100 for x in v['w']) / n, st.mean(v['ac_y']), st.pstdev(v['ac_y']), st.mean(v['ac_p']), st.pstdev(v['ac_p']), len(v['ac_y'])))
