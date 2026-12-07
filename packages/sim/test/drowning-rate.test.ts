@@ -10,7 +10,8 @@ import { tallyWet, type WetEpisode, type WetTally } from './support/wet-episodes
  * aim_duztec, DUZJ alive samples every 2 s, non-first rounds, 23926 alive bot-s. Wet sample = x in -1925..-1650, z < -80;
  * entry = first wet sample after a dry one in the same round; depth = distance to the nearer bank edge. 466 episodes:
  * 0.01948 entries per alive bot-s; died-drown 158, climbed-out 245, censored round end 34, censored other death 29.
- * Sim: the same definitions on alive-bot samples every 2 s at four phases of each run (the phases are correlated: read
+ * Sim (code of #656 + #657: closest-area fallback, water guards removed, area-uniform hunt draw; not the footprint filter or
+ * last-known-area): the same definitions on alive-bot samples every 2 s at four phases of each run (the phases are correlated: read
  * rates and shares, not counts), non-first rounds, 6v6 skill 1.
  *
  * ENABLE CONDITION for the two it.fails below: 1.223 parts + footprint filter + 1.236 round length. Until then they must
@@ -79,18 +80,20 @@ describe('drowning rate vs oracle (row 1.223, censored basis)', () => {
   }, 300000)
 
   // Oracle shares: climbed-out 245/466 = 53%, died 158/466 = 34%, censored 63/466 = 14%. A priori band: 0.7x-1.4x each.
-  it.fails('outcome shares (died, climbed out, censored) within 0.7x-1.4x of the oracle shares', () => {
+  it.fails('outcome shares (died-drown, climbed-out, censored-roundend, censored-otherdeath) each within 0.7x-1.4x of the oracle shares', () => {
     const s = sim()
     const n = s.episodes.length
     const share = (o: string) => s.episodes.filter((e) => e.outcome === o).length / n
-    const cens = (share('censored-round') + share('censored-other')) as number
     const o = oracle.outcome
-    const sh = (k: string[]) => k.reduce((a, c) => a + (o[c] ?? 0), 0) / oracle.entries
+    // Classes are matched by the oracle's own labels: a renamed or missing class fails here instead of going silent.
+    for (const k of ['died-drown', 'climbed-out', 'censored-roundend', 'censored-otherdeath'])
+      expect(Object.keys(o)).toContain(k)
     const pairs: [number, number][] = [
-      [share('died'), sh(['died-drown'])],
-      [share('climbed-out'), sh(['climbed-out'])],
-      [cens, sh(['censored-roundend', 'censored-otherdeath'])],
-    ]
+      'died-drown',
+      'climbed-out',
+      'censored-roundend',
+      'censored-otherdeath',
+    ].map((k) => [share(k), (o[k] ?? 0) / oracle.entries])
     for (const [a, b] of pairs) {
       expect(a).toBeGreaterThanOrEqual(b * 0.7)
       expect(a).toBeLessThanOrEqual(b * 1.4)

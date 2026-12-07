@@ -13,7 +13,8 @@ import { Rng } from '../../src/rng'
  * the nearer bank edge; outcome from the episode's last wet sample: died (a drown kill within 4.5 s after it), climbed out
  * (a later sample of that bot in that round is dry), censored (round change, other death).
  */
-export type Outcome = 'died' | 'climbed-out' | 'censored-round' | 'censored-other'
+/** Labels are the oracle tally's own (tools/oracle-wet/oracle_wet.py.txt), so classes are matched by name. */
+export type Outcome = 'died-drown' | 'climbed-out' | 'censored-roundend' | 'censored-otherdeath'
 export interface WetEpisode {
   depth: number
   dwell: number
@@ -78,9 +79,9 @@ export function tallyWet(seed: number, seconds: number, phases: number[], skill 
             (k) => k.id === id && k.t - last.t >= 0 && k.t - last.t <= 4.5 * TICK_RATE,
           )
           let outcome: Outcome
-          if (died) outcome = 'died'
+          if (died) outcome = 'died-drown'
           else if (j < sm.length - 1) outcome = 'climbed-out'
-          else outcome = ended === 'round' ? 'censored-round' : 'censored-other'
+          else outcome = ended === 'round' ? 'censored-roundend' : 'censored-otherdeath'
           tally.episodes.push({
             depth: depthOf(s.x),
             dwell: (last.t - t0) / TICK_RATE + 2,
