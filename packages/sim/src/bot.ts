@@ -78,6 +78,7 @@ import {
 import { JAM_RANGE, type JamMem, hullOverlap, jamStep, newJam } from './botjam'
 import { type StuckMem, newStuck, resetStuck, stuckStep } from './botstuck'
 import { CLEAR_SAMPLE_TICKS, clearedFor, noteEntered } from './botcleared'
+import { type Cadence, COMMAND_INTERVAL, frameTime, spawnCadence, stepCadence } from './botcadence'
 import { lookSpringStep, newLookSpring, type LookSpring } from './botspring'
 import { acquireUpdate, acquiredFor, newAcquire, type AcquireMem } from './botacquire'
 import { chaseGoal, chaseRound, newChase, seeEnemy, type ChaseMem } from './botchase'
@@ -100,6 +101,10 @@ interface BotMem {
   aim: AimMem
   /** UpdateLookAngles spring velocities (botspring.ts). */
   spring: LookSpring
+  /** CBot::BotThink stamps (botcadence.ts); null until the bot's first alive tick (spawn stamps, bot.cpp:42-43). */
+  cad: Cadence | null
+  /** The Upkeep products held between Upkeep frames: aim spot, lead, aim yaw/pitch (cs_bot_update.cpp:41-120). */
+  held: { aimYaw: number; aimPitch: number; spot: Vec3 | null; lead: Vec3 } | null
   seenSince: number // tick the current target came into view, -1 when none
   /** Tick the reaction wait for the current enemy started (reset by a loss over REACQUIRE_HIDDEN_TICKS or a new target), -1 when none. */
   recogSince: number
@@ -249,6 +254,8 @@ export function botThink(game: Game, p: Player, rng: Rng, who: number | BotProfi
     if (dead) {
       dead.wasEngaging = false
       dead.seenSince = -1
+      dead.cad = null // a respawn gets the spawn stamps again (bot.cpp:42-43)
+      dead.held = null
       dead.recogSince = -1
       dead.acquire = newAcquire()
       dead.equipAt = -1e9
@@ -284,6 +291,8 @@ export function botThink(game: Game, p: Player, rng: Rng, who: number | BotProfi
       aim: newAim(),
       noiseUntil: 0,
       spring: newLookSpring(),
+      cad: null,
+      held: null,
       seenSince: -1,
       recogSince: -1,
       acquire: newAcquire(),
@@ -320,6 +329,11 @@ export function botThink(game: Game, p: Player, rng: Rng, who: number | BotProfi
   // Team map sense [R]: entering a node clears it for the team (botcleared.ts).
   if (game.tick % CLEAR_SAMPLE_TICKS === 0)
     noteEntered(navFor(game.map), clearedFor(game, p.team), m.lastClear, p.move.pos, game.tick)
+  // Bot think cadence (game_shared/bot/bot.cpp:65-80) [R]: Upkeep (aim, look, view spring, rapid-fire toggle) only on its frame. The full
+  // Update cadence (1/10 s) is PR B; the decision pass below still runs every tick. A bot first seen alive gets the spawn stamps.
+  const now = frameTime(game.tick)
+  if (!m.cad) m.cad = spawnCadence(now)
+  const upkeep = stepCadence(m.cad, now).upkeep
   if (p.health < m.hp) m.hurtAt = game.tick
   m.hp = p.health
   chaseRound(m.chase, game.freezeUntilTick)
@@ -522,7 +536,7 @@ export function botThink(game: Game, p: Player, rng: Rng, who: number | BotProfi
   let aimYaw = goalYaw
   let aimPitch = 0
   // Above skill 0.5 the aim leads a moving target (cs_bot_update.cpp:50-56, botsnipe.ts).
-  const lead = target ? leadVector(skill, target.move.vel, p.move.vel) : ([0, 0, 0] as Vec3)
+  let lead = target ? leadVector(skill, target.move.vel, p.move.vel) : ([0, 0, 0] as Vec3)
   // The aim spot (cs_bot_update.cpp:47-105, botaimspot.ts): the enemy's origin, GetFeetZ + HalfHumanHeight
   // standing and + StepHeight crouched (cs_bot.h:1438-1451), plus the skill/weapon/visibility drop. The lead
   // is added to this spot (:50-56) and the aim error on top of that (:114-117).
@@ -576,28 +590,45 @@ export function botThink(game: Game, p: Player, rng: Rng, who: number | BotProfi
       target.move.pos[1] - eye[1],
       target.move.pos[2] - eye[2],
     )
-    if (m.seenSince < 0)
-      aimAcquire(m.aim, rng, game.tick, skill, wrap(aimYaw - p.input.cmd.yaw), range)
-    aimUpdate(m.aim, rng, game.tick, skill, range, p.input.cmd.yaw)
+    if (upkeep) {
+      if (m.seenSince < 0)
+        aimAcquire(m.aim, rng, game.tick, skill, wrap(aimYaw - p.input.cmd.yaw), range)
+      aimUpdate(m.aim, rng, game.tick, skill, range, p.input.cmd.yaw)
+    }
     const ox = spot[0] + lead[0] + m.aim.off[0] - eye[0]
     const oy = spot[1] + lead[1] + m.aim.off[1] - eye[1]
     const oz = spot[2] + lead[2] + m.aim.off[2] - eye[2]
     aimYaw = (Math.atan2(oy, ox) * 180) / Math.PI
     aimPitch = (-Math.atan2(oz, Math.hypot(ox, oy)) * 180) / Math.PI
   }
+  // Upkeep products (UpdateAimOffset, lead, aim spot, aim error, SetLookAngles: cs_bot_update.cpp:41-120) are computed on the Upkeep
+  // frame and held until the next; FireWeaponAtEnemy reads the held aim spot against the current view.
+  if (upkeep) m.held = { aimYaw, aimPitch, spot, lead }
+  else if (m.held) {
+    aimYaw = m.held.aimYaw
+    aimPitch = m.held.aimPitch
+    spot = m.held.spot
+    lead = m.held.lead
+  }
   const turn = (50 + skill * 140) * DT // degrees per tick, still used by the look layer below
   const cur = p.input.cmd
   // View motion: the source's angular spring (botspring.ts, cs_bot_vision.cpp:57-218) [R]. Attacking = the fight is on (stand-in for IsAttacking) [U].
   const fighting = m.fightSince >= 0 && game.tick - m.lastEngaged <= FIGHT_GAP
-  const sp = lookSpringStep(
-    m.spring,
-    cur.yaw,
-    cur.pitch,
-    aimYaw + (prof.legacy ? m.yawErrNoise : 0),
-    aimPitch,
-    fighting,
-    DT,
-  )
+  // UpdateLookAngles runs last in Upkeep with deltaT = g_flBotCommandInterval (cs_bot_vision.cpp:59) and, with REGAMEDLL_FIXES, not at
+  // FL_FROZEN (cs_bot_update.cpp:177-184: frozen = freeze time here).
+  const frozen = game.tick < game.freezeUntilTick
+  const sp =
+    upkeep && !frozen
+      ? lookSpringStep(
+          m.spring,
+          cur.yaw,
+          cur.pitch,
+          aimYaw + (prof.legacy ? m.yawErrNoise : 0),
+          aimPitch,
+          fighting,
+          COMMAND_INTERVAL,
+        )
+      : { yaw: cur.yaw, pitch: cur.pitch }
   const yaw = sp.yaw
   const pitch = sp.pitch
 
@@ -804,7 +835,7 @@ export function botThink(game: Game, p: Player, rng: Rng, who: number | BotProfi
     m.roam.huntSince = -1
   }
   const slot = p.slot
-  m.fireToggle = !m.fireToggle
+  if (upkeep) m.fireToggle = !m.fireToggle // TogglePrimaryAttack runs in Upkeep (cs_bot_update.cpp:37-38)
   let cmd: UserCmd = roamCmd ?? {
     forward: unstick ? 1 : ambushHold || linger ? 0 : forward,
     side: unstick ? m.strafeDir : ambushHold ? 0 : (atk?.side ?? 0),
@@ -992,7 +1023,7 @@ export function botThink(game: Game, p: Player, rng: Rng, who: number | BotProfi
       rng,
     )
     const ly = lookYaw(m.look, eye, p.input.cmd.yaw, turn, game.tick, cmd.yaw)
-    if (ly !== null) cmd = { ...cmd, ...keepWalk(cmd, ly) }
+    if (ly !== null && upkeep) cmd = { ...cmd, ...keepWalk(cmd, ly) }
   } else {
     m.look.spot = null
     m.look.ret = false
