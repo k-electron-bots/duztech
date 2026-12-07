@@ -633,7 +633,10 @@ export function botThink(game: Game, p: Player, rng: Rng, who: number | BotProfi
   const reacted =
     m.recogSince >= 0 &&
     game.tick - m.recogSince > Math.round(prof.reactionTime * TICK_RATE) &&
-    acquiredFor(m.acquire, game.tick) >= Math.round(prof.attackDelay * TICK_RATE)
+    // [U] the sim has no reaction queue: the source's SetEnemy happens when the queue yields the enemy, one reaction time after
+    // first sight (cs_bot_vision.cpp:1041-1092), so the stamp is moved that much later.
+    acquiredFor(m.acquire, game.tick) - Math.round(prof.reactionTime * TICK_RATE) >=
+      Math.round(prof.attackDelay * TICK_RATE)
   let forward = 1
   let atk: ReturnType<typeof attackStep> | null = null
   // A kill ends the fight (the reference stops attacking once it is aware of the death, before its ambush branch).
