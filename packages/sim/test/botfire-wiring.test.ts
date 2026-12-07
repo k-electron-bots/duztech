@@ -169,15 +169,27 @@ describe('the wait is enforced, strictly (time > timestamp)', () => {
       const at = g.tick + extra
       m.fireAt = at
       const pulls: number[] = []
+      let flips = 0
+      let lastToggle = botMemOf(a)?.fireToggle
       for (let i = 0; i < 40; i++) {
         g.step()
         hold()
         botThink(g, a, rng, prof(0.6))
+        const tg = botMemOf(a)?.fireToggle
+        if (tg !== lastToggle) flips++
+        lastToggle = tg
         if (a.input.fire) pulls.push(g.tick - at)
       }
       expect(pulls.length).toBeGreaterThan(0)
       expect(Math.min(...pulls)).toBeGreaterThanOrEqual(1)
-      expect(Math.min(...pulls)).toBeLessThanOrEqual(2)
+      // SUPERSEDED: was <= 2 (the rapid-fire toggle flipped every tick). The toggle is Upkeep content (cs_bot_update.cpp:37-38) and
+      // Upkeep comes every 1/30 s = 4 server frames of 10 ms (bot.cpp:65-80, bot.h:34), so the toggle can be off for up to one Upkeep
+      // period when the wait ends: first pull within 1 + 4 frames.
+      const UPKEEP_FRAMES = Math.ceil(1 / 30 / 0.01)
+      expect(Math.min(...pulls)).toBeLessThanOrEqual(1 + UPKEEP_FRAMES)
+      // The toggle flips once per Upkeep: over 40 frames at a 3-to-4 frame period that is 10 to 14 flips (a per-frame toggle gives 39).
+      expect(flips).toBeGreaterThanOrEqual(Math.floor(40 / UPKEEP_FRAMES))
+      expect(flips).toBeLessThanOrEqual(Math.ceil(40 / (UPKEEP_FRAMES - 1)))
     })
   }
 })
