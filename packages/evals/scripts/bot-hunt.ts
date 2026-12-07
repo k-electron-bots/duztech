@@ -69,11 +69,15 @@ for (let seed = Number(from); seed <= Number(to); seed++) {
     const gun = p.guns[p.slot]
     appendFileSync(
       out,
-      `${JSON.stringify({ seed, tick: g.tick, bot: p.id, team: p.team, weapon: gun?.weaponId ?? 'none', per, diff, kind, detail })}\n`,
+      `${JSON.stringify({ seed, tick: g.tick, bot: p.id, team: p.team, weapon: gun?.weaponId ?? 'none', per, diff, kind, detail, retreating: g.tick < (botMemOf(p)?.attack.retreatUntil ?? 0), engaged: botMemOf(p)?.wasEngaging ?? false })}\n`,
     )
   }
   let prevPhase = g.phase
   let roundStart = 0
+  // Live round time: freeze end (phase freeze -> live) to round end (phase live -> dwell, from an elimination: expiry ends nothing,
+  // docs/roundtime-spawns-oracle.md), like #612's analyzer. roundTicks below keeps its old meaning (freeze start to next freeze start).
+  let liveStart = -1
+  const roundLive: { ticks: number; winner: string }[] = []
   const roundTicks: number[] = []
   let weaponRounds = 0
   const assign = () => {
@@ -90,6 +94,15 @@ for (let seed = Number(from); seed <= Number(to); seed++) {
     for (const p of g.players.values()) botThink(g, p, rng, prof.get(p.id)!)
     const ev = g.step()
     botHear(g, ev, rng)
+    if (prevPhase === 'freeze' && g.phase === 'live') liveStart = g.tick
+    if (prevPhase === 'live' && g.phase !== 'live' && liveStart >= 0) {
+      const re = ev.find((e) => e.t === 'roundEnd')
+      roundLive.push({
+        ticks: g.tick - liveStart,
+        winner: re && 'winner' in re ? String(re.winner) : 'none',
+      })
+      liveStart = -1
+    }
     if (g.phase === 'freeze' && prevPhase !== 'freeze') {
       roundTicks.push(g.tick - roundStart)
       roundStart = g.tick
@@ -249,6 +262,6 @@ for (let seed = Number(from); seed <= Number(to); seed++) {
   }
   appendFileSync(
     out,
-    `${JSON.stringify({ seed, stats: true, per, diff, ticks: g.tick, rounds: roundTicks.length, maxRound: Math.max(0, ...roundTicks), roundTicks, openTail: tail, endState, weaponRounds, hits, secs: (Date.now() - t0) / 1000 })}\n`,
+    `${JSON.stringify({ seed, stats: true, per, diff, ticks: g.tick, rounds: roundTicks.length, maxRound: Math.max(0, ...roundTicks), roundTicks, roundLive, openLive: liveStart >= 0 ? g.tick - liveStart : 0, openTail: tail, endState, weaponRounds, hits, secs: (Date.now() - t0) / 1000 })}\n`,
   )
 }
