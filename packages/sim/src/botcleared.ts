@@ -4,17 +4,18 @@
  * Hunting (states/cs_bot_hunt.cpp:171-211) first picks the area of size 150 or more whose cleared time is oldest, but a
  * second unguarded loop there overwrites the pick with RANDOM_LONG(0, areaCount - 1), so the reference hunts at RANDOM:
  * the stalest-first intent is in its source, its behavior is not. The binary is the oracle, so our pick is the uniform
- * draw too [R binary] (1.145; the earlier stalest-first deviation measured faster finds but loses to the 1:1 rule).
+ * draw too over the 131 areas [R binary] (1.145; the earlier stalest-first deviation measured faster finds but loses to the 1:1 rule).
  * The stamps are still kept, as the source keeps them; they just do not steer the pick. Our nodes stand for the
  * reference's areas, and our waypoints (spread, safe footing) for its areas [U mapping]: the source's random loop
- * includes small areas, ours draws over the waypoint set. A bot's own node is not excluded: the source re-picks next
+ * draws uniformly over every area (1.223: the earlier waypoint-uniform draw favoured large areas, 62.0% cross-component for a T bot
+ * against 64/131 = 48.9%), so ours draws over the areas and walks to the node nearest each centre. A bot's own node is not excluded: the source re-picks next
  * update when the pick is where it stands, our follower completes instantly and re-picks next tick. A failed path is
  * dropped and re-picked, as ComputePath failure re-picks in the source. Where a node is checked is sampled every
  * 0.1 s, the source bot think interval [R].
  */
 import type { Game, TeamId } from './game'
 import { type NavGraph, navFor } from './nav'
-import type { RoamPlan } from './botroam'
+import { areaGoalNodes } from './navcomp'
 import type { EdgeExtra } from './nav'
 import type { Rng } from './rng'
 import type { Vec3 } from './vec'
@@ -52,9 +53,19 @@ export function noteEntered(
   cleared[here] = tick
 }
 
-/** The hunt target: a uniform draw over the waypoints (cs_bot_hunt.cpp:197-211). -1 when there are none. */
-export function huntTarget(plan: RoamPlan, rng: Rng): number {
-  const w = plan.waypoints
-  if (!w.length) return -1
-  return w[Math.floor(rng.next() * w.length)] as number
+/**
+ * The hunt target: a uniform draw over the oracle's .nav areas (cs_bot_hunt.cpp:197-211, RANDOM_LONG(0, areaCount - 1) over the whole
+ * TheNavAreaList, 131 areas), mapped to the node nearest the area's centre (row 1.223). Large areas are not drawn more often. An
+ * area with no node in its component is re-drawn from the next area index [U]. -1 when there are no nodes.
+ */
+export function huntTarget(g: NavGraph, rng: Rng): number {
+  const goals = areaGoalNodes(g)
+  const n = goals.length
+  if (!n) return -1
+  const k = Math.floor(rng.next() * n)
+  for (let i = 0; i < n; i++) {
+    const t = goals[(k + i) % n] as number
+    if (t >= 0) return t
+  }
+  return -1
 }

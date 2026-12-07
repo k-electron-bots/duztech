@@ -144,7 +144,7 @@ export function roamStep(
   if (!mem.agent || mem.agent.goal !== mem.target) {
     const from = g.nearest(m.pos, 96)
     if (from < 0) return null
-    const t = cleared ? huntTarget(plan, rng) : pickWaypoint(g, plan, from, mem, tick, rng, extra)
+    const t = cleared ? huntTarget(g, rng) : pickWaypoint(g, plan, from, mem, tick, rng, extra)
     if (t < 0) return null
     mem.target = t
     mem.agent = newAgent(g, m, t, extra)

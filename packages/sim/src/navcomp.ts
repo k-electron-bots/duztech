@@ -54,3 +54,34 @@ export function nodeComponents(g: NavGraph): Int8Array {
   }
   return c
 }
+
+const goalCache = new WeakMap<NavGraph, number[]>()
+/**
+ * Hunt goal node of every .nav area, in .nav area order (row 1.223): the node of the area's own component nearest its centre
+ * (box centre, mean of the low and high corner z) [U mapping: the source goes to the area itself, the replica to a node standing in it].
+ * Same-component only, so an area's component is the goal's component. -1 for an area with no node in its component.
+ */
+export function areaGoalNodes(g: NavGraph): number[] {
+  let r = goalCache.get(g)
+  if (!r) {
+    const comp = nodeComponents(g)
+    r = AREAS.map((a) => {
+      const cx = (a[2] + a[5]) / 2
+      const cy = (a[3] + a[6]) / 2
+      const cz = (a[4] + a[7]) / 2
+      let best = -1
+      let bd = Number.POSITIVE_INFINITY
+      for (const n of g.nodes) {
+        if (comp[n.id] !== a[1]) continue
+        const d = Math.hypot(n.pos[0] - cx, n.pos[1] - cy, (n.pos[2] - cz) * 2)
+        if (d < bd) {
+          bd = d
+          best = n.id
+        }
+      }
+      return best
+    })
+    goalCache.set(g, r)
+  }
+  return r
+}
