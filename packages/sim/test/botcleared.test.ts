@@ -1,14 +1,14 @@
 import { describe, expect, it } from 'vitest'
 import { botMemOf, botThink } from '../src/bot'
-import { newPlayerMove } from '../src/movement'
-import { newRoam, roamStep } from '../src/botroam'
 import { CLEAR_SAMPLE_TICKS, clearedFor, huntTarget, noteEntered } from '../src/botcleared'
+import { noticeAlways } from '../src/botnoticable'
+import { HUNT_GIVE_UP_TICKS, newRoam, roamPlan, roamStep } from '../src/botroam'
 import { Game } from '../src/game'
 import { loadArena } from '../src/maps/arena'
+import { newPlayerMove } from '../src/movement'
 import { navFor } from '../src/nav'
-import { HUNT_GIVE_UP_TICKS, roamPlan } from '../src/botroam'
+import { AREA_COUNT, areaNodes, nodeComponents } from '../src/navcomp'
 import { Rng } from '../src/rng'
-import { noticeAlways } from '../src/botnoticable'
 
 // Legacy duel setups assume an enemy in view is noticed at once: this suite opts out of the IsNoticable roll (row 1.196).
 noticeAlways()
@@ -17,7 +17,7 @@ describe('team cleared times and the hunt pick [R]', () => {
   const map = loadArena()
   const g = navFor(map)
   const plan = roamPlan(g)
-  const from = plan.waypoints[0] as number
+  const from = areaNodes(g).node[0] as number
 
   it('each team has its own map, shared by its players, and a game has its own', () => {
     const game = new Game(map, 1)
@@ -27,17 +27,40 @@ describe('team cleared times and the hunt pick [R]', () => {
     expect(clearedFor(game, 'T').length).toBe(g.nodes.length)
   })
 
-  it('the hunt pick is a uniform draw over the waypoints [R binary]', () => {
-    // cs_bot_hunt.cpp:174-211: the stalest-first loop is overwritten by an unguarded
-    // RANDOM_LONG(0, areaCount - 1) draw, so the reference hunts at random (the binary is the
-    // oracle). Waypoints stand for its areas (spec 004 slice 4e); the bot's own node is not
-    // excluded - the source re-picks next update when the pick is where it stands.
-    expect(plan.waypoints.length).toBeGreaterThan(3)
-    const picks = new Set<number>()
-    for (let s = 1; s <= 40; s++) picks.add(huntTarget(plan, new Rng(s)))
-    expect(picks.size).toBeGreaterThan(5)
-    for (const t of picks) expect(plan.waypoints).toContain(t)
-    expect(huntTarget({ waypoints: [] }, new Rng(1))).toBe(-1)
+  it('the hunt pick is a uniform draw over all .nav areas [R binary] (row 1.223)', () => {
+    // cs_bot_hunt.cpp:168-218: the stalest-first loop is overwritten by an unguarded RANDOM_LONG(0, areaCount - 1)
+    // draw over TheNavAreaList. Supersedes the waypoint-uniform pin (spec 004 slice 4e): each of the 131 areas is
+    // one slot, stood for by the node nearest its centre.
+    const an = areaNodes(g)
+    expect(an.node.length).toBe(AREA_COUNT)
+    expect(AREA_COUNT).toBe(131)
+    const counts = new Map<number, number>()
+    const N = 26200
+    for (let s = 1; s <= N; s++) {
+      const t = huntTarget(g, new Rng(s))
+      counts.set(t, (counts.get(t) ?? 0) + 1)
+    }
+    // every area's node is drawn, each about N/131 = 200 times (area-share, not waypoint-share)
+    const share = new Map<number, number>()
+    for (const n of an.node) share.set(n, (share.get(n) ?? 0) + 1)
+    for (const [node, k] of share)
+      expect(Math.abs((counts.get(node) ?? 0) - (k * N) / 131)).toBeLessThan(60 * k)
+    for (const t of counts.keys()) expect(share.has(t)).toBe(true)
+  })
+
+  it('half of the hunt goals are in the other .nav component [R source-read, predicted]', () => {
+    const comp = nodeComponents(g)
+    const an = areaNodes(g)
+    // a bot standing in component c draws a goal in the other component with the areas' share, 64/131 or 67/131
+    let other0 = 0
+    let other1 = 0
+    for (const n of an.node)
+      if (comp[n] === 0) other1++
+      else other0++
+    expect(other0 / an.node.length).toBeGreaterThan(0.45)
+    expect(other0 / an.node.length).toBeLessThan(0.55)
+    expect(other1 / an.node.length).toBeGreaterThan(0.45)
+    expect(other1 / an.node.length).toBeLessThan(0.55)
   })
 
   it('roaming ignores the cleared stamps: the same draw whatever the ages [R binary]', () => {
@@ -126,7 +149,7 @@ describe('team cleared times and the hunt pick [R]', () => {
     const fp = (g.nodes[from] as { pos: [number, number, number] }).pos
     let seed = -1
     for (let s = 1; s <= 2000; s++)
-      if (huntTarget(plan, new Rng(s)) === from) {
+      if (huntTarget(g, new Rng(s)) === from) {
         seed = s
         break
       }
@@ -139,22 +162,22 @@ describe('team cleared times and the hunt pick [R]', () => {
     expect(mem.agent).toBeNull()
   })
 
-  it('a bot in the world roams to a drawn waypoint, not the stalest one [R binary]', () => {
+  it('a bot in the world roams to a drawn area node, not the stalest one [R binary]', () => {
     const game = new Game(map, 3)
     game.awaitingStart = false
     const me = game.addPlayer(1, 'a', 'T', true)
     game.step()
     me.guns[1] = me.guns[1] ?? ({} as never) // armed, so it does not go for a pickup
-    // One waypoint stamped far older than the rest: a stalest-first pick always lands there.
+    // One area node stamped far older than the rest: a stalest-first pick always lands there.
     const cleared = clearedFor(game, 'T')
     cleared.fill(1000)
-    const stalest = plan.waypoints[plan.waypoints.length - 1] as number
+    const stalest = areaNodes(g).node[AREA_COUNT - 1] as number
     cleared[stalest] = 0
     const mem = botMemOf(me)
     if (mem) mem.roam.target = -1
     botThink(game, me, new Rng(1), 0.6)
     const target = botMemOf(me)?.roam.target as number
-    expect(plan.waypoints).toContain(target)
+    expect(Array.from(areaNodes(g).node)).toContain(target)
     expect(target).not.toBe(stalest) // a stalest-first pick fails here: the reference hunts at random
   })
 

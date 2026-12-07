@@ -6,16 +6,16 @@
  * the stalest-first intent is in its source, its behavior is not. The binary is the oracle, so our pick is the uniform
  * draw too [R binary] (1.145; the earlier stalest-first deviation measured faster finds but loses to the 1:1 rule).
  * The stamps are still kept, as the source keeps them; they just do not steer the pick. Our nodes stand for the
- * reference's areas, and our waypoints (spread, safe footing) for its areas [U mapping]: the source's random loop
- * includes small areas, ours draws over the waypoint set. A bot's own node is not excluded: the source re-picks next
+ * reference's areas, and each area is stood for by the nearest node (navcomp.areaNodes, [U mapping]): the draw is over all
+ * 131 areas as the source's loop is (row 1.223). A bot's own node is not excluded: the source re-picks next
  * update when the pick is where it stands, our follower completes instantly and re-picks next tick. A failed path is
  * dropped and re-picked, as ComputePath failure re-picks in the source. Where a node is checked is sampled every
  * 0.1 s, the source bot think interval [R].
  */
 import type { Game, TeamId } from './game'
-import { type NavGraph, navFor } from './nav'
-import type { RoamPlan } from './botroam'
 import type { EdgeExtra } from './nav'
+import { type NavGraph, navFor } from './nav'
+import { areaNodes } from './navcomp'
 import type { Rng } from './rng'
 import type { Vec3 } from './vec'
 
@@ -52,9 +52,14 @@ export function noteEntered(
   cleared[here] = tick
 }
 
-/** The hunt target: a uniform draw over the waypoints (cs_bot_hunt.cpp:197-211). -1 when there are none. */
-export function huntTarget(plan: RoamPlan, rng: Rng): number {
-  const w = plan.waypoints
-  if (!w.length) return -1
-  return w[Math.floor(rng.next() * w.length)] as number
+/**
+ * The hunt target: a uniform draw over ALL .nav areas, 131 on aim_duztec (cs_bot_hunt.cpp:168-218: the unguarded
+ * RANDOM_LONG(0, areaCount - 1) walk over TheNavAreaList overwrites the stalest-first pick, no size filter). Each area is
+ * stood for by the sim node nearest its centre [U mapping] (navcomp.areaNodes). The draw is over areas, not waypoints, so
+ * the share of goals in the other .nav component is the areas' (about 50%), not the waypoint split's (38% / 62%).
+ */
+export function huntTarget(g: NavGraph, rng: Rng): number {
+  const an = areaNodes(g)
+  if (!an.node.length) return -1
+  return an.node[Math.floor(rng.next() * an.node.length)] as number
 }
