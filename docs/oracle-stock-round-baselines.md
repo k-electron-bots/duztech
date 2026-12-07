@@ -34,6 +34,17 @@ T won 15 of 17 rounds, so the stock bots are strongly T-favored on this map. Do 
 
 Per-run spread is large (engaged 22.6-35.3%, hunt 18.4-42.1%). The hunt/other split moves a lot between runs, so only engaged and hide are stable enough to compare, and even those need the per-run range.
 
+## DUZST bucket definitions (rig hunk 42, bot.cpp -254,6; classification table row 42 in `oracle-stock-rerun.md`, logging-only)
+The line is in the DUZ_STATE logger at `regamedll/game_shared/bot/bot.cpp:277` (rig build; a copy at :361 inside hunk 43 runs only with DUZ_IN open, so not in natural runs). Per living bot, once per second for t30..150:
+1. `engaged`: `CCSBot::IsAttacking()` (cs_bot_statemachine.cpp:385, returns `m_isAttacking`), whatever the state. Checked first.
+2. else `hide`: state name "Hide" (`CCSBot::DuzStateName()` = `m_state->GetName()`, cs_bot.h).
+3. else `camp`: state name "Camp". No such state exists in the source, and the bucket had 0 samples in r1-r4. It is not in the table.
+4. else `hunt`: state name "Hunt".
+5. else `other`: every remaining state. Observed in r1-r4: Buy, Idle, InvestigateNoise, MoveTo.
+Hide includes camp-hold: `HideState` with `m_isHoldingPosition` (cs_bot_hide.cpp:46-56, :255-273, hold time 3-10 s) is the same state "Hide", and the logger does not separate hold from travel to the spot. Hide does not include a bot that is attacking (108 samples in state Hide were bucketed engaged, counts below).
+
+State by bucket, samples summed over r1-r4 (n=4,702): engaged 1,388 (Hunt 637, InvestigateNoise 261, Idle 202, MoveTo 173, Hide 108, Buy 7); hide 642; hunt 1,353; other 1,319 (Buy 490, InvestigateNoise 521, MoveTo 230, Idle 78). Raw state and task are in the fixture lines (`DUZST t id bucket state task`).
+
 ## Judge notes (#736)
 - n=17 rounds is thin (sd 17.5 s). The baseline is the per-run values above. The pooled mean is descriptive only, not a bar.
 - T won 15 of 17: recorded as a stock observation. Cause (verified per judge): spawn geometry, T east comp 1 with 67 areas, CT west comp 0 with 64 areas. The sim winner share is a comparison row, not a bar, until more rounds exist.
