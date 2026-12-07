@@ -20,7 +20,7 @@ const COLORS: Record<string, number> = {
 }
 const baseName = (n: string) => n.replace(/^[-!+]\d?/, '').replace(/^\d/, '')
 
-/** Renders every face of the compiled map, exactly as measured (no merging, no simplification). */
+/** Renders the compiled map: every face as measured, with equal-color baked luxel pieces merged (bakedworld.ts). */
 export function buildMap(_map: GameMap, scene: THREE.Scene): void {
   const byTex = new Map<string, number[]>()
   const colByTex = new Map<string, number[]>()
@@ -43,25 +43,7 @@ export function buildMap(_map: GameMap, scene: THREE.Scene): void {
   for (const [tex, pos] of byTex) {
     const name = baseName(tex)
     const water = tex.startsWith('!')
-    const geo = new THREE.BufferGeometry()
-    geo.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3))
-    // #81 PR B: tag real riser faces per triangle so the 16u step band lands on
-    // stairs only, never on tall walls inside the flight box (screenshot moire fix).
-    const step = new Float32Array(pos.length / 3)
-    for (let t = 0; t < pos.length; t += 9) {
-      if (
-        isRiserFace([
-          [pos[t], pos[t + 1], pos[t + 2]],
-          [pos[t + 3], pos[t + 4], pos[t + 5]],
-          [pos[t + 6], pos[t + 7], pos[t + 8]],
-        ])
-      ) {
-        step[t / 3] = step[t / 3 + 1] = step[t / 3 + 2] = 1
-      }
-    }
-    geo.setAttribute('aStep', new THREE.BufferAttribute(step, 1))
-    geo.setAttribute('color', new THREE.Float32BufferAttribute(colByTex.get(tex) as number[], 3))
-    geo.computeVertexNormals()
+    const col = colByTex.get(tex) as number[]
     // Unlit: the bake carries world lighting (judge ruling, #336); real-time lights stay for avatars.
     const mat = new THREE.MeshBasicMaterial({
       color: COLORS[name] ?? 0x999999,
@@ -72,13 +54,35 @@ export function buildMap(_map: GameMap, scene: THREE.Scene): void {
     })
     // #81 PR B: procedural step bands + floor grid on solid world meshes; water stays flat.
     if (!water) applyProcedural(mat)
-    const mesh = new THREE.Mesh(geo, mat)
-    // #81: the world casts (statues, sandbags, ledges, walls) and receives (floors).
-    // #85 r5 S1: except water - a transparent sheet still writes full depth into the
-    // shadow map and darkened the pool bed, which the reference never shades.
-    mesh.castShadow = !water
-    mesh.receiveShadow = true
-    scene.add(mesh)
+    {
+      const cpos = pos
+      const geo = new THREE.BufferGeometry()
+      geo.setAttribute('position', new THREE.Float32BufferAttribute(cpos, 3))
+      // #81 PR B: tag real riser faces per triangle so the 16u step band lands on
+      // stairs only, never on tall walls inside the flight box (screenshot moire fix).
+      const step = new Float32Array(cpos.length / 3)
+      for (let t = 0; t < cpos.length; t += 9) {
+        if (
+          isRiserFace([
+            [cpos[t], cpos[t + 1], cpos[t + 2]],
+            [cpos[t + 3], cpos[t + 4], cpos[t + 5]],
+            [cpos[t + 6], cpos[t + 7], cpos[t + 8]],
+          ])
+        ) {
+          step[t / 3] = step[t / 3 + 1] = step[t / 3 + 2] = 1
+        }
+      }
+      geo.setAttribute('aStep', new THREE.BufferAttribute(step, 1))
+      geo.setAttribute('color', new THREE.Float32BufferAttribute(col, 3))
+      geo.computeVertexNormals()
+      const mesh = new THREE.Mesh(geo, mat)
+      // #81: the world casts (statues, sandbags, ledges, walls) and receives (floors).
+      // #85 r5 S1: except water - a transparent sheet still writes full depth into the
+      // shadow map and darkened the pool bed, which the reference never shades.
+      mesh.castShadow = !water
+      mesh.receiveShadow = true
+      scene.add(mesh)
+    }
   }
   // #81, docs/lighting-spec.md: one directional sun + neutral hemisphere ambient, no other lights.
   // #85 review: addLights also adds sun.target so the shadow camera aims at the arena.

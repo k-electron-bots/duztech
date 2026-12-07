@@ -3,9 +3,13 @@ import { Game, type GameEvent, type Player } from '../src/game'
 import { loadArena } from '../src/maps/arena'
 import type { Vec3 } from '../src/vec'
 
+// SUPERSEDED (row 1.223, oracle game-time t, fixtures/oracle/round-length/run-1..3.txt; see
+// drowning-oracle-timing.test.ts): the original pins below read the rig frame as 10 ms (1168 frames,
+// 97/98-frame gaps). Source and oracle give 12 s to the first hit and 1 s between hits; 1168/12 s = 97.3
+// frames per game second, so the rig frame was about 10.28 ms. Values now: 1201st wet tick, 101-tick gaps.
 // Issue #77, row 1.12 (rig-VERIFIED 20261203, drown1/2/3 + drown-surfacing-20261203.csv):
-// first damage tick 1168 frames (11.68 s at the rig's exact 10 ms frame, row 1.71) after
-// submersion (waterlevel 3), then ticks every 97/98 frames alternating, ramp 3/4/5 steady,
+// first damage tick on the 1201st wet tick (12 s, was 1168 rig frames) after
+// submersion (waterlevel 3), then ticks every 101 ticks (was 97/98 rig frames), ramp 3/4/5 steady,
 // no flinch/punch, armor bypassed. Dead health clamps at 0 like fall and bullet deaths (the
 // rig's -2 is a reference-side, HUD-hidden reading). Surfacing stops the ticks; a full fresh
 // window and ramp after surfacing (rig measured 18 s out; refill rate between instant and 18 s
@@ -31,21 +35,21 @@ const stepAt = (g: Game, p: Player, pos: Vec3): GameEvent[] => {
 const drownEv = (ev: GameEvent[]) => ev.filter((e) => e.t === 'drown')
 
 describe('drowning (#77, row 1.12)', () => {
-  it('air window 1168 frames, then 3/4/5/5 steady at 97/98-frame alternating cadence; armor and punch untouched', () => {
+  it('air window 12 s (1201st wet tick), then 3/4/5/5 steady at 101-tick gaps (source strict >); armor and punch untouched', () => {
     const { g, b } = mk()
     stepAt(g, b, WET)
     expect(b.move.waterLevel).toBe(3)
     const dmgs: number[] = []
-    for (let i = 0; i < 1167; i++) dmgs.push(...drownEv(stepAt(g, b, WET)).map((e) => e.dmg))
-    expect(dmgs).toEqual([]) // still holding its breath at frame 1167
+    for (let i = 0; i < 1199; i++) dmgs.push(...drownEv(stepAt(g, b, WET)).map((e) => e.dmg))
+    expect(dmgs).toEqual([]) // still holding its breath through wet tick 1200 (12 s)
     expect(b.health).toBe(100)
-    // +1 lands the first tick at frame 1168 exactly; each later gap pins the cadence and its
+    // +1 lands the first tick on wet tick 1201 exactly; each later gap pins the cadence and its
     // order: silence for gap-1 frames, then the tick on the last frame.
     for (const [gap, want] of [
       [1, 3],
-      [97, 4],
-      [98, 5],
-      [97, 5],
+      [101, 4],
+      [101, 5],
+      [101, 5],
     ] as const) {
       for (let i = 0; i < gap - 1; i++)
         for (const e of stepAt(g, b, WET)) expect(e.t).not.toBe('drown')
@@ -83,9 +87,9 @@ describe('drowning (#77, row 1.12)', () => {
   it('a hold tick (stale water level) never fires or starts a drown tick', () => {
     const { g, b } = mk()
     stepAt(g, b, WET)
-    for (let i = 0; i < 1167; i++) stepAt(g, b, WET)
+    for (let i = 0; i < 1199; i++) stepAt(g, b, WET)
     b.input.hold = true
-    expect(drownEv(stepAt(g, b, WET))).toEqual([]) // frame 1168 on a hold tick: no tick
+    expect(drownEv(stepAt(g, b, WET))).toEqual([]) // wet tick 1201 on a hold tick: no tick
     b.input.hold = false
     expect(drownEv(stepAt(g, b, WET)).map((e) => e.dmg)).toEqual([3]) // next live tick fires
   })
@@ -103,14 +107,14 @@ describe('drowning (#77, row 1.12)', () => {
     const { g, a, b } = mk()
     const dry = [...a.move.pos] as Vec3
     stepAt(g, b, WET)
-    for (let i = 0; i < 1300; i++) stepAt(g, b, WET) // two ticks taken: 3 + 4
+    for (let i = 0; i < 1400; i++) stepAt(g, b, WET) // two ticks taken: 3 + 4 (wet ticks 1201, 1302)
     expect(b.health).toBe(93)
     // Surface: ticks stop immediately.
     for (let i = 0; i < 2000; i++) for (const e of stepAt(g, b, dry)) expect(e.t).not.toBe('drown')
     expect(b.health).toBe(93)
-    // Re-submersion: a FULL fresh 1168-frame window, then the ramp restarts at 3.
+    // Re-submersion: a FULL fresh 12 s window, then the ramp restarts at 3.
     stepAt(g, b, WET)
-    for (let i = 0; i < 1167; i++) for (const e of stepAt(g, b, WET)) expect(e.t).not.toBe('drown')
+    for (let i = 0; i < 1199; i++) for (const e of stepAt(g, b, WET)) expect(e.t).not.toBe('drown')
     expect(b.health).toBe(93)
     const dmgs: number[] = []
     dmgs.push(...drownEv(stepAt(g, b, WET)).map((e) => e.dmg))

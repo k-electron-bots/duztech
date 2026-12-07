@@ -75,18 +75,20 @@ describe('1.12 drowning vs rig', () => {
     }
     return { a, ticks }
   }
-  it('first tick after the 1168-frame air window, ramp 3,4,5,5 with hp 97/93/88/83, armor bypassed', () => {
-    expect(DROWN_FIRST_TICK).toBe(1168)
+  // SUPERSEDED by oracle game-time t (frame-length correction, row 1.223): rig frames here were ~10.28 ms, so
+  // 1168 frames = 12 s and 97/98 frames = 1 s of game time. Sim ticks are 10 ms.
+  it('first tick after the 12 s air window (1200 ticks + strict >), ramp 3,4,5,5 with hp 97/93/88/83, armor bypassed', () => {
+    expect(DROWN_FIRST_TICK).toBe(1200)
     const { a, ticks } = run()
     expect(ticks.slice(0, 4).map((x) => x.dmg)).toEqual([3, 4, 5, 5])
     expect(ticks.slice(0, 4).map((x) => x.hp)).toEqual([97, 93, 88, 83])
     expect(a.armor).toBe(100)
-    expect(ticks[0]?.t).toBeGreaterThanOrEqual(1168)
-    expect(ticks[0]?.t).toBeLessThanOrEqual(1170)
+    expect(ticks[0]?.t).toBeGreaterThanOrEqual(1200)
+    expect(ticks[0]?.t).toBeLessThanOrEqual(1202)
   })
-  it('gaps alternate 97 then 98 frames (rig exact-frame list; ~97.3 frames per game-second supports it over a 96f steady refinement, reviewer call)', () => {
+  it('gaps are 101 ticks (1 s, source strict > pain_finished; rig 97/98 frames were 1 s at ~10.28 ms)', () => {
     expect([0, 1, 2, 3, 4].map((k) => drownTickAt(k + 1) - drownTickAt(k))).toEqual([
-      97, 98, 97, 98, 97,
+      101, 101, 101, 101, 101,
     ])
   })
   it('death clamps health at 0 (rig reads -2 reference-side)', () => {
