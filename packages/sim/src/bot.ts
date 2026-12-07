@@ -71,6 +71,7 @@ import {
   surpriseDelayTicks,
   type PanicMem,
 } from './botpanic'
+import { AVOID_FRIEND_TICKS, type PoliteMem, friendInTheWay, newPolite, politeStep } from './botpolite'
 import { JAM_RANGE, type JamMem, hullOverlap, jamStep, newJam } from './botjam'
 import { type StuckMem, newStuck, resetStuck, stuckStep } from './botstuck'
 import { CLEAR_SAMPLE_TICKS, clearedFor, noteEntered } from './botcleared'
@@ -127,6 +128,9 @@ interface BotMem {
   around: AroundMem
   stuck: StuckMem
   jam: JamMem
+  polite: PoliteMem
+  friendCheckAt: number
+  friendBlocked: boolean
   /** The node this bot last stamped as cleared for its team. */
   lastClear: { node: number }
   /** Health last tick and the tick it last dropped: a hit holds jump edge launches for HIT_HOLD ticks. [U] */
@@ -303,6 +307,9 @@ export function botThink(game: Game, p: Player, rng: Rng, who: number | BotProfi
       around: newAround(game.tick),
       stuck: newStuck(),
       jam: newJam(),
+      polite: newPolite(),
+      friendCheckAt: 0,
+      friendBlocked: false,
       lastClear: { node: -1 },
       hp: p.health,
       hurtAt: -1000,
@@ -776,6 +783,28 @@ export function botThink(game: Game, p: Player, rng: Rng, who: number | BotProfi
   }
   const slot = p.slot
   m.fireToggle = !m.fireToggle
+  // Polite wait [R] (botpolite.ts): a routed bot with a friend on its line stops for 5 - 3 x aggression s, then re-paths.
+  if (roamCmd !== null && m.roam.agent) {
+    const attacking = engaging
+    const f = m.roam.agent.f
+    const wp = f.path[f.i]
+    if (game.tick >= m.friendCheckAt) {
+      m.friendCheckAt = game.tick + AVOID_FRIEND_TICKS
+      const nodes = navFor(game.map).nodes
+      const friends: Vec3[] = []
+      for (const o of game.players.values())
+        if (o !== p && o.alive && o.team === p.team) friends.push(o.move.pos)
+      m.friendBlocked =
+        wp !== undefined && friendInTheWay(p.move.pos, (nodes[wp] as { pos: Vec3 }).pos, friends)
+    }
+    const po = politeStep(m.polite, game.tick, prof.aggression, !attacking, m.friendBlocked)
+    if (po.wait && !midJump) roamCmd = { ...roamCmd, forward: 0, side: 0, jump: false }
+    if (po.repath) {
+      resetStuck(m.stuck, p.move.pos)
+      m.roam.agent = null
+      m.roam.target = -1
+    }
+  } else m.polite.waiting = false
   let cmd: UserCmd = roamCmd ?? {
     forward: unstick ? 1 : ambushHold || linger ? 0 : forward,
     side: unstick ? m.strafeDir : ambushHold ? 0 : (atk?.side ?? 0),
