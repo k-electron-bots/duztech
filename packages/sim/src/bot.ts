@@ -80,12 +80,12 @@ import { type StuckMem, newStuck, resetStuck, stuckStep } from './botstuck'
 import { clearedFor, noteEntered } from './botcleared'
 import {
   type Cadence,
-  cadenceSwitches,
   COMMAND_INTERVAL,
+  commandDt,
+  edgeBrakeOn,
   frameTime,
   spawnCadence,
   stepCadence,
-  throttledMsec,
 } from './botcadence'
 import { lookSpringStep, newLookSpring, type LookSpring } from './botspring'
 import { acquireUpdate, acquiredFor, newAcquire, type AcquireMem } from './botacquire'
@@ -528,7 +528,7 @@ export function botThink(game: Game, p: Player, rng: Rng, who: number | BotProfi
   // chunk per Upkeep, as long as the time since the previous command, and not at all on the frames between. [R]
   // The test seam's every-frame mode keeps the sim tick as the command length (the old per-tick stepping its pins were measured with).
   if (upkeep) {
-    const dt = cadenceSwitches.everyFrame ? undefined : throttledMsec(now, m.prevCmd) / 1000
+    const dt = commandDt(now, m.prevCmd)
     p.input = { ...p.input, hold: false, dt }
     m.prevCmd = now
   } else p.input = { ...p.input, hold: true, dt: undefined }
@@ -1118,7 +1118,7 @@ export function botThink(game: Game, p: Player, rng: Rng, who: number | BotProfi
     // In the air the bot cannot steer, so it drifts the way it took off: a jump also needs floor all around.
     if (cmd.jump && !jumpRingClear(m.roam.probe, p.move.pos)) cmd = { ...cmd, jump: false }
     const sp = Math.hypot(p.move.vel[0], p.move.vel[1])
-    if (sp > 40) {
+    if (edgeBrakeOn() && sp > 40) {
       const L = Math.min(34, Math.max(10, sp * 0.16))
       const px = p.move.pos[0] + (p.move.vel[0] / sp) * L
       const py = p.move.pos[1] + (p.move.vel[1] / sp) * L
