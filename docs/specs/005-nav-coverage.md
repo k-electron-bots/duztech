@@ -15,7 +15,12 @@ ground, not in a wall). For each standable point it asks two questions:
    ignores walls. If even this flood cannot reach a point, no player can stand
    there in play.
 
-A missed point is acceptable only when a player can never stand there dry:
+Since row 1.228 the graph is deliberately clipped to the oracle .nav footprint
+(see `docs/oracle-nav-footprint.md`): points outside every .nav area box
+(plateau-lip columns, the south rim, z-step ledges) are misses by design and
+the coverage test only asserts on in-footprint points.
+
+A missed in-footprint point is acceptable only when a player can never stand there dry:
 
 - **Underwater.** The channel floor. Bots path on dry land by design: a
   swimming player is never `onGround`, so no node or edge can end in water.
@@ -28,7 +33,7 @@ A missed point is acceptable only when a player can never stand there dry:
 A crouch-jump ledge over the pit beside the CT spawn (x -2304..-2144,
 y -560..-432, z 32) is reachable by a real simulated jump but has no node.
 The slice-1 review found it. The coverage test asserts that every missed dry
-reachable point falls inside exactly this box, so no new gap can sneak in.
+reachable in-footprint point falls inside exactly this box, so no new gap can sneak in.
 
 Closing it needs **generator landing discovery**: claiming verified jump
 landings as new nodes (not only linking existing ones), with drop links back
@@ -53,7 +58,9 @@ Two follower fixes came out of replaying bots on the graph:
 Nine of the twelve gap-ledge points have no node within the 96u replan radius, so a bot standing there could not
 plan. Two changes cover it: `replan` falls back to the nearest node within 320u when none is within 96u (the bot
 walks to it first), and an agent with no route retries every 30 ticks from wherever it stands now, instead of
-reporting `lost` forever.
+reporting `lost` forever. Since row 1.228 "no route" is also the normal answer for a goal in the other .nav
+component (about 47% of uniform hunt draws): the failed pick is dropped and re-drawn next tick, as the source
+re-picks on ComputePath failure, and the cross-component null is O(1), so the re-draw costs no search.
 
 ## Jump edges are validated as the follower takes them
 
