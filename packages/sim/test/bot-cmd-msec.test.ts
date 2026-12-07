@@ -94,6 +94,34 @@ describe('bot command msec', () => {
     expect(sum / elapsed).toBeGreaterThanOrEqual(0.98)
     expect(sum / elapsed).toBeLessThanOrEqual(1)
   })
+  it('human stepping is untouched: a human-only run hashes the same as before the change', () => {
+    // Pinned from main before this change (same script, same seed): human input never carries hold or dt.
+    const g = new Game(loadArena(), 9)
+    g.awaitingStart = false
+    g.addPlayer(1, 'a', 'T', true)
+    g.addPlayer(2, 'b', 'CT', false)
+    g.step()
+    g.freezeUntilTick = -4000
+    g.phase = 'live'
+    const a = g.players.get(1) as Player
+    let h = 0
+    for (let i = 0; i < 3000; i++) {
+      a.input = {
+        ...a.input,
+        cmd: {
+          ...a.input.cmd,
+          forward: 1,
+          side: i % 200 < 100 ? 1 : -1,
+          yaw: (i * 3) % 360,
+          jump: i % 70 === 0,
+          duck: i % 90 < 10,
+        },
+      }
+      g.step()
+      for (const v of [...a.move.pos, ...a.move.vel]) h = (h * 31 + Math.round(v * 1000)) | 0
+    }
+    expect(h).toBe(-895942870)
+  })
   it('human stepping is untouched: a human moves on every tick', () => {
     const { rows } = run(100)
     expect(rows.slice(5).every((r) => r.humanMoved)).toBe(true)
