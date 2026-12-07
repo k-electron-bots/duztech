@@ -9,7 +9,7 @@ type Snap = { id: number; punchPitch: number; punchYaw: number; punchRoll: numbe
  * group depends on the live pose (6fcd45f one-handed arm boxes), so the tests below search
  * the vertical line for the group they need and assert the group from the hit event.
  */
-function shoot(rise: number) {
+function shoot(rise: number, armor = 0) {
   const room = new Room('FLNCH', 1)
   const send = { send: () => {} } as never
   const aId = room.join('a', send) as number
@@ -26,7 +26,7 @@ function shoot(rise: number) {
   for (let i = 0; i < 80; i++) g.step() // past the 0.75 s deploy delay
   a.move.pos = [-1500, -500, -64]
   b.move.pos = [-1450, -500, -64]
-  a.armor = 0
+  a.armor = armor
   a.helmet = false
   a.health = 1000
   const e = g.eyePos(b)
@@ -57,11 +57,15 @@ function shoot(rise: number) {
 function findRise(group: string) {
   for (let rise = 2; rise <= 70; rise += 2) {
     const r = shoot(rise)
-    if (r.group === group) return r
+    if (r.group === group) return { ...r, rise }
   }
   throw new Error(`no aim height on the victim lands on the ${group} hit group`)
 }
 
+// Sources [R] (ReGameDLL 1f16a7f, player.cpp TraceAttack): chest, no kevlar: punchangle.x = -0.1 x dmg, clamp -4 (:757-760);
+// stomach is the same rule (:773-776); arms assign no punch (:780-785). The 0.1 x dmg magnitude is [R]. The hit-group to
+// height mapping is NOT pinned here (it is the live pose's business): the tests search for the group and assert it.
+// Kevlar on: chest/stomach/arms set bShouldBleed false and assign no punch (m_iKevlar != ARMOR_NONE), covered below.
 describe('snapshot carries the victim flinch only (issue #18)', () => {
   it('after a chest hit the victim snapshot has pitch punch, the shooter keeps only its recoil', () => {
     const r = findRise('chest')
@@ -79,5 +83,11 @@ describe('snapshot carries the victim flinch only (issue #18)', () => {
     expect(r.group).toBe('arms')
     expect(r.sa?.punchPitch).toBe(0)
     expect(r.sa?.punchRoll).toBe(0)
+  })
+
+  it('a chest hit on a victim wearing kevlar gives no flinch ([R] player.cpp: kevlar skips the punch)', () => {
+    const r = shoot(findRise('chest').rise, 100)
+    expect(r.group).toBe('chest')
+    expect(r.sa?.punchPitch).toBe(0)
   })
 })
