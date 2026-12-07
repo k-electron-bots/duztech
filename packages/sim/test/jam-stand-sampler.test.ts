@@ -1,17 +1,47 @@
 // Sim-side jam/stand sampler that mirrors docs/oracle-jam-stand.md. Opt-in: JAMSTAND=1 RANGE=lo,hi FG=20 npx vitest run <this file>.
 // One sample per living bot every 2.0 s, window t=30..150 s, previous position kept across deaths, first nearby player in
-// entity order, skill 0.5. Prints one "PJE seed E {...} perN {...}" line per seed; scripts/jam-stand-agg.py aggregates.
+// entity order. Profile: the oracle Default block (non-legacy) unless PROFILE=legacy (the old bare 0.5, retired baseline);
+// WMIX=1 gives starting primaries from the oracle kill-weapon mix (approximation, buy exempt; harness setting, off by default).
+// Skill 0.5. Prints one "PJE seed E {...} perN {...}" line per seed; scripts/jam-stand-agg.py aggregates.
 import { it } from 'vitest'
 import { botMemOf, botThink } from '../src/bot'
+import { ORACLE_DEFAULT_PROFILE } from '../src/botprofile'
 import { botHear } from '../src/botsense'
+import { newGun } from '../src/gun'
 import { Game } from '../src/game'
 import { loadArena } from '../src/maps/arena'
 import { Rng } from '../src/rng'
 const FG = Number(process.env.FG ?? 150)
+const WHO = process.env.PROFILE === 'legacy' ? 0.5 : ORACLE_DEFAULT_PROFILE
+// Oracle kill-weapon mix (docs/oracle-kills-falls-drowning.md): approximation of what bots carried from 74 primaries across all kill lines incl. join rounds (the doc's 75 excludes join rounds); 'none' = pistol only. Teamwork 50 is documented but unmodeled (no profile field, no pin).
+const MIX: [string, number][] = [
+  ['m4a1', 34],
+  ['tmp', 10],
+  ['mp5', 7],
+  ['ump45', 5],
+  ['p90', 3],
+  ['m3', 3],
+  ['awp', 3],
+  ['scout', 2],
+  ['m249', 2],
+  ['galil', 2],
+  ['xm1014', 1],
+  ['famas', 1],
+  ['aug', 1],
+  ['none', 25],
+]
 function jams(seed: number, minutes: number) {
   const g = new Game(loadArena(), seed)
   g.awaitingStart = false
   const rng = new Rng(seed)
+  const mixRng = new Rng(seed + 999)
+  const given = new Map<number, number>()
+  let freezes = 0
+  let prevPhase = ''
+  let liveStart = -1
+  const rounds: number[] = []
+  const firstKills: number[] = []
+  let firstKill = -1
   for (let i = 0; i < 6; i++) {
     g.addPlayer(i + 1, `t${i}`, 'T', true)
     g.addPlayer(i + 101, `ct${i}`, 'CT', true)
@@ -54,9 +84,38 @@ function jams(seed: number, minutes: number) {
   let botSeconds = 0
   const total = minutes * 3600
   for (let t = 0; t < total; t++) {
-    for (const p of g.players.values()) botThink(g, p, rng, 0.5)
+    if (g.phase === 'freeze' && prevPhase !== 'freeze') freezes++
+    prevPhase = g.phase
+    if (process.env.WMIX && g.phase === 'freeze')
+      for (const p of g.players.values()) {
+        if (!p.alive || given.get(p.id) === freezes) continue
+        given.set(p.id, freezes)
+        if (p.guns[1]) continue
+        let r = mixRng.next() * 99
+        let id = 'none'
+        for (const [n, w] of MIX) {
+          id = n
+          if (r < w) break
+          r -= w
+        }
+        if (id !== 'none') p.guns[1] = newGun(id)
+      }
+    for (const p of g.players.values()) botThink(g, p, rng, WHO)
     // As the room runs a tick: bots think, the game steps, then the bots hear that step's events (same rng).
-    botHear(g, g.step(), rng)
+    const evs = g.step()
+    if (g.phase === 'live' && liveStart < 0) liveStart = t
+    for (const e of evs) {
+      if (e.t === 'kill' && firstKill < 0 && liveStart >= 0) {
+        firstKill = (t - liveStart) / 100
+        firstKills.push(firstKill)
+      }
+      if (e.t === 'roundEnd' && liveStart >= 0) {
+        rounds.push((t - liveStart) / 100)
+        liveStart = -1
+        firstKill = -1
+      }
+    }
+    botHear(g, evs, rng)
     if (t % 200 !== 0) continue // every 2 s of 100 Hz sim ticks
     for (const p of g.players.values()) {
       if (!p.alive) continue
@@ -104,7 +163,7 @@ function jams(seed: number, minutes: number) {
       }
     }
   }
-  return { jamEvents, standEvents, standWait, botSeconds, E, per }
+  return { jamEvents, standEvents, standWait, botSeconds, E, per, rounds, firstKills, liveStart }
 }
 
 it.skipIf(!process.env.JAMSTAND)(
@@ -123,6 +182,15 @@ it.skipIf(!process.env.JAMSTAND)(
         JSON.stringify(r.per),
         'bs',
         r.botSeconds,
+      )
+      console.log(
+        'PJR',
+        s,
+        JSON.stringify({
+          rounds: r.rounds,
+          firstKills: r.firstKills,
+          open: r.liveStart >= 0 ? 1 : 0,
+        }),
       )
       console.log(
         'PJ',

@@ -40,6 +40,8 @@ export interface Body {
    * Live aim pose inputs (gait.ts state): when present on a standing onehanded body, bullet traces run
    * the LIVE pose (pose.ts, rotated by gaitYaw) instead of the baked frame-0 table. anglesX = pev->angles.x.
    */
+  /** pev->frame of an animated knife/elite aim sequence (aimframe.ts); absent = 0. */
+  aimFrame?: number
   gait?: { b0: number; b1: number; yaw: number; anglesX: number; seq: number }
   health: number
   armor: number
@@ -234,9 +236,15 @@ const LIVE_GROUP: Record<number, HitGroup> = {
 /** The live pose boxes for a body, or null when the body is not on the live path (not onehanded, ducked, no gait). */
 export function liveBoxes(b: Body): PoseBox[] | null {
   const pc = b.pose ?? DEFAULT_POSE
-  if (!b.gait || b.ducked || (pc !== 'onehanded' && pc !== 'rifle')) return null
+  const cls = pc === 'dualpistols' ? 'elite' : pc
+  if (
+    !b.gait ||
+    b.ducked ||
+    (cls !== 'onehanded' && cls !== 'rifle' && cls !== 'knife' && cls !== 'elite')
+  )
+    return null
   const g = b.gait
-  return poseBoxes(g.b0, g.b1, g.yaw, g.anglesX, g.seq, pc)
+  return poseBoxes(g.b0, g.b1, g.yaw, g.anglesX, g.seq, cls, b.aimFrame ?? 0)
 }
 
 export interface ShotHit {
