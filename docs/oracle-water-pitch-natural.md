@@ -19,6 +19,19 @@ Episode count 32 meets the floor of 30; 4 runs meet the run floor. r5 had zero a
 
 Look pitch while wet: median near 0 (level), q25 about -18 (looking up), q75 about +9 (looking down); 52-60% of wet frames look up. At the wall specifically the pitch is near level (medians -1.6 to +10.6 by run); submerged mid-channel bots look up more (r5 med -14.1, west-end). Per-bot table (at-wall n/med, away n/med) is in the analyzer output; medians by bot range -22 to +17 at the wall, -49 to +59 away.
 
-Sim comparison: the sim's same share comes from implementer 11; judge bar is within 15 pp of the oracle 4.4% aggregate (and per-run 0.4-9.8% spread shows the variance).
+## Per-episode numbers (judge-required; window rule as in the headline share)
+
+A frame counts as a success if any of its own next 100 frames (itself included) is waterlevel 2 - so YES, a frame already at wl2 counts; the 4.4% share is mostly "already deep". Episodes are one bot's contiguous wet-at-wall frames; frames within an episode are not independent (r7: 4771 frames in 14 episodes).
+
+| run | episodes | first-contact success (episode has any wl2-within-1s frame) | strict first-contact (wl<2 -> wl2 entry within 1s) | per-frame strict share |
+|---|---|---|---|---|
+| r6 | 6 | 2/6 = 33.3% | 0/6 | 0.0% (0/1107) |
+| r7 | 14 | 2/14 = 14.3% | 2/14 = 14.3% | 0.3% (14/4771) |
+| r8 | 12 | 3/12 = 25.0% | 1/12 = 8.3% | 0.3% (20/6105) |
+| total | 32 | 7/32 = 21.9% | 3/32 = 9.4% | 0.3% (34/11983) |
+
+Per-episode success-frame fraction: median 0.00, max 1.00 (most episodes never reach wl2 at the wall; the successful ones are deep most of their frames).
+
+Sim comparison (bar set by the judge before any sim tuning): the sim's per-frame share within 15 pp of the oracle 4.4% AND per-episode first-contact success within 20 pp of the oracle 21.9%; a sim number outside the oracle per-run spread 0.4-9.8% is a fail. The sim's numbers come from implementer 11.
 
 Limits: one map, one bank (east wall); wet behavior is concentrated in the first ~60 game-seconds of a match; m_lookPitch is the bot's desired pitch (the rendered view lags it through the aim spring, not logged here); episodes pooled across both teams.
