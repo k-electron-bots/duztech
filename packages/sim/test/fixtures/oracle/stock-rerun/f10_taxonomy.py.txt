@@ -1,0 +1,109 @@
+#!/usr/bin/env python3
+# usage: f10_taxonomy.py LOG... > out.json   (stock rerun, build f14d86f6: DUZE + DUZON at the onTarget site)
+# Episode/cause machinery replicates f10_split.py / fire-cause.py.txt (#673). Window t=30..150, THINK=0.15.
+# Judge taxonomy (fixed 12-07 before final analysis), at F10off frames, view/spot taken at the onTarget site (DUZON):
+#   e_look=|lookYaw-spotYaw|, e_view=|v_angle.y-lookYaw|, tol=acos(logged aimTolerance) in deg
+#   A aim inactive; B e_look>tol; C e_look<=tol,e_view>tol, view moving toward desired (e_view shrinking vs prev DUZE frame);
+#   D e_look<=tol,e_view>tol, view static (|dview|<=0.01); E |cos(v-spot)-onT|>0.02; U rest.
+import sys, json, math, collections
+import os
+T0,T1=float(os.environ.get("T0",30.0)),float(os.environ.get("T1",150.0)); THINK=0.15
+CODE={1:'F1',2:'F2',3:'F3',4:'F4',5:'F5',6:'F6',7:'F7',8:'F8',9:'F9',11:'F11',12:'F12',13:'F13',14:'F14'}
+def wrap(a): return (a+180)%360-180
+def cause(f):
+    if f['calls']>0 or (f['age']<=THINK and f['code']!=0):
+        if f['code']==10: return 'F10off' if f['onT']<=f['tol'] else 'F10on'
+        if f['code']==0: return 'F0'
+        return CODE.get(f['code'],'F%d'%f['code'])
+    if f['att']==0 and f['disp']!=3: return 'N1'
+    if f['att']==1 and f['reacq']>0: return 'N2'
+    if f['att']==1: return 'N3'
+    return 'N4'
+rows=[]; noON=collections.Counter(); carried=collections.Counter()
+for ri,p in enumerate(sys.argv[1:],1):
+    ON={}; lastON={}
+    F=collections.defaultdict(list)
+    for l in open(p,errors='ignore'):
+        if l.startswith('DUZON '):
+            x=l.split(); lastON[int(x[2])]=(float(x[3]),float(x[5]),float(x[7]),float(x[11]),float(x[12]))
+        elif l.startswith('DUZE '):
+            x=l.split()
+            if len(x)<44: continue
+            t=float(x[1])
+            onrow=lastON.pop(int(x[2]),None) if int(x[20])>0 else None  # JOIN BY LOG ORDER: the DUZON line printed since this bot's previous DUZE row (DUZE rows are logged at StartFrame, up to 0.011 s after the call; the t strings need not match)
+            if not(T0<=t<=T1): continue
+            F[int(x[2])].append(dict(on=onrow,ts=x[1],t=t,bot=int(x[2]),disp=int(x[4]),vis=int(x[15]),att=int(x[19]),calls=int(x[20]),code=int(x[22]),onT=float(x[23]),tol=float(x[24]),rng=float(x[25]),age=float(x[31]),reacq=float(x[12]),vyaw=float(x[17]),aiming=int(x[32]),lookYaw=float(x[33]),spotYaw=float(x[35])))
+    for b,fr in F.items():
+        fr.sort(key=lambda f:f['t']); n=len(fr); i=0; last=None
+        while i<n:
+            f=fr[i]
+            if f['vis']!=1: i+=1; continue
+            edge=i==0 or fr[i-1]['t']<f['t']-0.1 or fr[i-1]['vis']==0
+            j=i
+            while j+1<n and fr[j+1]['vis']==1 and fr[j+1]['t']-fr[j]['t']<0.1: j+=1
+            if edge:
+                for k in range(i,j+1):
+                    g=fr[k]; dt=(fr[k+1]['t']-g['t']) if k+1<=j else 0.01
+                    c=cause(g); r=dict(run=ri,bot=b,cause=c,dt=dt)
+                    if c=='F10off':
+                        on=g['on']
+                        if on is None:
+                            noON[ri]+=1
+                            if last is not None and g['t']-last[1]<=0.1501: r['cls']=last[0]; r['carried']=1; carried[ri]+=1
+                            else: r['cls']='noON'
+                        else:
+                            vy,sy,onT,tol,rng=on
+                            tolDeg=math.degrees(math.acos(max(-1,min(1,tol))))
+                            eview_site=abs(wrap(vy-g['lookYaw'])); elook=abs(wrap(g['lookYaw']-sy))
+                            err=abs(wrap(vy-sy))
+                            prev=fr[k-1] if k>i else None
+                            if abs(math.cos(math.radians(err))-onT)>0.02: cls='E'
+                            elif g['aiming']==0: cls='A'
+                            elif elook>tolDeg: cls='B'
+                            elif eview_site>tolDeg:
+                                if prev is not None:
+                                    ev0=abs(wrap(prev['vyaw']-prev['lookYaw'])); dv=abs(wrap(vy-prev['vyaw']))
+                                    cls='C' if (dv>0.01 and eview_site<ev0-0.01) else 'D'
+                                else: cls='D'
+                            else: cls='U'
+                            last=(cls,g['t'])
+                            r.update(cls=cls,err=err,rng=rng,tolDeg=tolDeg,elook=elook,eview=eview_site)
+                    rows.append(r)
+            i=j+1
+def tab(rs):
+    tot=collections.defaultdict(float)
+    for r in rs: tot[r['cause']]+=r['dt']
+    V=sum(tot.values()); return V,tot
+def bybot(rs,key):
+    d=collections.defaultdict(lambda: collections.defaultdict(float))
+    for r in rs: d[(r['run'],r['bot'])][key(r)]+=r['dt']
+    return d
+def se(vals):
+    m=sum(vals)/len(vals); sd=math.sqrt(sum((v-m)**2 for v in vals)/(len(vals)-1)) if len(vals)>1 else 0
+    return round(100*m,1),round(100*sd/math.sqrt(len(vals)),1)
+out={'noON_F10off_frames_by_run':dict(noON),'noON_carried_to_parent_class_by_run':dict(carried)}
+def block(rs):
+    V,tot=tab(rs)
+    o={'visible_s':round(V,1),'causes':{k:{'s':round(v,1),'pct':round(100*v/V,1)} for k,v in sorted(tot.items(),key=lambda kv:-kv[1])}}
+    bb=bybot(rs,lambda r:r['cause'])
+    o['per_botrun_se']={}
+    for c in ['F3','F13','F10off','F6','N1','N2']:
+        sh=[ (d.get(c,0.0)/sum(d.values())) for d in bb.values() if sum(d.values())>0]
+        o['per_botrun_se'][c]=dict(zip(('mean_pct','se_pct'),se(sh)))
+    f10=[r for r in rs if r['cause']=='F10off']
+    F=sum(r['dt'] for r in f10); o['f10off_s']=round(F,1); o['f10off_frames']=len(f10)
+    cl=collections.defaultdict(float)
+    for r in f10: cl[r['cls']]+=r['dt']
+    o['split_pct_of_f10']={c:round(100*cl.get(c,0)/F,2) if F else 0 for c in ['A','B','C','D','E','U','noON']}
+    o['evaluated_frames_by_class']=dict(collections.Counter(r['cls'] for r in f10 if not r.get('carried') and r['cls']!='noON'))
+    o['carried_frames_by_class']=dict(collections.Counter(r['cls'] for r in f10 if r.get('carried')))
+    errs=collections.defaultdict(list)
+    for r in f10:
+        if 'err' in r: errs['<400' if r['rng']<400 else '400-799' if r['rng']<800 else '800+'].append(r['err'])
+    med=lambda a:round(sorted(a)[len(a)//2],1) if a else None
+    o['median_view_err_deg_by_range']={k:{'median':med(v),'n':len(v)} for k,v in errs.items()}
+    o['median_tol_deg']=med([r['tolDeg'] for r in f10 if 'tolDeg' in r])
+    return o
+out['pooled']=block(rows)
+for ri in sorted(set(r['run'] for r in rows)): out['run%d'%ri]=block([r for r in rows if r['run']==ri])
+json.dump(out,sys.stdout,indent=1)

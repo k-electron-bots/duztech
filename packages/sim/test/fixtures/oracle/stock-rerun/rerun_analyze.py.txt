@@ -1,0 +1,70 @@
+#!/usr/bin/env python3
+# Rerun analysis: DUZFT frame-time dist, Upkeep/Update gap histograms per bot,
+# Update=sum(Upkeep) pin check, DUZCMD msec histogram. Usage: rerun_analyze.py LOG...
+import sys, collections, statistics
+
+def main(paths):
+    ft=[]          # frame t deltas
+    upkeep=collections.defaultdict(list)   # bot -> [fire times]
+    update=collections.defaultdict(list)
+    frames=collections.defaultdict(list)   # bot -> [(t,pcmd,nft)]
+    msec=[]
+    for path in paths:
+        for l in open(path, errors='ignore'):
+            if l.startswith('DUZFT '):
+                ft.append(float(l.split()[1]))
+            elif l.startswith('DUZS '):
+                m=l.split()
+                i=int(m[2]); t=float(m[1])
+                nt=float(l.split('nt=')[1].split()[0]); nft=float(l.split('nft=')[1].split()[0]); pcmd=float(l.split('pcmd=')[1].split()[0])
+                frames[i].append((t,pcmd,nft))
+            elif l.startswith('DUZCMD '):
+                m=l.split()
+                msec.append(int([x for x in m if x.startswith('msec=')][0].split('=')[1]))
+    ft=sorted(set(ft))
+    d=[ft[k+1]-ft[k] for k in range(len(ft)-1)]
+    print("== DUZFT frame-time deltas (s) ==")
+    print(f"n={len(d)} mean={statistics.mean(d):.6f} sd={statistics.stdev(d):.6f}")
+    qs=statistics.quantiles(d, n=100)
+    print(f"p5={qs[4]:.5f} p25={qs[24]:.5f} p50={qs[49]:.5f} p75={qs[74]:.5f} p95={qs[94]:.5f} p99={qs[98]:.5f} min={min(d):.5f} max={max(d):.5f}")
+    print("hist:", dict(sorted(collections.Counter(round(x,5) for x in d).items())))
+    print()
+    print("== Upkeep (think-fire) gaps per bot ==")
+    for i in sorted(frames):
+        rs=frames[i]
+        pc=[r[1] for r in rs]
+        fires=[rs[j][0] for j in range(1,len(rs)) if pc[j]!=pc[j-1] and pc[j]>0 and pc[j-1]>0]
+        upkeep[i]=fires
+        gaps=[fires[k+1]-fires[k] for k in range(len(fires)-1)]
+        h=collections.Counter(round(g,4) for g in gaps)
+        mean=statistics.mean(gaps) if gaps else 0
+        print(f"bot {i:2d}: fires={len(fires)} mean_gap={mean:.5f} hist={dict(sorted(h.items()))}")
+    print()
+    print("== Update (full-think) gaps per bot + sum-of-Upkeep pin ==")
+    pin_ok=True
+    for i in sorted(frames):
+        rs=frames[i]
+        nf=[r[2] for r in rs]
+        uf=[rs[j][0] for j in range(1,len(rs)) if nf[j]!=nf[j-1] and nf[j]>0 and nf[j-1]>0]
+        update[i]=uf
+        gaps=[uf[k+1]-uf[k] for k in range(len(uf)-1)]
+        h=collections.Counter(round(g,4) for g in gaps)
+        # pin: each update gap must equal the sum of the upkeep gaps it spans
+        bad=0; checked=0
+        ufires=upkeep[i]
+        for k in range(len(uf)-1):
+            span=[ufires[j+1]-ufires[j] for j in range(len(ufires)-1) if ufires[j]>=uf[k]-1e-4 and ufires[j+1]<=uf[k+1]+1e-4]
+            if span:
+                checked+=1
+                if abs(sum(span)-(uf[k+1]-uf[k]))>1e-3: bad+=1
+        if bad: pin_ok=False
+        print(f"bot {i:2d}: updates={len(uf)} hist={dict(sorted(h.items()))} pin_checked={checked} pin_bad={bad}")
+    print(f"PIN Update=sum(Upkeep): {'HOLDS' if pin_ok else 'FAILS'}")
+    print()
+    print("== DUZCMD msec histogram ==")
+    h=collections.Counter(msec)
+    tot=len(msec)
+    for k in sorted(h): print(f"msec={k:3d}: {h[k]:7d} ({100.0*h[k]/tot:.1f}%)")
+    print(f"total commands={tot}")
+
+main(sys.argv[1:])

@@ -1,0 +1,16 @@
+import sys,re,gzip,collections
+log,out=sys.argv[1],sys.argv[2]
+dead={}
+for l in open(log,errors='ignore'):
+    if l.startswith('DUZS '):
+        m=l.split(); dead[(int(m[2]),round(float(m[1]),2))]=int(m[7])
+idx=collections.Counter()
+with gzip.open(out,'wt') as o:
+    o.write('bot,cmd_idx,t,msec,buttons,forwardmove,sidemove,upmove,dead\n')
+    for l in open(log,errors='ignore'):
+        if not l.startswith('DUZCMD '): continue
+        d=dict(x.split('=',1) for x in l.split()[1:])
+        b=int(d['id']); t=float(d['t'])
+        dd=dead.get((b,round(t,2)),dead.get((b,round(t+0.005,2)),dead.get((b,round(t-0.005,2)),'')))
+        o.write(f"{b},{idx[b]},{t:.4f},{d['msec']},{d['btn']},{d['fwd']},{d['side']},{d['up']},{dd}\n"); idx[b]+=1
+print(sum(idx.values()),'rows')
