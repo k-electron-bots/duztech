@@ -5,6 +5,8 @@ import { nodeComponents } from './navcomp'
 import type { Vec3 } from './vec'
 
 const ARRIVE_XY = 14
+/** A node counts as passed only when the bot is within this many u of the segment prev->tgt (a fight dodge far off the line is not path progress). [U] */
+const PASS_CROSS_TRACK = 40
 const ARRIVE_Z = 26
 /** Jump edges were verified from the exact node on its own floor: launching from a slope 20u above it is a different, weaker jump. */
 const LAUNCH_Z = 6
@@ -270,7 +272,9 @@ export function follow(g: NavGraph, f: FollowState, m: PlayerMove, probe?: Floor
   const passed =
     !careful &&
     psl > 0 &&
-    ((m.pos[0] - prev.pos[0]) * psx + (m.pos[1] - prev.pos[1]) * psy) / psl >= psl
+    ((m.pos[0] - prev.pos[0]) * psx + (m.pos[1] - prev.pos[1]) * psy) / psl >= psl &&
+    Math.abs(-(m.pos[0] - prev.pos[0]) * (psy / psl) + (m.pos[1] - prev.pos[1]) * (psx / psl)) <=
+      PASS_CROSS_TRACK
   if ((d < arrive + (f.idle > 40 ? 6 : 0) || passed) && Math.abs(dz) < ARRIVE_Z) {
     f.i++
     f.idle = 0

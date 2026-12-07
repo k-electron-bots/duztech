@@ -69,6 +69,14 @@ describe('follower windows are elapsed ticks at any call rate', () => {
     expect(a.f.idle).toBe(0)
   })
 
+  it('a node passed 50 u along but 60 u off the segment is not a pass-by (cross-track limit 40 u)', () => {
+    g0 = graph({})
+    const a = newAgent(g0, at([0, 0, 0]), 2)
+    agentStep(g0, a, at([0, 0, 0]), undefined, 0)
+    agentStep(g0, a, at([250, 60, 0]), undefined, UPDATE)
+    expect(a.f.i).toBe(1)
+  })
+
   it('hop ring at real cadence: a snag hop out of the settle waits idle > 30 and a clear ring, at the same elapsed tick for every call rate', () => {
     g0 = graph({ jump: true, jumpAt: 20, yaw: 0 })
     const mk = () => newAgent(g0, at([10, 0, 0]), 2)
