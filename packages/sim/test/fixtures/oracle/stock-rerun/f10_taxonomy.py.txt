@@ -5,7 +5,7 @@
 #   e_look=|lookYaw-spotYaw|, e_view=|v_angle.y-lookYaw|, tol=acos(logged aimTolerance) in deg
 #   A aim inactive; B e_look>tol; C e_look<=tol,e_view>tol, view moving toward desired (e_view shrinking vs prev DUZE frame);
 #   D e_look<=tol,e_view>tol, view static (|dview|<=0.01); E |cos(v-spot)-onT|>0.02; U rest.
-import sys, json, math, collections
+import sys, json, math, collections, gzip
 import os
 T0,T1=float(os.environ.get("T0",30.0)),float(os.environ.get("T1",150.0)); THINK=0.15
 CODE={1:'F1',2:'F2',3:'F3',4:'F4',5:'F5',6:'F6',7:'F7',8:'F8',9:'F9',11:'F11',12:'F12',13:'F13',14:'F14'}
@@ -23,7 +23,7 @@ rows=[]; noON=collections.Counter(); carried=collections.Counter()
 for ri,p in enumerate(sys.argv[1:],1):
     ON={}; lastON={}
     F=collections.defaultdict(list)
-    for l in open(p,errors='ignore'):
+    for l in (gzip.open(p,'rt') if p.endswith('.gz') else open(p,errors='ignore')):
         if l.startswith('DUZON '):
             x=l.split(); lastON[int(x[2])]=(float(x[3]),float(x[5]),float(x[7]),float(x[11]),float(x[12]))
         elif l.startswith('DUZE '):

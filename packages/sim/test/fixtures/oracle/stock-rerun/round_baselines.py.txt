@@ -2,10 +2,11 @@
 # Reads r{N}.duzs.txt.gz, r{N}.roundlog.txt.gz (L-lines with the DUZS time of the last sample), r{N}.duzst-ws.txt.gz
 # Round = Round_Start .. first Terrorists_Win/CTs_Win/Round_Draw event. Survivors = deadflag==0 in first DUZS sample >0.05 s after the end event.
 # Rounds whose end is >=249.0 s are flagged TRUNC (capture ends ~250 s) and excluded from the "full" stats.
-import bisect, collections, gzip, statistics as st, sys
+import bisect, collections, gzip, os, statistics as st, sys
+RUNS = [int(v) for v in os.environ.get('RUNS', '1,2,3,4,5,6,7,8').split(',')]  # RUNS=1,2,3,4 reproduces round-baselines-output.txt
 D = sys.argv[1] if len(sys.argv) > 1 else 'packages/sim/test/fixtures/oracle/stock-rerun'
 full = []
-for r in (1, 2, 3, 4):
+for r in RUNS:
     snap = collections.defaultdict(dict)
     for l in gzip.open('%s/r%d.duzs.txt.gz' % (D, r), 'rt'):
         x = l.split(); snap[float(x[1])][int(x[2])] = (int(x[3]), int(x[7]))
@@ -31,7 +32,7 @@ L = [c['e'] - c['s'] for c in full]; K = [c['fk'] - c['s'] for c in full if c['f
 print('pooled full n=%d len mean %.1f sd %.1f median %.1f | first kill mean %.1f sd %.1f median %.1f' % (len(L), st.mean(L), st.pstdev(L), st.median(L), st.mean(K), st.pstdev(K), st.median(K)))
 print('T wins %d of %d; CT wins %d; draws %d; mean T alive at end %.2f, CT alive at end %.2f' % (sum(c['w'] == 'T' for c in full), len(full), sum(c['w'] == 'CT' for c in full), sum(c['w'] == 'draw' for c in full), st.mean(c['T'] for c in full), st.mean(c['CT'] for c in full)))
 print('DUZST bucket share of bot-seconds (1 s samples, t30..150):')
-for r in (1, 2, 3, 4):
+for r in RUNS:
     cnt = collections.Counter()
     for l in gzip.open('%s/r%d.duzst-ws.txt.gz' % (D, r), 'rt'):
         if l.startswith('DUZST '): cnt[l.split()[3]] += 1
