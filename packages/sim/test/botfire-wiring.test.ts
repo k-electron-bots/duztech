@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { botMemOf, botThink } from '../src/bot'
+import { aimGateForClass, botMemOf, botThink } from '../src/bot'
 import { Game, type Player } from '../src/game'
 import { newGun } from '../src/gun'
 import { loadArena } from '../src/maps/arena'
@@ -545,4 +545,12 @@ describe('the aim gate narrows with range (row 1.213)', () => {
     },
     60000,
   )
+  it('the sniper class gets the 16u half width, rifles and pistols the 32u one (1.5 deg error at 800u)', () => {
+    // atan(16/800) = 1.146 deg, atan(32/800) = 2.291 deg: 1.5 deg is on target for a rifle and off target for a sniper rifle.
+    expect(aimGateForClass(1.5, 800, 'sniper')).toBe(false)
+    expect(aimGateForClass(1.5, 800, 'rifle')).toBe(true)
+    expect(aimGateForClass(1.5, 800, 'pistol')).toBe(true)
+    expect(aimGateForClass(1.5, 800, undefined)).toBe(true)
+    expect(aimGateForClass(1.0, 800, 'sniper')).toBe(true)
+  })
 })

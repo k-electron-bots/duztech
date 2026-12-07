@@ -215,6 +215,17 @@ export function visibleParts(game: Game, eye: Vec3, yaw: number, t: Player): Vis
 /** Counters for tests: how often the sniper preference picked a threat, and how often that differed from the closest-threat choice. No effect on behavior. */
 export const sniperStats = { picks: 0, changed: 0 }
 
+/**
+ * The aim gate as botThink applies it (row 1.213): the sniper flag selects the 16u half width (a sniper rifle) over the 32u one.
+ * `weaponCls` is the active weapon's class, the same value botThink reads for its sniper checks.
+ */
+export function aimGateForClass(
+  yawErrDeg: number,
+  range2d: number,
+  weaponCls: string | undefined,
+): boolean {
+  return onTargetGate(yawErrDeg, range2d, weaponCls === 'sniper')
+}
 export function botThink(game: Game, p: Player, rng: Rng, who: number | BotProfile = 0.5): void {
   const prof = typeof who === 'number' ? legacyProfile(who) : who
   const skill = prof.skill
@@ -1108,7 +1119,11 @@ export function botThink(game: Game, p: Player, rng: Rng, who: number | BotProfi
     : best
       ? Math.hypot(best.move.pos[0] - p.move.pos[0], best.move.pos[1] - p.move.pos[1])
       : 0
-  const onAim = onTargetGate(Math.abs(wrap(aimYaw - cmd.yaw)), aimRange2d, sniper)
+  const onAim = aimGateForClass(
+    Math.abs(wrap(aimYaw - cmd.yaw)),
+    aimRange2d,
+    gun0 ? weapon(gun0.weaponId).cls : undefined,
+  )
   // Knife branch of FireWeaponAtEnemy (row 1.198 [R]): inside 75 (2D to the aim spot) the bot forces running, then backstabs a
   // prey facing away or rolls 33.3 percent secondary, else primary. `facing` is IsPlayerFacingMe (bot.h:400) on the origin
   // vectors with the prey's view yaw plus its active gun's punch yaw.
