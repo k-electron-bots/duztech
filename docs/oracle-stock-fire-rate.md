@@ -5,7 +5,8 @@ Script: `packages/sim/test/fixtures/oracle/stock-rerun/fire-rate/fire_rate.py.tx
 ## Definitions (same for the sim run)
 - DUZS row = one player per ~10 ms frame; rows de-duplicated by (id, t). Alive time counts only after the bot first moves in that life (freeze time excluded).
 - A shot = the clip falls by EXACTLY 1 between consecutive rows (dt <= 50 ms), same active weapon, both rows alive. Reload rows (clip rises), weapon-change rows, death rows and multi-drops are never counted. Multi-drop rounds in r1-r8: 0.
-- Visible = DUZS vis==1 on the row. Shots on non-visible rows: 44 of 9477 (0.5%).
+- Visible = DUZS field 11 = `CCSBot::IsEnemyVisible()` (game_shared/bot/bot.cpp, DUZ_STALL block), 1 on the row. The sim script must use the sim's equivalent of the same predicate. Shots on non-visible rows: 44 of 9477 (0.46%). They are counted in S per alive bot-min and NOT in S per visible min (numerator = shots on visible rows, denominator = visible time).
+- Reuse on the sim: only `read_rows()` is stock-log specific (it yields one tuple per player per frame: t, id, x, y, dead, vis, active weapon id, clip, plus an optional DUZE-style fired flag). All counting, closure and tables are unchanged. Class map, clip sizes and reload times are tables at the top of the script.
 - No cumulative shots counter exists in DUZS. DUZE has a per-frame `fired` flag (field 27, only logged while an enemy is visible or the bot is attacking); used as an independent count.
 - Clips emptied = clip 1 -> 0 on the same weapon. Clip sizes = max C observed (see `fire_rate.out.txt`).
 
@@ -25,7 +26,20 @@ Script: `packages/sim/test/fixtures/oracle/stock-rerun/fire-rate/fire_rate.py.tx
 
 `closure` = (clips emptied + partial clips, from per-segment clip bookkeeping) / (rounds / clip size), non-shotgun. All 8 runs within 9% (bar: 15%). DUZE fired vs clip-drop shots per run: -12%, +8%, +13%, +6%, +0.4%, -6%, -16%, +7%; pooled -1%.
 
-By class, pooled, descriptive (S per visible min / per alive bot-min): rifle 159.8 / 47.4 (n 2332 shots); smg 241.1 / 83.9 (4827); pistol 108.0 / 42.8 (2031); shotgun 60.7 / 15.9 (190); sniper 29.9 / 7.3 (31). Per-run class values are in `fire_rate.out.txt` (rifle 142-177, smg 198-261, pistol 90-129 per visible min).
+By class, pooled, descriptive (S per visible min / per alive bot-min): rifle 159.8 / 47.4 (n 2332 shots); smg 241.1 / 83.9 (4827); pistol 108.0 / 42.8 (2031); shotgun 60.7 / 15.9 (190); sniper 29.9 / 7.3 (31). Per run and class, S per visible min (n shots on visible rows):
+
+| run | rifle | smg | pistol |
+|---|---|---|---|
+| r1 | 175.8 (279) | 260.7 (874) | 103.3 (208) |
+| r2 | 154.7 (350) | 198.1 (512) | 96.7 (249) |
+| r3 | 148.6 (406) | 251.9 (400) | 92.0 (194) |
+| r4 | 156.4 (280) | 251.8 (444) | 128.6 (309) |
+| r5 | 176.7 (311) | 251.5 (610) | 111.4 (280) |
+| r6 | 172.3 (198) | 253.8 (521) | 126.1 (284) |
+| r7 | 172.0 (211) | 251.2 (952) | 118.0 (265) |
+| r8 | 141.6 (284) | 206.7 (484) | 89.8 (242) |
+
+Shotgun and sniper (n 4-44 and 1-13 shots per run) are in `fire_rate.out.txt`, with S per alive bot-min and visible minutes per cell.
 
 ## Why S per visible min looks high against the reload share
 Bots are visible-to-an-enemy only 30.7% of alive time and fire almost only then. 160 rounds per visible min is 47 per alive bot-min. Reload cross-check: reloads seen (clip rises) x ReGameDLL reload times [S] give 4.8-8.7% of alive time per run (stock DUZE reloading share 3.2-8.1%, mean 5.7%), so the clip counts and the reload share agree. Most clips are not emptied: bots reload partial clips when the enemy is gone (rifle: 24 emptied vs 59 reloads). The 5.3 clips per visible min check divides by visible time, but reload time is spent mostly off-visible, so it is not a consistency test on the visible-min basis. Judge to decide; both denominators are given. The sim should run the same script on its own log and compare S per alive bot-min and per visible min.

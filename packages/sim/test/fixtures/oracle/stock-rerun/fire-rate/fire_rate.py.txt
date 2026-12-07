@@ -20,23 +20,32 @@ def close(R,W,s):
         if s[3]==0 and s[1]>0: R[cl]['seg_empty_eq']+=1
         else: R[cl]['seg_partial_eq']+=(s[1]-s[3])/z
         R[cl]['seg_start_short']+=(z-s[1])/z if s[1]<z else 0
+def read_rows(f):
+    """INPUT READER, the only stock-log-specific part. For the sim frame log, replace this function so it yields, per player per frame:
+    ('S', t, id, x, y, dead(0=alive), vis(1 if the bot's IsEnemyVisible equivalent is true, else 0), active_weapon_id, clip)
+    and optionally ('E', t, id, shots_fired_flag) rows (skip them if the sim has none: the DUZE cross-check is then omitted).
+    Stock: vis = DUZS field 11 = CCSBot::IsEnemyVisible() (game_shared/bot/bot.cpp DUZ_STALL block)."""
+    for l in open(f,errors='replace'):
+        if l.startswith('DUZE '):
+            p=l.split()
+            try: yield ('E',float(p[1]),int(p[2]),int(p[26]))
+            except: pass
+        elif l.startswith('DUZS '):
+            p=l.split()
+            try: yield ('S',float(p[1]),int(p[2]),float(p[4]),float(p[5]),int(p[7]),int(p[11]),int(p[15]),int(p[16]))
+            except: pass
 def run(f):
     last={}; st={}; seg={}; R=collections.defaultdict(collections.Counter); clipmax=collections.Counter()
     sec=collections.defaultdict(float)
     dz=collections.Counter(); seen=set()
-    for l in open(f,errors='replace'):
-        if l.startswith('DUZE '):
-            p=l.split()
-            try: t=float(p[1]); b=int(p[2]); fired=int(p[26]); vis=int(p[15])
-            except: continue
+    for ev in read_rows(f):
+        if ev[0]=='E':
+            _,t,b,fired=ev
             if (b,t) in seen: continue
             seen.add((b,t))
             if fired>0: dz['fired']+=fired; dz['rows']+=1
             continue
-        if not l.startswith('DUZS '): continue
-        p=l.split()
-        try: t=float(p[1]);b=int(p[2]);x=float(p[4]);y=float(p[5]);dead=int(p[7]);vis=int(p[11]);W=int(p[15]);C=int(p[16])
-        except: continue
+        _,t,b,x,y,dead,vis,W,C=ev
         pr=last.get(b)
         if pr and pr[0]==t: continue
         last[b]=(t,dead,W,C,x,y)
@@ -88,6 +97,11 @@ if __name__=='__main__':
         ce=sum(c['shots']/SIZE_C.get(k,30) for k,c in r.items() if k not in('shotgun','knife','other'))
         print('    closure (non-shotgun): rounds/clip=%.1f vs emptied+partial clips=%.1f (ratio %.2f)'%(ce,eq,eq/ce if ce else 0))
         for k,c in r.items(): tot[k].update(c)
+    print('PER-RUN PER-CLASS: S per visible min [n shots on visible rows, vis min] | S per alive bot-min [n shots]')
+    for run_,(r,cm,dz) in sorted(out.items()):
+        print(run_,' '.join('%s %.1f [n=%d, %.2f min] | %.1f [n=%d];'%(k,60*c['shots_vis']/c['vis_s'] if c['vis_s'] else 0,c['shots_vis'],c['vis_s']/60,60*c['shots']/c['alive_s'] if c['alive_s'] else 0,c['shots']) for k,c in sorted(r.items()) if k in ('rifle','smg','pistol','shotgun','sniper')))
+    nv=sum(c['shots']-c['shots_vis'] for r,_,_ in out.values() for c in r.values()); ns=sum(c['shots'] for r,_,_ in out.values() for c in r.values())
+    print('shots on NON-visible rows: %d of %d (%.2f%%): in S per alive bot-min, NOT in S per visible min'%(nv,ns,100*nv/ns))
     print('POOLED by class (descriptive):')
     for k,c in sorted(tot.items()):
         if c['vis_s']>30: print('  ',k,'alive_min %.1f vis_min %.1f shots %d vis_shots %d S_vis %.1f S_alive %.1f emptied %d (%.2f/alive-min) reloads %d multi-drop %d reload_s/alive %.1f%%'%(c['alive_s']/60,c['vis_s']/60,c['shots'],c['shots_vis'],60*c['shots_vis']/c['vis_s'],60*c['shots']/c['alive_s'],c['emptied'],60*c['emptied']/c['alive_s'],c['reloads'],c['multi_drops'],100*c['reload_s']/c['alive_s']))
