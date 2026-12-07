@@ -1,7 +1,7 @@
 # Fidelity coverage map
 
 <!-- tally:start -->
-> **Tally (generated, do not hand-edit; one bucket per row from the Status cell).** 253 rows `| 1.N |`: PRODUCT CALL (owner decision) 1 | OOS or DNP 29 | superseded or N/A 5 | GAP 1 | OPEN, ticketed or deviation/divergence recorded 48 | accepted-as-unknown 18 | part-verified 6 | REPLICA PORTED (independent verification pending or reviewed) 65 | [R]/[E]/[U] source-read, enumerated or unknown, not rig-verified 29 | TESTED tier 2 (executable pins, not VERIFIED) 3 | VERIFIED (data-identity, static data vs reference artifact) 2 | VERIFIED (incl. constants-verified and rig-verified) 44 | CHECKED (map data or review) 2.
+> **Tally (generated, do not hand-edit; one bucket per row from the Status cell).** 254 rows `| 1.N |`: PRODUCT CALL (owner decision) 1 | OOS or DNP 29 | superseded or N/A 5 | GAP 1 | OPEN, ticketed or deviation/divergence recorded 49 | accepted-as-unknown 18 | part-verified 6 | REPLICA PORTED (independent verification pending or reviewed) 65 | [R]/[E]/[U] source-read, enumerated or unknown, not rig-verified 29 | TESTED tier 2 (executable pins, not VERIFIED) 3 | VERIFIED (data-identity, static data vs reference artifact) 2 | VERIFIED (incl. constants-verified and rig-verified) 44 | CHECKED (map data or review) 2.
 > Regenerate: `UPDATE_TALLY=1 pnpm --filter @duztech/sim exec vitest run test/fidelity-tally.test.ts`.
 > Rule order (first match wins): PRODUCT CALL, OOS/DNP, superseded/N/A, GAP, OPEN/ticketed/deviation, part VERIFIED, accepted-as-unknown, PORTED, status starting with [R]/[E]/[U], TESTED, VERIFIED (data-identity), VERIFIED, [R]/[E]/[U] anywhere, CHECKED.
 <!-- tally:end -->
@@ -438,6 +438,7 @@ at 1.117.
 | 1.252 | Bots | Full-think cadence: the source runs the full bot think at 1/10 s | OPEN, [R] source-read | Judge, relayed by Main 2026-12-07 4:18 AM. Source: bot.h:37, bot.cpp:65-80. Sim cadence not stated in the relay. The oracle stock capture, once rerun, is the VERIFIED measurement pointer. Source lines not re-read by me. |
 | 1.253 | Bots | ExecuteCommand msec is the time since the previous command, so bot physics steps in about 40 ms chunks | OPEN, [R] source-read, highest risk per the judge | Judge, relayed by Main 2026-12-07 4:18 AM. Source: ExecuteCommand msec = time since the previous command (m_flPreviousCommandTime), bot physics steps in about 40 ms chunks. The oracle stock capture, once rerun, is the VERIFIED measurement pointer. Source not re-read by me. Related rows 1.251, 1.252. |
 | 1.254 | Bots | Float32 stamp arithmetic in the bot timers | OPEN, [R] source-read | Judge, relayed by Main 2026-12-07 4:18 AM; no further detail relayed. Related rows 1.251 to 1.253. |
+| 1.255 | Bots | IsViewMoving threshold: the source treats the view as moving above 100 deg/s, the sim uses 1 deg/s | OPEN, [R] source-read | Judge, relayed by Main 2026-12-07 5:08 AM; source lines not re-read by me. Source: 100.0f deg/s (cs_bot_weapon.cpp:185, IsViewMoving at cs_bot_vision.cpp:456). Sim: VIEW_STILL_DEG_S = 1. Own PR to follow after cadence A and B (rows 1.251 to 1.253). |
 
 ## List 2 - arena map data inventory (entity classes and brush contents)
 
