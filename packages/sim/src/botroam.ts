@@ -112,6 +112,9 @@ export function roamStep(
 ): UserCmd | null {
   const g = navFor(map)
   const plan = roamPlan(g)
+  // m_lastKnownArea follows the area the bot stands in and is kept while it is off the graph (cs_bot_update.cpp:296).
+  const here = g.nearest(m.pos, 96)
+  if (here >= 0) mem.lastFrom = here
   // The give-up timer only runs while hunting (roaming with no goal): a chase, heard clue, pickup or
   // camp walk is its own state in the source and resets it (cs_bot_hunt.cpp:49-58).
   if (goalNode >= 0) mem.huntSince = -1
@@ -139,15 +142,15 @@ export function roamStep(
     ) > 96
   if (!midJump && goalNode >= 0 && mem.target !== goalNode && (mem.target < 0 || moved)) {
     mem.target = goalNode
-    mem.agent = newAgent(g, m, goalNode, extra)
+    mem.agent = newAgent(g, m, goalNode, extra, mem.lastFrom)
   }
   if (!mem.agent || mem.agent.goal !== mem.target) {
-    const from = g.nearest(m.pos, 96)
+    const from = here >= 0 ? here : mem.lastFrom
     if (from < 0) return null
     const t = cleared ? huntTarget(g, rng) : pickWaypoint(g, plan, from, mem, tick, rng, extra)
     if (t < 0) return null
     mem.target = t
-    mem.agent = newAgent(g, m, t, extra)
+    mem.agent = newAgent(g, m, t, extra, mem.lastFrom)
   }
   mem.agent.f.hold = mem.hold
   const o = agentStep(g, mem.agent, m, mem.probe)

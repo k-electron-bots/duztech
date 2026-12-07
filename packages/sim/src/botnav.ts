@@ -309,11 +309,22 @@ export interface NavAgent {
    * end position :1712-1716 stays the goal's). Null when the goal is reachable.
    */
   end: Vec3 | null
+  /**
+   * The bot's last known node (m_lastKnownArea, kept while the bot is off the graph, cs_bot_update.cpp:296; ComputePath starts
+   * from it, cs_bot_pathfind.cpp:1619-1621). -1 when none.
+   */
+  anchor: number
   /** Ticks spent on the straight final leg. A replan resets it, so repeated replans mid-leg restart the cap [U]. */
   endTicks: number
 }
 
-export function newAgent(g: NavGraph, m: PlayerMove, goal: number, extra?: EdgeExtra): NavAgent {
+export function newAgent(
+  g: NavGraph,
+  m: PlayerMove,
+  goal: number,
+  extra?: EdgeExtra,
+  anchor = -1,
+): NavAgent {
   const a: NavAgent = {
     goal,
     f: newFollow([]),
@@ -324,6 +335,7 @@ export function newAgent(g: NavGraph, m: PlayerMove, goal: number, extra?: EdgeE
     extra,
     end: null,
     endTicks: 0,
+    anchor,
   }
   replan(g, a, m)
   return a
@@ -346,6 +358,8 @@ export function replan(g: NavGraph, a: NavAgent, m: PlayerMove): void {
   }
   // Off the graph (a ledge no jump landing made a node for): walk to the nearest node within a wider radius.
   let from = g.nearest(m.pos, 96)
+  // Off the graph (a swimmer in the channel): the route starts from the last known node, as the source's does.
+  if (from < 0) from = a.anchor
   if (from < 0) from = g.nearest(m.pos, REPLAN_FAR)
   let goal = a.goal
   let confine = (_u: number, _v: number) => false

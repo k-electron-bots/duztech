@@ -247,6 +247,7 @@ export function botThink(game: Game, p: Player, rng: Rng, who: number | BotProfi
       dead.attack = newAttack(dead.attack.combatRange)
       dead.roam.agent = null
       dead.roam.target = -1
+      dead.roam.lastFrom = -1 // m_lastKnownArea is cleared at spawn (cs_bot_init.cpp:197)
       resetStuck(dead.stuck, p.move.pos)
       dead.jam = newJam()
       dead.lastClear.node = -1
