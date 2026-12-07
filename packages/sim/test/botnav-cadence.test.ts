@@ -134,18 +134,28 @@ describe('jump-edge launch settle at Update cadence', () => {
     return { launch: -1, replans: a.replans - replans0 }
   }
   it('has a jump edge to test', () => expect(from).toBeGreaterThanOrEqual(0))
-  // Reference = the same approach stepped every tick (the pre-B follower rate). Cases where even that cannot launch (a wall in the way
-  // of the approach in this arena, e.g. 90 deg, or 250 u/s into the lip) are skipped, not loosened.
+  // Disclosure: the bound first written was absolute, launch within 4 Updates (48 ticks) of a 30u start. It failed for the every-tick
+  // follower itself (about 78 ticks, because the settle creeps at forward 0.4 until the 3u gate), so it was not a cadence property.
+  // It is replaced by a bound relative to the every-tick launch of the same approach: <= ref + 2 Updates, zero replans. The 0.4 creep
+  // settle is [U] (same family as the standstill-launch row).
+  // Skipped (the every-tick follower cannot launch there either, a wall in this arena's approach): 90 deg at 60 and 130 u/s, and 250 u/s
+  // at every angle. Self-coverage floor, a priori from the grid: 60 and 130 u/s at 0, 180 and 270 deg (6 cases) must all run.
+  const ran: string[] = []
   for (const speed of [60, 130, 250])
     for (const angle of [0, 90, 180, 270])
       it(`from ${speed} u/s at ${angle} deg the Update-cadence launch is within 2 Updates of the every-tick launch`, () => {
         const ref = run(1, speed, angle)
         if (ref.launch < 0) return
+        ran.push(`${speed}@${angle}`)
         const o = run(UPDATE, speed, angle)
         expect(o.launch).toBeGreaterThanOrEqual(0)
         expect(o.launch).toBeLessThanOrEqual(ref.launch + 2 * UPDATE)
         expect(o.replans).toBe(0)
       })
+  it('self-coverage: the 6 a-priori cases actually ran, not skipped', () => {
+    for (const k of ['60@0', '60@180', '60@270', '130@0', '130@180', '130@270'])
+      expect(ran).toContain(k)
+  })
   it('the every-tick reference itself launches from a standing start and from 60 u/s', () => {
     expect(run(1, 60, 0).launch).toBeGreaterThanOrEqual(0)
     expect(run(1, 130, 180).launch).toBeGreaterThanOrEqual(0)
