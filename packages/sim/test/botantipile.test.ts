@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { botThink } from '../src/bot'
+import { botMemOf, botThink } from '../src/bot'
 import { Game, type Player, type TeamId } from '../src/game'
 import { newGun } from '../src/gun'
 import { loadArena } from '../src/maps/arena'
@@ -82,7 +82,21 @@ function pile(
       },
     }
   }
-  const rng = new Rng(2) // rolls dodges=true so attackStep pushes the band
+  // Upkeep-only rng draws legitimately shift the stream position, so a seed no longer picks the roll: force it. The enter roll
+  // (cs_bot_attack.cpp:40-139) is skipped by marking the fight as already running, with a dodging, standing, not-cowardly bot.
+  const rng = new Rng(2)
+  hold()
+  botThink(g, a, rng, prof)
+  const mem = botMemOf(a)
+  if (!mem) throw new Error('no mem')
+  mem.attack = {
+    ...mem.attack,
+    lastTick: g.tick,
+    dodges: true,
+    crouchHold: false,
+    coward: false,
+    pinnedAt: g.tick + 100000,
+  }
   for (let i = 0; i < 40; i++) {
     hold()
     botThink(g, a, rng, prof)
