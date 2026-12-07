@@ -9,6 +9,9 @@ Scenario: T replay bot kills a stationary CT with 3 spaced AK taps, round ends (
 
 Numbers were read from the raw out CSVs (ent 1 rows).
 
+Basis (checked 12-07 against the committed fixtures, commit 02b0045): both ents (1 = T, 2 = CT) are replay-driven in the in/out CSVs (2200 input rows each; the CT's rows are idle input), 2 bots total, no natural bot AI ran in this capture. The round end and respawn timing come from the game rules (cvars, mp_round_restart_delay default 5), not from bot cadence, so the old-rig command-interval artifact (0.0) does not apply and the VERIFIED label stands for these rows. NOT recorded in the repo: the cs.so md5 of the Dec 4 build and the exact DUZ_IN invocation of the original run (only the rebuilt-rig recipe is committed), so those two items are unverified.
+
+
 ## CT z states (both recorded verbatim)
 - Original capture (committed CSVs): CT centre z 1.0 (floating 29u above the -64 floor). Cause: bot_stop landed before the CT's first RunPlayerMove, so it never gained ONGROUND.
 - Rebuilt rig: CT centre z -27.97 (standing, grounded).
