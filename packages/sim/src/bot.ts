@@ -625,6 +625,9 @@ export function botThink(game: Game, p: Player, rng: Rng, who: number | BotProfi
   // :484). A shorter loss costs nothing [R]. The attack delay is a separate clock: time since SetEnemy (cs_bot_weapon.cpp:51),
   // which a sight loss does not reset [R]. Sim-side choices [U]: the wait also applies at a first sighting and after any loss over
   // the threshold, where the source resets it to 0 on attack-state re-entry (cs_bot_attack.cpp:53-54).
+  // Enable conditions for dropping these [U] choices: (1) the reaction queue port (cs_bot_vision.cpp:1041-1092), which also moves the
+  // SetEnemy stamp; (2) the first-sight and attack-state re-entry reset (cs_bot_attack.cpp:53-54); (3) StopAttacking at 0.1 s unseen for
+  // dispositions other than ENGAGE_AND_INVESTIGATE (states/cs_bot_attack.cpp ~:403-410), so hidden never reaches 0.25 s there.
   if (!engaging && game.tick - m.lastEngaged > REACQUIRE_HIDDEN_TICKS) m.recogSince = -1
   else if (engaging && m.recogSince < 0) m.recogSince = game.tick
   if (!engaging) m.seenSince = -1
