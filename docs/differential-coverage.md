@@ -92,6 +92,15 @@ Rules:
 - The end-state diff is taken at the last row of the scenario and lists every quantity outside its bar.
 - A measured delta cites a committed artifact. A delta with no committed source is labeled "relayed by Main, not VERIFIED".
 
+Filing process (judge, relayed by Main 2026-12-07 6:16 PM):
+- Each divergence report line becomes a ledger row from the tool's text output, filed by the ledger lane. The sims lane does not hand-write rows.
+- Row title: "Differential: scenario first diverges at row N (t=...): quantity, rig X vs sim Y". Status OPEN, MEASURED, with fixture paths and the report commit. Owner is the lane that owns the mechanic. The suspected rule is INFERRED with its source path.
+- One row per first divergence per quantity class. No cascade duplicates.
+- Judge triage: (a) condition mismatch: fix the capture, no row. (b) confirmed defect: OPEN with a failing-first test at the bar, a source-port fix and a mutant. (c) rig nondeterminism: measure the repeat spread, adjust the a-priori bar with disclosure. (d) deliberate (an owner exemption by name): DELIBERATE row with the quote and its scope.
+- Fix queue by player-visible impact (movement, health, damage, fire first), then earliest divergence first within a scenario.
+- Porting PRs on the same mechanic cite the fixture and show the before and after first-divergence report.
+- Owner-facing table: scenarios with no divergence, scenarios that diverge with row, quantity and rule, and counts by status.
+
 | scenario | fixture | first divergence (row, time) | quantity | delta | suspected rule (INFERRED until test) | status | end-state diff at last row | ledger row |
 |---|---|---|---|---|---|---|---|---|
 | none recorded yet | | | | | | | | |
