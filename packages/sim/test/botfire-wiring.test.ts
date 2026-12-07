@@ -529,15 +529,26 @@ describe('enemy-death awareness pins', () => {
 // fixed 4 + (1 - skill) * 6 deg (7 at skill 0.5) fired up to 8.6 / 7.8 / 5.9 deg off at those ranges (measured before the change).
 describe('the aim gate narrows with range (row 1.213)', () => {
   const wrap = (d: number) => ((((d + 180) % 360) + 360) % 360) - 180
-  it.each([
-    [400, 6.5],
-    [800, 3.0],
-    [1200, 2.8],
-  ])(
-    'a skill 0.5 rifle at %iu never fires more than %f deg off the foe',
-    (range, bound) => {
+  // The aim gate (cs_bot_weapon.cpp:61-79) bounds the view error to the AIM SPOT (held between Upkeep frames, plus the lead), not to the
+  // foe origin. SUPERSEDED: the old pin bounded the error to the foe origin with literals 6.5 / 3.0 / 2.8 deg measured per-tick.
+  // Both bounds below are derived before running, per range r (the foe is level, still, and exactly r away in 2D):
+  //  gate: err(view, held aim spot + lead + aim offset) <= atan(32 / r)                       [half width 2 x HalfHumanWidth, :61-79]
+  //  foe:  err(view, foe origin) <= atan(32 / r) + atan(maxAimOffset / r) + atan(spotDrift / r)
+  //   maxAimOffset: SetAimOffset (cs_bot_weapon.cpp:179-211) draws each axis in +-error, error = maxOffset x (1 - accuracy), maxOffset =
+  //     range x (fov / default fov = 1) x 0.1, accuracy >= skill 0.5 (focus only raises it), so error <= 0.05 r per axis; the offset eases
+  //     toward the goal by 0.1 per call (:224-231) so it never exceeds the goal. The yaw sees x and y: 0.05 r x sqrt(2).
+  //   spotDrift: the foe is still (speed 0) and skill 0.5 has no lead (lead needs skill > 0.5), so 0.
+  //   Hand values: the offset term is atan(0.05 x sqrt(2)) = 4.04 deg at every range (offset scales with range). Gate term atan(32/r):
+  //   4.57 (400), 2.29 (800), 1.53 (1200). Foe bounds: 8.62, 6.34, 5.57 deg. (Rough check against the old pins 6.5/3.0/2.8: those were measured, not derived.)
+  const deg = (x: number) => (Math.atan(x) * 180) / Math.PI
+  it.each([400, 800, 1200])(
+    'a skill 0.5 rifle at %iu fires only inside the gate cone of its held aim spot, and within the foe-origin sum bound',
+    (range) => {
+      const gateBound = deg(32 / range)
+      const foeBound = gateBound + deg(0.05 * Math.SQRT2)
       let fires = 0
-      let maxErr = 0
+      let maxGate = 0
+      let maxFoe = 0
       for (let seed = 1; seed <= 8; seed++) {
         const { g, a, foe, hold } = duel('m4a1', range)
         const rng = new Rng(seed)
@@ -546,16 +557,20 @@ describe('the aim gate narrows with range (row 1.213)', () => {
           botThink(g, a, rng, prof(0.5))
           if (a.input.fire) {
             fires++
+            const held = botMemOf(a)?.held
+            const eye = a.move.pos
+            // held.aimYaw is the yaw to the held spot + lead + the current aim offset: the point the gate reads (:61-79).
+            if (held) maxGate = Math.max(maxGate, Math.abs(wrap(held.aimYaw - a.input.cmd.yaw)))
             const yaw =
-              (Math.atan2(foe.move.pos[1] - a.move.pos[1], foe.move.pos[0] - a.move.pos[0]) * 180) /
-              Math.PI
-            maxErr = Math.max(maxErr, Math.abs(wrap(yaw - a.input.cmd.yaw)))
+              (Math.atan2(foe.move.pos[1] - eye[1], foe.move.pos[0] - eye[0]) * 180) / Math.PI
+            maxFoe = Math.max(maxFoe, Math.abs(wrap(yaw - a.input.cmd.yaw)))
           }
           g.step()
         }
       }
       expect(fires).toBeGreaterThan(100)
-      expect(maxErr).toBeLessThan(bound)
+      expect(maxGate).toBeLessThanOrEqual(gateBound)
+      expect(maxFoe).toBeLessThanOrEqual(foeBound)
     },
     60000,
   )
