@@ -40,6 +40,16 @@ describe('aim-frame phase in the game loop', () => {
     g.step()
     expect(p.aimFrame.frame).toBeCloseTo(DT * 102.4, 9)
   })
+  it('a respawn resets the phase (spawn builds a fresh state)', () => {
+    const { g, p } = mk()
+    p.slot = 3
+    for (let i = 0; i < 100; i++) g.step()
+    expect(p.aimFrame.frame).toBeGreaterThan(50)
+    g.spawn(p)
+    expect(p.aimFrame.frame).toBe(0)
+    expect(p.aimFrame.seq).toBeNull()
+    expect(p.aimFrame.animtime).toBe(0)
+  })
 })
 
 describe('liveBoxes for animated aim classes', () => {
