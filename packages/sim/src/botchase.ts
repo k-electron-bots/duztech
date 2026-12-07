@@ -1,8 +1,12 @@
 /**
  * Chase the last known enemy position, ported from the reference bot [R] (states/cs_bot_attack.cpp): a bot that cannot
- * see its enemy and has not seen him for chaseTime = 2 + 2 x (1 - aggression) s (plus 1 s when crouching) moves to where
- * it last saw him. The position is where the bot itself saw the enemy, never a live read of where he is now.
- * Ours [U]: the chase ends on arrival (within 96u, 48u of height), when the foe dies, and after CHASE_GIVE_UP ticks.
+ * see its enemy and has not seen him for chaseTime = 2 + 2 x (1 - aggression) s (cs_bot_attack.cpp:439-461),
+ * +3 s with a sniper rifle, else +1 s while crouching, moves to where it last saw him. The position is where the
+ * bot itself saw the enemy, never a live read of where he is now.
+ * Ours [U]: the chase ends on arrival (within 96u, 48u of height), when the foe dies, and after CHASE_GIVE_UP
+ * ticks. The source ends the chase at the end of the path to the last known position (cs_bot_move_to.cpp ~:263,
+ * Idle ~:320) or on the victim death (cs_bot_attack.cpp:69-75), not by distance to the last-seen spot -
+ * ledger row 1.244.
  */
 import { AGGRESSION } from './botcamp'
 import { TICK_RATE } from './constants'
@@ -28,8 +32,8 @@ export const CHASE_GIVE_UP = 20 * TICK_RATE
 export const CHASE_ARRIVE = 96
 export const CHASE_ARRIVE_Z = 48
 
-export const chaseTicks = (crouching: boolean, aggression = AGGRESSION): number =>
-  Math.round((2 + 2 * (1 - aggression) + (crouching ? 1 : 0)) * TICK_RATE)
+export const chaseTicks = (crouching: boolean, aggression = AGGRESSION, sniper = false): number =>
+  Math.round((2 + 2 * (1 - aggression) + (sniper ? 3 : crouching ? 1 : 0)) * TICK_RATE)
 
 export function seeEnemy(c: ChaseMem, pos: Vec3, tick: number): void {
   c.pos = [pos[0], pos[1], pos[2]]
@@ -44,6 +48,7 @@ export function chaseGoal(
   crouching: boolean,
   foeAlive: boolean,
   aggression = AGGRESSION,
+  sniper = false,
 ): Vec3 | null {
   if (!c.pos) return null
   if (
@@ -55,5 +60,5 @@ export function chaseGoal(
     c.pos = null
     return null
   }
-  return tick - c.seenAt > chaseTicks(crouching, aggression) ? c.pos : null
+  return tick - c.seenAt > chaseTicks(crouching, aggression, sniper) ? c.pos : null
 }

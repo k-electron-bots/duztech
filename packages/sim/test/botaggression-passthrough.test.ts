@@ -1,4 +1,5 @@
 import { describe, expect, it } from 'vitest'
+import { readFileSync } from 'node:fs'
 import { botMemOf, botThink } from '../src/bot'
 import { dangerFor } from '../src/botdanger'
 import { TICK_RATE } from '../src/constants'
@@ -63,6 +64,16 @@ describe('aggression reaches chase time at the call site [R cs_bot_attack.cpp]',
   it('aggression 0 waits 4 s: nothing at 3.5 s, chasing at 4.7 s', () => {
     expect(chasing(0, 3.5)).toBe(0)
     expect(chasing(0, 4.7)).toBeGreaterThan(12)
+  })
+  it('the bot.ts call site passes the aggression, crouch and sniper flags into chaseGoal [R cs_bot_attack.cpp:439-461]', () => {
+    // chaseTime = 2 + 2 x (1 - aggression) s, +3 s sniper rifle, else +1 s crouching: dropping any of the
+    // three flags, or substituting the 0.5 default, turns this red.
+    const src = readFileSync(new URL('../src/bot.ts', import.meta.url), 'utf8')
+    const call = src.match(/chaseGoal\(([^]*?)\n\s*\)/)
+    expect(call).not.toBeNull()
+    expect(call?.[1]).toMatch(/prof\.aggression/)
+    expect(call?.[1]).toMatch(/p\.move\.ducked/)
+    expect(call?.[1]).toMatch(/cls === 'sniper'/)
   })
 })
 
