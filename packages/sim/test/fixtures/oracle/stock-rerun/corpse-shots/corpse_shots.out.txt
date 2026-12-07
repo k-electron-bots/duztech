@@ -1,0 +1,18 @@
+run | deaths | deaths with >=1 corpse shot | corpse shots | per death | max shots in one death | time after death of shots (s): median, max
+r1 42 41 170 4.05 11 0.25 0.63
+r2 42 38 146 3.48 11 0.31 0.70
+r3 42 37 157 3.74 10 0.25 0.67
+r4 43 39 153 3.56 12 0.37 0.79
+r5 49 42 203 4.14 12 0.33 0.71
+r6 36 29 107 2.97 9 0.29 0.95
+r7 44 39 169 3.84 12 0.29 0.73
+r8 39 35 112 2.87 8 0.25 0.63
+POOLED (descriptive): deaths 337, with corpse shots 300 (89%), corpse shots 1217 (3.61 per death)
+time after death (s): min 0.00 median 0.29 p90 0.58 max 0.95
+  shots 0.00-0.02 s after death: 165
+  shots 0.02-0.10 s after death: 95
+  shots 0.10-0.25 s after death: 190
+  shots 0.25-0.50 s after death: 511
+  shots 0.50-1.00 s after death: 256
+per-run corpse shots per death excluding shots within 20 ms of the death row (row-order lag): r1 3.43 r2 2.93 r3 3.17 r4 3.12 r5 3.71 r6 2.61 r7 3.36 r8 2.41
+corpse shots per affected death: n=300, median 3, mean 4.06, max 12
