@@ -1,8 +1,8 @@
 import { huntTarget } from './botcleared'
-import { type FloorProbe, type NavAgent, agentStep, newAgent } from './botnav'
-import type { PlayerMove, UserCmd } from './movement'
-import { type EdgeExtra, type NavGraph, type NavNode, floorProbe, navFor } from './nav'
+import { agentStep, type FloorProbe, type NavAgent, newAgent } from './botnav'
 import type { GameMap } from './maps/arena'
+import type { PlayerMove, UserCmd } from './movement'
+import { type EdgeExtra, floorProbe, type NavGraph, type NavNode, navFor } from './nav'
 import type { Rng } from './rng'
 
 /** Spacing of roam waypoints: one per cell, so a bot's tour covers the arena instead of one corridor. */
@@ -144,7 +144,7 @@ export function roamStep(
   if (!mem.agent || mem.agent.goal !== mem.target) {
     const from = g.nearest(m.pos, 96)
     if (from < 0) return null
-    const t = cleared ? huntTarget(plan, rng) : pickWaypoint(g, plan, from, mem, tick, rng, extra)
+    const t = cleared ? huntTarget(g, rng) : pickWaypoint(g, plan, from, mem, tick, rng, extra)
     if (t < 0) return null
     mem.target = t
     mem.agent = newAgent(g, m, t, extra)
