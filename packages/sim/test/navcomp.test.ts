@@ -42,11 +42,11 @@ describe('oracle nav components (row 1.223)', () => {
     expect(per).toEqual([64, 67])
   })
 
-  it('maps every sim node; counts and the 320 u cap are pinned', () => {
+  it('maps every sim node; counts and the 39 u cap are pinned (footprint graph, 2989 nodes)', () => {
     const comp = nodeComponents(g)
     const per = [0, 0]
     for (const n of g.nodes) per[comp[n.id] as number] = (per[comp[n.id] as number] ?? 0) + 1
-    expect((per[0] ?? 0) + (per[1] ?? 0)).toBe(3233)
+    expect((per[0] ?? 0) + (per[1] ?? 0)).toBe(2989)
     let unmapped = 0
     let ambiguous = 0
     let maxd = 0
@@ -58,8 +58,8 @@ describe('oracle nav components (row 1.223)', () => {
         if (m.otherDist < m.dist * 1.25) ambiguous++
       }
     }
-    expect([unmapped, ambiguous]).toEqual([304, 10])
-    expect(maxd).toBeLessThan(320.5)
+    expect([unmapped, ambiguous]).toEqual([60, 0])
+    expect(maxd).toBeLessThan(39.5)
   })
 
   it('the generated unmapped-node list is current', () => {
@@ -73,7 +73,7 @@ describe('oracle nav components (row 1.223)', () => {
     const w = roamPlan(g).waypoints
     const per = [0, 0]
     for (const id of w) per[comp[id] as number]++
-    expect(per).toEqual([107, 65])
+    expect(per).toEqual([98, 60])
     let cross = 0
     for (const a of w) for (const b of w) if (comp[a] !== comp[b]) cross++
     expect(cross / (w.length * w.length)).toBeCloseTo(0.47, 2)
