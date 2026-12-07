@@ -1,0 +1,14 @@
+import json,sys,collections
+G={1:'head',2:'chest',3:'stomach',4:'arms',5:'arms',6:'legs',7:'legs'}
+o=json.load(open(sys.argv[1]))
+def rate(sel): 
+    m=sum(1 for c in sel if c['sim']==G[c['hg']]); return m,len(sel)
+for name,sel in (('KEPT (bar set, n=36)',[c for c in o if not c['excl']]),('excluded (informational)',[c for c in o if c['excl']]),('all 59 (informational)',o)):
+    m,n=rate(sel); print('%s: %d/%d = %.1f%%'%(name,m,n,100*m/n))
+print('per sweep, kept:')
+for k in sorted(set((c['rng'],c['yaw']) for c in o)):
+    m,n=rate([c for c in o if (c['rng'],c['yaw'])==k and not c['excl']]); print('  range %d yaw %d: %d/%d'%(k[0],k[1],m,n))
+print('mismatching cells (range, victim yaw, gait yaw, end z rel origin, oracle group id/name, sim group, excluded?):')
+for c in sorted(o,key=lambda c:(c['rng'],c['yaw'],c['endz'])):
+    if c['sim']!=G[c['hg']]: print('  %d %d %.1f %.2f %d/%s %s %s'%(c['rng'],c['yaw'],c['vgyaw'],c['endz'],c['hg'],G[c['hg']],c['sim'],'excluded' if c['excl'] else 'KEPT'))
+print('sim group counts on kept:',dict(collections.Counter(c['sim'] for c in o if not c['excl'])))

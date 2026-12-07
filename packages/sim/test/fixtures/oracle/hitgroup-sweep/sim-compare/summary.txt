@@ -1,0 +1,138 @@
+### b1-127
+KEPT (bar set, n=36): 35/36 = 97.2%
+excluded (informational): 23/23 = 100.0%
+all 59 (informational): 58/59 = 98.3%
+per sweep, kept:
+  range 320 yaw 0: 4/4
+  range 320 yaw 45: 7/7
+  range 320 yaw 90: 6/7
+  range 800 yaw 0: 7/7
+  range 800 yaw 45: 6/6
+  range 800 yaw 90: 5/5
+mismatching cells (range, victim yaw, gait yaw, end z rel origin, oracle group id/name, sim group, excluded?):
+  320 90 40.2 16.27 4/arms head KEPT
+sim group counts on kept: {'legs': 27, 'arms': 7, 'head': 2}
+### b1-100
+KEPT (bar set, n=36): 35/36 = 97.2%
+excluded (informational): 22/23 = 95.7%
+all 59 (informational): 57/59 = 96.6%
+per sweep, kept:
+  range 320 yaw 0: 4/4
+  range 320 yaw 45: 6/7
+  range 320 yaw 90: 7/7
+  range 800 yaw 0: 7/7
+  range 800 yaw 45: 6/6
+  range 800 yaw 90: 5/5
+mismatching cells (range, victim yaw, gait yaw, end z rel origin, oracle group id/name, sim group, excluded?):
+  320 45 37.9 4.91 4/arms chest KEPT
+  800 90 40.2 19.53 1/head arms excluded
+sim group counts on kept: {'legs': 27, 'chest': 1, 'arms': 7, 'head': 1}
+### b1-154
+KEPT (bar set, n=36): 35/36 = 97.2%
+excluded (informational): 22/23 = 95.7%
+all 59 (informational): 57/59 = 96.6%
+per sweep, kept:
+  range 320 yaw 0: 4/4
+  range 320 yaw 45: 7/7
+  range 320 yaw 90: 6/7
+  range 800 yaw 0: 7/7
+  range 800 yaw 45: 6/6
+  range 800 yaw 90: 5/5
+mismatching cells (range, victim yaw, gait yaw, end z rel origin, oracle group id/name, sim group, excluded?):
+  320 90 40.2 16.27 4/arms head KEPT
+  800 45 37.9 1.61 3/stomach arms excluded
+sim group counts on kept: {'legs': 27, 'arms': 7, 'head': 2}
+### b1-127-frame0
+KEPT (bar set, n=36): 35/36 = 97.2%
+excluded (informational): 23/23 = 100.0%
+all 59 (informational): 58/59 = 98.3%
+per sweep, kept:
+  range 320 yaw 0: 4/4
+  range 320 yaw 45: 7/7
+  range 320 yaw 90: 6/7
+  range 800 yaw 0: 7/7
+  range 800 yaw 45: 6/6
+  range 800 yaw 90: 5/5
+mismatching cells (range, victim yaw, gait yaw, end z rel origin, oracle group id/name, sim group, excluded?):
+  320 90 40.2 16.27 4/arms head KEPT
+sim group counts on kept: {'legs': 27, 'arms': 7, 'head': 2}
+### mutation1-arms-legs-swap
+KEPT (bar set, n=36): 1/36 = 2.8%
+excluded (informational): 11/23 = 47.8%
+all 59 (informational): 12/59 = 20.3%
+per sweep, kept:
+  range 320 yaw 0: 0/4
+  range 320 yaw 45: 0/7
+  range 320 yaw 90: 0/7
+  range 800 yaw 0: 1/7
+  range 800 yaw 45: 0/6
+  range 800 yaw 90: 0/5
+mismatching cells (range, victim yaw, gait yaw, end z rel origin, oracle group id/name, sim group, excluded?):
+  320 0 -322.1 -30.16 6/legs arms KEPT
+  320 0 -322.1 -24.34 6/legs arms KEPT
+  320 0 -322.1 -18.53 6/legs arms KEPT
+  320 0 -322.1 -12.68 6/legs arms KEPT
+  320 0 -322.1 -7.05 6/legs arms excluded
+  320 0 -322.1 10.58 4/arms legs excluded
+  320 0 -322.1 16.27 4/arms legs excluded
+  320 45 37.9 -30.16 6/legs arms KEPT
+  320 45 37.9 -24.34 6/legs arms KEPT
+  320 45 37.9 -18.53 6/legs arms KEPT
+  320 45 37.9 -12.68 6/legs arms KEPT
+  320 45 37.9 -7.05 6/legs arms excluded
+  320 45 37.9 4.91 4/arms legs KEPT
+  320 45 37.9 10.55 4/arms legs KEPT
+  320 45 37.9 16.27 4/arms legs KEPT
+  320 90 40.2 -30.08 6/legs arms KEPT
+  320 90 40.2 -24.27 6/legs arms KEPT
+  320 90 40.2 -18.47 6/legs arms KEPT
+  320 90 40.2 -12.63 6/legs arms KEPT
+  320 90 40.2 -7.07 6/legs arms excluded
+  320 90 40.2 4.98 4/arms legs KEPT
+  320 90 40.2 10.70 4/arms legs KEPT
+  320 90 40.2 16.27 4/arms head KEPT
+  800 0 -322.1 -33.47 6/legs arms KEPT
+  800 0 -322.1 -27.82 6/legs arms KEPT
+  800 0 -322.1 -21.85 6/legs arms KEPT
+  800 0 -322.1 -15.92 6/legs arms KEPT
+  800 0 -322.1 -10.09 6/legs arms KEPT
+  800 0 -322.1 -4.34 6/legs arms excluded
+  800 0 -322.1 7.72 4/arms legs KEPT
+  800 0 -322.1 13.62 4/arms legs excluded
+  800 45 37.9 -33.47 6/legs arms KEPT
+  800 45 37.9 -27.82 6/legs arms KEPT
+  800 45 37.9 -21.85 6/legs arms KEPT
+  800 45 37.9 -15.92 6/legs arms KEPT
+  800 45 37.9 -10.09 6/legs arms KEPT
+  800 45 37.9 -4.34 6/legs arms excluded
+  800 45 37.9 7.76 4/arms legs KEPT
+  800 45 37.9 13.62 4/arms legs excluded
+  800 90 40.2 -33.48 6/legs arms KEPT
+  800 90 40.2 -27.84 6/legs arms KEPT
+  800 90 40.2 -21.87 6/legs arms KEPT
+  800 90 40.2 -15.92 6/legs arms KEPT
+  800 90 40.2 -10.09 6/legs arms KEPT
+  800 90 40.2 -4.34 6/legs arms excluded
+  800 90 40.2 7.82 4/arms legs excluded
+  800 90 40.2 13.67 5/arms legs excluded
+sim group counts on kept: {'arms': 27, 'legs': 7, 'head': 2}
+### mutation2-head-chest-swap
+KEPT (bar set, n=36): 34/36 = 94.4%
+excluded (informational): 18/23 = 78.3%
+all 59 (informational): 52/59 = 88.1%
+per sweep, kept:
+  range 320 yaw 0: 4/4
+  range 320 yaw 45: 7/7
+  range 320 yaw 90: 6/7
+  range 800 yaw 0: 6/7
+  range 800 yaw 45: 6/6
+  range 800 yaw 90: 5/5
+mismatching cells (range, victim yaw, gait yaw, end z rel origin, oracle group id/name, sim group, excluded?):
+  320 0 -322.1 4.64 2/chest head excluded
+  320 0 -322.1 22.13 1/head chest excluded
+  320 90 40.2 16.27 4/arms chest KEPT
+  800 0 -322.1 19.54 1/head chest excluded
+  800 0 -322.1 25.49 1/head chest KEPT
+  800 45 37.9 19.54 1/head chest excluded
+  800 90 40.2 19.53 1/head chest excluded
+sim group counts on kept: {'legs': 27, 'arms': 7, 'chest': 2}
