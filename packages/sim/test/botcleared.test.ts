@@ -1,14 +1,20 @@
-import { describe, expect, it } from 'vitest'
+import { afterEach, beforeEach, describe, expect, it } from 'vitest'
+import { cadenceEveryFrame, cadenceReset } from '../src/botcadence'
 import { botMemOf, botThink } from '../src/bot'
 import { newPlayerMove } from '../src/movement'
 import { newRoam, roamStep } from '../src/botroam'
 import { CLEAR_SAMPLE_TICKS, clearedFor, huntTarget, noteEntered } from '../src/botcleared'
-import { Game } from '../src/game'
+import { Game, type Player } from '../src/game'
+import { frameTime, spawnCadence, stepCadence } from '../src/botcadence'
 import { loadArena } from '../src/maps/arena'
 import { navFor } from '../src/nav'
 import { HUNT_GIVE_UP_TICKS, roamPlan } from '../src/botroam'
 import { Rng } from '../src/rng'
 import { noticeAlways } from '../src/botnoticable'
+
+// Decision-logic breadth: every tick is a full Update (test seam); the real-cadence headline is in the last describe.
+beforeEach(() => cadenceEveryFrame())
+afterEach(() => cadenceReset())
 
 // Legacy duel setups assume an enemy in view is noticed at once: this suite opts out of the IsNoticable roll (row 1.196).
 noticeAlways()
@@ -229,5 +235,29 @@ describe('botThink hunt give-up wiring [R]', () => {
     mem.roam.huntSince = 12345
     botThink(game, me, new Rng(2), 0.6)
     expect(mem.roam.huntSince).toBe(-1)
+  })
+})
+
+describe('real cadence (seam off): node clearing is once per Update call (cs_bot_update.cpp:288-298)', () => {
+  beforeEach(() => cadenceReset())
+  it('a roaming bot clears nodes for its team, and only on Update frames', () => {
+    const g = new Game(loadArena(), 3)
+    g.awaitingStart = false
+    g.addPlayer(1, 'a', 'T', true)
+    g.step()
+    const a = g.players.get(1) as Player
+    const rng = new Rng(2)
+    const first = g.tick
+    const stamps = new Set<number>()
+    const full = new Set<number>()
+    const c = spawnCadence(frameTime(first))
+    for (let t = 0; t < 900; t++) {
+      if (stepCadence(c, frameTime(g.tick)).full) full.add(g.tick)
+      botThink(g, a, rng, 0.6)
+      for (const v of clearedFor(g, 'T')) if (v >= 0) stamps.add(v)
+      g.step()
+    }
+    expect(stamps.size).toBeGreaterThan(2)
+    for (const tk of stamps) expect(full.has(tk) || tk <= first).toBe(true)
   })
 })

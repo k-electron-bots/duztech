@@ -7,7 +7,7 @@ import { Rng } from '../src/rng'
 import type { Vec3 } from '../src/vec'
 import { noticeAlways } from '../src/botnoticable'
 
-// Single-call fixtures: every tick is a full Update frame (test seam, later frames run the real cadence).
+// Decision-logic breadth: every tick is a full Update frame (test seam).
 beforeEach(() => cadenceEveryFrame())
 afterEach(() => cadenceReset())
 
@@ -71,6 +71,35 @@ describe('look-at override keeps the way a bot walks', () => {
     const l = look.a.input.cmd
     expect(Math.abs(wrap(l.yaw - f.yaw))).toBeGreaterThan(1) // the view moved
     expect(Math.abs(wrap(walkDir(l) - walkDir(f)))).toBeLessThan(0.5) // the walk did not
+  })
+  it('seam off: at real cadence the view turns toward the spot and the walk is re-derived at the next Update', () => {
+    cadenceReset()
+    const free = make()
+    const look = make()
+    warm(free, 30)
+    warm(look, 30)
+    const here = look.a.move.pos
+    const rad = ((look.a.input.cmd.yaw + 180) * Math.PI) / 180
+    const spot: Vec3 = [here[0] + Math.cos(rad) * 300, here[1] + Math.sin(rad) * 300, here[2]]
+    const yaw0 = look.a.input.cmd.yaw
+    lookAtSpot(look.a, spot, look.g.tick, 120)
+    let lastFull = botMemOf(look.a)?.cad?.nextFull
+    let moved = false
+    let walkAtUpdate = Number.NaN
+    for (let i = 0; i < 24; i++) {
+      botThink(free.g, free.a, free.rng, 0.6)
+      botThink(look.g, look.a, look.rng, 0.6)
+      if (Math.abs(wrap(look.a.input.cmd.yaw - yaw0)) > 1) moved = true
+      const nf = botMemOf(look.a)?.cad?.nextFull
+      if (nf !== lastFull)
+        walkAtUpdate = Math.abs(wrap(walkDir(look.a.input.cmd) - walkDir(free.a.input.cmd)))
+      lastFull = nf
+      free.g.step()
+      look.g.step()
+    }
+    expect(moved).toBe(true)
+    // Between Updates the held command walks relative to the turning view (source ExecuteCommand); at an Update it is re-derived.
+    expect(walkAtUpdate).toBeLessThan(30)
   })
   it('keeps turning until it faces the spot, then lets go', () => {
     const w = make()

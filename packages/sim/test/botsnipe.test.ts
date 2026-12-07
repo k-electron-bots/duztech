@@ -330,6 +330,25 @@ describe('AWP wiring through botThink', () => {
     expect(run(1)).toBe(false)
     expect(run(0)).toBe(true)
   })
+  it('seam off: at real cadence the AWP bot at 800u scopes within a few Updates (low zoom), and does not press when already zoomed past the need', () => {
+    cadenceReset()
+    const run = (scoped: number) => {
+      const { g, a, b, gun, prof, rng } = make(0.6)
+      gun.scoped = scoped
+      place(b, a, 800)
+      g.tick = 3000
+      let pressed = false
+      for (let i = 0; i < 4 * 12; i++) {
+        g.tick++
+        place(b, a, 800)
+        botThink(g, a, rng, prof)
+        if (a.input.scope) pressed = true
+      }
+      return pressed
+    }
+    expect(run(0)).toBe(true)
+    expect(run(2)).toBe(false)
+  })
   it('scoping presses attack2 on alternate ticks (a press edge), and not at all when already zoomed past the need', () => {
     const { g, a, b, prof, rng } = make(0.6)
     place(b, a, 800)
