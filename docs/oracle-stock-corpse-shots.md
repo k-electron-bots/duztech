@@ -20,4 +20,4 @@ DUZS can give this: field 12 `eid` is the shooter's current enemy (CCSBot::GetEn
 
 Per affected death (n = 300): median 3 shots, mean 4.06, max 12. Delay of corpse shots after the death row, pooled (n = 1217): 0-0.02 s 165; 0.02-0.1 s 95; 0.1-0.25 s 190; 0.25-0.5 s 511; 0.5-1.0 s 256; none later than 0.95 s. p90 0.58 s.
 
-Caveats: `eid` is what the bot targets, so a corpse shot is a shot at a stale target, not proof the bullet hit the body. Per-death means pool shots from several bots aiming at one victim. The sim's window should be compared per run (sd of per-death rate 0.5 across runs).
+Caveats: `eid` is what the bot targets, so a corpse shot is a shot at a stale target, not proof the bullet hit the body. Several bots can target one dead player, so the per-death count mixes shooters; the sim must use the same grouping (all bots whose eid is the dead player, per death row). The sim's window should be compared per run (sd of per-death rate 0.5 across runs).
