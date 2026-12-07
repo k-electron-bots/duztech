@@ -1,0 +1,45 @@
+# usage: python3 lr-substate.py.txt stall-h1.log stall-h2.log stall-h3.log stall-h4.log > long-range-substate.json (+ table on stderr)
+# Same stretch definition as exchange.py.txt (alive bot, att or vis, nearest-enemy dist >= 800, window t=30..150, gap < 0.1 s), >= 3 s.
+# DUZS: t id team x y z dead hp armor att vis eid nid nd wid clip. att=IsAttacking(), vis=IsEnemyVisible(), eid=GetEnemy() entindex (0 none), nid=nearest enemy by distance.
+import sys,json,collections,re,os
+T0,T1=30.0,150.0
+res={}
+for p in sys.argv[1:]:
+    name=re.search(r'(h\d)',p).group(1)
+    F=collections.defaultdict(list);ENT=collections.defaultdict(list);RET=collections.defaultdict(list)
+    for l in (__import__('gzip').open(p,'rt',errors='ignore') if p.endswith('.gz') else open(p,errors='ignore')):
+        if l.startswith('DUZS '):
+            f=l.split()
+            if len(f)<17: continue
+            t=float(f[1])
+            if T0-10<=t<=T1: F[int(f[2])].append((t,int(f[7]),int(f[10]),int(f[11]),int(f[12]),int(f[13]),float(f[14]),int(f[15]),int(f[16])))
+        elif l.startswith('DUZATK enter'):
+            d=dict(x.split('=') for x in l.split()[2:]); ENT[int(d['id'])].append((float(d['t']),int(d['enemy']),float(d['dist']),d))
+        elif l.startswith('DUZRET'):
+            d=dict(x.split('=') for x in l.split()[1:]); RET[int(d['id'])].append((float(d['t']),d['kind'],int(d['result']),int(d['enemy']),float(d['dist'])))
+    out=[]
+    for b,fr in F.items():
+        n=len(fr);i=0
+        eng=lambda f: f[0]>=T0 and f[1]==0 and (f[2]==1 or f[3]==1) and f[6]>=800
+        while i<n:
+            if not eng(fr[i]): i+=1;continue
+            j=i
+            while j+1<n and eng(fr[j+1]) and fr[j+1][0]-fr[j][0]<0.1: j+=1
+            t0,t1=fr[i][0],fr[j][0]
+            if t1-t0>=3:
+                S=fr[i:j+1];m=len(S)
+                shots=sum(S[k-1][8]-S[k][8] for k in range(1,m) if S[k][7]==S[k-1][7] and S[k][8]<S[k-1][8])
+                vis=sum(f[3] for f in S)/m; att=sum(f[2] for f in S)/m
+                va=sum(1 for f in S if f[2] and f[3])/m; vn=sum(1 for f in S if f[3] and not f[2])/m; an=sum(1 for f in S if f[2] and not f[3])/m
+                hasen=sum(1 for f in S if f[4]!=0)/m; en_near=sum(1 for f in S if f[4]!=0 and f[4]==f[5])/m
+                ents=[e for e in ENT[b] if t0-0.5<=e[0]<=t1]
+                prior=[e for e in ENT[b] if e[0]<t0]
+                rets=[r for r in RET[b] if t0<=r[0]<=t1]
+                out.append(dict(bot=b,t0=t0,dur=round(t1-t0,2),dist=round(sum(f[6] for f in S)/m),shots=shots,vis=round(vis,3),att=round(att,3),vis_and_att=round(va,3),vis_not_att=round(vn,3),att_not_vis=round(an,3),has_enemy=round(hasen,3),enemy_is_nearest=round(en_near,3),atk_enters_in=len(ents),last_atk_enter_before=round(t0-prior[-1][0],2) if prior else None,retreat_calls=len(rets),retreat_kinds=sorted(set(r[1] for r in rets))))
+            i=j+1
+    res[name]=sorted(out,key=lambda x:(x['t0'],x['bot']))
+json.dump(res,sys.stdout,indent=1)
+A=[(k,x) for k,v in res.items() for x in v]
+print(len(A),'stretches',file=sys.stderr)
+print('run bot t0 dur dist shots vis att vis&att vis!att att!vis hasEn enNear atkEnters lastEnterAgo retreats',file=sys.stderr)
+for k,x in A: print(k,x['bot'],x['t0'],x['dur'],x['dist'],x['shots'],x['vis'],x['att'],x['vis_and_att'],x['vis_not_att'],x['att_not_vis'],x['has_enemy'],x['enemy_is_nearest'],x['atk_enters_in'],x['last_atk_enter_before'],x['retreat_calls'],file=sys.stderr)
