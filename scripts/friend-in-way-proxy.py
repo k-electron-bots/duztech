@@ -1,4 +1,5 @@
-import glob,math,collections,sys
+import glob,math,collections,sys,os
+EXC=bool(os.environ.get('EXC'))
 def groups_oracle():
     for fn in sorted(glob.glob('/home/sandbox/wmain/packages/sim/test/fixtures/oracle/jam-stand/samples-*.txt')):
         snaps=collections.defaultdict(dict)
@@ -22,6 +23,7 @@ def analyse(gen,attidx=True):
                 p=prev.get(i);prev[i]=(x,y)
                 if not(30<=t<=150) or p is None:continue
                 if att==1:continue
+                if EXC and ((-1200<=x<=-1000 and -900<=y<=-500) or (-2400<=x<=-2200 and -900<=y<=-400)) and z<-20:continue
                 C['win']+=1
                 dx,dy=x-p[0],y-p[1];mv=math.hypot(dx,dy)
                 cls='move' if mv>=4 else 'still'
