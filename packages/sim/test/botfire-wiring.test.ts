@@ -218,12 +218,32 @@ describe('the wait is enforced, strictly (time > timestamp), at Update frames', 
       }
       let flips = 0
       for (let i = 1; i < seq.length; i++) if (seq[i] !== seq[i - 1]) flips++
-      return flips
+      const first = seq.indexOf(true)
+      const last = seq.lastIndexOf(true)
+      const runs: number[] = []
+      let len = 0
+      for (const f of seq) {
+        if (f) len++
+        else if (len) {
+          runs.push(len)
+          len = 0
+        }
+      }
+      if (len) runs.push(len)
+      return { flips, span: last - first + 1, runs }
     }
-    expect(run('m4a1', 0.6)).toBeLessThanOrEqual(1)
+    // A hold persists across Upkeeps until the next Update's ResetCommand (bot.cpp:77-80), so a rifle fires one unbroken run that is a whole
+    // number of Update periods. SUPERSEDED: flips <= 1 over 120 ticks (counted the end of the hold as a toggle).
+    const rifle = run('m4a1', 0.6)
+    expect(rifle.runs.length).toBe(1)
+    expect((rifle.runs[0] as number) % UPDATE_FRAMES).toBe(0)
+    // A pistol at skill > 0.75 toggles IN_ATTACK once per Upkeep (cs_bot_attack.cpp:160, StartRapidFire cs_bot_weapon.cpp:134). Each Update then
+    // resets it on, so one Update period holds two flips (off at the first Upkeep, on at the second). SUPERSEDED: 15 to 30 flips over 120 ticks.
     const pistol = run('usp', 0.76)
-    expect(pistol).toBeGreaterThanOrEqual(15)
-    expect(pistol).toBeLessThanOrEqual(30)
+    const periods = pistol.span / UPDATE_FRAMES
+    expect(pistol.flips).toBeGreaterThanOrEqual(2 * Math.floor(periods))
+    expect(pistol.flips).toBeLessThanOrEqual(2 * Math.ceil(periods) + 2)
+    expect(pistol.runs.length).toBeGreaterThan(rifle.runs.length)
   })
 })
 
