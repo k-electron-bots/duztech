@@ -102,3 +102,18 @@ export const legacyProfile = (skill: number): BotProfile => ({
   attackDelay: 0,
   legacy: true,
 })
+
+/**
+ * The reference oracle rig's bot profile [R]: every Duz1-Duz12 bot is the Default block of the rig's cstrike/BotProfile.db
+ * (docs/bot-stall-oracle.md, "Bot profile values used"): Skill 50, Aggression 50, ReactionTime 0.5, AttackDelay 0.0,
+ * Teamwork 50, no weapon preference. The loader subtracts the think interval from ReactionTime (effectiveReaction).
+ * prefersSilencer is drawn per bot in the reference; the harness leaves it off. Used by the jam/stand sampler.
+ */
+export const ORACLE_DEFAULT_PROFILE: BotProfile = {
+  skill: 0.5,
+  aggression: 0.5,
+  reactionTime: Math.round(effectiveReaction(0.5) * 1000) / 1000,
+  attackDelay: 0,
+  prefersSilencer: false,
+  legacy: false,
+}
