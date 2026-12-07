@@ -166,7 +166,7 @@ An entry is a change of the attack record's pinnedAt (set only in the attack OnE
 | near (<= 750u), gun out | 8 of 61 = 13.1% | 5 of 59 = 8.5% | 10.3% (16/155) |
 | entries with the knife out (far / near) | 2789 / 352 | 2822 / 317 | not split in the oracle |
 
-The entry roll is unchanged by #619, so differences are trajectory reshuffle. With a gun out the sim is at 19-20% far against 25.4% and 8-13% near against 10.3%: close, within the oracle's own count noise for near (16 events). The sim rolls 50% far and does not apply the source's clear-trace-at-crouch-height gate (cs_bot_attack.cpp:90-104), so the far rate lands below 50% only because of re-entries and sniper/non-sniper mix in this harness; the gate itself is not ported and is the likely remainder. Most sim attack entries start with the knife out (round-start safe time and equip delays), which the oracle sample does not show.
+The entry roll is unchanged by #619, so differences are trajectory reshuffle. With a gun out the sim is at 19-20% far against 25.4% and 8-13% near against 10.3%: close, within the oracle's own count noise for near (16 events). The sim rolls 50% far (botattack.ts:132) and does not port the source's clear-trace-at-crouch-height gate (cs_bot_attack.cpp:90-104). Why the measured far rate is 19-20% and not near 50% is not explained: a gate is not in the code, so something else (the knife and weapon at the entry tick, or how this sampler counts entries) lowers it; I did not isolate it. Most sim attack entries are counted with the knife out, which the oracle sample does not show.
 
 ## Seed 352 (sims-lane bot 1103 lip walk-off), status
 
