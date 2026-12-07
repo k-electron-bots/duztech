@@ -238,7 +238,12 @@ describe('the stun delays the first shot', () => {
     expect(base.fired).toBeGreaterThan(0)
     const d = 80 // a burst window opens at 80 ticks (100 Hz), so the stun is the only gate at that tick
     const r = firstFire(d)
-    expect(r.fired).toBe(r.seen + d) // not before the delay, and on the tick it ends
+    // SUPERSEDED: was toBe(seen + d) (the rapid-fire toggle was on every tick). The toggle is Upkeep content (cs_bot_update.cpp:37-38),
+    // flipped every 1/30 s = 4 frames of 10 ms (bot.cpp:65-80), so after the stun ends the pull waits at most one off period (<= 4 frames)
+    // beyond the delay, and never fires before it. Old 5080, new 5086 on this fixture.
+    const UPKEEP_FRAMES = Math.ceil(1 / 30 / 0.01)
+    expect(r.fired).toBeGreaterThanOrEqual(r.seen + d)
+    expect(r.fired).toBeLessThanOrEqual(r.seen + d + 2 * UPKEEP_FRAMES)
     expect(r.fired).toBeGreaterThan(base.fired) // the stun really delayed it
     expect(r.m.panic.surprisedAt).toBeLessThan(0) // ClearSurpriseDelay
     expect(r.m.panic.delay).toBe(0)
