@@ -17,7 +17,7 @@ export interface FireSite {
   engaging: boolean
   /** The sim's reaction-queue stand-in: m.recogSince elapsed past reactionTime (no counterpart gate in FireWeaponAtEnemy; it models SetEnemy). */
   recogOk: boolean
-  /** acquired-time >= attackDelay (source code 4 gate), the second term of `reacted`. */
+  /** ticks since the current enemy was set >= attackDelay (source code 4 gate), the second term of `reacted`; no reaction-time subtraction. */
   attackDelayOk: boolean
   /** stunOk: time since acquired >= surprise delay (source code 5 gate). */
   surpriseOk: boolean

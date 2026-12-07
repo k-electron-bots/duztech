@@ -80,7 +80,7 @@ import { type StuckMem, newStuck, resetStuck, stuckStep } from './botstuck'
 import { clearedFor, noteEntered } from './botcleared'
 import { type Cadence, COMMAND_INTERVAL, frameTime, spawnCadence, stepCadence } from './botcadence'
 import { lookSpringStep, newLookSpring, type LookSpring } from './botspring'
-import { acquireUpdate, acquiredFor, newAcquire, type AcquireMem } from './botacquire'
+import { acquireUpdate, acquiredFor, attackDelayElapsed, newAcquire, type AcquireMem } from './botacquire'
 import { chaseGoal, chaseRound, newChase, seeEnemy, type ChaseMem } from './botchase'
 import { type AroundMem, lookAround, newAround } from './botaround'
 import { type LookMem, inViewCone, keepWalk, lookYaw, newLook, setLook } from './botlook'
@@ -815,10 +815,15 @@ export function botThink(game: Game, p: Player, rng: Rng, who: number | BotProfi
   const reacted =
     m.recogSince >= 0 &&
     game.tick - m.recogSince > Math.round(prof.reactionTime * TICK_RATE) &&
-    // [U] the sim has no reaction queue: the source's SetEnemy happens when the queue yields the enemy, one reaction time after
-    // first sight (cs_bot_vision.cpp:1041-1092), so the stamp is moved that much later.
-    acquiredFor(m.acquire, game.tick) - Math.round(prof.reactionTime * TICK_RATE) >=
-      Math.round(prof.attackDelay * TICK_RATE)
+    // The attack delay runs from the SetEnemy stamp, taken when the reaction queue yields the target: first sight + reaction (recogSince),
+    // or the switch tick on a target change. First fire = reaction + delay. The old stand-in subtracted the reaction from the acquire age, so
+    // it charged the reaction again after every switch (stock DUZE code 4 is 0 of 271,436 frames).
+    attackDelayElapsed(
+      m.acquire,
+      game.tick,
+      Math.round(prof.attackDelay * TICK_RATE),
+      m.recogSince + Math.round(prof.reactionTime * TICK_RATE),
+    )
   let forward = 1
   let atk: ReturnType<typeof attackStep> | null = null
   // A kill ends the fight (the reference stops attacking once it is aware of the death, before its ambush branch).
@@ -1484,9 +1489,12 @@ export function botThink(game: Game, p: Player, rng: Rng, who: number | BotProfi
       engaging,
       recogOk:
         m.recogSince >= 0 && game.tick - m.recogSince > Math.round(prof.reactionTime * TICK_RATE),
-      attackDelayOk:
-        acquiredFor(m.acquire, game.tick) - Math.round(prof.reactionTime * TICK_RATE) >=
+      attackDelayOk: attackDelayElapsed(
+        m.acquire,
+        game.tick,
         Math.round(prof.attackDelay * TICK_RATE),
+        m.recogSince + Math.round(prof.reactionTime * TICK_RATE),
+      ),
       surpriseOk: stunOk,
       fireTimeOk: game.tick > m.fireAt,
       reloading: reloading0,
