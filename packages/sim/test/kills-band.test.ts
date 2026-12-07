@@ -1,6 +1,7 @@
 import { expect, it } from 'vitest'
 import { botThink } from '../src/bot'
 import { ORACLE_DEFAULT_PROFILE } from '../src/botprofile'
+import { noticeConfig } from '../src/botnoticable'
 import { botHear } from '../src/botsense'
 import { Game } from '../src/game'
 import { loadArena } from '../src/maps/arena'
@@ -11,6 +12,13 @@ import { Rng } from '../src/rng'
 // the shared step events, module defaults (no noticeAlways), as the fire samplers. Status MISS: pooled 1.589 at 33f66d0 (per seed 1.05-2.10; the low
 // tail is seed 8 at 1.09 and seed 11 at 1.05; no per-seed bar). It stays it.fails so the bar cannot vanish; the plain `it` replaces it when the
 // exchange work lands.
+// MUST NOT import or call noticeAlways: that is a test convenience, not stock. The same 20 seeds give 1.589 live and 1.715 under noticeAlways
+// (+0.13 kills per alive bot-minute, MEASURED), so a stock comparison is only valid on live notice. The guard below is a plain `it` because the
+// scenario is an it.fails and would hide a red guard.
+it('guard: live notice mode is on (noticeAlways is never set in this file)', () => {
+  expect(noticeConfig.always).toBe(false)
+})
+
 it.fails('kills per alive bot-minute reach the stock cluster band 1.69-2.17 (#735), single scenario', () => {
   let kills = 0
   let aliveTicks = 0
