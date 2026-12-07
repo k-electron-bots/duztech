@@ -1,27 +1,9 @@
-import type { Game, Player } from './game'
-import type { UserCmd } from './movement'
-import type { Rng } from './rng'
+import { type AcquireMem, acquiredFor, acquireUpdate, newAcquire } from './botacquire'
 import { type AimMem, aimAcquire, aimUpdate, newAim } from './botaim'
 import { aimSpotOffset, enemyParts } from './botaimspot'
-import { type BotProfile, legacyProfile } from './botprofile'
-import { DT, TICK_RATE } from './constants'
-import { type RoamMem, newRoam, roamStep } from './botroam'
-import {
-  KNIFE_FORCE_RUN_SECONDS,
-  KNIFE_RANGE,
-  fireDelayTicks,
-  knifeAttack,
-  onTargetGate,
-  preyFacingBot,
-  knifeOutInSafeTime,
-} from './botfire'
-import { ATTENTION_TICKS, type VisibleParts, isNoticable, noticeConfig } from './botnoticable'
-import { keepCurrentThreat, lookingAtMe, pickSniperThreat } from './botthreat'
-import { enemyDeathAware, hidingHearsNoise, reactedClue } from './botnotice'
-import { clearClue, freshHeard, senseOf } from './botsense'
+import { type AroundMem, lookAround, newAround } from './botaround'
 import {
   type AttackMem,
-  FIGHT_GAP,
   ambushing,
   attackStep,
   combatRangeFor,
@@ -29,20 +11,47 @@ import {
   loseEnemy,
   newAttack,
 } from './botattack'
-import {
-  type Watch,
-  isOutnumbered,
-  newWatch,
-  noteSeen,
-  outnumberedCount,
-  watchCounts,
-} from './botwatch'
-import { dangerCost, dangerFor } from './botdanger'
 import { CAMP_CHANCE, campHoldTicks, campSpot, safeTimeTicks } from './botcamp'
+import { type ChaseMem, chaseGoal, chaseRound, newChase, seeEnemy } from './botchase'
+import { CLEAR_SAMPLE_TICKS, clearedFor, noteEntered } from './botcleared'
+import { dangerCost, dangerFor } from './botdanger'
+import {
+  fireDelayTicks,
+  KNIFE_FORCE_RUN_SECONDS,
+  KNIFE_RANGE,
+  knifeAttack,
+  knifeOutInSafeTime,
+  onTargetGate,
+  preyFacingBot,
+} from './botfire'
+import { hullOverlap, JAM_RANGE, type JamMem, jamStep, newJam } from './botjam'
+import { inViewCone, keepWalk, type LookMem, lookYaw, newLook, setLook } from './botlook'
 import { floorRingClear } from './botnav'
-import { navFor, waterProbe } from './nav'
-import { roamPlan } from './botroam'
-import { weapon } from './weapons'
+import { ATTENTION_TICKS, isNoticable, noticeConfig, type VisibleParts } from './botnoticable'
+import { enemyDeathAware, hidingHearsNoise, reactedClue } from './botnotice'
+import {
+  clearSurprise,
+  isSurprised,
+  newPanic,
+  type PanicMem,
+  panicSpot,
+  shouldPanic,
+  surpriseDelayTicks,
+} from './botpanic'
+import { type BotProfile, legacyProfile } from './botprofile'
+import {
+  equipAllowed,
+  equipBestDecision,
+  findNearbyRetreatSpot,
+  hideToReloadWantsSpot,
+  reloadDecision,
+  shouldRearm,
+  spotClosestToEnemy,
+  spotOccupied,
+} from './botreload'
+import { newRoam, type RoamMem, roamPlan, roamStep } from './botroam'
+import { clearClue, freshHeard, senseOf } from './botsense'
+import { silencerDecision } from './botsilencer'
 import {
   leadVector,
   needsZoomToggle,
@@ -52,34 +61,23 @@ import {
   sniperTooClose,
   viewMoving,
 } from './botsnipe'
+import { newStuck, resetStuck, type StuckMem, stuckStep } from './botstuck'
+import { keepCurrentThreat, lookingAtMe, pickSniperThreat } from './botthreat'
 import {
-  equipAllowed,
-  equipBestDecision,
-  findNearbyRetreatSpot,
-  spotClosestToEnemy,
-  hideToReloadWantsSpot,
-  spotOccupied,
-  reloadDecision,
-  shouldRearm,
-} from './botreload'
-import { silencerDecision } from './botsilencer'
-import {
-  clearSurprise,
-  isSurprised,
-  newPanic,
-  panicSpot,
-  shouldPanic,
-  surpriseDelayTicks,
-  type PanicMem,
-} from './botpanic'
-import { JAM_RANGE, type JamMem, hullOverlap, jamStep, newJam } from './botjam'
-import { type StuckMem, newStuck, resetStuck, stuckStep } from './botstuck'
-import { CLEAR_SAMPLE_TICKS, clearedFor, noteEntered } from './botcleared'
-import { acquireUpdate, acquiredFor, newAcquire, type AcquireMem } from './botacquire'
-import { chaseGoal, chaseRound, newChase, seeEnemy, type ChaseMem } from './botchase'
-import { type AroundMem, lookAround, newAround } from './botaround'
-import { type LookMem, inViewCone, keepWalk, lookYaw, newLook, setLook } from './botlook'
+  isOutnumbered,
+  newWatch,
+  noteSeen,
+  outnumberedCount,
+  type Watch,
+  watchCounts,
+} from './botwatch'
+import { DT, TICK_RATE } from './constants'
+import type { Game, Player } from './game'
+import type { UserCmd } from './movement'
+import { navFor } from './nav'
+import type { Rng } from './rng'
 import type { Vec3 } from './vec'
+import { weapon } from './weapons'
 
 interface BotMem {
   strafeDir: number
@@ -150,7 +148,6 @@ export const HIT_HOLD = 60
 const mem = new WeakMap<Player, BotMem>()
 /** Test hook: the bot's private memory. */
 export const botMemOf = (p: Player): BotMem | undefined => mem.get(p)
-const wetProbes = new WeakMap<object, (x: number, y: number, z: number) => boolean>()
 
 /** The enemy a bot may aim at or walk to: only one it can see right now. A hidden enemy gives null (no tracking through walls). */
 export function visibleEnemy(best: Player | null, seen: boolean): Player | null {
@@ -158,22 +155,15 @@ export function visibleEnemy(best: Player | null, seen: boolean): Player | null 
 }
 
 /**
- * A hop is only safe with floor and dry ground in all 8 directions: floor out to JUMP_FLOOR_RING (a bot hopping near a lip
- * drifts off it, the void falls on the z=224 plateau), water out to 240u.
+ * A hop is only safe with floor in all 8 directions out to JUMP_FLOOR_RING (a bot hopping near a lip drifts off it, the void
+ * falls on the z=224 plateau). Water is not checked: the reference bot has no water avoidance (row 1.223, cs_bot_*.cpp has no
+ * water or swim test).
  */
 export function jumpRingClear(
   floor: (x: number, y: number, z: number) => boolean,
-  wet: (x: number, y: number, z: number) => boolean,
   pos: Vec3,
 ): boolean {
-  if (!floorRingClear(floor, pos)) return false
-  for (let k = 0; k < 8; k++) {
-    const c = Math.cos((k * Math.PI) / 4)
-    const s = Math.sin((k * Math.PI) / 4)
-    for (let d = 60; d <= 240; d += 60)
-      if (wet(pos[0] + c * d, pos[1] + s * d, pos[2])) return false
-  }
-  return true
+  return floorRingClear(floor, pos)
 }
 /** Camp state of a bot, for tests: none, going to its hide spot, or holding there. */
 export const campStateOf = (p: Player): 'none' | 'go' | 'hold' => mem.get(p)?.camp.state ?? 'none'
@@ -866,11 +856,6 @@ export function botThink(game: Game, p: Player, rng: Rng, who: number | BotProfi
   // steering. The jump or hop already carries the bot, and air steering is what walks it off a bank.
   if (!roamCmd && !p.move.onGround && p.move.waterLevel === 0) cmd = { ...cmd, forward: 0, side: 0 }
   if (!roamCmd && p.move.onGround) {
-    let wet = wetProbes.get(game.map)
-    if (!wet) {
-      wet = waterProbe(game.map)
-      wetProbes.set(game.map, wet)
-    }
     // A dodge jump carries its run speed through the air (about 0.8 s): do not jump unless the floor
     // is dry and solid along that whole flight.
     if (cmd.jump) {
@@ -888,7 +873,7 @@ export function botThink(game: Game, p: Player, rng: Rng, who: number | BotProfi
         for (let d = 40; d <= 240; d += 40) {
           const jx = p.move.pos[0] + (jvx / jl) * d
           const jyy = p.move.pos[1] + (jvy / jl) * d
-          if (!m.roam.probe(jx, jyy, p.move.pos[2]) || wet(jx, jyy, p.move.pos[2])) {
+          if (!m.roam.probe(jx, jyy, p.move.pos[2])) {
             cmd = { ...cmd, jump: false }
             break
           }
@@ -896,16 +881,13 @@ export function botThink(game: Game, p: Player, rng: Rng, who: number | BotProfi
       }
     }
     // In the air the bot cannot steer, so it drifts the way it took off: a jump also needs floor and no water all around.
-    if (cmd.jump && !jumpRingClear(m.roam.probe, wet, p.move.pos)) cmd = { ...cmd, jump: false }
+    if (cmd.jump && !jumpRingClear(m.roam.probe, p.move.pos)) cmd = { ...cmd, jump: false }
     const sp = Math.hypot(p.move.vel[0], p.move.vel[1])
     if (sp > 40) {
       const L = Math.min(34, Math.max(10, sp * 0.16))
       const px = p.move.pos[0] + (p.move.vel[0] / sp) * L
       const py = p.move.pos[1] + (p.move.vel[1] / sp) * L
-      if (
-        !m.roam.probe(px, py, p.move.pos[2]) ||
-        (p.move.waterLevel === 0 && wet(px, py, p.move.pos[2]))
-      )
+      if (!m.roam.probe(px, py, p.move.pos[2]))
         cmd = {
           ...cmd,
           yaw: (Math.atan2(p.move.vel[1], p.move.vel[0]) * 180) / Math.PI,
@@ -924,14 +906,8 @@ export function botThink(game: Game, p: Player, rng: Rng, who: number | BotProfi
       p.move.pos[0] + (wx / wl) * d,
       p.move.pos[1] + (wy / wl) * d,
     ]
-    // Hold still rather than step off a floor or into the pool (a bot already wet may move out).
-    if (
-      wl > 0.01 &&
-      (!m.roam.probe(ahead(30)[0], ahead(30)[1], p.move.pos[2]) ||
-        (p.move.waterLevel === 0 &&
-          (wet(ahead(30)[0], ahead(30)[1], p.move.pos[2]) ||
-            wet(ahead(60)[0], ahead(60)[1], p.move.pos[2]))))
-    )
+    // Hold still rather than step off a floor. [U] (the lip guard, row 1.223 decision pending)
+    if (wl > 0.01 && !m.roam.probe(ahead(30)[0], ahead(30)[1], p.move.pos[2]))
       cmd = { ...cmd, forward: 0, side: 0, jump: false }
   }
   // Stuck monitor and wiggle [R] (botstuck.ts). Done last so it overrides the route command, as the reference does, but
