@@ -80,6 +80,8 @@ const firstShot = (p: BotProfile): number => {
 describe('reaction time and attack delay before the first shot', () => {
   it('waits at least reaction + attack delay after sight', () => {
     expect(firstShot(prof(1, 0.4, 1.5))).toBeGreaterThanOrEqual(190)
+    // reaction 0.2 + delay 0.35: the first shot waits the sum (55 ticks), not the delay alone (35). Judge ruling 12-07 (F4 correction).
+    expect(firstShot(prof(1, 0.2, 0.35))).toBeGreaterThanOrEqual(55)
     expect(firstShot(prof(1, 0.1, 0))).toBeLessThanOrEqual(25)
   })
   it('an expert profile opens fire well before an easy one', () => {
