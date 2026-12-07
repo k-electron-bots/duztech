@@ -1,6 +1,8 @@
 # Sim hit group against the oracle's logged rays (hit-group sweep, 59 hits)
 
-Label: MEASURED comparison, victim pose partly INFERRED (see Pose check). Read-only: no sim edit, no re-pin. Sim: `damage.ts` `traceShot` (calls `liveBoxes` -> `pose.ts` `poseBoxes` and `traceLive` with `TRACE_HITBOX_EPSILON` 0.8, then `LIVE_GROUP`, damage.ts:227; sim main at the time of the run). Oracle: `fixtures/oracle/hitgroup-sweep/` DUZHIT (#730). Files: `hitgroup-sweep/sim-compare/` (`cells.json`, `hgc.test.ts.txt` harness, `summ.py.txt`, `out-*.json` per-cell results, `summary.txt`).
+Label: PASS-NARROW. The bar is blind to head, chest and stomach: the 36 kept cells are legs 27, arms 7, head 2, chest 0, stomach 0, and the head<->chest swap mutant is not red on the bar set. Evidence: MEASURED-sim vs the VERIFIED oracle sweep, victim pose partly INFERRED (b1 = 127, stable at 100 and 154). The one kept mismatch (oracle arms, sim head, next to a no-hit neighbor) is a defect-candidate row, n=1, edge-of-silhouette suspected, no action until a follow-up sweep shows a repeat. Follow-up capture (1-2 u steps, head/chest/stomach) is next.
+
+Previous label line: MEASURED comparison, victim pose partly INFERRED (see Pose check). Read-only: no sim edit, no re-pin. Sim: `damage.ts` `traceShot` (calls `liveBoxes` -> `pose.ts` `poseBoxes` and `traceLive` with `TRACE_HITBOX_EPSILON` 0.8, then `LIVE_GROUP`, damage.ts:227; sim main at the time of the run). Oracle: `fixtures/oracle/hitgroup-sweep/` DUZHIT (#730). Files: `hitgroup-sweep/sim-compare/` (`cells.json`, `hgc.test.ts.txt` harness, `summ.py.txt`, `out-*.json` per-cell results, `summary.txt`).
 
 ## Cells and bar (ruled by the judge before the run)
 - Cell = one DUZHIT hit: range 320 or 800 u, victim yaw 0/45/90, end z relative to the victim origin, logged hitgroup id (1 head, 2 chest, 3 stomach, 4/5 arms, 6/7 legs; sim collapses left/right through LIVE_GROUP).
