@@ -1,5 +1,5 @@
+9f5a8748f89c97fb3fe1ee612e2284d2  README.md
 ad8eaede9281eb7ac136bd3682154372  bones-seq19-seq99.txt
-bbcf53e823767e34eecb42d820078482  md5sums.txt
 2417a7cbac34211115ff0a8e0a0e89ff  rayscan-s1-row1492-coarse-40ms.txt
 626789322520b9558a6b0b1d1e7a092c  rayscan-s1-row1492-r1.txt
 9448d87e4c80c2ad2c5b2622a53db4b4  rayscan-s1-row1492-r2.txt

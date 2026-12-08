@@ -12,7 +12,7 @@ Rig: ReGameDLL source build, cs.so md5 172ed658ca5836dcf47c3185f92f6a81 (= d7807
 ## 2. Time law for seq 99 (seq99-frame-per-tick.txt, DUZVF per server tick as the rig left it, grid time = 200 + cumulative msec)
 - Hit tick (grid t): the trace sees seq 19. TraceAttack sets seq 99 and frame 0 in the same tick.
 - Tick +1 (+10 ms): seq 99 frame 0.0000 (DUZPOSE at the second burst hit logs seq 99, frame 0 for the trace). Tick +2: frame about 76.76. Tick +3: 153.63. Tick +4: 230.39. Tick +5: 255 (clamped). Tick +6: seq back to 19, frame 0. So the flinch pose is held for 6 ticks (60 ms at 10 ms steps).
-- Nominal step per 10 ms tick = 255 * fps * dt / (numframes-1) = 76.5; the rig's value (76.7578) is real-time driven (engine dt 0.0100 to 0.0108) and not repeatable. Use 76.5 (nominal). The 76.875 requested by the sims lane is the same quantity at dt 0.01005; the dump above includes it.
+- Nominal step per 10 ms tick = 255 * fps * dt / (numframes-1) = 76.5; the rig's value (76.7578) is real-time driven (engine dt 0.0100 to 0.0108) and not repeatable. Nominal is 76.5 and the rig's real-time value is 76.76 to 76.875. The frame value does not matter for the port: the pose is nearly static (at most 0.003 u across all frames), so any frame in 0..255 gives the same bones. The 76.875 requested by the sims lane is the same quantity at dt 0.01005; the dump above includes it.
 - Hit 2 (+10 ms, burst): traced against seq 99 frame 0. Hit 3 (+20 ms): seq 99, frame about 76.8 per DUZVF (DUZPOSE logs seq 99). See ../p1-glock-v2 DUZPOSE lines t=210.77 / 210.78 (seq 99).
 
 ## 3. Ray scan at s1 row 1492 (t=214.92), rayscan-s1-row1492-r1/r2.txt (n=2, identical after dropping the frame= field)
@@ -26,3 +26,4 @@ Scan: aim from src at the point (x -1930.8259, y = victim centre y -987.99 + off
 | 10.360 to 10.450 and up | miss (hit 0), then at off >= 10.80 hits world | -912.03 |
 The rig's original ray (off 10.3367) falls in the hg5 sliver, 0.026 u past the head edge in y (edge between off 10.305 and 10.310). The sim's head end (-1941.151,-977.911) matches the rig's head-hit end at off 10.30 to within 0.07 u in x and 0.03 in y.
 Labels: MEASURED for all numbers; the box edges are bracketed by the scan step (0.005 u), not derived.
+The box edge is bracketed by the 0.005 step of the scan (head/arm edge between off 10.305 and 10.310, head/arm lower edge between 9.520 and 9.525, miss edge between 10.355 and 10.360). It is not derived from the model hitboxes.
