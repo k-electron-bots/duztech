@@ -100,10 +100,10 @@ describe('duck pressed while walking off a ledge: replica vs rig rows (duck-ledg
       expect(r.bInMiss).toBe(0)
     })
   }
-  // OPEN (found while building this row, not fixed here): the rig keeps the STANDING hull (minsz -36, maxsz 36) through the whole ground transition and
+  // OPEN, ledger row 1.325 (duck-transition hull; airborne cells MEASURED, ground transition [R] only, needs the collision cells before the fix) (found while building this row, not fixed here): the rig keeps the STANDING hull (minsz -36, maxsz 36) through the whole ground transition and
   // switches to the duck hull only when PM_Duck finishes (usehull = 1 at pm_shared.cpp:2166, DUZDUCK minsz -18 from the FL_DUCKING row). The replica takes the
   // duck hull at the press (m.ducking), so it differs on every transition row (11, 6, 3, 2, 1 rows in these cells). Tracked as it.fails so it cannot vanish.
-  it.fails('hull: standing until the duck finishes (rig minsz -36 through the transition)', () => {
+  it.fails('row 1.325 hull: standing until the duck finishes (rig minsz -36 through the transition)', () => {
     for (const [cell, air] of CELLS) expect(run(cell, 12, air).hullMiss).toBe(0)
   })
 })
