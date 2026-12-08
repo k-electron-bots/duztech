@@ -55,6 +55,8 @@ function run(name: string, frames: number, maxspeed = 250, skipToGrounded = fals
   let maxXY = 0
   let maxZ = 0
   let duckMismatch = 0
+  let airPress = 0
+  let airPressMiss = 0
   const n = Math.min(inp.length, out.length, frames)
   for (let i = k; i < n; i++) {
     const b = inp[i][3]
@@ -67,7 +69,12 @@ function run(name: string, frames: number, maxspeed = 250, skipToGrounded = fals
       yaw: inp[i][5],
       pitch: 0,
     }
+    const airPressNow = cmd.duck && !m.ducking && !m.onGround
     stepPlayer(bsp, m, cmd, maxspeed)
+    if (airPressNow) {
+      airPress++
+      if (!m.ducked || !m.ducking) airPressMiss++
+    }
     const o = out[i]
     const refDuck = (o[FL] & FL_DUCKING) !== 0
     maxV = Math.max(
@@ -87,7 +94,7 @@ function run(name: string, frames: number, maxspeed = 250, skipToGrounded = fals
     )
     if (refDuck !== m.ducked) duckMismatch++
   }
-  return { n: n - k, maxV, maxXY, maxZ, duckMismatch }
+  return { n: n - k, maxV, maxXY, maxZ, duckMismatch, airPress, airPressMiss }
 }
 
 describe('sim vs ReGameDLL oracle (recorded traces)', () => {
@@ -131,6 +138,9 @@ describe('sim vs ReGameDLL oracle (recorded traces)', () => {
     expect(r.maxV).toBeLessThan(1)
     expect(r.maxZ).toBeLessThan(5e-3)
     expect(r.duckMismatch).toBe(0)
+    // Duck pressed in the AIR (row 130, pm_shared.cpp:2164 `|| onground == -1`): the hull flips and FL_DUCKING sets on that same frame, exact against the rig flag above.
+    expect(r.airPress).toBeGreaterThan(0)
+    expect(r.airPressMiss).toBe(0)
   })
 
   it('air strafe (AIR_ACCELERATE): jump with strafe and yaw turning, 99 frames', () => {
