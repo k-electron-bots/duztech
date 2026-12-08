@@ -36,3 +36,12 @@ No bounds derived. No sim comparison. No ledger rows.
 Quarantine status: the quarantined punchx (seed 1, `m40-s1-r*.out2.csv`, 6 rows from the hit row 361) is explained by item 1. The m40 files stay as captured (old build, run-varying draw). Use `f40-s1-r*` for seed 1 at 40 ms. m40 seeds 0/12345 and m50 are identical across their repeats but were not re-captured on the final build; their start state may differ from the final build by up to one engine frame in setup (item 2). Re-capture at 40/50 ms on the final build is pending.
 
 DUZFB counts per cell: 60 at 40 ms and 10 ms (seed 0), 63 at 50 ms. Expected cycle-vs-frame-grid effect (judge note), not a defect; not analysed here.
+
+## Row counts and stop reason (MEASURED)
+Each scripted client writes one row per input line and stops writing when its input CSV ends (EOF); after that the rig still runs zero commands for the client but writes no rows. The idle target file the run consumed has N+300 lines (N = shooter script length): 971 lines at 40/50 ms (shooter 671), 2984 lines at 10 ms (shooter 2684). So at 10 ms ent2 writes 2984 rows, ent1 2684. An earlier version of `target.m10.in2.csv` in this dir had 3000 lines; it is corrected to the 2984 lines the runs actually used. `manifest.json` lists rows written per run.
+
+## Flinch (punch) rules seen in the data (source: player.cpp TraceAttack, MEASURED against the CSV)
+- hit group 1 (head): x = damage*-0.5 clamp -12 and z = damage*draw clamp +-9 (draw logged as DUZKICK). Seeds 0 and 12345 have no head hits; seed 1 has 2.
+- hit group 2 (chest) and 3 (stomach, damage x1.25): x = damage*-0.1 clamp -4, only with no armor. Seed 0 chest hits at t=205.2/205.4/205.6 give punchx -1.8 on the hit row, -1.6910 after the first decay (row 520), -1.59 at row 560 (hit group 2, dmg 17, not 4).
+- hit groups 4/5 (arms) and 6/7 (legs): no punch is written (arm: only the bleed flag with armor; leg: damage x0.75). That is why s12345 rows 1075-1077 (t=210.76/.77/.78, hit group 4) keep punchx 0. There is no time guard on back-to-back hits.
+- Unexplained, not analysed: DUZDMG dmg 18 then 22, 22 on those three arm hits at the same logged dist 570.
