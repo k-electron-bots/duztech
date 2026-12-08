@@ -302,7 +302,10 @@ export const LAG_COMP_WINDOW_TICKS = MAX_UNLAG_TICKS + INTERP_TICKS
 export const PAIN_POSE_TICKS = 6
 
 /**
- * Whether a hit on this group puts the victim in the seq 99 (gut_flinch) pose. Source (player.cpp): the flinch call at TakeDamage 1232-1257
+ * Whether a hit on this group puts the victim in the seq 99 (gut_flinch) pose. [R] source read only, no rig row for the trigger conditions
+ * (player.cpp 1232-1257). Rig-measured only for the glock (small flinch) on arms; the large flinch (ShouldDoLargeFlinch, 9372: standing victim,
+ * rifle/scout/awp/deagle, not legs) is a [U] approximation here: same sequence by group in the source, plus knockback the sim does not tie to the pose.
+ * Source (player.cpp): the flinch call at TakeDamage 1232-1257
  * runs BEFORE the armor split (1262-1290) and the health subtraction, so it does not depend on armor absorption or on the health damage
  * (a fully absorbed or zero-health hit still flinches); only the early returns above it skip it (dead, shield hit, friendly fire off,
  * protection). SetAnimation then picks by group (2937-2975): head and chest play head_flinch (no data yet: the sim keeps the idle pose,
