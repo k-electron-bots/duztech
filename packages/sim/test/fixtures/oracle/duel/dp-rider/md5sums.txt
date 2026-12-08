@@ -1,0 +1,16 @@
+f0af504b85524876bb3bc35f1320eca4  ./README.md
+933d08d0a0f9f5c84c5cd0f1caf758d3  ./dp-duck-r1.out1.csv
+a4d7da499e1b8aeff70e5664f4a48424  ./dp-duck-r1.out2.csv
+21df7974448387945379b5e0583e2197  ./dp-duck-r1.srv.log.txt
+933d08d0a0f9f5c84c5cd0f1caf758d3  ./dp-duck-r2.out1.csv
+a4d7da499e1b8aeff70e5664f4a48424  ./dp-duck-r2.out2.csv
+0626f0ba6f41c1edb1f7025f0bdfd049  ./dp-duck-r2.srv.log.txt
+fffd7783fe621cf7166b3c7a5faf79af  ./dp-duck.in2.csv
+fd58dc9fe080dc85cbf97ccf26274b55  ./dp-stand-r1.out1.csv
+04456f11c57cc37909cc801329e9fc4a  ./dp-stand-r1.out2.csv
+b0fe091342998ca96dd24b750f431fc1  ./dp-stand-r1.srv.log.txt
+fd58dc9fe080dc85cbf97ccf26274b55  ./dp-stand-r2.out1.csv
+04456f11c57cc37909cc801329e9fc4a  ./dp-stand-r2.out2.csv
+2964f67c9d1b54f5b0123a8ece640ac8  ./dp-stand-r2.srv.log.txt
+96486e5680b4292e794f5d4f9ed20049  ./dp-stand.in2.csv
+96486e5680b4292e794f5d4f9ed20049  ./dp.in1.csv

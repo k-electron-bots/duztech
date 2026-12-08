@@ -1,0 +1,28 @@
+#!/usr/bin/env python3
+"""Byte-level BSP v30 entity-lump parse: entity count, class histogram, brush-model / submodel check.
+usage: bsp_entlump.py MAP.bsp   (stdlib only; prints md5, header, histogram, verdict)"""
+import sys, struct, hashlib, re, collections
+p = sys.argv[1]
+b = open(p, 'rb').read()
+ver = struct.unpack_from('<i', b, 0)[0]
+lumps = [struct.unpack_from('<ii', b, 4 + 8 * i) for i in range(15)]  # (offset, length); 0=ENTITIES, 14=MODELS
+eo, el = lumps[0]
+mo, ml = lumps[14]
+txt = b[eo:eo + el].split(b'\0')[0].decode('latin-1')
+ents = re.findall(r'\{(.*?)\n\}', txt, re.S)
+hist = collections.Counter()
+star = 0
+for e in ents:
+    kv = dict(re.findall(r'"([^"]*)"\s+"([^"]*)"', e))
+    hist[kv.get('classname', '?')] += 1
+    if kv.get('model', '').startswith('*'):
+        star += 1
+nmodels = ml // 64  # dmodel_t = 64 bytes in v30
+print('file', p)
+print('md5', hashlib.md5(b).hexdigest(), 'bytes', len(b), 'bsp_version', ver)
+print('entities', len(ents))
+for k, v in sorted(hist.items(), key=lambda kv: (-kv[1], kv[0])):
+    print('  %3d %s' % (v, k))
+print('entities_with_model_*N', star)
+print('models_lump_entries', nmodels, '(1 = worldspawn model 0 only; submodels = %d)' % (nmodels - 1))
+print('VERDICT', 'VERBATIM-NO-BRUSH-ENTITIES' if star == 0 and nmodels == 1 else 'HAS-SUBMODELS')
