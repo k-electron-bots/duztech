@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { type Body, chainBaseDamages, traceShotMulti } from '../src/damage'
+import { type Body, chainBaseDamages, hitboxContains, toBodyFrame, traceShotMulti } from '../src/damage'
 import { loadArena } from '../src/maps/arena'
 import entities from '../src/maps/arena-entities.json'
 import { AMMO, MATERIALS, type PenSpec } from '../src/penetration'
@@ -32,7 +32,7 @@ const spec = (id: string): PenSpec => {
 }
 
 /** Source loop for a target at distance `dt` along the ray; returns the base damage at the target or null if not reached. */
-function oracle(id: string, org: Vec3, dir: Vec3, dt: number): number | null {
+function oracle(id: string, org: Vec3, dir: Vec3, dt: number, contains?: (segSrc: Vec3) => boolean): number | null {
   const w = weapon(id)
   const f = w.fire as { range: number; penetration: number; bullet: string }
   const ammo = AMMO[f.bullet] as { power: number; distance: number }
@@ -54,6 +54,14 @@ function oracle(id: string, org: Vec3, dir: Vec3, dt: number): number | null {
     }
     const surf = arena.world.surface?.(from, dir, flDistance - skip) ?? null
     const wallAt = surf ? skip + surf.dist : Number.POSITIVE_INFINITY
+    // Containment registration (judge 12-08, world.cpp SV_Move :1394-1442 / SV_ClipToLinks :1256):
+    // a segment starting inside the target's svct-expanded bone box registers the hit at the outer
+    // trace's stop - falloff over the stop distance - and no stop within flDistance is fraction
+    // 1.0 x 1.0 = no damage (cbase.cpp:1244, row 1.327). The box entry at dt never evaluates.
+    if (contains?.(from)) {
+      if (wallAt <= flDistance) return Math.floor(dmg * w.rangeMod ** (wallAt / 500))
+      return null
+    }
     // a target the penetration jump already skipped over (dt < s0) is not on this segment
     if (dt >= s0 - 1e-6 && dt - s0 <= flDistance && dt - s0 < wallAt) {
       return Math.floor(dmg * w.rangeMod ** ((dt - s0) / 500)) // the player hit
@@ -103,6 +111,21 @@ const at = (o: Vec3, d: Vec3, t: number): Vec3 => [
   o[2] + d[2] * t,
 ]
 
+const targetBody = (tgt: Vec3): Body => ({
+  id: 2,
+  pos: [tgt[0], tgt[1], tgt[2] - AIM],
+  ducked: false,
+  health: 100,
+  armor: 0,
+  helmet: false,
+  alive: true,
+})
+
+/** Containment predicate for the oracle: is this world point inside the target's svct-expanded bone boxes? */
+const containsAt = (body: Body, dir: Vec3) => {
+  return (p: Vec3) => hitboxContains(toBodyFrame(body, p, dir).o, body.ducked, body.pose)
+}
+
 function replica(
   id: string,
   org: Vec3,
@@ -112,15 +135,7 @@ function replica(
 ): { dmg: number; dist: number; walls: number } | null {
   const w = weapon(id)
   const f = w.fire as { range: number }
-  const body: Body = {
-    id: 2,
-    pos: [tgt[0], tgt[1], tgt[2] - AIM],
-    ducked: false,
-    health: 100,
-    armor: 0,
-    helmet: false,
-    alive: true,
-  }
+  const body = targetBody(tgt)
   const r = traceShotMulti(arena.world, org, dir, [body], 1, f.range, spec(id))
   const h = r.hits[0]
   if (!h) return null
@@ -179,7 +194,7 @@ describe('row 1.169 differential (cumulative budget vs per-segment source model)
           r.walled++
           const rep = replica(id, org, dir, tgt, dt)
           // The oracle meets the target where the replica's trace met its hitbox (the box entry, not its centre).
-          const o = oracle(id, org, dir, rep?.dist ?? dt)
+          const o = oracle(id, org, dir, rep?.dist ?? dt, containsAt(targetBody(tgt), dir))
           const p = rep?.dmg ?? null
           if (rep) {
             r.reached++
@@ -266,7 +281,7 @@ describe('row 1.169 jittered lines (seeded, off the spawn/pickup grid)', () => {
         walled++
         for (const id of ['awp', 'ak47', 'm4a1', 'deagle', 'famas']) {
           const rep = replica(id, org, dir, tgt, dt)
-          const o = oracle(id, org, dir, rep?.dist ?? dt)
+          const o = oracle(id, org, dir, rep?.dist ?? dt, containsAt(targetBody(tgt), dir))
           if (id === 'deagle' && rep && o !== null) {
             const first = arena.world.raycast(org, dir, 8192)
             if (first >= 990 && first <= 1000) {
