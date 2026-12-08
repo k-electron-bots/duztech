@@ -12,5 +12,9 @@ r1 = r2 on events, out1 and out2 common rows.
 Victim stream (gen-vmove.py, WALK 100, JUMP 167): walks away at fwd 400 (capped 250 u/s) and jumps at row 167, so at the hit tick (201.71, 4 rows later) velocity is (-250, 0, 236.3282), 3D speed 344.0218, flags 8200 (airborne). Aim z 0, hit 1 = hg5 (right arm), seq 99 (large flinch animation plays, hold 6 ticks, frames 0, 0, 76.76, 153.52, 230.39, 255). MEASURED: velocity does not change from the hit: vx stays -250 on +0..+5, vz keeps falling by 8 per tick (236.3282, 228.3282, 220.3282, ...). No knockback impulse applied above 300. Hit 2 (203.72, hg5): the victim velocity logs (0, 0, 0) at the hit tick although the stream still holds fwd 400 (cause not investigated), then impulse 95.2120 at +1 (the standing awp case gives 107.7120). Hit 2 is not a designed cell. Not covered: 3D speed exactly near 300, and lower-speed moving victims.
 r1 = r2 on events and out1/out2 common rows.
 
+## Notes per judge
+- The moving-victim cell is also airborne (flags 8200). The source has no onground gate, only the strict 3D speed test (< 300) at player.cpp 9372-9395 and 1232-1252; the sim implements the speed test only. The 300 boundary (airborne victim at about 299 and about 301 u/s) is OPEN and unmeasured; it is captured only if a campaign cell hits it.
+- Hit 2 of the moving cell: unexplained, not analysed, not pinned (likely stopped by a wall, INFERRED, not checked). Only hit 1 of each cell is a pin.
+
 ## Limits
 Seed 1 only, awp only, n=2, a single speed above 300 (344.02). Crouch gate tested only with the victim fully ducked (FL_DUCKING set), not during the duck transition. Hit-group mapping at the crouched victim comes from the aim point, not calibrated per seed.
