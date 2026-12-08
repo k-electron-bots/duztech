@@ -108,3 +108,11 @@ Grid: scenario (duel glock, pickup m4a1, pickup awp, mixed) x T level (0, .25, .
 Clients per match: N = 2 is the base. More clients keep wall time near flat and multiply per-player data and interactions (N clients give N streams and N(N-1) shooter/target pairs). Needs from path 2: does the rig harness support more than 2 clients per match, and what changes. Open for the judge: bars per client or per match, ordering of same-frame events, 10-hit/3-group rule scope. Until ruled, the rule is kept per client, reported per cell.
 
 Each client is one stream file; the manifest has one row per client with stream hash, seed, level, msec, weapon, scenario.
+
+### 12.1 Rulings folded in (relayed 9:16 PM)
+- Evals are scripted client streams only. No bot AI, no bot cvars, no bot-driven clients in any capture or replay.
+- Staged N per match: 2, then 3, 4, 6, up to 12. Coverage is reported per client and per match.
+- Divergences carry root-candidate "caused-by" links, and the condition check includes an entity-order index.
+- Race scenarios are kept separate. New multi-client classes are tagged.
+- Stage gates: 40, then 200, then 1000. The next stage does not open until the top divergence classes each have a row in progress or deliberate.
+- Stage 3 is generated at the N the gates allow, not redone.
