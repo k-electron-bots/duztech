@@ -600,7 +600,7 @@ export function computeDamage(
   path?: ShotPath,
 ): { health: number; armorLoss: number; flinchDamage: number } {
   // VERIFIED (harness D-rows): the reference floors AFTER range scaling, BEFORE the hit-group multiplier
-  // Divisor 500 and traveled-distance basis: SOURCE-verified, ReGameDLL FireBullets3 (dlls/cbase.cpp:1432) iCurrentDamage *= Q_pow(flRangeModifier, flCurrentDistance / 500). The rig ladders are consistent with it but do not discriminate 500 from 512.
+  // Divisor 500 and traveled-distance basis: SOURCE-verified, the reference server's FireBullets3 (dlls/cbase.cpp:1432) iCurrentDamage *= Q_pow(flRangeModifier, flCurrentDistance / 500). The rig ladders are consistent with it but do not discriminate 500 from 512.
   // Through walls: per-segment int truncation (VERIFIED, issue #5 comment 7376842580): travel loss and dmgMod floor at each step, hit group last.
   const stages = path?.walls.length ? penetrationChain(baseDamage, rangeMod, path) : null
   let dmg =
