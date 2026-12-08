@@ -137,6 +137,15 @@ export interface DuelResult {
   events: Ev[]
   /** Sim hit log (first ray of each shot that hit a player; a penetrated second body is not paired). */
   hits: SimHit[]
+  /** Live pose inputs of each client at the end of the run (gait blends, gait yaw, aim frame). Diagnostic, for the hit-group diff. */
+  endPose: {
+    b0: number
+    b1: number
+    gaitYaw: number
+    aimFrame: number
+    yaw: number
+    pitch: number
+  }[]
   /** Pinned-condition mismatches against the rig row 0 (empty = the two sides start the same). */
   conditions: string[]
   /** Sim tick at each row's command tick (for debugging time offsets). */
@@ -302,6 +311,14 @@ export function runDuel(spec: DuelSpec, in1: number[][], in2In: number[][]): Due
     ],
     events,
     hits,
+    endPose: ps.map((p) => ({
+      b0: p.gait.blend0,
+      b1: p.gait.blend1,
+      gaitYaw: p.gait.yaw,
+      aimFrame: p.aimFrame.frame,
+      yaw: p.move.yaw,
+      pitch: p.move.pitch,
+    })),
     conditions,
     rowTicks,
   }
