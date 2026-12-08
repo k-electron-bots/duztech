@@ -1,4 +1,4 @@
-import { describe, expect, it } from 'vitest'
+import { afterEach, beforeEach, describe, expect, it } from 'vitest'
 import { botMemOf, botThink } from '../src/bot'
 
 import { REACQUIRE_HIDDEN_TICKS } from '../src/botattack'
@@ -7,6 +7,7 @@ import { Game, type Player } from '../src/game'
 import { newGun } from '../src/gun'
 import { loadArena } from '../src/maps/arena'
 import { Rng } from '../src/rng'
+import { cadenceReset, edgeBrakeOff } from './support/cadence-seam'
 
 // Row 1.236 reacquire port: a sight loss of at most 0.25 s costs no reaction wait; a longer one (m_isEnemyHidden,
 // cs_bot_attack.cpp:381-385) costs one reaction time from the return (:430-435), which gates the fire call (:484).
@@ -70,6 +71,10 @@ function afterReturn(
   }
   return { engagedLead, hiddenOk, wait: -1 }
 }
+// The sim-only ledge edge brake [U] writes yaw from the velocity heading and, with bots moving in 40 ms command chunks, moved this fixture's waits
+// (PR C; see botreacquire-brake.test.ts for the brake-on measurement, seeds named, and the brake-off gating pin). The bounds here are unchanged.
+beforeEach(() => edgeBrakeOff())
+afterEach(() => cadenceReset())
 describe('reacquire (row 1.236)', () => {
   it('uses the source hidden threshold of 0.25 s', () => {
     expect(REACQUIRE_HIDDEN_TICKS).toBe(25)
