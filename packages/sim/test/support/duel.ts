@@ -130,6 +130,17 @@ export interface SimHit {
   src: [number, number, number]
   end: [number, number, number]
   dist: number
+  /** Victim and shooter pose inputs at the hit (gait blends, gait yaw, anglesX, aim frame, gait sequence). Diagnostic. */
+  pose?: { victim: PoseDump; shooter: PoseDump }
+}
+export interface PoseDump {
+  b0: number
+  b1: number
+  gaitYaw: number
+  anglesX: number
+  yaw: number
+  aimFrame: number
+  pos: [number, number, number]
 }
 
 export interface DuelResult {
@@ -291,7 +302,7 @@ export function runDuel(spec: DuelSpec, in1: number[][], in2In: number[][]): Due
       const ev = g.step()
       if (j === 0) rowTicks.push(g.tick)
       collect(ev, events, k)
-      collectHits(ev, hits, k)
+      collectHits(ev, hits, k, ps)
     }
     // Sampled after the whole window; countdowns are read against the clock at the window end, which is the start of the
     // next row's command tick (g.tick + 1), matching the rig, which prints after the frame's full msec has elapsed.
@@ -324,7 +335,7 @@ export function runDuel(spec: DuelSpec, in1: number[][], in2In: number[][]): Due
   }
 }
 
-function collectHits(ev: GameEvent[], into: SimHit[], row: number): void {
+function collectHits(ev: GameEvent[], into: SimHit[], row: number, ps: Player[]): void {
   const shot = ev.find((e) => e.t === 'shot')
   if (!shot || shot.t !== 'shot') return
   const h = ev.find((e) => e.t === 'hit')
@@ -339,6 +350,10 @@ function collectHits(ev: GameEvent[], into: SimHit[], row: number): void {
     src,
     end,
     dist: Math.hypot(end[0] - src[0], end[1] - src[1], end[2] - src[2]),
+    pose: {
+      victim: poseDump(ps[h.target - 1] as Player),
+      shooter: poseDump(ps[h.id - 1] as Player),
+    },
   })
 }
 
@@ -523,4 +538,16 @@ export function parseKickDraws(text: string): number[] {
     .split('\n')
     .filter((l) => l.startsWith('DUZKICK '))
     .map((l) => Number(kv(l).draw))
+}
+
+function poseDump(p: Player): PoseDump {
+  return {
+    b0: p.gait.blend0,
+    b1: p.gait.blend1,
+    gaitYaw: p.gait.yaw,
+    anglesX: -p.move.pitch / 3,
+    yaw: p.move.yaw,
+    aimFrame: p.aimFrame.frame,
+    pos: [p.move.pos[0], p.move.pos[1], p.move.pos[2]],
+  }
 }

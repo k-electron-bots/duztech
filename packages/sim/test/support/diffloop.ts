@@ -132,6 +132,11 @@ function duelScenario(
         in1,
         in2,
       )
+      if (process.env.DUEL_HITS) {
+        const [lo, hi] = process.env.DUEL_HITS.split('-').map(Number) as [number, number]
+        for (const h of sim.hits.filter((x) => x.row >= lo && x.row <= hi))
+          console.log(`SIMHIT ${name} ${JSON.stringify(h)}`)
+      }
       const cond = checkPinned(rig, sim.out)
       if (cond.length) return [conditionMismatch(name, cond)]
       const rigEv = parseRigEvents(evText, in1)
