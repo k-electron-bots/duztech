@@ -116,3 +116,6 @@ Each client is one stream file; the manifest has one row per client with stream 
 - Race scenarios are kept separate. New multi-client classes are tagged.
 - Stage gates: 40, then 200, then 1000. The next stage does not open until the top divergence classes each have a row in progress or deliberate.
 - Stage 3 is generated at the N the gates allow, not redone.
+
+### 12.2 m4a1 kick draws (path 2 finding, relayed 9:54 PM, pending judge ruling)
+The m4a1 lateral kick flip uses an unpinned random draw on the reference side (weapons.cpp 765 and 806), so m4a1 auto-fire cells made before the pinned-draw build do not repeat at n=2. Path 2's fix logs the draws (DUZKB lines). Cells on the old build are not valid references. The sim must consume the logged draws in differential cells, as it does for the existing kick draws. m4a1 stream cells wait for the new build.
