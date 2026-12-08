@@ -321,6 +321,11 @@ export function flinchHoldTicks(cmdMs: number): number {
  * (a fully absorbed or zero-health hit still flinches); only the early returns above it skip it (dead, shield hit, friendly fire off,
  * protection). SetAnimation then picks by group (2937-2975). GENERIC (random) never occurs on a bullet hit.
  */
+/** Frame of the flinch sequence at command i after the hit command (i = 0): 0 at the hit and the next, then +min(255, 255 * 30 * dt) per command (INFERRED, PR #827 README; nominal step, the rig's is real-time driven). */
+export function flinchFrame(i: number, cmdMs: number): number {
+  return i <= 1 ? 0 : Math.min(255, (i - 1) * 255 * 30 * (cmdMs / 1000))
+}
+
 /** SetAnimation(flinch) on a hit: a different sequence starts (frame 0, hold from now); the same one already running is not restarted (player.cpp:3170). */
 export function startFlinch(
   v: { painSeq: 0 | 99 | 100; painUntilTick: number; cmdMs: number },
