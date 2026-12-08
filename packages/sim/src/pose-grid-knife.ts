@@ -1,5 +1,5 @@
-// GENERATED (do not hand-edit): cd <repo> && python3 tools/mdl/live_pose.py cstrike/models/player/urban/urban.mdl --grid-ts --seq ref_aim_knife --const KNIFE_GRID
-// Model: urban.mdl md5 44718fbdd2dba087a15c2270ba1ea8be (rig copy ~/rig/hr/cstrike/models/player/urban/urban.mdl). Regenerating from models/player.mdl (md5 52d571170973589af13778226ec1c2e4, = gign.mdl) gives a byte-identical body.
+// GENERATED (do not hand-edit): python3 tools/mdl/live_pose.py urban.mdl --grid-ts --seq ref_aim_knife --const KNIFE_GRID
+// Model: urban.mdl md5 44718fbdd2dba087a15c2270ba1ea8be (reference game model, rig copy). Regenerating from models/player.mdl (md5 52d571170973589af13778226ec1c2e4, = gign.mdl) gives a byte-identical body.
 // Frames: integer frames 0..30 of the aim sequence, 9 cells x 31 frames, no interpolation baked in; consumer samples f = pev->frame*30/256 (docs/hitbox-live-pose.md).
 // Sequence: ref_aim_knife = seq 75 (31 frames, 12 fps).
 // Seq flags (read from the model: mstudioseqdesc_t at seqindex+75*176, flags int at +36, fps float at +32, numframes int at +56): flags 0x1 = STUDIO_LOOPING SET, fps 12.0, numframes 31 (urban.mdl and player.mdl identical).

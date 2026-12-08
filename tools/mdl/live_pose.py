@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """usage: python3 live_pose.py PATH.mdl [--yaw DEG] [--cell F] [--ts] [--bones]   (stdlib only)
 
-Offline model of the pose the ReGameDLL/HLDS engine actually runs for a victim holding a pistol
+Offline model of the pose the reference engine actually runs for a victim holding a pistol
 (seq 19 ref_aim_onehanded, gaitseq 1 idle1). Derived from the live DUZ_BONEDUMP origins (53 bones,
 docs/hitbox-live-pose.md); reproduces them to 0.03u rms. Differences from bone_frame0.py --armed:
   * animation values: mstudioanimvalue_t RLE, valid/total byte pair then `valid` int16s;
@@ -12,7 +12,7 @@ docs/hitbox-live-pose.md); reproduces them to 0.03u rms. Differences from bone_f
     blend0=113 -> -10.40 deg; post-restart blend0=181 -> +37.97 deg), cell 3.888 / 4.431 respectively.
 Model space as in hitbox-bones.ts: z=0 at the feet (entity origin z - 36), faces +x before the yaw offset.
 """
-import sys, math, struct
+import sys, math, struct, os
 import hitbox as H
 
 def streams(d, tab, bi, nf):
@@ -125,7 +125,7 @@ def ts_block(path, **kw):
     return '\n'.join(lines)
 
 
-# ---- continuous pose function (judge: gaitYaw port + 3x3 aim grid), source: ReGameDLL player.cpp
+# ---- continuous pose function (judge: gaitYaw port + 3x3 aim grid), source: reference dll player.cpp
 # CalculateYawBlend / CalculatePitchBlend.  blend0 = 255 - clamp((aimYaw - gaitYaw)/90*128 + 127);
 # blend1 = clamp((45 - int(pitch*3)) * 255/90).  Aim seq sub-anim = 3*row + col, col = 2*b0/255, row = 2*b1/255 (row direction
 # for pitch is the part still to verify with a pitched dump; level aim b1=127 -> row ~1 is verified).
@@ -198,7 +198,9 @@ def grid_ts(path, seqname='ref_aim_onehanded', const='ONEHANDED_GRID'):
     subtree from aim, pelvis-child subtrees (hips) and Pelvis itself from gait, FK, then Ry(pev->angles.x), Rz(gaitYaw), z+36."""
     d, bones, hbs, cells, gl = grid_locals(path, seqname)
     f = lambda pa: '[' + ', '.join('%.6f' % v for v in (list(pa[0]) + list(pa[1]))) + ']'
-    out = ['export const %s = {' % const, '  parent: [%s],' % ', '.join(str(b['parent']) for b in bones),
+    out = ['// GENERATED (do not hand-edit): python3 tools/mdl/live_pose.py %s --grid-ts --seq %s --const %s' % (os.path.basename(path), seqname, const),
+           '// Model: %s (reference game model; regenerate against the rig copy).' % os.path.basename(path),
+           'export const %s = {' % const, '  parent: [%s],' % ', '.join(str(b['parent']) for b in bones),
            '  names: [%s],' % ', '.join("'%s'" % b['name'] for b in bones), '  cells: [']
     for c in cells: out.append('    [' + ', '.join(f(x) for x in c) + '],')
     out.append('  ],'); out.append('  gait: [' + ', '.join(f(x) for x in gl) + '],')
