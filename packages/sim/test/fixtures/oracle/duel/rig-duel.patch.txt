@@ -147,7 +147,7 @@ index 6663e2e..d5a5627 100644
  }
  
 diff --git a/regamedll/game_shared/bot/bot.cpp b/regamedll/game_shared/bot/bot.cpp
-index 52d1f4d..b363fe5 100644
+index 52d1f4d..c99254c 100644
 --- a/regamedll/game_shared/bot/bot.cpp
 +++ b/regamedll/game_shared/bot/bot.cpp
 @@ -64,13 +64,14 @@ Vector CBot::GetAutoaimVector(float flDelta)
@@ -168,7 +168,7 @@ index 52d1f4d..b363fe5 100644
  		{
  			m_flNextFullBotThink = gpGlobals->time + g_flBotFullThinkInterval;
  
-@@ -254,12 +255,114 @@ bool CBot::IsUsingScope() const
+@@ -254,12 +255,117 @@ bool CBot::IsUsingScope() const
  	return false;
  }
  
@@ -205,6 +205,9 @@ index 52d1f4d..b363fe5 100644
 +// Files: DUZ_IN1/DUZ_IN2 (rows fwd,side,up,btn,pitch,yaw,msec,sel,seed), DUZ_OUT1/DUZ_OUT2. Setup per ent: DUZ_GIVE<n> (comma weapon list), DUZ_POS<n>=x,y,z, DUZ_YAW<n>, DUZ_HP<n>, DUZ_ARMOR<n>, DUZ_HELMET<n>. DUZ_SETTLE frames (default 60) of zero commands after both are set up.
 +int g_duzSeedOverride = -1;
 +unsigned long long g_duzCellSeed = 0;
++static bool g_duzCellSeedLatched = false;
++// Latch the cell seed once per cell: env DUZ_CELLSEED if set, else the FIRST ent-1 row with seed>=0, else 0. Never re-latch mid-cell.
++static void duzLatchCellSeed(int rowSeed, bool isEnt1) { if (g_duzCellSeedLatched) return; const char *cs = getenv("DUZ_CELLSEED"); if (cs) { g_duzCellSeed = strtoull(cs, nullptr, 10); g_duzCellSeedLatched = true; return; } if (isEnt1 && rowSeed >= 0) { g_duzCellSeed = (unsigned long long)rowSeed; g_duzCellSeedLatched = true; } }
 +static unsigned long long duzMix(unsigned long long z) { z = (z ^ (z >> 30)) * 0xBF58476D1CE4E5B9ULL; z = (z ^ (z >> 27)) * 0x94D049BB133111EBULL; return z ^ (z >> 31); }
 +unsigned long long g_duzSM(int tag, unsigned k) { const char *sd = getenv("DUZ_KBSEED"); unsigned long long st = g_duzCellSeed * 0x9E3779B97F4A7C15ULL + (unsigned long long)tag * 0xD1ULL + (sd ? (unsigned long long)atoi(sd) * 0xA24BAED4963EE407ULL : 0ULL); return duzMix(st + (unsigned long long)(k + 1) * 0x9E3779B97F4A7C15ULL); }
 +double g_duzSMf(int tag, unsigned k, double lo, double hi) { return lo + (hi - lo) * (double)(g_duzSM(tag, k) >> 11) / 9007199254740992.0; }
@@ -265,7 +268,7 @@ index 52d1f4d..b363fe5 100644
 +	msec = (byte)m;
 +	if (true) {
 +		if (p->pev->deadflag != DEAD_NO) { f = sd = u = 0; b = 0; }
-+		p->pev->v_angle = Vector(pt, yw, 0); p->pev->angles = p->pev->v_angle; p->pev->angles.x /= -3.0f; g_duzSeedOverride = seed; if (e == 1 && seed >= 0) g_duzCellSeed = (unsigned long long)seed; double duzT0 = g_duzT[e]; if (g_duzGrid) gpGlobals->time = g_duzT[e];
++		p->pev->v_angle = Vector(pt, yw, 0); p->pev->angles = p->pev->v_angle; p->pev->angles.x /= -3.0f; g_duzSeedOverride = seed; duzLatchCellSeed(seed, e == 1); double duzT0 = g_duzT[e]; if (g_duzGrid) gpGlobals->time = g_duzT[e];
 +		PLAYER_RUN_MOVE(p->edict(), Vector(pt, yw, 0), f, sd, u, (unsigned short)b, 0, msec); g_duzT[e] += msec * 0.001; (void)duzT0; if (getenv("DUZ_DUCKLOG") && e == 1 && g_duzStarted) printf("DUZDUCK t=%.4f row=%d flags=%d viewz=%.4f bInDuck=%d flDuckTime=%d minsz=%.3f maxsz=%.3f org=%.4f,%.4f,%.4f vel=%.3f,%.3f,%.3f ground=%d btn=%d\n", g_duzT[e], row[e], (int)p->pev->flags, p->pev->view_ofs.z, (int)p->pev->bInDuck, (int)p->pev->flDuckTime, p->pev->mins.z, p->pev->maxs.z, p->pev->origin.x, p->pev->origin.y, p->pev->origin.z, p->pev->velocity.x, p->pev->velocity.y, p->pev->velocity.z, p->pev->groundentity ? ENTINDEX(p->pev->groundentity) : -1, b);
 +		g_duzSeedOverride = -1;
 +	}
@@ -283,7 +286,7 @@ index 52d1f4d..b363fe5 100644
  
  	if (IsCrouching())
  	{
-@@ -277,7 +380,94 @@ void CBot::ExecuteCommand()
+@@ -277,7 +383,94 @@ void CBot::ExecuteCommand()
  
  	// Run mimic command
  	usercmd_t botCmd;
@@ -379,7 +382,7 @@ index 52d1f4d..b363fe5 100644
  	{
  		botCmd.forwardmove = m_forwardSpeed;
  		botCmd.sidemove    = m_strafeSpeed;
-@@ -295,7 +485,11 @@ void CBot::ExecuteCommand()
+@@ -295,7 +488,11 @@ void CBot::ExecuteCommand()
  	m_flPreviousCommandTime = gpGlobals->time;
  
  	// Run the command
