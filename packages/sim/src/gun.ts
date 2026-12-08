@@ -572,12 +572,12 @@ function burstSpacing(b: NonNullable<WeaponDef['burst']>, n: number): number {
 }
 
 /**
- * Burst follow-up damage (issue #107 amendment, builder rig 2026-12-03 PM, RIG-VERIFIED
- * 145-392u: 17.0@145, 17.0@187, 16.0@333, 16.0@392, chest and arm): the deployed binary
- * keeps the source's 0.9 falloff with base 18, not 25. Beyond 392u: [R] source-read
- * extrapolation of the same curve.
+ * Burst follow-up damage = FireRemaining's FireBullets3 base: GLOCK18_DAMAGE 25 with range modifier 0.9 (weapons.cpp:839-846,
+ * SOURCE-READ). MEASURED on the committed fixtures: glock-core ladder-128-burst raw 24 at 119.2 u (25 x 0.9^(119.2/500) = 24.4) and the
+ * 10 ms duel cell f10-s12345 rows 1077/1078 (22 at 559.7 u, 25 x 0.9^(559.7/500) = 22.22). The older base-18 fit (builder amendment
+ * 12-03, '17.0@145 ... 16.0@392') is STALE: its logged condition is unrecorded and the raw damage contradicts it.
  */
-export const BURST_FOLLOWUP_DAMAGE = 18
+export const BURST_FOLLOWUP_DAMAGE = 25
 export const BURST_FOLLOWUP_RANGEMOD = 0.9
 /**
  * Test oracle for the row-1.17 follow-up damage model 18 x 0.9^(d/500). Production applies the

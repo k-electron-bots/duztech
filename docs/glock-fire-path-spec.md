@@ -24,3 +24,10 @@ Item 3 (hit-point distance), burst follow-up damage and hit group, accuracy afte
 - Port: `od: h.dist` for every weapon (the buckshot case already used it).
 - Result (10 ms cells): seed 0 victim has NO DIVERGENCE end to end; seed 1 victim health first exceed moves from row 1292 to row 1492, where the next defect is a hit-group difference on the same ray (sim head, rig arm).
 - OPEN: one existing pin flips: test/glock-burst.test.ts 'victim at ~145u: round 1 ... (22)' reads 23 on the hit-point basis. That pin is on the origin-to-origin knife edge (25*0.75^(145/500) = 22.998). Not edited; needs the judge to say whether it was rig-measured on the hit-point distance.
+
+## Burst follow-up damage (WIP)
+- SOURCE-READ (weapons.cpp FireRemaining, glock branch): FireBullets3 with base GLOCK18_DAMAGE 25, spread 0.05, range modifier 0.9, penetration 1. Round 1 is GLOCK18Fire (range modifier 0.75).
+- MEASURED raw damage: glock-core ladder-128-burst, follow-ups 24 at 119.2 u (25 x 0.9^(119.2/500) = 24.4); duel f10-s12345 t=210.77/.78, 22 at 559.727/559.725 u (22.22), DUZHITF from path 2. Both contradict base 18 (18 x 0.9^(559.7/500) = 16).
+- Port: BURST_FOLLOWUP_DAMAGE 25 (was 18). Pins moved on the hit-point basis (list in the PR body): victim at ~145/260/333: round 1 22/21/20 became 23/21/20, follow-ups 17/17/16 became 24/23/23; two-body chain [17, 11] became [24, 17].
+- The old base-18 fit ('17.0@145, 17.0@187, 16.0@333, 16.0@392', commit feb8ba1, #117) is STALE. Its logged condition is not recorded in the repo (the 12-03 captures are not committed; the test itself sets victim armor 0). I tried the armor path: sim armor ratio 0.525 gives 12 on raw 24, ratio 0.75 gives 18; neither reproduces 17,17,16,16 across the four distances. So I cannot show the old numbers were armored. Left open; needs the original capture condition from the builder lane.
+- Hit group on the follow-up rays (sim stomach, rig arm) is a separate class, held for the hit-position log.

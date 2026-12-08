@@ -1,5 +1,12 @@
 import { describe, expect, it } from 'vitest'
-import { type FireInput, newGun, tryFire } from '../src/gun'
+import { chainBaseDamages } from '../src/damage'
+import {
+  BURST_FOLLOWUP_DAMAGE,
+  BURST_FOLLOWUP_RANGEMOD,
+  type FireInput,
+  newGun,
+  tryFire,
+} from '../src/gun'
 import { Rng } from '../src/rng'
 import { scenarios } from './support/diffloop'
 
@@ -94,5 +101,24 @@ describe('glock18 range falloff uses the hit-point distance', () => {
     expect((victim?.byClass.health as { row: number } | undefined)?.row).toBeGreaterThanOrEqual(
       1492,
     )
+  })
+})
+
+// Raw damage at the rig's logged traveled distances (DUZHITF, path 2, MEASURED: seed 12345 t=210.76-.78, seed 0 chest hits). The int is
+// truncated after the falloff, before the hit-group multiplier. These are inputs, not the sim's geometry.
+describe('glock18 raw damage at the logged traveled distances', () => {
+  const raw = (rm: number, hd: number, base = 25) =>
+    chainBaseDamages(base, rm, [{ od: hd, dist: hd, exit: hd + 20 }])[0]
+  it('semi / burst round 1 (range modifier 0.75)', () => {
+    expect(raw(0.75, 553.6319)).toBe(18)
+    expect(raw(0.75, 567.71295)).toBe(18)
+    expect(raw(0.75, 569.61987)).toBe(18)
+    expect(raw(0.75, 571.53992)).toBe(17) // 17.9939, edge at 570.9498
+  })
+  it('burst follow-ups fire base 25 with range modifier 0.9 (FireRemaining), not the old base-18 fit', () => {
+    expect(BURST_FOLLOWUP_DAMAGE).toBe(25)
+    expect(raw(BURST_FOLLOWUP_RANGEMOD, 559.72729, BURST_FOLLOWUP_DAMAGE)).toBe(22)
+    expect(raw(BURST_FOLLOWUP_RANGEMOD, 559.72485, BURST_FOLLOWUP_DAMAGE)).toBe(22)
+    expect(raw(BURST_FOLLOWUP_RANGEMOD, 119.2, BURST_FOLLOWUP_DAMAGE)).toBe(24) // glock-core ladder-128-burst
   })
 })
