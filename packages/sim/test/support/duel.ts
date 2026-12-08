@@ -339,7 +339,7 @@ function sample(
     flags,
     msec: cmd[6] as number,
     acc: gun.acc,
-    shots: gun.shots,
+    shots: weapon(gun.weaponId).shotsFiredMirror ? gun.shotsFired : gun.shots,
     clip: gun.ammo,
     punchx: -gun.punchPitch,
     punchy: gun.punchYaw,

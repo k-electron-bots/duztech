@@ -82,6 +82,10 @@ export interface WeaponDef {
   }
   /** A shot blocks the secondary timer (zoom, silencer) for the whole cycle. VERIFIED by source for M4A1 and AWP only. */
   shotBlocksSecondary?: boolean
+  /** The shot ASSIGNS nextSecondaryAttack = nextPrimaryAttack (glock18, wpn_glock18.cpp:239). */
+  shotSetsSecondary?: boolean
+  /** Track the reference m_iShotsFired per press frame in GunState.shotsFired (glock18 semi-auto). */
+  shotsFiredMirror?: boolean
   /** Flat vertical view punch (reference KickBack(up,0,0,0,0,0,0)): +recoil pitch per shot, no lateral, no cap. */
   flatKick?: boolean
   /** Shotgun flat random-range punch (row 1.147, wpn_m3/wpn_xm1014 #else): punch.x -=
@@ -272,6 +276,8 @@ export const WEAPONS: WeaponDef[] = [
   }),
   W({
     id: 'glock18',
+    shotSetsSecondary: true,
+    shotsFiredMirror: true,
     name: 'Glock-18',
     cls: 'pistol',
     team: 'T',

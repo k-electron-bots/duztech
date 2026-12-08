@@ -1,12 +1,12 @@
 import {
   DT,
-  LANDING_PUNCH_SCALE,
   LANDING_PUNCH_MIN_VELOCITY,
+  LANDING_PUNCH_SCALE,
   MOVING_THRESHOLD,
   TICK_RATE,
 } from './constants'
-import { type Rng, buckshotSpread, bulletSpread, sharedRandomFloat, sharedRandomLong } from './rng'
-import { type Vec3, forwardOf, norm, rightOf, upOf } from './vec'
+import { buckshotSpread, bulletSpread, type Rng, sharedRandomFloat, sharedRandomLong } from './rng'
+import { forwardOf, norm, rightOf, upOf, type Vec3 } from './vec'
 import { type KickBack, type WeaponDef, weapon } from './weapons'
 
 export interface GunState {
@@ -51,6 +51,8 @@ export interface GunState {
   scoped: number // 0 = unscoped, else index+1 into scope list
   silenced: boolean // silencer fitted (weapons with a silencer)
   nextSecondaryTick: number // zoom toggle is blocked until this tick
+  /** Mirror of the reference m_iShotsFired for the glock18: `++` on every press frame whose attack gate is open (a held button counts even though no shot leaves), zero when no fire button is down (wpn_glock18.cpp:161-172, weapons.cpp:1130-1141). Kept apart from `shots`, which drives the sim's spread and recoil model. */
+  shotsFired: number
   burstMode: boolean // burst-fire mode on (weapons with a burst def)
   burstLeft: number // follow-up rounds still to fire
   burstNextTick: number // tick the next follow-up round fires
@@ -94,6 +96,7 @@ export function newGun(id: string): GunState {
     scoped: 0,
     silenced: false,
     nextSecondaryTick: 0,
+    shotsFired: 0,
     burstMode: false,
     burstLeft: 0,
     burstNextTick: 0,
@@ -507,8 +510,13 @@ export function tryFire(g: GunState, i: FireInput): Vec3[] | null {
   }
   g.triggerHeld = i.trigger
   g.secondaryHeld = i.trigger2 === true
+  // Source ItemPostFrame: with no fire button down a pistol's m_iShotsFired returns to 0.
+  if (w.shotsFiredMirror && !i.trigger && !i.trigger2) g.shotsFired = 0
   if (g.reloadDoneTick) return null
   if (!i.trigger) return null
+  // GLOCK18Fire semi branch: `++m_iShotsFired > 1` returns before any timer or clip is touched, so every
+  // held frame with the gate open bumps the counter (no shot). Burst mode takes the other branch.
+  if (w.shotsFiredMirror && !(w.burst && g.burstMode) && i.tick >= g.nextFireTick) g.shotsFired++
   if (!w.auto && !i.triggerEdge) return null
   if (i.tick < g.nextFireTick) return null
   if (w.mag > 0 && g.ammo <= 0) {
@@ -644,6 +652,8 @@ function fireRound(g: GunState, w: WeaponDef, i: FireInput, followUp = false): V
   g.lastShotTick = i.tick
   // VERIFIED (source, M4A1/AWP only): a shot blocks zoom/silencer for the whole cycle
   if (w.shotBlocksSecondary) g.nextSecondaryTick = Math.max(g.nextSecondaryTick, g.nextFireTick)
+  // SOURCE-READ (wpn_glock18.cpp:239): `m_flNextPrimaryAttack = m_flNextSecondaryAttack = GetNextAttackDelay(cycle)`, an assignment, on every shot.
+  if (w.shotSetsSecondary && !followUp) g.nextSecondaryTick = g.nextFireTick
   // m_iShotsFired in a burst (judge ruling 12-04, source-verified): the glock burst counts ZERO
   // (wpn_glock18.cpp:161-172 increments only in the non-burst branch; FireRemaining bumps the
   // per-burst m_iGlock18ShotsFired, never m_iShotsFired); the famas burst counts exactly ONE, the
