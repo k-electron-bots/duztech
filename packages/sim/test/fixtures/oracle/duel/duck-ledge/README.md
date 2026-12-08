@@ -32,7 +32,7 @@ DUZDUCK lines and out1 rows are identical between r1 and r2 on all common rows (
 | none | 10 | | | 174 | | | | | | -2704.6052 | |
 | none | 40 | | | 42 | | | | | | -2706.3176 | |
 
-Note: the FL_DUCKING row in the 680/700/720 (10 ms) and 640/680 (40 ms) rows is the first row with flag 16384 in the window; for those cells the walker is airborne first (flags 8200 has no 512), so the duck transition completes in the air. Read that column from the csv, not from this table, for those cells. Press-to-FL_DUCKING on the ground is about 0.41 s. Cells marked "not in window" stay on the plateau for the whole 3.0 s walk.
+Note: the FL_DUCKING row in the 680/700/720 (10 ms) and 640/680 (40 ms) rows is the first row with flag 16384 in the window; for those cells the walker is airborne first (flags 8200 has no 512), so the duck finishes one command after leaving the ground (second table). Press-to-FL_DUCKING on the ground is about 0.41 s. Cells marked "not in window" stay on the plateau for the whole 3.0 s walk.
 
 ## Findings
 - MEASURED: flDuckTime starts at 1000 ms. FL_DUCKING (16384) sets about 0.41 s after the press while on the ground.
@@ -41,3 +41,14 @@ Note: the FL_DUCKING row in the 680/700/720 (10 ms) and 640/680 (40 ms) rows is 
 - MEASURED: the ducked hull drops the origin by 18 (z 242.0312, maxs 32). Leaving the ground mid-transition keeps the standing origin z 260.0312 with maxs 36 and bInDuck=1.
 - MEASURED: at 40 ms, P=640 and 680 leave inside the transition; at 10 ms, P=680, 700, 720 do. Other cells complete the duck on the plateau.
 - Not claimed: no tolerance, bar, or sim comparison is set here. Parity owns ledger rows.
+
+## Mid-transition cells: first airborne row vs FL_DUCKING row (MEASURED, n=2, r1 = r2)
+| msec | P ms | first airborne row | FL_DUCKING row | difference (rows) |
+|---|---|---|---|---|
+| 10 | 680 | 178 | 179 | 1 |
+| 10 | 700 | 175 | 176 | 1 |
+| 10 | 720 | 174 | 175 | 1 |
+| 40 | 640 | 42 | 43 | 1 |
+| 40 | 680 | 42 | 43 | 1 |
+
+In all five cells FL_DUCKING appears exactly one command after the first airborne row. On the first airborne row the state is still bInDuck=1, hull maxs 36, origin z 260.0312. On the FL_DUCKING row origin z is 242.0312 (hull maxs 32).
