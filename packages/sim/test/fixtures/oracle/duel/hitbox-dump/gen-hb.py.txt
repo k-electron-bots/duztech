@@ -1,0 +1,6 @@
+#!/usr/bin/env python3
+# gen-hb.py > writes hb.in1.csv / hb.in2.csv : hitbox-dump streams. Shooter idle 400 rows; victim 50 standing rows then IN_DUCK held (10 ms rows).
+idle1 = '\n'.join(['0,0,0,0,0,0,10,0,-1'] * 400)
+v = ['0,0,0,0,0,180,10,0,-1'] * 50 + ['0,0,0,4,0,180,10,0,-1'] * 350
+open('hb.in1.csv', 'w').write(idle1 + '\n')
+open('hb.in2.csv', 'w').write('\n'.join(v) + '\n')

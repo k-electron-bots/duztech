@@ -1,3 +1,31 @@
+diff --git a/regamedll/dlls/animation.cpp b/regamedll/dlls/animation.cpp
+index fbf6a1b..764ff68 100644
+--- a/regamedll/dlls/animation.cpp
++++ b/regamedll/dlls/animation.cpp
+@@ -980,7 +980,14 @@ real_t StudioEstimateFrame(float frame, mstudioseqdesc_t *pseqdesc)
+ 	return real_t(pseqdesc->numframes - 1) * frame / 256;
+ }
+ 
++// DUZ rig: body split so the rig can drive the same bone math with an already-resolved studio header
++// (GET_MODEL_PTR). SV_StudioSetupBones keeps identical behavior for the engine.
++void SV_StudioSetupBonesHdr(studiohdr_t *duzHdr, model_t *pModel, float frame, int sequence, const vec_t *angles, const vec_t *origin, const byte *pcontroller, const byte *pblending, int iBone, const edict_t *pEdict);
+ void SV_StudioSetupBones(model_t *pModel, float frame, int sequence, const vec_t *angles, const vec_t *origin, const byte *pcontroller, const byte *pblending, int iBone, const edict_t *pEdict)
++{
++	SV_StudioSetupBonesHdr((studiohdr_t *)IEngineStudio.Mod_Extradata(pModel), pModel, frame, sequence, angles, origin, pcontroller, pblending, iBone, pEdict);
++}
++void SV_StudioSetupBonesHdr(studiohdr_t *duzHdr, model_t *pModel, float frame, int sequence, const vec_t *angles, const vec_t *origin, const byte *pcontroller, const byte *pblending, int iBone, const edict_t *pEdict)
+ {
+ 	int i, j, chainlength = 0;
+ 	int chain[MAXSTUDIOBONES];
+@@ -997,7 +1004,7 @@ void SV_StudioSetupBones(model_t *pModel, float frame, int sequence, const vec_t
+ 	static float pos[MAXSTUDIOBONES][3] = {}, pos2[MAXSTUDIOBONES][3] = {};
+ 	static float q[MAXSTUDIOBONES][4] = {}, q2[MAXSTUDIOBONES][4] = {};
+ 
+-	g_pstudiohdr = (studiohdr_t *)IEngineStudio.Mod_Extradata(pModel);
++	g_pstudiohdr = duzHdr;
+ 
+ 	// Bound sequence number
+ 	if (sequence < 0 || sequence >= g_pstudiohdr->numseq)
 diff --git a/regamedll/dlls/bot/cs_bot_manager.cpp b/regamedll/dlls/bot/cs_bot_manager.cpp
 index 16ad768..2da9bf3 100644
 --- a/regamedll/dlls/bot/cs_bot_manager.cpp
@@ -147,7 +175,7 @@ index 6663e2e..d5a5627 100644
  }
  
 diff --git a/regamedll/game_shared/bot/bot.cpp b/regamedll/game_shared/bot/bot.cpp
-index 52d1f4d..c99254c 100644
+index 52d1f4d..b4ffa4a 100644
 --- a/regamedll/game_shared/bot/bot.cpp
 +++ b/regamedll/game_shared/bot/bot.cpp
 @@ -64,13 +64,14 @@ Vector CBot::GetAutoaimVector(float flDelta)
@@ -168,7 +196,7 @@ index 52d1f4d..c99254c 100644
  		{
  			m_flNextFullBotThink = gpGlobals->time + g_flBotFullThinkInterval;
  
-@@ -254,12 +255,117 @@ bool CBot::IsUsingScope() const
+@@ -254,12 +255,157 @@ bool CBot::IsUsingScope() const
  	return false;
  }
  
@@ -229,6 +257,45 @@ index 52d1f4d..c99254c 100644
 +	}
 +	pp->pev->sequence = os; pp->pev->frame = of; pp->pev->framerate = ofr; pp->pev->animtime = oa; fflush(stdout);
 +}
++
++// DUZ_HBDUMP=r0,r1,... (rig-only, with DUZ_DUEL): at the listed victim (ent 2) stream rows, dump the live hitbox state:
++// header (model, seq/frame, flags, bInDuck, flDuckTime, origin, angles, PM hull mins/maxs, viewz), per-hitbox model-space defs
++// (bone, group, bbmin/bbmax straight from the studio header), and per-bone origin + angles (degrees) via GET_BONE_POSITION.
++// Trace hitboxes, not the PM collision hull. No state is forced; the pose is whatever the live frame has.
++// DUZ rig: engine bone math driven with an already-resolved header (animation.cpp).
++extern void SV_StudioSetupBonesHdr(studiohdr_t *duzHdr, model_t *pModel, float frame, int sequence, const vec_t *angles, const vec_t *origin, const byte *pcontroller, const byte *pblending, int iBone, const edict_t *pEdict);
++extern float (*g_pBoneTransform)[MAXSTUDIOBONES][3][4];
++static bool DuzHbDumpListed(int r)
++{
++	static bool duzHbInit = false; static int duzHbRows[64]; static int duzHbN = 0;
++	if (!duzHbInit) { duzHbInit = true; const char *e = getenv("DUZ_HBDUMP"); if (e) { char buf[256]; strncpy(buf, e, 255); buf[255] = 0; char *t = strtok(buf, ","); while (t && duzHbN < 64) { duzHbRows[duzHbN++] = atoi(t); t = strtok(nullptr, ","); } } }
++	for (int i = 0; i < duzHbN; i++) if (duzHbRows[i] == r) return true;
++	return false;
++}
++static void DuzHitboxDump(CBasePlayer *pp, int r)
++{
++	edict_t *ed = ENT(pp->pev); studiohdr_t *sh = (studiohdr_t *)GET_MODEL_PTR(ed);
++	if (!sh) { printf("DUZHBERR row=%d no studio header\n", r); return; }
++	mstudioseqdesc_t *sd = (mstudioseqdesc_t *)((byte *)sh + sh->seqindex);
++	printf("DUZHBHDR row=%d model=%s seq=%d label=%s frame=%.4f framerate=%.4f flags=%d bInDuck=%d flDuckTime=%d org=%.4f,%.4f,%.4f ang=%.4f,%.4f,%.4f mins=%.4f,%.4f,%.4f maxs=%.4f,%.4f,%.4f viewz=%.4f svct=%.4f numbones=%d numhitboxes=%d\n",
++		r, STRING(pp->pev->model), (int)pp->pev->sequence, sd[(int)pp->pev->sequence].label, (float)pp->pev->frame, (float)pp->pev->framerate,
++		(int)pp->pev->flags, (int)pp->pev->bInDuck, (int)pp->pev->flDuckTime,
++		pp->pev->origin.x, pp->pev->origin.y, pp->pev->origin.z,
++		pp->pev->angles.x, pp->pev->angles.y, pp->pev->angles.z,
++		pp->pev->mins.x, pp->pev->mins.y, pp->pev->mins.z,
++		pp->pev->maxs.x, pp->pev->maxs.y, pp->pev->maxs.z,
++		pp->pev->view_ofs.z, CVAR_GET_FLOAT("sv_clienttrace"), sh->numbones, sh->numhitboxes);
++	mstudiobbox_t *hb = (mstudiobbox_t *)((byte *)sh + sh->hitboxindex);
++	for (int h = 0; h < sh->numhitboxes; h++)
++		printf("DUZHBDEF row=%d h=%d bone=%d group=%d bbmin=%.4f,%.4f,%.4f bbmax=%.4f,%.4f,%.4f\n",
++			r, h, hb[h].bone, hb[h].group, hb[h].bbmin[0], hb[h].bbmin[1], hb[h].bbmin[2], hb[h].bbmax[0], hb[h].bbmax[1], hb[h].bbmax[2]);
++	for (int bi = 0; bi < sh->numbones; bi++) { Vector bo, ba; GET_BONE_POSITION(ed, bi, bo, ba); printf("DUZHBB row=%d b=%d org=%.5f,%.5f,%.5f ang=%.5f,%.5f,%.5f\n", r, bi, bo.x, bo.y, bo.z, ba.x, ba.y, ba.z); }
++	if (sh->numseqgroups == 1) {
++		SV_StudioSetupBonesHdr(sh, nullptr, pp->pev->frame, pp->pev->sequence, pp->pev->angles, pp->pev->origin, pp->pev->controller, pp->pev->blending, -1, ed);
++		for (int bi = 0; bi < sh->numbones; bi++) { float (*m)[4] = (*g_pBoneTransform)[bi]; printf("DUZHBM row=%d b=%d m=%.6f,%.6f,%.6f,%.6f,%.6f,%.6f,%.6f,%.6f,%.6f,%.6f,%.6f,%.6f\n", r, bi, m[0][0], m[0][1], m[0][2], m[0][3], m[1][0], m[1][1], m[1][2], m[1][3], m[2][0], m[2][1], m[2][2], m[2][3]); }
++	} else printf("DUZHBERR row=%d numseqgroups=%d: bone matrices not dumped (external sequence groups)\n", r, sh->numseqgroups);
++	fflush(stdout);
++}
 +static bool DuzDuelExec(CBasePlayer *p, byte &msec)
 +{
 +	if (!getenv("DUZ_DUEL")) return false; int e0 = ENTINDEX(p->edict()); if (e0 < 1 || e0 > 2) return false;
@@ -260,7 +327,7 @@ index 52d1f4d..c99254c 100644
 +		printf("DUZSETUP t=%.4f ent=%d give=%s\n", gpGlobals->time, e, give[e]); fflush(stdout);
 +	} if (duzSetupT0 < 0) duzSetupT0 = g_duzEngT; }
 +	if (!started && setup[1] && setup[2]) { if (settleT0 < 0) settleT0 = g_duzEngT; static int duzSF = 0; if (e == 1) duzSF++; int settle = 30; if (duzSF >= settle) { started = true; g_duzStarted = true; g_duzT[1] = g_duzT[2] = 200.0; for (int pe = 1; pe <= 2; pe++) { CBasePlayer *pp = UTIL_PlayerByIndex(pe); if (pp) printf("DUZPOSE0 ent=%d gaityaw=%.5f yawmod=%.5f blend0=%d blend1=%d frame=%.4f seq=%d gaitseq=%d ang=%.4f,%.4f,%.4f org=%.4f,%.4f,%.4f preteleport_org=%.4f,%.4f,%.4f prevgaitorigin_at_setup=%.4f,%.4f,%.4f prevgaitorigin_now=%.4f,%.4f,%.4f gaitmovement=%.5f\n", pe, (float)pp->m_flGaityaw, (float)pp->m_flYawModifier, (int)pp->pev->blending[0], (int)pp->pev->blending[1], (float)pp->pev->frame, (int)pp->pev->sequence, (int)pp->pev->gaitsequence, pp->pev->angles.x, pp->pev->angles.y, pp->pev->angles.z, pp->pev->origin.x, pp->pev->origin.y, pp->pev->origin.z, duzPre[pe][0], duzPre[pe][1], duzPre[pe][2], duzPrevG[pe][0], duzPrevG[pe][1], duzPrevG[pe][2], pp->m_prevgaitorigin.x, pp->m_prevgaitorigin.y, pp->m_prevgaitorigin.z, (float)pp->m_flGaitMovement); fflush(stdout); } { const char *ks = getenv("DUZ_KICKSAMPLE"); if (ks) { int kn = atoi(ks); for (int ki = 0; ki < kn; ki++) printf("DUZRND %.7f\n", RANDOM_FLOAT(-1, 1)); fflush(stdout); } } { const char *rs = getenv("DUZ_RAYSCAN"); CBasePlayer *pv = UTIL_PlayerByIndex(2), *ps = UTIL_PlayerByIndex(1); float a[12] = {0,0,0,0,0,0,0,0,0,0,0,0}; int nsc = rs ? sscanf(rs, "%f,%f,%f,%f,%f,%f,%f,%f,%f,%f,%f,%f", a, a+1, a+2, a+3, a+4, a+5, a+6, a+7, a+8, a+9, a+10, a+11) : 0; if (rs && pv && ps && (nsc == 9 || nsc == 12)) { Vector src(a[0], a[1], a[2]); float yc = pv->pev->origin.y; printf("DUZRAYSCAN_HDR victim_org=%.4f,%.4f,%.4f seq=%d frame=%.4f blend0=%d blend1=%d gaityaw=%.5f src=%.4f,%.4f,%.4f tgt_x=%.4f tgt_z=%.4f\n", pv->pev->origin.x, pv->pev->origin.y, pv->pev->origin.z, (int)pv->pev->sequence, (float)pv->pev->frame, (int)pv->pev->blending[0], (int)pv->pev->blending[1], (float)pv->m_flGaityaw, a[0], a[1], a[2], a[3], a[5]); for (int zk = 0; zk < (nsc == 12 ? 100 : 1); zk++) { float zz = nsc == 12 ? a[9] + zk * a[11] : a[5]; if (nsc == 12 && zz > a[10] + 1e-4f) break; for (int k = 0; ; k++) { float off = a[6] + k * a[8]; if (off > a[7] + 1e-4f) break; Vector T(a[3], yc + off, zz); Vector d = (T - src).Normalize(); TraceResult tr; UTIL_TraceLine(src, src + d * 8192.0f, dont_ignore_monsters, ENT(ps->pev), &tr); printf("DUZRAYSCAN off=%.3f ty=%.4f dir=%.7f,%.7f,%.7f hit=%d hg=%d end=%.4f,%.4f,%.4f frac=%.7f\n", off, T.y, d.x, d.y, d.z, ENTINDEX(tr.pHit), tr.iHitgroup, tr.vecEndPos.x, tr.vecEndPos.y, tr.vecEndPos.z, tr.flFraction); } } fflush(stdout); } }
-+if (getenv("DUZ_BONEPROBE")) { CBasePlayer *pv = UTIL_PlayerByIndex(2); if (pv) DuzBoneProbe(pv); } g_duzGrid = !getenv("DUZ_NOGRID"); printf("DUZSTART t=%.4f sv_clienttrace=%.4f\n", gpGlobals->time, CVAR_GET_FLOAT("sv_clienttrace")); fflush(stdout); } }
++{ CBasePlayer *pm1 = UTIL_PlayerByIndex(1); CBasePlayer *pm2 = UTIL_PlayerByIndex(2); printf("DUZMODELS ent1=%s ent2=%s\n", pm1 ? STRING(pm1->pev->model) : "?", pm2 ? STRING(pm2->pev->model) : "?"); } if (getenv("DUZ_BONEPROBE")) { CBasePlayer *pv = UTIL_PlayerByIndex(2); if (pv) DuzBoneProbe(pv); } g_duzGrid = !getenv("DUZ_NOGRID"); printf("DUZSTART t=%.4f sv_clienttrace=%.4f\n", gpGlobals->time, CVAR_GET_FLOAT("sv_clienttrace")); fflush(stdout); } }
 +	float f = 0, sd = 0, u = 0, pt = 0, yw = 0; int b = 0, m = 10, sel = 0, seed = -1; bool have = false;
 +	if (started && fin[e]) { char line[256]; if (fgets(line, sizeof(line), fin[e]) && sscanf(line, "%f,%f,%f,%d,%f,%f,%d,%d,%d", &f, &sd, &u, &b, &pt, &yw, &m, &sel, &seed) >= 7) have = true; }
 +	if (!started || !have) { { pt = p->pev->v_angle.x; yw = p->pev->v_angle.y; p->pev->angles = p->pev->v_angle; p->pev->angles.x /= -3.0f; g_duzSeedOverride = -1; if (g_duzGrid) gpGlobals->time = g_duzT[e]; PLAYER_RUN_MOVE(p->edict(), Vector(pt, yw, 0), 0, 0, 0, 0, 0, 10); if (g_duzStarted) g_duzT[e] += 0.01; } return true; }
@@ -272,6 +339,7 @@ index 52d1f4d..c99254c 100644
 +		PLAYER_RUN_MOVE(p->edict(), Vector(pt, yw, 0), f, sd, u, (unsigned short)b, 0, msec); g_duzT[e] += msec * 0.001; (void)duzT0; if (getenv("DUZ_DUCKLOG") && e == 1 && g_duzStarted) printf("DUZDUCK t=%.4f row=%d flags=%d viewz=%.4f bInDuck=%d flDuckTime=%d minsz=%.3f maxsz=%.3f org=%.4f,%.4f,%.4f vel=%.3f,%.3f,%.3f ground=%d btn=%d\n", g_duzT[e], row[e], (int)p->pev->flags, p->pev->view_ofs.z, (int)p->pev->bInDuck, (int)p->pev->flDuckTime, p->pev->mins.z, p->pev->maxs.z, p->pev->origin.x, p->pev->origin.y, p->pev->origin.z, p->pev->velocity.x, p->pev->velocity.y, p->pev->velocity.z, p->pev->groundentity ? ENTINDEX(p->pev->groundentity) : -1, b);
 +		g_duzSeedOverride = -1;
 +	}
++	if (e == 2 && fout[e] && DuzHbDumpListed(row[e])) DuzHitboxDump(p, row[e]);
 +	if (fout[e]) { CBasePlayerWeapon *w = p->m_pActiveItem ? (CBasePlayerWeapon *)p->m_pActiveItem : nullptr; fprintf(fout[e], "%d,%d,%.4f,%.4f,%.4f,%.4f,%.4f,%.4f,%.4f,%.4f,%.4f,%.0f,%.0f,%d,%d,%d,%.5f,%d,%d,%.4f,%.4f,%d,%.4f,%.4f,%d,%d,%.4f,%d,%u,%d,%.1f,%.1f,%.0f,%.0f,%.0f,%d\n", row[e]++, e, g_duzGrid ? g_duzT[e] : (double)gpGlobals->time, p->pev->origin.x, p->pev->origin.y, p->pev->origin.z, p->pev->velocity.x, p->pev->velocity.y, p->pev->velocity.z, p->pev->v_angle.x, p->pev->v_angle.y, p->pev->health, p->pev->armorvalue, (int)p->pev->deadflag, p->pev->flags, (int)msec, w ? w->m_flAccuracy : -1.0f, w ? w->m_iShotsFired : -1, w ? w->m_iClip : -1, p->pev->punchangle.x, p->pev->punchangle.y, w ? w->m_iId : -1, w ? w->m_flNextPrimaryAttack : -1.0f, w ? w->m_flNextSecondaryAttack : -1.0f, (int)p->pev->button, (int)p->m_bCanShoot, (float)p->m_flNextAttack, (w && w->m_iPrimaryAmmoType >= 0) ? p->m_rgAmmo[w->m_iPrimaryAmmoType] : -1, seed >= 0 ? (unsigned)seed : (unsigned)p->random_seed, w ? w->m_iWeaponState : -1, p->pev->fov, p->pev->maxspeed, f, sd, u, b); fflush(fout[e]); }
 +	return true;
 +}
@@ -286,7 +354,7 @@ index 52d1f4d..c99254c 100644
  
  	if (IsCrouching())
  	{
-@@ -277,7 +383,94 @@ void CBot::ExecuteCommand()
+@@ -277,7 +423,94 @@ void CBot::ExecuteCommand()
  
  	// Run mimic command
  	usercmd_t botCmd;
@@ -382,7 +450,7 @@ index 52d1f4d..c99254c 100644
  	{
  		botCmd.forwardmove = m_forwardSpeed;
  		botCmd.sidemove    = m_strafeSpeed;
-@@ -295,7 +488,11 @@ void CBot::ExecuteCommand()
+@@ -295,7 +528,11 @@ void CBot::ExecuteCommand()
  	m_flPreviousCommandTime = gpGlobals->time;
  
  	// Run the command
