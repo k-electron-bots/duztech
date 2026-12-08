@@ -26,6 +26,8 @@ export interface GaitState {
   prevOrigin: Vec3
   /** pev->blending[0]: aim yaw blend, 0..255. */
   blend0: number
+  /** m_flYaw: the UNtruncated yaw blend (blend_yaw before int64). The studio setup blends the aim pose with this value (GetPlayerYaw, player.cpp:9236); pev->blending[0] is its truncation. */
+  yawBlendF: number
   /** pev->blending[1]: aim pitch blend, 0..255. */
   blend1: number
 }
@@ -37,6 +39,7 @@ export const newGaitState = (): GaitState => ({
   yawModifier: 0,
   prevOrigin: [0, 0, 0],
   blend0: 0,
+  yawBlendF: 0,
   blend1: 0,
 })
 
@@ -110,7 +113,7 @@ export function yawBlend(s: GaitState, viewYaw: number): number {
   flYaw = (flYaw / 90) * 128 + 127
   if (flYaw > 255) flYaw = 255
   else if (flYaw < 0) flYaw = 0
-  return trunc(255 - flYaw)
+  return 255 - flYaw
 }
 
 /**
@@ -125,7 +128,8 @@ export function stepGait(
   dt: number,
 ): void {
   estimateGait(s, origin, viewYaw, dt)
-  s.blend0 = yawBlend(s, viewYaw)
+  s.yawBlendF = yawBlend(s, viewYaw)
+  s.blend0 = trunc(s.yawBlendF)
   s.blend1 = pitchBlend(-viewPitch / 3)
 }
 

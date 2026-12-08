@@ -44,11 +44,11 @@ function scan(
 }
 
 describe('hull trace at the s1 row 1492 scan', () => {
-  const boxes = poseBoxes(53, 127, 127.44363318947407, 0, 1, 'onehanded', 0)
-  it('the model pose puts every edge within 0.07 u of the rig brackets, with no fitted offset', () => {
+  const boxes = poseBoxes(53.2532, 127, 127.44363318947407, 0, 1, 'onehanded', 0)
+  it('the model pose (float yaw blend 53.2532) puts every edge within 0.01 u of the rig brackets (bar 0.02), no fitted offset', () => {
     const e = scan(boxes)
-    expect(Math.abs(e.armToHead - RIG_EDGES.armToHead)).toBeLessThanOrEqual(0.07)
-    expect(Math.abs(e.headToArm - RIG_EDGES.headToArm)).toBeLessThanOrEqual(0.03)
+    expect(Math.abs(e.armToHead - RIG_EDGES.armToHead)).toBeLessThanOrEqual(0.01)
+    expect(Math.abs(e.headToArm - RIG_EDGES.headToArm)).toBeLessThanOrEqual(0.01)
     expect(Math.abs(e.armToMiss - RIG_EDGES.armToMiss)).toBeLessThanOrEqual(0.01)
   })
   it('the uniform 0.8 bone-space inflation it replaces puts the head edge past the rig sliver (control)', () => {

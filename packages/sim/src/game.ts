@@ -679,7 +679,7 @@ export class Game {
         pose: AIM_POSE_BY_WEAPON[p.guns[p.slot]?.weaponId ?? ''] ?? DEFAULT_POSE,
         // Live pose inputs (gaitYaw state, aim blends). gaitsequence per SetAnimation's tail (gait.ts gaitSequence).
         gait: {
-          b0: p.gait.blend0,
+          b0: p.gait.yawBlendF, // m_flYaw, untruncated (the studio blend reads it, not the pev byte)
           b1: p.gait.blend1,
           yaw: p.gait.yaw,
           anglesX: -p.move.pitch / 3,

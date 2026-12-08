@@ -1,6 +1,7 @@
 import { aimSampleAt } from './aimframe'
 import { ONEHANDED_GRID } from './pose-grid-data'
 import { ELITE_GRID } from './pose-grid-elite'
+import { FLINCH_GRID } from './pose-grid-flinch'
 import { KNIFE_GRID } from './pose-grid-knife'
 import { RIFLE_GRID } from './pose-grid-rifle'
 
@@ -10,6 +11,8 @@ export const POSE_GRIDS = {
   rifle: RIFLE_GRID,
   knife: KNIFE_GRID,
   elite: ELITE_GRID,
+  /** Seq 99 gut_flinch (pain), frame 0: the victim's pose for the ticks after a flinching hit. */
+  flinch: FLINCH_GRID,
 } as const
 export type LivePoseClass = keyof typeof POSE_GRIDS
 
@@ -167,12 +170,12 @@ function aimLocals(
   grid: typeof ONEHANDED_GRID,
   aimFrame: number,
 ): Blended[] {
-  const col = (2 * b0) / 255
-  const row = (2 * b1) / 255
-  const c0 = Math.min(Math.trunc(col), 1)
-  const wc = col - c0
-  const r0 = Math.min(Math.trunc(row), 1)
-  const wr = row - r0
+  // SV_StudioSetupBones nine-way (animation.cpp): value <= 127 -> cells 0,1 with weight value*2/255; above -> cells 1,2 with weight
+  // 2*(value - 127)/255 (not 2*value/255 - 1: a 1/255 step shift past the midpoint). Yaw uses m_flYaw (float), pitch the pev byte.
+  const half = (v: number): [number, number] =>
+    v <= 127 ? [0, (2 * v) / 255] : [1, Math.min(1, (2 * (v - 127)) / 255)]
+  const [c0, wc] = half(b0)
+  const [r0, wr] = half(b1)
   const nb = grid.parent.length
   const an = animOf(grid)
   let cells: Local[][]
