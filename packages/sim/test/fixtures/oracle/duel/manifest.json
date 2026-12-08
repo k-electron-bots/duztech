@@ -81,7 +81,111 @@
      "repeats": 2,
      "exact": "all (quarantine lifted by pinned kick draw)"
     }
-   ]
+   ],
+   "rows_written_out1_out2_in1": {
+    "f10-s0-r1": [
+     2684,
+     2984,
+     2684
+    ],
+    "f10-s0-r2": [
+     2684,
+     2984,
+     2684
+    ],
+    "f10-s1-r1": [
+     2684,
+     2984,
+     2684
+    ],
+    "f10-s1-r2": [
+     2684,
+     2984,
+     2684
+    ],
+    "f10-s12345-r1": [
+     2684,
+     2984,
+     2684
+    ],
+    "f10-s12345-r2": [
+     2684,
+     2984,
+     2684
+    ],
+    "f40-s1-r1": [
+     671,
+     971,
+     671
+    ],
+    "f40-s1-r2": [
+     671,
+     971,
+     671
+    ],
+    "m40-s0-r1": [
+     671,
+     971,
+     671
+    ],
+    "m40-s0-r2": [
+     671,
+     971,
+     671
+    ],
+    "m40-s0-r3": [
+     671,
+     971,
+     671
+    ],
+    "m40-s1-r1": [
+     671,
+     971,
+     671
+    ],
+    "m40-s1-r2": [
+     671,
+     971,
+     671
+    ],
+    "m40-s1-r3": [
+     671,
+     971,
+     671
+    ],
+    "m40-s12345-r1": [
+     671,
+     971,
+     671
+    ],
+    "m40-s12345-r2": [
+     671,
+     971,
+     671
+    ],
+    "m40-s12345-r3": [
+     671,
+     971,
+     671
+    ],
+    "m50-s0-r1": [
+     671,
+     971,
+     671
+    ],
+    "m50-s0-r2": [
+     671,
+     971,
+     671
+    ]
+   }
   }
- ]
+ ],
+ "engine_random_float_sample": {
+  "file": "kick-draws-engine-RANDOM_FLOAT.csv",
+  "n": 3000,
+  "starts": 3,
+  "sampler_build_md5": "c5df989f2e30084f61cba9848d3760f8",
+  "note": "sampler build is NOT used for fixtures; per start KS D 0.0212/0.0238/0.0232 (crit 0.0429), chi2(19df) 33.6/26.3/20.6 (crit 30.14: one start is above the 5% critical value, 3 tests so about 14% chance of that, expected); pooled KS D 0.0139 (crit 0.0248), chi2 28.3 (crit 30.14)"
+ }
 }
