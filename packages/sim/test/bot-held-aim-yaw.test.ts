@@ -20,7 +20,7 @@ function lone(seed: number) {
   return { g, a: g.players.get(1) as Player }
 }
 describe('held aim yaw after an Update with no target', () => {
-  it('the view keeps the Update heading on the Upkeeps (frames 4 and 8) before the next Update', () => {
+  it('the held aim yaw keeps the Update heading on the Upkeeps (frames 4 and 8) before the next Update', () => {
     let checked = 0
     let turned = 0
     let fixed = 0
