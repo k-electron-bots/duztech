@@ -5,7 +5,7 @@ Status: rig harness + P1 glock18 capture. Fixtures only; no ledger rows (parity 
 ## What this is
 Two fake clients (ent 1, ent 2) on aim_duztec run scripted usercmds from CSV, one command per server frame, with no bot AI. The rig is our ReGameDLL source build on retail HLDS. All rig changes are env-gated (DUZ_DUEL=1); with the env unset behavior is stock. Source change: `rig-duel.patch.txt` (diff against ReGameDLL_CS commit 1f16a7f25c14, includes older DUZ_IN replay changes). Driver: `run-duel.sh.txt`.
 
-Rig build md5 (cs.so): **9fae18bda269e26fa6a452a47549c26c**. Manifest of every capture: `manifest.json`.
+Rig build md5 (cs.so): **9fae18bda269e26fa6a452a47549c26c** (p1-glock era). Captures span multiple rig builds (b73b28b7 / b2d249de / eda30cec lineage); each fixture dir's README records the build its captures ran on. Manifest of every capture: `manifest.json`.
 
 ## Rig-source changes (documented per the main ruling)
 - DUZ_DUEL: scripted command executor (`DuzDuelExec` in game_shared/bot/bot.cpp). Bot Upkeep/Update (AI) are skipped, BotThink runs every server frame. Bot quota is off.
