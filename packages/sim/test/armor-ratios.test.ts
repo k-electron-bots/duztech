@@ -69,6 +69,16 @@ describe('per-weapon armor penetration ratios (issue #26)', () => {
     expect(r.health).toBe(31 - 2 * 2) // exhaustion: raw - 2 x pool (reference form)
   })
 
+  it('depleting BULLET hit absorbs armor x 2: head at armor 7 absorbs 14 (judge 12-08)', () => {
+    // The two source armor blocks disagree at depletion: blast absorbs armorvalue x 1, bullets
+    // absorb armorvalue x (1/ARMOR_BONUS) = x 2 (player.cpp:1261-1291); the sim ports the bullet
+    // block. M4A1 head (raw 124) into armor 7 + helmet: the would-be loss 18.6 exceeds the pool,
+    // so 7 x 2 = 14 is absorbed -> health 110 (the blast x1 form would read 117).
+    const r = computeDamage(weapon('m4a1'), 'head', 128, { armor: 7, helmet: true })
+    expect(r.armorLoss).toBe(7)
+    expect(r.health).toBe(110)
+  })
+
   it('stored armor stays float; the display floors it (M4A1 100 -> 95.35 reads 95, AWP 98.575 reads 98)', () => {
     expect(100 - chest('m4a1', 100).armorLoss).toBeCloseTo(95.35, 9)
     expect(Math.floor(100 - chest('m4a1', 100).armorLoss)).toBe(95)
