@@ -42,6 +42,8 @@ function run(script: string, msec: number, untilMs: number, forceDt?: number) {
   let endXY = 0
   let endV = 0
   let rows = 0
+  let flagMiss = 0
+  let firstFlagMiss = -1
   for (let i = 0; i < Math.min(inp.length, out.length); i++) {
     const c = inp[i] as number[]
     t += c[6] as number
@@ -69,6 +71,10 @@ function run(script: string, msec: number, untilMs: number, forceDt?: number) {
     )
     const refZ = (o[OZ] as number) - (refDuck ? 18 : 36) - ((o0[OZ] as number) - 36)
     const dz = Math.abs(m.pos[2] - START - refZ)
+    if (m.ducked !== refDuck) {
+      flagMiss++
+      if (firstFlagMiss < 0) firstFlagMiss = i
+    }
     maxXY = Math.max(maxXY, dxy)
     maxV = Math.max(maxV, dv)
     maxZ = Math.max(maxZ, dz)
@@ -76,7 +82,17 @@ function run(script: string, msec: number, untilMs: number, forceDt?: number) {
     endV = dv
     rows++
   }
-  return { rows, total: Math.min(inp.length, out.length), maxXY, maxV, maxZ, endXY, endV }
+  return {
+    rows,
+    flagMiss,
+    firstFlagMiss,
+    total: Math.min(inp.length, out.length),
+    maxXY,
+    maxV,
+    maxZ,
+    endXY,
+    endV,
+  }
 }
 const SCRIPTS: [string, number][] = [
   ['accel', 2990],
@@ -103,6 +119,8 @@ describe('replica stepped once per command with dt = msec, against the rig rows'
         expect(r.maxXY).toBeLessThan(0.5)
         expect(r.maxV).toBeLessThan(0.5)
         expect(r.maxZ).toBeLessThan(0.5)
+        // FL_DUCKING scored EXACT per row (the position bars above cannot see a one-row flag shift on the ground: the feet stay put until the release).
+        if (script === 'duckwalk' || script === 'jumpduck') expect(r.flagMiss).toBe(0)
       })
     }
   }
