@@ -1,5 +1,5 @@
 // Observer (spectator) state machine. Rows 1.89/1.15.
-// Source: ReGameDLL observer.cpp (Observer_HandleButtons, Observer_CheckTarget, Observer_SetMode,
+// Source: reference dll observer.cpp (Observer_HandleButtons, Observer_CheckTarget, Observer_SetMode,
 // Observer_FindNextPlayer, Observer_IsValidTarget) and pm_shared.cpp PM_SpectatorMove.
 // Target validity is Observer_IsValidTarget: a corpse stays valid for mp_dying_time after death.
 // Deviations: the two map-overview modes need a client overview that does not exist here, so the jump

@@ -3,7 +3,7 @@ import { EXTRAPOLATE_TICKS, TickClock, sampleAt, viewTickAt } from '../src/inter
 
 // Row 1.72 / spec 009 S1. Entity interpolation on the SERVER tick timeline (10 ms per tick, snapshots every 5).
 // Past the newest snapshot: linear extrapolation for at most 25 ticks (0.25 s), then hold. [U]: the cap is the
-// Source cl_extrapolate_amount 0.25 default; the GoldSrc client code is closed, so it is not verified for 1.6.
+// Source cl_extrapolate_amount 0.25 default; the reference engine's client code is closed, so it is not verified for 1.6.
 const P = (id: number, x: number, yaw = 0) => ({ id, pos: [x, 0, 0], yaw })
 const snaps = [
   { tick: 100, players: [P(1, 0, 0)] },

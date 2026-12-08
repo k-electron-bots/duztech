@@ -1,6 +1,6 @@
 // Entity interpolation on the server tick timeline (spec 009 S1, ledger rows 1.72/1.73).
 // [U] Past the newest snapshot the client extrapolates linearly for at most 25 ticks (0.25 s) then holds.
-// The 0.25 s cap is the Source cl_extrapolate_amount default; the GoldSrc client is closed code, so it is unverified.
+// The 0.25 s cap is the Source cl_extrapolate_amount default; the reference engine's client is closed code, so it is unverified.
 export const EXTRAPOLATE_TICKS = 25
 const TELEPORT_UNITS = 300
 

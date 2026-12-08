@@ -62,7 +62,7 @@ function findRise(group: string) {
   throw new Error(`no aim height on the victim lands on the ${group} hit group`)
 }
 
-// Sources [R] (ReGameDLL 1f16a7f, player.cpp TraceAttack): chest, no kevlar: punchangle.x = -0.1 x dmg, clamp -4 (:757-760);
+// Sources [R] (reference dll 1f16a7f, player.cpp TraceAttack): chest, no kevlar: punchangle.x = -0.1 x dmg, clamp -4 (:757-760);
 // stomach is the same rule (:773-776); arms assign no punch (:780-785). The 0.1 x dmg magnitude is [R]. The hit-group to
 // height mapping is NOT pinned here (it is the live pose's business): the tests search for the group and assert it.
 // Kevlar on: chest/stomach/arms set bShouldBleed false and assign no punch (m_iKevlar != ARMOR_NONE), covered below.
