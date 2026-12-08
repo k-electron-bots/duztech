@@ -516,6 +516,17 @@ export function hullCheck(
  * direction; `t` is the traveled distance (fraction * trace length) at the engine's crosspoint, which is
  * DIST_EPSILON short of the face. Ports the rule that the fitted TRACE_HITBOX_EPSILON stood in for.
  */
+/**
+ * Faithful-artifact surface for the engine's clean-miss output contract (judge 2026-12-07): on a miss the
+ * engine still writes hitgroup from hull 0 (the first box in iteration order: hitbox index 0, group 3) with
+ * the ent unset. Opt-in: callers that pass this object receive the artifact; the trace still returns null
+ * and no consumer reads it.
+ */
+export interface MissContract {
+  missGroup?: number | string
+  missBone?: number
+}
+
 export function traceLiveHull(
   boxes: PoseBox[],
   o: readonly number[],
@@ -523,6 +534,7 @@ export function traceLiveHull(
   size = CLIENT_TRACE_SIZE,
   length = BULLET_TRACE_LENGTH,
   skipBones?: ReadonlySet<number>,
+  contract?: MissContract,
 ): { t: number; group: number; bone: number } | null {
   const p1 = [o[0] as number, o[1] as number, o[2] as number]
   const p2 = p1.map((v, i) => v + length * (d[i] as number))
@@ -544,7 +556,11 @@ export function traceLiveHull(
   }
   // A start inside a box (startsolid/allsolid) keeps the hull's hit group with the trace at t = 0 (the engine logs fraction 1).
   if (best?.inside) return { t: 0, group: best.group, bone: best.bone }
-  return best && best.fraction < 1
-    ? { t: best.fraction * length, group: best.group, bone: best.bone }
-    : null
+  if (best && best.fraction < 1)
+    return { t: best.fraction * length, group: best.group, bone: best.bone }
+  if (contract && boxes.length > 0 && !skipBones?.has((boxes[0] as PoseBox).bone)) {
+    contract.missGroup = (boxes[0] as PoseBox).group
+    contract.missBone = (boxes[0] as PoseBox).bone
+  }
+  return null
 }

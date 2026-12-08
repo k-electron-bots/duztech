@@ -15,9 +15,10 @@ import {
 import {
   BULLET_TRACE_LENGTH,
   type HullTrace,
-  type PoseBox,
   hullCheck,
   hullPlanes,
+  type MissContract,
+  type PoseBox,
   poseBoxes,
   traceLiveHull,
 } from './pose'
@@ -166,6 +167,7 @@ export function traceHitboxes(
   pose?: AimPose,
   skipBones?: ReadonlySet<number>,
   duckFrame?: number,
+  contract?: MissContract,
 ): { t: number; group: HitGroup; bone: number } | null {
   // Ducked onehanded: the dumped crouch pose (hitbox-bones-crouch, #871) replaces the z-stretch approximation. Other classes keep
   // the stretch (no crouch capture yet, OPEN). The reference holds the standing pose through the 400 ms transition and flips at
@@ -186,14 +188,17 @@ export function traceHitboxes(
   // expansion is its own OPEN row; gameplay standing bodies use the live-pose hull rule already).
   if (!crouch)
     return traceBoneBoxesSlab(o2, d2, BONE_BOXES_BY_POSE[pose ?? DEFAULT_POSE], skipBones)
-  return traceBoneBoxes(o, d, crouchBoxes(duckFrame), svClientTrace.value, skipBones)
+  return traceBoneBoxes(o, d, crouchBoxes(duckFrame), svClientTrace.value, skipBones, contract)
 }
 
 /**
  * The pre-#879 raw slab clip: the ray is transformed by the inverse (rigid) bone matrix and slab-clipped
  * against each raw bone-space AABB. Entry distance >= 0 (0 when starting inside), nearest entry wins. Kept
  * unchanged for the standing baked tables and the ducked non-onehanded classes (their calibrated pins and
- * the knife contains-check were verified against this rule; the expansion question there is OPEN).
+ * the knife contains-check were verified against this rule).
+ * KNOWN-UNFAITHFUL (judge 2026-12-07): no sv_clienttrace expansion and no engine crosspoint rule. The
+ * VERIFIED margin rule lands on standing inside the standing-table replacement PR (one geometry change,
+ * pins re-derived once); differential cells touching standing hitboxes are BLOCKED on that PR.
  */
 function traceBoneBoxesSlab(
   o: Vec3,
@@ -265,6 +270,7 @@ export function traceBoneBoxes(
   boxes: readonly BoneBox[],
   expand: number,
   skipBones?: ReadonlySet<number>,
+  contract?: MissContract,
 ): { t: number; group: HitGroup; bone: number } | null {
   const p1 = [o[0], o[1], o[2]]
   const p2 = p1.map((v, i) => (v as number) + BULLET_TRACE_LENGTH * (d[i] as number))
@@ -286,9 +292,13 @@ export function traceBoneBoxes(
   }
   // A start inside a box (startsolid/allsolid) keeps the hull's hit group with the trace at t = 0 (the engine logs fraction 1).
   if (best?.inside) return { t: 0, group: best.group, bone: best.bone }
-  return best && best.fraction < 1
-    ? { t: best.fraction * BULLET_TRACE_LENGTH, group: best.group, bone: best.bone }
-    : null
+  if (best && best.fraction < 1)
+    return { t: best.fraction * BULLET_TRACE_LENGTH, group: best.group, bone: best.bone }
+  if (contract && boxes.length > 0 && !skipBones?.has((boxes[0] as BoneBox).bone)) {
+    contract.missGroup = (boxes[0] as BoneBox).group
+    contract.missBone = (boxes[0] as BoneBox).bone
+  }
+  return null
 }
 
 /** Distance the bullet jumps past a flesh hit before retracing (FireBullets3 vecSrc = hit + dir x 42). [R] */
