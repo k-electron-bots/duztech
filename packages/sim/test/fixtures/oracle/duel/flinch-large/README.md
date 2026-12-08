@@ -19,3 +19,7 @@ Repeatability n=2: events (t/eng/frame dropped) identical, out1 and out2 identic
 
 ## f10-s0 (10 ms mixed burst: arm, head, arm)
 Seed 0, aim arm offset (5.5, -12), glock18 burst, hits hg5, hg1, hg5 then 2 chest hits per cycle. Victim ticks: T seq 99 frame 0, T+10 seq 100 frame 0, T+20 99 0, T+30 99 0, T+40 99 76.76, T+50 153.52, T+60 230.39, T+70 255, T+80 seq 19. r1 = r2. Consistent with the restart rule in ../flinch-pose/README.md (restart iff the desired sequence differs).
+
+## Limits (stated as limits, not findings)
+- All 24 DUZKB lines in these cells are range=7, weapon=22, site=765 with draws 3,5,6,1 (the k-th draw depends only on k). The direction flip fires only on draw 0, so NO cell here exercises the flip. m4a1 recoil parity is therefore NOT closed by this PR: the flip path and the lateral_max clamp are unverified. A seed-dependent draw control (DUZ_KBSEED) and cells with a 0 at shot 2, a 0 at shot 5, and 20+ shot bursts are the next captures.
+- Crouching-victim and moving-victim (speed above 300) cells, the KickBack uniformity run, and the RNG inventory are not done.
