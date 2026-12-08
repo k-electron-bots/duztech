@@ -381,7 +381,8 @@ function sample(
     nextprimary: rel(gun.nextFireTick),
     nextsecondary: rel(gun.nextSecondaryTick),
     btn: 0,
-    nextattack: rel(gun.deployUntilTick),
+    // The player m_flNextAttack: the deploy delay, and the reload delay while a reload runs (DefaultReload sets m_pPlayer->m_flNextAttack = time + delay).
+    nextattack: rel(Math.max(gun.deployUntilTick, gun.reloadDoneTick)),
     ammo: gun.reserve,
     seed: (cmd[8] ?? -1) < 0 ? 0 : (cmd[8] as number), // -1 = engine seed, which is 0 on the rig (duel README)
     fov: 90,
