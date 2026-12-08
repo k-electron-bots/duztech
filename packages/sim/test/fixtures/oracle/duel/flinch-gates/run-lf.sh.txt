@@ -1,0 +1,13 @@
+#!/bin/bash
+# run.sh SEED MSEC TAG : glock18 P1 v2 capture -> $D/$TAG.{in1.csv,out1.csv,out2.csv,events.txt}
+S=$1; M=$2; TAG=$3; D=/tmp/p1/v2; mkdir -p $D/out
+python3 $D/gen-lf.py $S $M $W > $D/out/$TAG.in1.csv 2>/dev/null
+N=$(wc -l < $D/out/$TAG.in1.csv)
+if [ -n "$VGEN" ]; then python3 $VGEN $M $((N+300)) > $D/idle.in2.csv; else python3 - <<PY
+open('$D/idle.in2.csv','w').write('\n'.join(['0,0,0,'+'${VDUCK:-0}'+',0,180,$M,0,-1']*($N+300))+'\n')
+PY
+fi
+export DUZ_HELMET2=${HELM:-0} DUZ_FRAMELOG=all; export DUZ_IN1=$D/out/$TAG.in1.csv DUZ_IN2=$D/idle.in2.csv DUZ_OUT1=$D/out/$TAG.out1.csv DUZ_OUT2=$D/out/$TAG.out2.csv DUZ_GIVE1=weapon_$W DUZ_GIVE2=weapon_usp DUZ_POS1=${SX:--2499.99},-987.99,-27.9688 DUZ_POS2=-1929.99,-987.99,-27.9688 DUZ_YAW1=0 DUZ_YAW2=180 DUZ_HP1=100 DUZ_HP2=9999 DUZ_ARMOR1=0 DUZ_ARMOR2=${ARM:-0}
+pkill hlds_linux 2>/dev/null; sleep 1
+nice bash ~/rig/run-duel.sh $D/out/$TAG aim_duztec ${SECS:-20}
+grep -E "^DUZ(FB|DMG|KILL|KICK|KB|HITF|POSE0|POSE|VF)" $D/out/$TAG.srv.log > $D/out/$TAG.events.txt
