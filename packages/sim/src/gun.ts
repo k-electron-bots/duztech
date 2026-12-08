@@ -517,10 +517,13 @@ export function tryFire(g: GunState, i: FireInput): Vec3[] | null {
   // (#90 r3 review). Modeled for the cubicAcc family only; other families unverified (#91 rows).
   if (w.cubicAcc && (g.triggerHeld || g.secondaryHeld) && !i.trigger && !i.trigger2) {
     if (g.shots > 15) g.shots = 15
-    // The 0.4 s hold starts on the release edge (weapons.cpp:1120-1127). The source decrements
-    // strictly AFTER time + 0.4, i.e. on the 41st 0.01 s frame; the oracle's frame grid runs one
-    // rig row ahead of the sim's input rows (the same time-base offset as the first shot), so from
-    // the sim's edge row the first step lands at +39, then every 2.25 ticks (weapons.cpp:1145-1148).
+    // The 0.4 s hold starts on the release edge (weapons.cpp:1120-1127): the source decrements when
+    // float32(time + 0.4f) < accumulated float32 gpGlobals->time, then re-anchors time + 0.0225f every step
+    // (weapons.cpp:1145-1148), which lands on every third 0.01 s frame. The boundary frame depends on the
+    // capture's real-time frame grid and absolute time: flinch-large (grid exactly 0.0100 s, release at
+    // t=200.9600) steps at edge+40; akfire (grid ~0.0102 s, release at t=20.6034) steps at edge+39. One
+    // integer anchor cannot match both - OPEN, judge question (ledger row via parity). The +39 anchor keeps
+    // the akfire-derived harness green; the duel cells pin the flinch-large side (large-flinch-cells).
     g.shotsDecreaseTick = i.tick + DECAY_DELAY_TICKS - 1
   }
   g.triggerHeld = i.trigger

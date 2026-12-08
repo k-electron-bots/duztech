@@ -127,8 +127,14 @@ describe('m4a1 shooter rows, sign included', () => {
       expect(badRows('punchx')).toEqual([])
       expect(badRows('punchy')).toEqual([])
       expect(c.sim.kickBackConsumed).toBe(4)
-      // OPEN, new row (parity): the post-burst shots-counter decay (and the accuracy it feeds) steps one row LATE in the sim, at the four decay
-      // steps rows 134, 137, 140, 143 (rig shots 4 to 1, sim one row behind). Pinned exactly so a fix shows; the cause is not read yet.
+      // OPEN (ledger row via parity): the post-burst shots-counter decay (and the accuracy it feeds) steps one
+      // row EARLY in the sim at the four decay steps - sim 134/137/140/143, rig 135/138/141/144 (the older comment
+      // here said "late"; the probe shows the sim steps first). Cause READ (weapons.cpp:1143-1156): the source
+      // decrements when float32(time+0.4f) < accumulated float32 time, so the boundary frame depends on the
+      // capture's real-time frame grid - this capture's grid is exactly 0.0100 s and the rig steps at edge+40,
+      // while the older akfire capture (grid ~0.0102 s, release at t=20.6034) steps at edge+39 and the sim's +39
+      // anchor keeps its harness green. One integer anchor cannot match both captures: CONDITION MISMATCH
+      // (capture grid jitter), judge question. Pinned exactly so a ruling shows.
       expect(badRows('shots')).toEqual([134, 137, 140, 143])
       expect(badRows('acc')).toEqual([143])
     })
