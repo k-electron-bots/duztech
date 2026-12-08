@@ -131,7 +131,10 @@ describe('silencer wired into botThink', () => {
   it('a bot that saw an enemy under 3.5 s ago does not touch it', () => {
     const gun = run('m4a1', prof(0.9), SETTLE, (a, g) => {
       const m = botMemOf(a)
-      if (m) m.lastEngaged = g.tick - 100 // 1.0 s ago at 100 Hz, always under 3.5 s
+      if (m) {
+        m.lastEngaged = g.tick - 100 // 1.0 s ago at 100 Hz, always under 3.5 s
+        m.lastSaw = g.tick - 100 // the stamp GetTimeSinceLastSawEnemy reads
+      }
     })
     expect(gun.silenced).toBe(false)
   })
@@ -177,7 +180,7 @@ describe('silencer wired into botThink', () => {
   it('a nearby enemy heard or stamped but not recently engaged blocks the toggle', () => {
     const r = presses((a, g) => {
       const m = botMemOf(a)
-      if (m) noteSeen(m.watch, 2, true, g.tick) // lastEngaged stays old: only the nearby count gates
+      if (m) noteSeen(m.watch, 2, true, g.tick) // lastSaw stays old: only the nearby count gates
     })
     expect(r).toEqual({ n: 0, silenced: false })
   })

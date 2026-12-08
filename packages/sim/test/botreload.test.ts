@@ -288,7 +288,7 @@ describe('hide-to-reload retreat wiring (ReloadCheck tail, cs_bot_weapon.cpp:738
       fresh.reserve = 60
       fresh.ammo = 12
       a.guns[1] = fresh
-      m.lastEngaged = 1001 - sinceSaw
+      m.lastSaw = 1001 - sinceSaw
       const spots = g.map.hidingSpots
       // A spot the enemy cannot see (platform edge blocks the ray): in range, not occupied, not visible.
       const spotAreas = g.map.hidingSpotAreas
