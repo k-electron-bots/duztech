@@ -690,6 +690,13 @@ export function stepPlayer(
     c.hull = hullFor(bsp, true)
   }
   if (m.ducking && !m.ducked && m.duckTime < DUCK_FINISH_MS && m.onGround) m.ducked = true
+  // PM_Duck finishes at once when not on the ground (pm_shared.cpp:2164 `|| onground == -1`). PM_CategorizePosition runs before PM_Duck in the same
+  // frame (:3196, :3224), so a walk off a ledge mid-transition finishes on the frame AFTER the first airborne row (rig duck-ledge, 5 cells, one row).
+  // In the air the feet rise 18 with the hull shrink, as in the air press above (no origin change, :2166-2178 only adjusts on the ground).
+  if (m.ducking && !m.ducked && !m.onGround) {
+    m.ducked = true
+    m.pos[2] += 18
+  }
   if (!cmd.duck && m.ducking) {
     const stand = hullFor(bsp, false)
     const lift = m.onGround ? (m.ducked ? 0 : 18) : -18
