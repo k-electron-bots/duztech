@@ -44,7 +44,7 @@ Each scripted client writes one row per input line and stops writing when its in
 - hit group 1 (head): x = damage*-0.5 clamp -12 and z = damage*draw clamp +-9 (draw logged as DUZKICK). Seeds 0 and 12345 have no head hits; seed 1 has 2.
 - hit group 2 (chest) and 3 (stomach, damage x1.25): x = damage*-0.1 clamp -4, only with no armor. Seed 0 chest hits at t=205.2/205.4/205.6 give punchx -1.8 on the hit row, -1.6910 after the first decay (row 520), -1.59 at row 560 (hit group 2, dmg 17, not 4).
 - hit groups 4/5 (arms) and 6/7 (legs): no punch is written (arm: only the bleed flag with armor; leg: damage x0.75). That is why s12345 rows 1075-1077 (t=210.76/.77/.78, hit group 4) keep punchx 0. There is no time guard on back-to-back hits.
-- Unexplained, not analysed: DUZDMG dmg 18 then 22, 22 on those three arm hits at the same logged dist 570.
+- Explained by DUZHITF (pose-build captures below): on those three arm hits the first shot was semi-auto (rm 0.75, 18) and shots 2 and 3 were burst (rm 0.90, 22.2186 -> 22). The earlier "same logged dist 570" was a rounded print; the unrounded dists are 553.63190 (first) and 559.727 (burst shots).
 
 ## Engine RANDOM_FLOAT sample (../kick-draws-engine-RANDOM_FLOAT.csv)
 3000 real engine RANDOM_FLOAT(-1,1) draws, 3 server starts x 1000, from the sampler build md5 c5df989f2e30084f61cba9848d3760f8 (not used for any fixture). Per start KS D 0.0212 / 0.0238 / 0.0232 (crit 0.0429), chi2 (19 df) 33.6 / 26.3 / 20.6 (crit 30.14). One start is above the 5% chi2 critical value; with 3 tests that happens about 14% of the time, so it is expected. Pooled KS D 0.0139 (crit 0.0248), chi2 28.3 (crit 30.14).
@@ -57,3 +57,5 @@ New event lines (events files):
 - `DUZPOSE t victim|shooter ent gaityaw yawmod blend0 blend1 seq gaitseq ang org` at every hit (the `frame=` field is dropped from committed events because it is a real-time animation counter that differs between runs).
 - `DUZPOSE0 ent ...` once per client at DUZSTART: pose plus `preteleport_org`, `prevgaitorigin_at_setup`, `prevgaitorigin_now`, `gaitmovement`.
 Findings from them (MEASURED): glock18 burst uses range modifier 0.90, semi-auto 0.75 (s12345 t=210.76 rm 0.75 dmg 18; t=210.77/.78 rm 0.90 dmg 22). The s0 row 560 knife edge: dist 571.53992 gives 17.9939 -> 17 (edge at 570.9498). Start pose: victim (ent 2) gaityaw 127.44363, blend0 53, blend1 127, yawmod 0; shooter (ent 1) gaityaw -353.69580, blend0 136, blend1 127. After the first hit the victim sequence changes from 19 (idle) to 99 (flinch) with frame 0, so later hits in a burst are traced against the flinch pose.
+
+Supersession: the m40-s0, m40-s1, m40-s12345 and m50-s0 captures from before the pose build are SUPERSEDED by the h40-s0/s1/s12345 and h50-s0 cells (same seeds and msec, build d78076de). Seed 12345 at 50 ms has no cell yet: pending.
