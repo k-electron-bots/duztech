@@ -117,7 +117,7 @@ index d34b74b..f6733ab 100644
  
  	if (m_LastHitGroup == HITGROUP_HEAD)
 diff --git a/regamedll/game_shared/bot/bot.cpp b/regamedll/game_shared/bot/bot.cpp
-index 52d1f4d..ca28262 100644
+index 52d1f4d..5a57859 100644
 --- a/regamedll/game_shared/bot/bot.cpp
 +++ b/regamedll/game_shared/bot/bot.cpp
 @@ -64,13 +64,14 @@ Vector CBot::GetAutoaimVector(float flDelta)
@@ -231,7 +231,7 @@ index 52d1f4d..ca28262 100644
 +	if (true) {
 +		if (p->pev->deadflag != DEAD_NO) { f = sd = u = 0; b = 0; }
 +		p->pev->v_angle = Vector(pt, yw, 0); p->pev->angles = p->pev->v_angle; p->pev->angles.x /= -3.0f; g_duzSeedOverride = seed; double duzT0 = g_duzT[e]; if (g_duzGrid) gpGlobals->time = g_duzT[e];
-+		PLAYER_RUN_MOVE(p->edict(), Vector(pt, yw, 0), f, sd, u, (unsigned short)b, 0, msec); g_duzT[e] += msec * 0.001; (void)duzT0;
++		PLAYER_RUN_MOVE(p->edict(), Vector(pt, yw, 0), f, sd, u, (unsigned short)b, 0, msec); g_duzT[e] += msec * 0.001; (void)duzT0; if (getenv("DUZ_DUCKLOG") && e == 1 && g_duzStarted) printf("DUZDUCK t=%.4f row=%d flags=%d viewz=%.4f bInDuck=%d flDuckTime=%d minsz=%.3f maxsz=%.3f org=%.4f,%.4f,%.4f vel=%.3f,%.3f,%.3f ground=%d btn=%d\n", g_duzT[e], row[e], (int)p->pev->flags, p->pev->view_ofs.z, (int)p->pev->bInDuck, (int)p->pev->flDuckTime, p->pev->mins.z, p->pev->maxs.z, p->pev->origin.x, p->pev->origin.y, p->pev->origin.z, p->pev->velocity.x, p->pev->velocity.y, p->pev->velocity.z, p->pev->groundentity ? ENTINDEX(p->pev->groundentity) : -1, b);
 +		g_duzSeedOverride = -1;
 +	}
 +	if (fout[e]) { CBasePlayerWeapon *w = p->m_pActiveItem ? (CBasePlayerWeapon *)p->m_pActiveItem : nullptr; fprintf(fout[e], "%d,%d,%.4f,%.4f,%.4f,%.4f,%.4f,%.4f,%.4f,%.4f,%.4f,%.0f,%.0f,%d,%d,%d,%.5f,%d,%d,%.4f,%.4f,%d,%.4f,%.4f,%d,%d,%.4f,%d,%u,%d,%.1f,%.1f,%.0f,%.0f,%.0f,%d\n", row[e]++, e, g_duzGrid ? g_duzT[e] : (double)gpGlobals->time, p->pev->origin.x, p->pev->origin.y, p->pev->origin.z, p->pev->velocity.x, p->pev->velocity.y, p->pev->velocity.z, p->pev->v_angle.x, p->pev->v_angle.y, p->pev->health, p->pev->armorvalue, (int)p->pev->deadflag, p->pev->flags, (int)msec, w ? w->m_flAccuracy : -1.0f, w ? w->m_iShotsFired : -1, w ? w->m_iClip : -1, p->pev->punchangle.x, p->pev->punchangle.y, w ? w->m_iId : -1, w ? w->m_flNextPrimaryAttack : -1.0f, w ? w->m_flNextSecondaryAttack : -1.0f, (int)p->pev->button, (int)p->m_bCanShoot, (float)p->m_flNextAttack, (w && w->m_iPrimaryAmmoType >= 0) ? p->m_rgAmmo[w->m_iPrimaryAmmoType] : -1, seed >= 0 ? (unsigned)seed : (unsigned)p->random_seed, w ? w->m_iWeaponState : -1, p->pev->fov, p->pev->maxspeed, f, sd, u, b); fflush(fout[e]); }
