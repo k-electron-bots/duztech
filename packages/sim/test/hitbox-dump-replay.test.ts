@@ -80,6 +80,35 @@ function parseDump(file: string) {
   return { hdrs, defs, mats }
 }
 
+
+const FILE9 = 'hb9/d9d-r2.events.txt'
+interface DumpRow9 { gaityaw: number; blend: [number, number]; yaw: number; org: number[]; mats: Map<number, number[]> }
+// %.9g re-dump (DUZHB9HDR/DUZHBM9, #891): float32-round-trip exact, no print-precision floor. Rows 10
+// (standing), 91-95 (intro), 100/170 (settled ducked); the 9g "row 90" is a settled-ducked frame from the
+// capture's own stream, NOT the v2 standing row 90. No flags/gaitseq fields: the v2 header documents
+// gaitseq 1 and the standing hull on row 10.
+function parseDump9(row: number): DumpRow9 {
+  let hdr: DumpRow9 | null = null
+  const mats = new Map<number, number[]>()
+  for (const l of readFileSync(new URL(FILE9, dir), 'utf8').split('\n')) {
+    let m = l.match(/^DUZHB9HDR row=(\d+) .*gaityaw=([-\d.]+) blend=(\d+),(\d+) ang=([-\d.,]+) org=([-\d.,]+)/)
+    if (m && Number(m[1]) === row) {
+      hdr = {
+        gaityaw: Number(m[2]),
+        blend: [Number(m[3]), Number(m[4])],
+        yaw: Number(m[5].split(',')[1]),
+        org: m[6].split(',').map(Number),
+        mats,
+      }
+      continue
+    }
+    m = l.match(/^DUZHBM9 row=(\d+) b=(\d+) m=(.+)$/)
+    if (m && Number(m[1]) === row) mats.set(Number(m[2]), m[3].split(',').map(Number))
+  }
+  if (!hdr || mats.size === 0) throw new Error('missing %.9g dump row ' + row)
+  return hdr
+}
+
 const a1 = parseDump('hb-a1.events-raw.txt')
 const a3 = parseDump('hb-a3.events-raw.txt')
 const cvhb = parseDump('cvhb-s1-r1.events-raw.txt')
@@ -91,17 +120,21 @@ const TOL_T = 1e-4 // judge bar: translation column
 const TOL_DEF = 5e-3 // dump prints defs at 2dp
 
 describe('hitbox re-dump replay (#879): judge-bar rows 10/50/90/91-95/100/150', () => {
-  // Standing rows: the original failing version of this test passed the WRONG inputs to the live pose path:
-  // gaitYaw = facing - m_flGaityaw (+52.5564, a sign-flipped relative yaw) and the TRUNCATED blend byte 53.
-  // Per the source (bone setup roots the whole bone tree at m_flGaityaw; GetPlayerYaw returns the UNtruncated
-  // m_flYaw, player.cpp CalculateYawBlend: m_flYaw = 255 - ((yaw - gaityaw)/90*128 + 127)) the correct inputs
-  // are gaitYaw = m_flGaityaw and b0 = the float blend. With those, the sim's ALREADY-PORTED gait math
-  // (gait.ts StudioEstimateGait/CalculateYawBlend, pose.ts chainMats gait-copy mask, gait at frame 0) matches
-  // DUZHBM rows 10/50/90 at worst 2.9e-4 / mean 1.7e-4 on all 20 traced bones INCLUDING legs. The residual is
-  // at the dump's print-precision floor (DUZHBM and gaityaw printed at 4dp; engine arithmetic float32) - it
-  // does not meet the judge's 1e-4 bar against 4dp prints. it.fails until the judge rules on the bar vs a
-  // higher-precision re-dump. Probe evidence: ztmp probes 2026-12-07 (convention scan, per-bone rotation
-  // analysis, gaityaw rounding-interval scan).
+  // Standing row 10: the original failing version of this test passed the WRONG inputs to the live pose
+  // path: gaitYaw = facing - m_flGaityaw (+52.5564, a sign-flipped relative yaw) and the TRUNCATED blend
+  // byte 53. Per the source (bone setup roots the whole bone tree at m_flGaityaw; GetPlayerYaw returns the
+  // UNtruncated m_flYaw, player.cpp CalculateYawBlend: m_flYaw = 255 - ((yaw - gaityaw)/90*128 + 127)) the
+  // correct inputs are gaitYaw = m_flGaityaw and b0 = the float blend.
+  //
+  // %.9g re-dump (#891) outcome: NO pose-math gap. Bone ROTATIONS match DUZHBM9 at worst 6.5e-7 (per-entry).
+  // Translation residuals (worst 2.9e-4, bone 26) track the float32 ulp of each component's WORLD magnitude:
+  // x at |x|=1930 (ulp 1.22e-4): 0.5-2.3 ulp; y at |y|=988 (ulp 6.1e-5): 0.3-2.6 ulp; z at |z|<65
+  // (ulp <8e-6): <=1.2 ulp; per-bone error grows with chain depth (engine concatenates WORLD matrices in
+  // float32, so every level rounds at ulp(1930)). The fixture's translation column lives on a 1.22e-4 grid
+  // in x; no implementation can hold a 1e-4 bar against it, not even a bit-order-exact float32 port (libm
+  // sinf/cosf vs Math.sin differ by ulps before any concatenation). it.fails stands pending the judge's
+  // call: bar moved to rotation+entity-frame, or a double-precision rig dump, or an f32-assembly port
+  // (floor ~1 ulp at 1930, still ~1.2e-4).
 
   /** CalculateYawBlend (player.cpp:9124-9179): the untruncated m_flYaw from facing yaw and m_flGaityaw. */
   const yawBlendFloat = (yaw: number, gaityaw: number): number => {
@@ -111,53 +144,32 @@ describe('hitbox re-dump replay (#879): judge-bar rows 10/50/90/91-95/100/150', 
     return 255 - Math.max(0, Math.min(255, (dy / 90) * 128 + 127))
   }
 
-  it.fails('standing rows 10/50/90: live pose path at the dumped blend/gait state matches DUZHBM at 1e-4', () => {
-    for (const row of [10, 50, 90]) {
-      const hdr = a1.hdrs.get(row) as Hdr
-      expect(hdr).toBeDefined()
-      const feet: Vec3 = [hdr.org[0], hdr.org[1], hdr.org[2] - half(hdr.flags)]
-      // Corrected inputs: the bone tree roots at m_flGaityaw (absolute degrees), and the aim blend reads the
-      // UNTRUNCATED m_flYaw (GetPlayerYaw), not pev->blending[0]. aimFrame irrelevant: the pose is frozen
-      // across the dumped frames (rows byte-identical) and the grid's aim anims are static.
-      const boxes = poseBoxes(
-        yawBlendFloat(hdr.yaw, hdr.gaityaw),
-        hdr.blend[1],
-        hdr.gaityaw,
-        0,
-        hdr.gaitseq,
-        'onehanded',
-        0,
-      )
-      const byBone = new Map(boxes.map((b) => [b.bone, b]))
-      for (const d of (a1.defs.get(row) as Map<number, Def>).values()) {
-        if (d.group === 8) continue // shield hitbox: skipped on an unshielded victim, not in the sim tables
-        const m = (a1.mats.get(row) as Map<number, number[]>).get(d.bone) as number[]
-        const pb = byBone.get(d.bone)
-        expect(pb, `row ${row} bone ${d.bone} missing from the live pose`).toBeDefined()
-        // translation column: sim world bone translation = feet + poseBox t
-        const tw = [
-          feet[0] + (pb?.t[0] as number),
-          feet[1] + (pb?.t[1] as number),
-          feet[2] + (pb?.t[2] as number),
-        ]
-        for (let i = 0; i < 3; i++)
-          expect(
-            Math.abs((tw[i] as number) - (m[3 + i * 4] as number)),
-            `row ${row} bone ${d.bone} translation[${i}]`,
-          ).toBeLessThan(TOL_T)
-        // def values exact at print precision
-        for (let i = 0; i < 3; i++) {
-          expect(
-            Math.abs((pb?.min[i] as number) - (d.mn[i] as number)),
-            `row ${row} bone ${d.bone} bbmin[${i}]`,
-          ).toBeLessThan(TOL_DEF)
-          expect(
-            Math.abs((pb?.max[i] as number) - (d.mx[i] as number)),
-            `row ${row} bone ${d.bone} bbmax[${i}]`,
-          ).toBeLessThan(TOL_DEF)
-        }
+  it.fails('standing row 10: live pose path at the dumped blend/gait state matches DUZHBM9 at 1e-4', () => {
+    const d9 = parseDump9(10)
+    const feet: Vec3 = [d9.org[0], d9.org[1], d9.org[2] - 36] // standing hull (v2 header: flags 8712)
+    expect(d9.blend[0]).toBe(Math.trunc(yawBlendFloat(d9.yaw, d9.gaityaw))) // pev stores the truncated byte
+    // aimFrame irrelevant: the pose is frozen across the dumped frames and the aim anims are static.
+    const boxes = poseBoxes(yawBlendFloat(d9.yaw, d9.gaityaw), d9.blend[1], d9.gaityaw, 0, 1, 'onehanded', 0)
+    const byBone = new Map(boxes.map((b) => [b.bone, b]))
+    let maxErr = 0
+    for (const d of (a1.defs.get(10) as Map<number, Def>).values()) {
+      if (d.group === 8) continue // shield hitbox: skipped on an unshielded victim, not in the sim tables
+      const m = d9.mats.get(d.bone) as number[]
+      const pb = byBone.get(d.bone)
+      expect(pb, `bone ${d.bone} missing from the live pose`).toBeDefined()
+      const tw = [feet[0] + (pb?.t[0] as number), feet[1] + (pb?.t[1] as number), feet[2] + (pb?.t[2] as number)]
+      for (let i = 0; i < 3; i++) {
+        const err = Math.abs((tw[i] as number) - (m[3 + i * 4] as number))
+        maxErr = Math.max(maxErr, err)
+        expect(err, `bone ${d.bone} translation[${i}]`).toBeLessThan(TOL_T)
+      }
+      // def values exact at print precision (defs unchanged from the 4dp dump)
+      for (let i = 0; i < 3; i++) {
+        expect(Math.abs((pb?.min[i] as number) - (d.mn[i] as number)), `bone ${d.bone} bbmin[${i}]`).toBeLessThan(TOL_DEF)
+        expect(Math.abs((pb?.max[i] as number) - (d.mx[i] as number)), `bone ${d.bone} bbmax[${i}]`).toBeLessThan(TOL_DEF)
       }
     }
+    expect(maxErr).toBeLessThan(TOL_T)
   })
 
   it('crouch rows 91-95 (intro) and 100/150 (settled): generated tables match DUZHBM at 1e-4', () => {
