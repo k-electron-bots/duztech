@@ -1,0 +1,36 @@
+#!/usr/bin/env python3
+"""gen.py SEED MSEC > in1.csv : glock18 P1 v2 shooter script (ent 1). cols fwd,side,up,btn,pitch,yaw,msec,sel,seed.
+IN_ATTACK=1 IN_JUMP=2 IN_DUCK=4 IN_ATTACK2=2048. Segment row counts are in segments.txt written to stderr."""
+import sys
+seed=int(sys.argv[1]) if len(sys.argv)>1 else 0
+M=int(sys.argv[2]) if len(sys.argv)>2 else 40
+R=[]; P=0; Y=0
+def row(f=0,s=0,u=0,b=0): R.append('%d,%d,%d,%d,%g,%g,%d,0,%d'%(f,s,u,b,P,Y,M,seed))
+def rep(n,**k):
+    for _ in range(n): row(**k)
+def mark(n): sys.stderr.write('%s start_row=%d\n'%(n,len(R)))
+mark('idle'); rep(25)
+mark('hold_fire'); rep(40,b=1)
+mark('release'); rep(30)
+mark('taps_every5'); [ (row(b=1),rep(4)) for _ in range(10)]
+mark('taps_every2'); [ (row(b=1),row()) for _ in range(20)]
+mark('release2'); rep(30)
+mark('burst'); [ (row(b=2048),rep(3),row(b=1),rep(20)) for _ in range(3)]
+mark('burst_off'); row(b=2048); rep(10)
+mark('crouch'); rep(10,b=4); [ (row(b=5),rep(3,b=4)) for _ in range(6)]
+rep(20)
+mark('strafe'); [ (row(s=250,b=1),rep(2,s=250)) for _ in range(6)]; [ (row(s=-250,b=1),rep(2,s=-250)) for _ in range(6)]
+rep(20)
+mark('jump'); row(b=2); rep(2); [ (row(b=1),row()) for _ in range(10)]
+rep(40)
+mark('walk_fwd400'); [ (row(f=400,b=1),rep(2,f=400)) for _ in range(6)]
+rep(20)
+mark('duckjump'); row(b=6); rep(2,b=4); [ (row(b=1),row(b=4)) for _ in range(8)]
+rep(30)
+Y=37; P=-12
+mark('aim_yaw37_pitch-12'); rep(5); [ (row(b=1),rep(3)) for _ in range(10)]
+Y=0; P=25
+mark('aim_pitch+25'); rep(5); [ (row(b=1),rep(3)) for _ in range(10)]
+Y=0; P=0
+rep(20)
+print('\n'.join(R))
