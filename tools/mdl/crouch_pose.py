@@ -18,9 +18,9 @@ Engine hit groups: 1 head, 2 chest, 3 stomach, 4/5 arms, 6/7 legs; group 8 (shie
 import re, sys
 
 GROUP = {1: 'head', 2: 'chest', 3: 'stomach', 4: 'arms', 5: 'arms', 6: 'legs', 7: 'legs'}
-# The engine expands every trace hitbox by sv_clienttrace at trace time (svct=1.0000 on every dump header). Baked RAW here:
-# the lane rule applies tolerances at trace time, never baked into the tables; whether the crouch path expands is OPEN (it does
-# not change the cv-awp-s1 result: arm-first with or without the 1.0 expansion, see the cell test comment).
+# The engine expands every trace hitbox by sv_clienttrace at trace time (svct=1.0000 on every dump header). Judge ruling
+# 2026-12-07: expansion applied AT TRACE TIME, never baked into the tables; shape is an OPEN placeholder (uniform inflate,
+# SV_CLIENTTRACE in damage.ts) until path 2's live-hit-tick capture decides swept hull vs inflate. Tables stay RAW.
 EXPAND = 0.0
 
 def parse(paths):

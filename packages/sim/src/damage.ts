@@ -143,6 +143,14 @@ function crouchBoxes(duckFrame?: number): readonly BoneBox[] {
     : CROUCH_ONEHANDED_SETTLED
 }
 
+/**
+ * sv_clienttrace expansion, applied AT TRACE TIME on the dumped crouch path (judge ruling 2026-12-07: never
+ * baked into the generated tables). Shape is an OPEN placeholder: uniform inflate of each per-bone box by this
+ * many units; swept hull vs uniform inflate is decided empirically from path 2's live-hit-tick capture
+ * ([MEASURED] row pending). Does not change the cv-awp-s1 ordering either way (arm-first with or without).
+ */
+const SV_CLIENTTRACE = 1.0
+
 export function traceHitboxes(
   o: Vec3,
   d: Vec3,
@@ -176,8 +184,20 @@ export function traceHitboxes(
       hb.r[3] * d[0] + hb.r[4] * d[1] + hb.r[5] * dz,
       hb.r[6] * d[0] + hb.r[7] * d[1] + hb.r[8] * dz,
     ]
-    const mn = hb.min as readonly number[]
-    const mx = hb.max as readonly number[]
+    const mn = crouch
+      ? [
+          (hb.min[0] as number) - SV_CLIENTTRACE,
+          (hb.min[1] as number) - SV_CLIENTTRACE,
+          (hb.min[2] as number) - SV_CLIENTTRACE,
+        ]
+      : (hb.min as readonly number[])
+    const mx = crouch
+      ? [
+          (hb.max[0] as number) + SV_CLIENTTRACE,
+          (hb.max[1] as number) + SV_CLIENTTRACE,
+          (hb.max[2] as number) + SV_CLIENTTRACE,
+        ]
+      : (hb.max as readonly number[])
     // slab clip, same semantics as rayBox: entry distance >= 0 (0 when starting inside), null on a miss
     let tmin = 0
     let tmax = Number.POSITIVE_INFINITY
@@ -234,13 +254,14 @@ export function hitboxContains(
     const bx = hb.r[0] * px + hb.r[1] * py + hb.r[2] * pz
     const by = hb.r[3] * px + hb.r[4] * py + hb.r[5] * pz
     const bz = hb.r[6] * px + hb.r[7] * py + hb.r[8] * pz
+    const e = crouch ? SV_CLIENTTRACE : 0
     if (
-      bx >= (hb.min[0] as number) &&
-      bx <= (hb.max[0] as number) &&
-      by >= (hb.min[1] as number) &&
-      by <= (hb.max[1] as number) &&
-      bz >= (hb.min[2] as number) &&
-      bz <= (hb.max[2] as number)
+      bx >= (hb.min[0] as number) - e &&
+      bx <= (hb.max[0] as number) + e &&
+      by >= (hb.min[1] as number) - e &&
+      by <= (hb.max[1] as number) + e &&
+      bz >= (hb.min[2] as number) - e &&
+      bz <= (hb.max[2] as number) + e
     )
       return true
   }
