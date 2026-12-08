@@ -112,7 +112,11 @@ export function replayCell(
     parseCsv(rd(`${dir}${stem}.out2.csv`)),
   ]
   const in1 = parseIn(rd(`${dir}${stem}.in1.csv`))
-  const in2 = parseIn(rd(`duel/p1-glock-v2/target.m${msec}.in2.csv`))
+  const in2File = `duel/p1-glock-v2/target.m${msec}.in2.csv`
+  // The 20 and 25 ms cells use an idle target: the same row as the committed 10/40/50 ms files, at that msec, as long as the shooter stream.
+  const in2 = has(in2File)
+    ? parseIn(rd(in2File))
+    : parseIn(Array.from({ length: in1.length + 300 }, () => `0,0,0,0,0,180,${msec},0,-1`).join('\n'))
   const e = env
   const client = (n: 1 | 2, team: 'T' | 'CT'): ClientSpec => ({
     team,

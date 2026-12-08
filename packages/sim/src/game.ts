@@ -327,12 +327,22 @@ export function flinchFrame(i: number, cmdMs: number): number {
 }
 
 /** SetAnimation(flinch) on a hit: a different sequence starts (frame 0, hold from now); the same one already running is not restarted (player.cpp:3170). */
+/** TEST SEAM [U]: restart rule override for mutant proofs. Default 'sequence' (as shipped); only test files set it, and they reset it. */
+export const flinchSwitches: { restart: 'sequence' | 'never' | 'always' } = { restart: 'sequence' }
 export function startFlinch(
   v: { painSeq: 0 | 99 | 100; painUntilTick: number; cmdMs: number },
   tick: number,
   want: 0 | 99 | 100,
 ): void {
-  if (!want || (tick < v.painUntilTick && v.painSeq === want)) return
+  if (!want) return
+  const running = tick < v.painUntilTick
+  const restart =
+    flinchSwitches.restart === 'always'
+      ? true
+      : flinchSwitches.restart === 'never'
+        ? !running
+        : !(running && v.painSeq === want)
+  if (!restart) return
   v.painSeq = want
   v.painUntilTick = tick + flinchHoldTicks(v.cmdMs)
 }
