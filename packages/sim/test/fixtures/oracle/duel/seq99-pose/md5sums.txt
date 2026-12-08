@@ -1,5 +1,7 @@
-9f5a8748f89c97fb3fe1ee612e2284d2  README.md
+fe41dd31be870eccb055bb41c08b14fa  README.md
 ad8eaede9281eb7ac136bd3682154372  bones-seq19-seq99.txt
+092d63b73b6286a5de9cc81d5ff01bf5  duzstart-sv_clienttrace.txt
+cc0cb14f5bd6875db02dcf4963d28852  flinch-grid.ts.txt
 2417a7cbac34211115ff0a8e0a0e89ff  rayscan-s1-row1492-coarse-40ms.txt
 626789322520b9558a6b0b1d1e7a092c  rayscan-s1-row1492-r1.txt
 9448d87e4c80c2ad2c5b2622a53db4b4  rayscan-s1-row1492-r2.txt
