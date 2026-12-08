@@ -1,0 +1,21 @@
+import re,sys,csv
+def load(f):
+    R=[]
+    for l in open(f):
+        if l.startswith('DUZDUCK'):
+            d=dict(re.findall(r'(\w+)=(\S+)',l)); R.append(d)
+    return R
+rows=[]
+for c in sys.argv[1:]:
+    for m in (10,40):
+        import os
+        if not os.path.exists("%s-m%d-r2.events.txt"%(c,m)): continue
+        A=load('%s-m%d-r1.events.txt'%(c,m)); B=load('%s-m%d-r2.events.txt'%(c,m)); n=min(len(A),len(B))
+        same=all(A[i]==B[i] for i in range(n))
+        press=next((int(r['row']) for r in A if int(r['btn'])&4),None)
+        gone=next((int(r['row']) for r in A if not int(r['flags'])&512),None)
+        duckd=next((int(r['row']) for r in A if int(r['flags'])&16384),None)
+        gi=[r for r in A if int(r['row'])==gone][0] if gone is not None else None
+        pr=[r for r in A if int(r['row'])==press][0] if press is not None else None
+        rows.append((c,m,len(A),len(B),same,press,duckd,gone, gi and gi['flags'],gi and gi['viewz'],gi and gi['bInDuck'],gi and gi['flDuckTime'],gi and gi['maxsz'],gi and gi['org'].split(',')[0:3]))
+for r in rows: print(r)

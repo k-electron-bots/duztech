@@ -1,0 +1,10 @@
+#!/usr/bin/env python3
+"""gen.py MSEC PRESS_MS > in1.csv : walker script. cols fwd,side,up,btn,pitch,yaw,msec,sel,seed. IN_DUCK=4.
+1.0 s idle (settled on the plateau), then forward 100 (yaw 180 = west) for 3.0 s. IN_DUCK is added from PRESS_MS after walk start (PRESS_MS=-1: never)."""
+import sys
+M=int(sys.argv[1]); P=int(sys.argv[2]); R=[]
+for _ in range(int(round(1000/M))): R.append('0,0,0,0,0,180,%d,0,1'%M)
+for i in range(int(round(3000/M))):
+    t=i*M
+    R.append('100,0,0,%d,0,180,%d,0,1'%(4 if (P>=0 and t>=P) else 0,M))
+print('\n'.join(R))

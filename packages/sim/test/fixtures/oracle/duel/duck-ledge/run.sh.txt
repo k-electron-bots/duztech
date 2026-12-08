@@ -1,0 +1,12 @@
+#!/bin/bash
+# run.sh STARTX MSEC TAG (env PRESS = ms after walk start to press duck, -1 never)
+X=$1; M=$2; TAG=$3; P=${PRESS:--1}; D=/tmp/p1/lg; mkdir -p $D/out
+python3 $D/gen.py $M $P > $D/out/$TAG.in1.csv
+N=$(wc -l < $D/out/$TAG.in1.csv)
+python3 - <<PY
+open('$D/idle.in2.csv','w').write('\n'.join(['0,0,0,0,0,180,$M,0,-1']*($N+300))+'\n')
+PY
+export DUZ_DUCKLOG=1 DUZ_IN1=$D/out/$TAG.in1.csv DUZ_IN2=$D/idle.in2.csv DUZ_OUT1=$D/out/$TAG.out1.csv DUZ_OUT2=$D/out/$TAG.out2.csv DUZ_GIVE1=weapon_usp DUZ_GIVE2=weapon_usp DUZ_POS1=$X,37,262 DUZ_POS2=-1929.99,-987.99,-27.9688 DUZ_YAW1=180 DUZ_YAW2=180 DUZ_HP1=100 DUZ_HP2=9999 DUZ_ARMOR1=0 DUZ_ARMOR2=0
+pkill hlds_linux 2>/dev/null; sleep 1
+nice bash ~/rig/run-duel.sh $D/out/$TAG aim_duztec ${SECS:-12}
+grep -E "^DUZ(DUCK|START|SETUP|POSE0)" $D/out/$TAG.srv.log > $D/out/$TAG.events.txt

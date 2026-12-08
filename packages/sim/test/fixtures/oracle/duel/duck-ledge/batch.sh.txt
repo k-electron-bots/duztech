@@ -1,0 +1,3 @@
+#!/bin/bash
+# batch.sh "P:M:RUN ..." : sequential captures, tag p<P>-m<M>-r<RUN>
+for c in $1; do IFS=: read P M R <<< "$c"; PRESS=$P SECS=10 ./run.sh -2657 $M p$P-m$M-r$R >/dev/null 2>&1; echo $c $(grep -c DUZDUCK out/p$P-m$M-r$R.events.txt); done
