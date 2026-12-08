@@ -1,0 +1,124 @@
+import math, numpy as np
+GOLD=0x9E3779B97F4A7C15; M=(1<<64)-1
+def mixv(z):
+    z=np.asarray(z,dtype=np.uint64)
+    z=(z^(z>>np.uint64(30)))*np.uint64(0xBF58476D1CE4E5B9)
+    z=(z^(z>>np.uint64(27)))*np.uint64(0x94D049BB133111EB)
+    return z^(z>>np.uint64(31))
+def draws(tag,k,cs,kb=0):  # v2 recipe, offline
+    st=mixv(np.uint64(cs)*np.uint64(GOLD)+np.uint64(tag*0xD1)+np.uint64(kb)*np.uint64(0xA24BAED4963EE407))
+    return mixv(st+np.uint64(k+1)*np.uint64(GOLD))
+def gammq(a,x):
+    if x<a+1:
+        s=1.0/a; d=1.0/a
+        for n in range(1,500):
+            d*=x/(a+n); s+=d
+            if abs(d)<abs(s)*1e-15: break
+        return 1.0-s*math.exp(-x+a*math.log(x)-math.lgamma(a))
+    b=x+1-a; c=1e30; d=1/b; h=d
+    for i in range(1,500):
+        an=-i*(i-a); b+=2; d=an*d+b
+        if abs(d)<1e-30: d=1e-30
+        c=b+an/c
+        if abs(c)<1e-30: c=1e-30
+        d=1/d; dl=d*c; h*=dl
+        if abs(dl-1)<1e-15: break
+    return h*math.exp(-x+a*math.log(x)-math.lgamma(a))
+def chi2_p(counts):
+    counts=np.asarray(counts,float); exp=counts.sum()/len(counts)
+    x2=float(((counts-exp)**2/exp).sum()); df=len(counts)-1
+    return x2,df,gammq(df/2.0,x2/2.0)
+def ks_cont(v):
+    v=np.sort(v); n=len(v); e=np.arange(1,n+1)/n
+    d=float(max(np.max(np.abs(e-v)),np.max(np.abs(v-np.arange(0,n)/n))))
+    lam=(math.sqrt(n)+0.12+0.11/math.sqrt(n))*d
+    s=0.0
+    for k in range(1,101):
+        t=2*((-1)**(k-1))*math.exp(-2*k*k*lam*lam); s+=t
+        if abs(t)<1e-12: break
+    return d,max(0.0,min(1.0,s))
+# load engine dump
+eng={}  # (tag,range,cs) -> list
+for line in open('/tmp/p1/v2/out/smdump.txt'):
+    p=line.split()
+    tag=int(p[1][4:]); rng=int(p[2][6:]); cs=int(p[3][9:]); k=int(p[5][2:]); dr=p[6][5:]
+    eng.setdefault((tag,rng,cs),[]).append((k,dr))
+# 1) three-way audit: offline reproduces engine dump exactly
+mism=0; total=0
+for (tag,rng,cs),lst in eng.items():
+    n=len(lst)
+    d=draws(tag,np.arange(n),cs)
+    if tag==2:
+        mine=(d%np.uint64(rng+1)).astype(object)
+        for (k,dr),mv in zip(lst,mine):
+            total+=1
+            if int(dr)!=int(mv): mism+=1
+    else:
+        mine=(-1.0+2.0*(d>>np.uint64(11)).astype(np.float64)/2**53)
+        for (k,dr),mv in zip(lst,mine):
+            total+=1
+            if abs(float(dr)-float(mv))>5e-11: mism+=1
+print("AUDIT: %d/%d draws reproduced exactly, mismatches=%d"%(total-mism,total,mism))
+# 2) per (tag,range,seed) chi2, p>.01
+fails=[]; minp=1.0
+for rng in [5,6,7,8,10]:
+    for cs in range(16):
+        v=np.array([int(dr) for k,dr in eng[(2,rng,cs)]])
+        cnt=np.bincount(v,minlength=rng+1)
+        x2,df,p=chi2_p(cnt); minp=min(minp,p)
+        if p<=0.01: fails.append(('chi2',2,rng,cs,p))
+print("PER-CELL chi2 (80 tests): min p=%.4f fails=%d"%(minp,len(fails)))
+# 3) KS on DUZKICK floats, 16 seeds
+minkp=1.0
+for cs in range(16):
+    v=np.array([float(dr) for k,dr in eng[(1,-1,cs)]])
+    vv=(v+1)/2.0  # to [0,1)
+    d,p=ks_cont(vv); minkp=min(minkp,p)
+    if p<=0.01: fails.append(('KS',1,-1,cs,p))
+print("DUZKICK float KS (16 seeds): min p=%.4f fails=%d"%(minkp,len(fails)))
+# also float chi2 10 bins
+minfp=1.0
+for cs in range(16):
+    v=np.array([float(dr) for k,dr in eng[(1,-1,cs)]])
+    cnt=np.bincount(np.minimum(9,((v+1)*5).astype(int)),minlength=10)
+    x2,df,p=chi2_p(cnt); minfp=min(minfp,p)
+    if p<=0.01: fails.append(('fchi2',1,-1,cs,p))
+print("DUZKICK float chi2 10-bin (16 seeds): min p=%.4f"%minfp)
+# 4) pooled over 16 seeds per range
+for rng in [5,6,7,8,10]:
+    allv=np.concatenate([np.array([int(dr) for k,dr in eng[(2,rng,cs)]]) for cs in range(16)])
+    cnt=np.bincount(allv,minlength=rng+1)
+    x2,df,p=chi2_p(cnt)
+    mean=allv.mean(); var=((rng+1)**2-1)/12.0; z=(mean-rng/2)/math.sqrt(var/len(allv))
+    flag="" if p>0.01 and abs(z)<=3 else " <-- FAIL"
+    if flag: fails.append(('pool',2,rng,-1,p))
+    print("POOLED-16 range=%2d n=%d p=%.4f mean=%.4f z=%+.2f%s"%(rng,len(allv),p,mean,z,flag))
+allf=np.concatenate([np.array([float(dr) for k,dr in eng[(1,-1,cs)]]) for cs in range(16)])
+cnt=np.bincount(np.minimum(9,((allf+1)*5).astype(int)),minlength=10)
+x2,df,p=chi2_p(cnt)
+print("POOLED-16 floats n=%d chi2 p=%.4f"%(len(allf),p))
+if p<=0.01: fails.append(('pool',1,-1,-1,p))
+# 5) shift test: seeds 0..7 pairwise, lags 0..999, per range; match-rate z vs binomial chance
+print("SHIFT TEST (seeds 0..7, lags 0..999, max |z| per range):")
+for rng in [5,6,7,8,10]:
+    S=[np.array([int(dr) for k,dr in eng[(2,rng,cs)]],dtype=np.int64) for cs in range(8)]
+    pc=1.0/(rng+1); maxz=0.0; arg=None
+    for i in range(8):
+        for j in range(i+1,8):
+            a=S[i]
+            for lag in range(1000):
+                b=S[j]
+                n=1000-lag
+                m=int((a[:n]==b[lag:lag+n]).sum())
+                z=(m-n*pc)/math.sqrt(n*pc*(1-pc))
+                if abs(z)>maxz: maxz=abs(z); arg=(i,j,lag,z)
+    flag="" if maxz<3.9 else " <-- FAIL"
+    if flag: fails.append(('shift',2,rng,arg,maxz))
+    print("  range=%2d max|z|=%.2f at pair%s lag=%d%s"%(rng,maxz,arg[:2],arg[2],flag))
+print("BATTERY:", "PASS" if not fails else "FAIL %s"%fails[:5])
+
+# --- null calibration for the shift-test statistic (run separately) ---
+# 20 trials of 8 ideal uniform streams (numpy default_rng(42)), range 7, same max-|z| statistic:
+# max|z| = 3.96,4.07,4.10,4.11,4.20,4.31,4.38,4.41,4.48,4.58,4.60,4.61,4.63,4.63,4.71,4.75,4.81,4.81,4.85,5.02
+# 20/20 ideal trials exceed 3.9, so this per-(pair,lag) max-|z| statistic cannot be the one the 3.9 bar was
+# written for; splitmix v2 scores 3.93-4.46, at or below the ideal-RNG null median (~4.6).
