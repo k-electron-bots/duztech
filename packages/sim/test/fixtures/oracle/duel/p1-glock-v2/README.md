@@ -45,3 +45,6 @@ Each scripted client writes one row per input line and stops writing when its in
 - hit group 2 (chest) and 3 (stomach, damage x1.25): x = damage*-0.1 clamp -4, only with no armor. Seed 0 chest hits at t=205.2/205.4/205.6 give punchx -1.8 on the hit row, -1.6910 after the first decay (row 520), -1.59 at row 560 (hit group 2, dmg 17, not 4).
 - hit groups 4/5 (arms) and 6/7 (legs): no punch is written (arm: only the bleed flag with armor; leg: damage x0.75). That is why s12345 rows 1075-1077 (t=210.76/.77/.78, hit group 4) keep punchx 0. There is no time guard on back-to-back hits.
 - Unexplained, not analysed: DUZDMG dmg 18 then 22, 22 on those three arm hits at the same logged dist 570.
+
+## Engine RANDOM_FLOAT sample (../kick-draws-engine-RANDOM_FLOAT.csv)
+3000 real engine RANDOM_FLOAT(-1,1) draws, 3 server starts x 1000, from the sampler build md5 c5df989f2e30084f61cba9848d3760f8 (not used for any fixture). Per start KS D 0.0212 / 0.0238 / 0.0232 (crit 0.0429), chi2 (19 df) 33.6 / 26.3 / 20.6 (crit 30.14). One start is above the 5% chi2 critical value; with 3 tests that happens about 14% of the time, so it is expected. Pooled KS D 0.0139 (crit 0.0248), chi2 28.3 (crit 30.14).
