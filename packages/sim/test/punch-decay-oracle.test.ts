@@ -8,7 +8,7 @@ import { newGun, tickGun } from '../src/gun'
  * Source: PM_DropPunchAngle (pm_shared.cpp:3005-3017): len = |punch| (whole vector), len -= (10 + len*0.5) * frametime, clamp at 0,
  * rescale the vector. Called from PM_CheckParameters (:3050).
  * MEASURED (rig kb-flip cells, 10 ms rows, n=2): every consecutive row pair with no shot between them (clip unchanged) and a
- * live punch, 4 cells. Only punchx and punchy are logged, so the z coupling is NOT measured here; it is covered by the [R] law test
+ * live punch, 6 cells (kb-z1, kb-z4, kb-z01, kb-burst, runs r1 and r2 where used). Only punchx and punchy are logged, so the z coupling is NOT measured here; it is covered by the [R] law test
  * below, from the source expression. The rig punchx is negative up, the sim punchPitch is positive up (game.ts:1093).
  * Not covered: the frametime a player decays with when other players use a different msec (row 1.301), no fixture yet.
  */
