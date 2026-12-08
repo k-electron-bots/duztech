@@ -53,6 +53,8 @@ export interface GunState {
   nextSecondaryTick: number // zoom toggle is blocked until this tick
   /** Mirror of the reference m_iShotsFired for the glock18: `++` on every press frame whose attack gate is open (a held button counts even though no shot leaves), zero when no fire button is down (wpn_glock18.cpp:161-172, weapons.cpp:1130-1141). Kept apart from `shots`, which drives the sim's spread and recoil model. */
   shotsFired: number
+  /** Length of each pellet's UNnormalized direction (forward + spread terms) from the last round: FireBullets3 traces to src + vecDir * range with that unnormalized vector, so tr.flFraction * range is the traveled distance divided by this length (cbase.cpp:1431-1432). 1 when unset. */
+  rayRawLen: number[]
   burstMode: boolean // burst-fire mode on (weapons with a burst def)
   burstLeft: number // follow-up rounds still to fire
   burstNextTick: number // tick the next follow-up round fires
@@ -97,6 +99,7 @@ export function newGun(id: string): GunState {
     silenced: false,
     nextSecondaryTick: 0,
     shotsFired: 0,
+    rayRawLen: [],
     burstMode: false,
     burstLeft: 0,
     burstNextTick: 0,
@@ -655,15 +658,16 @@ function fireRound(g: GunState, w: WeaponDef, i: FireInput, followUp = false): V
   const r = rightOf(yaw)
   const u = upOf(yaw, pitch)
   const rays: Vec3[] = []
+  g.rayRawLen = []
   for (let p = 0; p < w.pellets; p++) {
     const [sx, sy] = w.shell ? buckshotSpread(i.rng) : bulletSpread(i.seed + p * 4)
-    rays.push(
-      norm([
-        f[0] + (r[0] * sx + u[0] * sy) * spread,
-        f[1] + (r[1] * sx + u[1] * sy) * spread,
-        f[2] + (r[2] * sx + u[2] * sy) * spread,
-      ]),
-    )
+    const raw: Vec3 = [
+      f[0] + (r[0] * sx + u[0] * sy) * spread,
+      f[1] + (r[1] * sx + u[1] * sy) * spread,
+      f[2] + (r[2] * sx + u[2] * sy) * spread,
+    ]
+    g.rayRawLen.push(Math.hypot(raw[0], raw[1], raw[2]))
+    rays.push(norm(raw))
   }
   if (w.mag > 0) g.ammo--
   g.nextFireTick = i.tick + (w.cycleTicks ?? Math.max(1, Math.round((60 / w.rpm) * TICK_RATE)))

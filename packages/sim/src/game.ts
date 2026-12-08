@@ -1008,7 +1008,8 @@ export class Game {
     for (const o of this.players.values()) {
       if (o.alive && o.id !== p.id && o.team === p.team) blockIds.add(o.id)
     }
-    for (const d of rays) {
+    for (let ri = 0; ri < rays.length; ri++) {
+      const d = rays[ri] as Vec3
       const { hits, terminal } = traceShotMulti(
         this.map.world,
         from,
@@ -1030,9 +1031,10 @@ export class Game {
       // Range falloff uses the distance to the hit point: FireBullets3 `flCurrentDistance = tr.flFraction * flDistance` (cbase.cpp:1431-1432),
       // measured from the gun position along the ray, not origin to origin. The old origin-to-origin basis sat exactly on a floor edge at the
       // 570 u duel range (25 * 0.75^(d/500) crosses 18 at 570.95) and read 18 where the rig reads 17 on some hits (10 ms glock fixture).
-      // Burst follow-ups (rig #107 amendment, VERIFIED 145-392u): 18 x 0.9^(d/500) - 0.9
-      // falloff assumed from source, base 18 fit to four rig points. The chain applies the
-      // falloff per hit from each hit's own segment (row 1.119 chain rule).
+      // The trace runs along the UNnormalized shot vector, so the distance is the traveled length over that vector's length (rig DUZHITF:
+      // hypot(end - src) / dist = 1.000162 / 1.00045 / 1.000316 on the three logged hits, = |forward + spread terms|). Burst follow-ups: base 25,
+      // range mod 0.9 (FireRemaining). The chain applies the falloff per hit from each hit's own segment (row 1.119 chain rule).
+      const rawLen = g.rayRawLen[ri] ?? 1
       const base =
         burstFollowUp && w.burst
           ? (w.burst.followUpDamage ?? BURST_FOLLOWUP_DAMAGE) // famas: 30 (FireRemaining)
@@ -1047,7 +1049,7 @@ export class Game {
         base,
         mod,
         // Buckshot measures the eye-to-hit distance (source: tr.flFraction x range), not origin-to-origin.
-        hits.map((h) => ({ ...h, od: h.dist })),
+        hits.map((h) => ({ ...h, od: h.dist / rawLen })),
         w.fire?.bullet === 'buckshot' ? w.fire.range : undefined,
       )
       for (let k = 0; k < hits.length; k++) {

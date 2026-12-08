@@ -3,11 +3,13 @@ import { chainBaseDamages } from '../src/damage'
 import {
   BURST_FOLLOWUP_DAMAGE,
   BURST_FOLLOWUP_RANGEMOD,
+  currentSpread,
   type FireInput,
   newGun,
   tryFire,
 } from '../src/gun'
-import { Rng } from '../src/rng'
+import { bulletSpread, Rng } from '../src/rng'
+import { weapon } from '../src/weapons'
 import { scenarios } from './support/diffloop'
 
 // Glock18 fire path against the reference source (wpn_glock18.cpp GLOCK18Fire) and the committed 10 ms duel fixture.
@@ -100,6 +102,23 @@ describe('glock18 range falloff uses the hit-point distance', () => {
     const [shooter, victim] = run(1)
     expect(shooter?.status).toBe('NO_DIVERGENCE')
     expect(victim?.status).toBe('NO_DIVERGENCE')
+  })
+})
+
+// The traced vector is NOT normalized: tr.flFraction * range = traveled distance / |forward + spread terms|. Rig DUZHITF: hypot(end - src) / dist
+// = 1.000162 (row 1076), 1.00045 (1077), 1.000316 (s1 row 1492, whose DUZFB logs spread 0.0328354, x -0.7593079, y 0.0934448: raw (1, 0.0249322, 0.0030683)).
+describe('falloff distance divides by the unnormalized shot vector length', () => {
+  it('rayRawLen is |forward + (right*x + up*y)*spread|, 1.0003155 for the s1 row 1492 draw', () => {
+    const g = ready()
+    const [sx, sy] = bulletSpread(1)
+    expect(sx).toBeCloseTo(-0.7593079, 6)
+    expect(sy).toBeCloseTo(0.0934448, 6)
+    const sp = currentSpread(weapon('glock18'), g, inp(100, true, true))
+    tryFire(g, { ...inp(100, true, true), seed: 1 })
+    expect(g.rayRawLen).toHaveLength(1)
+    expect(g.rayRawLen[0]).toBeCloseTo(Math.hypot(1, sx * sp, sy * sp), 9)
+    expect(Math.hypot(1, 0.0249322, 0.0030683)).toBeCloseTo(1.0003155, 6) // the rig's logged dir
+    expect((g.rayRawLen[0] as number) > 1).toBe(true)
   })
 })
 
