@@ -127,6 +127,7 @@ function duelScenario(
           scenario: name,
           clients: [client(1, t1), client(2, t1 === 'T' ? 'CT' : 'T')],
           kickDraws: parseKickDraws(evText),
+          rows: [rig[0].rows.length, rig[1].rows.length],
         },
         in1,
         in2,
