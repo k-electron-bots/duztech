@@ -287,7 +287,7 @@ export function runDuel(spec: DuelSpec, in1: number[][], in2In: number[][]): Due
       throw new Error(`row ${k}: msec ${msec} is not a multiple of the 10 ms sim tick`)
     const ticks = msec / 10
     // Both clients carry the same msec per row on this grid (the rig pins one clock per row).
-    const cmdInputs: (PlayerInput | null)[] = rows.map((r, i) => {
+    const cmdInputs: (PlayerInput | null)[] = rows.map((r) => {
       if (!r) return null
       const b = r[3] as number
       const slot = (r[7] ?? 0) === 1 ? 3 : 0
@@ -368,9 +368,9 @@ export function runDuel(spec: DuelSpec, in1: number[][], in2In: number[][]): Due
 
 function collectHits(ev: GameEvent[], into: SimHit[], row: number, ps: Player[]): void {
   const shot = ev.find((e) => e.t === 'shot')
-  if (!shot || shot.t !== 'shot') return
+  if (shot?.t !== 'shot') return
   const h = ev.find((e) => e.t === 'hit')
-  if (!h || h.t !== 'hit') return
+  if (h?.t !== 'hit') return
   const end = shot.ends[0] as [number, number, number]
   const src = shot.from as [number, number, number]
   into.push({

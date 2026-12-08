@@ -328,8 +328,8 @@ export function compare(rig: Csv, sim: Csv, o: CompareOptions): Report {
 
   const q = firstDiv?.quantity.replace(/#\d+/, '') ?? ''
   const candidateRules = (
-    (o.rules ?? {})[firstDiv?.quantity ?? ''] ??
-    (o.rules ?? {})[q] ??
+    o.rules?.[firstDiv?.quantity ?? ''] ??
+    o.rules?.[q] ??
     []
   ).map((rule) => ({
     rule,

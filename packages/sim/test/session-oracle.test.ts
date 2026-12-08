@@ -34,7 +34,6 @@ const TOL_Z = 5e-3
 const TOL_V = 1e-3
 const TOL_ACC = 1e-3
 const TOL_PUNCH = 0.05
-const TOL_TIMER = 0.03 // seconds
 
 function load(name: string) {
   const dir = new URL('./fixtures/oracle/', import.meta.url)
@@ -94,11 +93,6 @@ describe('sim Game vs reference dll oracle: 60 s session on aim_duztec (input-fo
       }
     }
 
-    const o0 = out[0]
-    // Displacement baselines are captured post-step-0 (sim) against oracle row 0, aligning the anchors.
-    let sx0 = 0
-    let sy0 = 0
-    let sz0 = 0
     for (let i = 0; i < out.length; i++) {
       const row = inp[i]
       const b = row[3]
@@ -120,11 +114,6 @@ describe('sim Game vs reference dll oracle: 60 s session on aim_duztec (input-fo
         viewTick: g.tick,
       }
       g.step()
-      if (i === 0) {
-        sx0 = p.move.pos[0]
-        sy0 = p.move.pos[1]
-        sz0 = p.move.pos[2]
-      }
       const o = out[i]
       const gun = p.guns[p.slot]
       // Displacement from row 0 (absorbs any spawn-frame nudge in either engine).

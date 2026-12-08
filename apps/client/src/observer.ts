@@ -199,7 +199,7 @@ export class Observer {
     const v = this.vel
     const speed = Math.hypot(v[0], v[1], v[2])
     if (speed >= 1) {
-      const control = speed < SPEC_STOP_SPEED ? SPEC_STOP_SPEED : speed
+      const control = Math.max(speed, SPEC_STOP_SPEED)
       const drop = FRICTION * SPEC_FRICTION_SCALE * control * dt
       const ns = Math.max(speed - drop, 0) / speed
       this.vel = [v[0] * ns, v[1] * ns, v[2] * ns]
