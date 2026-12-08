@@ -1,4 +1,4 @@
-4b2f9753ae826a520b616f37620a0e1c  ./README.md
+34f68cbc1c21f186313b9ff341766306  ./README.md
 75d505b4e42752dc0dbad3baa2bcd5f5  ./bsp_entlump.py.txt
 e2f7fb0738064d481c161351ed20ef1f  ./entlump-text.txt
 4c079b4dd8b833b6ae415d6e64e756d0  ./entlump.out.txt
