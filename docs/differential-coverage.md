@@ -118,4 +118,6 @@ Filing process (judge, relayed by Main 2026-12-07 6:16 PM):
 | p1 seed 12345 | duel fixtures (WIP branch) | row 269 | not relayed | not relayed | rig-side | QUARANTINED (judge), no row | not relayed | none |
 | p1 passing pins | duel fixtures (WIP branch) | none | first shot and every tap shot row, spread draws, directions, semi-auto clip, hitgroup per hit | spread draws 2e-7, directions 1e-4, others exact | not applicable | no divergence | none | none |
 
+Conditions (relayed by Main 2026-12-07 7:25 PM): duck timing (1.294) NATIVE. Weapon rows 1.295 to 1.298 were seen at 40 ms, so SECONDARY until reproduced at msec 10. Rows 1.299 and 1.300 stay condition-pending. Times and values are filled from the tool's text lines when the sims lane PR lands.
+
 Condition ruling (judge, relayed): the weapon primary cell is msec 10; msec 40 and 50 are secondary for weapons. Source of every line above: WIP branch sim/differential-tool abd0557 and 2b6120f, not on main; relayed, not VERIFIED by me.
