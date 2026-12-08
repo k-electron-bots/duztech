@@ -32,7 +32,13 @@ function load(name: string) {
       .trim()
       .split('\n')
       .map((l) => l.split(',').map(Number))
-  return { inp: rd(`${name}.in.csv`), out: rd(`${name}.out.csv`).slice(1) }
+  const raw = readFileSync(new URL(`${name}.out.csv`, dir), 'utf8').trim().split('\n')
+  const timeCol = (raw[0] as string).split(',').indexOf('time')
+  // Frame k works with the capture's PRINTED time at row k-1 (command-start convention, judge ruling
+  // 2026-12-07; the printed row times are post-frame). Row 0 has no predecessor; one grid step back.
+  const times = raw.slice(1).map((l) => Number(l.split(',')[timeCol]))
+  const t0 = (times[0] as number) - ((times[1] as number) - (times[0] as number))
+  return { inp: rd(`${name}.in.csv`), out: rd(`${name}.out.csv`).slice(1), times, t0 }
 }
 
 // Shot indices at which the oracle's recorded lateral delta changes sign (a KickBack
@@ -69,7 +75,7 @@ function flipRng(flipShots: Set<number>): Rng {
 }
 
 function run(name: string, rng?: Rng, initYawDir?: 1 | -1) {
-  const { inp, out } = load(name)
+  const { inp, out, times, t0 } = load(name)
   const g = newGun('ak47')
   deployGun(g, 0)
   // Lateral direction state: the source's m_iDirection is a zero-initialized BOOL (weapons.h:441), so the oracle's first lateral kick goes
@@ -98,9 +104,10 @@ function run(name: string, rng?: Rng, initYawDir?: 1 | -1) {
       oraShotRows.push(i)
     }
     const fire = (inp[i][3] & 1) !== 0
-    tickGun(g, i)
+    tickGun(g, i, i > 0 ? (times[i - 1] as number) : t0, fire)
     const rays = tryFire(g, {
       tick: i,
+      time: i > 0 ? (times[i - 1] as number) : t0,
       seed: 0,
       speed2d: Math.hypot(o[5], o[6]),
       onGround: (o[12] & FL_ONGROUND) !== 0,
