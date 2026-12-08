@@ -1,0 +1,20 @@
+#!/usr/bin/env python3
+"""gen-fl.py SEED > in1.csv : flinch-pose shooter script at 10 ms rows (ent 1, glock18, burst toggled once at start). cols fwd,side,up,btn,pitch,yaw,msec,sel,seed.
+IN_ATTACK=1 IN_ATTACK2=2048 (burst toggle). Env SX = shooter x (default -2129.99), SHY/SHZ = plane shift of the first burst shot caused by spread (calibrated per seed), NCYC cycles.
+Desired first-shot points at the victim plane x=-1930 (offsets from victim centre y=-987.99, absolute z): HEAD (2,-4.5), CHEST (-2.5,-7), from the DUZ_RAYSCAN map (shooter y -987.99 = victim y, so the offset is dy). Aim = desired - shift."""
+import sys,math,os
+seed=int(sys.argv[1]); R=[]
+sx=float(os.environ.get('SX','-2129.99')); shy=float(os.environ.get('SHY','0')); shz=float(os.environ.get('SHZ','0')); ncyc=int(os.environ.get('NCYC','24'))
+def aim(ty,tz):
+    dx=-1930-sx; dy=ty; dz=tz+10.9688
+    return -math.degrees(math.atan2(dz,dx)), math.degrees(math.atan2(dy,dx))
+def row(b,P,Y): R.append('0,0,0,%d,%.5f,%.5f,10,0,%d'%(b,P,Y,seed))
+Ph,Yh=aim(6-shy,-4-shz); Pc,Yc=aim(-2.5-shy,-7-shz)
+for _ in range(60): row(0,0,0)
+for k in range(ncyc):
+    P,Y=(Ph,Yh) if k%2==0 else (Pc,Yc)
+    if k==0: row(2048,P,Y)
+    for _ in range(3): row(0,P,Y)
+    row(1,P,Y)
+    for _ in range(80): row(0,P,Y)
+print('\n'.join(R))
