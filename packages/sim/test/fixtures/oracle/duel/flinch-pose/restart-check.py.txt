@@ -1,0 +1,18 @@
+import re,sys,glob
+# for each cell: hits (DUZHITF t, hg) vs victim flinch runs (DUZVF grid, seq); report hits that land inside a running flinch and whether desired seq differs
+for fn in sys.argv[1:]:
+    hits=[];vf=[]
+    for l in open(fn):
+        if l.startswith('DUZHITF'):
+            hits.append((float(re.search(r't=(\S+)',l)[1]),int(re.search(r'hg=(\d+)',l)[1])))
+        if l.startswith('DUZVF'):
+            vf.append((float(re.search(r'grid=(\S+)',l)[1]),int(re.search(r'seq=(\d+)',l)[1])))
+    inside=0;diff=0
+    for t,hg in hits:
+        want=100 if hg in (1,2) else 99
+        run=[s for g,s in vf if abs(g-t)<0.0006]
+        cur=[s for g,s in vf if g<t-0.0006][-1:] 
+        if cur and cur[0]!=19:
+            inside+=1
+            if cur[0]!=want: diff+=1
+    print(fn,'hits',len(hits),'inside-hold',inside,'differing-seq',diff)
