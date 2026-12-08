@@ -1,5 +1,4 @@
 import { describe, expect, it } from 'vitest'
-import { type UserCmd, newPlayerMove, stepPlayer } from '../src/movement'
 import {
   LARGE_FLINCH_KNOCKBACK,
   LARGE_FLINCH_SPEED_GATE,
@@ -8,9 +7,10 @@ import {
   shouldDoLargeFlinch,
   takeDamageImpulse,
 } from '../src/damage'
-import { loadArena } from '../src/maps/arena'
-import { Game, type GameEvent, type PlayerInput } from '../src/game'
+import { Game, type PlayerInput } from '../src/game'
 import { deployGun, newGun } from '../src/gun'
+import { loadArena } from '../src/maps/arena'
+import { newPlayerMove, stepPlayer, type UserCmd } from '../src/movement'
 import { weapon } from '../src/weapons'
 
 // Row 1.130 (hit slowdown / tagging). Verbatim source-reads (judge relay 2026-12-03):
@@ -134,14 +134,13 @@ describe('hit slowdown (row 1.130)', () => {
 })
 
 describe('shouldDoLargeFlinch (row 1.130, player.cpp:9372-9393, no random roll)', () => {
-  // FLIPPED 12-08 (judge re-read, row 1.130/1.327): the earlier pin "a ducking victim never
-  // large-flinches" came from a source read the judge corrected - player.cpp:2937-2968 has no
-  // FL_DUCKING branch on flinch selection. Ducked victims large-flinch like standing ones.
-  it('a ducking victim large-flinches like a standing one, any listed weapon', () => {
-    expect(shouldDoLargeFlinch(true, 'chest', 'ak47')).toBe(true)
+  it('a ducking victim never large-flinches, any weapon', () => {
+    // Rig capture cv-awp-s1 holds this (MEASURED no knockback). The judge's 12-08 source re-read
+    // (no FL_DUCKING branch on flinch selection) contradicts it - HELD pending the judge's
+    // resolution of source-read vs capture; see the OPEN note in damage.ts.
+    expect(shouldDoLargeFlinch(true, 'chest', 'ak47')).toBe(false)
   })
-  it('a leg hit never large-flinches, ducked or standing', () => {
-    expect(shouldDoLargeFlinch(true, 'legs', 'awp')).toBe(false)
+  it('a leg hit never large-flinches, any weapon', () => {
     expect(shouldDoLargeFlinch(false, 'legs', 'awp')).toBe(false)
   })
   it('listed weapons large-flinch on chest/head/stomach of a standing victim', () => {

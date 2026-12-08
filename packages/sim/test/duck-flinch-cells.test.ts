@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest'
+import { type Body, liveBoxes, traceHitboxes, traceShot } from '../src/damage'
 import { CROUCH_ONEHANDED_SETTLED } from '../src/hitbox-bones-crouch'
-import { liveBoxes, traceHitboxes, traceShot, type Body } from '../src/damage'
 import { loadArena } from '../src/maps/arena'
 
 // Row 1.327 (judge-ruled 2026-12-08): ducked victims play the STANDING flinch sequences
@@ -47,9 +47,18 @@ describe('ducked flinch pose (row 1.327)', () => {
     // centre = t + r * (local centre), r row-major.
     const c = [0, 1, 2].map((i) => ((head.min[i] as number) + (head.max[i] as number)) / 2)
     const p = [
-      head.t[0] + head.r[0] * (c[0] as number) + head.r[1] * (c[1] as number) + head.r[2] * (c[2] as number),
-      head.t[1] + head.r[3] * (c[0] as number) + head.r[4] * (c[1] as number) + head.r[5] * (c[2] as number),
-      head.t[2] + head.r[6] * (c[0] as number) + head.r[7] * (c[1] as number) + head.r[8] * (c[2] as number),
+      head.t[0] +
+        head.r[0] * (c[0] as number) +
+        head.r[1] * (c[1] as number) +
+        head.r[2] * (c[2] as number),
+      head.t[1] +
+        head.r[3] * (c[0] as number) +
+        head.r[4] * (c[1] as number) +
+        head.r[5] * (c[2] as number),
+      head.t[2] +
+        head.r[6] * (c[0] as number) +
+        head.r[7] * (c[1] as number) +
+        head.r[8] * (c[2] as number),
     ]
     const hit = traceHitboxes([-100, p[1] as number, p[2] as number], [1, 0, 0], true, 'onehanded')
     expect(hit?.group).toBe('head')
@@ -62,16 +71,31 @@ describe('ducked flinch pose (row 1.327)', () => {
     // Head box centre in the entity-origin frame: t + r * (local centre), r row-major.
     const c = [0, 1, 2].map((i) => ((hb.min[i] as number) + (hb.max[i] as number)) / 2)
     const p = [
-      hb.t[0] + hb.r[0] * (c[0] as number) + hb.r[1] * (c[1] as number) + hb.r[2] * (c[2] as number),
-      hb.t[1] + hb.r[3] * (c[0] as number) + hb.r[4] * (c[1] as number) + hb.r[5] * (c[2] as number),
-      hb.t[2] + hb.r[6] * (c[0] as number) + hb.r[7] * (c[1] as number) + hb.r[8] * (c[2] as number),
+      hb.t[0] +
+        hb.r[0] * (c[0] as number) +
+        hb.r[1] * (c[1] as number) +
+        hb.r[2] * (c[2] as number),
+      hb.t[1] +
+        hb.r[3] * (c[0] as number) +
+        hb.r[4] * (c[1] as number) +
+        hb.r[5] * (c[2] as number),
+      hb.t[2] +
+        hb.r[6] * (c[0] as number) +
+        hb.r[7] * (c[1] as number) +
+        hb.r[8] * (c[2] as number),
     ]
     const world = loadArena().world
     const origin: [number, number, number] = [A[0] - 48, A[1] + p[1], A[2] + p[2]]
     // The flinch pose can lean the head into the chest box's approach, so assert the ruling directly:
     // the ducked flinching victim is hittable at this standing-pose point and reads the SAME group as
     // its standing twin, where the crouch tables (ducked, no flinch) would MISS entirely.
-    const ducked = traceShot(world, origin, [1, 0, 0], [body({ ducked: true, painSeq: 99, pos: [...A] })], 1)
+    const ducked = traceShot(
+      world,
+      origin,
+      [1, 0, 0],
+      [body({ ducked: true, painSeq: 99, pos: [...A] })],
+      1,
+    )
     const standing = traceShot(world, origin, [1, 0, 0], [body({ painSeq: 99, pos: [...A] })], 1)
     const crouchPath = traceShot(world, origin, [1, 0, 0], [body({ ducked: true, pos: [...A] })], 1)
     expect(ducked.kind).toBe('player')

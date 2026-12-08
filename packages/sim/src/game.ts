@@ -27,7 +27,6 @@ import {
   fallDamage,
   type HitGroup,
   hitboxContains,
-  hitboxesLocal,
   LARGE_FLINCH_KNOCKBACK,
   LARGE_FLINCH_SPEED_GATE,
   LARGE_FLINCH_VEL_MOD,
