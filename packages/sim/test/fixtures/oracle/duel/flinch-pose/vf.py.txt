@@ -1,0 +1,9 @@
+import re,sys
+# print per-hit run of seq/frame (grid) for VF lines, runs of non-19 plus first 19
+L=[l for l in open(sys.argv[1]) if l.startswith('DUZVF')]
+out=[];run=[]
+for l in L:
+    g=float(re.search(r'grid=(\S+)',l)[1]);s=int(re.search(r'seq=(\d+)',l)[1]);f=float(re.search(r'frame=(\S+)',l)[1])
+    if s!=19: run.append((g,s,f))
+    elif run: run.append((g,s,f)); out.append(run); run=[]
+for r in out: print(' '.join('%.2f:%d:%.2f'%x for x in r))
