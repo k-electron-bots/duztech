@@ -117,7 +117,7 @@ index d34b74b..f6733ab 100644
  
  	if (m_LastHitGroup == HITGROUP_HEAD)
 diff --git a/regamedll/dlls/weapons.cpp b/regamedll/dlls/weapons.cpp
-index 6663e2e..7d65f2c 100644
+index 6663e2e..ab90a35 100644
 --- a/regamedll/dlls/weapons.cpp
 +++ b/regamedll/dlls/weapons.cpp
 @@ -762,10 +762,10 @@ void EXT_FUNC CBasePlayerWeapon::__API_HOOK(KickBack)(float up_base, float later
@@ -125,7 +125,7 @@ index 6663e2e..7d65f2c 100644
  	}
  
 -	if (direction_change > 0 && !RANDOM_LONG(0, direction_change)) // be sure to not waste RNG consumption
-+	if (direction_change > 0) { static unsigned duzKbN = 0; bool duzFlip; if (getenv("DUZ_DUEL")) { int duzV = UTIL_SharedRandomLong(0xD1000u + duzKbN++, 0, direction_change); duzFlip = (duzV == 0); printf("DUZKB k=%u t=%.4f draw=%d range=%d weapon=%d site=765\n", duzKbN - 1, gpGlobals->time, duzV, direction_change, (int)m_iId); } else duzFlip = !RANDOM_LONG(0, direction_change); if (duzFlip) // DUZ rig: pinned RNG
++	if (direction_change > 0) { static unsigned duzKbN = 0; bool duzFlip; if (getenv("DUZ_DUEL")) { unsigned duzK = duzKbN++; const char *duzSd = getenv("DUZ_KBSEED"); const char *duzZ = getenv("DUZ_KBZERO"); int duzV = UTIL_SharedRandomLong(0xD1000u + (duzSd ? (unsigned)atoi(duzSd) * 65536u : 0u) + duzK, 0, direction_change); if (duzZ) { char duzB[128]; Q_snprintf(duzB, sizeof(duzB), ",%s,", duzZ); char duzT[16]; Q_snprintf(duzT, sizeof(duzT), ",%u,", duzK); if (strstr(duzB, duzT)) duzV = 0; } duzFlip = (duzV == 0); printf("DUZKB k=%u t=%.4f draw=%d range=%d weapon=%d site=765\n", duzKbN - 1, gpGlobals->time, duzV, direction_change, (int)m_iId); } else duzFlip = !RANDOM_LONG(0, direction_change); if (duzFlip) // DUZ rig: pinned RNG
  	{
  		m_iDirection = !m_iDirection;
 -	}
@@ -138,7 +138,7 @@ index 6663e2e..7d65f2c 100644
  	}
  
 -	if (!RANDOM_LONG(0, direction_change))
-+	{ static unsigned duzKbN = 0; bool duzFlip; if (getenv("DUZ_DUEL")) { int duzV = UTIL_SharedRandomLong(0xD1000u + duzKbN++, 0, direction_change); duzFlip = (duzV == 0); printf("DUZKB k=%u t=%.4f draw=%d range=%d weapon=%d site=806\n", duzKbN - 1, gpGlobals->time, duzV, direction_change, (int)m_iId); } else duzFlip = !RANDOM_LONG(0, direction_change); if (duzFlip)
++	{ static unsigned duzKbN = 0; bool duzFlip; if (getenv("DUZ_DUEL")) { unsigned duzK = duzKbN++; const char *duzSd = getenv("DUZ_KBSEED"); const char *duzZ = getenv("DUZ_KBZERO"); int duzV = UTIL_SharedRandomLong(0xD1000u + (duzSd ? (unsigned)atoi(duzSd) * 65536u : 0u) + duzK, 0, direction_change); if (duzZ) { char duzB[128]; Q_snprintf(duzB, sizeof(duzB), ",%s,", duzZ); char duzT[16]; Q_snprintf(duzT, sizeof(duzT), ",%u,", duzK); if (strstr(duzB, duzT)) duzV = 0; } duzFlip = (duzV == 0); printf("DUZKB k=%u t=%.4f draw=%d range=%d weapon=%d site=806\n", duzKbN - 1, gpGlobals->time, duzV, direction_change, (int)m_iId); } else duzFlip = !RANDOM_LONG(0, direction_change); if (duzFlip)
  	{
  		m_iDirection = !m_iDirection;
 -	}
