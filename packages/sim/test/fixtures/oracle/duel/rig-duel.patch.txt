@@ -669,7 +669,7 @@ index 45269d5..28cf70d 100644
  	{
  		if (fFirst)
 diff --git a/regamedll/game_shared/bot/bot.cpp b/regamedll/game_shared/bot/bot.cpp
-index 52d1f4d..d90b2e2 100644
+index 52d1f4d..81d3470 100644
 --- a/regamedll/game_shared/bot/bot.cpp
 +++ b/regamedll/game_shared/bot/bot.cpp
 @@ -64,13 +64,14 @@ Vector CBot::GetAutoaimVector(float flDelta)
@@ -690,7 +690,7 @@ index 52d1f4d..d90b2e2 100644
  		{
  			m_flNextFullBotThink = gpGlobals->time + g_flBotFullThinkInterval;
  
-@@ -254,12 +255,163 @@ bool CBot::IsUsingScope() const
+@@ -254,12 +255,174 @@ bool CBot::IsUsingScope() const
  	return false;
  }
  
@@ -769,6 +769,16 @@ index 52d1f4d..d90b2e2 100644
 +	for (int i = 0; i < duzHbN; i++) if (duzHbRows[i] == r) return true;
 +	return false;
 +}
++static void DuzProbeRun(int r)
++{
++	static FILE *duzPf = nullptr; static bool duzPrInit = false; static int duzProw = -1;
++	if (!duzPrInit) { duzPrInit = true; const char *pr = getenv("DUZ_PROBEROW"); if (pr) duzProw = atoi(pr); const char *f = getenv("DUZ_PROBE"); if (f) duzPf = fopen(f, "r"); }
++	if (r != duzProw || !duzPf) return;
++	edict_t *pentIgn = nullptr; CBasePlayer *p1 = UTIL_PlayerByIndex(1); if (p1) pentIgn = ENT(p1->pev);
++	char ln[256]; int li = 0;
++	while (fgets(ln, sizeof(ln), duzPf)) { float sx, sy, sz, dx, dy, dz; if (sscanf(ln, "%f,%f,%f,%f,%f,%f", &sx, &sy, &sz, &dx, &dy, &dz) != 6) continue; Vector vs(sx, sy, sz), vd(dx, dy, dz); TraceResult tr; TRACE_LINE(vs, vs + vd * 8192.0f, 0, pentIgn, &tr); printf("DUZPRB row=%d line=%d src=%.4f,%.4f,%.4f dir=%.7f,%.7f,%.7f frac=%.7f hg=%d ent=%d end=%.4f,%.4f,%.4f\n", r, li, sx, sy, sz, dx, dy, dz, (float)tr.flFraction, tr.iHitgroup, tr.pHit ? ENTINDEX(tr.pHit) : 0, tr.vecEndPos.x, tr.vecEndPos.y, tr.vecEndPos.z); li++; }
++	fflush(stdout);
++}
 +static void DuzHitboxDump(CBasePlayer *pp, int r)
 +{
 +	edict_t *ed = ENT(pp->pev); studiohdr_t *sh = (studiohdr_t *)GET_MODEL_PTR(ed);
@@ -840,6 +850,7 @@ index 52d1f4d..d90b2e2 100644
 +		g_duzSeedOverride = -1;
 +	}
 +	if (e == 2 && fout[e] && DuzHbDumpListed(row[e])) DuzHitboxDump(p, row[e]);
++	if (e == 2 && fout[e]) DuzProbeRun(row[e]);
 +	if (fout[e]) { CBasePlayerWeapon *w = p->m_pActiveItem ? (CBasePlayerWeapon *)p->m_pActiveItem : nullptr; fprintf(fout[e], "%d,%d,%.4f,%.4f,%.4f,%.4f,%.4f,%.4f,%.4f,%.4f,%.4f,%.0f,%.0f,%d,%d,%d,%.5f,%d,%d,%.4f,%.4f,%d,%.4f,%.4f,%d,%d,%.4f,%d,%u,%d,%.1f,%.1f,%.0f,%.0f,%.0f,%d\n", row[e]++, e, g_duzGrid ? g_duzT[e] : (double)gpGlobals->time, p->pev->origin.x, p->pev->origin.y, p->pev->origin.z, p->pev->velocity.x, p->pev->velocity.y, p->pev->velocity.z, p->pev->v_angle.x, p->pev->v_angle.y, p->pev->health, p->pev->armorvalue, (int)p->pev->deadflag, p->pev->flags, (int)msec, w ? w->m_flAccuracy : -1.0f, w ? w->m_iShotsFired : -1, w ? w->m_iClip : -1, p->pev->punchangle.x, p->pev->punchangle.y, w ? w->m_iId : -1, w ? w->m_flNextPrimaryAttack : -1.0f, w ? w->m_flNextSecondaryAttack : -1.0f, (int)p->pev->button, (int)p->m_bCanShoot, (float)p->m_flNextAttack, (w && w->m_iPrimaryAmmoType >= 0) ? p->m_rgAmmo[w->m_iPrimaryAmmoType] : -1, seed >= 0 ? (unsigned)seed : (unsigned)p->random_seed, w ? w->m_iWeaponState : -1, p->pev->fov, p->pev->maxspeed, f, sd, u, b); fflush(fout[e]); }
 +	return true;
 +}
@@ -854,7 +865,7 @@ index 52d1f4d..d90b2e2 100644
  
  	if (IsCrouching())
  	{
-@@ -277,7 +429,94 @@ void CBot::ExecuteCommand()
+@@ -277,7 +440,94 @@ void CBot::ExecuteCommand()
  
  	// Run mimic command
  	usercmd_t botCmd;
@@ -950,7 +961,7 @@ index 52d1f4d..d90b2e2 100644
  	{
  		botCmd.forwardmove = m_forwardSpeed;
  		botCmd.sidemove    = m_strafeSpeed;
-@@ -295,7 +534,11 @@ void CBot::ExecuteCommand()
+@@ -295,7 +545,11 @@ void CBot::ExecuteCommand()
  	m_flPreviousCommandTime = gpGlobals->time;
  
  	// Run the command

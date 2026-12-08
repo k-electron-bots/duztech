@@ -1,0 +1,38 @@
+#!/usr/bin/env python3
+"""probe-an.py : read DUZPRB probe results (cvpb-s1/stpb events.txt) against the committed
+hit-tick pose (cvhb-s1 row 170 / hb-a1 row 10) and print per-face margins + corner profile.
+Interpretation-free: reports where each ray's trace stopped in head-bone (DUZHBM) space."""
+import re, numpy as np
+def loadhb(fn,row):
+    mats={}; defs={}
+    for line in open(fn):
+        if line.startswith('DUZHBM') and f'row={row} ' in line:
+            m=re.match(r'DUZHBM row=\d+ b=(\d+) m=([-\d.,]+)',line)
+            mats[int(m.group(1))]=np.array([float(x) for x in m.group(2).split(',')]).reshape(3,4)
+        elif line.startswith('DUZHBDEF') and f'row={row} ' in line:
+            m=re.match(r'DUZHBDEF row=\d+ h=(\d+) bone=(\d+) group=(\d+) bbmin=([-\d.,]+) bbmax=([-\d.,]+)',line)
+            defs[int(m.group(1))]=(int(m.group(2)),int(m.group(3)),np.array([float(x) for x in m.group(4).split(',')]),np.array([float(x) for x in m.group(5).split(',')]))
+    return defs,mats
+def readprb(fn):
+    out={}
+    for line in open(fn):
+        if not line.startswith('DUZPRB'): continue
+        m=re.match(r'DUZPRB row=\d+ line=(\d+) src=([-\d.,]+) dir=([-\d.,]+) frac=([-\d.]+) hg=(-?\d+) ent=(-?\d+) end=([-\d.,]+)',line)
+        out[int(m.group(1))]=(float(m.group(4)),int(m.group(5)),int(m.group(6)),np.array([float(x) for x in m.group(7).split(',')]))
+    return out
+for tag,hbfn,row,prbfn in [("DUCKED","cvhb-s1-r1.events.txt",170,"cvpb-s1-r1.events.txt"),("STANDING","hb-a1.events.txt",10,"stpb-r1.events.txt")]:
+    defs,mats=loadhb(hbfn,row); prb=readprb(prbfn)
+    bn,g,bmin,bmax=defs[11]; M=mats[bn]; R=M[:,:3]; t=M[:,3]
+    print(f"== {tag} head box bbmin={bmin} bbmax={bmax}, |R| col sums {np.round(np.abs(R).sum(axis=0),5)}")
+    be=lambda li: R.T@(prb[li][3]-t)
+    print("line 0 (live ray): frac",prb[0][0],"hg",prb[0][1],"end_bone",np.round(be(0),5))
+    # +y face: all hg1 entries with end_y > bmax.y ; report the constant face level
+    ys=[be(li)[1] for li in prb if prb[li][1]==1 and be(li)[1]>bmax[1]]
+    zs=[be(li)[2] for li in prb if prb[li][1]==1 and be(li)[2]>bmax[2]]
+    print("+y face level(s):",sorted(set(round(float(v),4) for v in ys)))
+    print("+z face level(s):",sorted(set(round(float(v),4) for v in zs)))
+    # corner profile: fan lines 203..233
+    for i in range(203,234):
+        s=round(-1.5+0.1*(i-203),4)
+        if prb[i][1]==1: print("fan s=%+.1f end_bone=%s"%(s,np.round(be(i),4)))
+    print("shield ray line 234: hg",prb[234][1],"frac",prb[234][0])

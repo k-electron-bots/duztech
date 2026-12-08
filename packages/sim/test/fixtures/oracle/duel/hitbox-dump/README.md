@@ -38,6 +38,19 @@ bot_add creation, AI skipped under DUZ_DUEL, no bot AI. Victim idle, usp, at -19
 - Victim row 170 (t=201.7100) DUZHBHDR: seq 16, frame 179.1484, blend 53,127, gaitseq 2, gaityaw 127.4436, ctrl 0,0,0,0 — matches the DUZPOSE line printed inside the live hit exactly (a priori pose check PASS). n=2: r1 == r2 byte-identical on all DUZHB lines.
 - The live DUZFB ray (src -2129.99,-987.99,-10.9688, dir 0.9974859,-0.0117099,-0.0698943) resolved hg1 at dist 192.70927 (DUZHITF, both shots).
 
+## DUZ_PROBE: engine trace probe rays (cs.so ae8e7b1bf732c6ff887c2960b8886156, judge spec 2026-12-07)
+
+Rig: DUZ_PROBE=file, one ray per line (`sx,sy,sz,dx,dy,dz`), DUZ_PROBEROW=N runs all rays at victim row N through the EXACT call the bullet path uses — `TRACE_LINE(src, src+dir*8192, dont_ignore_monsters(0), ENT(ent1), &tr)` (cbase.cpp:1372 → util.cpp:851) — printing DUZPRB row/line/src/dir/frac/hg/ent/end. Probe inputs: probes-ducked.txt (cvhb-s1 row-170 pose, DUZ_PROBEROW=170, idle shooter so the victim stays in seq 16), probes-standing.txt (hb-a1 row-10 pose, DUZ_PROBEROW=10). 235 rays each: line 0 = the exact cv-awp-s1 live ray; lines 1-121 = bone-space y-scan through head-box center (bmin.y-1.5 .. bmax.y+1.5, 0.1 steps); lines 122-202 = z-scan; lines 203-233 = 45-degree corner fan in the y-z plane around the (+y,+z) corner; line 234 = ray aimed at the shield-box center (bone 12, group 8). Analysis: probe-an.py.txt. n=2 byte-identical on all 235 lines for both poses (cvpb-s1-r1 == cvpb-s1-r2, stpb-r1 == stpb-r2).
+
+### Results (MEASURED)
+- (a) Bar PASS: line 0 reproduces the live hit EXACTLY — frac 0.0235241, hg 1, end -1937.7651,-990.2466,-24.4381, identical to DUZHITF. No hidden frame state; the engine trace is deterministic and reproducible through this call.
+- (d) Shield ray: aimed straight at the shield-box center, the unshielded victim resolves hg 4 (ducked) / hg 2 (standing) — group 8 is never returned. The shield hitbox is excluded in the live path. VERIFIED.
+- The effective trace volume of the head box is an AXIS-ALIGNED inflated box in DUZHBM bone space: every ray that hits hg1 through the +y face stops at y = 5.2334 (ducked) / 5.2543 (standing) — constant to 1e-4 across all entry z and x; likewise +z face at z = 3.2495 (ducked) / 3.2433 (standing). This includes center rays: the whole box reads as one inflated AABB.
+- Per-face margins over the raw bbmax (svct = 1.0000): +y 0.7334 (ducked) / 0.7543 (standing); +z 0.7495 (ducked) / 0.7433 (standing). Margins are NOT 1.0, NOT equal across axes, and vary with the pose. -y, -z and x margins are NOT cleanly readable from this set (the scan rays are angled; near-edge rays graze adjacent faces) — perpendicular-axis rays would be the next probe.
+- Corner profile (fan): entries sit on the +y face out to z ≈ 3.21-3.25 and on the +z face out to y ≈ 3.33 (s = +1.5 enters the +z face with y = 3.3256). The corner is SQUARE at (5.2334, 3.2495) ducked — inflated AABB, not a swept sphere (round) and not chamfered.
+- Observed regularity (reported, not fitted): margin / column-sum(|R|) is 0.522 on all four measured margins across both poses (0.5216-0.5223). No rule asserted.
+- Standing-pose note: the DUZHBHDR frame= counter at row 10 can alias wildly between boots (108.6299 vs 235.3291) while every DUZHBM matrix stays byte-identical — the aim-blend frame counter aliases, the pose does not jitter. This refines the earlier "+/-0.05 jitter" note: frame= on standing rows carries no pose information.
+
 ## sv_clienttrace shape probe (judge spec d) — svct-probe.py.txt
 Ray of the live shot traced offline against the row-170 pose (DUZHBDEF + DUZHBM). Entry distances, first non-shield hitbox:
 - point ray (inflate 0):          head h=11 at 194.96540
