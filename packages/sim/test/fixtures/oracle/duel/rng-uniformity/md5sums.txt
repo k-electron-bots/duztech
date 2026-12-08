@@ -1,0 +1,4 @@
+6520d6af4d81b5a2c7f4a69446e28fd1  README.md
+4713aa6a4024630f0a381bd03a34074a  battery.py.txt
+15e7982d166cf120ebc7b9fff453c2cc  smdump-1000x16.txt
+0eab23fc0d8fbe05f4b83dbe76ae14af  uni2.py.txt

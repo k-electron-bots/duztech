@@ -1,0 +1,48 @@
+import math
+GOLD=0x9E3779B97F4A7C15; M=(1<<64)-1
+def mix(z):
+    z=((z^(z>>30))*0xBF58476D1CE4E5B9)&M
+    z=((z^(z>>27))*0x94D049BB133111EB)&M
+    return z^(z>>31)
+def sm2(tag,k,cs):  # proposed: pre-mixed state
+    st=mix((cs*GOLD+tag*0xD1)&M)
+    return mix((st+(k+1)*GOLD)&M)
+def gammq(a,x):
+    if x<a+1:
+        s=1.0/a; d=1.0/a
+        for n in range(1,500):
+            d*=x/(a+n); s+=d
+            if abs(d)<abs(s)*1e-15: break
+        return 1.0-s*math.exp(-x+a*math.log(x)-math.lgamma(a))
+    b=x+1-a; c=1e30; d=1/b; h=d
+    for i in range(1,500):
+        an=-i*(i-a); b+=2; d=an*d+b
+        if abs(d)<1e-30: d=1e-30
+        c=b+an/c
+        if abs(c)<1e-30: c=1e-30
+        d=1/d; dl=d*c; h*=dl
+        if abs(dl-1)<1e-15: break
+    return h*math.exp(-x+a*math.log(x)-math.lgamma(a))
+def chi2_p(counts,exp):
+    x2=sum((c-exp)**2/exp for c in counts); df=len(counts)-1
+    return x2,df,gammq(df/2.0,x2/2.0)
+N=1000; seeds=[0,1,12345]; ranges=[5,6,7,8,10]
+allpass=True; worst=1.0
+for R in ranges:
+    pooled=[0]*(R+1); pm=0
+    for s in seeds:
+        v=[sm2(2,k,s)%(R+1) for k in range(N)]
+        cnt=[0]*(R+1)
+        for x in v: cnt[x]+=1
+        x2,df,p=chi2_p(cnt,N/(R+1.0)); worst=min(worst,p)
+        mean=sum(v)/N; var=((R+1)**2-1)/12.0; z=(mean-R/2.0)/math.sqrt(var/N)
+        if p<=0.01 or abs(z)>3: allpass=False; print("FAIL R=%d seed=%d p=%.4f z=%.2f"%(R,s,p,z))
+        for i in range(R+1): pooled[i]+=cnt[i]
+        pm+=sum(v)
+    x2,df,p=chi2_p(pooled,N*len(seeds)/(R+1.0)); worst=min(worst,p)
+    n=N*len(seeds); mean=pm/n; var=((R+1)**2-1)/12.0; z=(mean-R/2.0)/math.sqrt(var/n)
+    print("R=%2d POOLED n=%d p=%.4f mean=%.4f z=%+.2f"%(R,n,p,mean,z))
+    if p<=0.01 or abs(z)>3: allpass=False
+a=[sm2(2,k,0) for k in range(1000)]; b=[sm2(2,k,1) for k in range(1000)]
+print("seed0 vs seed1 shared draws under fix:", len(set(a)&set(b)), "of 1000 (chance ~ %d)"%(sum(1 for _ in range(1))))
+print("OVERALL:", "PASS" if allpass else "FAIL", "worst p=%.4f"%worst)
