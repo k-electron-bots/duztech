@@ -90,3 +90,21 @@ Rig is real-time and one server at a time on the 2 shared cores, so wall time is
 | long matches, 120 s | 100 | 120 s | 145 s | 4.0 h | 8.1 h |
 | "hours of play": 10 h game time in 120 s matches | 300 | 120 s | 145 s | 12.1 h | 24.2 h |
 Overhead share: 56% at 20 s, 17% at 120 s. Game time per wall hour: 0.44 h at 20 s, 0.83 h at 120 s (single pass), half that with n = 2. The sim side is cheap (a 2600-row cell replays in well under a second in the existing tests), so the rig sets the pace. To reach hours of game time, matches must be long (about 120 s or more) and the n = 2 repeat must be a policy choice for the judge: every cell (doubles the cost) or one cell per (scenario, level) class plus any cell that diverges [D, judge]. No parallel rig runs. Pickups add walking time only. The 110 s timeout in run-duel.sh must rise for matches above about 85 s [U, path 2].
+
+## 12. Scale plan: 1000 matches, several clients per match (v4 draft)
+
+All wall figures are INFERRED from 25 s fixed rig overhead per run plus game time, one run at a time. None is measured at scale.
+
+Stages (each stage must be clean before the next starts):
+| Stage | Matches | Game time | Wall per run | Total wall |
+| 1 | 40 (5 levels x 8 seeds, glock/usp, 10 ms) | 20 s | 45 s | 0.5 h |
+| 2 | 200 (adds m4a1/awp pickup scenarios, reload/switch channels) | 60 s | 85 s | 4.7 h |
+| 3 | 1000 (full grid, plus water/falls later, outside the safe box) | 60 s | 85 s | 23.6 h |
+| 3 alt | 1000 at 120 s | 120 s | 145 s | 40.3 h |
+With n=2 on divergent cells only, add about the divergent fraction. Boot sharing (several cells per boot) would cut the 25 s term; path 2 to report.
+
+Grid: scenario (duel glock, pickup m4a1, pickup awp, mixed) x T level (0, .25, .5, .75, 1) x seed. 1000 matches is about 4 scenarios x 5 levels x 50 seeds.
+
+Clients per match: N = 2 is the base. More clients keep wall time near flat and multiply per-player data and interactions (N clients give N streams and N(N-1) shooter/target pairs). Needs from path 2: does the rig harness support more than 2 clients per match, and what changes. Open for the judge: bars per client or per match, ordering of same-frame events, 10-hit/3-group rule scope. Until ruled, the rule is kept per client, reported per cell.
+
+Each client is one stream file; the manifest has one row per client with stream hash, seed, level, msec, weapon, scenario.
