@@ -1,2 +1,87 @@
-{"rig":{"cs_so_md5":"9fae18bda269e26fa6a452a47549c26c","regamedll_base_commit":"1f16a7f25c14","patch":"rig-duel.patch.txt","driver":"run-duel.sh.txt","hlds_args":"+maxplayers 8 +sv_lan 1 +mp_freezetime 0 +host_framerate 0.01 +clockwindow 1000 +map aim_duztec -norestart; console: mp_buytime 0, mp_freezetime 0"},
-"captures":[{"id":"p1-glock","seeds":[0,1,12345],"env":{"DUZ_DUEL":"1","DUZ_GIVE1":"weapon_glock18","DUZ_GIVE2":"weapon_usp","DUZ_POS1":"-2499.99,-987.99,-27.9688","DUZ_POS2":"-1929.99,-987.99,-27.9688","DUZ_YAW1":"0","DUZ_YAW2":"180","DUZ_HP1":"100","DUZ_HP2":"9999","DUZ_ARMOR1":"0","DUZ_ARMOR2":"0","DUZ_SETTLE":"700 (default)","DUZ_FIRST":"t (ent1)","DUZ_SECOND":"ct (ent2)"},"inputs":["p1-glock/seedS.in1.csv","p1-glock/target.in2.csv"],"outputs":["p1-glock/seedS.out1.csv","p1-glock/seedS.out2.csv","p1-glock/seedS.events.txt"],"rows":475,"repeats_final_build":{"seed0":3,"byte_identical":true,"seed1":1,"seed12345":1}}]}
+{
+ "rig": {
+  "cs_so_md5": "9fae18bda269e26fa6a452a47549c26c",
+  "regamedll_base_commit": "1f16a7f25c14",
+  "patch": "rig-duel.patch.txt",
+  "driver": "run-duel.sh.txt",
+  "hlds_args": "+maxplayers 8 +sv_lan 1 +mp_freezetime 0 +host_framerate 0.01 +clockwindow 1000 +map aim_duztec -norestart; console: mp_buytime 0, mp_freezetime 0",
+  "cs_so_md5_final": "ccc2fe2224fcc95653cd5d499e72891e"
+ },
+ "captures": [
+  {
+   "id": "p1-glock",
+   "seeds": [
+    0,
+    1,
+    12345
+   ],
+   "env": {
+    "DUZ_DUEL": "1",
+    "DUZ_GIVE1": "weapon_glock18",
+    "DUZ_GIVE2": "weapon_usp",
+    "DUZ_POS1": "-2499.99,-987.99,-27.9688",
+    "DUZ_POS2": "-1929.99,-987.99,-27.9688",
+    "DUZ_YAW1": "0",
+    "DUZ_YAW2": "180",
+    "DUZ_HP1": "100",
+    "DUZ_HP2": "9999",
+    "DUZ_ARMOR1": "0",
+    "DUZ_ARMOR2": "0",
+    "DUZ_SETTLE": "700 (default)",
+    "DUZ_FIRST": "t (ent1)",
+    "DUZ_SECOND": "ct (ent2)"
+   },
+   "inputs": [
+    "p1-glock/seedS.in1.csv",
+    "p1-glock/target.in2.csv"
+   ],
+   "outputs": [
+    "p1-glock/seedS.out1.csv",
+    "p1-glock/seedS.out2.csv",
+    "p1-glock/seedS.events.txt"
+   ],
+   "rows": 475,
+   "repeats_final_build": {
+    "seed0": 3,
+    "byte_identical": true,
+    "seed1": 1,
+    "seed12345": 1
+   }
+  },
+  {
+   "id": "p1-glock-v2",
+   "script": "p1-glock-v2/gen.py.txt SEED MSEC",
+   "md5s": "p1-glock-v2/md5sums.txt",
+   "cells": [
+    {
+     "files": "m40-s{0,1,12345}-r{1,2,3}",
+     "build": "9fae18bda269e26fa6a452a47549c26c",
+     "repeats": 3,
+     "exact": "all except m40-s1 out2 punchx",
+     "quarantined": "m40-s1-r*.out2.csv punchx, 6 rows from hit row 361 (unpinned RANDOM_FLOAT head kick z)"
+    },
+    {
+     "files": "m50-s0-r{1,2}",
+     "build": "9fae18bda269e26fa6a452a47549c26c",
+     "repeats": 2,
+     "exact": "all"
+    },
+    {
+     "files": "f10-s{0,1,12345}-r{1,2}",
+     "msec": 10,
+     "build": "ccc2fe2224fcc95653cd5d499e72891e",
+     "repeats": 2,
+     "exact": "all",
+     "primary": true
+    },
+    {
+     "files": "f40-s1-r{1,2}",
+     "msec": 40,
+     "build": "ccc2fe2224fcc95653cd5d499e72891e",
+     "repeats": 2,
+     "exact": "all (quarantine lifted by pinned kick draw)"
+    }
+   ]
+  }
+ ]
+}

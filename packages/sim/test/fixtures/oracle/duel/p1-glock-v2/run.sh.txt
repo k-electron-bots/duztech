@@ -9,4 +9,4 @@ PY
 export DUZ_IN1=$D/out/$TAG.in1.csv DUZ_IN2=$D/idle.in2.csv DUZ_OUT1=$D/out/$TAG.out1.csv DUZ_OUT2=$D/out/$TAG.out2.csv DUZ_GIVE1=weapon_glock18 DUZ_GIVE2=weapon_usp DUZ_POS1=-2499.99,-987.99,-27.9688 DUZ_POS2=-1929.99,-987.99,-27.9688 DUZ_YAW1=0 DUZ_YAW2=180 DUZ_HP1=100 DUZ_HP2=9999 DUZ_ARMOR1=0 DUZ_ARMOR2=0
 pkill hlds_linux 2>/dev/null; sleep 1
 nice bash ~/rig/run-duel.sh $D/out/$TAG aim_duztec ${SECS:-20}
-grep -E "^DUZ(FB|DMG|KILL)" $D/out/$TAG.srv.log > $D/out/$TAG.events.txt
+grep -E "^DUZ(FB|DMG|KILL|KICK)" $D/out/$TAG.srv.log > $D/out/$TAG.events.txt
