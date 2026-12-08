@@ -271,6 +271,8 @@ export function poseBoxesUncached(
 /**
  * Every bone origin in the entity-origin frame the boxes use (Rz(gaitYaw) Ry(anglesX), z + 36), for fitting the pose
  * against the rig's bone dumps (DUZBONE lines).
+ * originHalf anchors at the body's live origin, exactly like liveBoxes (judge 12-08 backlog): +36 standing
+ * or mid-transition, +18 for a settled-ducked fit. Parameterized before the first ducked fitting use.
  */
 export function poseBoneOrigins(
   b0: number,
@@ -280,6 +282,7 @@ export function poseBoneOrigins(
   gaitSeq = 1,
   poseClass: LivePoseClass = 'onehanded',
   aimFrame = 0,
+  originHalf = 36,
 ): [number, number, number][] {
   const mats = chainMats(b0, b1, gaitSeq, poseClass, aimFrame)
   const cy = Math.cos((gaitYaw * Math.PI) / 180)
@@ -289,7 +292,7 @@ export function poseBoneOrigins(
   const W = mm([cy, -sy, 0, sy, cy, 0, 0, 0, 1], [cp, 0, sp, 0, 1, 0, -sp, 0, cp])
   return mats.map((m) => {
     const t = mv(W, m.t)
-    return [t[0] as number, t[1] as number, (t[2] as number) + 36]
+    return [t[0] as number, t[1] as number, (t[2] as number) + originHalf]
   })
 }
 
