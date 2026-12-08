@@ -1,0 +1,39 @@
+#!/usr/bin/env python3
+# Perpendicular-axis probe v2: starts at face+3u OUTWARD (outside inflated box),
+# 3x3 grid within each face (u,v offsets +-1.5). Margins read from clip end.
+import math
+POSES = {
+ "ducked": dict(
+   R=[[-0.395923,-0.912564,-0.102335],[ 0.445966,-0.093666,-0.890135],[ 0.802720,-0.398063, 0.444057]],
+   t=(-1931.819092,-988.282837,-25.384558)),
+ "standing": dict(
+   R=[[-0.486297,-0.864528,-0.126914],[ 0.392667,-0.086463,-0.915607],[ 0.780595,-0.495092, 0.381518]],
+   t=(-1933.786011,-982.979858,-10.507836)),
+}
+FACES=[ # name, axis, plane, sign, uaxis, uhalf, vaxis, vhalf
+ ("px",0, 8.00,+1,1,4.5,2,2.5),
+ ("nx",0,-0.33,-1,1,4.5,2,2.5),
+ ("py",1, 4.50,+1,0,8.0,2,2.5),  # uhalf loosely 8 (x span -0.33..8); use +-1.5 grid anyway
+ ("ny",1,-4.50,-1,0,8.0,2,2.5),
+ ("pz",2, 2.50,+1,0,8.0,1,4.5),
+ ("nz",2,-2.50,-1,0,8.0,1,4.5),
+]
+STANDOFF=3.0
+BMIN=(-0.33,-4.50,-2.50); BMAX=(8.00,4.50,2.50)
+def b2w(R,t,b): return tuple(R[i][0]*b[0]+R[i][1]*b[1]+R[i][2]*b[2]+t[i] for i in range(3))
+def d2w(R,d): return tuple(R[i][0]*d[0]+R[i][1]*d[1]+R[i][2]*d[2] for i in range(3))
+for pose,P in POSES.items():
+    R=P["R"]; t=P["t"]; lines=[]; man=[]
+    for (nm,a,p,sgn,ua,uh,va,vh) in FACES:
+        uc=(BMIN[ua]+BMAX[ua])/2.0; vc=(BMIN[va]+BMAX[va])/2.0
+        for uo in (-1.5,0.0,1.5):
+            for vo in (-1.5,0.0,1.5):
+                b=[0.0,0.0,0.0]; b[a]=p+sgn*STANDOFF; b[ua]=uc+uo; b[va]=vc+vo
+                bd=[0.0,0.0,0.0]; bd[a]=-sgn
+                w=b2w(R,t,b); dw=d2w(R,tuple(bd))
+                n=math.sqrt(sum(x*x for x in dw)); dw=tuple(x/n for x in dw)
+                lines.append("%.4f,%.4f,%.4f,%.7f,%.7f,%.7f"%(w[0],w[1],w[2],dw[0],dw[1],dw[2]))
+                man.append("%s,u=%.1f,v=%.1f"%(nm,uo,vo))
+    open("/tmp/p1/v2/probes_perp2_%s.txt"%pose,"w").write("\n".join(lines)+"\n")
+    open("/tmp/p1/v2/perp2_manifest_%s.csv"%pose,"w").write("line,tag\n"+"\n".join("%d,%s"%(i,m) for i,m in enumerate(man))+"\n")
+    print(pose,len(lines))
