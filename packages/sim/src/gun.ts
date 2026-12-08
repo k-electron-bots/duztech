@@ -523,6 +523,8 @@ export function tryFire(g: GunState, i: FireInput): Vec3[] | null {
     // Dry fire [R] (row 1.27, source-read): click, no shot, no reload, next-attack lock 0.2 s. The reload
     // starts later via autoReload, only on a tick with no trigger pull and the lock expired.
     g.dryClickTick = i.tick
+    // GLOCK18Fire updates m_flAccuracy and m_flLastFire BEFORE its empty-clip return (wpn_glock18.cpp:176-189 then 191-205).
+    if (w.accModel) stepAccModel(g, w, i.tick)
     if (w.shell) {
       // Stock build (BUILD_LATEST_FIXES off, wpn_m3.cpp:96-104 / wpn_xm1014.cpp:96-102, row 1.27 assumption): an empty
       // pull calls Reload() FIRST (it passes the attack gate here and starts the shell reload), then overwrites the
@@ -611,6 +613,22 @@ export function tryBurstFollowUp(g: GunState, i: FireInput): Vec3[] | null {
   return rays
 }
 
+/**
+ * The glock accuracy ladder step (GLOCK18Fire top): `m_flAccuracy -= (0.325 - (time - m_flLastFire)) * 0.275`, clamped, then
+ * `m_flLastFire = time`. SOURCE-READ: it runs on every GLOCK18Fire call, including the empty-clip click that returns right after
+ * (the clip check comes after this block), so a dry fire also lowers accuracy.
+ */
+function stepAccModel(g: GunState, w: WeaponDef, tick: number): void {
+  const m = w.accModel
+  if (!m) return
+  const t = tick * DT
+  if (g.lastFire > 0) {
+    g.acc -= (m.decayConst - (t - g.lastFire)) * m.decayRate
+    g.acc = Math.min(m.max, Math.max(m.min, g.acc))
+  }
+  g.lastFire = t
+}
+
 /** One round leaving the barrel: spread, ammo, accuracy and recoil updates. Gate checks are the caller's.
  * `followUp` is the burst FireRemaining path (rig #107): flat spread 0.05, accuracy/lastFire untouched. */
 function fireRound(g: GunState, w: WeaponDef, i: FireInput, followUp = false): Vec3[] {
@@ -675,13 +693,7 @@ function fireRound(g: GunState, w: WeaponDef, i: FireInput, followUp = false): V
   // spread was computed, so the first two shots fire at the initial accuracy.
   // Burst follow-ups skip it (rig #107: FireRemaining never touches m_flAccuracy/m_flLastFire).
   if (w.accModel && !followUp) {
-    const m = w.accModel
-    const t = i.tick * DT
-    if (g.lastFire > 0) {
-      g.acc -= (m.decayConst - (t - g.lastFire)) * m.decayRate
-      g.acc = Math.min(m.max, Math.max(m.min, g.acc))
-    }
-    g.lastFire = t
+    stepAccModel(g, w, i.tick)
   } else if (w.autoSniperSpread?.acc && !followUp) {
     g.lastFire = i.tick * DT
   }

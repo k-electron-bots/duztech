@@ -122,3 +122,28 @@ describe('glock18 raw damage at the logged traveled distances', () => {
     expect(raw(BURST_FOLLOWUP_RANGEMOD, 119.2, BURST_FOLLOWUP_DAMAGE)).toBe(24) // glock-core ladder-128-burst
   })
 })
+
+// 4: GLOCK18Fire updates m_flAccuracy / m_flLastFire BEFORE its empty-clip return, so a dry click lowers accuracy too.
+describe('glock18 accuracy on an empty-clip click', () => {
+  it('a dry click steps the accuracy ladder and stamps lastFire (rig: 0.76387 -> 0.71850 at 0.16 s)', () => {
+    const g = ready()
+    g.ammo = 0
+    g.acc = 0.76387
+    g.lastFire = 100 * 0.01 // a shot at tick 100
+    expect(tryFire(g, inp(116, true, true))).toBeNull()
+    // (0.325 - 0.16) * 0.275 = 0.045375
+    expect(g.acc).toBeCloseTo(0.76387 - 0.045375, 6)
+    expect(g.lastFire).toBeCloseTo(1.16, 9)
+    expect(g.nextFireTick).toBe(136) // the 0.2 s dry-fire lock is unchanged
+  })
+  it('f10 cells: acc and nextattack (reload delay) are exact on the shooter, all three seeds', () => {
+    for (const seed of [0, 1, 12345]) {
+      const rep = scenarios()
+        .find((s) => s.name === `p1-glock-v2 f10-s${seed}-r1`)
+        ?.run()[0]
+      const ex = (rep?.exceedCounts ?? {}) as Record<string, number>
+      expect(ex.acc ?? 0).toBe(0)
+      expect(ex.nextattack ?? 0).toBe(0)
+    }
+  })
+})
