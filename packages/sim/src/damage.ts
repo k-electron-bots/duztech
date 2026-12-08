@@ -1,19 +1,19 @@
 import { FALL_DAMAGE_SCALE, FALL_SAFE_VELOCITY, HULL_DUCK, HULL_STAND } from './constants'
-import type { Vec3 } from './vec'
-import { type Box, type RayWorld, rayBox } from './world'
-import { BONE_BOXES_BY_POSE, DEFAULT_POSE, type AimPose } from './hitbox-bones'
-import { type PoseBox, poseBoxes, traceLiveHull } from './pose'
+import { type AimPose, BONE_BOXES_BY_POSE, DEFAULT_POSE } from './hitbox-bones'
 import {
   DEFAULT_MATERIAL,
   MATERIALS,
-  PLAYER_PASS_MULT,
   type PenSpec,
   type PenWall,
-  type ShotPath,
+  PLAYER_PASS_MULT,
   penetrationChain,
   penetrationJump,
+  type ShotPath,
 } from './penetration'
+import { type PoseBox, poseBoxes, traceLiveHull } from './pose'
+import type { Vec3 } from './vec'
 import type { WeaponDef } from './weapons'
+import { type Box, type RayWorld, rayBox } from './world'
 
 export type HitGroup = 'head' | 'chest' | 'stomach' | 'arms' | 'legs'
 export const HIT_MULT: Record<HitGroup, number> = {
@@ -42,6 +42,8 @@ export interface Body {
    */
   /** pev->frame of an animated knife/elite aim sequence (aimframe.ts); absent = 0. */
   aimFrame?: number
+  /** Victim is in the flinch sequence (seq 99): the live boxes use the flinch pose whatever the weapon class. */
+  pain?: boolean
   gait?: { b0: number; b1: number; yaw: number; anglesX: number; seq: number }
   health: number
   armor: number
@@ -244,7 +246,7 @@ export function liveBoxes(b: Body): PoseBox[] | null {
   )
     return null
   const g = b.gait
-  return poseBoxes(g.b0, g.b1, g.yaw, g.anglesX, g.seq, cls, b.aimFrame ?? 0)
+  return poseBoxes(g.b0, g.b1, g.yaw, g.anglesX, g.seq, b.pain ? 'flinch' : cls, b.aimFrame ?? 0)
 }
 
 export interface ShotHit {

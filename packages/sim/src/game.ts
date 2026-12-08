@@ -175,6 +175,8 @@ export interface Player {
   move: PlayerMove
   /** Gait state (StudioProcessGait port, gait.ts): gaitYaw and the aim blends. Not yet read by damage.ts. */
   gait: GaitState
+  /** Pain pose (seq 99 gut_flinch) holds while tick < this: set when a surviving hit lands on a non-head, non-chest group (SetAnimation(PLAYER_FLINCH), player.cpp:2937-2970); 6 server ticks at 10 ms (rig DUZVF, PR #818): the hit tick traces the old pose, ticks +1..+5 the flinch pose. 0 = none. */
+  painUntilTick: number
   /** pev->frame of the animated knife/elite aim sequence (aimframe.ts), advanced in PostThink next to the gait. */
   aimFrame: AimFrameState
   step: StepState
@@ -296,6 +298,8 @@ export const INTERP_TICKS = 10
  * sources, so the sum is [R] (row 1.73).
  */
 export const LAG_COMP_WINDOW_TICKS = MAX_UNLAG_TICKS + INTERP_TICKS
+/** Server ticks the flinch sequence is held (rig DUZVF at 10 ms: hit tick + 1..+5 in seq 99, back to idle at +6). */
+export const PAIN_POSE_TICKS = 6
 const HISTORY = LAG_COMP_WINDOW_TICKS // 600 ms at 100 Hz
 
 export class Game {
@@ -359,6 +363,7 @@ export class Game {
       bot,
       move: newPlayerMove([0, 0, 0]),
       gait: newGaitState(),
+      painUntilTick: 0,
       aimFrame: newAimFrame(),
       step: newStepState(),
       guns: {},
@@ -686,6 +691,7 @@ export class Game {
           seq: gaitSequence(Math.hypot(p.move.vel[0], p.move.vel[1]), p.move.ducked),
         },
         aimFrame: p.aimFrame.frame,
+        pain: this.tick < p.painUntilTick,
         health: p.health,
         armor: p.armor,
         helmet: p.helmet,
@@ -1066,6 +1072,9 @@ export class Game {
           this.flinchRng.range(-1, 1),
         )
         this.damage(p, victim, r.health, r.armorLoss, hit.group, w.id, ev)
+        // gut_flinch (seq 99) for every group but head and chest (those play head_flinch, seq not in the data yet); the sequence the trace sees from the next tick.
+        if (victim.alive && hit.group !== 'head' && hit.group !== 'chest')
+          victim.painUntilTick = this.tick + PAIN_POSE_TICKS
         // Hit slowdown (row 1.130): the small branch starts ground-velocity recovery from 0.5
         // with no knockback; the large branch (shouldDoLargeFlinch, no roll) knocks the victim
         // 170 u/s away from the attacker and starts recovery at 0.65, but only under 300 u/s

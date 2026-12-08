@@ -98,6 +98,47 @@ function expand(pat: string): string[] {
   return (m[1] as string).split(',').flatMap((v) => expand(pat.replace(m[0], v)))
 }
 
+/** Replay one stored duel cell through the sim harness (shared by the compare scenario and the hit-end tests). */
+export function replayCell(
+  capId: string,
+  dir: string,
+  stem: string,
+  msec: number,
+  env: Record<string, string>,
+): { rig: [Csv, Csv]; sim: ReturnType<typeof runDuel>; in1: number[][]; evText: string } {
+  const name = `${capId} ${stem}`
+  const rig: [Csv, Csv] = [
+    parseCsv(rd(`${dir}${stem}.out1.csv`)),
+    parseCsv(rd(`${dir}${stem}.out2.csv`)),
+  ]
+  const in1 = parseIn(rd(`${dir}${stem}.in1.csv`))
+  const in2 = parseIn(rd(`${dir}target.m${msec}.in2.csv`))
+  const e = env
+  const client = (n: 1 | 2, team: 'T' | 'CT'): ClientSpec => ({
+    team,
+    weapon: weaponOf(e[`DUZ_GIVE${n}`]),
+    origin: nums(e[`DUZ_POS${n}`], 3) as [number, number, number],
+    yaw: Number(e[`DUZ_YAW${n}`] ?? 0),
+    health: Number(e[`DUZ_HP${n}`] ?? 100),
+    armor: Number(e[`DUZ_ARMOR${n}`] ?? 0),
+    ...startFromRow0(rig[n - 1] as Csv),
+    preTeleport: PRE_TELEPORT[n],
+  })
+  const t1 = (e.DUZ_FIRST ?? 't').startsWith('ct') ? 'CT' : 'T'
+  const evText = rd(`${dir}${stem}.events.txt`)
+  const sim = runDuel(
+    {
+      scenario: name,
+      clients: [client(1, t1), client(2, t1 === 'T' ? 'CT' : 'T')],
+      kickDraws: parseKickDraws(evText),
+      rows: [rig[0].rows.length, rig[1].rows.length],
+    },
+    in1,
+    in2,
+  )
+  return { rig, sim, in1, evText }
+}
+
 function duelScenario(
   capId: string,
   dir: string,
@@ -110,40 +151,7 @@ function duelScenario(
     name,
     validation: false,
     run() {
-      const rig: [Csv, Csv] = [
-        parseCsv(rd(`${dir}${stem}.out1.csv`)),
-        parseCsv(rd(`${dir}${stem}.out2.csv`)),
-      ]
-      const in1 = parseIn(rd(`${dir}${stem}.in1.csv`))
-      const in2 = parseIn(rd(`${dir}target.m${msec}.in2.csv`))
-      const e = env
-      const client = (n: 1 | 2, team: 'T' | 'CT'): ClientSpec => ({
-        team,
-        weapon: weaponOf(e[`DUZ_GIVE${n}`]),
-        origin: nums(e[`DUZ_POS${n}`], 3) as [number, number, number],
-        yaw: Number(e[`DUZ_YAW${n}`] ?? 0),
-        health: Number(e[`DUZ_HP${n}`] ?? 100),
-        armor: Number(e[`DUZ_ARMOR${n}`] ?? 0),
-        ...startFromRow0(rig[n - 1] as Csv),
-        preTeleport: PRE_TELEPORT[n],
-      })
-      const t1 = (e.DUZ_FIRST ?? 't').startsWith('ct') ? 'CT' : 'T'
-      const evText = rd(`${dir}${stem}.events.txt`)
-      const sim = runDuel(
-        {
-          scenario: name,
-          clients: [client(1, t1), client(2, t1 === 'T' ? 'CT' : 'T')],
-          kickDraws: parseKickDraws(evText),
-          rows: [rig[0].rows.length, rig[1].rows.length],
-        },
-        in1,
-        in2,
-      )
-      if (process.env.DUEL_HITS) {
-        const [lo, hi] = process.env.DUEL_HITS.split('-').map(Number) as [number, number]
-        for (const h of sim.hits.filter((x) => x.row >= lo && x.row <= hi))
-          console.log(`SIMHIT ${name} ${JSON.stringify(h)}`)
-      }
+      const { rig, sim, in1, evText } = replayCell(capId, dir, stem, msec, env)
       const cond = checkPinned(rig, sim.out)
       if (cond.length) return [conditionMismatch(name, cond)]
       const rigEv = parseRigEvents(evText, in1)
@@ -156,6 +164,12 @@ function duelScenario(
       )
     },
   }
+}
+
+/** The setup env of the first duel capture (the v2 cells carry none of their own). */
+export function duelEnv(): Record<string, string> {
+  const mf = JSON.parse(rd('duel/manifest.json')) as Manifest
+  return (mf.captures.find((c) => c.env)?.env ?? {}) as Record<string, string>
 }
 
 export function scenarios(): Scenario[] {
