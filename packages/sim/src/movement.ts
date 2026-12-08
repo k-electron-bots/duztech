@@ -336,7 +336,7 @@ export function categorize(c: Ctx): void {
 const JUMP_SLOW_MS = 1315.789428
 /** PM_Duck press: flDuckTime = 1000 (pm_shared.cpp:2157). PM_ReduceTimers (:3101) takes cmd.msec off at the top of every frame, before PM_Duck. */
 export const DUCK_TIME_MS = 1000
-/** The ground duck finishes once flDuckTime is below 600 (1000 - 1000*TIME_TO_DUCK, pm_shared.cpp:2164). The rig lands the flag on the first frame strictly below 600 (msec 10: press+41, 33: +13, 40: +11, 50: +9), so the compare is `<`, not the source's `<=` [R MEASURED]. */
+/** The ground duck finishes once flDuckTime is below 600. MEASURED strict at 600 on the rig (msec 10: press+41, 33: +13, 40: +11, 50: +9); the source writes <= at pm_shared.cpp:2164 (flDuckTime / 1000.0 <= 1.0 - TIME_TO_DUCK), boundary difference attributed to x87 extended precision in the -m32 oracle build [INFERRED]. */
 const DUCK_FINISH_MS = 600
 
 /**
