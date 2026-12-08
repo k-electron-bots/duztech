@@ -3,9 +3,9 @@ import {
   ACCELERATE,
   AIR_ACCELERATE,
   DT,
+  DUCK_MULT,
   EDGE_FRICTION,
   EDGE_FRICTION_DROP,
-  DUCK_MULT,
   EYE_DUCK,
   EYE_STAND,
   FRICTION,
@@ -17,7 +17,7 @@ import {
   STOP_SPEED,
   WALK_MULT,
 } from './constants'
-import { type Vec3, forwardOf, rightOf } from './vec'
+import { forwardOf, rightOf, type Vec3 } from './vec'
 
 /**
  * Player movement ported from the original engine's pmove (PM_PlayerMove): categorize, duck, jump,
@@ -359,6 +359,9 @@ export function eyeHeight(m: Pick<PlayerMove, 'ducked' | 'ducking' | 'duckTime'>
   return EYE_STAND
 }
 
+/** TEST SEAM [U]: mutant switches for the hit-slowdown proof. Default off; only test files set them and reset them. */
+export const moveSwitches = { noVelMod: false, noFrictionDrop: false }
+
 function friction(c: Ctx): void {
   const m = c.m
   const speed = Math.hypot(m.vel[0], m.vel[1], m.vel[2])
@@ -384,7 +387,7 @@ function friction(c: Ctx): void {
       if (tr.fraction === 1) fr *= EDGE_FRICTION
     }
     const control = Math.max(speed, STOP_SPEED)
-    const drop = control * fr * c.dt
+    const drop = moveSwitches.noFrictionDrop ? 0 : control * fr * c.dt
     const ns = Math.max(speed - drop, 0) / speed
     m.vel[0] *= ns
     m.vel[1] *= ns
@@ -649,7 +652,7 @@ export function stepPlayer(
   // the movement step, reads the previous frame's on-ground flag, one step per sim tick
   // (TICK_RATE 100 matches the reference's 100 fps frame semantic).
   if (m.onGround) {
-    if (m.velMod < 1) {
+    if (m.velMod < 1 && !moveSwitches.noVelMod) {
       m.velMod += 0.01
       m.vel = [m.vel[0] * m.velMod, m.vel[1] * m.velMod, m.vel[2] * m.velMod]
     }

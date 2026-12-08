@@ -328,7 +328,11 @@ export function flinchFrame(i: number, cmdMs: number): number {
 
 /** SetAnimation(flinch) on a hit: a different sequence starts (frame 0, hold from now); the same one already running is not restarted (player.cpp:3170). */
 /** TEST SEAM [U]: restart rule override for mutant proofs. Default 'sequence' (as shipped); only test files set it, and they reset it. */
-export const flinchSwitches: { restart: 'sequence' | 'never' | 'always' } = { restart: 'sequence' }
+export const flinchSwitches: {
+  restart: 'sequence' | 'never' | 'always'
+  knockback: number
+  velMod: number
+} = { restart: 'sequence', knockback: LARGE_FLINCH_KNOCKBACK, velMod: LARGE_FLINCH_VEL_MOD }
 export function startFlinch(
   v: { painSeq: 0 | 99 | 100; painUntilTick: number; cmdMs: number },
   tick: number,
@@ -345,6 +349,11 @@ export function startFlinch(
   if (!restart) return
   v.painSeq = want
   v.painUntilTick = tick + flinchHoldTicks(v.cmdMs)
+}
+
+/** The reference pev->origin is the hull center: feet + 36 standing, feet + 18 in the duck hull. The impulse direction is victim minus attacker ORIGIN (player.cpp TakeDamageImpulse), so a crouched attacker adds a z term. */
+function originOf(feet: Vec3, ducking: boolean): Vec3 {
+  return [feet[0], feet[1], (feet[2] as number) + (ducking ? 18 : 36)]
 }
 
 export function painSeqFor(group: string): 0 | 99 | 100 {
@@ -1138,11 +1147,11 @@ export class Game {
           const spd = Math.hypot(victim.move.vel[0], victim.move.vel[1], victim.move.vel[2])
           if (spd < LARGE_FLINCH_SPEED_GATE)
             takeDamageImpulse(
-              p.move.pos,
-              vp,
+              originOf(p.move.pos, p.move.ducking),
+              originOf(vp, victim.move.ducking),
               victim.move,
-              LARGE_FLINCH_KNOCKBACK,
-              LARGE_FLINCH_VEL_MOD,
+              flinchSwitches.knockback,
+              flinchSwitches.velMod,
             )
         } else {
           takeDamageImpulse(p.move.pos, vp, victim.move, 0, SMALL_HIT_VEL_MOD)
