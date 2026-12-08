@@ -1,0 +1,86 @@
+
+Console initialized.
+Using breakpad crash handler
+Setting breakpad minidump AppID = 10
+Forcing breakpad minidump interfaces to load
+Looking up breakpad interfaces from steamclient
+Calling BreakpadMiniDumpSystemInit
+Protocol version 48
+Exe version 1.1.2.7/Stdio (cstrike)
+Exe build: 01:34:04 Oct  8 2024 (10211)
+STEAM Auth Server
+Server IP address 127.0.1.1:27015
+ReGameDLL version: 5.30.0.844-dev+m
+couldn't exec game_init.cfg
+couldn't exec maps/aim_duztec_load.cfg
+WARNING: Cannot access bot phrase database 'BotChatter.db'
+Total spawns points: 28
+[S_API] SteamAPI_Init(): Loaded local 'steamclient.so' OK.
+SteamInternal_SetMinidumpSteamID:  Caching Steam ID:  76561197960265728 [API loaded yes]
+SteamInternal_SetMinidumpSteamID:  Setting Steam ID:  76561197960265728
+Looking up breakpad interfaces from steamclient
+Calling BreakpadMiniDumpSystemInit
+SteamInternal_SetMinidumpSteamID:  Caching Steam ID:  76561197960265728 [API loaded yes]
+SteamInternal_SetMinidumpSteamID:  Setting Steam ID:  76561197960265728
+Master server communication disabled.
+Can't precache resource with absolute path \culti^\spel\sierra\counter-strike\cstrike\de_aztec.wad
+Can't precache resource with absolute path \culti^\spel\sierra\counter-strike\valve\halflife.wad
+Can't precache resource with absolute path \culti^\spel\sierra\counter-strike\cstrike\cstrike.wad
+Can't precache resource with absolute path \culti^\spel\sierra\counter-strike\cstrike\de_storm.wad
+Can't precache resource with absolute path \culti^\spel\sierra\counter-strike\cstrike\ajawad.wad
+Can't precache resource with absolute path \culti^\spel\sierra\counter-strike\cstrike\de_piranesi.wad
+Can't precache resource with absolute path \culti^\spel\sierra\counter-strike\cstrike\torntextures.wad
+
+couldn't exec listip.cfg
+couldn't exec banned.cfg
+   VAC secure mode disabled.
+Server logging data to file logs/L1208028.log
+L 12/08/2026 - 00:58:52: Log file started (file "logs/L1208028.log") (game "cstrike") (version "48/1.1.2.7/Stdio/10211")
+L 12/08/2026 - 00:58:52: Server cvar "mp_buytime" = "0"
+L 12/08/2026 - 00:58:52: "Duz4<1><BOT><>" joined team "TERRORIST"
+L 12/08/2026 - 00:58:52: Server cvar "bot_quota" = "1"
+L 12/08/2026 - 00:58:52: "Duz4<1><BOT><>" entered the game
+L 12/08/2026 - 00:58:53: "Duz1<2><BOT><>" joined team "CT"
+L 12/08/2026 - 00:58:53: Server cvar "bot_quota" = "2"
+L 12/08/2026 - 00:58:53: "Duz1<2><BOT><>" entered the game
+L 12/08/2026 - 00:58:53: World triggered "Game_Commencing"
+L 12/08/2026 - 00:58:53: World triggered "Game_Commencing" (CT "0") (T "0")
+L 12/08/2026 - 00:58:53: World triggered "Round_End"
+L 12/08/2026 - 00:58:56: World triggered "Round_Start"
+DUZSETUP t=26.8804 ent=1 give=weapon_usp
+DUZSETUP t=26.8804 ent=2 give=weapon_usp
+DUZPOSE0 ent=1 gaityaw=-353.69580 yawmod=0.00000 blend0=136 blend1=127 frame=37.1426 seq=19 gaitseq=1 ang=-0.0000,0.0000,0.0000 org=-2499.9900,-987.9900,-27.9688 preteleport_org=-1088.0000,-832.0000,-27.9688 prevgaitorigin_at_setup=-1088.0000,-832.0000,-27.9688 prevgaitorigin_now=-2499.9900,-987.9900,-27.9688 gaitmovement=0.00000
+DUZPOSE0 ent=2 gaityaw=127.44363 yawmod=0.00000 blend0=53 blend1=127 frame=37.1426 seq=19 gaitseq=1 ang=-0.0000,180.0000,0.0000 org=-1929.9900,-987.9900,-27.9688 preteleport_org=-2368.0000,-416.0000,-27.9688 prevgaitorigin_at_setup=-2368.0000,-416.0000,-27.9688 prevgaitorigin_now=-1929.9900,-987.9900,-27.9688 gaitmovement=0.00000
+DUZMODELS ent1=models/player/terror/terror.mdl ent2=models/player/urban/urban.mdl
+DUZSTART t=27.1897 sv_clienttrace=1.0000
+DUZVC col=0 wpn=m4a1 src=-1928.6779,-989.2206,160.2245 dir=0,0,-1 spread=0 dist=8192 pen=2 bt=12 dmg=32 rm=0.97
+DUZFB t=200.1000 ent=1 seed=0 spread=0.0000000 x=-0.4815216 y=-0.5583038 aim=0.000000,0.000000,-1.000000 right=0.000000,-1.000000,-0.000000 up=0.000000,0.000000,1.000000 dir=0.0000000,0.0000000,-1.0000000 src=-1928.6779,-989.2206,160.2245 dmg=32 pen=2
+DUZHITF t=200.1000 att=1 vic=2 hg=2 base=32 dmgpre=32 rm=0.9700 dist=168.76178 frac=0.0206008 flDistance=8192.0000 dmgpost=31 pen=2 src=-1928.6779,-989.2206,160.2245 end=-1928.6779,-989.2206,-8.5373
+DUZPOSE t=200.1000 victim ent=2 gaityaw=127.44363 yawmod=0.00000 blend0=53 blend1=127 frame=39.2930 seq=19 gaitseq=1 ang=-0.0000,180.0000,0.0000 org=-1929.9900,-987.9900,-27.9688
+DUZPOSE t=200.1000 shooter ent=1 gaityaw=-353.69580 yawmod=0.00000 blend0=136 blend1=127 frame=116.1680 seq=19 gaitseq=1 ang=-0.0000,0.0000,0.0000 org=-2499.9900,-987.9900,-27.9688
+DUZBULLET dist=168.76 frac=0.02060 hg=2 dmgpost=31 ent=2 base=32 rm=0.970
+DUZDMG t=200.1000 victim=2 attacker=1 dmg=31.0 type=4098 hitgroup=2 hp=9999 armor=0 dist=570 odist=570.00000
+DUZBULLET dist=13.43 frac=0.00223 hg=0 dmgpost=22 ent=0 base=32 rm=0.970
+hostname:  Counter-Strike 1.6 Server
+version :  48/1.1.2.7/Stdio 10211 insecure  (10)
+tcp/ip  :  127.0.1.1:27015
+map     :  aim_duztec at: 0 x, 0 y, 0 z
+players :  2 active (8 max)
+
+#      name userid uniqueid frag time ping loss adr
+# 1   "Duz4" 1 BOT   0 00:35    0    0
+# 2   "Duz1" 2 BOT   0 00:35    0    0
+2 users
+L 12/08/2026 - 00:59:09: "Duz4<-1><><TERRORIST>" disconnected
+Dropped Duz4 from server
+Reason:  Server shutting down
+L 12/08/2026 - 00:59:09: "Duz1<-1><><CT>" disconnected
+L 12/08/2026 - 00:59:09: World triggered "Round_Draw" (CT "0") (T "0")
+L 12/08/2026 - 00:59:09: World triggered "Round_End"
+Dropped Duz1 from server
+Reason:  Server shutting down
+Server IP address 127.0.1.1:27015
+L 12/08/2026 - 00:59:09: Server shutdown
+L 12/08/2026 - 00:59:09: Log file closed
+couldn't exec maps/aim_duztec_unload.cfg
+L 12/08/2026 - 00:59:09: Server shutdown

@@ -1,0 +1,3 @@
+# brush-pass: horizontal chest-face probe oracle through a runtime brush (2026-12-06, cs.so b2d249de lineage)
+
+Shooter fires horizontally through the runtime-spawned 42u DUZ_BRUSH at the victim's chest face; DUZPRB/DUZPRBX probe lines record the engine trace fractions through the brush + player. Horizontal counterpart to the vertical-chain cell (vertical-chain/): bp stays as the horizontal chest-face oracle. DUZ_BRUSH is rig-only (runtime info_target -> SOLID_BBOX/MOVETYPE_NONE spawn; no .bsp modification, nothing of the map committed; ADR-0003, judge ADR gate accepted). n=2 byte-identity VERIFIED on out1/out2 (excl time col).
