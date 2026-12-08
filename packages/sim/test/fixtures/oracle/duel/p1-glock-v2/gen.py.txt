@@ -5,7 +5,7 @@ import sys
 seed=int(sys.argv[1]) if len(sys.argv)>1 else 0
 M=int(sys.argv[2]) if len(sys.argv)>2 else 40
 R=[]; P=0; Y=0
-def row(f=0,s=0,u=0,b=0): R.append('%d,%d,%d,%d,%g,%g,%d,0,%d'%(f,s,u,b,P,Y,M,seed))
+def row(f=0,s=0,u=0,b=0): R.append('%d,%d,%d,%d,%g,%g,%d,0,%d'%(f,s,u,b,P,Y,M,seed))  # rows are authored as 40 ms steps; for M<40 each row is repeated 40//M times
 def rep(n,**k):
     for _ in range(n): row(**k)
 def mark(n): sys.stderr.write('%s start_row=%d\n'%(n,len(R)))
@@ -33,4 +33,11 @@ Y=0; P=25
 mark('aim_pitch+25'); rep(5); [ (row(b=1),rep(3)) for _ in range(10)]
 Y=0; P=0
 rep(20)
+if M<40:
+    k=40//M
+    R=[r.replace(',40,',',%d,'%M) if False else r for r in R]
+    out=[]
+    for r in R:
+        out += [r]*k
+    R=out
 print('\n'.join(R))
