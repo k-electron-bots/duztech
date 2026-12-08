@@ -2,6 +2,8 @@ import { DUCK_Z_STRETCH, FALL_DAMAGE_SCALE, FALL_SAFE_VELOCITY } from './constan
 import type { BoneBox } from './hitbox-bones'
 import { type AimPose, BONE_BOXES_BY_POSE, DEFAULT_POSE } from './hitbox-bones'
 import { CROUCH_ONEHANDED_INTRO, CROUCH_ONEHANDED_SETTLED } from './hitbox-bones-crouch'
+import { CROUCH_KNIFE_INTRO, CROUCH_KNIFE_SETTLED } from './hitbox-bones-crouch-knife'
+import { CROUCH_RIFLE_INTRO, CROUCH_RIFLE_SETTLED } from './hitbox-bones-crouch-rifle'
 import { STANDING_ONEHANDED } from './hitbox-bones-standing'
 import {
   DEFAULT_MATERIAL,
@@ -146,11 +148,24 @@ export function toBodyFrame(b: Pick<Body, 'pos' | 'yaw'>, o: Vec3, d: Vec3): { o
 /** Test seam (default off, measurement only): ducked victims use the standing table with the z-stretch (the pre-#871 approximation). Mutant for cv-awp-s1. */
 export const hitboxSwitches = { standingWhenDucked: false }
 
-/** The ducked onehanded box set: the dumped crouch intro frames for the first 5 rows after the flip, then the settled pose (#871). */
-function crouchBoxes(duckFrame?: number): readonly BoneBox[] {
-  return duckFrame !== undefined && duckFrame < CROUCH_ONEHANDED_INTRO.length
-    ? CROUCH_ONEHANDED_INTRO[duckFrame]
-    : CROUCH_ONEHANDED_SETTLED
+/** Dumped crouch pose per class (#871 onehanded, #914 rifle/knife, all DUZHBT-sourced). elite is off the arena
+ * (judge-frozen scope) and keeps the z-stretch fallback below. */
+const CROUCH_TABLES: Partial<
+  Record<AimPose, { intro: readonly (readonly BoneBox[])[]; settled: readonly BoneBox[] }>
+> = {
+  onehanded: { intro: CROUCH_ONEHANDED_INTRO, settled: CROUCH_ONEHANDED_SETTLED },
+  rifle: { intro: CROUCH_RIFLE_INTRO, settled: CROUCH_RIFLE_SETTLED },
+  knife: { intro: CROUCH_KNIFE_INTRO, settled: CROUCH_KNIFE_SETTLED },
+}
+
+/** The ducked box set: the dumped crouch intro frames for the first 5 rows after the flip, then the settled pose. */
+function crouchBoxes(
+  tables: { intro: readonly (readonly BoneBox[])[]; settled: readonly BoneBox[] },
+  duckFrame?: number,
+): readonly BoneBox[] {
+  return duckFrame !== undefined && duckFrame < tables.intro.length
+    ? tables.intro[duckFrame]
+    : tables.settled
 }
 
 /**
@@ -170,11 +185,12 @@ export function traceHitboxes(
   duckFrame?: number,
   contract?: MissContract,
 ): { t: number; group: HitGroup; bone: number } | null {
-  // Ducked onehanded: the dumped crouch pose (hitbox-bones-crouch, #871) replaces the z-stretch approximation. Other classes keep
-  // the stretch (no crouch capture yet, OPEN). The reference holds the standing pose through the 400 ms transition and flips at
-  // +410 ms with no interpolation; the sim's ducked flag flips the same way, so the box set switches with it.
-  const crouch =
-    ducked && (pose ?? DEFAULT_POSE) === 'onehanded' && !hitboxSwitches.standingWhenDucked
+  // Ducked victims: the dumped crouch pose of the victim's class (hitbox-bones-crouch*, #871 onehanded, #914
+  // rifle/knife) replaces the z-stretch approximation. The reference holds the standing pose through the 400 ms
+  // transition and flips at +410 ms with no interpolation; the sim's ducked flag flips the same way, so the box
+  // set switches with it.
+  const tables = CROUCH_TABLES[pose ?? DEFAULT_POSE]
+  const crouch = ducked && tables !== undefined && !hitboxSwitches.standingWhenDucked
   const s = ducked && !crouch ? DUCK_Z_STRETCH : 1
   const o2: Vec3 = [o[0], o[1], o[2] / s]
   const d2: Vec3 = [d[0], d[1], d[2] / s]
@@ -182,8 +198,8 @@ export function traceHitboxes(
   // PR, replacing the known-unfaithful raw slab clip; the calibrated slab pins were re-derived, before/after
   // listed in the PR). Standing onehanded uses the dump-derived STANDING_ONEHANDED table (hitbox-bones-standing,
   // the dumped idle pose: the hand-fitted baked table absorbed the missing margin into its box fit, which
-  // double-counts under the verified rule). The ducked non-onehanded classes keep the z-stretch approximation
-  // on their baked tables (no crouch capture for them yet, OPEN); gameplay standing bodies with gait use the
+  // double-counts under the verified rule). A ducked victim of a class with no crouch dump (elite, off the
+  // arena) keeps the z-stretch approximation on its baked table; gameplay standing bodies with gait use the
   // live-pose hull rule already.
   if (!crouch) {
     if (!ducked && (pose ?? DEFAULT_POSE) === 'onehanded')
@@ -197,7 +213,7 @@ export function traceHitboxes(
       contract,
     )
   }
-  return traceBoneBoxes(o, d, crouchBoxes(duckFrame), SV_CLIENTTRACE, skipBones, contract)
+  return traceBoneBoxes(o, d, crouchBoxes(tables, duckFrame), SV_CLIENTTRACE, skipBones, contract)
 }
 
 /**
@@ -261,12 +277,12 @@ export function hitboxContains(
   pose?: AimPose,
   duckFrame?: number,
 ): boolean {
-  const crouch =
-    ducked && (pose ?? DEFAULT_POSE) === 'onehanded' && !hitboxSwitches.standingWhenDucked
+  const tables = CROUCH_TABLES[pose ?? DEFAULT_POSE]
+  const crouch = ducked && tables !== undefined && !hitboxSwitches.standingWhenDucked
   const s = ducked && !crouch ? DUCK_Z_STRETCH : 1
   const oz = o[2] / s
   for (const hb of crouch
-    ? crouchBoxes(duckFrame)
+    ? crouchBoxes(tables, duckFrame)
     : !ducked && (pose ?? DEFAULT_POSE) === 'onehanded'
       ? STANDING_ONEHANDED
       : BONE_BOXES_BY_POSE[pose ?? DEFAULT_POSE]) {
