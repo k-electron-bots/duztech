@@ -98,6 +98,7 @@ UPDATE 9:15 PM (relayed by Main): Karim answered "Merge" on #780 and #788, so th
 5. This doc tracks, per cell, captured against replicated against diverged. No cell is tracked yet; the table is added when the first manifest lands.
 6. Rig build ruling (judge, relayed by Main 2026-12-08 1:09 AM): cs.so eda30cec is approved as the one build going forward; crouch dumps must not set DUZ_VCSHOT; md5sums and the README record it (the artifact update itself belongs to the fixture lane, not the ledger).
 7. Manifest ruling (judge, relayed by Main 2026-12-08 1:24 AM): do not manifest the new dirs; the per-dir README plus md5sums is the record.
+8. Standing inspection step (judge, relayed by Main 2026-12-08 1:27 AM): for any PR that modifies a pre-existing file, diff it against current main and account for every dropped line before acceptance.
 
 ## First-divergence log (companion to the rows above)
 
