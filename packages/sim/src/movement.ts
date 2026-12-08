@@ -334,14 +334,16 @@ export function categorize(c: Ctx): void {
 
 /** Measured against the reference engine: 1315.789428 ms timer, ground speed scaled by 1 - t * 0.00019. */
 const JUMP_SLOW_MS = 1315.789428
-/** Engine TIME_TO_DUCK. Harness-measured: snap lands 0.42 s after the press at 10 ms frames. */
-export const DUCK_TIME_MS = 420
+/** PM_Duck press: flDuckTime = 1000 (pm_shared.cpp:2157). PM_ReduceTimers (:3101) takes cmd.msec off at the top of every frame, before PM_Duck. */
+export const DUCK_TIME_MS = 1000
+/** The ground duck finishes once flDuckTime is below 600 (1000 - 1000*TIME_TO_DUCK, pm_shared.cpp:2164). The rig lands the flag on the first frame strictly below 600 (msec 10: press+41, 33: +13, 40: +11, 50: +9), so the compare is `<`, not the source's `<=` [R MEASURED]. */
+const DUCK_FINISH_MS = 600
 
 /**
  * View-height transition on the ground: 40 frames at 10 ms, smoothstep (3x^2 - 2x^3), from the press
  * frame. Harness-recorded (2g-duckview, 2026-12-03). The timer sits at 410 ms after the press frame.
  */
-const DUCK_VIEW_START_MS = 410
+const DUCK_VIEW_START_MS = 1000
 const DUCK_VIEW_MS = 400
 
 /**
@@ -676,6 +678,8 @@ export function stepPlayer(
     m.ducked = true
     m.duckRise = false
   }
+  // PM_ReduceTimers runs before PM_Duck: the press frame itself takes nothing off the fresh 1000.
+  if (m.duckTime > 0) m.duckTime = Math.max(0, m.duckTime - Math.round(dt * 1000))
   if (cmd.duck && !m.ducking && m.duckTime <= 0) {
     m.ducking = true
     m.duckTime = DUCK_TIME_MS
@@ -685,10 +689,7 @@ export function stepPlayer(
     }
     c.hull = hullFor(bsp, true)
   }
-  if (m.ducking && m.duckTime > 0) {
-    m.duckTime = Math.max(0, m.duckTime - dt * 1000)
-    if (m.duckTime === 0 && m.onGround && !m.ducked) m.ducked = true
-  }
+  if (m.ducking && !m.ducked && m.duckTime < DUCK_FINISH_MS && m.onGround) m.ducked = true
   if (!cmd.duck && m.ducking) {
     const stand = hullFor(bsp, false)
     const lift = m.onGround ? (m.ducked ? 0 : 18) : -18
