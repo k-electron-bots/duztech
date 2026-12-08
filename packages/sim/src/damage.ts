@@ -1,5 +1,7 @@
 import { FALL_DAMAGE_SCALE, FALL_SAFE_VELOCITY, HULL_DUCK, HULL_STAND } from './constants'
+import type { BoneBox } from './hitbox-bones'
 import { type AimPose, BONE_BOXES_BY_POSE, DEFAULT_POSE } from './hitbox-bones'
+import { CROUCH_ONEHANDED_INTRO, CROUCH_ONEHANDED_SETTLED } from './hitbox-bones-crouch'
 import {
   DEFAULT_MATERIAL,
   MATERIALS,
@@ -42,6 +44,8 @@ export interface Body {
    */
   /** pev->frame of an animated knife/elite aim sequence (aimframe.ts); absent = 0. */
   aimFrame?: number
+  /** Rows since the duck flip while ducked (0-4 = the dumped crouch intro frames, 5+ = settled); absent when standing. */
+  duckFrame?: number
   /** Victim's flinch sequence (99 gut_flinch, 100 head_flinch) while it runs: the live boxes use that pose whatever the weapon class. */
   painSeq?: 99 | 100
   gait?: { b0: number; b1: number; yaw: number; anglesX: number; seq: number }
@@ -129,18 +133,34 @@ export function toBodyFrame(b: Pick<Body, 'pos' | 'yaw'>, o: Vec3, d: Vec3): { o
  * stretched by 1/s, which preserves the ray parameter t. skipBones excludes bones this bullet already
  * passed through (same role as the old per-box `passed` keys).
  */
+/** Test seam (default off, measurement only): ducked victims use the standing table with the z-stretch (the pre-#871 approximation). Mutant for cv-awp-s1. */
+export const hitboxSwitches = { standingWhenDucked: false }
+
+/** The ducked onehanded box set: the dumped crouch intro frames for the first 5 rows after the flip, then the settled pose (#871). */
+function crouchBoxes(duckFrame?: number): readonly BoneBox[] {
+  return duckFrame !== undefined && duckFrame < CROUCH_ONEHANDED_INTRO.length
+    ? CROUCH_ONEHANDED_INTRO[duckFrame]
+    : CROUCH_ONEHANDED_SETTLED
+}
+
 export function traceHitboxes(
   o: Vec3,
   d: Vec3,
   ducked: boolean,
   pose?: AimPose,
   skipBones?: ReadonlySet<number>,
+  duckFrame?: number,
 ): { t: number; group: HitGroup; bone: number } | null {
-  const s = (ducked ? HULL_DUCK : HULL_STAND) / HULL_STAND
+  // Ducked onehanded: the dumped crouch pose (hitbox-bones-crouch, #871) replaces the z-stretch approximation. Other classes keep
+  // the stretch (no crouch capture yet, OPEN). The reference holds the standing pose through the 400 ms transition and flips at
+  // +410 ms with no interpolation; the sim's ducked flag flips the same way, so the box set switches with it.
+  const crouch =
+    ducked && (pose ?? DEFAULT_POSE) === 'onehanded' && !hitboxSwitches.standingWhenDucked
+  const s = ducked && !crouch ? HULL_DUCK / HULL_STAND : 1
   const oz = o[2] / s
   const dz = d[2] / s
   let best: { t: number; group: HitGroup; bone: number } | null = null
-  for (const hb of BONE_BOXES_BY_POSE[pose ?? DEFAULT_POSE]) {
+  for (const hb of crouch ? crouchBoxes(duckFrame) : BONE_BOXES_BY_POSE[pose ?? DEFAULT_POSE]) {
     if (skipBones?.has(hb.bone)) continue
     const px = o[0] - hb.t[0]
     const py = o[1] - hb.t[1]
@@ -197,10 +217,17 @@ const PLAYER_PASS_JUMP = 42
  * a whiff, rig-verified 2026-12-06, stab-y180-contact.md d24). Same bone-space transform and
  * ducked z-scale as traceHitboxes.
  */
-export function hitboxContains(o: Vec3, ducked: boolean, pose?: AimPose): boolean {
-  const s = (ducked ? HULL_DUCK : HULL_STAND) / HULL_STAND
+export function hitboxContains(
+  o: Vec3,
+  ducked: boolean,
+  pose?: AimPose,
+  duckFrame?: number,
+): boolean {
+  const crouch =
+    ducked && (pose ?? DEFAULT_POSE) === 'onehanded' && !hitboxSwitches.standingWhenDucked
+  const s = ducked && !crouch ? HULL_DUCK / HULL_STAND : 1
   const oz = o[2] / s
-  for (const hb of BONE_BOXES_BY_POSE[pose ?? DEFAULT_POSE]) {
+  for (const hb of crouch ? crouchBoxes(duckFrame) : BONE_BOXES_BY_POSE[pose ?? DEFAULT_POSE]) {
     const px = o[0] - hb.t[0]
     const py = o[1] - hb.t[1]
     const pz = oz - hb.t[2]
@@ -371,7 +398,7 @@ export function traceShotMulti(
         hit = lh ? { t: lh.t, group: LIVE_GROUP[lh.group] ?? 'chest', bone: lh.bone } : null
       } else {
         const lr = toBodyFrame(b, traceFrom, dir)
-        hit = traceHitboxes(lr.o, lr.d, b.ducked, b.pose, passed.get(b.id))
+        hit = traceHitboxes(lr.o, lr.d, b.ducked, b.pose, passed.get(b.id), b.duckFrame)
       }
       if (hit && hit.t + skip < bestT) {
         bestT = hit.t + skip

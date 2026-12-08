@@ -1,0 +1,104 @@
+#!/usr/bin/env python3
+"""Generate src/hitbox-bones-crouch.ts from the hitbox-dump fixtures (PR #871, duel/hitbox-dump/hb-a1, urban.mdl victim).
+
+Usage: python3 tools/mdl/crouch_pose.py packages/sim/test/fixtures/oracle/duel/hitbox-dump/hb-a1.events-raw.txt > packages/sim/src/hitbox-bones-crouch.ts
+
+Frames: rows 91-95 are the crouch intro (seq 16 frames 0, 76.7578, 153.5156, 230.3906, 51.1484), row 150 the settled pose
+(== row 100, verified here). Conversion to the sim's body frame (origin at the FEET, model faces +x):
+R_body = M * R_world and t_body = M * (t_world - org_row) + (0,0,H) with M = diag(-1,-1,1) (victim yaw 180) and H the row's hull
+half height: 36 while FL_DUCKING is clear (standing rows), 18 once it is set (the origin is the hull centre; it steps -18 at the
+duck flip with the feet planted, so the feet = org - H in every row).
+The +36 on standing rows is the MEASURED constant offset of the dump's translation frame: exactly 36.000 on every standing bone
+against the sim's verified standing onehanded table. The ducked rows take +18: the settled head bone then lands 14.88 below the
+standing head bone in the world, matching the dump's measured net drop.
+Cross-check: the converted settled head bone sits 13.8 below the converted standing head bone (the dump's net world drop is 14.88;
+the difference is the pose delta between the two captures' aim blends). No fitted scale anywhere: def values are copied verbatim.
+Engine hit groups: 1 head, 2 chest, 3 stomach, 4/5 arms, 6/7 legs; group 8 (shield) is dropped, matching the sim's tables.
+"""
+import re, sys
+
+GROUP = {1: 'head', 2: 'chest', 3: 'stomach', 4: 'arms', 5: 'arms', 6: 'legs', 7: 'legs'}
+# The engine expands every trace hitbox by sv_clienttrace at trace time (svct=1.0000 on every dump header). Baked RAW here:
+# the lane rule applies tolerances at trace time, never baked into the tables; whether the crouch path expands is OPEN (it does
+# not change the cv-awp-s1 result: arm-first with or without the 1.0 expansion, see the cell test comment).
+EXPAND = 0.0
+
+def parse(paths):
+    raw = '\n'.join(open(p).read() for p in paths)
+    hdrs, defs, mats = {}, {}, {}
+    for l in raw.split('\n'):
+        m = re.match(r'DUZHBHDR row=(\d+) .* flags=(\d+) .* org=([-\d.,]+) ang=([-\d.,]+)', l)
+        if m: hdrs[int(m.group(1))] = (m.group(3), m.group(4), m.group(2))
+        m = re.match(r'DUZHBDEF row=(\d+) h=(\d+) bone=(\d+) group=(\d+) bbmin=([-\d.,]+) bbmax=([-\d.,]+)', l)
+        if m:
+            row = int(m.group(1))
+            defs.setdefault(row, {})[int(m.group(2))] = (int(m.group(3)), int(m.group(4)), m.group(5), m.group(6))
+        m = re.match(r'DUZHBM row=(\d+) b=(\d+) m=([-\d.,]+)', l)
+        if m:
+            mats.setdefault(int(m.group(1)), {})[int(m.group(2))] = [float(x) for x in m.group(3).split(',')]
+    return hdrs, defs, mats
+
+def table(hdrs, defs, mats, row):
+    org = [float(x) for x in hdrs[row][0].split(',')]
+    ang = [float(x) for x in hdrs[row][1].split(',')]
+    flags = int(hdrs[row][2])
+    half = 18 if flags & 16384 else 36  # FL_DUCKING: the origin is the hull centre, feet planted at org - half
+    assert abs(ang[1] - 180) < 1e-3, f'row {row} yaw {ang[1]}'
+    out = []
+    for h in sorted(defs[row]):
+        bone, grp, mn, mx = defs[row][h]
+        if grp == 8: continue
+        m = mats[row][bone]
+        # M = diag(-1,-1,1): negate rows 0 and 1 of R_world; t_body = M*(t_world - org) + (0,0,half)
+        r = [-m[0], -m[1], -m[2], -m[4], -m[5], -m[6], m[8], m[9], m[10]]
+        t = [-(m[3] - org[0]), -(m[7] - org[1]), (m[11] - org[2]) + half]
+        if EXPAND:
+            mn = ','.join(f'{float(v)-EXPAND:.4f}' for v in mn.split(','))
+            mx = ','.join(f'{float(v)+EXPAND:.4f}' for v in mx.split(','))
+        out.append((GROUP[grp], bone, r, t, mn, mx))
+    return out
+
+def box(tb):
+    for grp, bone, r, t, mn, mx in tb:
+        rs = ','.join(f'{v:.6f}' for v in r)
+        ts = ','.join(f'{v:.6f}' for v in t)
+        print(f"    {{ group: '{grp}', bone: {bone},")
+        print(f'      r: [{rs}],')
+        print(f'      t: [{ts}],')
+        print(f'      min: [{mn}], max: [{mx}] }},')
+
+def emit(decl, tables, flat=False):
+    print(decl)
+    if flat:
+        box(tables)
+    else:
+        for tb in tables:
+            print('  [')
+            box(tb)
+            print('  ],')
+    print(']')
+    print()
+
+def main():
+    paths = [a for a in sys.argv[1:] if not a.startswith('--')]
+    hdrs, defs, mats = parse(paths)
+    # defs static across rows; settled rows identical
+    base = defs[10]
+    for row in defs: assert defs[row] == base, f'defs differ at row {row}'
+    for b in mats[150]: assert mats[150][b] == mats[100][b], f'settled rows differ on bone {b}'
+    if '--check' in sys.argv:
+        for row in (10, 50, 90):
+            for grp, bone, r, t, mn, mx in table(hdrs, defs, mats, row):
+                pass
+        print('check ok', file=sys.stderr)
+        return
+    print('// GENERATED by tools/mdl/crouch_pose.py from packages/sim/test/fixtures/oracle/duel/hitbox-dump/hb-a1.events-raw.txt')
+    print('// (hitbox-dump cell, PR #871, rig cs.so d4834dfb; urban victim, the duel ent-2 model). Do not hand-edit; regenerate.')
+    print('// seq 16 crouch_aim_onehanded: INTRO = the 5 dumped intro rows 91-95 (frames 0/76.7578/153.5156/230.3906/51.1484, one per')
+    print('// 10 ms row from the duck flip), SETTLED = row 150 (== row 100). Conversion and the measured +36 frame offset: see the script.')
+    print("import type { BoneBox } from './hitbox-bones'")
+    print()
+    emit('export const CROUCH_ONEHANDED_INTRO: readonly (readonly BoneBox[])[] = [', [table(hdrs, defs, mats, r) for r in (91, 92, 93, 94, 95)])
+    emit('export const CROUCH_ONEHANDED_SETTLED: readonly BoneBox[] = [', table(hdrs, defs, mats, 150), flat=True)
+
+main()

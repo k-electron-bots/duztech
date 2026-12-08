@@ -31,6 +31,8 @@ export interface PlayerMove {
   pitch: number
   onGround: boolean
   ducked: boolean // FL_DUCKING: eye height and hitbox state; lags the duck key by ~0.4 s on the ground
+  /** Tick the ducked flag last rose (set/cleared by the game's per-tick edge check): the crouch intro hitbox schedule indexes from it. */
+  duckFlipTick?: number
   ducking: boolean // bInDuck: duck collision hull and duck speed scaling, from key press to unduck
   duckTime: number // ms left in the ground duck transition (engine flDuckTime)
   duckRise: boolean // jumping mid ground-duck: the +18 hull shrink lands on the next frame (PM_Duck runs before PM_Jump)

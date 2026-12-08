@@ -1,4 +1,5 @@
-import { describe, expect, it } from 'vitest'
+import { afterEach, describe, expect, it } from 'vitest'
+import { hitboxSwitches } from '../src/damage'
 import { duelEnv, replayCell } from './support/diffloop'
 import { parseIn } from './support/duel'
 
@@ -44,13 +45,14 @@ function victimDiff(stem: string, in2: number[][], rows?: number) {
   return { n, worst, first, hitRow, rl: rig.length, sl: sim.length }
 }
 describe('large-flinch gates', () => {
-  // OPEN, classification CONDITION MISMATCH (a known, deliberately uncalibrated area, not a new regression): the sim's ducked-victim
-  // hitboxes are the standing boxes with z scaled by the hull fraction (damage.ts HITBOX_SET note: the reference models carry no ducked
-  // pose, the lowering is engine-side, "do not guess an offset"). The rig hits the crouched head (hg=1, dmg 456) at row 171; the sim's
-  // per-bone trace under the z-stretch approximation misses entirely (victim health stays 9999). So this cell never reaches the duck
-  // FLINCH gate in the sim: the no-large-flinch-when-ducked rule is NOT replay-verified by this cell, only the divergence upstream of
-  // it is pinned. Ledger row requested via parity. Fix direction: calibrate crouched hitboxes from rig crouch bone dumps (path 2),
-  // never a guessed offset. Failing-first pin:
+  // STILL OPEN, updated classification CONDITION MISMATCH (dump-vs-live pose delta): ducked onehanded victims now trace against the
+  // dumped crouch pose (hitbox-bones-crouch.ts, #871; no fitted scale) instead of the z-stretched standing boxes, and the sim now HITS
+  // where it missed before. But the group is wrong: sim arm (bone 9, dmg 114) where the rig's live trace hit the head (DUZHITF hg=1 at
+  // dist 192.70927, dmg 456). A raw python trace of the dump's own world boxes (DUZHBM x DUZHBDEF) with the rig's logged DUZFB dir
+  // reproduces the sim exactly (arm bone 9 at 193.591, head bone 7 at 194.093; with the 1.0 sv_clienttrace expansion: arm 192.187,
+  // head 192.801), so the sim and the dump agree and it is the dump's settled pose that sits ~1.4 u behind the live victim's head box
+  // front at the hit (cv DUZPOSE: seq 16 frame 179.1484 blend0 53 blend1 127 gaityaw 127.44 gaitseq 2; the dump prints no blend/gait
+  // state for its rows - OPEN question for path 2). The duck FLINCH gate is still NOT replay-verified end to end. Ledger row stays open.
   it.fails('cv-awp-s1-r1: ducked victim, no knockback, full cell', () => {
     const duck = parseIn(Array.from({ length: 900 }, () => '0,0,0,4,0,180,10,0,-1').join('\n'))
     const r = victimDiff('cv-awp-s1-r1', duck)
@@ -58,6 +60,19 @@ describe('large-flinch gates', () => {
     expect(r.hitRow).toBeGreaterThan(0)
     expect(r.first).toBe('')
     expect(r.worst).toBeLessThan(TOL)
+  })
+  it('the sim and the dump agree: arm-first at the logged dir (the divergence is dump-vs-live, not sim-vs-dump)', () => {
+    hitboxSwitches.standingWhenDucked = true
+    const duck = parseIn(Array.from({ length: 900 }, () => '0,0,0,4,0,180,10,0,-1').join('\n'))
+    const stretched = victimDiff('cv-awp-s1-r1', duck)
+    hitboxSwitches.standingWhenDucked = false
+    const dumped = victimDiff('cv-awp-s1-r1', duck)
+    // The old approximation misses entirely (health never drops); the dumped pose lands the arm hit (health 9999 -> 9885).
+    expect(stretched.first).toContain('health rig 9543 sim 9999')
+    expect(dumped.first).toContain('health rig 9543 sim 9885')
+  })
+  afterEach(() => {
+    hitboxSwitches.standingWhenDucked = false
   })
   it('mv-awp-s1-r1: victim at 344 u/s 3D, no impulse, through hit 1 + 16 rows', () => {
     // gen-vmove.py WALK=100 JUMP=167: fwd 400 from row 100, IN_JUMP (button 2) held rows 167-169.
