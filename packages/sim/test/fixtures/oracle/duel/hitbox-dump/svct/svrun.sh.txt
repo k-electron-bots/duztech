@@ -1,0 +1,6 @@
+#!/bin/bash
+# svrun.sh SVCT TAG  (ducked row 170 perp2 set)
+cd /tmp/p1/v2
+export DUZ_SVCT_KEEP=1 SVCT=$1 DUZ_IN1=/tmp/p1/v2/idle1.in1.csv DUZ_IN2=/tmp/p1/v2/duck.in2.csv DUZ_OUT1=/tmp/p1/v2/out/$2.out1.csv DUZ_OUT2=/tmp/p1/v2/out/$2.out2.csv DUZ_GIVE1=weapon_awp DUZ_GIVE2=weapon_usp DUZ_POS1=-2129.99,-987.99,-27.9688 DUZ_POS2=-1929.99,-987.99,-27.9688 DUZ_YAW1=0 DUZ_YAW2=180 DUZ_HP1=100 DUZ_HP2=9999 DUZ_ARMOR1=0 DUZ_ARMOR2=0 DUZ_PROBE=/tmp/p1/v2/probes_perp2_ducked.txt DUZ_PROBEROW=170
+pkill hlds_linux 2>/dev/null; sleep 1
+nice bash run-duel-svct.sh /tmp/p1/v2/out/$2 aim_duztec 20

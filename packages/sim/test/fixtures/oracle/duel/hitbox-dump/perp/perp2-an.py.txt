@@ -1,0 +1,31 @@
+import re,sys,collections
+fn,pose=sys.argv[1],sys.argv[2]
+P={'ducked':([[-0.395923,-0.912564,-0.102335],[0.445966,-0.093666,-0.890135],[0.802720,-0.398063,0.444057]],(-1931.819092,-988.282837,-25.384558),dict(x=0.85356,y=0.73339,z=0.74951)),
+ 'standing':([[-0.486297,-0.864528,-0.126914],[0.392667,-0.086463,-0.915607],[0.780595,-0.495092,0.381518]],(-1933.786011,-982.979858,-10.507836),dict(x=0.86103,y=0.75429,z=0.74327))}[pose]
+R,t,pred=P
+import os
+SV=float(os.environ.get("SVCT","1.0"))
+if SV!=1.0:
+    cs=[sum(abs(R[i][j]) for i in range(3)) for j in range(3)]
+    pred=dict(x=SV/2*cs[0]+0.03125,y=SV/2*cs[1]+0.03125,z=SV/2*cs[2]+0.03125)
+BMIN=(-0.33,-4.5,-2.5);BMAX=(8.0,4.5,2.5)
+F=['px','nx','py','ny','pz','nz']
+res=collections.defaultdict(list); other=collections.Counter()
+for l in open(fn):
+    m=re.match(r'DUZPRB row=\d+ line=(\d+) src=\S+ dir=\S+ frac=(\S+) hg=(\d+) ent=\d+ ss=(\d) as=(\d) end=(\S+)',l)
+    if not m: continue
+    li=int(m[1]); f=F[li//9]; hg=int(m[3]); ss=int(m[4])
+    if li>=54: continue
+    if hg==1 and ss==0:
+        w=[float(x) for x in m[6].split(',')]
+        b=[sum(R[i][j]*(w[i]-t[i]) for i in range(3)) for j in range(3)]
+        a='xyz'.index(f[1] if False else 'xyz'[ {'x':0,'y':1,'z':2}[ 'x' if f[1]=='x' else ('y' if f[1]=='y' else 'z')] ])
+        ax={'x':0,'y':1,'z':2}[f[1]]
+        mar=(b[ax]-BMAX[ax]) if f[0]=='p' else (BMIN[ax]-b[ax])
+        res[f].append(mar)
+    else: other[(f,'hg%d ss%d'%(hg,ss))]+=1
+for f in F:
+    v=res[f]; p=pred[f[1]]
+    if v: print('%s n=%d measured min %.5f max %.5f spread %.1e | predicted %.5f | max|err| %.2e'%(f,len(v),min(v),max(v),max(v)-min(v),p,max(abs(x-p) for x in v)))
+    else: print(f,'no clean clip lines')
+print('non-clean:',dict(other))
