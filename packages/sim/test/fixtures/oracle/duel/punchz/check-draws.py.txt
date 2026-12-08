@@ -1,0 +1,34 @@
+#!/usr/bin/env python3
+# check-draws.py - recompute the DUZKICK draws in the punchz srv logs and verify
+# draw == duzSMf(1, k, cellseed) and pz == clamp(dmg * draw, +/-9).
+# usage: python3 check-draws.py pz2-s0-r1.srv.log.txt ... (paths to committed logs)
+import re, sys
+
+M = (1 << 64) - 1
+GOLD = 0x9E3779B97F4A7C15
+
+def mix(z):
+    z = ((z ^ (z >> 30)) * 0xBF58476D1CE4E5B9) & M
+    z = ((z ^ (z >> 27)) * 0x94D049BB133111EB) & M
+    return z ^ (z >> 31)
+
+def draw(tag, k, cs):
+    st = mix((cs * GOLD + tag * 0xD1) & M)
+    r = mix((st + (k + 1) * GOLD) & M)
+    return -1.0 + 2.0 * (r >> 11) / 2 ** 53
+
+ok = bad = 0
+for path in sys.argv[1:]:
+    for line in open(path, errors="replace"):
+        m = re.search(r"DUZKICK k=(\d+) t=[0-9.]+ victim=2 draw=(-?[0-9.]+) dmg=([0-9.]+) pz=(-?[0-9.e+]+) cellseed=(\d+)", line)
+        if not m:
+            continue
+        k, d, g, pz, cs = int(m[1]), float(m[2]), float(m[3]), float(m[4]), int(m[5])
+        exp = draw(1, k, cs)
+        if abs(exp - d) < 1e-6 and abs(max(-9.0, min(9.0, g * exp)) - pz) < 1e-6:
+            ok += 1
+        else:
+            bad += 1
+            print("MISMATCH", path, "k", k, "draw", d, "expected", exp)
+print(f"{ok} ok, {bad} mismatched")
+sys.exit(1 if bad else 0)
