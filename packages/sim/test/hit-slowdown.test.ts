@@ -135,9 +135,8 @@ describe('hit slowdown (row 1.130)', () => {
 
 describe('shouldDoLargeFlinch (row 1.130, player.cpp:9372-9393, no random roll)', () => {
   it('a ducking victim never large-flinches, any weapon', () => {
-    // Rig capture cv-awp-s1 holds this (MEASURED no knockback). The judge's 12-08 source re-read
-    // (no FL_DUCKING branch on flinch selection) contradicts it - HELD pending the judge's
-    // resolution of source-read vs capture; see the OPEN note in damage.ts.
+    // Judge 12-08 CLOSED: the gate is the source's FL_DUCKING early-return (player.cpp:9374-9376);
+    // source and rig capture cv-awp-s1 (MEASURED no knockback) agree.
     expect(shouldDoLargeFlinch(true, 'chest', 'ak47')).toBe(false)
   })
   it('a leg hit never large-flinches, any weapon', () => {
@@ -292,6 +291,17 @@ function shootOnce(
 }
 
 describe('hit slowdown through real bullets (row 1.130)', () => {
+  // Judge 12-08 CLOSED (row 1.130/1.327): ducked victim + large-flinch weapon -> the SMALL branch:
+  // zero knockback (origin unchanged), velocity modifier 0.5, the standing small-flinch sequence.
+  // Evidence [R] player.cpp:9374-9376 (the FL_DUCKING early-return) + :1232-1256 + :10987-10994,
+  // MEASURED cv-awp-s1 (the full-cell replay above holds the origin rows). Green on first write:
+  // the resolution confirms the shipped behavior; this cell pins it. (Not blind.)
+  it('AWP chest on a ducked victim: small branch - no knockback, mod 0.5, small flinch plays', () => {
+    const { b } = shootOnce('awp', { ducked: true })
+    expect(b.move.velMod).toBeCloseTo(SMALL_HIT_VEL_MOD + 0.01, 9) // assigned 0.5, one tick of recovery
+    expect(Math.hypot(b.move.vel[0], b.move.vel[1], b.move.vel[2])).toBeLessThan(1) // zero knockback
+    expect(b.painSeq).toBe(100) // chest hit: head_flinch (seq 100) - the standing small-flinch sequence
+  })
   it('AK chest on a standing victim: large branch, 170 u/s away from the attacker, mod 0.65', () => {
     const { b } = shootOnce('ak47')
     expect(b.move.velMod).toBeCloseTo(LARGE_FLINCH_VEL_MOD + 0.01, 9)

@@ -663,13 +663,15 @@ export function victimFlinch(
 }
 
 /**
- * Row 1.130: ShouldDoLargeFlinch (reference player.cpp:9372-9393). No random roll: a ducking
- * victim (FL_DUCKING, the lagging `ducked` flag) never large-flinches; a leg hit (left or right)
- * never large-flinches; otherwise the large branch requires the attacker's active weapon to be one
- * of the listed hit-by rifles, shotguns, snipers or the Deagle. OPEN 12-08: the judge's re-read
- * (player.cpp:2937-2968, no FL_DUCKING branch on flinch selection) contradicts rig capture
- * cv-awp-s1 (ducked victim, MEASURED no knockback); the gate stays until the judge resolves
- * source-read vs capture (the gate may live in the impulse application, not the selection).
+ * Row 1.130: ShouldDoLargeFlinch (reference player.cpp:9372-9393, verbatim judge source-read).
+ * No random roll: a ducking victim (FL_DUCKING, the lagging `ducked` flag) never large-flinches -
+ * the gate IS the source's FL_DUCKING early-return (player.cpp:9374-9376, judge 12-08 CLOSED:
+ * source and rig capture cv-awp-s1 agree). A ducked victim hit by a large-flinch weapon takes the
+ * small branch: zero knockback, velocity modifier 0.5 (TakeDamageImpulse(pAttack, 0.0f, 0.5f),
+ * player.cpp:1232-1256, :10987-10994), standing small-flinch sequences (row 1.327). The gate reads
+ * the lagging flag, so a MID-TRANSITION victim still large-flinches WITH knockback. A leg hit
+ * (left or right) never large-flinches; otherwise the large branch requires the attacker's active
+ * weapon to be one of the listed hit-by rifles, shotguns, snipers or the Deagle.
  */
 export const LARGE_FLINCH_WEAPONS: ReadonlySet<string> = new Set([
   'scout',
