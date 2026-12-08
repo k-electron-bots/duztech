@@ -88,7 +88,7 @@ import {
   stepCadence,
 } from './botcadence'
 import { lookSpringStep, newLookSpring, type LookSpring } from './botspring'
-import { acquireUpdate, acquiredFor, newAcquire, type AcquireMem } from './botacquire'
+import { acquireUpdate, acquiredFor, attackDelayElapsed, newAcquire, type AcquireMem } from './botacquire'
 import { chaseGoal, chaseRound, newChase, seeEnemy, type ChaseMem } from './botchase'
 import { type AroundMem, lookAround, newAround } from './botaround'
 import { type LookMem, inViewCone, keepWalk, lookYaw, newLook, setLook } from './botlook'
@@ -132,7 +132,7 @@ interface BotMem {
   /** A new sight is waiting for its first Upkeep aim roll (botaim.ts aimAcquire). */
   aimPending: boolean
   seenSince: number // tick the current target came into view, -1 when none
-  /** Tick the reaction wait for the current enemy started (reset by a loss over REACQUIRE_HIDDEN_TICKS or a new target), -1 when none. */
+  /** Tick the reaction wait of the current engagement started: reset only by a sight loss over REACQUIRE_HIDDEN_TICKS, not by a target switch; -1 when none. */
   recogSince: number
   /** The current enemy and when it was acquired (SetEnemy semantics, botacquire.ts). */
   acquire: AcquireMem
@@ -837,10 +837,15 @@ export function botThink(game: Game, p: Player, rng: Rng, who: number | BotProfi
   const reacted =
     m.recogSince >= 0 &&
     game.tick - m.recogSince > Math.round(prof.reactionTime * TICK_RATE) &&
-    // [U] the sim has no reaction queue: the source's SetEnemy happens when the queue yields the enemy, one reaction time after
-    // first sight (cs_bot_vision.cpp:1041-1092), so the stamp is moved that much later.
-    acquiredFor(m.acquire, game.tick) - Math.round(prof.reactionTime * TICK_RATE) >=
-      Math.round(prof.attackDelay * TICK_RATE)
+    // The attack delay runs from the SetEnemy stamp, taken when the reaction queue yields the target (botacquire.ts attackDelayElapsed):
+    // first sight + reaction on a first sighting, the switch tick on a target change, the old stamp on a same-enemy reacquire.
+    attackDelayElapsed(
+      m.acquire,
+      game.tick,
+      Math.round(prof.attackDelay * TICK_RATE),
+      m.recogSince,
+      Math.round(prof.reactionTime * TICK_RATE),
+    )
   let forward = 1
   let atk: ReturnType<typeof attackStep> | null = null
   // A kill ends the fight (the reference stops attacking once it is aware of the death, before its ambush branch).
@@ -1508,9 +1513,15 @@ export function botThink(game: Game, p: Player, rng: Rng, who: number | BotProfi
       engaging,
       recogOk:
         m.recogSince >= 0 && game.tick - m.recogSince > Math.round(prof.reactionTime * TICK_RATE),
-      attackDelayOk:
-        acquiredFor(m.acquire, game.tick) - Math.round(prof.reactionTime * TICK_RATE) >=
+      attackDelayOk: attackDelayElapsed(
+        m.acquire,
+        game.tick,
         Math.round(prof.attackDelay * TICK_RATE),
+        m.recogSince,
+        Math.round(prof.reactionTime * TICK_RATE),
+      ),
+      foe: m.acquire.foe,
+      acquireAt: m.acquire.at,
       surpriseOk: stunOk,
       fireTimeOk: game.tick > m.fireAt,
       reloading: reloading0,
