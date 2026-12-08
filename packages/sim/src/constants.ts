@@ -22,7 +22,16 @@ export const JUMP_SPEED = Math.sqrt(2 * GRAVITY * 45) // ~268.3, apex 45 units
 export const STEP_HEIGHT = 18
 export const HULL_HALF = 16
 export const HULL_STAND = 72
-export const HULL_DUCK = 36
+// Judge-ruled domain split (2026-12-08, ledger 1.325/1.326): the ducked player has TWO boxes. The WORLD
+// hull (bsp hull 3) is 36 tall (-18/+18 around the origin) and governs movement vs world geometry only.
+// The ENTITY duck box is 50 tall (-18/+32 around the origin stepped +18, VEC_DUCK_HULL util.h:86-87,
+// origin step pm_shared.cpp:2202) and governs entity-facing tests: the knife hull fallback, spawn overlap.
+export const HULL_DUCK_WORLD = 36
+export const HULL_DUCK_ENTITY = 50
+// Legacy ducked-hitbox z-stretch ratio (36/72), NOT a hull: judge 12-08 confirms replacement by CROUCH_*
+// pose tables; the dumped tables exist for onehanded only (#871), so the non-onehanded classes keep this
+// approximation until path 2 dumps their crouch sequences. Kept at the pre-split value: no unruled change.
+export const DUCK_Z_STRETCH = 36 / 72
 export const EYE_STAND = 53
 export const EYE_DUCK = 30
 export const WALK_MULT = 0.52
@@ -48,8 +57,8 @@ export const KNIFE_BACKSTAB_MULT = 3 // [R]
 export const KNIFE_BACKSTAB_DOT = 0.8 // [R]: dot2D(attacker aim, victim body forward) strictly greater
 export const KNIFE_SWING_RANGE = 48 // [R]
 export const KNIFE_STAB_RANGE = 32 // [R]
-export const KNIFE_HULL_XY = 16 // approximation: duck-hull fallback half extents (VEC_DUCK_HULL), applied by inflating hitboxes
-export const KNIFE_HULL_Z = 18 // approximation (see KNIFE_HULL_XY)
+export const KNIFE_HULL_XY = 16 // knife fallback sweep-hull expansion in xy (rig-verified, row 1.166)
+export const KNIFE_HULL_Z = 18 // sweep-hull expansion in z (see KNIFE_HULL_XY); the ENTITY duck box it sweeps against is 50 tall (-18/+32), see HULL_DUCK_ENTITY
 // VERIFIED-by-fit (judge 2026-12-06): the binary's DUZKNIFE FINAL frac is (d-32)/32 - 0.001, fitting
 // all 7 reach cells exactly - .124/.249/.374/.499/.749/.874/.999 at d36/40/44/48/56/60/64
 // (stab-reach-frontstab.md) - the engine's hull-trace backoff (DIST_EPSILON = 1/32). Ported so the

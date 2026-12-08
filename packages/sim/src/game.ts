@@ -5,7 +5,7 @@ import {
   DT,
   FREEZE_SECONDS,
   GRAVITY,
-  HULL_DUCK,
+  HULL_DUCK_ENTITY,
   HULL_STAND,
   KNIFE_BACKSTAB_DOT,
   KNIFE_BACKSTAB_MULT,
@@ -1389,7 +1389,8 @@ export class Game {
 
   /**
    * The source's hull-trace fallback: the engine's UTIL_TraceHull runs the move hull against the
-   * victim's axis-aligned collision box (pev->mins/maxs, x/y +/-16, z 0..HULL), NOT against hitboxes -
+   * victim's axis-aligned ENTITY collision box (pev->mins/maxs, x/y +/-16, z 0..72 standing, 0..50 ducked - the
+   * ENTITY duck box, HULL_DUCK_ENTITY; the WORLD hull 3 stays 36), NOT against hitboxes -
    * expanded by the duck-hull half extents (16 xy / 18 z). Two rig-verified rules (the reference engine hull
    * probe, judge-ruled 12-05, row 1.166):
    * - A hull-path hit pays the generic x1 multiplier (swing 15, stab 65), never a hitgroup (60/18/11): the
@@ -1401,7 +1402,7 @@ export class Game {
     let best: ShotHit | null = null
     for (const b of this.bodies(this.tick)) {
       if (b.id === selfId || !b.alive) continue
-      const h = b.ducked ? HULL_DUCK : HULL_STAND
+      const h = b.ducked ? HULL_DUCK_ENTITY : HULL_STAND
       const box: Box = [
         b.pos[0] - 16 - KNIFE_HULL_XY,
         b.pos[1] - 16 - KNIFE_HULL_XY,

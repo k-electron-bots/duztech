@@ -1,4 +1,4 @@
-import { FALL_DAMAGE_SCALE, FALL_SAFE_VELOCITY, HULL_DUCK, HULL_STAND } from './constants'
+import { DUCK_Z_STRETCH, FALL_DAMAGE_SCALE, FALL_SAFE_VELOCITY } from './constants'
 import type { BoneBox } from './hitbox-bones'
 import { type AimPose, BONE_BOXES_BY_POSE, DEFAULT_POSE } from './hitbox-bones'
 import { CROUCH_ONEHANDED_INTRO, CROUCH_ONEHANDED_SETTLED } from './hitbox-bones-crouch'
@@ -102,7 +102,7 @@ const HITBOX_SET: readonly {
 
 /** The boxes in the body's own frame: origin at the feet centre, x forward, y left. */
 export function hitboxesLocal(ducked: boolean): { group: HitGroup; box: Box }[] {
-  const s = (ducked ? HULL_DUCK : HULL_STAND) / HULL_STAND
+  const s = ducked ? DUCK_Z_STRETCH : 1
   return HITBOX_SET.map((h) => ({
     group: h.group,
     box: [h.x0, h.y0, h.z0 * s, h.x1, h.y1, h.z1 * s] as Box,
@@ -175,7 +175,7 @@ export function traceHitboxes(
   // +410 ms with no interpolation; the sim's ducked flag flips the same way, so the box set switches with it.
   const crouch =
     ducked && (pose ?? DEFAULT_POSE) === 'onehanded' && !hitboxSwitches.standingWhenDucked
-  const s = ducked && !crouch ? HULL_DUCK / HULL_STAND : 1
+  const s = ducked && !crouch ? DUCK_Z_STRETCH : 1
   const o2: Vec3 = [o[0], o[1], o[2] / s]
   const d2: Vec3 = [d[0], d[1], d[2] / s]
   // All classes use the VERIFIED studio-hull rule (judge 2026-12-07: margin rule applied to standing in this
@@ -263,7 +263,7 @@ export function hitboxContains(
 ): boolean {
   const crouch =
     ducked && (pose ?? DEFAULT_POSE) === 'onehanded' && !hitboxSwitches.standingWhenDucked
-  const s = ducked && !crouch ? HULL_DUCK / HULL_STAND : 1
+  const s = ducked && !crouch ? DUCK_Z_STRETCH : 1
   const oz = o[2] / s
   for (const hb of crouch
     ? crouchBoxes(duckFrame)
