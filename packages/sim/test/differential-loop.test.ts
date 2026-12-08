@@ -42,7 +42,7 @@ describe('differential loop', () => {
     })
     return
   }
-  const { rows } = runAll(/^(accel|decel|airstrafe)-(40|50)$/)
+  const { rows } = runAll(/^(accel|decel|airstrafe)-(40|50)$|f10-s0/)
   it.each(rows.map((r) => [r.scenario, r] as const))(
     '%s: sim equals the rig at every row (tool and harness validation)',
     (_n, r) => {
