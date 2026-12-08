@@ -265,7 +265,7 @@ describe('game seam', () => {
     expect(g.pickupAvailable(map.pickups.indexOf(pk))).toBe(true)
   })
 
-  // Literal source pin (row 1.121 amendment): under REGAMEDLL_FIXES CArmoury has its own
+  // Literal source pin (row 1.121 amendment): under the fixes flag CArmoury has its own
   // SetObjectCollisionBox (weapons.cpp:2847) absmin = origin + (-16,-16,0), absmax = origin +
   // (16,16,16) - the model bounds are never used. The player abs box is the hull +-16 plus the
   // 1u touch epsilon: reach 16+1+16 = 33 on BOTH x and y; z span origin 0..16 against

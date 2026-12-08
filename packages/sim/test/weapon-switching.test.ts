@@ -4,7 +4,7 @@ import { newGun } from '../src/gun'
 import { loadArena } from '../src/maps/arena'
 import { WEAPON_WEIGHT, nextBestSlot, shouldAutoSwitch } from '../src/weaponswitch'
 
-// Weapon switching parity [R] (ReGameDLL_CS: weapontype.h weights, CBasePlayer::SelectItem / SelectLastItem /
+// Weapon switching parity [R] (the reference source tree: weapontype.h weights, CBasePlayer::SelectItem / SelectLastItem /
 // SwitchWeapon / AddPlayerItem, CHalfLifeMultiplay::FShouldSwitchWeapon / GetNextBestWeapon).
 const setup = () => {
   const g = new Game(loadArena(), 3)

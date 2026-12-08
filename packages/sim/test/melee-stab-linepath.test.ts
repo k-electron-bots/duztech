@@ -8,7 +8,7 @@ import { loadArena } from '../src/maps/arena'
 // Knife stab port acceptance suite (row 1.166; wpn_knife.cpp Stab :471-586), judge-released 2026-12-06.
 // Fixture-driven: every pinned cell reads its expected damage from the victim hp drop in the capture's
 // out.csv and its expected LINE/FINAL frac + hitgroup from the capture's trace.txt (DUZKNIFE/DUZKNIFE2
-// lines, binary ground truth from the ReGameDLL source build). No expected value is re-typed here.
+// lines, binary ground truth from the reference dll source build). No expected value is re-typed here.
 //
 // Cells (the judge's acceptance list): the 24u control (195 hg2), the hull-fallback reach sweep
 // 36..64u (195 hg0, frac = (d-32)/32), the 68u miss (ent -1), the y180 facing-victim contact cells

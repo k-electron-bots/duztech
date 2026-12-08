@@ -3,7 +3,7 @@ import { type FootstepInput, type StepSurface, newStepState, stepTick } from '..
 
 /**
  * Group A verification, batch 2b: row 1.51 footstep rules. Label: reviewed (source-derived) pending.
- * Source: ReGameDLL_CS pm_shared.cpp PM_UpdateStepSound (376-495), PM_ReduceTimers (3089):
+ * Source: the reference source tree, pm_shared.cpp PM_UpdateStepSound (376-495), PM_ReduceTimers (3089):
  * timer gate, FL_FROZEN gate, speed <= 150 parks the timer at 400, ground-or-ladder gate; ladder
  * 0.35 / 350 ms (+100); knee in water 0.65 / 600; feet in water 0.5 / 300; surface volumes
  * concrete 0.5, metal 0.5, dirt 0.55, vent 0.7, grate 0.5, tile 0.5, slosh 0.5, interval 300;

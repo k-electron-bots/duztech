@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest'
 import { weapon } from '../src/weapons'
 
-// Row 1.26, source: ReGameDLL weapontype.h MAX_AMMO_* (lines 251-260) and the per-weapon ammo type
+// Row 1.26, source: reference dll weapontype.h MAX_AMMO_* (lines 251-260) and the per-weapon ammo type
 // in weapons.cpp's armoury table (2657-2686). Full reserve of a bought weapon = the max carry.
 const MAX_CARRY: Record<string, number> = {
   m3: 32,

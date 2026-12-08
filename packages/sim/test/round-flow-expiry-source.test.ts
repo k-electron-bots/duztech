@@ -5,10 +5,10 @@ import { loadArena } from '../src/maps/arena'
 
 /**
  * Row 1.46 round-timer expiry [R + oracle: with a 12 s round time, expiry ended nothing, docs/roundtime-spawns-oracle.md,
- * PR #542]. Source: ReGameDLL_CS
+ * PR #542]. Source: the reference source tree
  * multiplay_gamerules.cpp CheckRoundTimeExpired 3027-3112 and HasRoundTimeExpired 3170-3195. On a map
  * with no bomb target, hostage, escape zone or VIP zone every scenario branch is skipped (the
- * roundover cvar is REGAMEDLL_ADD only), so expiry has no winner, no banner and no score: it only
+ * roundover cvar is add-on-flag only), so expiry has no winner, no banner and no score: it only
  * sets m_fRoundStartTime = time + 60, which re-arms the clock (remaining = roundtime + 60), and
  * the same no-op repeats at every later expiry. aim_duztec carries none of those entities.
  */

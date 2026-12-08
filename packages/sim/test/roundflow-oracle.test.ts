@@ -7,7 +7,7 @@ import { loadArena } from '../src/maps/arena'
 
 // Round-flow differential: a T replay bot kills a stationary CT with 3 spaced AK taps, the round
 // ends (T win), the round restarts ~290 rows later and both players respawn. Replayed input for
-// input in the source-built ReGameDLL oracle (retail HLDS, aim_duztec, sv_restartround before the
+// input in the source-built reference dll oracle (the reference engine, aim_duztec, sv_restartround before the
 // capture, bot_stop 1) and in the sim's Game, compared frame by frame.
 //
 // The CT ran bot_stop and NEVER ran RunPlayerMove on the oracle: it floats at its spawn origin
@@ -66,7 +66,7 @@ interface Div {
 describe.each([
   ['roundflow-natural', 'PRIMARY natural elimination'],
   ['roundflow', 'CONTROL sv_restartround flavor'],
-])('sim Game vs ReGameDLL oracle: %s (%s)', (fixture) => {
+])('sim Game vs reference dll oracle: %s (%s)', (fixture) => {
   // it.fails: the sim does not yet match round-end/respawn semantics (and the harness setup below
   // still mirrors the restart capture), so this is a known-red differential. It flips to a
   // failure the moment the sim and harness match, which is the signal to change this to it().

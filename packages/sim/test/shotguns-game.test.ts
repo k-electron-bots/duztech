@@ -94,7 +94,7 @@ describe('shotguns through Game (1.158)', () => {
     g.step()
     set(g, 1, { slot: 0 })
     expect(a.slot).toBe(3)
-    expect(gun.shellState).toBe(1) // Holster resets it only under REGAMEDLL_FIXES
+    expect(gun.shellState).toBe(1) // Holster resets it only under the fixes flag
     for (let i = 0; i < 100; i++) g.step()
     set(g, 1, { slot: 1 })
     g.step()

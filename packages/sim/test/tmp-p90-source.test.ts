@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest'
 import { newGun, startReload } from '../src/gun'
 import { weapon } from '../src/weapons'
 
-// Source: ReGameDLL_CS regamedll/dlls/weapons.h:1564-1566 (P90) and 1711-1713 (TMP), stock build.
+// Source: the reference source tree dlls/weapons.h:1564-1566 (P90) and 1711-1713 (TMP), stock build.
 // Rows 1.151 / 1.153, issue #111.
 describe('TMP and P90 constants per weapons.h', () => {
   it('TMP: damage 20, range modifier 0.85, reload 2.12 s', () => {

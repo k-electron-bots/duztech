@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest'
 import { newGaitState, pitchBlend, stepGait, type GaitState } from '../src/gait'
 import { DT } from '../src/constants'
 
-// Red-first pins from the ReGameDLL source formulas (player.cpp:9004-9179), written independently
+// Red-first pins from the reference dll source formulas (player.cpp:9004-9179), written independently
 // of src/gait.ts: expected values are hand-derived from the source, not copied from the port.
 const still = (s: GaitState, yaw: number, ticks: number, pitch = 0) => {
   for (let i = 0; i < ticks; i++) stepGait(s, [0, 0, 0], yaw, pitch, DT)

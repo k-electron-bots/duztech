@@ -23,7 +23,7 @@ import { weapon } from '../src/weapons'
  *   UMP45: [R] (row 1.152): floor(n^2/210) + 0.5, cap 1.0, deploy 0.0 (QUADRATIC).
  *   P90:   [R] (row 1.153): floor(n^2/175) + 0.45, cap 1.0, deploy 0.2 (QUADRATIC).
  * Floor flags: the MAC10/TMP/UMP45/P90 ladders floor because the source divisor is a const int
- * in the non-REGAMEDLL_FIXES branch (integer division); MP5's divisor is the double 220.1, so
+ * in the stock branch (integer division); MP5's divisor is the double 220.1, so
  * its ladder stays unfloored. Cones are NOT ported (legacy placeholders stay; rig-verify queued
  * per the rows) and only MP5 is rig-verified.
  */

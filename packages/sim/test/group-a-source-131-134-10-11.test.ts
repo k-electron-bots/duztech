@@ -5,7 +5,7 @@ import { type PlayerBox, type UserCmd, newPlayerMove, stepPlayer } from '../src/
 /**
  * Group A verification, batch 2b-3: movement rows 1.131 (duck), 1.132 (PM_ClipVelocity wall slide),
  * 1.133/1.134 (player hulls), 1.10 (swim), 1.11 (water-jump-out). Label: reviewed (source-derived)
- * pending, never VERIFIED. Expected values come from ReGameDLL_CS regamedll/pm_shared/pm_shared.cpp
+ * pending, never VERIFIED. Expected values come from the reference source tree pm_shared/pm_shared.cpp
  * (PM_Duck 2072-2160 and PM_UnDuck 2031-2099, PM_ClipVelocity 562-603, PM_Accelerate 998-1036,
  * PM_Friction 1251, PM_WaterMove 1376-1488, PM_CheckWater 1544-1618, PM_Jump 2633-2740,
  * PM_CheckWaterJump 2832-2905, PM_PlayerMove 3290-3345) and pm_shared.h, or from recorded rig

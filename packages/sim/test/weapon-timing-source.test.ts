@@ -9,7 +9,7 @@ import {
 import { weapon } from '../src/weapons'
 
 // Gameplay-feel timing audit (12-04): the timers that gate actions for the five in-game weapons, against the
-// ReGameDLL_CS source. Seconds in the comments are the source constants; ticks are at 100/s. [R] source-read.
+// reference source tree. Seconds in the comments are the source constants; ticks are at 100/s. [R] source-read.
 describe('action timers vs source (wpn_shared/wpn_<id>.cpp)', () => {
   it('deploy: DefaultDeploy 0.75 s for knife, USP, Glock-18, M4A1; the AWP overrides to 1.45 s with a 1.0 s scope lock', () => {
     expect(DEFAULT_DEPLOY_TICKS).toBe(75)
@@ -61,7 +61,7 @@ describe('action timers vs source (wpn_shared/wpn_<id>.cpp)', () => {
     ]
     for (const [sec, frames] of table) expect(countdownFrames(sec)).toBe(frames)
   })
-  it('silencer toggle: USP 3.13 s (USP_ADJUST_SIL_TIME under REGAMEDLL_FIXES, weapons.h:518-522), M4A1 2.0 s (wpn_m4a1.cpp:95, no FIXES variant); both block firing for that long', () => {
+  it('silencer toggle: USP 3.13 s (USP_ADJUST_SIL_TIME under the fixes flag, weapons.h:518-522), M4A1 2.0 s (wpn_m4a1.cpp:95, no FIXES variant); both block firing for that long', () => {
     expect(weapon('usp').silencer?.toggleSeconds).toBe(3.13)
     expect(weapon('m4a1').silencer?.toggleSeconds).toBe(2)
     for (const [id, ticks] of [

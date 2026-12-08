@@ -3,8 +3,8 @@ import { describe, expect, it } from 'vitest'
 import { deployGun, newGun, tickGun, tryFire } from '../src/gun'
 import { Rng } from '../src/rng'
 
-// Weapon differential test against the source-built ReGameDLL (FIXES+ADD, 5.30.0.1-dev) oracle on the
-// retail HLDS engine; same rig as oracle-differential.test.ts (fixtures/oracle/README.md). The bot is
+// Weapon differential test against the source-built reference dll (fixes+add-on flags, 5.30.0.1-dev) oracle on the
+// reference engine; same rig as oracle-differential.test.ts (fixtures/oracle/README.md). The bot is
 // given weapon_ak47 + ammo, the bot AI is stopped (bot_stop 1), and the trace adds per-row weapon state:
 // ... flags,msec,acc,shots,clip,punchx,punchy,wid,nextattack,btn,canshoot,nextatk_plr.
 // akfire: stand, fire held 100 rows (~7 shots), release, 250 idle rows (counter decay, accuracy reset).
@@ -17,7 +17,7 @@ import { Rng } from '../src/rng'
 //
 // RNG: the oracle's KickBack lateral direction flips come from the ENGINE RNG (RANDOM_LONG =
 // g_engfuncs.pfnRandomLong, weapons.cpp:765), a global boot-seeded stream shared with physics/AI (in
-// ReHLDS seeded from time(NULL), pr_cmds.cpp:2479-2488; the retail engine is empirically deterministic
+// the reference engine fork seeded from time(NULL), pr_cmds.cpp:2479-2488; the retail engine is empirically deterministic
 // per boot - identical flip events across two separate server boots). The sim cannot reproduce that
 // stream, so RNG stream matching is NOT claimed: the flip events are read off the recorded oracle
 // trace (sign of the lateral delta at each shot) and injected through a stub rng, and the resulting
@@ -152,7 +152,7 @@ function run(name: string, rng?: Rng, initYawDir?: 1 | -1) {
   }
 }
 
-describe('sim gun vs ReGameDLL oracle, AK-47 (recorded traces)', () => {
+describe('sim gun vs reference dll oracle, AK-47 (recorded traces)', () => {
   it('KickBack stand/move: first-shot kick, sustained-fire caps, aligned trajectory', () => {
     const pre = load('kick')
     const oraRows: number[] = []

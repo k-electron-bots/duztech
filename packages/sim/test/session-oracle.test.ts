@@ -5,7 +5,7 @@ import { deployGun, newGun } from '../src/gun'
 import { loadArena } from '../src/maps/arena'
 
 // Session differential: 6000 frames (60 s) of scripted play on aim_duztec, replayed input for input
-// in the source-built ReGameDLL oracle (retail HLDS) and in the sim's own Game, compared frame by
+// in the source-built reference dll oracle (the reference engine) and in the sim's own Game, compared frame by
 // frame. See fixtures/oracle/README.md and tools/oracle-session/gen-session.py. The oracle bot is
 // teleported to (-2368,-416,300) at frame 0 (DUZ_SETPOS), so the session opens with a 328-unit fall
 // (fall damage 100 -> 55), then runs/jumps/ducks around the plateau, three AK burst strings with
@@ -57,7 +57,7 @@ interface Div {
   oracle: number
 }
 
-describe('sim Game vs ReGameDLL oracle: 60 s session on aim_duztec (input-for-input)', () => {
+describe('sim Game vs reference dll oracle: 60 s session on aim_duztec (input-for-input)', () => {
   it('frame-by-frame state parity with first and distinct divergence report', () => {
     const { inp, out, col } = load('session')
     const C = (n: string) => col(n)

@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest'
 import { type FireInput, newGun, tickGun, tryFire } from '../src/gun'
 import { Rng } from '../src/rng'
 
-// Row 1.147, in-game guns, source-derived. ReGameDLL_CS wpn_m4a1.cpp:205-227 (CM4A1::M4A1Fire
+// Row 1.147, in-game guns, source-derived. The reference source tree, wpn_m4a1.cpp:205-227 (CM4A1::M4A1Fire
 // branch order: velocity.Length2D() > 0 -> move; else not FL_ONGROUND -> air; else FL_DUCKING ->
 // duck; else stand) and weapons.cpp:788-809 (stock #else KickBack):
 //   shot 1 kickUp = up_base; shot n>1 kickUp = n*up_modifier + up_base; punch.x -= kickUp, clamp -up_max.
@@ -142,9 +142,9 @@ describe('m4a1 KickBack branches (row 1.147, source)', () => {
   }
 })
 
-// Stock binary (not REGAMEDLL_ADD): wpn_usp.cpp:245 and wpn_awp.cpp:195 do `punchangle.x -= 2.0f` per
+// Stock binary (not the add-on flag): wpn_usp.cpp:245 and wpn_awp.cpp:195 do `punchangle.x -= 2.0f` per
 // shot (additive, no lateral, no KickBack); wpn_glock18.cpp has no punch line at all (the KickBack(0..)
-// call is REGAMEDLL_ADD only, a dummy). The replica stores punch positive-up.
+// call is add-on-flag only, a dummy). The replica stores punch positive-up.
 describe('usp / awp / glock18 punch (row 1.147, source)', () => {
   for (const [id, kick] of [
     ['usp', 2.0],

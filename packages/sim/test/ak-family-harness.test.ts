@@ -84,7 +84,7 @@ describe('AK-47 accuracy curve (FIXES float n^3/200 + 0.35, cap 1.25)', () => {
     expect(g.acc).toBeCloseTo(0.355, 9) // FIXES float: 1^3/200 + 0.35
   })
 
-  it('float division (REGAMEDLL_FIXES, weapons.h:706): the stored acc climbs n^3/200 per shot and caps after shot 6', () => {
+  it('float division (the fixes flag, weapons.h:706): the stored acc climbs n^3/200 per shot and caps after shot 6', () => {
     // The 12-03 (retail-build) rig read integer division (flat 0.35 through shot 5); the 12-04
     // differential rig on the FIXES+ADD build reads float: 0.355/0.39/0.485/0.67/0.975, cap 1.25
     // (akfire fixture). The FIXES build is the oracle (1.108).

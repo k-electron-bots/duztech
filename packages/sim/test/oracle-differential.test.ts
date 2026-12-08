@@ -3,8 +3,8 @@ import { describe, expect, it } from 'vitest'
 import { loadArena } from '../src/maps/arena'
 import { newPlayerMove, stepPlayer, type UserCmd } from '../src/movement'
 
-// Differential test against a source-built ReGameDLL (REGAMEDLL_FIXES + REGAMEDLL_ADD, 5.30.0.1-dev)
-// running on the retail HLDS engine, driven by scripted usercmds. See fixtures/oracle/README.md for how
+// Differential test against a source-built reference dll (fixes + add-on flags, 5.30.0.1-dev)
+// running on the reference engine, driven by scripted usercmds. See fixtures/oracle/README.md for how
 // the traces were produced. <name>.in.csv rows are `forward,side,up,buttons,pitch,yaw,msec` (one usercmd
 // per server frame, msec 10); <name>.out.csv rows are the oracle's per-frame state after the move:
 // row,time,ox,oy,oz,vx,vy,vz,pitch,yaw,health,armor,flags,msec. The oracle ran on a stock map (only
@@ -90,7 +90,7 @@ function run(name: string, frames: number, maxspeed = 250, skipToGrounded = fals
   return { n: n - k, maxV, maxXY, maxZ, duckMismatch }
 }
 
-describe('sim vs ReGameDLL oracle (recorded traces)', () => {
+describe('sim vs reference dll oracle (recorded traces)', () => {
   // Frame limits stop each comparison before the oracle meets map geometry the arena does not have.
   it('accel from rest, forward held (first 299 frames, then a wall)', () => {
     const r = run('accel', 299)

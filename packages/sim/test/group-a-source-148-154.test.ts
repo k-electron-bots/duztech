@@ -6,9 +6,9 @@ import { weapon } from '../src/weapons'
 /**
  * Group A verification, batch 2b: rows 1.148 (SG552), 1.149 (FAMAS), 1.150 (MAC10), 1.151 (TMP),
  * 1.152 (UMP45), 1.153 (P90), 1.154 (M249). Label: reviewed (source-derived) pending, not VERIFIED.
- * Source: ReGameDLL_CS regamedll/dlls/wpn_shared/wpn_<id>.cpp (PrimaryAttack spread calls,
+ * Source: the reference source tree dlls/wpn_shared/wpn_<id>.cpp (PrimaryAttack spread calls,
  * <ID>Fire accuracy line, Deploy/Reload accuracy writes) and weapons.h constants, stock build
- * (no REGAMEDLL_FIXES: the divisors are `const int`, so the ladder is integer division).
+ * (no fixes flag: the divisors are `const int`, so the ladder is integer division).
  * Where the replica differs from the source the case is pinned with it.fails and recorded in the row.
  */
 interface Spec {

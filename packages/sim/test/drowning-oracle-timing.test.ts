@@ -5,7 +5,7 @@ import { loadArena } from '../src/maps/arena'
 import type { Vec3 } from '../src/vec'
 
 // Row 1.223 step 1 (drowning timing pin). Three sources disagree on the drowning cadence unit:
-//  - SOURCE (ReGameDLL_CS master, regamedll/dlls/player.cpp:3207-3257, player.h:84): air_finished =
+//  - SOURCE (the reference source tree master, dlls/player.cpp:3207-3257, player.h:84): air_finished =
 //    time + AIRTIME (12 s) while waterlevel != 3 (:3214); at waterlevel 3 the damage fires once
 //    time > air_finished and time > pain_finished (:3239-3240), then pain_finished = time + 1 (:3260),
 //    dmg ramps 2 -> 3 -> 4 -> 5 (:3243-3246). So first tick ~12 s after submersion and ~1 s between ticks.

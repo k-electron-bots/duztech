@@ -9,7 +9,7 @@ import { loadArena, spawnYawOf } from '../src/maps/arena'
  * 1.135 (source player.cpp SelectSpawnSpot/EntSelectSpawnPoint): per-team cycling FORWARD in map
  * entity order from the team's last spot (CT info_player_start, T info_player_deathmatch); a spot
  * is skipped when a living player is within 64.0u (MAX_PLAYER_USE_RADIUS, player.h:63); a full
- * circle TELEFRAGS (game.cpp:138 mp_kill_filled_spawn = "1", REGAMEDLL_ADD compiled in;
+ * circle TELEFRAGS (game.cpp:138 mp_kill_filled_spawn = "1", the add-on flag compiled in;
  * player.cpp:5602-5622): every living player within 64u of the first candidate takes world
  * damage (200 DMG_GENERIC, no attacker) and the spawner takes the spot.
  * "Within 64.0u" is the engine's FIND_ENTITY_IN_SPHERE (Xash3D sv_game.c pfnFindEntityInSphere):
@@ -83,7 +83,7 @@ describe('1.135 spawn-point selection (source cycling)', () => {
     expect(b.move.pos).toEqual(map.spawnAir.T[4])
   })
 
-  it('dead players do not block a spot (ReGameDLL_FIXES living-only check)', () => {
+  it('dead players do not block a spot (the fixes flag living-only check)', () => {
     const g = newGame()
     const corpse = g.addPlayer(1, 'x', 'CT')
     corpse.alive = false

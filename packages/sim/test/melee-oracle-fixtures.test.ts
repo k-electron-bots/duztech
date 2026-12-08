@@ -5,7 +5,7 @@ import { describe, expect, it } from 'vitest'
 import { Game, type Player } from '../src/game'
 import { loadArena } from '../src/maps/arena'
 
-// Retail-HLDS melee captures (test/fixtures/oracle/melee, PR #365), row 1.166. Each fixture is one attacker (ent 1)
+// Reference-engine melee captures (test/fixtures/oracle/melee, PR #365), row 1.166. Each fixture is one attacker (ent 1)
 // and one victim (ent 2) with a fixed pose; the expected damage is the victim's health drop in the capture.
 // Backstab fixtures: stab at 24u, victim pose varies (yaw / pitch). Hull swing bands: swing at 40u aimed up
 // (-15..-44) or down (+38). Hull stab bands: stab at 24u aimed up (-20..-60).

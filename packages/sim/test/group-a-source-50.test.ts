@@ -4,8 +4,8 @@ import { loadArena } from '../src/maps/arena'
 
 /**
  * Group A verification, batch 2b: row 1.50 scoring. Label: reviewed (source-derived) pending.
- * Source: ReGameDLL_CS multiplay_gamerules.cpp PlayerKilled 3938-4057 and IPointsForKill (1), stock
- * build (no REGAMEDLL_FIXES): deaths +1 in every case; killer = victim (kill command) frags -1;
+ * Source: the reference source tree, multiplay_gamerules.cpp PlayerKilled 3938-4057 and IPointsForKill (1), stock
+ * build (no the fixes flag): deaths +1 in every case; killer = victim (kill command) frags -1;
  * killer is an enemy player +1; killer is a teammate -1 and teamKills +1; any other killer (the
  * world: fall damage dealt by VARS(eoNullEntity) at player.cpp:5416-5426, drowning at
  * player.cpp:3253) takes the "killed by the world" branch, which lowers the WORLD entity's frags
