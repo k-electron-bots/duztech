@@ -3,7 +3,7 @@
 Oracle: ReGameDLL source build on retail HLDS, aim_duztec, cs.so 578de5a4703dd9cfb6d9824058c768c7 (patch: ../rig-duel.patch.txt). Setup as ../flinch-large/README.md: shooter ent 1 m4a1 (auto, unsilenced) at x -2129.99, victim ent 2 usp standing idle, seed 1, 10 ms rows, stream-driven bot_add fake clients, no bot AI. Generators gen-lf.py.txt (env HOLD = attack hold ms), run-lf.sh.txt.
 
 ## Rig controls (env-gated, DUZ_DUEL)
-- DUZ_KBSEED: draw seed = 0xD1000 + KBSEED*65536 + k. Default 0 reproduces the earlier stream (3,5,6,1,...). Not used in these cells.
+- DUZ_KBSEED: draw seed = 0xD1000 + KBSEED*7919 + k (corrected: that first rig used *65536, which has no effect because only the low 8 bits of a shared-RNG seed matter, see docs/oracle-rng-inventory.md). Default 0 reproduces the earlier stream (3,5,6,1,...). Not used in these cells.
 - DUZ_KBZERO=list of k: forces the k-th draw (0-based, shot k+1) to 0, which makes KickBack flip m_iDirection. Logged in the DUZKB line (draw=0).
 These are a priori cells chosen before capture, per judge: zero at shot 2 (k=1), zero at shot 5 (k=4), zeros at shots 1 and 2 back to back (k=0,1), and a long burst with natural draws.
 
