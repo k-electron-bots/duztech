@@ -1,0 +1,10 @@
+#!/bin/bash
+# cal.sh SEED : calibration run; prints shot-1 plane point offsets for the head-aim cycle
+SX=-2129.99 NCYC=2 SECS=8 ./run-fl.sh $1 10 cal-s$1 >/dev/null 2>&1
+python3 - $1 <<'P'
+import re,sys
+l=[x for x in open('/tmp/p1/v2/out/cal-s%s.events.txt'%sys.argv[1]) if x.startswith('DUZFB')][0]
+d=[float(v) for v in re.search(r'dir=(\S+)',l)[1].split(',')]; src=[float(v) for v in re.search(r'src=(\S+)',l)[1].split(',')]
+k=(-1930-src[0])/d[0]; y=src[1]+d[1]*k+987.99; z=src[2]+d[2]*k
+print('shot1 plane point: y_off=%.3f z=%.3f'%(y,z))
+P

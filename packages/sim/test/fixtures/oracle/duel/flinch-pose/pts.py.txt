@@ -1,0 +1,11 @@
+import re,sys
+f=sys.argv[1]; hit={}; L=[l for l in open(f)]
+for l in L:
+    if l.startswith('DUZHITF'): hit[re.search(r't=(\S+)',l)[1]]=re.search(r'hg=(\d)',l)[1]
+n=0
+for l in L:
+    if l.startswith('DUZFB'):
+        d=[float(v) for v in re.search(r'dir=(\S+)',l)[1].split(',')]; src=[float(v) for v in re.search(r'src=(\S+)',l)[1].split(',')]
+        k=(-1930-src[0])/d[0]; t=re.search(r't=(\S+)',l)[1]
+        print(t,re.search(r'spread=(\S+)',l)[1],'y_off=%.2f z=%.2f'%(src[1]+d[1]*k+987.99,src[2]+d[2]*k),hit.get(t,'-')); n+=1
+        if n>=12: break
