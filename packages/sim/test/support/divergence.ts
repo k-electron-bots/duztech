@@ -9,6 +9,13 @@
 // quantities, 0.5 u for positions, 0.5 u/s for velocities, 0.01 deg for view and punch, ticks +-1 where noted.
 // They are never fitted to data. The tool does not guess causes: `cause` stays null until a person fills it from the
 // rule table; `candidateRules` only lists what the table maps the quantity to, and is INFERRED until a test shows it.
+//
+// Row-sampling convention (INFERRED, shared with test/support/duel.ts): output row k is the state after command k. The rig
+// stamps a shot at the start of the frame's clock, then lets the frame's whole msec elapse before it prints; so a shot row
+// reads nextprimary = cycle - msec (glock semi: 0.15 - 0.04 = 0.11). The sim runs the command on the first tick of the
+// window, samples after the whole window, and reads its tick-based timers against the clock at the window end. Events that
+// happen anywhere in a window belong to that row. Weapon timers are per server frame (~10 ms native), so the weapon
+// primary cell is msec 10; rows at 40 or 50 ms are secondary until they reproduce at 10 ms (judge, Dec 7).
 
 export type QClass = 'position' | 'velocity' | 'view' | 'health' | 'weapon' | 'flags' | 'events'
 export const CLASSES: QClass[] = [
