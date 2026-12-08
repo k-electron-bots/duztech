@@ -95,16 +95,6 @@ function replay(stream: string, out: string) {
       (r[6] as number) / 1000,
     )
     const row = o.rows[i] as number[]
-    console.log(
-      'DBG',
-      i,
-      m.pos[0].toFixed(4),
-      m.ducking,
-      m.ducked,
-      m.duckTime,
-      row[col('ox')],
-      row[col('flags')],
-    )
     const refDuck = ((row[col('flags')] as number) & FL_DUCKING) !== 0
     if (m.ducked !== refDuck) {
       flagMiss++

@@ -122,8 +122,8 @@ describe('standing on a head (rig 12-04)', () => {
     expect(m.groundEntity).toBe(2)
     expect(landed).toBeGreaterThan(200) // same fall path as the world: fall damage applies in Game.land
   })
-  // ENTITY domain (row 1.325): a ducked player's box is 50 tall (mins -18, maxs +32, util.h:86-87; rig duel/duck-hull: a ducked entity passes a 52 ceiling and
-  // blocks 48 and 50). This replaces an earlier 36.02 pin that took the world hull 3 height (36) for the entity box; no rig row backed 36.02.
+  // ENTITY domain (row 1.325): a ducked player's box is 50 tall (mins -18, maxs +32, [R] util.h:86-87; the rig duel/duck-hull brush cells are consistent with it: a ducked entity passes a 52 ceiling and
+  // blocks 48 and 50, measured against a brush, not against a player). This replaces an earlier 36.02 pin that took the world hull 3 height (36) for the entity box; no rig row backed 36.02.
   it('ENTITY: a ducked player is a 50 high box: the faller rests at 50.02', () => {
     const b = box(-2300, -416, FLOOR, true)
     const m = newPlayerMove([-2300, -416, FLOOR + 50 + 80], 0)
@@ -291,7 +291,8 @@ describe('review round (#140): Game level', () => {
   })
 })
 
-// ENTITY domain, mover side (row 1.325): the mover's own box against another player is 72 tall on the standing hull and 50 tall on the duck hull (usehull 3,
+// ENTITY domain, mover side (row 1.325). Label: [R] util.h:86-87, consistent with the rig duck-hull brush boundary (measured against a runtime brush, NOT against a player); no
+// rig cell measures this mover box against another player. The mover's own box against another player is 72 tall on the standing hull and 50 tall on the duck hull (usehull 3,
 // mins -18 / maxs +32 as an entity), while its WORLD collision stays hull 3 = 36 tall (bsp.ts). A floating player box whose underside is 45 above the floor blocks a ducked
 // mover (50 > 45, was 36 < 45 and passed) and a standing one; at 55 the ducked mover (50 < 55) passes and the standing one (72 > 55) is blocked.
 describe('mover box height against a player (ENTITY domain, row 1.325)', () => {
