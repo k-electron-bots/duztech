@@ -521,7 +521,7 @@ describe('player-initiated drop (row 1.120) [R] source-read', () => {
     a.guns[1] = newGun('m4a1')
     a.slot = 1
     air(a)
-    a.move.ducking = true
+    a.move.ducked = true
     const z0 = a.move.pos[2]
     a.input = dropCmd()
     g.step()

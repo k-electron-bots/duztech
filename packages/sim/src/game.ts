@@ -128,8 +128,10 @@ export const DROWN_PAIN_TICKS = 1 * TICK_RATE + 1
 /** The k-th (0-based) drown hit lands this many ticks after the first wet tick. */
 export const drownTickAt = (k: number): number => DROWN_FIRST_TICK + DROWN_PAIN_TICKS * k
 
-/** Dropped weapon boxes expire after 300 s. */
+/** Dropped weapon boxes expire 300 s after spawn (nextthink = spawn + mp_item_staytime; 300 = stock mp_item_staytime default, game.cpp:133; the dw cell ran mp_item_staytime 8 and measured 8.00 s; oracle #591 pins 300). */
 export const WEAPON_BOX_LIFETIME_TICKS = 300 * TICK_RATE
+/** ENTITY domain: height of the player origin above the feet, 36 standing / 18 ducked (box -36/+36 and -18/+32, util.h:86-87), keyed on the settled flag. No BSP hull is consulted. */
+const originHeight = (ducked: boolean): number => (ducked ? 18 : 36)
 /** The box inherits this fraction of the victim's velocity. */
 export const WEAPON_BOX_VELOCITY_SCALE = 0.75
 const BOX_WEIGHT: Record<string, number> = { awp: 3, m4a1: 2 }
@@ -884,10 +886,10 @@ export class Game {
       // A player killed by this tick's landing plays no step.
       if (!inp.hold && p.alive) {
         // Footsteps (row 1.51): knee point at 0.2 x the active hull's height above the feet,
-        // matching the reference's origin-centre - 0.3 x hull (the active hull follows `ducking`,
-        // not the lagging `ducked` flag); feet wet reads from the swim water level. The knee and
+        // matching the reference's origin-centre - 0.3 x hull (the active hull is usehull, which follows the settled FL_DUCKING flag `ducked`,
+        // not the key-press transition `ducking`; row 1.325, pm_shared.cpp:480-491, :1563-1583 [R]); feet wet reads from the swim water level. The knee and
         // surface probes run only when a step can play.
-        const hull = this.map.bsp.hulls[p.move.ducking ? 3 : 1] as Hull
+        const hull = this.map.bsp.hulls[p.move.ducked ? 3 : 1] as Hull
         const kneeDz = 0.2 * (hull.maxs[2] - hull.mins[2])
         const st = stepTick(p.step, {
           // PM_ReduceTimers drains by the command's msec: a bot's 40 ms command drains 40 ms, a hold frame none (bot.ts sets dt 0 there).
@@ -1392,7 +1394,8 @@ export class Game {
       // source-only (row 1.121). [R source, x binary]
       if (Math.abs(p.move.pos[0] - pk.pos[0]) > 33 || Math.abs(p.move.pos[1] - pk.pos[1]) > 33)
         return
-      const height = p.move.ducking ? 36 : 72
+      // ENTITY absbox touch: 72 standing, 50 ducked (util.h:86-87 [R]), keyed to the settled FL_DUCKING flag; the old 36 was wrong in both domains (row 1.325).
+      const height = p.move.ducked ? 50 : 72
       if (p.move.pos[2] - 1 > pk.pos[2] + 16 || p.move.pos[2] + height + 1 < pk.pos[2]) return
       const w = weapon(pk.weapon)
       // CArmoury::ArmouryTouch, primary branch: the first check is `if (pToucher->m_bHasPrimary) return;` - a held primary (any
@@ -1439,14 +1442,13 @@ export class Game {
     const bullet = bw.fire?.bullet
     const pooled = bullet ? (v.ammoPool[bullet] ?? 0) : 0
     if (bullet) v.ammoPool[bullet] = 0 // the box packs the whole pool of the dropped type
-    const hull = this.map.bsp.hulls[v.move.ducking ? 3 : 1] as Hull
     this.boxes.push({
       id: this.nextBoxId++,
       weapon: best.weaponId,
       ammo: best.ammo,
       reserve: Math.min(bw.reserve, best.reserve + pooled),
       silenced: best.silenced,
-      pos: [v.move.pos[0], v.move.pos[1], v.move.pos[2] + hull.offsetZ],
+      pos: [v.move.pos[0], v.move.pos[1], v.move.pos[2] + originHeight(v.move.ducked)],
       vel: v.move.vel.map((c) => c * WEAPON_BOX_VELOCITY_SCALE) as Vec3,
       resting: false,
       bornTick: this.tick,
@@ -1454,7 +1456,7 @@ export class Game {
   }
 
   /** Boxes are point entities for the toss (UTIL_SetSize zero): they fall under normal gravity on
-   * the exact point hull until they rest on a walkable floor; expire after 300 s (mp_item_staytime).
+   * the exact point hull until they rest on a walkable floor; expire 300 s after spawn (mp_item_staytime).
    * Touch uses the 32x32x16 absbox instead (SetObjectCollisionBox, weapons.cpp:2471). */
   private stepBoxes(): void {
     const hull = this.map.bsp.hulls[0] as Hull
@@ -1487,7 +1489,7 @@ export class Game {
    * ignored: no swap, the box stays). Everyone spawns with a pistol, so dropped pistols are never pickable.
    * CWeaponBox::Touch [R]: the gate is FL_ONGROUND (the replica's `resting`); there is no pickup delay in the
    * source. The box is a point entity, so the touch bounds are the player hull: 16 xy, z from the feet to the
-   * hull top (72 standing, 36 ducked). The taken gun merges the box ammo and the player's pool of that ammo
+   * hull top (72 standing, 50 ducked, m.ducked). The taken gun merges the box ammo and the player's pool of that ammo
    * type into its reserve, capped at max carry (GiveAmmo); the pool entry is spent.
    */
   /**
@@ -1499,7 +1501,7 @@ export class Game {
    * Player.ammoPool - a G-dropped gun's reserve stays with the player and merges back on the
    * next pickup of that ammo type. The next best weapon deploys (primary, then pistol, then
    * knife) via the normal switch path. No reload or cycle gate: dropping mid-reload cancels the
-   * reload with the gun. Boxes expire at the shared 300 s staytime (mp_item_staytime).
+   * reload with the gun. Boxes expire 300 s after spawn (mp_item_staytime).
    */
   private dropActive(p: Player, ev: GameEvent[]): void {
     if (p.slot === 3) return // the knife cannot be dropped (CanDrop false)
@@ -1513,7 +1515,6 @@ export class Game {
       p.ammoPool[bullet] = Math.min(bw.reserve, (p.ammoPool[bullet] ?? 0) + g.reserve)
     }
     const f = forwardOf(p.input.cmd.yaw, p.input.cmd.pitch)
-    const hull = this.map.bsp.hulls[p.move.ducking ? 3 : 1] as Hull
     this.boxes.push({
       id: this.nextBoxId++,
       weapon: weaponId,
@@ -1523,7 +1524,7 @@ export class Game {
       pos: [
         p.move.pos[0] + f[0] * 10,
         p.move.pos[1] + f[1] * 10,
-        p.move.pos[2] + hull.offsetZ + f[2] * 10,
+        p.move.pos[2] + originHeight(p.move.ducked) + f[2] * 10,
       ],
       vel: [f[0] * 400, f[1] * 400, f[2] * 400],
       resting: false,
@@ -1606,9 +1607,9 @@ export class Game {
       // centre+37]. Gate: the box is resting (FL_ONGROUND); there is no pickup delay in stock.
       if (Math.abs(p.move.pos[0] - b.pos[0]) > 33 || Math.abs(p.move.pos[1] - b.pos[1]) > 33)
         continue
-      const hull = this.map.bsp.hulls[p.move.ducking ? 3 : 1] as Hull
-      const centre = p.move.pos[2] + hull.offsetZ
-      if (b.pos[2] > centre + 37 || b.pos[2] + 16 < centre - 37) continue
+      // ENTITY domain: player absbox z from the feet is 72 standing / 50 ducked (m.ducked, util.h:86-87), fattened by 1.
+      const top = p.move.ducked ? 50 : 72
+      if (b.pos[2] > p.move.pos[2] + top + 1 || b.pos[2] + 16 < p.move.pos[2] - 1) continue
       const w = weapon(b.weapon)
       if (p.guns[w.slot]) continue
       const bullet = w.fire?.bullet

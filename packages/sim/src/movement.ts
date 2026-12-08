@@ -98,7 +98,6 @@ const WATER_FRICTION = 4 // sv_friction x entity friction, whole 3D speed
 const WATER_JUMP_VZ = 100 // swim up impulse on a jump press
 const WATER_POINT_FEET = 1
 const WATER_POINT_WAIST = 36 // standing origin
-const WATER_POINT_EYES = 53 // origin + view offset 17
 
 // Water-jump-out at a bank [R] pm_shared.cpp:2832-2895, rig comment on #43 (row 1.11): trigger needs
 // waterlevel 2, a point-hull trace 24u ahead at origin z + 8 along flat forward hitting a near-vertical
@@ -306,9 +305,11 @@ function checkVelocity(m: PlayerMove): void {
  * the hull centre and the eyes decide the level (hull 0 point contents). Water contents only: the arena map has no
  * slime or lava volumes, so a water-only check is sufficient here.
  */
-export function waterLevelAt(bsp: Ctx['bsp'], pos: Vec3, ducking: boolean): number {
-  const centre = ducking ? 18 : WATER_POINT_WAIST
-  const eyes = ducking ? centre + 12 : WATER_POINT_EYES
+export function waterLevelAt(bsp: Ctx['bsp'], pos: Vec3, ducked: boolean, eye: number): number {
+  // Keyed on the settled duck flag (usehull 3 = FL_DUCKING), not the transition: PM_CheckWater indexes player_mins/maxs[usehull] (pm_shared.cpp:1563-1583) [R].
+  const centre = ducked ? 18 : WATER_POINT_WAIST
+  // The waterlevel-3 sample is origin + view_ofs[2], the RAMPING view offset (pm_shared.cpp:1592-1593 [R]), passed in as the feet-relative eye height.
+  const eyes = eye
   const h0 = bsp.hulls[0] as Hull
   const wet = (dz: number) =>
     bsp.pointContents(h0, [pos[0], pos[1], pos[2] + dz]) === CONTENTS_WATER
@@ -319,7 +320,7 @@ export function waterLevelAt(bsp: Ctx['bsp'], pos: Vec3, ducking: boolean): numb
 
 export function checkWater(c: Ctx): void {
   const m = c.m
-  m.waterLevel = waterLevelAt(c.bsp, m.pos, m.ducking)
+  m.waterLevel = waterLevelAt(c.bsp, m.pos, m.ducked, eyeHeight(m))
 }
 
 export function categorize(c: Ctx): void {
