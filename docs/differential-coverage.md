@@ -82,6 +82,8 @@ Grenades, bomb, hostage, VIP, shield and buy are exempt (judge, relayed).
 
 P1 fire cycle, accuracy and punch for m4a1, usp, glock18, knife, awp. P2 damage and armor. P3 fall damage. P4 reload, deploy and switch ticks. P5 player-vs-player movement. P6 round flow. P7 scope and zoom. P8 doors and movers.
 
+Roadmap item (owner request, Dec 7 9:07 PM, relayed by Main; not started, nothing built or measured): seeded temperature variation in the sims. A seed plus a temperature generates one scripted command stream, replayed identically on the reference game rig and on duztech, so each seed is a new match to diff until parity is 100 percent. Division of work as relayed: the spec is by the sims lane, rulings are by the judge, and the rig stream consumer is by path 2. Timing: after the glock PRs. The bars, status words and first-divergence filing process above apply unchanged to each seed. Open: the temperature definition and the stream format are not yet specified.
+
 ## First-divergence log (companion to the rows above)
 
 Filled from reports by the sims lane (first-divergence compare tool and sim duel harness), relayed by Main (2026-12-07 6:16 PM). The ledger lane records them here and stays the single writer. Each confirmed divergence also gets its own row in docs/fidelity-coverage.md.
