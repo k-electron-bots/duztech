@@ -127,15 +127,13 @@ describe('m4a1 shooter rows, sign included', () => {
       expect(badRows('punchx')).toEqual([])
       expect(badRows('punchy')).toEqual([])
       expect(c.sim.kickBackConsumed).toBe(4)
-      // OPEN (ledger row via parity): the post-burst shots-counter decay (and the accuracy it feeds) steps one
-      // row EARLY in the sim at the four decay steps - sim 134/137/140/143, rig 135/138/141/144 (the older comment
-      // here said "late"; the probe shows the sim steps first). Cause READ (weapons.cpp:1143-1156): the source
-      // decrements when float32(time+0.4f) < accumulated float32 time, so the boundary frame depends on the
-      // capture's real-time frame grid - this capture's grid is exactly 0.0100 s and the rig steps at edge+40,
-      // while the older akfire capture (grid ~0.0102 s, release at t=20.6034) steps at edge+39 and the sim's +39
-      // anchor keeps its harness green. One integer anchor cannot match both captures: CONDITION MISMATCH
-      // (capture grid jitter), judge question. Pinned exactly so a ruling shows.
-      expect(badRows('shots')).toEqual([134, 137, 140, 143])
-      expect(badRows('acc')).toEqual([143])
+      // Float32 idle-decay port (judge ruling 2026-12-07): the sim stamps f32(time + 0.4) on the release edge and
+      // steps when f32(time) > deadline, re-anchoring CURRENT time + 0.0225, with the replay on the rig's timebase.
+      // Bar (1) GREEN: shots and acc now match the rig row for row in all three m4a1 cells. The LEDGER ROW STAYS
+      // OPEN until bar (2) (the DUZ_TIMEBASE cell pair, path 2) passes too; bar (3) is the akfire offline replay
+      // in shots-decay-timebase.test.ts. History: the sim's fitted integer anchor stepped one row EARLY here (sim
+      // 134/137/140/143 vs rig 135/138/141/144); akfire's +39 placement is capture grid jitter, not a defect.
+      expect(badRows('shots')).toEqual([])
+      expect(badRows('acc')).toEqual([])
     })
 })

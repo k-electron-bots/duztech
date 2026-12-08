@@ -12,6 +12,8 @@
 //
 // Pinned conditions (weapon id, maxspeed, spawn position, health/armor, clip, reserve ammo, seed column) are asserted
 // against the rig's row 0 before any diff is reported; a mismatch is CONDITION MISMATCH, not a divergence.
+
+import { DT } from '../../src/constants'
 import { Game, type GameEvent, type Player, type PlayerInput } from '../../src/game'
 import { type GunState, newGun } from '../../src/gun'
 import { loadArena } from '../../src/maps/arena'
@@ -123,6 +125,10 @@ export interface DuelSpec {
   kickBackDraws?: { draw: number; range: number }[]
   /** Rows each client's capture holds. The rig run length is a capture limit (its frame count), so the sim runs exactly as many rows as the rig wrote. */
   rows?: [number, number]
+  /** Absolute seconds at sim tick 0: the rig's timebase (DUZ_TIMEBASE env when the capture sets it, else the
+   * out1 row-0 time minus one frame - the printed row times are post-frame). Only the float32 idle-decay
+   * deadline/comparisons read absolute time (judge ruling 2026-12-07). */
+  time0?: number
 }
 
 /** One sim bullet hit on the row grid: gun position, hit point, group name and the traveled distance. Test-only, for the hit-group diff against the rig's DUZHITF (src, end, hg). */
@@ -202,6 +208,7 @@ export function runDuel(spec: DuelSpec, in1: number[][], in2In: number[][]): Due
   const map = loadArena()
   const g = new Game(map, 1)
   g.awaitingStart = false
+  if (spec.time0 !== undefined) g.time0 = spec.time0
   if (spec.kickDraws) {
     // The retail engine RNG behind the head-kick z is unseeded; the rig now logs a seeded draw per kick, and the sim takes the same one.
     const q = [...spec.kickDraws]
@@ -233,6 +240,10 @@ export function runDuel(spec: DuelSpec, in1: number[][], in2In: number[][]): Due
   g.phase = 'live'
   g.freezeUntilTick = 0
   const T0 = g.tick + 1
+  // The float32 idle-decay comparisons read absolute time (judge ruling 2026-12-07): row k runs at sim tick
+  // T0 + k, and the rig frame processing row k works with the command-start time time0 + k x DT (its printed
+  // row times are post-frame), so the game clock is anchored at time0 - T0 x DT.
+  g.time0 = (spec.time0 ?? GRID_T0) - T0 * DT
   ps.forEach((p, i) => {
     const c = clients[i] as ClientSpec
     // A lone client's partner is parked far away and never commanded (no collision, no line of fire).
@@ -267,7 +278,7 @@ export function runDuel(spec: DuelSpec, in1: number[][], in2In: number[][]): Due
   const inputs = [in1, in2]
   const starts = [rowStarts(in1), rowStarts(in2)]
   void starts
-  let simTime = GRID_T0
+  let simTime = spec.time0 ?? GRID_T0
 
   for (let k = 0; k < nRows; k++) {
     const rows = [k < lim[0] ? in1[k] : undefined, k < lim[1] ? in2[k] : undefined]

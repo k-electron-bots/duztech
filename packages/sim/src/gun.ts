@@ -29,9 +29,10 @@ export interface GunState {
   reloadStartTick: number
   /** Tick of the last zoom toggle that raises the bots' zoom event (-1 = never; the weapons' SecondaryAttack). */
   zoomEventTick: number
-  shots: number // consecutive-shot counter (integer; steps down one per 0.0225 s after the 0.4 s hold)
-  /** Tick the next idle decay step lands (set on the trigger release edge; source m_flDecreaseShotsFired). */
-  shotsDecreaseTick: number
+  shots: number // consecutive-shot counter (integer; steps down one per decay step after the 0.4 s hold)
+  /** Idle-decay deadline in absolute sim seconds, float32-quantized (source m_flDecreaseShotsFired). Set on the
+   * trigger release edge; -1 = unset (never released), which blocks the decay branch. */
+  shotsDecreaseAt: number
   lastShotTick: number
   /** Trigger state on the previous tryFire tick: the release edge clamps the shot counter (source, #90 r3). */
   triggerHeld: boolean
@@ -82,7 +83,7 @@ export function newGun(id: string): GunState {
     reloadStartTick: -1,
     zoomEventTick: -1,
     shots: 0,
-    shotsDecreaseTick: 0,
+    shotsDecreaseAt: -1,
     lastShotTick: -1000,
     triggerHeld: false,
     secondaryHeld: false,
@@ -122,6 +123,9 @@ export interface FireInput {
   trigger: boolean // held
   triggerEdge: boolean // pressed this tick
   trigger2?: boolean // secondary-attack button held (IN_ATTACK2); gates idle decay with trigger. UNWIRED: game.ts never sets it yet (ledger 1.142 follow-up)
+  /** Absolute sim seconds (f64); defaults to tick x DT. The f32 idle-decay deadline and comparisons quantize it
+   * (judge ruling 2026-12-07), so duel replays pass the rig's timebase. */
+  time?: number
   rng: Rng
 }
 
@@ -184,9 +188,40 @@ export function currentRangeMod(w: WeaponDef, g: Pick<GunState, 'silenced'>): nu
   return g.silenced && w.silencer?.rangeMod !== undefined ? w.silencer.rangeMod : w.rangeMod
 }
 
-const DECAY_DELAY_TICKS = Math.round(0.4 * TICK_RATE)
-/** Source m_flDecreaseShotsFired step: time + 0.0225 s, one integer shot per step (weapons.cpp:1145-1148). */
-const DECAY_STEP_TICKS = 0.0225 * TICK_RATE
+/**
+ * Source ItemPostFrame idle decay (weapons.cpp:1105-1156, FIXES): on the FIRST no-buttons frame the deadline is
+ * m_flDecreaseShotsFired = gpGlobals->time + 0.4f; each later frame with f32(time) > deadline decrements the integer
+ * shots counter at most once and re-anchors deadline = CURRENT time + 0.0225f (not deadline + step, so no drift).
+ * The deadline and every comparison are float32 end to end; the sim keeps f64 time and converts at the deadline
+ * computation and each comparison (judge ruling 2026-12-07: the earlier integer-tick anchor was a fitted anchor;
+ * the boundary frame is absolute-time/float32-sensitive, MEASURED: flinch-large steps at release+40 on a 0.0100 s
+ * grid at t=200.96, akfire at +39 on a ~0.0102 s grid at t=20.60).
+ */
+const SHOTS_DECAY_HOLD = Math.fround(0.4)
+const SHOTS_DECAY_STEP = Math.fround(0.0225)
+
+/**
+ * Offline form of the decay rule above, for replaying a rig capture's frame times. `times` are the capture's
+ * PRINTED row times, which are post-frame: frame k works with the time printed at row k-1 (the convention that
+ * reproduces both the flinch-large and akfire placements, judge ruling 2026-12-07). Returns the rows on which
+ * the counter steps down, starting from the button-up row `releaseRow`.
+ */
+export function decayStepRows(
+  times: readonly number[],
+  releaseRow: number,
+  maxSteps: number,
+): number[] {
+  let deadline = Math.fround(Math.fround(times[releaseRow - 1] as number) + SHOTS_DECAY_HOLD)
+  const out: number[] = []
+  for (let k = releaseRow + 1; k < times.length && out.length < maxSteps; k++) {
+    const t = Math.fround(times[k - 1] as number)
+    if (t > deadline) {
+      out.push(k)
+      deadline = Math.fround(t + SHOTS_DECAY_STEP)
+    }
+  }
+  return out
+}
 
 const DRY_FIRE_LOCK_TICKS = Math.round(0.2 * TICK_RATE)
 const SHELL_DRY_FIRE_LOCK_TICKS = Math.round(1.0 * TICK_RATE)
@@ -331,7 +366,7 @@ export function secondaryAttack(g: GunState, tick: number): void {
 }
 
 /** Per-tick housekeeping: reload completion, accuracy and punch recovery. */
-export function tickGun(g: GunState, tick: number): void {
+export function tickGun(g: GunState, tick: number, time = tick * DT, buttonsDown?: boolean): void {
   const w = weapon(g.weaponId)
   if (g.reloadDoneTick && tick >= g.reloadDoneTick) {
     const take = Math.min(w.mag - g.ammo, g.reserve)
@@ -344,17 +379,20 @@ export function tickGun(g: GunState, tick: number): void {
     g.scoped = g.resumeScope
     g.resumeScope = 0
   }
-  // Source ItemPostFrame (weapons.cpp:1143-1156, FIXES): while no fire button is down, once the
-  // 0.4 s post-release hold lapses, the INTEGER shots counter steps down one per 0.0225 s, and the
-  // step that reaches 0 resets the accuracy to GetBaseAccuracy (the legacy build let it go stale).
+  // Source ItemPostFrame (weapons.cpp:1143-1156, FIXES): while no fire button is down ON THIS FRAME, once
+  // f32(time) passes the deadline the INTEGER shots counter steps down at most one per frame, re-anchoring from
+  // the CURRENT time, and the step that reaches 0 resets the accuracy to GetBaseAccuracy (the legacy build let
+  // it go stale). buttonsDown is this tick's button state where the caller has it (the game loop and firing
+  // harnesses); the held-state fallback serves idle-only callers.
+  const buttonsUp = buttonsDown !== undefined ? !buttonsDown : !g.triggerHeld && !g.secondaryHeld
   if (
     w.cubicAcc &&
     g.shots > 0 &&
-    !g.triggerHeld &&
-    !g.secondaryHeld &&
-    tick >= g.shotsDecreaseTick
+    buttonsUp &&
+    g.shotsDecreaseAt >= 0 &&
+    Math.fround(time) > g.shotsDecreaseAt
   ) {
-    g.shotsDecreaseTick = tick + DECAY_STEP_TICKS
+    g.shotsDecreaseAt = Math.fround(Math.fround(time) + SHOTS_DECAY_STEP)
     g.shots = Math.max(0, Math.ceil(g.shots - 1e-9) - 1)
     if (g.shots === 0) g.acc = w.cubicAcc.resetAcc ?? w.cubicAcc.deploy ?? w.cubicAcc.base
   }
@@ -517,14 +555,9 @@ export function tryFire(g: GunState, i: FireInput): Vec3[] | null {
   // (#90 r3 review). Modeled for the cubicAcc family only; other families unverified (#91 rows).
   if (w.cubicAcc && (g.triggerHeld || g.secondaryHeld) && !i.trigger && !i.trigger2) {
     if (g.shots > 15) g.shots = 15
-    // The 0.4 s hold starts on the release edge (weapons.cpp:1120-1127): the source decrements when
-    // float32(time + 0.4f) < accumulated float32 gpGlobals->time, then re-anchors time + 0.0225f every step
-    // (weapons.cpp:1145-1148), which lands on every third 0.01 s frame. The boundary frame depends on the
-    // capture's real-time frame grid and absolute time: flinch-large (grid exactly 0.0100 s, release at
-    // t=200.9600) steps at edge+40; akfire (grid ~0.0102 s, release at t=20.6034) steps at edge+39. One
-    // integer anchor cannot match both - OPEN, judge question (ledger row via parity). The +39 anchor keeps
-    // the akfire-derived harness green; the duel cells pin the flinch-large side (large-flinch-cells).
-    g.shotsDecreaseTick = i.tick + DECAY_DELAY_TICKS - 1
+    // The hold deadline is stamped on the release edge (weapons.cpp:1114-1130, the m_bDelayFire path):
+    // m_flDecreaseShotsFired = gpGlobals->time + 0.4f, float32 arithmetic (judge ruling 2026-12-07).
+    g.shotsDecreaseAt = Math.fround(Math.fround(i.time ?? i.tick * DT) + SHOTS_DECAY_HOLD)
   }
   g.triggerHeld = i.trigger
   g.secondaryHeld = i.trigger2 === true

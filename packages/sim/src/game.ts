@@ -372,6 +372,9 @@ const HISTORY = LAG_COMP_WINDOW_TICKS // 600 ms at 100 Hz
 
 export class Game {
   tick = 0
+  /** Absolute seconds at tick 0 (the rig's timebase for duel replays; 0 elsewhere). Only the float32
+   * idle-decay deadline/comparisons read absolute time (judge ruling 2026-12-07). */
+  time0 = 0
   readonly players = new Map<number, Player>()
   readonly score: Record<TeamId, number> = { T: 0, CT: 0 }
   phase: RoundPhase = 'freeze'
@@ -1004,7 +1007,7 @@ export class Game {
       // PostThink is skipped for a player dead BEFORE it runs (player.cpp:5366 `if (!IsAlive()) goto pt_end`):
       // a drown death (PreThink, :4772) or an earlier-tick death. A landing death still fires (see above).
       if (g && (p.alive || diedByLanding)) {
-        tickGun(g, this.tick)
+        tickGun(g, this.tick, this.time0 + this.tick * DT, inp.fire || inp.scope)
         // After the decay step, so the landing tick reads the full punch (rig: exactly fv x 0.013).
         if (!inp.hold && p.move.landed > 0) landingPunch(g, p.move.landed)
         if (inp.reload && !p.prevReload) startReload(g, this.tick)
@@ -1019,6 +1022,7 @@ export class Game {
         } else {
           const fireIn = {
             tick: this.tick,
+            time: this.time0 + this.tick * DT,
             speed2d,
             onGround: p.move.onGround,
             ducked: p.move.ducked,

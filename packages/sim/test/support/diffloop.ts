@@ -2,6 +2,7 @@
 // the divergence table plus the diff against the last run. Fully local, no rig needed: the rig captures are stored once
 // in fixtures/oracle (re-capture only when the rig build md5 in the manifest changes).
 import { existsSync, readFileSync } from 'node:fs'
+import { DT } from '../../src/constants'
 import { type Csv, compare, conditionMismatch, parseCsv, type Report, textLine } from './divergence'
 import {
   type ClientSpec,
@@ -137,6 +138,15 @@ export function replayCell(
   const t1 = (e.DUZ_FIRST ?? 't').startsWith('ct') ? 'CT' : 'T'
   const evText = rd(`${dir}${stem}.events.txt`)
   const kb = parseKickBackDraws(evText)
+  // The rig's timebase for the float32 idle-decay comparisons (judge ruling 2026-12-07): the DUZ_TIMEBASE env
+  // when the capture sets it, else the out1 row-0 time minus one frame (the printed row times are post-frame).
+  const timeCol = rig[0].header.indexOf('time')
+  const time0 =
+    e.DUZ_TIMEBASE !== undefined
+      ? Number(e.DUZ_TIMEBASE)
+      : timeCol >= 0
+        ? ((rig[0].rows[0] as number[])[timeCol] as number) - DT
+        : 0
   const sim = runDuel(
     {
       scenario: name,
@@ -144,6 +154,7 @@ export function replayCell(
       kickDraws: parseKickDraws(evText),
       kickBackDraws: kb.length ? kb : undefined,
       rows: [rig[0].rows.length, rig[1].rows.length],
+      time0,
     },
     in1,
     in2,
