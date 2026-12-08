@@ -1,0 +1,323 @@
+diff --git a/regamedll/dlls/bot/cs_bot_manager.cpp b/regamedll/dlls/bot/cs_bot_manager.cpp
+index 16ad768..2da9bf3 100644
+--- a/regamedll/dlls/bot/cs_bot_manager.cpp
++++ b/regamedll/dlls/bot/cs_bot_manager.cpp
+@@ -881,6 +881,7 @@ bool CCSBotManager::BotAddCommand(BotProfileTeamType team, bool isFromConsole)
+ // Keep a minimum quota of bots in the game
+ void CCSBotManager::MaintainBotQuota()
+ {
++	if (getenv("DUZ_IN") || getenv("DUZ_DUEL")) return; // DUZ: scripted run, manual bots only
+ #ifdef REGAMEDLL_FIXES
+ 	if (!AreBotsAllowed())
+ 		return;
+diff --git a/regamedll/dlls/cbase.cpp b/regamedll/dlls/cbase.cpp
+index e6edc87..9f4814d 100644
+--- a/regamedll/dlls/cbase.cpp
++++ b/regamedll/dlls/cbase.cpp
+@@ -1357,6 +1357,7 @@ VectorRef CBaseEntity::__API_HOOK(FireBullets3)(VectorRef vecSrc, VectorRef vecD
+ 
+ 	vecDir = vecDirShooting + x * vecSpread * vecRight + y * vecSpread * vecUp;
+ 	vecEnd = vecSrc + vecDir * flDistance;
++	if (getenv("DUZ_DUEL")) { printf("DUZFB t=%.4f ent=%d seed=%d spread=%.7f x=%.7f y=%.7f aim=%.6f,%.6f,%.6f right=%.6f,%.6f,%.6f up=%.6f,%.6f,%.6f dir=%.7f,%.7f,%.7f src=%.4f,%.4f,%.4f dmg=%d pen=%d\n", gpGlobals->time, ENTINDEX(ENT(pev)), shared_rand, vecSpread, x, y, vecDirShooting.x, vecDirShooting.y, vecDirShooting.z, vecRight.x, vecRight.y, vecRight.z, vecUp.x, vecUp.y, vecUp.z, vecDir.x, vecDir.y, vecDir.z, vecSrc.x, vecSrc.y, vecSrc.z, iDamage, iPenetration); fflush(stdout); }
+ 
+ 	float flDamageModifier = 0.5;
+ 
+@@ -1464,6 +1465,7 @@ VectorRef CBaseEntity::__API_HOOK(FireBullets3)(VectorRef vecSrc, VectorRef vecD
+ 			flDistance = (flDistance - flCurrentDistance) * flDistanceModifier;
+ 			vecEnd = vecSrc + (vecDir * flDistance);
+ 
++			if (getenv("DUZ_TRACE")) { printf("DUZBULLET dist=%.2f frac=%.5f hg=%d dmgpost=%d ent=%d base=%d rm=%.3f\n", flCurrentDistance, tr.flFraction, tr.iHitgroup, iCurrentDamage, ENTINDEX(tr.pHit), iDamage, flRangeModifier); fflush(stdout); }
+ 			pEntity->SetDmgPenetrationLevel(iStartPenetration - iPenetrationCur);
+ 			pEntity->TraceAttack(pevAttacker, iCurrentDamage, vecDir, &tr, (DMG_BULLET | DMG_NEVERGIB));
+ 			iCurrentDamage *= flDamageModifier;
+diff --git a/regamedll/dlls/client.cpp b/regamedll/dlls/client.cpp
+index daee11d..303f2fa 100644
+--- a/regamedll/dlls/client.cpp
++++ b/regamedll/dlls/client.cpp
+@@ -3888,6 +3888,7 @@ void EXT_FUNC ServerActivate(edict_t *pEdictList, int edictCount, int clientMax)
+ 
+ void EXT_FUNC PlayerPreThink(edict_t *pEntity)
+ {
++	{ extern double g_duzT[3]; extern bool g_duzGrid; int duzE = ENTINDEX(pEntity); if (g_duzGrid && duzE >= 1 && duzE <= 2) gpGlobals->time = (float)g_duzT[duzE]; }
+ 	entvars_t *pev = &pEntity->v;
+ 	CBasePlayer *pPlayer = (CBasePlayer *)GET_PRIVATE(pEntity);
+ 
+@@ -3899,6 +3900,7 @@ void EXT_FUNC PlayerPreThink(edict_t *pEntity)
+ 
+ void EXT_FUNC PlayerPostThink(edict_t *pEntity)
+ {
++	{ extern double g_duzT[3]; extern bool g_duzGrid; int duzE = ENTINDEX(pEntity); if (g_duzGrid && duzE >= 1 && duzE <= 2) gpGlobals->time = (float)g_duzT[duzE]; }
+ 	entvars_t *pev = &pEntity->v;
+ 	CBasePlayer *pPlayer = (CBasePlayer *)GET_PRIVATE(pEntity);
+ 
+@@ -3946,6 +3948,8 @@ void EXT_FUNC StartFrame()
+ 		TheTutor->StartFrame(gpGlobals->time);
+ 	}
+ 
++	DuzFrameLogAll(); // DUZ: per-server-frame natural-run logging (no-op during replay runs)
++
+ 	EndFrame();
+ }
+ 
+@@ -5163,6 +5167,8 @@ void EXT_FUNC CmdStart(const edict_t *pEdict, const struct usercmd_s *cmd, unsig
+ 		UTIL_SetGroupTrace(pPlayer->pev->groupinfo, GROUP_OP_AND);
+ 
+ 	pPlayer->random_seed = random_seed;
++	{ extern int g_duzSeedOverride; if (g_duzSeedOverride >= 0) pPlayer->random_seed = (unsigned int)g_duzSeedOverride; }
++	if (getenv("DUZ_SEEDLOG")) { printf("DUZSEED t=%.4f ent=%d seed=%u msec=%d btn=%d\n", gpGlobals->time, ENTINDEX(const_cast<edict_t *>(pEdict)), random_seed, (int)cmd->msec, (int)cmd->buttons); fflush(stdout); }
+ }
+ 
+ void EXT_FUNC CmdEnd(const edict_t *pEdict)
+diff --git a/regamedll/dlls/player.cpp b/regamedll/dlls/player.cpp
+index d34b74b..1d312ed 100644
+--- a/regamedll/dlls/player.cpp
++++ b/regamedll/dlls/player.cpp
+@@ -696,6 +696,9 @@ void EXT_FUNC CBasePlayer::__API_HOOK(TraceAttack)(entvars_t *pevAttacker, float
+ 
+ 	m_LastHitGroup = ptr->iHitgroup;
+ 
++	// DUZHIT (DUZ_HIT=1): per-bullet-hit record for the hit-group sweep: hitgroup + trace end + victim pose + attacker weapon.
++	if (getenv("DUZ_HIT")) { int ai = pevAttacker ? ENTINDEX(ENT(pevAttacker)) : 0; int awid = -1; float aox = 0, aoy = 0, aoz = 0; if (pAttacker && pAttacker->IsPlayer()) { awid = pAttacker->m_pActiveItem ? (int)pAttacker->m_pActiveItem->m_iId : -1; aox = pAttacker->pev->origin.x; aoy = pAttacker->pev->origin.y; aoz = pAttacker->pev->origin.z; } printf("DUZHIT t=%.4f vic=%d att=%d dmg=%.1f hg=%d end=%.2f,%.2f,%.2f vseq=%d vgait=%d vframe=%.2f vgyaw=%.3f vb0=%d vb1=%d vorg=%.2f,%.2f,%.2f vang=%.2f,%.2f,%.2f awid=%d aorg=%.2f,%.2f,%.2f\n", gpGlobals->time, entindex(), ai, (float)flDamage, ptr->iHitgroup, ptr->vecEndPos.x, ptr->vecEndPos.y, ptr->vecEndPos.z, (int)pev->sequence, (int)pev->gaitsequence, (float)pev->frame, (float)m_flGaityaw, (int)pev->blending[0], (int)pev->blending[1], pev->origin.x, pev->origin.y, pev->origin.z, pev->angles.x, pev->angles.y, pev->angles.z, awid, aox, aoy, aoz); fflush(stdout); }
++
+ 	if (bHitShield)
+ 	{
+ #ifndef REGAMEDLL_FIXES
+@@ -908,6 +911,7 @@ LINK_HOOK_CLASS_CHAIN(BOOL, CBasePlayer, TakeDamage, (entvars_t *pevInflictor, e
+ // etc are implemented with subsequent calls to TakeDamage using DMG_GENERIC.
+ BOOL EXT_FUNC CBasePlayer::__API_HOOK(TakeDamage)(entvars_t *pevInflictor, entvars_t *pevAttacker, FloatRef flDamage, int bitsDamageType)
+ {
++	if (getenv("DUZ_STALL") || getenv("DUZ_DUEL")) { int ai = pevAttacker ? ENTINDEX(ENT(pevAttacker)) : 0; CBaseEntity *ae = pevAttacker ? GET_PRIVATE<CBaseEntity>(ENT(pevAttacker)) : nullptr; float dd = (ae && ae->IsPlayer()) ? (ae->pev->origin - pev->origin).Length() : -1.0f; printf("DUZDMG t=%.4f victim=%d attacker=%d dmg=%.1f type=%d hitgroup=%d hp=%d armor=%d dist=%.0f\n", gpGlobals->time, entindex(), ai, (float)flDamage, bitsDamageType, m_LastHitGroup, (int)pev->health, (int)pev->armorvalue, dd); fflush(stdout); }
+ 	BOOL bTookDamage;
+ 	float flRatio = ARMOR_RATIO;
+ 	float flBonus = ARMOR_BONUS;
+@@ -2236,6 +2240,7 @@ LINK_HOOK_CLASS_VOID_CHAIN(CBasePlayer, Killed, (entvars_t *pevAttacker, int iGi
+ 
+ void EXT_FUNC CBasePlayer::__API_HOOK(Killed)(entvars_t *pevAttacker, int iGib)
+ {
++	if (getenv("DUZ_DUEL")) { printf("DUZKILL t=%.4f victim=%d attacker=%d hitgroup=%d hp=%d\n", gpGlobals->time, entindex(), pevAttacker ? ENTINDEX(ENT(pevAttacker)) : 0, m_LastHitGroup, (int)pev->health); fflush(stdout); }
+ 	m_canSwitchObserverModes = false;
+ 
+ 	if (m_LastHitGroup == HITGROUP_HEAD)
+diff --git a/regamedll/game_shared/bot/bot.cpp b/regamedll/game_shared/bot/bot.cpp
+index 52d1f4d..568dfb6 100644
+--- a/regamedll/game_shared/bot/bot.cpp
++++ b/regamedll/game_shared/bot/bot.cpp
+@@ -64,13 +64,14 @@ Vector CBot::GetAutoaimVector(float flDelta)
+ 
+ void CBot::BotThink()
+ {
+-	if (gpGlobals->time >= m_flNextBotThink)
++	if (DuzReplayInputOpen() || getenv("DUZ_DUEL") || gpGlobals->time >= m_flNextBotThink) // DUZ: replay runs consume one input row per server frame; absent input file = exact stock scheduler
+ 	{
+ 		m_flNextBotThink = gpGlobals->time + g_flBotCommandInterval;
+ 
+-		Upkeep();
++		static const bool duzDuelNoAI = getenv("DUZ_DUEL") != nullptr; // DUZ_DUEL: scripted clients only, no bot AI (no Upkeep/Update: no auto reload, weapon switch, aim)
++		if (!duzDuelNoAI) Upkeep();
+ 
+-		if (gpGlobals->time >= m_flNextFullBotThink)
++		if (!duzDuelNoAI && gpGlobals->time >= m_flNextFullBotThink)
+ 		{
+ 			m_flNextFullBotThink = gpGlobals->time + g_flBotFullThinkInterval;
+ 
+@@ -254,12 +255,92 @@ bool CBot::IsUsingScope() const
+ 	return false;
+ }
+ 
++static bool duzLatch(entvars_t *pev) { static bool started = false; if (!started && ((pev->flags & FL_ONGROUND) || getenv("DUZ_AIR"))) started = true; return started; }
++
++// DUZ: true when the replay input file named by DUZ_IN actually opened (unset or unreadable = stock behavior).
++bool DuzReplayInputOpen()
++{
++	static int duzReplayFile = -1;
++	if (duzReplayFile < 0) { const char *di = getenv("DUZ_IN"); duzReplayFile = 0; if (di) { FILE *f = fopen(di, "r"); if (f) { duzReplayFile = 1; fclose(f); } } }
++	return duzReplayFile == 1;
++}
++
++// DUZ: per-server-frame natural-run logging. Disabled while a replay input file is open
++// (replay runs log from ExecuteCommand, which the think override runs every frame).
++void DuzFrameLogAll()
++{
++	if (DuzReplayInputOpen()) return;
++	if (!getenv("DUZ_STALL") && !getenv("DUZ_E") && !getenv("DUZ_STATE") && !getenv("DUZ_WSTART") && !getenv("DUZ_WATER") && !getenv("DUZ_WET") && !getenv("DUZ_JAM") && !getenv("DUZ_RND") && !getenv("DUZ_CTFALL") && !getenv("DUZ_NAVDUMP") && !getenv("DUZ_FT")) return;
++	CBasePlayer *p1 = UTIL_PlayerByIndex(1);
++	{ if (getenv("DUZ_FT")) { printf("DUZFT %.6f\n", (float)gpGlobals->time); fflush(stdout); } }
++	{ static char lastF[256]; if (getenv("DUZ_RND") && p1) { char cur[256]; CBasePlayer *p2 = UTIL_PlayerByIndex(2); snprintf(cur, sizeof(cur), "term=%d freeze=%d win=%d restartT=%.3f rstart=%.3f d1=%d h1=%d acct1=%d d2=%d h2=%d acct2=%d", (int)CSGameRules()->m_bRoundTerminating, (int)CSGameRules()->m_bFreezePeriod, (int)CSGameRules()->m_iRoundWinStatus, CSGameRules()->m_flRestartRoundTime, CSGameRules()->m_fRoundStartTime, (int)p1->pev->deadflag, (int)p1->pev->health, p1->m_iAccount, p2 ? (int)p2->pev->deadflag : -1, p2 ? (int)p2->pev->health : -1, p2 ? p2->m_iAccount : -1); if (strcmp(cur, lastF)) { strcpy(lastF, cur); printf("DUZRND t=%.4f %s ori1=%.1f,%.1f,%.1f ori2=%.1f,%.1f,%.1f\n", gpGlobals->time, cur, p1->pev->origin.x, p1->pev->origin.y, p1->pev->origin.z, p2 ? p2->pev->origin.x : 0, p2 ? p2->pev->origin.y : 0, p2 ? p2->pev->origin.z : 0); fflush(stdout); } } }
++	{ static long lastNF = -1; if (getenv("DUZ_JAM")) { long n = (long)(gpGlobals->time / 2.0f + 1e-4f); if (n != lastNF) { lastNF = n; for (int i = 1; i <= gpGlobals->maxClients; i++) { CBasePlayer *p = UTIL_PlayerByIndex(i); if (!UTIL_IsValidPlayer(p) || p->pev->deadflag != DEAD_NO) continue; int nearAny = 0, nearMate = 0, nearId = 0; for (int j = 1; j <= gpGlobals->maxClients; j++) { CBasePlayer *q = UTIL_PlayerByIndex(j); if (j == i || !UTIL_IsValidPlayer(q) || q->pev->deadflag == DEAD_NO || q->m_iTeam == p->m_iTeam) continue; float dx = q->pev->origin.x - p->pev->origin.x, dy = q->pev->origin.y - p->pev->origin.y; if (sqrtf(dx * dx + dy * dy) < 40.0f && fabsf(q->pev->origin.z - p->pev->origin.z) < 72.0f) { nearAny = 1; nearId = j; if (q->m_iTeam == p->m_iTeam) nearMate = 1; break; } } float fw = 0; int att = -1, vis = -1; const char *sn = "-"; if (p->IsBot()) { CCSBot *cb = static_cast<CCSBot *>(p); fw = cb->DuzFwd(); att = cb->IsAttacking() ? 1 : 0; vis = cb->IsEnemyVisible() ? 1 : 0; sn = cb->DuzStateName(); } printf("DUZJ %.2f %d %d %.2f %.2f %.2f %.1f %d %d %s %d %d %d\n", gpGlobals->time, i, p->m_iTeam, p->pev->origin.x, p->pev->origin.y, p->pev->origin.z, fw, att, vis, sn, nearAny, nearMate, nearId); } fflush(stdout); } } }
++	{ if (getenv("DUZ_STATE")) { static long stLastF = -1; long tick = (long)(gpGlobals->time * 100.0f + 1e-4f); if (tick % 50 == 0 && tick != stLastF && gpGlobals->time >= 30.0f && gpGlobals->time <= 150.0f) { stLastF = tick; for (int i = 1; i <= gpGlobals->maxClients; i++) { CBasePlayer *p = UTIL_PlayerByIndex(i); if (!UTIL_IsValidPlayer(p) || p->pev->deadflag != DEAD_NO || !p->IsBot()) continue; CCSBot *cb = static_cast<CCSBot *>(p); const char *sn = cb->DuzStateName(); const char *bucket = cb->IsAttacking() ? "engaged" : (!strcmp(sn, "Hide") ? "hide" : (!strcmp(sn, "Camp") ? "camp" : (!strcmp(sn, "Hunt") ? "hunt" : "other"))); printf("DUZST %.2f %d %s %s %d\n", gpGlobals->time, i, bucket, sn, (int)cb->GetTask()); } fflush(stdout); } } }
++	{ if (getenv("DUZ_WSTART")) { static float lastRF = -1.0f; static float t2F = -1.0f; float rs = CSGameRules()->m_fRoundStartTime; bool first = (rs != lastRF); if (first) { lastRF = rs; t2F = gpGlobals->time + 2.0f; } bool second = (t2F > 0.0f && gpGlobals->time >= t2F); if (first || second) { if (second) t2F = -1.0f; for (int i = 1; i <= gpGlobals->maxClients; i++) { CBasePlayer *p = UTIL_PlayerByIndex(i); if (!UTIL_IsValidPlayer(p)) continue; int wid = p->m_pActiveItem ? (int)p->m_pActiveItem->m_iId : -1; printf("DUZWS %.4f %d %d %d wid=%d\n", gpGlobals->time, i, first ? 1 : 2, (int)p->pev->deadflag, wid); } fflush(stdout); } } }
++	{ if (getenv("DUZ_CTFALL") && p1) { CBasePlayer *p2 = UTIL_PlayerByIndex(2); float d = gpGlobals->time - CSGameRules()->m_fRoundStartTime; if (p2 && d >= 0 && d < 0.6f) { printf("DUZCTF t=%.4f d=%.4f ent2 org=%.1f,%.1f,%.4f vz=%.1f fl=%d | ent1 z=%.4f vz=%.1f fl=%d\n", gpGlobals->time, d, p2->pev->origin.x, p2->pev->origin.y, p2->pev->origin.z, p2->pev->velocity.z, p2->pev->flags, p1->pev->origin.z, p1->pev->velocity.z, p1->pev->flags); fflush(stdout); } } }
++	{ static bool ndF = false; if (!ndF && getenv("DUZ_NAVDUMP") && !TheNavAreaList.empty()) { ndF = true; for (CNavArea *ar : TheNavAreaList) { const Extent *ex = ar->GetExtent(); printf("DUZNAV area=%u place=%u attr=%d lo=%.1f,%.1f,%.1f hi=%.1f,%.1f,%.1f center=%.1f,%.1f,%.1f nspots=%d\n", ar->GetID(), (unsigned)ar->GetPlace(), (int)ar->GetAttributes(), ex->lo.x, ex->lo.y, ex->lo.z, ex->hi.x, ex->hi.y, ex->hi.z, ar->GetCenter()->x, ar->GetCenter()->y, ar->GetCenter()->z, (int)ar->GetHidingSpotList()->size()); for (auto const sp : *ar->GetHidingSpotList()) printf("DUZSPOT id=%u area=%u pos=%.1f,%.1f,%.1f flags=%d\n", sp->GetID(), ar->GetID(), sp->GetPosition()->x, sp->GetPosition()->y, sp->GetPosition()->z, (int)sp->GetFlags()); } printf("DUZNAVEND areas=%d spots=%d\n", (int)TheNavAreaList.size(), (int)TheHidingSpotList.size()); fflush(stdout); } }
++	{ static float lastTF = -1; if (getenv("DUZ_STALL") && gpGlobals->time > lastTF + 0.0001f) { lastTF = gpGlobals->time; for (int i = 1; i <= gpGlobals->maxClients; i++) { CBasePlayer *p = UTIL_PlayerByIndex(i); if (!UTIL_IsValidPlayer(p)) continue; int nid = 0, att = -1, vis = -1, eid = 0; float nd = 1e9f; float ntk = -1.0f, nftk = -1.0f, pcmd = -1.0f; if (p->pev->deadflag == DEAD_NO) { for (int j = 1; j <= gpGlobals->maxClients; j++) { CBasePlayer *q = UTIL_PlayerByIndex(j); if (j == i || !UTIL_IsValidPlayer(q) || q->pev->deadflag == DEAD_NO || q->m_iTeam == p->m_iTeam) continue; float d = (q->pev->origin - p->pev->origin).Length(); if (d < nd) { nd = d; nid = j; } } if (p->IsBot()) { CCSBot *cb = static_cast<CCSBot *>(p); cb->DuzDump(); att = cb->IsAttacking() ? 1 : 0; vis = cb->IsEnemyVisible() ? 1 : 0; CBasePlayer *en = cb->GetEnemy(); eid = en ? en->entindex() : 0; ntk = cb->DuzNextThink(); nftk = cb->DuzNextFullThink(); pcmd = cb->DuzPrevCmdTime(); } } int duzW = 0, duzC = 0; if (p->m_pActiveItem) { duzW = p->m_pActiveItem->m_iId; duzC = ((CBasePlayerWeapon *)p->m_pActiveItem)->m_iClip; } printf("DUZS %.2f %d %d %.1f %.1f %.1f %d %d %d %d %d %d %d %.0f %d %d nt=%.3f nft=%.3f pcmd=%.3f\n", gpGlobals->time, i, p->m_iTeam, p->pev->origin.x, p->pev->origin.y, p->pev->origin.z, (int)p->pev->deadflag, (int)p->pev->health, (int)p->pev->armorvalue, att, vis, eid, nid, nd > 1e8f ? -1.0f : nd, duzW, duzC, ntk, nftk, pcmd); } } }
++	{ if (getenv("DUZ_WATER")) { static float wlTF[17] = {}; for (int i = 1; i <= gpGlobals->maxClients; i++) { CBasePlayer *p = UTIL_PlayerByIndex(i); if (!p || i >= 17 || p->pev->deadflag != DEAD_NO) continue; if (gpGlobals->time > wlTF[i] + 0.0001f) { wlTF[i] = gpGlobals->time; float duzLY = 0, duzLP = 0; if (p->IsBot()) { CCSBot *cb = static_cast<CCSBot *>(p); duzLY = cb->DuzLookYaw(); duzLP = cb->DuzLookPitch(); cb->DuzWetDump(); } printf("DUZW id=%d t=%.4f wl=%d wt=%d fl=%d wjt=%.1f org=%.2f,%.2f,%.2f vel=%.2f,%.2f,%.2f ang=%.2f,%.2f mt=%d bt=%d oldbt=%d ly=%.2f lp=%.2f ax=%.2f\n", i, gpGlobals->time, p->pev->waterlevel, p->pev->watertype, p->pev->flags, p->pev->teleport_time, p->pev->origin.x, p->pev->origin.y, p->pev->origin.z, p->pev->velocity.x, p->pev->velocity.y, p->pev->velocity.z, p->pev->v_angle.x, p->pev->v_angle.y, p->pev->movetype, p->pev->button, p->pev->oldbuttons, duzLY, duzLP, p->pev->angles.x); } } fflush(stdout); } }
++}
++
++
++// DUZ_DUEL: two scripted fake clients (ent 1 and ent 2), no bot AI. Rig-source only; stock behavior unchanged when DUZ_DUEL is unset.
++// Files: DUZ_IN1/DUZ_IN2 (rows fwd,side,up,btn,pitch,yaw,msec,sel,seed), DUZ_OUT1/DUZ_OUT2. Setup per ent: DUZ_GIVE<n> (comma weapon list), DUZ_POS<n>=x,y,z, DUZ_YAW<n>, DUZ_HP<n>, DUZ_ARMOR<n>, DUZ_HELMET<n>. DUZ_SETTLE frames (default 60) of zero commands after both are set up.
++int g_duzSeedOverride = -1;
++double g_duzT[3] = {200.0, 200.0, 200.0}; bool g_duzGrid = false; static float g_duzEngT = 0; static bool g_duzStarted = false;
++static bool DuzDuelExec2(CBasePlayer *p, byte &msec);
++static bool DuzDuelExec(CBasePlayer *p, byte &msec)
++{
++	if (!getenv("DUZ_DUEL")) return false; int e0 = ENTINDEX(p->edict()); if (e0 < 1 || e0 > 2) return false;
++	float engT = gpGlobals->time, engF = gpGlobals->frametime; g_duzEngT = engT; g_duzGrid = g_duzStarted && !getenv("DUZ_NOGRID");
++	bool r = DuzDuelExec2(p, msec); gpGlobals->time = engT; gpGlobals->frametime = engF; return r;
++}
++static bool DuzDuelExec2(CBasePlayer *p, byte &msec)
++{
++	if (!getenv("DUZ_DUEL")) return false;
++	int e = ENTINDEX(p->edict());
++	if (e < 1 || e > 2) return false;
++	if (getenv("DUZ_FTLOG") && e == 1) { printf("DUZFT t=%.6f eng=%.6f\n", g_duzT[e], g_duzEngT); }
++	static FILE *fin[3] = {}, *fout[3] = {}; static bool init = false, setup[3] = {}, started = false; static int row[3] = {}; static float lastT[3] = {-1, -1, -1}, settleT0 = -1; static char give[3][512]; static float armor[3];
++	if (!init) { init = true; for (int k = 1; k <= 2; k++) { char nm[16]; snprintf(nm, sizeof(nm), "DUZ_IN%d", k); const char *i = getenv(nm); if (i) fin[k] = fopen(i, "r"); snprintf(nm, sizeof(nm), "DUZ_OUT%d", k); const char *o = getenv(nm); if (o) { fout[k] = fopen(o, "w"); if (fout[k]) fprintf(fout[k], "row,ent,time,ox,oy,oz,vx,vy,vz,pitch,yaw,health,armor,dead,flags,msec,acc,shots,clip,punchx,punchy,wid,nextprimary,nextsecondary,btn,canshoot,nextattack,ammo,seed,wstate,fov,maxspeed,fwd,side,up,cmdbtn\n"); } } }
++	if (g_duzEngT <= lastT[e]) return true;
++	lastT[e] = g_duzEngT;
++	CBasePlayer *p1 = UTIL_PlayerByIndex(1), *p2 = UTIL_PlayerByIndex(2);
++	bool bothAlive = p1 && p2 && p1->pev->deadflag == DEAD_NO && p2->pev->deadflag == DEAD_NO;
++	char nm[24];
++	static float duzAliveT0 = -1, duzSetupT0 = -1; if (!started && bothAlive && duzAliveT0 < 0) duzAliveT0 = g_duzEngT; { const char *st0 = getenv("DUZ_SETTLE"); int settle0 = st0 ? atoi(st0) : 700; if (!started && !setup[e] && bothAlive && g_duzEngT >= duzAliveT0 + settle0 * 0.01f - 0.0001f) {
++		setup[e] = true; p->m_bCanShoot = true;
++		snprintf(nm, sizeof(nm), "DUZ_GIVE%d", e); const char *g = getenv(nm); give[e][0] = 0;
++		if (g) { strncpy(give[e], g, 511); give[e][511] = 0; p->RemoveAllItems(TRUE); p->GiveNamedItem("weapon_knife"); static char tmp[512]; strncpy(tmp, g, 511); tmp[511] = 0; char *tk = strtok(tmp, ","); char first[64] = {0}; while (tk) { if (!first[0]) strncpy(first, tk, 63); p->GiveNamedItem(tk); tk = strtok(nullptr, ","); } const char *am[] = {"ammo_9mm","ammo_45acp","ammo_556nato","ammo_50ae","ammo_57","ammo_338magnum","ammo_buckshot","ammo_762nato"}; for (int ai = 0; ai < 8; ai++) { p->GiveNamedItem(am[ai]); p->GiveNamedItem(am[ai]); p->GiveNamedItem(am[ai]); } if (first[0]) p->SelectItem(first); }
++		snprintf(nm, sizeof(nm), "DUZ_POS%d", e); const char *ps = getenv(nm); float x, y, z; if (ps && sscanf(ps, "%f,%f,%f", &x, &y, &z) == 3) { p->pev->origin = Vector(x, y, z); p->pev->velocity = Vector(0, 0, 0); p->pev->flags &= ~FL_ONGROUND; }
++		snprintf(nm, sizeof(nm), "DUZ_YAW%d", e); const char *ys = getenv(nm); if (ys) { p->pev->v_angle = Vector(0, atof(ys), 0); p->pev->angles = p->pev->v_angle; p->pev->angles.x = 0; p->pev->fixangle = 1; }
++		snprintf(nm, sizeof(nm), "DUZ_HP%d", e); const char *hs = getenv(nm); if (hs) p->pev->health = atof(hs);
++		snprintf(nm, sizeof(nm), "DUZ_ARMOR%d", e); const char *as = getenv(nm); if (as) { p->pev->armorvalue = atof(as); snprintf(nm, sizeof(nm), "DUZ_HELMET%d", e); p->m_iKevlar = (p->pev->armorvalue > 0) ? (getenv(nm) && atoi(getenv(nm)) ? ARMOR_VESTHELM : ARMOR_KEVLAR) : ARMOR_NONE; }
++		printf("DUZSETUP t=%.4f ent=%d give=%s\n", gpGlobals->time, e, give[e]); fflush(stdout);
++	} if (duzSetupT0 < 0) duzSetupT0 = g_duzEngT; }
++	if (!started && setup[1] && setup[2]) { if (settleT0 < 0) settleT0 = g_duzEngT; int settle = 30; if (g_duzEngT >= settleT0 + settle * 0.01f - 0.0001f) { started = true; g_duzStarted = true; g_duzT[1] = g_duzT[2] = 200.0; g_duzGrid = !getenv("DUZ_NOGRID"); printf("DUZSTART t=%.4f\n", gpGlobals->time); fflush(stdout); } }
++	float f = 0, sd = 0, u = 0, pt = 0, yw = 0; int b = 0, m = 10, sel = 0, seed = -1; bool have = false;
++	if (started && fin[e]) { char line[256]; if (fgets(line, sizeof(line), fin[e]) && sscanf(line, "%f,%f,%f,%d,%f,%f,%d,%d,%d", &f, &sd, &u, &b, &pt, &yw, &m, &sel, &seed) >= 7) have = true; }
++	if (!started || !have) { { pt = p->pev->v_angle.x; yw = p->pev->v_angle.y; p->pev->angles = p->pev->v_angle; p->pev->angles.x /= -3.0f; g_duzSeedOverride = -1; if (g_duzGrid) gpGlobals->time = g_duzT[e]; PLAYER_RUN_MOVE(p->edict(), Vector(pt, yw, 0), 0, 0, 0, 0, 0, 10); if (g_duzStarted) g_duzT[e] += 0.01; } return true; }
++	if (sel) { char tmp[512]; strncpy(tmp, give[e], 511); tmp[511] = 0; const char *wn = nullptr; if (sel == 1) wn = "weapon_knife"; else if (sel >= 10) { char *tk = strtok(tmp, ","); int want = sel - 10; while (tk && want > 0) { tk = strtok(nullptr, ","); want--; } wn = tk; } if (wn && p->pev->deadflag == DEAD_NO) p->SelectItem(wn); }
++	msec = (byte)m;
++	if (true) {
++		if (p->pev->deadflag != DEAD_NO) { f = sd = u = 0; b = 0; }
++		p->pev->v_angle = Vector(pt, yw, 0); p->pev->angles = p->pev->v_angle; p->pev->angles.x /= -3.0f; g_duzSeedOverride = seed; double duzT0 = g_duzT[e]; if (g_duzGrid) gpGlobals->time = g_duzT[e];
++		PLAYER_RUN_MOVE(p->edict(), Vector(pt, yw, 0), f, sd, u, (unsigned short)b, 0, msec); g_duzT[e] += msec * 0.001; (void)duzT0;
++		g_duzSeedOverride = -1;
++	}
++	if (fout[e]) { CBasePlayerWeapon *w = p->m_pActiveItem ? (CBasePlayerWeapon *)p->m_pActiveItem : nullptr; fprintf(fout[e], "%d,%d,%.4f,%.4f,%.4f,%.4f,%.4f,%.4f,%.4f,%.4f,%.4f,%.0f,%.0f,%d,%d,%d,%.5f,%d,%d,%.4f,%.4f,%d,%.4f,%.4f,%d,%d,%.4f,%d,%u,%d,%.1f,%.1f,%.0f,%.0f,%.0f,%d\n", row[e]++, e, g_duzGrid ? g_duzT[e] : (double)gpGlobals->time, p->pev->origin.x, p->pev->origin.y, p->pev->origin.z, p->pev->velocity.x, p->pev->velocity.y, p->pev->velocity.z, p->pev->v_angle.x, p->pev->v_angle.y, p->pev->health, p->pev->armorvalue, (int)p->pev->deadflag, p->pev->flags, (int)msec, w ? w->m_flAccuracy : -1.0f, w ? w->m_iShotsFired : -1, w ? w->m_iClip : -1, p->pev->punchangle.x, p->pev->punchangle.y, w ? w->m_iId : -1, w ? w->m_flNextPrimaryAttack : -1.0f, w ? w->m_flNextSecondaryAttack : -1.0f, (int)p->pev->button, (int)p->m_bCanShoot, (float)p->m_flNextAttack, (w && w->m_iPrimaryAmmoType >= 0) ? p->m_rgAmmo[w->m_iPrimaryAmmoType] : -1, seed >= 0 ? (unsigned)seed : (unsigned)p->random_seed, w ? w->m_iWeaponState : -1, p->pev->fov, p->pev->maxspeed, f, sd, u, b); fflush(fout[e]); }
++	return true;
++}
++
+ void CBot::ExecuteCommand()
+ {
+ 	byte adjustedMSec;
+ 
+ 	// Adjust msec to command time interval
+ 	adjustedMSec = ThrottledMsec();
++	if (DuzDuelExec(this, adjustedMSec)) { ResetCommand(); return; }
+ 
+ 	if (IsCrouching())
+ 	{
+@@ -277,7 +358,94 @@ void CBot::ExecuteCommand()
+ 
+ 	// Run mimic command
+ 	usercmd_t botCmd;
+-	if (!RunMimicCommand(botCmd))
++	// DUZ differential-test hook (private build only): replay scripted inputs from DUZ_IN
++	static FILE *duzIn = nullptr, *duzOut = nullptr; static bool duzInit = false; static int duzRow = 0;
++	bool duzReplay = false;
++	if (!duzInit) { duzInit = true; const char *i = getenv("DUZ_IN"), *o = getenv("DUZ_OUT"); if (i) duzIn = fopen(i, "r"); if (o) duzOut = fopen(o, "w"); if (duzOut) fprintf(duzOut, "row,ent,time,ox,oy,oz,vx,vy,vz,pitch,yaw,health,armor,flags,msec,acc,shots,clip,punchx,punchy,wid,nextattack,btn,canshoot,nextatk_plr,ammo\n"); }
++	if (duzIn && ENTINDEX(edict()) != 1) {
++		// DUZ_V2_POS/DUZ_V2_YAW/DUZ_V2_PITCH: pin the passive bot's origin and view for melee probes;
++		// angles get the same munge as the active path below (pev->angles = v_angle, x /= -3).
++		{ const char *vp2 = getenv("DUZ_V2_POS"); if (vp2) { float px2, py2, pz2; if (sscanf(vp2, "%f,%f,%f", &px2, &py2, &pz2) == 3) { UTIL_SetOrigin(pev, Vector(px2, py2, pz2)); pev->velocity = Vector(0, 0, 0); } }
++		const char *vy2 = getenv("DUZ_V2_YAW"); if (vy2) pev->v_angle.y = atof(vy2);
++		const char *vx2 = getenv("DUZ_V2_PITCH"); if (vx2) pev->v_angle.x = atof(vx2);
++		{ const char *vh2 = getenv("DUZ_V2_HP"); if (vh2) { float hv = atof(vh2); if (pev->health < hv) pev->health = hv; if (pev->health <= 0) pev->health = hv; pev->deadflag = DEAD_NO; pev->takedamage = DAMAGE_YES; pev->solid = SOLID_BBOX; } }
++		pev->angles = pev->v_angle; pev->angles.x /= -3.0f; }
++		{ const char *bd = getenv("DUZ_BONEDUMP"); static int duzBdN = 0; if (bd && (duzBdN++ % atoi(bd)) == 0) {
++			printf("DUZBONEHDR t=%.4f seq=%d gaitseq=%d frame=%.3f framerate=%.3f animtime=%.4f blend0=%d blend1=%d ctl=%d,%d,%d,%d flags=%d org=(%.3f,%.3f,%.3f) ang=(%.3f,%.3f,%.3f)\n", gpGlobals->time, pev->sequence, pev->gaitsequence, pev->frame, pev->framerate, pev->animtime, pev->blending[0], pev->blending[1], pev->controller[0], pev->controller[1], pev->controller[2], pev->controller[3], pev->flags, pev->origin.x, pev->origin.y, pev->origin.z, pev->angles.x, pev->angles.y, pev->angles.z);
++			for (int bi = 0; bi < 53; bi++) { Vector bo, ba; GET_BONE_POSITION(ENT(pev), bi, bo, ba); printf("DUZBONE t=%.4f %d %.4f %.4f %.4f %.4f %.4f %.4f\n", gpGlobals->time, bi, bo.x, bo.y, bo.z, ba.x, ba.y, ba.z); }
++			fflush(stdout); } }
++		// DUZ_V2_GIVE=weapon_xxx: keep the passive victim holding that weapon (pose-class probes).
++		{ const char *vg = getenv("DUZ_V2_GIVE"); if (vg && pev->deadflag == DEAD_NO && (!m_pActiveItem || Q_strcmp(STRING(m_pActiveItem->pev->classname), vg))) { GiveNamedItem(vg); SelectItem(vg); } }
++		// DUZ_GAITLOG=1: per-frame gait state of the passive victim (state as left by the previous frame's StudioProcessGait).
++		if (getenv("DUZ_GAITLOG")) { printf("DUZGAIT t=%.4f gaityaw=%.5f mod=%.3f gmov=%.4f org=(%.4f,%.4f,%.4f) prev=(%.4f,%.4f,%.4f) vel=(%.3f,%.3f,%.3f) vyaw=%.3f angy=%.3f b0=%d dt=%.5f\n", gpGlobals->time, (float)m_flGaityaw, (float)m_flYawModifier, (float)m_flGaitMovement, pev->origin.x, pev->origin.y, pev->origin.z, m_prevgaitorigin.x, m_prevgaitorigin.y, m_prevgaitorigin.z, pev->velocity.x, pev->velocity.y, pev->velocity.z, pev->v_angle.y, pev->angles.y, (int)pev->blending[0], (float)gpGlobals->frametime); }
++		// DUZ: non-replay bots emit a passive trace row once per replayed frame (round-flow sessions).
++		static int duzRow2 = -1;
++		// DUZ: run a zero command through pmove so the passive bot keeps a live pose (bones, gravity,
++		// ONGROUND) at the pinned origin; without this, hitbox traces use a stale spawn pose and miss.
++		{ static int duzV2Btn = getenv("DUZ_V2_BTN") ? atoi(getenv("DUZ_V2_BTN")) : 0; PLAYER_RUN_MOVE(edict(), pev->v_angle, 0.0f, 0.0f, 0.0f, (unsigned short)duzV2Btn, 0, adjustedMSec); }
++		if (duzOut && duzRow > 0 && duzRow2 != duzRow) { duzRow2 = duzRow; fprintf(duzOut, "%d,%d,%.4f,%.4f,%.4f,%.4f,%.4f,%.4f,%.4f,%.4f,%.4f,%.0f,%.0f,%d,%d", duzRow - 1, ENTINDEX(edict()), gpGlobals->time, pev->origin.x, pev->origin.y, pev->origin.z, pev->velocity.x, pev->velocity.y, pev->velocity.z, pev->v_angle.x, pev->v_angle.y, pev->health, pev->armorvalue, pev->flags, 0); { CBasePlayerWeapon *w = m_pActiveItem ? (CBasePlayerWeapon *)m_pActiveItem : nullptr; fprintf(duzOut, ",%.5f,%d,%d,%.4f,%.4f,%d,%.4f,%d,%d,%.4f,%d\n", w ? w->m_flAccuracy : -1.0f, w ? w->m_iShotsFired : -1, w ? w->m_iClip : -1, pev->punchangle.x, pev->punchangle.y, w ? w->m_iId : -1, w ? (w->m_flNextPrimaryAttack) : -1.0f, (int)pev->button, (int)m_bCanShoot, (float)m_flNextAttack, (w && w->m_iPrimaryAmmoType >= 0) ? m_rgAmmo[w->m_iPrimaryAmmoType] : -1); } fflush(duzOut); }
++		ResetCommand(); return;
++	}
++	static float duzLastT = -1.0f; static int duzFrameN = 0; { const char *ev = getenv("DUZ_EVERY"); if (ev && duzIn && duzRow > 0 && atoi(ev) > 1 && gpGlobals->time > duzLastT && ((duzFrameN++) % atoi(ev)) != 0) { ResetCommand(); return; } } if (duzIn && duzRow > 0 && gpGlobals->time <= duzLastT) return; if (duzIn && duzRow > 0) duzLastT = gpGlobals->time;
++	float duzF = 0, duzS = 0, duzU = 0, duzP = 0, duzY = 0; int duzB = 0, duzM = 0;
++	static float duzT0 = getenv("DUZ_T0") ? atof(getenv("DUZ_T0")) : 0.0f;
++	char duzLine[256]; int duzSel = 0, duzSeed = -1;
++	// DUZ_NEEDS2: hold replay start until the second bot (ent 2) is alive too.
++	static bool duzStarted = false;
++	if (duzIn && !duzStarted && getenv("DUZ_NEEDS2")) { CBasePlayer *duzCt = UTIL_PlayerByIndex(2); if (duzCt && duzCt->pev->deadflag == DEAD_NO) duzStarted = true; }
++	bool duzGateOk = !getenv("DUZ_NEEDS2") || duzStarted;
++	// DUZINV: dump the replay bot's inventory to the server log on every alive transition (round-restart loadout probe).
++	static bool duzWasAlive = false; bool duzAliveNow = pev->deadflag == DEAD_NO;
++	if (duzIn && duzAliveNow != duzWasAlive) { duzWasAlive = duzAliveNow; if (duzAliveNow) { printf("DUZINV t=%.3f ent=%d spawn", gpGlobals->time, ENTINDEX(edict())); for (int s = 0; s < MAX_ITEM_TYPES; s++) { CBasePlayerItem *duzIt = m_rgpPlayerItems[s]; while (duzIt) { printf(" [%d]wid=%d,clip=%d", s, (int)duzIt->m_iId, ((CBasePlayerWeapon *)duzIt)->m_iClip); duzIt = duzIt->m_pNext; } } printf(" active=%d acct=%d\n", m_pActiveItem ? (int)m_pActiveItem->m_iId : -1, m_iAccount); fflush(stdout); } }
++	if (duzIn && duzGateOk && gpGlobals->time >= duzT0 && duzLatch(pev) && pev->deadflag == DEAD_NO && fgets(duzLine, sizeof(duzLine), duzIn) && sscanf(duzLine, "%f,%f,%f,%d,%f,%f,%d,%d,%d", &duzF, &duzS, &duzU, &duzB, &duzP, &duzY, &duzM, &duzSel, &duzSeed) >= 7) duzReplay = true;
++	static bool duzGave = false, duzBought = false;
++	// DUZ_KILLA=<t>,<t2>: at game time t kill player ent 1; at t2 kill every other live bot (observer follow measurement).
++	{ static bool a = false, b = false; const char *ka = getenv("DUZ_KILLA"); if (ka && entindex() == 1) { float ta = atof(ka); const char *cm = strchr(ka, 44); float tb = cm ? atof(cm + 1) : 0; { CBasePlayer *p2 = UTIL_PlayerByIndex(2); if (!a && gpGlobals->time > ta && p2 && p2->pev->deadflag == DEAD_NO) { a = true; printf("DUZKILL a ent=2 t=%.4f\n", gpGlobals->time); p2->Kill(); } } if (!b && tb > 0 && gpGlobals->time > tb && pev->deadflag == DEAD_NO) { b = true; printf("DUZKILL b ent=1 t=%.4f\n", gpGlobals->time); Kill(); } } }
++	// DUZ_RND=1: log round-state transitions (game time) from ent 1's think.
++	{ static char last[256]; if (duzIn && getenv("DUZ_RND") && entindex() == 1) { char cur[256]; CBasePlayer *p2 = UTIL_PlayerByIndex(2); snprintf(cur, sizeof(cur), "term=%d freeze=%d win=%d restartT=%.3f rstart=%.3f d1=%d h1=%d acct1=%d d2=%d h2=%d acct2=%d", (int)CSGameRules()->m_bRoundTerminating, (int)CSGameRules()->m_bFreezePeriod, (int)CSGameRules()->m_iRoundWinStatus, CSGameRules()->m_flRestartRoundTime, CSGameRules()->m_fRoundStartTime, (int)pev->deadflag, (int)pev->health, m_iAccount, p2 ? (int)p2->pev->deadflag : -1, p2 ? (int)p2->pev->health : -1, p2 ? p2->m_iAccount : -1); if (strcmp(cur, last)) { strcpy(last, cur); printf("DUZRND t=%.4f %s ori1=%.1f,%.1f,%.1f ori2=%.1f,%.1f,%.1f\n", gpGlobals->time, cur, pev->origin.x, pev->origin.y, pev->origin.z, p2 ? p2->pev->origin.x : 0, p2 ? p2->pev->origin.y : 0, p2 ? p2->pev->origin.z : 0); fflush(stdout); } } }
++	// DUZ_KILLCT=1: from ent 1's think, kill ent 2 one second into every round (T wins each round; loss-streak economy).
++	{ if (getenv("DUZ_KILLCT") && entindex() == 1) { CBasePlayer *p2 = UTIL_PlayerByIndex(2); if (p2 && p2->pev->deadflag == DEAD_NO && !CSGameRules()->m_bRoundTerminating && gpGlobals->time > CSGameRules()->m_fRoundStartTime + 1.0f) { printf("DUZKILLCT t=%.4f acct1=%d acct2=%d\n", gpGlobals->time, m_iAccount, p2->m_iAccount); p2->Kill(); } } }
++	// DUZ_DROP=<dx>: ent1 drops its active weapon at t>22 (DropPlayerItem); ent2 is placed dx units ahead (+x) of ent1 (dx<0: not moved); log weaponbox state and both inventories for 150 frames.
++	{ static int dn = -1; const char *dr = getenv("DUZ_DROP"); if (dr && entindex() == 1) { CBasePlayer *p2 = UTIL_PlayerByIndex(2); if (dn < 0 && duzReplay && gpGlobals->time > (getenv("DUZ_DROPT") ? (float)atof(getenv("DUZ_DROPT")) : 18.0f) && p2) { float dx = atof(dr); if (dx > 0) { p2->pev->origin = pev->origin + Vector(dx, 0, 0); p2->pev->velocity = Vector(0, 0, 0); } { const char *g2 = getenv("DUZ_DROP2GIVE"); if (g2 && p2) { p2->GiveNamedItem(g2); p2->m_iAccount = 800; } } printf("DUZDROP dropping t=%.4f ent2org=%.1f,%.1f,%.1f\n", gpGlobals->time, p2->pev->origin.x, p2->pev->origin.y, p2->pev->origin.z); DropPlayerItem(""); dn = 0; }
++	  if (dn >= 0 && dn < 150) { dn++; { float dx2 = atof(dr); if (dx2 > 0 && p2) { p2->pev->origin = pev->origin + Vector(dx2, 0, 0); p2->pev->velocity = Vector(0, 0, 0); } if (dx2 < 0 && dn == 36) { CBaseEntity *wb2 = UTIL_FindEntityByClassname(nullptr, "weaponbox"); if (wb2) { pev->origin = wb2->pev->origin + Vector(0, 0, 36); pev->velocity = Vector(0, 0, 0); printf("DUZDROP self-teleport onto box at n=36\n"); } } } CBaseEntity *wb = UTIL_FindEntityByClassname(nullptr, "weaponbox"); printf("DUZDROP t=%.4f n=%d", gpGlobals->time, dn); if (wb) printf(" box org=%.1f,%.1f,%.1f vel=%.1f,%.1f,%.1f fl=%d", wb->pev->origin.x, wb->pev->origin.y, wb->pev->origin.z, wb->pev->velocity.x, wb->pev->velocity.y, wb->pev->velocity.z, wb->pev->flags); else printf(" box gone"); for (int pi = 1; pi <= 2; pi++) { CBasePlayer *pp = UTIL_PlayerByIndex(pi); if (!pp) continue; printf(" | p%d hasprim=%d x=%.1f ammo", pi, pp->m_bHasPrimary ? 1 : 0, pp->pev->origin.x); for (int am = 0; am < MAX_AMMO_SLOTS; am++) if (pp->m_rgAmmo[am]) printf(" %d=%d", am, pp->m_rgAmmo[am]); printf(" items"); for (int sl = 0; sl < MAX_ITEM_TYPES; sl++) { CBasePlayerItem *it2 = pp->m_rgpPlayerItems[sl]; while (it2) { printf(" %d", (int)it2->m_iId); it2 = it2->m_pNext; } } } printf("\n"); fflush(stdout); } } }
++	// DUZ_KILLDELAY=1: log first/last frame a weaponbox exists (ent1 only), plus box count and the cvar.
++	{ static int st = 0; static float tf = 0; if (getenv("DUZ_KILLDELAY") && entindex() == 1) { CBaseEntity *wb = UTIL_FindEntityByClassname(nullptr, "weaponbox"); if (wb && st == 0) { st = 1; tf = gpGlobals->time; printf("DUZKD found t=%.4f nextthink=%.4f remaining=%.4f staytime_cvar=%.1f\n", gpGlobals->time, wb->pev->nextthink, wb->pev->nextthink - gpGlobals->time, item_staytime.value); fflush(stdout); } else if (!wb && st == 1) { st = 2; printf("DUZKD gone t=%.4f alive_for=%.4f\n", gpGlobals->time, gpGlobals->time - tf); fflush(stdout); } } }
++	// DUZ_JAM=1: every 2.0 s of game time, one DUZJ line per living player: t id team x y z fwd att vis state nearAny nearMate (first player within 40u 2D and |dz|<72 in entity order, like bot-body-jam.test.ts; nearMate = that first one is a teammate).
++	{ static long lastN = -1; if (duzIn && getenv("DUZ_JAM") && entindex() == 1) { long n = (long)(gpGlobals->time / 2.0f + 1e-4f); if (n != lastN) { lastN = n; for (int i = 1; i <= gpGlobals->maxClients; i++) { CBasePlayer *p = UTIL_PlayerByIndex(i); if (!UTIL_IsValidPlayer(p) || p->pev->deadflag != DEAD_NO) continue; int nearAny = 0, nearMate = 0, nearId = 0; for (int j = 1; j <= gpGlobals->maxClients; j++) { CBasePlayer *q = UTIL_PlayerByIndex(j); if (j == i || !UTIL_IsValidPlayer(q) || q->pev->deadflag != DEAD_NO) continue; float dx = q->pev->origin.x - p->pev->origin.x, dy = q->pev->origin.y - p->pev->origin.y; if (sqrtf(dx * dx + dy * dy) < 40.0f && fabsf(q->pev->origin.z - p->pev->origin.z) < 72.0f) { nearAny = 1; nearId = j; if (q->m_iTeam == p->m_iTeam) nearMate = 1; break; } } float fw = 0; int att = -1, vis = -1; const char *sn = "-"; if (p->IsBot()) { CCSBot *cb = static_cast<CCSBot *>(p); fw = cb->DuzFwd(); att = cb->IsAttacking() ? 1 : 0; vis = cb->IsEnemyVisible() ? 1 : 0; sn = cb->DuzStateName(); } printf("DUZJ %.2f %d %d %.2f %.2f %.2f %.1f %d %d %s %d %d %d\n", gpGlobals->time, i, p->m_iTeam, p->pev->origin.x, p->pev->origin.y, p->pev->origin.z, fw, att, vis, sn, nearAny, nearMate, nearId); } fflush(stdout); } } }
++	// DUZ_STATE=1: per-bot-second state sample (alive bots, per-50-tick, t 30-150): t id bucket rawstate task. Bucket: engaged (attacking) / hide / camp / hunt / other.
++	{ if (duzIn && getenv("DUZ_STATE") && entindex() == 1) { static long stLast = -1; long tick = (long)(gpGlobals->time * 100.0f + 1e-4f); if (tick % 50 == 0 && tick != stLast && gpGlobals->time >= 30.0f && gpGlobals->time <= 150.0f) { stLast = tick; for (int i = 1; i <= gpGlobals->maxClients; i++) { CBasePlayer *p = UTIL_PlayerByIndex(i); if (!UTIL_IsValidPlayer(p) || p->pev->deadflag != DEAD_NO || !p->IsBot()) continue; CCSBot *cb = static_cast<CCSBot *>(p); const char *sn = cb->DuzStateName(); const char *bucket = cb->IsAttacking() ? "engaged" : (!strcmp(sn, "Hide") ? "hide" : (!strcmp(sn, "Camp") ? "camp" : (!strcmp(sn, "Hunt") ? "hunt" : "other"))); printf("DUZST %.2f %d %s %s %d\n", gpGlobals->time, i, bucket, sn, (int)cb->GetTask()); } fflush(stdout); } } }
++	// DUZ_WSTART=1: weapon at round start per bot (phase 1 = first frame of the round, phase 2 = +2.0 s): t id phase deadflag wid.
++	{ if (duzIn && getenv("DUZ_WSTART") && entindex() == 1) { static float lastR = -1.0f; static float t2 = -1.0f; float rs = CSGameRules()->m_fRoundStartTime; bool first = (rs != lastR); if (first) { lastR = rs; t2 = gpGlobals->time + 2.0f; } bool second = (t2 > 0.0f && gpGlobals->time >= t2); if (first || second) { if (second) t2 = -1.0f; for (int i = 1; i <= gpGlobals->maxClients; i++) { CBasePlayer *p = UTIL_PlayerByIndex(i); if (!UTIL_IsValidPlayer(p)) continue; int wid = p->m_pActiveItem ? (int)p->m_pActiveItem->m_iId : -1; printf("DUZWS %.4f %d %d %d wid=%d\n", gpGlobals->time, i, first ? 1 : 2, (int)p->pev->deadflag, wid); } fflush(stdout); } } }
++	// DUZ_WATER=1: per-frame ent1 water state (rig only): t, waterlevel, watertype, flags, teleport_time (waterjump timer, ms), origin, velocity, view angles, movetype.
++	{ if (duzIn && getenv("DUZ_WATER") && pev->deadflag == DEAD_NO) { static float wlT[17] = {}; int duzWI = entindex(); if (duzWI < 17 && gpGlobals->time > wlT[duzWI] + 0.0001f) { wlT[duzWI] = gpGlobals->time; float duzLY = 0, duzLP = 0; if (IsBot()) { CCSBot *duzCB = static_cast<CCSBot *>(this); duzLY = duzCB->DuzLookYaw(); duzLP = duzCB->DuzLookPitch(); duzCB->DuzWetDump(); } printf("DUZW id=%d t=%.4f wl=%d wt=%d fl=%d wjt=%.1f org=%.2f,%.2f,%.2f vel=%.2f,%.2f,%.2f ang=%.2f,%.2f mt=%d bt=%d oldbt=%d ly=%.2f lp=%.2f ax=%.2f\n", duzWI, gpGlobals->time, pev->waterlevel, pev->watertype, pev->flags, pev->teleport_time, pev->origin.x, pev->origin.y, pev->origin.z, pev->velocity.x, pev->velocity.y, pev->velocity.z, pev->v_angle.x, pev->v_angle.y, pev->movetype, pev->button, pev->oldbuttons, duzLY, duzLP, pev->angles.x); fflush(stdout); } } }
++	// DUZ_CTFALL=1: per-frame ent2 origin z / vz / flags for 0.6 s after each round start (spawn fall).
++	{ if (duzIn && getenv("DUZ_CTFALL") && entindex() == 1) { CBasePlayer *p2 = UTIL_PlayerByIndex(2); float d = gpGlobals->time - CSGameRules()->m_fRoundStartTime; if (p2 && d >= 0 && d < 0.6f) { printf("DUZCTF t=%.4f d=%.4f ent2 org=%.1f,%.1f,%.4f vz=%.1f fl=%d | ent1 z=%.4f vz=%.1f fl=%d\n", gpGlobals->time, d, p2->pev->origin.x, p2->pev->origin.y, p2->pev->origin.z, p2->pev->velocity.z, p2->pev->flags, pev->origin.z, pev->velocity.z, pev->flags); fflush(stdout); } } }
++	// DUZ_NAVDUMP=1: once, dump every nav area and its hiding spots.
++	{ static bool nd = false; if (duzIn && !nd && getenv("DUZ_NAVDUMP") && !TheNavAreaList.empty()) { nd = true; for (CNavArea *ar : TheNavAreaList) { const Extent *ex = ar->GetExtent(); printf("DUZNAV area=%u place=%u attr=%d lo=%.1f,%.1f,%.1f hi=%.1f,%.1f,%.1f center=%.1f,%.1f,%.1f nspots=%d\n", ar->GetID(), (unsigned)ar->GetPlace(), (int)ar->GetAttributes(), ex->lo.x, ex->lo.y, ex->lo.z, ex->hi.x, ex->hi.y, ex->hi.z, ar->GetCenter()->x, ar->GetCenter()->y, ar->GetCenter()->z, (int)ar->GetHidingSpotList()->size()); for (auto const sp : *ar->GetHidingSpotList()) printf("DUZSPOT id=%u area=%u pos=%.1f,%.1f,%.1f flags=%d\n", sp->GetID(), ar->GetID(), sp->GetPosition()->x, sp->GetPosition()->y, sp->GetPosition()->z, (int)sp->GetFlags()); } printf("DUZNAVEND areas=%d spots=%d\n", (int)TheNavAreaList.size(), (int)TheHidingSpotList.size()); fflush(stdout); } }
++	// DUZ_STALL=1: one line per player per frame: t id team x y z dead health armor attacking enemyVisible enemyId (bot's own CCSBot state; -1 non-bot) nearestEnemyId dist.
++	{ static float lastT = -1; if (duzIn && getenv("DUZ_STALL") && gpGlobals->time > lastT + 0.0001f) { lastT = gpGlobals->time; for (int i = 1; i <= gpGlobals->maxClients; i++) { CBasePlayer *p = UTIL_PlayerByIndex(i); if (!UTIL_IsValidPlayer(p)) continue; int nid = 0, att = -1, vis = -1, eid = 0; float nd = 1e9f; if (p->pev->deadflag == DEAD_NO) { for (int j = 1; j <= gpGlobals->maxClients; j++) { CBasePlayer *q = UTIL_PlayerByIndex(j); if (j == i || !UTIL_IsValidPlayer(q) || q->pev->deadflag != DEAD_NO || q->m_iTeam == p->m_iTeam) continue; float d = (q->pev->origin - p->pev->origin).Length(); if (d < nd) { nd = d; nid = j; } } if (p->IsBot()) { CCSBot *cb = static_cast<CCSBot *>(p); cb->DuzDump(); att = cb->IsAttacking() ? 1 : 0; vis = cb->IsEnemyVisible() ? 1 : 0; CBasePlayer *en = cb->GetEnemy(); eid = en ? en->entindex() : 0; } } int duzW = 0, duzC = 0; if (p->m_pActiveItem) { duzW = p->m_pActiveItem->m_iId; duzC = ((CBasePlayerWeapon *)p->m_pActiveItem)->m_iClip; } printf("DUZS %.2f %d %d %.1f %.1f %.1f %d %d %d %d %d %d %d %.0f %d %d\n", gpGlobals->time, i, p->m_iTeam, p->pev->origin.x, p->pev->origin.y, p->pev->origin.z, (int)p->pev->deadflag, (int)p->pev->health, (int)p->pev->armorvalue, att, vis, eid, nid, nd > 1e8f ? -1.0f : nd, duzW, duzC); } } }
++	// DUZ_ARMOURY=<ArmouryItemPack index>[,count]: spawn an armoury_entity on the replay bot (touch pickup parity) and log inventory/ammo for 60 frames.
++	{ static int duzArmN = -1; const char *ar = getenv("DUZ_ARMOURY"); if (duzReplay && ar && duzArmN < 0 && gpGlobals->time > 22.0f) { char kb[64]; int it = atoi(ar); const char *cm = strchr(ar, 44); int cnt = cm ? atoi(cm + 1) : 1; edict_t *e = CREATE_NAMED_ENTITY(MAKE_STRING("armoury_entity")); if (e) { snprintf(kb, sizeof(kb), "%d", it); KeyValueData kv; kv.szClassName = "armoury_entity"; kv.szKeyName = "item"; kv.szValue = kb; kv.fHandled = 0; DispatchKeyValue(e, &kv); char cb[16]; snprintf(cb, sizeof(cb), "%d", cnt); kv.szKeyName = "count"; kv.szValue = cb; kv.fHandled = 0; DispatchKeyValue(e, &kv); e->v.origin = pev->origin - Vector(0, 0, 20); DispatchSpawn(e); printf("DUZARM spawned item=%d count=%d at t=%.4f\n", it, cnt, gpGlobals->time); duzArmN = 0; } }
++	  if (duzArmN >= 0 && duzArmN < 80) { duzArmN++; printf("DUZARM t=%.4f n=%d hasprimary=%d active=%d", gpGlobals->time, duzArmN, m_bHasPrimary ? 1 : 0, m_pActiveItem ? (int)m_pActiveItem->m_iId : -1); for (int sl = 0; sl < MAX_ITEM_TYPES; sl++) { CBasePlayerItem *it2 = m_rgpPlayerItems[sl]; while (it2) { printf(" [%d]wid=%d,clip=%d", sl, (int)it2->m_iId, ((CBasePlayerWeapon *)it2)->m_iClip); it2 = it2->m_pNext; } } printf(" ammo:"); for (int a = 0; a < MAX_AMMO_SLOTS; a++) if (m_rgAmmo[a]) printf(" %d=%d", a, m_rgAmmo[a]); printf("\n"); fflush(stdout); } }
++	// DUZ_BUY=<alias>: buy through the normal client-command buy path, retried until the primary slot is filled (buy-zone signal lags a few frames after spawn); the teleport latch waits for the buy.
++	if (duzReplay && !duzBought) { const char *by = getenv("DUZ_BUY"); if (by) { m_iAccount = 16000; char duzBuyBuf[64]; snprintf(duzBuyBuf, sizeof(duzBuyBuf), "%s\n", by); HandleBuyAliasCommands(this, by); (void)duzBuyBuf; if (m_rgpPlayerItems[1]) { duzBought = true; char duzBuyW[80]; snprintf(duzBuyW, sizeof(duzBuyW), "weapon_%s", by); SelectItem(duzBuyW); } } }
++	bool duzReady = !getenv("DUZ_BUY") || duzBought;
++	// DUZ_SETPOS_REL=dx,dy,dz: place the replay bot relative to ent 2's origin at the latch frame.
++	if (duzReplay && !duzGave && duzReady) { const char *spr = getenv("DUZ_SETPOS_REL"); if (spr) { printf("DUZREL spr=%s\n", spr); fflush(stdout); float dx, dy, dz; if (sscanf(spr, "%f,%f,%f", &dx, &dy, &dz) == 3) { CBasePlayer *duzCt2 = UTIL_PlayerByIndex(2); printf("DUZREL ct=%p\n", (void*)duzCt2); fflush(stdout); if (duzCt2) { pev->origin = duzCt2->pev->origin + Vector(dx, dy, dz); pev->velocity = Vector(0, 0, 0); pev->flags &= ~FL_ONGROUND; } } } }
++	if (duzReplay && !duzGave && duzReady) { const char *sp = getenv("DUZ_SETPOS"); if (sp) { float sx, sy, sz; if (sscanf(sp, "%f,%f,%f", &sx, &sy, &sz) == 3) { pev->origin = Vector(sx, sy, sz); pev->velocity = Vector(0, 0, 0); pev->flags &= ~FL_ONGROUND; } } }
++	if (duzReplay && !duzGave && duzReady) { duzGave = true; m_bCanShoot = true; const char *g = getenv("DUZ_GIVE"); if (g && !strcmp(g, "session")) { RemoveAllItems(TRUE); GiveNamedItem("weapon_knife"); GiveNamedItem("weapon_ak47"); GiveNamedItem("weapon_awp"); GiveNamedItem("ammo_762nato"); GiveNamedItem("ammo_762nato"); GiveNamedItem("ammo_762nato"); GiveNamedItem("ammo_338magnum"); GiveNamedItem("ammo_338magnum"); GiveNamedItem("ammo_338magnum"); SelectItem("weapon_ak47"); } else if (g && strchr(g, 44)) { RemoveAllItems(TRUE); GiveNamedItem("weapon_knife"); static char duzGlist[512]; strncpy(duzGlist, g, 511); duzGlist[511] = 0; char *tk = strtok(duzGlist, ","); while (tk) { GiveNamedItem(tk); tk = strtok(nullptr, ","); } const char *am[] = {"ammo_9mm","ammo_45acp","ammo_556nato","ammo_50ae","ammo_57","ammo_338magnum","ammo_buckshot","ammo_762nato"}; for (int ai = 0; ai < 8; ai++) { GiveNamedItem(am[ai]); GiveNamedItem(am[ai]); GiveNamedItem(am[ai]); } } else if (g) { RemoveAllItems(TRUE); GiveNamedItem("weapon_knife"); GiveNamedItem(g); GiveNamedItem("ammo_762nato"); GiveNamedItem("ammo_762nato"); GiveNamedItem("ammo_762nato"); SelectItem(g); } }
++	if (duzReplay && duzGave) { const char *ws = getenv("DUZ_WSTATE"); if (ws && m_pActiveItem) { CBasePlayerWeapon *duzW = static_cast<CBasePlayerWeapon *>(m_pActiveItem); int want = atoi(ws); static int duzWsLast = -999; if (duzW->m_iWeaponState != want || duzWsLast != want) { printf("DUZWSTATE t=%.3f id=%d old=%d new=%d\n", gpGlobals->time, duzW->m_iId, duzW->m_iWeaponState, want); fflush(stdout); duzWsLast = want; } duzW->m_iWeaponState = want; } }
++	// DUZ_BONEDUMP1=N: dump the REPLAY bot (ent 1) every N replayed frames: walking/moving gait probe (DUZBONEHDR1 + 53 DUZBONE1).
++	if (duzReplay) { const char *bd1 = getenv("DUZ_BONEDUMP1"); static int duzBd1N = 0; if (bd1 && (duzBd1N++ % atoi(bd1)) == 0) {
++		printf("DUZBONEHDR1 t=%.4f seq=%d gaitseq=%d frame=%.3f gaitframe=%.4f gaityaw=%.4f mflyaw=%.3f mflpitch=%.3f blend0=%d blend1=%d vel=(%.2f,%.2f,%.2f) org=(%.3f,%.3f,%.3f) vang=(%.3f,%.3f) ang=(%.3f,%.3f,%.3f) fwd=%.0f side=%.0f\n", gpGlobals->time, pev->sequence, pev->gaitsequence, pev->frame, m_flGaitframe, m_flGaityaw, m_flYaw, m_flPitch, pev->blending[0], pev->blending[1], pev->velocity.x, pev->velocity.y, pev->velocity.z, pev->origin.x, pev->origin.y, pev->origin.z, pev->v_angle.x, pev->v_angle.y, pev->angles.x, pev->angles.y, pev->angles.z, duzF, duzS);
++		for (int bi = 0; bi < 53; bi++) { Vector bo, ba; GET_BONE_POSITION(ENT(pev), bi, bo, ba); printf("DUZBONE1 t=%.4f %d %.4f %.4f %.4f\n", gpGlobals->time, bi, bo.x, bo.y, bo.z); }
++		fflush(stdout); } }
++	if (duzReplay) {
++		botCmd.forwardmove = duzF; botCmd.sidemove = duzS; botCmd.upmove = duzU; botCmd.buttons = duzB;
++		botCmd.impulse = 0; botCmd.viewangles = Vector(duzP, duzY, 0); pev->v_angle = botCmd.viewangles; adjustedMSec = (byte)duzM;
++		(void)duzSeed; // spread seed is engine-generated via CmdStart on the bot path, not usercmd-carried
++		if (duzSel) { const char *wn = duzSel == 1 ? "weapon_knife" : duzSel == 2 ? "weapon_ak47" : duzSel == 3 ? "weapon_awp" : (const char *)nullptr; static char duzSelBuf[128]; if (duzSel >= 10) { const char *g2 = getenv("DUZ_GIVE"); if (g2) { strncpy(duzSelBuf, g2, 127); duzSelBuf[127] = 0; char *tk2 = strtok(duzSelBuf, ","); int want = duzSel - 10; while (tk2 && want > 0) { tk2 = strtok(nullptr, ","); want--; } wn = tk2; } } if (wn) SelectItem(wn); }
++	} else if (!RunMimicCommand(botCmd))
+ 	{
+ 		botCmd.forwardmove = m_forwardSpeed;
+ 		botCmd.sidemove    = m_strafeSpeed;
+@@ -295,7 +463,11 @@ void CBot::ExecuteCommand()
+ 	m_flPreviousCommandTime = gpGlobals->time;
+ 
+ 	// Run the command
++	if (getenv("DUZ_CMD")) { printf("DUZCMD t=%.4f id=%d msec=%d fwd=%.0f side=%.0f up=%.0f btn=%d va=%.2f,%.2f org=%.2f,%.2f,%.2f\n", gpGlobals->time, ENTINDEX(edict()), (int)adjustedMSec, botCmd.forwardmove, botCmd.sidemove, botCmd.upmove, (int)botCmd.buttons, botCmd.viewangles.x, botCmd.viewangles.y, pev->origin.x, pev->origin.y, pev->origin.z); fflush(stdout); }
+ 	PLAYER_RUN_MOVE(edict(), botCmd.viewangles, botCmd.forwardmove, botCmd.sidemove, botCmd.upmove, botCmd.buttons, 0, adjustedMSec);
++	if (duzReplay && getenv("DUZ_TRACE") && (botCmd.buttons & (IN_ATTACK | IN_ATTACK2))) { TraceResult duzTr; Vector duzSrc = GetGunPosition(); UTIL_MakeVectors(pev->v_angle); TraceResult duzTrK; gpGlobals->trace_flags = FTRACE_KNIFE; UTIL_TraceLine(duzSrc, duzSrc + gpGlobals->v_forward * 64.0f, dont_ignore_monsters, edict(), &duzTrK); gpGlobals->trace_flags = 0; printf("DUZTRACEK t=%.3f frac=%.3f hg=%d ent=%d\n", gpGlobals->time, duzTrK.flFraction, duzTrK.iHitgroup, duzTrK.pHit ? ENTINDEX(duzTrK.pHit) : -1); fflush(stdout); UTIL_TraceLine(duzSrc, duzSrc + gpGlobals->v_forward * 64.0f, dont_ignore_monsters, edict(), &duzTr); printf("DUZTRACE t=%.3f frac=%.3f hg=%d hit=%d ent=%d end=%.1f,%.1f,%.1f src=%.1f,%.1f,%.1f\n", gpGlobals->time, duzTr.flFraction, duzTr.iHitgroup, duzTr.pHit ? 1 : 0, duzTr.pHit ? ENTINDEX(duzTr.pHit) : -1, duzTr.vecEndPos.x, duzTr.vecEndPos.y, duzTr.vecEndPos.z, duzSrc.x, duzSrc.y, duzSrc.z); fflush(stdout); }
++	if (duzReplay && getenv("DUZ_TRACE")) { static float lastFov[65]; int ei = ENTINDEX(edict()); if (ei >= 1 && ei <= 64 && pev->fov != lastFov[ei]) { printf("DUZFOV t=%.3f ent=%d pevfov=%.1f m_iFOV=%.1f maxspeed=%.1f\n", gpGlobals->time, ei, pev->fov, (float)m_iFOV, pev->maxspeed); fflush(stdout); lastFov[ei] = m_iFOV; } }
++	if (duzReplay && duzOut) { fprintf(duzOut, "%d,%d,%.4f,%.4f,%.4f,%.4f,%.4f,%.4f,%.4f,%.4f,%.4f,%.0f,%.0f,%d,%d", duzRow++, ENTINDEX(edict()), gpGlobals->time, pev->origin.x, pev->origin.y, pev->origin.z, pev->velocity.x, pev->velocity.y, pev->velocity.z, pev->v_angle.x, pev->v_angle.y, pev->health, pev->armorvalue, pev->flags, (int)adjustedMSec); { CBasePlayerWeapon *w = m_pActiveItem ? (CBasePlayerWeapon *)m_pActiveItem : nullptr; fprintf(duzOut, ",%.5f,%d,%d,%.4f,%.4f,%d,%.4f,%d,%d,%.4f,%d\n", w ? w->m_flAccuracy : -1.0f, w ? w->m_iShotsFired : -1, w ? w->m_iClip : -1, pev->punchangle.x, pev->punchangle.y, w ? w->m_iId : -1, w ? (w->m_flNextPrimaryAttack) : -1.0f, (int)pev->button, (int)m_bCanShoot, (float)m_flNextAttack, (w && w->m_iPrimaryAmmoType >= 0) ? m_rgAmmo[w->m_iPrimaryAmmoType] : -1); } fflush(duzOut); }
+ }
+ 
+ bool CBot::RunMimicCommand(usercmd_t &botCmd)
