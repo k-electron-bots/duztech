@@ -1,0 +1,10 @@
+#!/bin/bash
+# run.sh SEED : glock18 P1 capture, ent1 (T) shooter with glock, ent2 (CT) target 570 u away, hp 9999
+S=$1; D=/tmp/p1/glock; python3 $D/gen.py $S > $D/seed$S.in1.csv
+python3 - <<PY
+open('$D/idle.in2.csv','w').write('\n'.join(['0,0,0,0,0,180,40,0,-1']*700)+'\n')
+PY
+export DUZ_IN1=$D/seed$S.in1.csv DUZ_IN2=$D/idle.in2.csv DUZ_OUT1=$D/seed$S.shooter.csv DUZ_OUT2=$D/seed$S.target.csv DUZ_GIVE1=weapon_glock18 DUZ_GIVE2=weapon_usp DUZ_POS1=-2499.99,-987.99,-27.9688 DUZ_POS2=-1929.99,-987.99,-27.9688 DUZ_YAW1=0 DUZ_YAW2=180 DUZ_HP1=100 DUZ_HP2=9999 DUZ_ARMOR1=0 DUZ_ARMOR2=0
+nice bash ~/rig/run-duel.sh $D/seed$S aim_duztec 38
+grep -E "^DUZ(SETUP|START|FB|DMG|KILL)" $D/seed$S.srv.log > $D/seed$S.events.txt
+wc -l $D/seed$S.shooter.csv $D/seed$S.events.txt

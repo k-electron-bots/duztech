@@ -1,0 +1,27 @@
+#!/usr/bin/env python3
+"""gen.py WEAPON_KEY SEED > in1.csv : P1 shooter script (ent 1). cols fwd,side,up,btn,pitch,yaw,msec,sel,seed. msec 40. IN_ATTACK=1 IN_JUMP=2 IN_DUCK=4 IN_ATTACK2=2048."""
+import sys
+seed=int(sys.argv[1]) if len(sys.argv)>1 else 0
+R=[]
+def row(f=0,s=0,u=0,b=0): R.append('%d,%d,%d,%d,0,0,40,0,%d'%(f,s,u,b,seed))
+def rep(n,**k):
+    for _ in range(n): row(**k)
+def seg(name): R.append('#'+name) if False else None
+rep(25)                                   # settle / deploy
+rep(40,b=1)                               # S1 hold fire
+rep(30)                                   # S2 release
+for _ in range(10): row(b=1); rep(4)      # S3 tap every 5 rows (200 ms)
+for _ in range(20): row(b=1); row()       # S4 fast tap every 2 rows (80 ms)
+rep(30)
+for _ in range(3): row(b=2048); rep(3); row(b=1); rep(20)   # S5 burst toggle, fire, release (x3)
+row(b=2048); rep(10)                      # S5b toggle back
+rep(10,b=4)                               # S6 crouch hold (no fire)
+for _ in range(6): row(b=5); rep(3,b=4)   # S6 crouch tap
+rep(20)
+for _ in range(6): row(s=250,b=1); rep(2,s=250)   # S7 strafe right with taps
+for _ in range(6): row(s=-250,b=1); rep(2,s=-250) # S7 strafe left with taps
+rep(20)
+row(b=2); rep(2)                          # S8 jump then taps in air
+for _ in range(10): row(b=1); row()
+rep(40)
+print('\n'.join(R))

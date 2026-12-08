@@ -1,0 +1,5 @@
+#!/bin/bash
+# usage: run-duel.sh OUTPREFIX [map] [seconds]   env: DUZ_IN1/2 DUZ_OUT1/2 DUZ_GIVE1/2 DUZ_POS1/2 DUZ_YAW1/2 DUZ_HP1/2 DUZ_ARMOR1/2 DUZ_SEED..., ent1 = DUZ_FIRST team (default t), ent2 = DUZ_SECOND (default ct)
+cd ~/rig/hlds; . ~/rig/env.sh; export LD_LIBRARY_PATH=$PWD:$L DUZ_DUEL=1
+rm -f $DUZ_OUT1 $DUZ_OUT2
+(sleep 18; echo log on; echo mp_logecho 1; echo mp_buytime 0; echo mp_freezetime 0; echo host_framerate 0.01; echo bot_add_${DUZ_FIRST:-t}; sleep 1; echo bot_add_${DUZ_SECOND:-ct}; sleep 1; sleep ${3:-25}; echo status; echo quit) | timeout 110 ./hlds_linux -game cstrike +maxplayers 8 +sv_lan 1 +mp_freezetime 0 +host_framerate 0.01 +clockwindow 1000 +map ${2:-aim_duztec} -norestart -nomaster -console > $1.srv.log 2>&1
