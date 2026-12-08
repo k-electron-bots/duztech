@@ -2,7 +2,7 @@ import { FALL_DAMAGE_SCALE, FALL_SAFE_VELOCITY, HULL_DUCK, HULL_STAND } from './
 import type { Vec3 } from './vec'
 import { type Box, type RayWorld, rayBox } from './world'
 import { BONE_BOXES_BY_POSE, DEFAULT_POSE, type AimPose } from './hitbox-bones'
-import { type PoseBox, TRACE_HITBOX_EPSILON, poseBoxes, traceLive } from './pose'
+import { type PoseBox, poseBoxes, traceLiveHull } from './pose'
 import {
   DEFAULT_MATERIAL,
   MATERIALS,
@@ -350,12 +350,12 @@ export function traceShotMulti(
       let hit: { t: number; group: HitGroup; bone: number } | null
       if (live) {
         // Live pose: the boxes already carry the gait rotation, so the ray is only translated to the feet.
-        const lh = traceLive(
+        const lh = traceLiveHull(
           live,
           [traceFrom[0] - b.pos[0], traceFrom[1] - b.pos[1], traceFrom[2] - b.pos[2]],
           dir,
-          TRACE_HITBOX_EPSILON,
-          Number.POSITIVE_INFINITY,
+          undefined,
+          undefined,
           passed.get(b.id),
         )
         hit = lh ? { t: lh.t, group: LIVE_GROUP[lh.group] ?? 'chest', bone: lh.bone } : null

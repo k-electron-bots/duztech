@@ -96,11 +96,10 @@ describe('glock18 range falloff uses the hit-point distance', () => {
     expect(Object.keys(shooter?.exceedCounts ?? {}).filter((k) => k.startsWith('dmg'))).toEqual([])
     expect(victim?.status).toBe('NO_DIVERGENCE')
   })
-  it('f10 seed 1: victim health no longer leaves the bar at row 1292; the next one is a hit-group row (1492)', () => {
-    const victim = run(1)[1]
-    expect((victim?.byClass.health as { row: number } | undefined)?.row).toBeGreaterThanOrEqual(
-      1492,
-    )
+  it('f10 seed 1: with the engine hull rule (traceLiveHull) both entities match over all rows, row 1492 included', () => {
+    const [shooter, victim] = run(1)
+    expect(shooter?.status).toBe('NO_DIVERGENCE')
+    expect(victim?.status).toBe('NO_DIVERGENCE')
   })
 })
 

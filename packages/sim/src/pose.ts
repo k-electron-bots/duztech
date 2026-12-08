@@ -1,5 +1,5 @@
-import { ONEHANDED_GRID } from './pose-grid-data'
 import { aimSampleAt } from './aimframe'
+import { ONEHANDED_GRID } from './pose-grid-data'
 import { ELITE_GRID } from './pose-grid-elite'
 import { KNIFE_GRID } from './pose-grid-knife'
 import { RIFLE_GRID } from './pose-grid-rifle'
@@ -401,3 +401,136 @@ export function traceLive(
 /** Judge ruling 2026-12-06: one fitted tolerance on line/bullet traces vs player hitboxes, applied once at
  *  trace time, never baked into the tables; the hull path stays separate. [R]-measured, cause open. */
 export const TRACE_HITBOX_EPSILON = 0.8
+
+/** Engine hull rule for client line traces (SV_HullForStudioModel with sv_clienttrace 1: size = (1,1,1) * 0.5, then
+ *  R_StudioHull pushes each of the 6 box planes out by |n . size| along its WORLD normal n). Half-extent 0.5 of a world
+ *  cube, so a tilted face moves out by up to 0.5 * sqrt(3), an axis-aligned one by 0.5. */
+export const CLIENT_TRACE_SIZE = 0.5
+/** world.cpp DIST_EPSILON: the crosspoint of a plane split is put this far on the near side. */
+const HULL_DIST_EPSILON = 0.03125
+/** FireBullets3 traces to src + dir * flDistance (8192). */
+export const BULLET_TRACE_LENGTH = 8192
+
+interface HullPlane {
+  n: [number, number, number]
+  d: number
+}
+
+function hullPlanes(b: PoseBox, size: number): HullPlane[] {
+  const out: HullPlane[] = []
+  for (let k = 0; k < 3; k++) {
+    const n: [number, number, number] = [
+      b.r[k] as number,
+      b.r[3 + k] as number,
+      b.r[6 + k] as number,
+    ]
+    const base = n[0] * b.t[0] + n[1] * b.t[1] + n[2] * b.t[2]
+    const e = size * (Math.abs(n[0]) + Math.abs(n[1]) + Math.abs(n[2]))
+    out.push({ n, d: base + (b.max[k] as number) + e }) // plane 2k: max face
+    out.push({ n, d: base + (b.min[k] as number) - e }) // plane 2k+1: min face
+  }
+  return out
+}
+
+const planeDist = (pl: HullPlane, p: readonly number[]): number =>
+  pl.n[0] * (p[0] as number) + pl.n[1] * (p[1] as number) + pl.n[2] * (p[2] as number) - pl.d
+
+/** Child of clip node `num` on side s (R_InitStudioHull: children[i & 1] = EMPTY, the other = next plane or SOLID). */
+const HULL_EMPTY = -1
+const HULL_SOLID = -2
+const hullChild = (num: number, s: number): number =>
+  s === (num & 1) ? HULL_EMPTY : num < 5 ? num + 1 : HULL_SOLID
+
+function hullContents(pl: HullPlane[], p: readonly number[], start: number): number {
+  let num = start
+  while (num >= 0) num = hullChild(num, planeDist(pl[num] as HullPlane, p) < 0 ? 1 : 0)
+  return num
+}
+
+interface HullTrace {
+  fraction: number
+  startSolid: boolean
+  allSolid: boolean
+}
+
+/** SV_RecursiveHullCheck (world.cpp) on one 6-plane hitbox hull. */
+function hullCheck(
+  pl: HullPlane[],
+  num: number,
+  p1f: number,
+  p2f: number,
+  p1: number[],
+  p2: number[],
+  tr: HullTrace,
+): boolean {
+  if (num < 0) {
+    if (num !== HULL_SOLID) tr.allSolid = false
+    else tr.startSolid = true
+    return true
+  }
+  const plane = pl[num] as HullPlane
+  const t1 = planeDist(plane, p1)
+  const t2 = planeDist(plane, p2)
+  if (t1 >= 0 && t2 >= 0) return hullCheck(pl, hullChild(num, 0), p1f, p2f, p1, p2, tr)
+  if (t1 < 0 && t2 < 0) return hullCheck(pl, hullChild(num, 1), p1f, p2f, p1, p2, tr)
+  let frac = t1 < 0 ? (t1 + HULL_DIST_EPSILON) / (t1 - t2) : (t1 - HULL_DIST_EPSILON) / (t1 - t2)
+  frac = Math.min(1, Math.max(0, frac))
+  let midf = p1f + (p2f - p1f) * frac
+  const mid = p1.map((v, i) => v + frac * ((p2[i] as number) - v))
+  const side = t1 < 0 ? 1 : 0
+  if (!hullCheck(pl, hullChild(num, side), p1f, midf, p1, mid, tr)) return false
+  if (hullContents(pl, mid, hullChild(num, side ^ 1)) !== HULL_SOLID)
+    return hullCheck(pl, hullChild(num, side ^ 1), midf, p2f, mid, p2, tr)
+  if (tr.allSolid) return false
+  while (hullContents(pl, mid, 0) === HULL_SOLID) {
+    frac -= 0.1
+    if (frac < 0) {
+      tr.fraction = midf
+      return false
+    }
+    midf = p1f + (p2f - p1f) * frac
+    for (let i = 0; i < 3; i++)
+      mid[i] = (p1[i] as number) + frac * ((p2[i] as number) - (p1[i] as number))
+  }
+  tr.fraction = midf
+  return false
+}
+
+/**
+ * The engine's studio-hull line trace for a client: every hitbox is its own 6-plane hull, the nearest (lowest
+ * fraction, strict) wins and its hit group is reported (SV_SingleClipMoveToEntity, numhulls > 1). `d` is a unit
+ * direction; `t` is the traveled distance (fraction * trace length) at the engine's crosspoint, which is
+ * DIST_EPSILON short of the face. Ports the rule that the fitted TRACE_HITBOX_EPSILON stood in for.
+ */
+export function traceLiveHull(
+  boxes: PoseBox[],
+  o: readonly number[],
+  d: readonly number[],
+  size = CLIENT_TRACE_SIZE,
+  length = BULLET_TRACE_LENGTH,
+  skipBones?: ReadonlySet<number>,
+): { t: number; group: number; bone: number } | null {
+  const p1 = [o[0] as number, o[1] as number, o[2] as number]
+  const p2 = p1.map((v, i) => v + length * (d[i] as number))
+  let best: { fraction: number; group: number; bone: number; inside: boolean } | null = null
+  let first = true
+  for (const b of boxes) {
+    if (skipBones?.has(b.bone)) continue
+    const tr: HullTrace = { fraction: 1, startSolid: false, allSolid: true }
+    hullCheck(hullPlanes(b, size), 0, 0, 1, p1, p2, tr)
+    if (first || tr.allSolid || tr.startSolid || tr.fraction < (best?.fraction ?? 1)) {
+      best = {
+        fraction: tr.fraction,
+        group: b.group,
+        bone: b.bone,
+        inside: tr.allSolid || tr.startSolid,
+      }
+      first = false
+    }
+  }
+  // A start inside a box (startsolid/allsolid) keeps the hull's hit group with the trace at t = 0 (the engine logs fraction 1).
+  if (best?.inside) return { t: 0, group: best.group, bone: best.bone }
+  return best && best.fraction < 1
+    ? { t: best.fraction * length, group: best.group, bone: best.bone }
+    : null
+}
