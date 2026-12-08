@@ -11,7 +11,7 @@ index 16ad768..2da9bf3 100644
  	if (!AreBotsAllowed())
  		return;
 diff --git a/regamedll/dlls/cbase.cpp b/regamedll/dlls/cbase.cpp
-index e6edc87..9f4814d 100644
+index e6edc87..0c3383e 100644
 --- a/regamedll/dlls/cbase.cpp
 +++ b/regamedll/dlls/cbase.cpp
 @@ -1357,6 +1357,7 @@ VectorRef CBaseEntity::__API_HOOK(FireBullets3)(VectorRef vecSrc, VectorRef vecD
@@ -22,6 +22,15 @@ index e6edc87..9f4814d 100644
  
  	float flDamageModifier = 0.5;
  
+@@ -1429,7 +1430,7 @@ VectorRef CBaseEntity::__API_HOOK(FireBullets3)(VectorRef vecSrc, VectorRef vecD
+ 			iPenetration--;
+ 
+ 			flCurrentDistance = tr.flFraction * flDistance;
+-			iCurrentDamage *= Q_pow(flRangeModifier, flCurrentDistance / 500);
++			{ int duzPre = iCurrentDamage; iCurrentDamage *= Q_pow(flRangeModifier, flCurrentDistance / 500); if (getenv("DUZ_DUEL") && ENTINDEX(tr.pHit) >= 1 && ENTINDEX(tr.pHit) <= 2) printf("DUZHITF t=%.4f att=%d vic=%d hg=%d base=%d dmgpre=%d rm=%.4f dist=%.5f frac=%.7f flDistance=%.4f dmgpost=%d pen=%d src=%.4f,%.4f,%.4f end=%.4f,%.4f,%.4f\n", gpGlobals->time, pevAttacker ? ENTINDEX(ENT(pevAttacker)) : 0, ENTINDEX(tr.pHit), tr.iHitgroup, iDamage, duzPre, (float)flRangeModifier, (float)flCurrentDistance, (float)tr.flFraction, (float)flDistance, iCurrentDamage, iPenetrationCur, vecSrc.x, vecSrc.y, vecSrc.z, tr.vecEndPos.x, tr.vecEndPos.y, tr.vecEndPos.z); if (getenv("DUZ_DUEL") && ENTINDEX(tr.pHit) >= 1 && ENTINDEX(tr.pHit) <= 2) { for (int duzK = 0; duzK < 2; duzK++) { int ei = duzK == 0 ? ENTINDEX(tr.pHit) : (pevAttacker ? ENTINDEX(ENT(pevAttacker)) : 0); CBasePlayer *pp = UTIL_PlayerByIndex(ei); if (pp) printf("DUZPOSE t=%.4f %s ent=%d gaityaw=%.5f yawmod=%.5f blend0=%d blend1=%d frame=%.4f seq=%d gaitseq=%d ang=%.4f,%.4f,%.4f org=%.4f,%.4f,%.4f\n", gpGlobals->time, duzK == 0 ? "victim" : "shooter", ei, (float)pp->m_flGaityaw, (float)pp->m_flYawModifier, (int)pp->pev->blending[0], (int)pp->pev->blending[1], (float)pp->pev->frame, (int)pp->pev->sequence, (int)pp->pev->gaitsequence, pp->pev->angles.x, pp->pev->angles.y, pp->pev->angles.z, pp->pev->origin.x, pp->pev->origin.y, pp->pev->origin.z); } } }
+ 
+ 			if (flCurrentDistance > flPenetrationDistance)
+ 			{
 @@ -1464,6 +1465,7 @@ VectorRef CBaseEntity::__API_HOOK(FireBullets3)(VectorRef vecSrc, VectorRef vecD
  			flDistance = (flDistance - flCurrentDistance) * flDistanceModifier;
  			vecEnd = vecSrc + (vecDir * flDistance);
@@ -69,7 +78,7 @@ index daee11d..303f2fa 100644
  
  void EXT_FUNC CmdEnd(const edict_t *pEdict)
 diff --git a/regamedll/dlls/player.cpp b/regamedll/dlls/player.cpp
-index d34b74b..4cf04fd 100644
+index d34b74b..f6733ab 100644
 --- a/regamedll/dlls/player.cpp
 +++ b/regamedll/dlls/player.cpp
 @@ -696,6 +696,9 @@ void EXT_FUNC CBasePlayer::__API_HOOK(TraceAttack)(entvars_t *pevAttacker, float
@@ -95,7 +104,7 @@ index d34b74b..4cf04fd 100644
  // etc are implemented with subsequent calls to TakeDamage using DMG_GENERIC.
  BOOL EXT_FUNC CBasePlayer::__API_HOOK(TakeDamage)(entvars_t *pevInflictor, entvars_t *pevAttacker, FloatRef flDamage, int bitsDamageType)
  {
-+	if (getenv("DUZ_STALL") || getenv("DUZ_DUEL")) { int ai = pevAttacker ? ENTINDEX(ENT(pevAttacker)) : 0; CBaseEntity *ae = pevAttacker ? GET_PRIVATE<CBaseEntity>(ENT(pevAttacker)) : nullptr; float dd = (ae && ae->IsPlayer()) ? (ae->pev->origin - pev->origin).Length() : -1.0f; printf("DUZDMG t=%.4f victim=%d attacker=%d dmg=%.1f type=%d hitgroup=%d hp=%d armor=%d dist=%.0f\n", gpGlobals->time, entindex(), ai, (float)flDamage, bitsDamageType, m_LastHitGroup, (int)pev->health, (int)pev->armorvalue, dd); fflush(stdout); }
++	if (getenv("DUZ_STALL") || getenv("DUZ_DUEL")) { int ai = pevAttacker ? ENTINDEX(ENT(pevAttacker)) : 0; CBaseEntity *ae = pevAttacker ? GET_PRIVATE<CBaseEntity>(ENT(pevAttacker)) : nullptr; float dd = (ae && ae->IsPlayer()) ? (ae->pev->origin - pev->origin).Length() : -1.0f; printf("DUZDMG t=%.4f victim=%d attacker=%d dmg=%.1f type=%d hitgroup=%d hp=%d armor=%d dist=%.0f odist=%.5f\n", gpGlobals->time, entindex(), ai, (float)flDamage, bitsDamageType, m_LastHitGroup, (int)pev->health, (int)pev->armorvalue, dd, dd); fflush(stdout); }
  	BOOL bTookDamage;
  	float flRatio = ARMOR_RATIO;
  	float flBonus = ARMOR_BONUS;
@@ -108,7 +117,7 @@ index d34b74b..4cf04fd 100644
  
  	if (m_LastHitGroup == HITGROUP_HEAD)
 diff --git a/regamedll/game_shared/bot/bot.cpp b/regamedll/game_shared/bot/bot.cpp
-index 52d1f4d..28a9c55 100644
+index 52d1f4d..2a1f1b5 100644
 --- a/regamedll/game_shared/bot/bot.cpp
 +++ b/regamedll/game_shared/bot/bot.cpp
 @@ -64,13 +64,14 @@ Vector CBot::GetAutoaimVector(float flDelta)
@@ -129,7 +138,7 @@ index 52d1f4d..28a9c55 100644
  		{
  			m_flNextFullBotThink = gpGlobals->time + g_flBotFullThinkInterval;
  
-@@ -254,12 +255,92 @@ bool CBot::IsUsingScope() const
+@@ -254,12 +255,93 @@ bool CBot::IsUsingScope() const
  	return false;
  }
  
@@ -166,6 +175,7 @@ index 52d1f4d..28a9c55 100644
 +// Files: DUZ_IN1/DUZ_IN2 (rows fwd,side,up,btn,pitch,yaw,msec,sel,seed), DUZ_OUT1/DUZ_OUT2. Setup per ent: DUZ_GIVE<n> (comma weapon list), DUZ_POS<n>=x,y,z, DUZ_YAW<n>, DUZ_HP<n>, DUZ_ARMOR<n>, DUZ_HELMET<n>. DUZ_SETTLE frames (default 60) of zero commands after both are set up.
 +int g_duzSeedOverride = -1;
 +double g_duzT[3] = {200.0, 200.0, 200.0}; bool g_duzGrid = false; static float g_duzEngT = 0; static bool g_duzStarted = false;
++static float duzPre[3][3], duzPrevG[3][3];
 +static bool DuzDuelExec2(CBasePlayer *p, byte &msec);
 +static bool DuzDuelExec(CBasePlayer *p, byte &msec)
 +{
@@ -187,7 +197,7 @@ index 52d1f4d..28a9c55 100644
 +	bool bothAlive = p1 && p2 && p1->pev->deadflag == DEAD_NO && p2->pev->deadflag == DEAD_NO;
 +	char nm[24];
 +	static float duzAliveT0 = -1, duzSetupT0 = -1; if (!started && bothAlive && duzAliveT0 < 0) duzAliveT0 = g_duzEngT; { const char *st0 = getenv("DUZ_SETTLE"); int settle0 = st0 ? atoi(st0) : 700; if (!started && !setup[e] && bothAlive && g_duzEngT >= duzAliveT0 + settle0 * 0.01f - 0.0001f) {
-+		setup[e] = true; p->m_bCanShoot = true;
++		setup[e] = true; p->m_bCanShoot = true; duzPre[e][0] = p->pev->origin.x; duzPre[e][1] = p->pev->origin.y; duzPre[e][2] = p->pev->origin.z; duzPrevG[e][0] = p->m_prevgaitorigin.x; duzPrevG[e][1] = p->m_prevgaitorigin.y; duzPrevG[e][2] = p->m_prevgaitorigin.z;
 +		snprintf(nm, sizeof(nm), "DUZ_GIVE%d", e); const char *g = getenv(nm); give[e][0] = 0;
 +		if (g) { strncpy(give[e], g, 511); give[e][511] = 0; p->RemoveAllItems(TRUE); p->GiveNamedItem("weapon_knife"); static char tmp[512]; strncpy(tmp, g, 511); tmp[511] = 0; char *tk = strtok(tmp, ","); char first[64] = {0}; while (tk) { if (!first[0]) strncpy(first, tk, 63); p->GiveNamedItem(tk); tk = strtok(nullptr, ","); } const char *am[] = {"ammo_9mm","ammo_45acp","ammo_556nato","ammo_50ae","ammo_57","ammo_338magnum","ammo_buckshot","ammo_762nato"}; for (int ai = 0; ai < 8; ai++) { p->GiveNamedItem(am[ai]); p->GiveNamedItem(am[ai]); p->GiveNamedItem(am[ai]); } if (first[0]) p->SelectItem(first); }
 +		snprintf(nm, sizeof(nm), "DUZ_POS%d", e); const char *ps = getenv(nm); float x, y, z; if (ps && sscanf(ps, "%f,%f,%f", &x, &y, &z) == 3) { p->pev->origin = Vector(x, y, z); p->pev->velocity = Vector(0, 0, 0); p->pev->flags &= ~FL_ONGROUND; }
@@ -196,7 +206,7 @@ index 52d1f4d..28a9c55 100644
 +		snprintf(nm, sizeof(nm), "DUZ_ARMOR%d", e); const char *as = getenv(nm); if (as) { p->pev->armorvalue = atof(as); snprintf(nm, sizeof(nm), "DUZ_HELMET%d", e); p->m_iKevlar = (p->pev->armorvalue > 0) ? (getenv(nm) && atoi(getenv(nm)) ? ARMOR_VESTHELM : ARMOR_KEVLAR) : ARMOR_NONE; }
 +		printf("DUZSETUP t=%.4f ent=%d give=%s\n", gpGlobals->time, e, give[e]); fflush(stdout);
 +	} if (duzSetupT0 < 0) duzSetupT0 = g_duzEngT; }
-+	if (!started && setup[1] && setup[2]) { if (settleT0 < 0) settleT0 = g_duzEngT; static int duzSF = 0; if (e == 1) duzSF++; int settle = 30; if (duzSF >= settle) { started = true; g_duzStarted = true; g_duzT[1] = g_duzT[2] = 200.0; g_duzGrid = !getenv("DUZ_NOGRID"); printf("DUZSTART t=%.4f\n", gpGlobals->time); fflush(stdout); } }
++	if (!started && setup[1] && setup[2]) { if (settleT0 < 0) settleT0 = g_duzEngT; static int duzSF = 0; if (e == 1) duzSF++; int settle = 30; if (duzSF >= settle) { started = true; g_duzStarted = true; g_duzT[1] = g_duzT[2] = 200.0; for (int pe = 1; pe <= 2; pe++) { CBasePlayer *pp = UTIL_PlayerByIndex(pe); if (pp) printf("DUZPOSE0 ent=%d gaityaw=%.5f yawmod=%.5f blend0=%d blend1=%d frame=%.4f seq=%d gaitseq=%d ang=%.4f,%.4f,%.4f org=%.4f,%.4f,%.4f preteleport_org=%.4f,%.4f,%.4f prevgaitorigin_at_setup=%.4f,%.4f,%.4f prevgaitorigin_now=%.4f,%.4f,%.4f gaitmovement=%.5f\n", pe, (float)pp->m_flGaityaw, (float)pp->m_flYawModifier, (int)pp->pev->blending[0], (int)pp->pev->blending[1], (float)pp->pev->frame, (int)pp->pev->sequence, (int)pp->pev->gaitsequence, pp->pev->angles.x, pp->pev->angles.y, pp->pev->angles.z, pp->pev->origin.x, pp->pev->origin.y, pp->pev->origin.z, duzPre[pe][0], duzPre[pe][1], duzPre[pe][2], duzPrevG[pe][0], duzPrevG[pe][1], duzPrevG[pe][2], pp->m_prevgaitorigin.x, pp->m_prevgaitorigin.y, pp->m_prevgaitorigin.z, (float)pp->m_flGaitMovement); fflush(stdout); } { const char *ks = getenv("DUZ_KICKSAMPLE"); if (ks) { int kn = atoi(ks); for (int ki = 0; ki < kn; ki++) printf("DUZRND %.7f\n", RANDOM_FLOAT(-1, 1)); fflush(stdout); } } g_duzGrid = !getenv("DUZ_NOGRID"); printf("DUZSTART t=%.4f\n", gpGlobals->time); fflush(stdout); } }
 +	float f = 0, sd = 0, u = 0, pt = 0, yw = 0; int b = 0, m = 10, sel = 0, seed = -1; bool have = false;
 +	if (started && fin[e]) { char line[256]; if (fgets(line, sizeof(line), fin[e]) && sscanf(line, "%f,%f,%f,%d,%f,%f,%d,%d,%d", &f, &sd, &u, &b, &pt, &yw, &m, &sel, &seed) >= 7) have = true; }
 +	if (!started || !have) { { pt = p->pev->v_angle.x; yw = p->pev->v_angle.y; p->pev->angles = p->pev->v_angle; p->pev->angles.x /= -3.0f; g_duzSeedOverride = -1; if (g_duzGrid) gpGlobals->time = g_duzT[e]; PLAYER_RUN_MOVE(p->edict(), Vector(pt, yw, 0), 0, 0, 0, 0, 0, 10); if (g_duzStarted) g_duzT[e] += 0.01; } return true; }
@@ -222,7 +232,7 @@ index 52d1f4d..28a9c55 100644
  
  	if (IsCrouching())
  	{
-@@ -277,7 +358,94 @@ void CBot::ExecuteCommand()
+@@ -277,7 +359,94 @@ void CBot::ExecuteCommand()
  
  	// Run mimic command
  	usercmd_t botCmd;
@@ -318,7 +328,7 @@ index 52d1f4d..28a9c55 100644
  	{
  		botCmd.forwardmove = m_forwardSpeed;
  		botCmd.sidemove    = m_strafeSpeed;
-@@ -295,7 +463,11 @@ void CBot::ExecuteCommand()
+@@ -295,7 +464,11 @@ void CBot::ExecuteCommand()
  	m_flPreviousCommandTime = gpGlobals->time;
  
  	// Run the command

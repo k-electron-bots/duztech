@@ -48,3 +48,12 @@ Each scripted client writes one row per input line and stops writing when its in
 
 ## Engine RANDOM_FLOAT sample (../kick-draws-engine-RANDOM_FLOAT.csv)
 3000 real engine RANDOM_FLOAT(-1,1) draws, 3 server starts x 1000, from the sampler build md5 c5df989f2e30084f61cba9848d3760f8 (not used for any fixture). Per start KS D 0.0212 / 0.0238 / 0.0232 (crit 0.0429), chi2 (19 df) 33.6 / 26.3 / 20.6 (crit 30.14). One start is above the 5% chi2 critical value; with 3 tests that happens about 14% of the time, so it is expected. Pooled KS D 0.0139 (crit 0.0248), chi2 28.3 (crit 30.14).
+
+## Pose/hit logging build (files `h10-*`, `h40-*`, `h50-*`; rig cs.so md5 d78076de69c3c112d3a8818b6e671733)
+Logging only (CSVs are byte-identical to the earlier builds for the same cell: 10 ms out1 7607ba0b / 0cb4daff / 21375fb4 and out2 7f2b942b / ca8d30c2 / 190cac09 for seeds 0/1/12345; 40 ms out1 c720a8b8 / a4f6eefa / d74efbfe, out2 ee5201b6 / 92bbdc0f / a0a5ae42; 50 ms seed 0 out1 95523931, out2 7ef01f9b). Only run r1 of each cell is committed; `md5sums-pose-build.txt` lists both runs (r1, r2) for every file, and r2 matched r1 for out1, out2 and events in every cell (n=2).
+New event lines (events files):
+- `DUZHITF t att vic hg base dmgpre rm dist frac flDistance dmgpost pen src end`: one per hit on ent 1/2 in FireBullets3. dist = tr.flFraction*flDistance, unrounded (this, not the origin distance, is the range-modifier basis). dmgpost = int(dmgpre * rm^(dist/500)), truncated toward zero, then the hit group multiplier in TraceAttack.
+- `DUZDMG ... odist=` unrounded origin-to-origin distance appended.
+- `DUZPOSE t victim|shooter ent gaityaw yawmod blend0 blend1 seq gaitseq ang org` at every hit (the `frame=` field is dropped from committed events because it is a real-time animation counter that differs between runs).
+- `DUZPOSE0 ent ...` once per client at DUZSTART: pose plus `preteleport_org`, `prevgaitorigin_at_setup`, `prevgaitorigin_now`, `gaitmovement`.
+Findings from them (MEASURED): glock18 burst uses range modifier 0.90, semi-auto 0.75 (s12345 t=210.76 rm 0.75 dmg 18; t=210.77/.78 rm 0.90 dmg 22). The s0 row 560 knife edge: dist 571.53992 gives 17.9939 -> 17 (edge at 570.9498). Start pose: victim (ent 2) gaityaw 127.44363, blend0 53, blend1 127, yawmod 0; shooter (ent 1) gaityaw -353.69580, blend0 136, blend1 127. After the first hit the victim sequence changes from 19 (idle) to 99 (flinch) with frame 0, so later hits in a burst are traced against the flinch pose.

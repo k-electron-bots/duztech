@@ -5,7 +5,8 @@
   "patch": "rig-duel.patch.txt",
   "driver": "run-duel.sh.txt",
   "hlds_args": "+maxplayers 8 +sv_lan 1 +mp_freezetime 0 +host_framerate 0.01 +clockwindow 1000 +map aim_duztec -norestart; console: mp_buytime 0, mp_freezetime 0",
-  "cs_so_md5_final": "ccc2fe2224fcc95653cd5d499e72891e"
+  "cs_so_md5_final": "ccc2fe2224fcc95653cd5d499e72891e",
+  "cs_so_md5_pose_build": "d78076de69c3c112d3a8818b6e671733"
  },
  "captures": [
   {
@@ -178,7 +179,27 @@
      971,
      671
     ]
-   }
+   },
+   "pose_build_cells": [
+    {
+     "files": "h10-s{0,1,12345}-r1 (r2 md5 in md5sums-pose-build.txt)",
+     "msec": 10,
+     "repeats": 2,
+     "exact": "out1,out2,events (frame field removed)"
+    },
+    {
+     "files": "h40-s{0,1,12345}-r1",
+     "msec": 40,
+     "repeats": 2,
+     "exact": "all"
+    },
+    {
+     "files": "h50-s0-r1",
+     "msec": 50,
+     "repeats": 2,
+     "exact": "all"
+    }
+   ]
   }
  ],
  "engine_random_float_sample": {
