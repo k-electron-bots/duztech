@@ -32,7 +32,9 @@ function load(name: string) {
       .trim()
       .split('\n')
       .map((l) => l.split(',').map(Number))
-  const raw = readFileSync(new URL(`${name}.out.csv`, dir), 'utf8').trim().split('\n')
+  const raw = readFileSync(new URL(`${name}.out.csv`, dir), 'utf8')
+    .trim()
+    .split('\n')
   const timeCol = (raw[0] as string).split(',').indexOf('time')
   // Frame k works with the capture's PRINTED time at row k-1 (command-start convention, judge ruling
   // 2026-12-07; the printed row times are post-frame). Row 0 has no predecessor; one grid step back.

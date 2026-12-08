@@ -80,9 +80,14 @@ function parseDump(file: string) {
   return { hdrs, defs, mats }
 }
 
-
 const FILE9 = 'hb9/d9d-r2.events.txt'
-interface DumpRow9 { gaityaw: number; blend: [number, number]; yaw: number; org: number[]; mats: Map<number, number[]> }
+interface DumpRow9 {
+  gaityaw: number
+  blend: [number, number]
+  yaw: number
+  org: number[]
+  mats: Map<number, number[]>
+}
 // %.9g re-dump (DUZHB9HDR/DUZHBM9, #891): float32-round-trip exact, no print-precision floor. Rows 10
 // (standing), 91-95 (intro), 100/170 (settled ducked); the 9g "row 90" is a settled-ducked frame from the
 // capture's own stream, NOT the v2 standing row 90. No flags/gaitseq fields: the v2 header documents
@@ -91,7 +96,9 @@ function parseDump9(row: number): DumpRow9 {
   let hdr: DumpRow9 | null = null
   const mats = new Map<number, number[]>()
   for (const l of readFileSync(new URL(FILE9, dir), 'utf8').split('\n')) {
-    let m = l.match(/^DUZHB9HDR row=(\d+) .*gaityaw=([-\d.]+) blend=(\d+),(\d+) ang=([-\d.,]+) org=([-\d.,]+)/)
+    let m = l.match(
+      /^DUZHB9HDR row=(\d+) .*gaityaw=([-\d.]+) blend=(\d+),(\d+) ang=([-\d.,]+) org=([-\d.,]+)/,
+    )
     if (m && Number(m[1]) === row) {
       hdr = {
         gaityaw: Number(m[2]),
@@ -149,7 +156,15 @@ describe('hitbox re-dump replay (#879): judge-bar rows 10/50/90/91-95/100/150', 
     const feet: Vec3 = [d9.org[0], d9.org[1], d9.org[2] - 36] // standing hull (v2 header: flags 8712)
     expect(d9.blend[0]).toBe(Math.trunc(yawBlendFloat(d9.yaw, d9.gaityaw))) // pev stores the truncated byte
     // aimFrame irrelevant: the pose is frozen across the dumped frames and the aim anims are static.
-    const boxes = poseBoxes(yawBlendFloat(d9.yaw, d9.gaityaw), d9.blend[1], d9.gaityaw, 0, 1, 'onehanded', 0)
+    const boxes = poseBoxes(
+      yawBlendFloat(d9.yaw, d9.gaityaw),
+      d9.blend[1],
+      d9.gaityaw,
+      0,
+      1,
+      'onehanded',
+      0,
+    )
     const byBone = new Map(boxes.map((b) => [b.bone, b]))
     // Judge ruling A (2026-12-08, amended same day): the 1e-4 absolute bar was below the fixture's own
     // float32 quantization (translation column lives on a 1.22e-4 grid at |x|~1930). Bar basis fix, not a
@@ -167,12 +182,18 @@ describe('hitbox re-dump replay (#879): judge-bar rows 10/50/90/91-95/100/150', 
       const m = d9.mats.get(d.bone) as number[]
       const pb = byBone.get(d.bone)
       expect(pb, `bone ${d.bone} missing from the live pose`).toBeDefined()
-      const tw = [feet[0] + (pb?.t[0] as number), feet[1] + (pb?.t[1] as number), feet[2] + (pb?.t[2] as number)]
+      const tw = [
+        feet[0] + (pb?.t[0] as number),
+        feet[1] + (pb?.t[1] as number),
+        feet[2] + (pb?.t[2] as number),
+      ]
       for (let i = 0; i < 3; i++) {
         const err = Math.abs((tw[i] as number) - (m[3 + i * 4] as number))
         const bar = Math.max(4 * ulp32(m[3 + i * 4] as number), 1e-5)
         maxBar = Math.max(maxBar, err / bar)
-        expect(err, `bone ${d.bone} translation[${i}] vs max(4 f32 ulp, 1e-5)`).toBeLessThanOrEqual(bar)
+        expect(err, `bone ${d.bone} translation[${i}] vs max(4 f32 ulp, 1e-5)`).toBeLessThanOrEqual(
+          bar,
+        )
       }
       // rotation: sim PoseBox.r is the transpose of DUZHBM9's printed row-major rotation
       for (let rr = 0; rr < 3; rr++)
@@ -183,8 +204,14 @@ describe('hitbox re-dump replay (#879): judge-bar rows 10/50/90/91-95/100/150', 
         }
       // def values exact at print precision (defs unchanged from the 4dp dump)
       for (let i = 0; i < 3; i++) {
-        expect(Math.abs((pb?.min[i] as number) - (d.mn[i] as number)), `bone ${d.bone} bbmin[${i}]`).toBeLessThan(TOL_DEF)
-        expect(Math.abs((pb?.max[i] as number) - (d.mx[i] as number)), `bone ${d.bone} bbmax[${i}]`).toBeLessThan(TOL_DEF)
+        expect(
+          Math.abs((pb?.min[i] as number) - (d.mn[i] as number)),
+          `bone ${d.bone} bbmin[${i}]`,
+        ).toBeLessThan(TOL_DEF)
+        expect(
+          Math.abs((pb?.max[i] as number) - (d.mx[i] as number)),
+          `bone ${d.bone} bbmax[${i}]`,
+        ).toBeLessThan(TOL_DEF)
       }
     }
     expect(maxRot).toBeLessThanOrEqual(1e-5)
