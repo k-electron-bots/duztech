@@ -100,6 +100,7 @@ UPDATE 9:15 PM (relayed by Main): Karim answered "Merge" on #780 and #788, so th
 7. Manifest ruling (judge, relayed by Main 2026-12-08 1:24 AM): do not manifest the new dirs; the per-dir README plus md5sums is the record.
 8. Standing inspection step (judge, relayed by Main 2026-12-08 1:27 AM): for any PR that modifies a pre-existing file, diff it against current main and account for every dropped line before acceptance.
 9. CI table ordering ruling (judge, relayed by Main 2026-12-08 1:36 AM): for the current queue, bot-heavy files run last as FYI-only; failures are reported with magnitude and judge-triaged before verdicts (intended-consequence vs unexplained; unexplained still gates). Rationale: Karim's Dec 7 bot pause subordinates bot-behavior pins to oracle-fidelity fixes; non-bot files stay full-scope and gating. Triage is kept because the sim-vs-sim eval program runs these bots, so silent behavior shifts would poison the eval baseline.
+10. Build succession (judge, relayed by Main 2026-12-08 1:46 AM): 81f85cbc is ratified as the one build going forward (DUZ_OUTPZ env-gated print-only trailing punchz col 37, off by default), succeeding eda30cec (item 6). Conditions: the fixtures PR carries the hunk, the per-cell build is recorded, the pz recapture must reproduce the 63c0203b DUZKICK lines byte-identical, and the sims lane treats col 37 as optional.
 
 ## First-divergence log (companion to the rows above)
 
