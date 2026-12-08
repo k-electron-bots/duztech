@@ -5,7 +5,7 @@ Status: rig harness + P1 glock18 capture. Fixtures only; no ledger rows (parity 
 ## What this is
 Two fake clients (ent 1, ent 2) on aim_duztec run scripted usercmds from CSV, one command per server frame, with no bot AI. The rig is our ReGameDLL source build on retail HLDS. All rig changes are env-gated (DUZ_DUEL=1); with the env unset behavior is stock. Source change: `rig-duel.patch.txt` (diff against ReGameDLL_CS commit 1f16a7f25c14, includes older DUZ_IN replay changes). Driver: `run-duel.sh.txt`.
 
-Rig build md5 (cs.so): **9fae18bda269e26fa6a452a47549c26c** (p1-glock era). Captures span multiple rig builds (b73b28b7 / b2d249de / eda30cec lineage); each fixture dir's README records the build its captures ran on. Manifest of every capture: `manifest.json`.
+Rig build md5 (cs.so): **9fae18bda269e26fa6a452a47549c26c** (p1-glock era). Captures span multiple rig builds (b73b28b7 / b2d249de / eda30cec lineage, later 63c0203b / 81f85cbc / 8d4c461e); each fixture dir's README records the build its captures ran on. Manifest of every capture: `manifest.json`.
 
 ## Rig-source changes (documented per the main ruling)
 - DUZ_DUEL: scripted command executor (`DuzDuelExec` in game_shared/bot/bot.cpp). Bot Upkeep/Update (AI) are skipped, BotThink runs every server frame. Bot quota is off.
@@ -18,7 +18,7 @@ Rig build md5 (cs.so): **9fae18bda269e26fa6a452a47549c26c** (p1-glock era). Capt
 `fwd,side,up,btn,pitch,yaw,msec,sel,seed`. btn bits: IN_ATTACK 1, IN_JUMP 2, IN_DUCK 4, IN_ATTACK2 2048. pitch/yaw absolute view angle. sel 0 none, 1 knife, 10+n = nth weapon of the DUZ_GIVE list (0-based). seed >= 0 overrides, -1 keeps engine value.
 Start state env per client n: DUZ_GIVE<n>, DUZ_POS<n>=x,y,z, DUZ_YAW<n>, DUZ_HP<n>, DUZ_ARMOR<n>, DUZ_HELMET<n>. Knife always kept, 3 of every ammo type given. mp_buytime 0, mp_freezetime 0.
 
-## Output CSV (header, 36 columns)
+## Output CSV (header, 36 columns; 37 when the rig runs with DUZ_OUTPZ=1, which appends punchz = pev->punchangle.z). Older fixtures lack col 37; replay treats it as optional.
 row, ent, time, ox, oy, oz, vx, vy, vz, pitch, yaw, health, armor, dead, flags, msec, acc, shots, clip, punchx, punchy, wid, nextprimary, nextsecondary, btn, canshoot, nextattack, ammo, seed, wstate, fov, maxspeed, fwd, side, up, cmdbtn.
 - Row k = command k (0-based, after DUZSTART). Written AFTER the command ran. time = pinned grid clock, 200 + sum of msec up to and including row k, equal on both clients.
 - pitch/yaw = v_angle (absolute view angle from the command, no punch). punchx/punchy = pev->punchangle, separate. Shot direction uses v_angle + punch.
@@ -29,7 +29,7 @@ row, ent, time, ox, oy, oz, vx, vy, vz, pitch, yaw, health, armor, dead, flags, 
 ## Event log (`seedN.events.txt`, grep of server log; DUZSETUP/DUZSTART lines dropped because they carry engine time)
 - `DUZFB t ent seed spread x y aim right up dir src dmg pen`: one per bullet, the shot event. x,y are the two spread draws, dir = aim + x*spread*right + y*spread*up.
 - `DUZDMG t victim attacker dmg(before armor) type hitgroup hp armor dist`: hp and armor are BEFORE this damage.
-- `DUZKILL t victim attacker hitgroup hp`. There is no DUZSHOT or DUZDROP line.
+- `DUZKILL t victim attacker hitgroup hp`. Later builds add `DUZKICK` (head-kick trace: k, t, victim, draw, dmg, pz, cellseed), `DUZHITF`, and `DUZDROP` (weaponbox trace) lines; see the punchz, punch-decay-2client and weaponbox-drop cell READMEs. There is no DUZSHOT line.
 - t is the pinned grid clock of the acting client.
 
 ## Repeatability (MEASURED, glock P1 seed 0, 475 rows x 2 clients)

@@ -1,0 +1,8 @@
+9d9719a8e6c2a9cb919d51c2f3810777  ./README.md
+229d441e9bc884a95844f72e5c24bab4  ./dw-r1.out1.csv
+2359ed6772c76d91a5c3b81a29e875e2  ./dw-r1.out2.csv
+4365c4fb868dd35b51c8e3f83ac353c7  ./dw-r1.srv.log.txt
+229d441e9bc884a95844f72e5c24bab4  ./dw-r2.out1.csv
+2359ed6772c76d91a5c3b81a29e875e2  ./dw-r2.out2.csv
+a8ff4680b23abe4305b13cab0115f1ae  ./dw-r2.srv.log.txt
+ac00f83d068265fa838260a51fe02812  ./dw.in.csv

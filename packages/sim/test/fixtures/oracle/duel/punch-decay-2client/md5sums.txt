@@ -1,0 +1,17 @@
+56cf252af561b3427067d89abb0fc189  ./README.md
+f27885e78005946e49c694be27edd254  ./dc-a-r1.out1.csv
+ee64b829712437b1b1c0f40c84825662  ./dc-a-r1.out2.csv
+8916432d5c68bb9edfe8337a6f0e9ee5  ./dc-a-r1.srv.log.txt
+f27885e78005946e49c694be27edd254  ./dc-a-r2.out1.csv
+ee64b829712437b1b1c0f40c84825662  ./dc-a-r2.out2.csv
+d04a537111050c578ce2995e5d1332f3  ./dc-a-r2.srv.log.txt
+52183c4b287ae408781dd71001f82ad9  ./dc-b-r1.out1.csv
+757aa35349a378c96413825781a5122c  ./dc-b-r1.out2.csv
+16cc22c5626465c51e91a0e1bc2e576f  ./dc-b-r1.srv.log.txt
+52183c4b287ae408781dd71001f82ad9  ./dc-b-r2.out1.csv
+757aa35349a378c96413825781a5122c  ./dc-b-r2.out2.csv
+e7edce2a4473f0358b5b79a38bd28113  ./dc-b-r2.srv.log.txt
+1e5d019454e3f7a79087d2f844143021  ./dca.in1.csv
+3ae7a4a69ba209bca4cb220ac53a8eb9  ./dca.in2.csv
+212362af9575902113239e275ed148ff  ./dcb.in1.csv
+c410141174440eda354ff489bc4bd0ea  ./dcb.in2.csv
