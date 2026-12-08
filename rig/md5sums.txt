@@ -1,0 +1,8 @@
+0c97646dd591807487e4177f4dbf8c6d  README.md
+87d4d73996ef515dd7a4c7a8d2d4ada5  run-duel.sh.txt
+e91a0faf147a3cfa3e6a856e07ecaeea  env.sh.txt
+3f6a3bfca882f491357213a2ff1bcd00  BotProfile.db.txt
+ddd7bc73d4c07eb39c7d44017e875a1a  boot-sharing/bs1.smdump.txt
+ddd7bc73d4c07eb39c7d44017e875a1a  boot-sharing/bs2.smdump.txt
+3cf7096f37d1e00f4d6d007156199bd9  boot-sharing/bs1.draws.txt
+3cf7096f37d1e00f4d6d007156199bd9  boot-sharing/bs2.draws.txt
