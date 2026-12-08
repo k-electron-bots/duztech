@@ -1,5 +1,11 @@
 import { describe, expect, it } from 'vitest'
-import { type Body, chainBaseDamages, hitboxContains, toBodyFrame, traceShotMulti } from '../src/damage'
+import {
+  type Body,
+  chainBaseDamages,
+  toBodyFrame,
+  traceHitboxes,
+  traceShotMulti,
+} from '../src/damage'
 import { loadArena } from '../src/maps/arena'
 import entities from '../src/maps/arena-entities.json'
 import { AMMO, MATERIALS, type PenSpec } from '../src/penetration'
@@ -31,8 +37,13 @@ const spec = (id: string): PenSpec => {
   return { count: f.penetration, ...(AMMO[f.bullet] as { power: number; distance: number }) }
 }
 
-/** Source loop for a target at distance `dt` along the ray; returns the base damage at the target or null if not reached. */
-function oracle(id: string, org: Vec3, dir: Vec3, dt: number, contains?: (segSrc: Vec3) => boolean): number | null {
+/** Source loop for a target along the ray; returns the base damage at the target or null if not reached. */
+function oracle(
+  id: string,
+  org: Vec3,
+  dir: Vec3,
+  probe: (p: Vec3) => ReturnType<typeof traceHitboxes>,
+): number | null {
   const w = weapon(id)
   const f = w.fire as { range: number; penetration: number; bullet: string }
   const ammo = AMMO[f.bullet] as { power: number; distance: number }
@@ -42,7 +53,6 @@ function oracle(id: string, org: Vec3, dir: Vec3, dt: number, contains?: (segSrc
   let dmg = w.damage
   let mod = 0.5
   let src = org
-  let s0 = 0 // cumulative distance along the ray at vecSrc
   for (let guard = 0; guard < 10 && pen !== 0; guard++) {
     let from = src
     let skip = 0
@@ -54,18 +64,25 @@ function oracle(id: string, org: Vec3, dir: Vec3, dt: number, contains?: (segSrc
     }
     const surf = arena.world.surface?.(from, dir, flDistance - skip) ?? null
     const wallAt = surf ? skip + surf.dist : Number.POSITIVE_INFINITY
-    // Containment registration (judge 12-08, world.cpp SV_Move :1394-1442 / SV_ClipToLinks :1256):
-    // a segment starting inside the target's svct-expanded bone box registers the hit at the outer
-    // trace's stop - falloff over the stop distance - and no stop within flDistance is fraction
-    // 1.0 x 1.0 = no damage (cbase.cpp:1244, row 1.327). The box entry at dt never evaluates.
-    if (contains?.(from)) {
+    // Box resolution (judge 12-08, world.cpp SV_Move :1394-1442 / SV_ClipToLinks :1256, per-hitbox copy
+    // condition :1085-1109): the engine's studio sweep starts at vecSrc and the copy condition
+    // (i == 0 || allsolid || startsolid || fraction < current) resolves containment vs entry - a
+    // containing box registers fraction 1.0 and a nearer entry of another box supersedes it, so an
+    // any-box point test over-registers containment; the probe defers the resolution to the ported
+    // trace. Containment keys on the ORIGINAL vecSrc: a box entered at the marched-out exit face
+    // (skip > 0) is a normal entry at the face (t = skip from src). A containment registration lands
+    // at the outer trace's stop - falloff over the stop distance - and no stop within flDistance is
+    // fraction 1.0 x 1.0 = no damage (cbase.cpp:1244, row 1.327).
+    const srcTr = probe(src)
+    if (srcTr?.contains) {
       if (wallAt <= flDistance) return Math.floor(dmg * w.rangeMod ** (wallAt / 500))
       return null
     }
-    // a target the penetration jump already skipped over (dt < s0) is not on this segment
-    if (dt >= s0 - 1e-6 && dt - s0 <= flDistance && dt - s0 < wallAt) {
-      return Math.floor(dmg * w.rangeMod ** ((dt - s0) / 500)) // the player hit
-    }
+    const fromTr = skip > 0 ? probe(from) : srcTr
+    const entry = fromTr?.contains ? skip : fromTr ? skip + fromTr.t : null
+    // entry < min(wallAt, flDistance): the segment's world-bounded reach (bestT in traceShotMulti)
+    if (entry !== null && entry < wallAt && entry < flDistance)
+      return Math.floor(dmg * w.rangeMod ** (entry / 500)) // the player hit
     if (!surf) return null
     const mat = MATERIALS[surf.material]
     power = Math.floor(power * mat.powerDecay)
@@ -79,7 +96,6 @@ function oracle(id: string, org: Vec3, dir: Vec3, dt: number, contains?: (segSrc
     dmg = Math.floor(dmg * mod)
     src = at(src, dir, wallAt + surf.inset + power)
     flDistance = (flDistance - cur) * 0.5
-    s0 += wallAt + surf.inset + power
   }
   return null
 }
@@ -121,9 +137,12 @@ const targetBody = (tgt: Vec3): Body => ({
   alive: true,
 })
 
-/** Containment predicate for the oracle: is this world point inside the target's svct-expanded bone boxes? */
-const containsAt = (body: Body, dir: Vec3) => {
-  return (p: Vec3) => hitboxContains(toBodyFrame(body, p, dir).o, body.ducked, body.pose)
+/** Studio-hull probe for the oracle: the svct-expanded trace resolution at a world point along the ray. */
+const traceAt = (body: Body, dir: Vec3) => {
+  return (p: Vec3) => {
+    const fr = toBodyFrame(body, p, dir)
+    return traceHitboxes(fr.o, fr.d, body.ducked, body.pose)
+  }
 }
 
 function replica(
@@ -193,8 +212,7 @@ describe('row 1.169 differential (cumulative budget vs per-segment source model)
           if (!blocked) continue
           r.walled++
           const rep = replica(id, org, dir, tgt, dt)
-          // The oracle meets the target where the replica's trace met its hitbox (the box entry, not its centre).
-          const o = oracle(id, org, dir, rep?.dist ?? dt, containsAt(targetBody(tgt), dir))
+          const o = oracle(id, org, dir, traceAt(targetBody(tgt), dir))
           const p = rep?.dmg ?? null
           if (rep) {
             r.reached++
@@ -281,7 +299,7 @@ describe('row 1.169 jittered lines (seeded, off the spawn/pickup grid)', () => {
         walled++
         for (const id of ['awp', 'ak47', 'm4a1', 'deagle', 'famas']) {
           const rep = replica(id, org, dir, tgt, dt)
-          const o = oracle(id, org, dir, rep?.dist ?? dt, containsAt(targetBody(tgt), dir))
+          const o = oracle(id, org, dir, traceAt(targetBody(tgt), dir))
           if (id === 'deagle' && rep && o !== null) {
             const first = arena.world.raycast(org, dir, 8192)
             if (first >= 990 && first <= 1000) {

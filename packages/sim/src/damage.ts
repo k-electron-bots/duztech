@@ -492,6 +492,19 @@ export function traceShotMulti(
       } else {
         const lr = toBodyFrame(b, traceFrom, dir)
         hit = traceHitboxes(lr.o, lr.d, b.ducked, b.pose, passed.get(b.id), b.duckFrame)
+        if (skip > 0) {
+          // Containment keys on the ORIGINAL vecSrc (judge 12-08: the engine's studio sweep starts
+          // at vecSrc; a box entered at the marched-out exit face is a normal entry clip at the
+          // face, not a containment registration - the pen-distance jittered lines, wall jump +
+          // march-out landing inside the target's box). Re-evaluate at src after any march: src
+          // contained -> the containment registration below; src clear but the marched origin
+          // inside a box -> a normal entry hit at the exit face (t = skip from src); the marched
+          // trace's own clip results are unchanged otherwise.
+          const sr = toBodyFrame(b, src, dir)
+          const srcHit = traceHitboxes(sr.o, sr.d, b.ducked, b.pose, passed.get(b.id), b.duckFrame)
+          if (srcHit?.contains) hit = srcHit
+          else if (hit?.contains) hit = { t: 0, group: hit.group, bone: hit.bone }
+        }
       }
       if (hit?.contains) {
         // Containment registration [R] (judge 12-08, world.cpp SV_Move :1394-1442): the entity
