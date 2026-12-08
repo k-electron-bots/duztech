@@ -1,0 +1,2 @@
+# rng-pin: seed checks for the pinned draws (cs.so 8c15ecfda22f1a14de9d81de37124a11)
+sm-s1 (seed 1, m4a1 hold 2400 ms, 27 shots) and sm-s257 (seed 257, hold 350 ms): stream-driven bot_add clients, no bot AI, victim usp standing, shooter x -2129.99, 10 ms rows. Shows: (1) spread identical for seeds 1 and 257 (FireBullets3 per-command seed, low 8 bits only), (2) DUZKB draws now depend on the full cell seed (rig splitmix64, see docs/oracle-rng-inventory.md). n=1 each: NOT repeatability-measured per cell. Generators as ../flinch-large (gen-lf.py.txt, run-lf.sh.txt).

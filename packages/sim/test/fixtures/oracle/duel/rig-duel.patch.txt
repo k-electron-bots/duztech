@@ -78,7 +78,7 @@ index daee11d..303f2fa 100644
  
  void EXT_FUNC CmdEnd(const edict_t *pEdict)
 diff --git a/regamedll/dlls/player.cpp b/regamedll/dlls/player.cpp
-index d34b74b..f6733ab 100644
+index d34b74b..c431340 100644
 --- a/regamedll/dlls/player.cpp
 +++ b/regamedll/dlls/player.cpp
 @@ -696,6 +696,9 @@ void EXT_FUNC CBasePlayer::__API_HOOK(TraceAttack)(entvars_t *pevAttacker, float
@@ -96,7 +96,7 @@ index d34b74b..f6733ab 100644
  					pev->punchangle.x = -12;
  
 -				pev->punchangle.z = flDamage * RANDOM_FLOAT(-1, 1);
-+				{ float duzR; if (getenv("DUZ_DUEL")) { static unsigned duzKickN = 0; duzR = UTIL_SharedRandomFloat(0xD0000u + duzKickN++, -1, 1); printf("DUZKICK t=%.4f victim=%d draw=%.7f\n", gpGlobals->time, entindex(), duzR); } else duzR = RANDOM_FLOAT(-1, 1); pev->punchangle.z = flDamage * duzR; }
++				{ float duzR; if (getenv("DUZ_DUEL")) { static unsigned duzKickN = 0; { extern double g_duzSMf(int, unsigned, double, double); extern unsigned long long g_duzCellSeed; unsigned duzKk = duzKickN++; duzR = (float)g_duzSMf(1, duzKk, -1.0, 1.0); printf("DUZKICK k=%u t=%.4f victim=%d draw=%.7f cellseed=%llu\n", duzKk, gpGlobals->time, entindex(), duzR, g_duzCellSeed); } } else duzR = RANDOM_FLOAT(-1, 1); pev->punchangle.z = flDamage * duzR; }
  
  				if (pev->punchangle.z < -9)
  					pev->punchangle.z = -9;
@@ -117,7 +117,7 @@ index d34b74b..f6733ab 100644
  
  	if (m_LastHitGroup == HITGROUP_HEAD)
 diff --git a/regamedll/dlls/weapons.cpp b/regamedll/dlls/weapons.cpp
-index 6663e2e..ab90a35 100644
+index 6663e2e..d5a5627 100644
 --- a/regamedll/dlls/weapons.cpp
 +++ b/regamedll/dlls/weapons.cpp
 @@ -762,10 +762,10 @@ void EXT_FUNC CBasePlayerWeapon::__API_HOOK(KickBack)(float up_base, float later
@@ -125,7 +125,7 @@ index 6663e2e..ab90a35 100644
  	}
  
 -	if (direction_change > 0 && !RANDOM_LONG(0, direction_change)) // be sure to not waste RNG consumption
-+	if (direction_change > 0) { static unsigned duzKbN = 0; bool duzFlip; if (getenv("DUZ_DUEL")) { unsigned duzK = duzKbN++; const char *duzSd = getenv("DUZ_KBSEED"); const char *duzZ = getenv("DUZ_KBZERO"); int duzV = UTIL_SharedRandomLong(0xD1000u + (duzSd ? (unsigned)atoi(duzSd) * 65536u : 0u) + duzK, 0, direction_change); if (duzZ) { char duzB[128]; Q_snprintf(duzB, sizeof(duzB), ",%s,", duzZ); char duzT[16]; Q_snprintf(duzT, sizeof(duzT), ",%u,", duzK); if (strstr(duzB, duzT)) duzV = 0; } duzFlip = (duzV == 0); printf("DUZKB k=%u t=%.4f draw=%d range=%d weapon=%d site=765\n", duzKbN - 1, gpGlobals->time, duzV, direction_change, (int)m_iId); } else duzFlip = !RANDOM_LONG(0, direction_change); if (duzFlip) // DUZ rig: pinned RNG
++	if (direction_change > 0) { static unsigned duzKbN = 0; bool duzFlip; if (getenv("DUZ_DUEL")) { unsigned duzK = duzKbN++; extern unsigned g_duzSMl(int, unsigned, unsigned); extern unsigned long long g_duzCellSeed; const char *duzZ = getenv("DUZ_KBZERO"); int duzV = (int)g_duzSMl(2, duzK, (unsigned)direction_change); if (duzZ) { char duzB[128]; Q_snprintf(duzB, sizeof(duzB), ",%s,", duzZ); char duzT[16]; Q_snprintf(duzT, sizeof(duzT), ",%u,", duzK); if (strstr(duzB, duzT)) duzV = 0; } duzFlip = (duzV == 0); printf("DUZKB k=%u t=%.4f draw=%d range=%d weapon=%d site=765 cellseed=%llu\n", duzKbN - 1, gpGlobals->time, duzV, direction_change, (int)m_iId, g_duzCellSeed); } else duzFlip = !RANDOM_LONG(0, direction_change); if (duzFlip) // DUZ rig: pinned RNG
  	{
  		m_iDirection = !m_iDirection;
 -	}
@@ -138,7 +138,7 @@ index 6663e2e..ab90a35 100644
  	}
  
 -	if (!RANDOM_LONG(0, direction_change))
-+	{ static unsigned duzKbN = 0; bool duzFlip; if (getenv("DUZ_DUEL")) { unsigned duzK = duzKbN++; const char *duzSd = getenv("DUZ_KBSEED"); const char *duzZ = getenv("DUZ_KBZERO"); int duzV = UTIL_SharedRandomLong(0xD1000u + (duzSd ? (unsigned)atoi(duzSd) * 65536u : 0u) + duzK, 0, direction_change); if (duzZ) { char duzB[128]; Q_snprintf(duzB, sizeof(duzB), ",%s,", duzZ); char duzT[16]; Q_snprintf(duzT, sizeof(duzT), ",%u,", duzK); if (strstr(duzB, duzT)) duzV = 0; } duzFlip = (duzV == 0); printf("DUZKB k=%u t=%.4f draw=%d range=%d weapon=%d site=806\n", duzKbN - 1, gpGlobals->time, duzV, direction_change, (int)m_iId); } else duzFlip = !RANDOM_LONG(0, direction_change); if (duzFlip)
++	{ static unsigned duzKbN = 0; bool duzFlip; if (getenv("DUZ_DUEL")) { unsigned duzK = duzKbN++; extern unsigned g_duzSMl(int, unsigned, unsigned); extern unsigned long long g_duzCellSeed; const char *duzZ = getenv("DUZ_KBZERO"); int duzV = (int)g_duzSMl(2, duzK, (unsigned)direction_change); if (duzZ) { char duzB[128]; Q_snprintf(duzB, sizeof(duzB), ",%s,", duzZ); char duzT[16]; Q_snprintf(duzT, sizeof(duzT), ",%u,", duzK); if (strstr(duzB, duzT)) duzV = 0; } duzFlip = (duzV == 0); printf("DUZKB k=%u t=%.4f draw=%d range=%d weapon=%d site=806 cellseed=%llu\n", duzKbN - 1, gpGlobals->time, duzV, direction_change, (int)m_iId, g_duzCellSeed); } else duzFlip = !RANDOM_LONG(0, direction_change); if (duzFlip)
  	{
  		m_iDirection = !m_iDirection;
 -	}
@@ -147,7 +147,7 @@ index 6663e2e..ab90a35 100644
  }
  
 diff --git a/regamedll/game_shared/bot/bot.cpp b/regamedll/game_shared/bot/bot.cpp
-index 52d1f4d..5a57859 100644
+index 52d1f4d..b363fe5 100644
 --- a/regamedll/game_shared/bot/bot.cpp
 +++ b/regamedll/game_shared/bot/bot.cpp
 @@ -64,13 +64,14 @@ Vector CBot::GetAutoaimVector(float flDelta)
@@ -168,7 +168,7 @@ index 52d1f4d..5a57859 100644
  		{
  			m_flNextFullBotThink = gpGlobals->time + g_flBotFullThinkInterval;
  
-@@ -254,12 +255,109 @@ bool CBot::IsUsingScope() const
+@@ -254,12 +255,114 @@ bool CBot::IsUsingScope() const
  	return false;
  }
  
@@ -204,6 +204,11 @@ index 52d1f4d..5a57859 100644
 +// DUZ_DUEL: two scripted fake clients (ent 1 and ent 2), no bot AI. Rig-source only; stock behavior unchanged when DUZ_DUEL is unset.
 +// Files: DUZ_IN1/DUZ_IN2 (rows fwd,side,up,btn,pitch,yaw,msec,sel,seed), DUZ_OUT1/DUZ_OUT2. Setup per ent: DUZ_GIVE<n> (comma weapon list), DUZ_POS<n>=x,y,z, DUZ_YAW<n>, DUZ_HP<n>, DUZ_ARMOR<n>, DUZ_HELMET<n>. DUZ_SETTLE frames (default 60) of zero commands after both are set up.
 +int g_duzSeedOverride = -1;
++unsigned long long g_duzCellSeed = 0;
++static unsigned long long duzMix(unsigned long long z) { z = (z ^ (z >> 30)) * 0xBF58476D1CE4E5B9ULL; z = (z ^ (z >> 27)) * 0x94D049BB133111EBULL; return z ^ (z >> 31); }
++unsigned long long g_duzSM(int tag, unsigned k) { const char *sd = getenv("DUZ_KBSEED"); unsigned long long st = g_duzCellSeed * 0x9E3779B97F4A7C15ULL + (unsigned long long)tag * 0xD1ULL + (sd ? (unsigned long long)atoi(sd) * 0xA24BAED4963EE407ULL : 0ULL); return duzMix(st + (unsigned long long)(k + 1) * 0x9E3779B97F4A7C15ULL); }
++double g_duzSMf(int tag, unsigned k, double lo, double hi) { return lo + (hi - lo) * (double)(g_duzSM(tag, k) >> 11) / 9007199254740992.0; }
++unsigned g_duzSMl(int tag, unsigned k, unsigned hi) { return (unsigned)(g_duzSM(tag, k) % (unsigned long long)(hi + 1u)); }
 +double g_duzT[3] = {200.0, 200.0, 200.0}; bool g_duzGrid = false; static float g_duzEngT = 0; static bool g_duzStarted = false;
 +static float duzPre[3][3], duzPrevG[3][3];
 +static bool DuzDuelExec2(CBasePlayer *p, byte &msec);
@@ -260,7 +265,7 @@ index 52d1f4d..5a57859 100644
 +	msec = (byte)m;
 +	if (true) {
 +		if (p->pev->deadflag != DEAD_NO) { f = sd = u = 0; b = 0; }
-+		p->pev->v_angle = Vector(pt, yw, 0); p->pev->angles = p->pev->v_angle; p->pev->angles.x /= -3.0f; g_duzSeedOverride = seed; double duzT0 = g_duzT[e]; if (g_duzGrid) gpGlobals->time = g_duzT[e];
++		p->pev->v_angle = Vector(pt, yw, 0); p->pev->angles = p->pev->v_angle; p->pev->angles.x /= -3.0f; g_duzSeedOverride = seed; if (e == 1 && seed >= 0) g_duzCellSeed = (unsigned long long)seed; double duzT0 = g_duzT[e]; if (g_duzGrid) gpGlobals->time = g_duzT[e];
 +		PLAYER_RUN_MOVE(p->edict(), Vector(pt, yw, 0), f, sd, u, (unsigned short)b, 0, msec); g_duzT[e] += msec * 0.001; (void)duzT0; if (getenv("DUZ_DUCKLOG") && e == 1 && g_duzStarted) printf("DUZDUCK t=%.4f row=%d flags=%d viewz=%.4f bInDuck=%d flDuckTime=%d minsz=%.3f maxsz=%.3f org=%.4f,%.4f,%.4f vel=%.3f,%.3f,%.3f ground=%d btn=%d\n", g_duzT[e], row[e], (int)p->pev->flags, p->pev->view_ofs.z, (int)p->pev->bInDuck, (int)p->pev->flDuckTime, p->pev->mins.z, p->pev->maxs.z, p->pev->origin.x, p->pev->origin.y, p->pev->origin.z, p->pev->velocity.x, p->pev->velocity.y, p->pev->velocity.z, p->pev->groundentity ? ENTINDEX(p->pev->groundentity) : -1, b);
 +		g_duzSeedOverride = -1;
 +	}
@@ -278,7 +283,7 @@ index 52d1f4d..5a57859 100644
  
  	if (IsCrouching())
  	{
-@@ -277,7 +375,94 @@ void CBot::ExecuteCommand()
+@@ -277,7 +380,94 @@ void CBot::ExecuteCommand()
  
  	// Run mimic command
  	usercmd_t botCmd;
@@ -374,7 +379,7 @@ index 52d1f4d..5a57859 100644
  	{
  		botCmd.forwardmove = m_forwardSpeed;
  		botCmd.sidemove    = m_strafeSpeed;
-@@ -295,7 +480,11 @@ void CBot::ExecuteCommand()
+@@ -295,7 +485,11 @@ void CBot::ExecuteCommand()
  	m_flPreviousCommandTime = gpGlobals->time;
  
  	// Run the command
