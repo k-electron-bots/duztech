@@ -17,3 +17,10 @@ Status: WIP on sim/glock-fire-path. Source reads are of the reference bot-less g
 
 ## Out of scope here
 Item 3 (hit-point distance), burst follow-up damage and hit group, accuracy after an empty clip, reload and nextattack. Each is its own change.
+
+## 3b: falloff distance basis (WIP finding)
+- SOURCE-READ: FireBullets3 uses `flCurrentDistance = tr.flFraction * flDistance` (cbase.cpp:1431-1432), the distance along the ray from the gun position to the hit point. The sim used origin to origin (game.ts, comment 'VERIFIED harness').
+- MEASURED (10 ms duel fixture): chest hits at logged origin distance 570 give 18 on every hit but one, which gives 17. 25*0.75^(d/500) crosses 18 at d = 570.95, so the floor flips on a sub-unit change; origin to origin is always exactly 570.0 and can never read 17.
+- Port: `od: h.dist` for every weapon (the buckshot case already used it).
+- Result (10 ms cells): seed 0 victim has NO DIVERGENCE end to end; seed 1 victim health first exceed moves from row 1292 to row 1492, where the next defect is a hit-group difference on the same ray (sim head, rig arm).
+- OPEN: one existing pin flips: test/glock-burst.test.ts 'victim at ~145u: round 1 ... (22)' reads 23 on the hit-point basis. That pin is on the origin-to-origin knife edge (25*0.75^(145/500) = 22.998). Not edited; needs the judge to say whether it was rig-measured on the hit-point distance.

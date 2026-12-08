@@ -449,7 +449,8 @@ export function parseRigEvents(text: string, inp: number[][]): Ev[] {
         kind: 'dmg',
         row: rowOf(Number(o.t)),
         ent: Number(o.attacker),
-        v: [Number(o.dmg), rigHitGroupClass(Number(o.hitgroup)), Number(o.victim)],
+        // The rig logs the float flDamage before armor; health takes the int truncation (MEASURED: 13.5 -> 13 per leg hit), and the sim's event carries that health. With armor 0 the label is trunc(dmg).
+        v: [Math.trunc(Number(o.dmg)), rigHitGroupClass(Number(o.hitgroup)), Number(o.victim)],
       })
     } else if (line.startsWith('DUZKILL ')) {
       const o = kv(line)

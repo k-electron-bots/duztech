@@ -1,4 +1,12 @@
+import { type AimFrameState, newAimFrame, stepAimFrame } from './aimframe'
+import { CONTENTS_WATER, type Hull } from './bsp'
 import {
+  DEFAULT_SPARE_MAGS,
+  DT,
+  FREEZE_SECONDS,
+  GRAVITY,
+  HULL_DUCK,
+  HULL_STAND,
   KNIFE_BACKSTAB_DOT,
   KNIFE_BACKSTAB_MULT,
   KNIFE_HULL_TRACE_EPS,
@@ -8,78 +16,30 @@ import {
   KNIFE_STAB_RANGE,
   KNIFE_SWING_DAMAGE,
   KNIFE_SWING_RANGE,
-  DEFAULT_SPARE_MAGS,
-  DT,
   MAX_HEALTH,
   ROUND_END_DWELL_SECONDS,
   TICK_RATE,
-  FREEZE_SECONDS,
-  GRAVITY,
-  HULL_DUCK,
-  HULL_STAND,
 } from './constants'
-import { CONTENTS_WATER, type Hull } from './bsp'
-import { forwardOf } from './vec'
-import { type AimFrameState, newAimFrame, stepAimFrame } from './aimframe'
-import { type GaitState, gaitSequence, newGaitState, stepGait } from './gait'
-import { AIM_POSE_BY_WEAPON, DEFAULT_POSE } from './hitbox-bones'
 import {
   type Body,
-  type ShotHit,
-  LARGE_FLINCH_KNOCKBACK,
-  LARGE_FLINCH_SPEED_GATE,
-  LARGE_FLINCH_VEL_MOD,
-  SMALL_HIT_VEL_MOD,
   chainBaseDamages,
   computeDamage,
   fallDamage,
-  shouldDoLargeFlinch,
-  takeDamageImpulse,
+  type HitGroup,
   hitboxContains,
   hitboxesLocal,
+  LARGE_FLINCH_KNOCKBACK,
+  LARGE_FLINCH_SPEED_GATE,
+  LARGE_FLINCH_VEL_MOD,
+  type ShotHit,
+  SMALL_HIT_VEL_MOD,
+  shouldDoLargeFlinch,
+  takeDamageImpulse,
   toBodyFrame,
   traceShot,
   traceShotMulti,
   victimFlinch,
-  type HitGroup,
 } from './damage'
-import {
-  type StepState,
-  type StepSurface,
-  newStepState,
-  stepCountdown,
-  stepTick,
-  wadeAudible,
-  landingVolume,
-  unduckDrain,
-} from './footsteps'
-import { AMMO, type PenSpec } from './penetration'
-import {
-  type GunState,
-  currentDamage,
-  currentRangeMod,
-  landingPunch,
-  deployGun,
-  newGun,
-  secondaryAttack,
-  shotgunIdle,
-  startReload,
-  tickGun,
-  BURST_FOLLOWUP_DAMAGE,
-  BURST_FOLLOWUP_RANGEMOD,
-  tryBurstFollowUp,
-  tryFire,
-  autoReload,
-} from './gun'
-import type { GameMap } from './maps/arena'
-import {
-  type PlayerBox,
-  type PlayerMove,
-  type UserCmd,
-  eyeHeight,
-  newPlayerMove,
-  stepPlayer,
-} from './movement'
 import {
   type FlashlightState,
   newFlashlight,
@@ -87,12 +47,52 @@ import {
   turnOnFlashlight,
   updateFlashlight,
 } from './flashlight'
-import { type RadarState, newRadarState, radarStep } from './radar'
+import {
+  landingVolume,
+  newStepState,
+  type StepState,
+  type StepSurface,
+  stepCountdown,
+  stepTick,
+  unduckDrain,
+  wadeAudible,
+} from './footsteps'
+import { type GaitState, gaitSequence, newGaitState, stepGait } from './gait'
+import {
+  autoReload,
+  BURST_FOLLOWUP_DAMAGE,
+  BURST_FOLLOWUP_RANGEMOD,
+  currentDamage,
+  currentRangeMod,
+  deployGun,
+  type GunState,
+  landingPunch,
+  newGun,
+  secondaryAttack,
+  shotgunIdle,
+  startReload,
+  tickGun,
+  tryBurstFollowUp,
+  tryFire,
+} from './gun'
+import { AIM_POSE_BY_WEAPON, DEFAULT_POSE } from './hitbox-bones'
+import type { GameMap } from './maps/arena'
+import {
+  eyeHeight,
+  newPlayerMove,
+  type PlayerBox,
+  type PlayerMove,
+  stepPlayer,
+  type UserCmd,
+} from './movement'
+import { AMMO, type PenSpec } from './penetration'
+import { newRadarState, type RadarState, radarStep } from './radar'
 import { Rng } from './rng'
 import type { Vec3 } from './vec'
-import { type Box, rayBox } from './world'
-import { DEFAULT_ZOOM_SPEED, armouryReserve, weapon } from './weapons'
+import { forwardOf } from './vec'
+import { armouryReserve, DEFAULT_ZOOM_SPEED, weapon } from './weapons'
 import { nextBestSlot, shouldAutoSwitch } from './weaponswitch'
+import { type Box, rayBox } from './world'
 
 /** A dropped weapon on the ground (issue #44, row 1.84). [R] source-read. */
 export interface WeaponBox {
@@ -1027,14 +1027,9 @@ export class Game {
       ends.push(end)
       if (terminal.kind === 'world') worldHits.push({ at: end, dir: d })
       if (!hits.length) continue
-      // VERIFIED (harness, glock): range falloff uses origin-to-origin distance, not muzzle-to-hit.
-      // The victim is measured where the hit was resolved (the rewound body), not where it stands now.
-      const odOf = (hit: (typeof hits)[number]): number => {
-        const victim = this.players.get(hit.target as number)
-        const vp = bodies.find((b) => b.id === victim?.id)?.pos ?? victim?.move.pos
-        if (!vp) return hit.dist
-        return Math.hypot(vp[0] - p.move.pos[0], vp[1] - p.move.pos[1], vp[2] - p.move.pos[2])
-      }
+      // Range falloff uses the distance to the hit point: FireBullets3 `flCurrentDistance = tr.flFraction * flDistance` (cbase.cpp:1431-1432),
+      // measured from the gun position along the ray, not origin to origin. The old origin-to-origin basis sat exactly on a floor edge at the
+      // 570 u duel range (25 * 0.75^(d/500) crosses 18 at 570.95) and read 18 where the rig reads 17 on some hits (10 ms glock fixture).
       // Burst follow-ups (rig #107 amendment, VERIFIED 145-392u): 18 x 0.9^(d/500) - 0.9
       // falloff assumed from source, base 18 fit to four rig points. The chain applies the
       // falloff per hit from each hit's own segment (row 1.119 chain rule).
@@ -1052,7 +1047,7 @@ export class Game {
         base,
         mod,
         // Buckshot measures the eye-to-hit distance (source: tr.flFraction x range), not origin-to-origin.
-        hits.map((h) => ({ ...h, od: w.fire?.bullet === 'buckshot' ? h.dist : odOf(h) })),
+        hits.map((h) => ({ ...h, od: h.dist })),
         w.fire?.bullet === 'buckshot' ? w.fire.range : undefined,
       )
       for (let k = 0; k < hits.length; k++) {

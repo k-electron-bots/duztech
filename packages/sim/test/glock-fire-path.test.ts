@@ -77,3 +77,22 @@ describe('glock P1 10 ms cells: weapon timers and counters match the rig', () =>
     })
   }
 })
+
+// 3b: falloff distance is the trace distance to the hit point (cbase.cpp:1431-1432), not origin to origin.
+describe('glock18 range falloff uses the hit-point distance', () => {
+  const run = (seed: number) =>
+    scenarios()
+      .find((s) => s.name === `p1-glock-v2 f10-s${seed}-r1`)
+      ?.run() ?? []
+  it('f10 seed 0: every hit damage and the victim health are exact (the 17-vs-18 floor edge)', () => {
+    const [shooter, victim] = run(0)
+    expect(Object.keys(shooter?.exceedCounts ?? {}).filter((k) => k.startsWith('dmg'))).toEqual([])
+    expect(victim?.status).toBe('NO_DIVERGENCE')
+  })
+  it('f10 seed 1: victim health no longer leaves the bar at row 1292; the next one is a hit-group row (1492)', () => {
+    const victim = run(1)[1]
+    expect((victim?.byClass.health as { row: number } | undefined)?.row).toBeGreaterThanOrEqual(
+      1492,
+    )
+  })
+})
