@@ -301,10 +301,17 @@ export function poseBoxes(
   gaitSeq = 1,
   poseClass: LivePoseClass = 'onehanded',
   aimFrame = 0,
+  originHalf = 36,
 ): PoseBox[] {
   // Animated aim classes depend on the continuous aimFrame (pev->frame): not cached.
   if (animOf(POSE_GRIDS[poseClass]))
-    return finishBoxes(chainMats(b0, b1, gaitSeq, poseClass, aimFrame), gaitYaw, anglesX, poseClass)
+    return finishBoxes(
+      chainMats(b0, b1, gaitSeq, poseClass, aimFrame),
+      gaitYaw,
+      anglesX,
+      poseClass,
+      originHalf,
+    )
   // The bone chain depends only on the integer aim blends, the gait sequence and the class (<= 256*256*9*2
   // keys, a handful live in practice); gaitYaw and angles.x are a rigid rotation applied per call.
   const key = `${poseClass}|${gaitSeq}|${b0}|${b1}`
@@ -314,7 +321,7 @@ export function poseBoxes(
     mats = chainMats(b0, b1, gaitSeq, poseClass, 0)
     matsCache.set(key, mats)
   }
-  return finishBoxes(mats, gaitYaw, anglesX, poseClass)
+  return finishBoxes(mats, gaitYaw, anglesX, poseClass, originHalf)
 }
 
 function finishBoxes(
@@ -322,6 +329,7 @@ function finishBoxes(
   gaitYaw: number,
   anglesX: number,
   poseClass: LivePoseClass,
+  originHalf = 36,
 ): PoseBox[] {
   const g = POSE_GRIDS[poseClass] as typeof ONEHANDED_GRID
   const cy = Math.cos((gaitYaw * Math.PI) / 180)
@@ -345,7 +353,11 @@ function finishBoxes(
       group: h.group,
       bone: h.bone,
       r: mm(W, m.r),
-      t: [t[0] as number, t[1] as number, (t[2] as number) + 36] as [number, number, number],
+      t: [t[0] as number, t[1] as number, (t[2] as number) + originHalf] as [
+        number,
+        number,
+        number,
+      ],
       min: h.min,
       max: h.max,
     }

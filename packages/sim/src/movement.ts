@@ -100,7 +100,6 @@ const WATER_FRICTION = 4 // sv_friction x entity friction, whole 3D speed
 const WATER_JUMP_VZ = 100 // swim up impulse on a jump press
 const WATER_POINT_FEET = 1
 const WATER_POINT_WAIST = 36 // standing origin
-const WATER_POINT_EYES = 53 // origin + view offset 17
 
 // Water-jump-out at a bank [R] pm_shared.cpp:2832-2895, rig comment on #43 (row 1.11): trigger needs
 // waterlevel 2, a point-hull trace 24u ahead at origin z + 8 along flat forward hitting a near-vertical
@@ -140,6 +139,15 @@ interface Ctx {
 
 const hullFor = (bsp: Bsp, ducked: boolean): Hull => bsp.hulls[ducked ? 3 : 1] as Hull
 
+/**
+ * ENTITY domain (rows 1.325, player boxes): a player's collision box against another player is 72 tall standing and 50 tall ducked (mins -18, maxs +32,
+ * util.h:86-87), feet-relative top 72 or 50. MEASURED with a runtime brush (rig duel/duck-hull: ducked passes a 52 ceiling, blocks 48 and 50). The world
+ * collision of a ducked mover is the map's hull 3 (36 tall, bsp.ts), a separate domain; do not mix the two.
+ */
+const ENTITY_STAND_TOP = 72
+const ENTITY_DUCK_TOP = 50
+const entityTop = (ducked: boolean): number => (ducked ? ENTITY_DUCK_TOP : ENTITY_STAND_TOP)
+
 const BOX_EPSILON = 0.03125 // the world trace's DIST_EPSILON: the hull stops this far off a face
 const PLAYER_HALF_XY = 16
 const INSIDE_TOL = 1e-4 // float slack: resting exactly at the epsilon face must not read as inside
@@ -163,8 +171,8 @@ function pointInBox(lo: Vec3, hi: Vec3, p: Vec3): boolean {
 
 /** The mover's hull at `pos` overlaps player box b (the Minkowski inside test of boxTrace). */
 function insidePlayerBox(c: Ctx, b: PlayerBox, pos: Vec3): boolean {
-  const moverH = 2 * c.hull.offsetZ
-  const otherH = b.ducked ? 36 : 72
+  const moverH = entityTop(c.hull === c.bsp.hulls[3])
+  const otherH = entityTop(b.ducked)
   const lo: Vec3 = [b.pos[0] - 2 * PLAYER_HALF_XY, b.pos[1] - 2 * PLAYER_HALF_XY, b.pos[2] - moverH]
   const hi: Vec3 = [b.pos[0] + 2 * PLAYER_HALF_XY, b.pos[1] + 2 * PLAYER_HALF_XY, b.pos[2] + otherH]
   return pointInBox(lo, hi, pos)
@@ -205,8 +213,8 @@ function flailUnstick(c: Ctx, cmd: UserCmd): void {
 }
 
 function boxTrace(c: Ctx, b: PlayerBox, from: Vec3, to: Vec3) {
-  const moverH = 2 * c.hull.offsetZ
-  const otherH = b.ducked ? 36 : 72
+  const moverH = entityTop(c.hull === c.bsp.hulls[3])
+  const otherH = entityTop(b.ducked)
   const lo: Vec3 = [b.pos[0] - 2 * PLAYER_HALF_XY, b.pos[1] - 2 * PLAYER_HALF_XY, b.pos[2] - moverH]
   const hi: Vec3 = [b.pos[0] + 2 * PLAYER_HALF_XY, b.pos[1] + 2 * PLAYER_HALF_XY, b.pos[2] + otherH]
   if (pointInBox(lo, hi, from)) return { inside: true as const }
@@ -299,9 +307,11 @@ function checkVelocity(m: PlayerMove): void {
  * the hull centre and the eyes decide the level (hull 0 point contents). Water contents only: the arena map has no
  * slime or lava volumes, so a water-only check is sufficient here.
  */
-export function waterLevelAt(bsp: Ctx['bsp'], pos: Vec3, ducking: boolean): number {
-  const centre = ducking ? 18 : WATER_POINT_WAIST
-  const eyes = ducking ? centre + 12 : WATER_POINT_EYES
+export function waterLevelAt(bsp: Ctx['bsp'], pos: Vec3, ducked: boolean, eye: number): number {
+  // Keyed on the settled duck flag (usehull 3 = FL_DUCKING), not the transition: PM_CheckWater indexes player_mins/maxs[usehull] (pm_shared.cpp:1563-1583) [R].
+  const centre = ducked ? 18 : WATER_POINT_WAIST
+  // The waterlevel-3 sample is origin + view_ofs[2], the RAMPING view offset (pm_shared.cpp:1592-1593 [R]), passed in as the feet-relative eye height.
+  const eyes = eye
   const h0 = bsp.hulls[0] as Hull
   const wet = (dz: number) =>
     bsp.pointContents(h0, [pos[0], pos[1], pos[2] + dz]) === CONTENTS_WATER
@@ -312,7 +322,7 @@ export function waterLevelAt(bsp: Ctx['bsp'], pos: Vec3, ducking: boolean): numb
 
 export function checkWater(c: Ctx): void {
   const m = c.m
-  m.waterLevel = waterLevelAt(c.bsp, m.pos, m.ducking)
+  m.waterLevel = waterLevelAt(c.bsp, m.pos, m.ducked, eyeHeight(m))
 }
 
 export function categorize(c: Ctx): void {
@@ -662,8 +672,9 @@ export function stepPlayer(
     }
     if (m.velMod > 1) m.velMod = 1
   }
-  // The duck collision hull applies from key press to unduck (bInDuck), not from the ducked flag.
-  const c: Ctx = { bsp, others, m, dt, hull: hullFor(bsp, m.ducking) }
+  // The world hull follows usehull (pm_shared.cpp:2152-2210): the STANDING hull through the whole ground transition (bInDuck, 400 ms), the duck hull from the
+  // completion edge (FL_DUCKING), at once when airborne. Rig duck-hull cells measured with an ENTITY probe (row 1.325).
+  const c: Ctx = { bsp, others, m, dt, hull: hullFor(bsp, m.ducked) }
   // PM_CheckStuck runs at the top of PM_PlayerMove, before PM_CategorizePosition and PM_Duck.
   flailUnstick(c, cmd)
   // The command scaling reads the duck state from before this frame's duck update (the reference
@@ -692,9 +703,16 @@ export function stepPlayer(
       m.pos[2] += 18
       m.ducked = true
     }
-    c.hull = hullFor(bsp, true)
   }
   if (m.ducking && !m.ducked && m.duckTime < DUCK_FINISH_MS && m.onGround) m.ducked = true
+  // PM_Duck finishes at once when not on the ground (pm_shared.cpp:2164 `|| onground == -1`). PM_CategorizePosition runs before PM_Duck in the same
+  // frame (:3196, :3224), so a walk off a ledge mid-transition finishes on the frame AFTER the first airborne row (rig duck-ledge, 5 cells, one row).
+  // In the air the feet rise 18 with the hull shrink, as in the air press above (no origin change, :2166-2178 only adjusts on the ground).
+  if (m.ducking && !m.ducked && !m.onGround) {
+    m.ducked = true
+    m.pos[2] += 18
+  }
+  c.hull = hullFor(bsp, m.ducked)
   if (!cmd.duck && m.ducking) {
     const stand = hullFor(bsp, false)
     const lift = m.onGround ? (m.ducked ? 0 : 18) : -18

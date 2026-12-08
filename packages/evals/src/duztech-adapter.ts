@@ -3,7 +3,7 @@
  * Only translation lives here; what a player may know is decided in obs.ts.
  */
 import type { NetEvent, PlayerSnap, ServerMsg } from '@duztech/protocol'
-import { type GameMap, type Vec3, waterLevelAt } from '@duztech/sim'
+import { eyeHeight, type GameMap, type Vec3, waterLevelAt } from '@duztech/sim'
 import type { SoundKind, Terrain, ViewPlayer, ViewSound, WorldView } from './obs'
 
 type Snap = Extract<ServerMsg, { t: 'snap' }>
@@ -11,7 +11,9 @@ type Snap = Extract<ServerMsg, { t: 'snap' }>
 /** Replica terrain: the movement code's water probe and the map's own ray, so it is the same geometry the sim plays on. */
 export function simTerrain(map: GameMap): Terrain {
   return {
-    waterLevel: (feet, ducked) => waterLevelAt(map.bsp, feet, ducked),
+    // The adapter holds only the settled duck flag: the eye sample is origin + view_ofs, so pass the settled-state eye explicitly (no default in the sim).
+    waterLevel: (feet, ducked) =>
+      waterLevelAt(map.bsp, feet, ducked, eyeHeight({ ducked, ducking: false, duckTime: 0 })),
     floorZ(x, y, fromZ, reach) {
       const o: Vec3 = [x, y, fromZ]
       if (map.world.inside?.(o)) return fromZ

@@ -1,4 +1,4 @@
-import { FALL_DAMAGE_SCALE, FALL_SAFE_VELOCITY, HULL_DUCK, HULL_STAND } from './constants'
+import { DUCK_Z_STRETCH, FALL_DAMAGE_SCALE, FALL_SAFE_VELOCITY } from './constants'
 import type { BoneBox } from './hitbox-bones'
 import { type AimPose, BONE_BOXES_BY_POSE, DEFAULT_POSE } from './hitbox-bones'
 import { CROUCH_ONEHANDED_INTRO, CROUCH_ONEHANDED_SETTLED } from './hitbox-bones-crouch'
@@ -102,7 +102,7 @@ const HITBOX_SET: readonly {
 
 /** The boxes in the body's own frame: origin at the feet centre, x forward, y left. */
 export function hitboxesLocal(ducked: boolean): { group: HitGroup; box: Box }[] {
-  const s = (ducked ? HULL_DUCK : HULL_STAND) / HULL_STAND
+  const s = ducked ? DUCK_Z_STRETCH : 1
   return HITBOX_SET.map((h) => ({
     group: h.group,
     box: [h.x0, h.y0, h.z0 * s, h.x1, h.y1, h.z1 * s] as Box,
@@ -175,7 +175,7 @@ export function traceHitboxes(
   // +410 ms with no interpolation; the sim's ducked flag flips the same way, so the box set switches with it.
   const crouch =
     ducked && (pose ?? DEFAULT_POSE) === 'onehanded' && !hitboxSwitches.standingWhenDucked
-  const s = ducked && !crouch ? HULL_DUCK / HULL_STAND : 1
+  const s = ducked && !crouch ? DUCK_Z_STRETCH : 1
   const o2: Vec3 = [o[0], o[1], o[2] / s]
   const d2: Vec3 = [d[0], d[1], d[2] / s]
   // All classes use the VERIFIED studio-hull rule (judge 2026-12-07: margin rule applied to standing in this
@@ -263,7 +263,7 @@ export function hitboxContains(
 ): boolean {
   const crouch =
     ducked && (pose ?? DEFAULT_POSE) === 'onehanded' && !hitboxSwitches.standingWhenDucked
-  const s = ducked && !crouch ? HULL_DUCK / HULL_STAND : 1
+  const s = ducked && !crouch ? DUCK_Z_STRETCH : 1
   const oz = o[2] / s
   for (const hb of crouch
     ? crouchBoxes(duckFrame)
@@ -313,13 +313,20 @@ const LIVE_GROUP: Record<number, HitGroup> = {
   6: 'legs',
   7: 'legs',
 }
-/** The live pose boxes for a body, or null when the body is not on the live path (not onehanded, ducked, no gait). */
+/**
+ * The live pose boxes for a body, or null when the body is not on the live path (no gait, a class
+ * without a dumped grid, or ducked OUTSIDE a flinch). Judge 12-08 (player.cpp:2937-2968: no FL_DUCKING
+ * branch on flinch selection): ducked victims play the STANDING flinch sequences, so a ducked victim
+ * takes the live path while a flinch runs (painSeq 99/100); outside a flinch it keeps the crouch
+ * tables / disclosed z-stretch placeholder in traceHitboxes. Faithful quirk (ledger): the abs box
+ * stays the ducked 50 while the standing flinch head hitbox can poke above it.
+ */
 export function liveBoxes(b: Body): PoseBox[] | null {
   const pc = b.pose ?? DEFAULT_POSE
   const cls = pc === 'dualpistols' ? 'elite' : pc
   if (
     !b.gait ||
-    b.ducked ||
+    (b.ducked && b.painSeq !== 99 && b.painSeq !== 100) ||
     (cls !== 'onehanded' && cls !== 'rifle' && cls !== 'knife' && cls !== 'elite')
   )
     return null
@@ -332,6 +339,10 @@ export function liveBoxes(b: Body): PoseBox[] | null {
     g.seq,
     b.painSeq === 100 ? 'headFlinch' : b.painSeq === 99 ? 'flinch' : cls,
     b.aimFrame ?? 0,
+    // Anchor at the body's LIVE origin (judge 12-08, r_studio.cpp:817/:778 poses FL_CLIENT players from
+    // pev origin): the origin is the hull centre - +36 standing or mid-transition, +18 once the ducked
+    // flag is set (the origin steps -18 at the flip, pm_shared.cpp:2175-2183). Never a baked +36.
+    b.ducked ? 18 : 36,
   )
 }
 
@@ -657,9 +668,14 @@ export function victimFlinch(
 
 /**
  * Row 1.130: ShouldDoLargeFlinch (reference player.cpp:9372-9393, verbatim judge source-read).
- * No random roll: a ducking victim (FL_DUCKING, the lagging `ducked` flag) never large-flinches;
- * a leg hit (left or right) never large-flinches; otherwise the large branch requires the
- * attacker's active weapon to be one of the listed hit-by rifles, shotguns, snipers or the Deagle.
+ * No random roll: a ducking victim (FL_DUCKING, the lagging `ducked` flag) never large-flinches -
+ * the gate IS the source's FL_DUCKING early-return (player.cpp:9374-9376, judge 12-08 CLOSED:
+ * source and rig capture cv-awp-s1 agree). A ducked victim hit by a large-flinch weapon takes the
+ * small branch: zero knockback, velocity modifier 0.5 (TakeDamageImpulse(pAttack, 0.0f, 0.5f),
+ * player.cpp:1232-1256, :10987-10994), standing small-flinch sequences (row 1.327). The gate reads
+ * the lagging flag, so a MID-TRANSITION victim still large-flinches WITH knockback. A leg hit
+ * (left or right) never large-flinches; otherwise the large branch requires the attacker's active
+ * weapon to be one of the listed hit-by rifles, shotguns, snipers or the Deagle.
  */
 export const LARGE_FLINCH_WEAPONS: ReadonlySet<string> = new Set([
   'scout',

@@ -263,11 +263,12 @@ describe('probe discipline and wiring (row 1.51 review)', () => {
       proto.wetAt = orig
     }
     expect(seen.some((c) => c.dz === 14.4 && !c.ducking)).toBe(true) // standing hull 72
-    // duck held from tick 50: the duck collision hull applies from the press (ducking), while the
-    // ducked flag lags ~400 ms; steps in that window must probe the duck hull (36) already.
+    // Row 1.325 (supersedes the earlier "duck hull from the press" pin, which took the key press for usehull): the hull follows the settled FL_DUCKING flag
+    // (pm_shared.cpp:2152-2210 usehull, :1563-1583 PM_CheckWater indexes player_mins/maxs[usehull]) [R]. Steps in the ~400 ms transition probe the STANDING hull
+    // (14.4). The settled ducked probe (7.2) is not exercised here: no step played after the ducked flag set in this harness (not investigated).
     const transition = seen.filter((c) => c.ducking && !c.ducked)
     expect(transition.length).toBeGreaterThan(0)
-    for (const c of transition) expect(c.dz).toBe(7.2)
+    for (const c of transition) expect(c.dz).toBe(14.4)
   })
 
   // PM_CheckFalling (pm_shared.cpp:2907-2943): the landing scrape plays during the move, gated on

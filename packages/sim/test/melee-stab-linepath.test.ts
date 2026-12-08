@@ -6,6 +6,9 @@ import { Game, type Player } from '../src/game'
 import { loadArena } from '../src/maps/arena'
 
 // Knife stab port acceptance suite (row 1.166; wpn_knife.cpp Stab :471-586), judge-released 2026-12-06.
+// DOMAIN LABEL (judge 12-08): these cells are ENTITY-domain - the fallback's target is the victim's
+// entity collision box (50 tall ducked, row 1.326), expanded by the sweep hull; the WORLD hull 3 (36,
+// bsp) is a separate domain.
 // Fixture-driven: every pinned cell reads its expected damage from the victim hp drop in the capture's
 // out.csv and its expected LINE/FINAL frac + hitgroup from the capture's trace.txt (DUZKNIFE/DUZKNIFE2
 // lines, binary ground truth from the reference dll source build). No expected value is re-typed here.
