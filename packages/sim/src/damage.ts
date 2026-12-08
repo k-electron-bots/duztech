@@ -24,17 +24,16 @@ import {
 } from './pose'
 import type { Vec3 } from './vec'
 import type { WeaponDef } from './weapons'
-import { type Box, type RayWorld, rayBox } from './world'
+import type { Box, RayWorld } from './world'
 
-export type HitGroup = 'head' | 'chest' | 'stomach' | 'arms' | 'legs' | 'generic'
+export type HitGroup = 'head' | 'chest' | 'stomach' | 'arms' | 'legs'
 export const HIT_MULT: Record<HitGroup, number> = {
   head: 4,
   chest: 1,
   stomach: 1.25,
   arms: 1,
   legs: 0.75,
-  generic: 1,
-} // all VERIFIED (harness hitgroup runs: head 4x, stomach 1.25x, legs 0.75x, arms 1x); generic = hitgroup 0 x1 (sv_clienttrace 0 hull hits) [R]
+} // all VERIFIED (harness hitgroup runs: head 4x, stomach 1.25x, legs 0.75x, arms 1x) [R]
 
 export interface Body {
   id: number
@@ -154,11 +153,12 @@ function crouchBoxes(duckFrame?: number): readonly BoneBox[] {
 }
 
 /**
- * sv_clienttrace, a runtime cvar (judge 2026-12-07: the expansion rule is VERIFIED -
- * margin_j = (svct/2) * colsum_j |R_bone| + DIST_EPSILON, applied at trace time, never baked). 1.0 default.
- * 0 means no hitboxes: the client trace uses the plain player AABB hull and reports hitgroup 0 (generic).
+ * sv_clienttrace is FIXED AT 1 (judge 2026-12-07): the stock server resets it to 1 every gamerules Think
+ * (multiplayer gamerules source), so the runtime cvar never deviates on the oracle. The expansion rule
+ * (VERIFIED): margin_j = (svct/2) * colsum_j |R_bone| + DIST_EPSILON, applied at trace time, never baked.
+ * The svct 0 plain-AABB path (hitgroup 0, no hitboxes) is never reachable on the oracle and is not ported.
  */
-export const svClientTrace = { value: 1.0 }
+const SV_CLIENTTRACE = 1
 
 export function traceHitboxes(
   o: Vec3,
@@ -174,12 +174,6 @@ export function traceHitboxes(
   // +410 ms with no interpolation; the sim's ducked flag flips the same way, so the box set switches with it.
   const crouch =
     ducked && (pose ?? DEFAULT_POSE) === 'onehanded' && !hitboxSwitches.standingWhenDucked
-  if (svClientTrace.value === 0) {
-    // svct 0: plain AABB hull, no hitboxes, hitgroup 0 (generic) [R]. Body-frame hull, feet origin, x/y +-16.
-    const hh = ducked ? HULL_DUCK : HULL_STAND
-    const t = rayBox(o, d, [-16, -16, 0, 16, 16, hh])
-    return t === null ? null : { t, group: 'generic', bone: -1 }
-  }
   const s = ducked && !crouch ? HULL_DUCK / HULL_STAND : 1
   const o2: Vec3 = [o[0], o[1], o[2] / s]
   const d2: Vec3 = [d[0], d[1], d[2] / s]
@@ -188,7 +182,7 @@ export function traceHitboxes(
   // expansion is its own OPEN row; gameplay standing bodies use the live-pose hull rule already).
   if (!crouch)
     return traceBoneBoxesSlab(o2, d2, BONE_BOXES_BY_POSE[pose ?? DEFAULT_POSE], skipBones)
-  return traceBoneBoxes(o, d, crouchBoxes(duckFrame), svClientTrace.value, skipBones, contract)
+  return traceBoneBoxes(o, d, crouchBoxes(duckFrame), SV_CLIENTTRACE, skipBones, contract)
 }
 
 /**
@@ -327,7 +321,7 @@ export function hitboxContains(
     const bx = hb.r[0] * px + hb.r[1] * py + hb.r[2] * pz
     const by = hb.r[3] * px + hb.r[4] * py + hb.r[5] * pz
     const bz = hb.r[6] * px + hb.r[7] * py + hb.r[8] * pz
-    const e = crouch ? svClientTrace.value : 0
+    const e = crouch ? SV_CLIENTTRACE : 0
     if (
       bx >= (hb.min[0] as number) - e &&
       bx <= (hb.max[0] as number) + e &&

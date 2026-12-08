@@ -87,40 +87,42 @@ const cvhb = parseDump('cvhb-s1-r1.events-raw.txt')
 // FL_DUCKING in the dump flags: origin is the hull centre, feet planted at org.z - half.
 const half = (flags: number) => (flags & 16384 ? 18 : 36)
 
-/** World box center from the dump: DUZHBM[bone] (3x4 row-major) applied to the def centre. */
-const dumpCenter = (m: number[], d: Def): Vec3 => {
-  const c = [(d.mn[0] + d.mx[0]) / 2, (d.mn[1] + d.mx[1]) / 2, (d.mn[2] + d.mx[2]) / 2]
-  return [
-    m[0] * c[0] + m[1] * c[1] + m[2] * c[2] + m[3],
-    m[4] * c[0] + m[5] * c[1] + m[6] * c[2] + m[7],
-    m[8] * c[0] + m[9] * c[1] + m[10] * c[2] + m[11],
-  ]
-}
-
 const TOL_T = 1e-4 // judge bar: translation column
 const TOL_DEF = 5e-3 // dump prints defs at 2dp
 
 describe('hitbox re-dump replay (#879): judge-bar rows 10/50/90/91-95/100/150', () => {
-  // Standing rows FAIL (failing-first, kept red on purpose): the v2 headers pin the blend/gait state
-  // (blend 53,127, gaitseq 1, gaityaw 127.4436 - identical to the duel victims'), so the fork from ruling 2
-  // resolves to "blend states match", yet the live pose path misses the dumped bone translations on ALL 20
-  // traced bones (row 10: 1.2u to 10.2u, worst in the legs: bone 48 10.24, bone 41 9.33; head bone 7 7.64;
-  // pelvis bone 1 4.49). Root cause (named per the judge's bar): the legs-worst whole-pose signature is the
-  // GAIT - the sim's pose chain does not reproduce the engine's gait blending for the standing idle state
-  // (crouch aim is not gait-affected, which is why the dumped crouch tables match at 1e-13). Classification:
-  // confirmed sim pose-model divergence, not a condition mismatch. Follow-up per rulings 2/3: ONE PR
-  // replacing the trace-facing standing table with dump-derived matrices + before/after re-run of every
-  // hit-asserting cell, the generator structured for the DUZHBT data swap. Crouch rows below PASS at 1e-4.
+  // Standing rows: the original failing version of this test passed the WRONG inputs to the live pose path:
+  // gaitYaw = facing - m_flGaityaw (+52.5564, a sign-flipped relative yaw) and the TRUNCATED blend byte 53.
+  // Per the source (bone setup roots the whole bone tree at m_flGaityaw; GetPlayerYaw returns the UNtruncated
+  // m_flYaw, player.cpp CalculateYawBlend: m_flYaw = 255 - ((yaw - gaityaw)/90*128 + 127)) the correct inputs
+  // are gaitYaw = m_flGaityaw and b0 = the float blend. With those, the sim's ALREADY-PORTED gait math
+  // (gait.ts StudioEstimateGait/CalculateYawBlend, pose.ts chainMats gait-copy mask, gait at frame 0) matches
+  // DUZHBM rows 10/50/90 at worst 2.9e-4 / mean 1.7e-4 on all 20 traced bones INCLUDING legs. The residual is
+  // at the dump's print-precision floor (DUZHBM and gaityaw printed at 4dp; engine arithmetic float32) - it
+  // does not meet the judge's 1e-4 bar against 4dp prints. it.fails until the judge rules on the bar vs a
+  // higher-precision re-dump. Probe evidence: ztmp probes 2026-12-07 (convention scan, per-bone rotation
+  // analysis, gaityaw rounding-interval scan).
+
+  /** CalculateYawBlend (player.cpp:9124-9179): the untruncated m_flYaw from facing yaw and m_flGaityaw. */
+  const yawBlendFloat = (yaw: number, gaityaw: number): number => {
+    let dy = (yaw - gaityaw) % 360
+    if (dy < -180) dy += 360
+    else if (dy > 180) dy -= 360
+    return 255 - Math.max(0, Math.min(255, (dy / 90) * 128 + 127))
+  }
+
   it.fails('standing rows 10/50/90: live pose path at the dumped blend/gait state matches DUZHBM at 1e-4', () => {
     for (const row of [10, 50, 90]) {
       const hdr = a1.hdrs.get(row) as Hdr
       expect(hdr).toBeDefined()
       const feet: Vec3 = [hdr.org[0], hdr.org[1], hdr.org[2] - half(hdr.flags)]
-      // poseBoxes(gait-relative yaw = facing - m_flGaityaw, aim pitch 0, dumped blends and gait sequence)
+      // Corrected inputs: the bone tree roots at m_flGaityaw (absolute degrees), and the aim blend reads the
+      // UNTRUNCATED m_flYaw (GetPlayerYaw), not pev->blending[0]. aimFrame irrelevant: the pose is frozen
+      // across the dumped frames (rows byte-identical) and the grid's aim anims are static.
       const boxes = poseBoxes(
-        hdr.blend[0],
+        yawBlendFloat(hdr.yaw, hdr.gaityaw),
         hdr.blend[1],
-        hdr.yaw - hdr.gaityaw,
+        hdr.gaityaw,
         0,
         hdr.gaitseq,
         'onehanded',
