@@ -2,6 +2,7 @@ import { aimSampleAt } from './aimframe'
 import { ONEHANDED_GRID } from './pose-grid-data'
 import { ELITE_GRID } from './pose-grid-elite'
 import { FLINCH_GRID } from './pose-grid-flinch'
+import { HEAD_FLINCH_GRID } from './pose-grid-head-flinch'
 import { KNIFE_GRID } from './pose-grid-knife'
 import { RIFLE_GRID } from './pose-grid-rifle'
 
@@ -13,6 +14,8 @@ export const POSE_GRIDS = {
   elite: ELITE_GRID,
   /** Seq 99 gut_flinch (pain), frame 0: the victim's pose for the ticks after a flinching hit. */
   flinch: FLINCH_GRID,
+  /** Seq 100 head_flinch (head and chest hits), frame 0 (the sequence is static). */
+  headFlinch: HEAD_FLINCH_GRID,
 } as const
 export type LivePoseClass = keyof typeof POSE_GRIDS
 

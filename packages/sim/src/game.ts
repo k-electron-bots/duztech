@@ -175,8 +175,11 @@ export interface Player {
   move: PlayerMove
   /** Gait state (StudioProcessGait port, gait.ts): gaitYaw and the aim blends. Not yet read by damage.ts. */
   gait: GaitState
-  /** Pain pose (seq 99 gut_flinch) holds while tick < this: set when a surviving hit lands on a non-head, non-chest group (SetAnimation(PLAYER_FLINCH), player.cpp:2937-2970); 6 server ticks at 10 ms (rig DUZVF, PR #818): the hit tick traces the old pose, ticks +1..+5 the flinch pose. 0 = none. */
+  /** Flinch sequence in progress (99 gut_flinch, 100 head_flinch; player.cpp:2937-2975) while tick < painUntilTick. A hit with the same sequence running does not restart it (SetAnimation only resets on a different sequence, player.cpp:3170); a different one restarts. */
+  painSeq: 0 | 99 | 100
   painUntilTick: number
+  /** Msec of the player's latest command (flinch frame step dt); 10 until one runs. */
+  cmdMs: number
   /** pev->frame of the animated knife/elite aim sequence (aimframe.ts), advanced in PostThink next to the gait. */
   aimFrame: AimFrameState
   step: StepState
@@ -298,21 +301,40 @@ export const INTERP_TICKS = 10
  * sources, so the sum is [R] (row 1.73).
  */
 export const LAG_COMP_WINDOW_TICKS = MAX_UNLAG_TICKS + INTERP_TICKS
-/** Server ticks the flinch sequence is held (rig DUZVF at 10 ms: hit tick + 1..+5 in seq 99, back to idle at +6). */
-export const PAIN_POSE_TICKS = 6
+/**
+ * Ticks (10 ms) the flinch sequence shows after the hit tick, as hold = (frames - 1) * commandTicks + 1, frames = 2 + ceil(1 / (30 * dt)):
+ * frame 0 at the hit tick and the next, then +min(255, 255 * 30 * dt) per command, back to the idle sequence the tick after 255. INFERRED from
+ * the rig cells at 10 ms (6 ticks), 40 ms and 50 ms (3 commands each; PR #827 README time law), not from the source. dt = the victim's command msec.
+ */
+export function flinchHoldTicks(cmdMs: number): number {
+  const frames = 2 + Math.ceil(1 / (30 * (cmdMs / 1000)) - 1e-9)
+  return (frames - 1) * Math.max(1, Math.round(cmdMs / (1000 / TICK_RATE))) + 1
+}
 
 /**
- * Whether a hit on this group puts the victim in the seq 99 (gut_flinch) pose. [R] source read only, no rig row for the trigger conditions
+ * The flinch sequence a hit on this group starts (0 = none): head and chest head_flinch (seq 100, measured pose, PR #827), shield 0, every other
+ * group gut_flinch (seq 99). The trigger conditions are [R] source read only, no rig row for the trigger conditions
  * (player.cpp 1232-1257). Rig-measured only for the glock (small flinch) on arms; the large flinch (ShouldDoLargeFlinch, 9372: standing victim,
  * rifle/scout/awp/deagle, not legs) is a [U] approximation here: same sequence by group in the source, plus knockback the sim does not tie to the pose.
  * Source (player.cpp): the flinch call at TakeDamage 1232-1257
  * runs BEFORE the armor split (1262-1290) and the health subtraction, so it does not depend on armor absorption or on the health damage
  * (a fully absorbed or zero-health hit still flinches); only the early returns above it skip it (dead, shield hit, friendly fire off,
- * protection). SetAnimation then picks by group (2937-2975): head and chest play head_flinch (no data yet: the sim keeps the idle pose,
- * flagged [U] and OPEN until path 2 supplies the grid), shield 0, every other group gut_flinch. GENERIC (random) never occurs on a bullet hit.
+ * protection). SetAnimation then picks by group (2937-2975). GENERIC (random) never occurs on a bullet hit.
  */
-export function painPoseFor(group: string): boolean {
-  return group !== 'head' && group !== 'chest' && group !== 'shield'
+/** SetAnimation(flinch) on a hit: a different sequence starts (frame 0, hold from now); the same one already running is not restarted (player.cpp:3170). */
+export function startFlinch(
+  v: { painSeq: 0 | 99 | 100; painUntilTick: number; cmdMs: number },
+  tick: number,
+  want: 0 | 99 | 100,
+): void {
+  if (!want || (tick < v.painUntilTick && v.painSeq === want)) return
+  v.painSeq = want
+  v.painUntilTick = tick + flinchHoldTicks(v.cmdMs)
+}
+
+export function painSeqFor(group: string): 0 | 99 | 100 {
+  if (group === 'shield') return 0
+  return group === 'head' || group === 'chest' ? 100 : 99
 }
 const HISTORY = LAG_COMP_WINDOW_TICKS // 600 ms at 100 Hz
 
@@ -377,7 +399,9 @@ export class Game {
       bot,
       move: newPlayerMove([0, 0, 0]),
       gait: newGaitState(),
+      painSeq: 0,
       painUntilTick: 0,
+      cmdMs: 10,
       aimFrame: newAimFrame(),
       step: newStepState(),
       guns: {},
@@ -705,7 +729,7 @@ export class Game {
           seq: gaitSequence(Math.hypot(p.move.vel[0], p.move.vel[1]), p.move.ducked),
         },
         aimFrame: p.aimFrame.frame,
-        pain: this.tick < p.painUntilTick,
+        painSeq: this.tick < p.painUntilTick && p.painSeq ? p.painSeq : undefined,
         health: p.health,
         armor: p.armor,
         helmet: p.helmet,
@@ -903,6 +927,7 @@ export class Game {
       if (!inp.hold && p.alive) this.drown(p, ev)
       // A player killed by this tick's landing plays no step.
       if (!inp.hold && p.alive) {
+        p.cmdMs = inp.dt === undefined ? 1000 / TICK_RATE : inp.dt * 1000
         // Footsteps (row 1.51): knee point at 0.2 x the active hull's height above the feet,
         // matching the reference's origin-centre - 0.3 x hull (the active hull follows `ducking`,
         // not the lagging `ducked` flag); feet wet reads from the swim water level. The knee and
@@ -1087,8 +1112,7 @@ export class Game {
         )
         this.damage(p, victim, r.health, r.armorLoss, hit.group, w.id, ev)
         // gut_flinch (seq 99) for every group but head and chest (those play head_flinch, seq not in the data yet); the sequence the trace sees from the next tick.
-        if (victim.alive && painPoseFor(hit.group))
-          victim.painUntilTick = this.tick + PAIN_POSE_TICKS
+        if (victim.alive) startFlinch(victim, this.tick, painSeqFor(hit.group))
         // Hit slowdown (row 1.130): the small branch starts ground-velocity recovery from 0.5
         // with no knockback; the large branch (shouldDoLargeFlinch, no roll) knocks the victim
         // 170 u/s away from the attacker and starts recovery at 0.65, but only under 300 u/s

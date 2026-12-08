@@ -42,8 +42,8 @@ export interface Body {
    */
   /** pev->frame of an animated knife/elite aim sequence (aimframe.ts); absent = 0. */
   aimFrame?: number
-  /** Victim is in the flinch sequence (seq 99): the live boxes use the flinch pose whatever the weapon class. */
-  pain?: boolean
+  /** Victim's flinch sequence (99 gut_flinch, 100 head_flinch) while it runs: the live boxes use that pose whatever the weapon class. */
+  painSeq?: 99 | 100
   gait?: { b0: number; b1: number; yaw: number; anglesX: number; seq: number }
   health: number
   armor: number
@@ -246,7 +246,15 @@ export function liveBoxes(b: Body): PoseBox[] | null {
   )
     return null
   const g = b.gait
-  return poseBoxes(g.b0, g.b1, g.yaw, g.anglesX, g.seq, b.pain ? 'flinch' : cls, b.aimFrame ?? 0)
+  return poseBoxes(
+    g.b0,
+    g.b1,
+    g.yaw,
+    g.anglesX,
+    g.seq,
+    b.painSeq === 100 ? 'headFlinch' : b.painSeq === 99 ? 'flinch' : cls,
+    b.aimFrame ?? 0,
+  )
 }
 
 export interface ShotHit {

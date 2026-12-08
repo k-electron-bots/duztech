@@ -112,7 +112,7 @@ export function replayCell(
     parseCsv(rd(`${dir}${stem}.out2.csv`)),
   ]
   const in1 = parseIn(rd(`${dir}${stem}.in1.csv`))
-  const in2 = parseIn(rd(`${dir}target.m${msec}.in2.csv`))
+  const in2 = parseIn(rd(`duel/p1-glock-v2/target.m${msec}.in2.csv`))
   const e = env
   const client = (n: 1 | 2, team: 'T' | 'CT'): ClientSpec => ({
     team,

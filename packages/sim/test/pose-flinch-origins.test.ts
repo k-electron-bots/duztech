@@ -17,14 +17,22 @@ const FILE = resolve(
 const GAIT_YAW = 127.44363318947407
 const B0 = yawBlend({ ...newGaitState(), yaw: GAIT_YAW }, 180)
 const FEET = [-1929.99, -987.99, -63.9688]
-const dump = (tag: string): number[][] =>
-  readFileSync(FILE, 'utf8')
+const FILE100 = resolve(
+  dirname(fileURLToPath(import.meta.url)),
+  'fixtures/oracle/duel/flinch-pose/bones-seq19-99-100.txt',
+)
+const dump = (tag: string, file = FILE): number[][] =>
+  readFileSync(file, 'utf8')
     .split('\n')
     .filter((l) => l.startsWith(`DUZBONE2 ${tag} `))
     .map((l) => l.split(' ').slice(3).map(Number))
 
-function maxErr(seq: 'flinch' | 'onehanded', tag: string): { max: number; worst: string } {
-  const rig = dump(tag)
+function maxErr(
+  seq: 'flinch' | 'headFlinch' | 'onehanded',
+  tag: string,
+  file = FILE,
+): { max: number; worst: string } {
+  const rig = dump(tag, file)
   const sim = poseBoneOrigins(B0, 127, GAIT_YAW, 0, 1, seq)
   let max = 0
   let worst = ''
@@ -76,5 +84,16 @@ describe('seq 99 / seq 19 bone origins vs the rig dump', () => {
       )
       expect(worst).toBeGreaterThan(0.02)
     }
+  })
+  // PR #827 bones-seq19-99-100.txt (MEASURED, same victim pose): seq 100 head_flinch, frames 0 and 76.875 identical to frame 0.
+  it('seq 100 head_flinch frame 0 (head flinch grid): all 53 bones within 0.01 u', () => {
+    expect(dump('s100 f0.000', FILE100)).toHaveLength(53)
+    expect(maxErr('headFlinch', 's100 f0.000', FILE100).max).toBeLessThan(0.01)
+  })
+  it('seq 100 frame 76.875 is the same pose (the grid is frame 0 only): within 0.01 u', () => {
+    expect(maxErr('headFlinch', 's100 f76.875', FILE100).max).toBeLessThan(0.01)
+  })
+  it('mutant guard: the seq 99 grid misses seq 100 by more than 1 u', () => {
+    expect(maxErr('flinch', 's100 f0.000', FILE100).max).toBeGreaterThan(1)
   })
 })
