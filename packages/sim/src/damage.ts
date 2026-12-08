@@ -339,6 +339,10 @@ export function liveBoxes(b: Body): PoseBox[] | null {
     g.seq,
     b.painSeq === 100 ? 'headFlinch' : b.painSeq === 99 ? 'flinch' : cls,
     b.aimFrame ?? 0,
+    // Anchor at the body's LIVE origin (judge 12-08, r_studio.cpp:817/:778 poses FL_CLIENT players from
+    // pev origin): the origin is the hull centre - +36 standing or mid-transition, +18 once the ducked
+    // flag is set (the origin steps -18 at the flip, pm_shared.cpp:2175-2183). Never a baked +36.
+    b.ducked ? 18 : 36,
   )
 }
 

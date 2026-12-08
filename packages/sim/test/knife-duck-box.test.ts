@@ -4,7 +4,7 @@ import { loadArena } from '../src/maps/arena'
 
 // Row 1.326 (judge-ruled 2026-12-08, domain split): the knife hull fallback's ducked-victim target box is
 // the ENTITY duck box - 50 tall, -18/+32 around the origin stepped +18 (VEC_DUCK_HULL util.h:86-87, origin
-// step pm_shared.cpp:2202) - expanded by the sweep hull (16 xy / 18 z, rig-verified row 1.166). The WORLD
+// step pm_shared.cpp:2175-2183) - expanded by the sweep hull (16 xy / 18 z, rig-verified row 1.166). The WORLD
 // hull 3 (36 tall, bsp) is a separate domain and unchanged. A stab whose fallback contact lands 54-68u
 // above a ducked victim's feet hits in the reference; the 36-tall target box missed it. ENTITY-domain cell.
 const FLOOR = -64

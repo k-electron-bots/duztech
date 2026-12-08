@@ -25,7 +25,8 @@ export const HULL_STAND = 72
 // Judge-ruled domain split (2026-12-08, ledger 1.325/1.326): the ducked player has TWO boxes. The WORLD
 // hull (bsp hull 3) is 36 tall (-18/+18 around the origin) and governs movement vs world geometry only.
 // The ENTITY duck box is 50 tall (-18/+32 around the origin stepped +18, VEC_DUCK_HULL util.h:86-87,
-// origin step pm_shared.cpp:2202) and governs entity-facing tests: the knife hull fallback, spawn overlap.
+// origin step pm_shared.cpp:2175-2183) and governs entity-facing hit tests: the knife hull fallback
+// (spawn overlap keeps its own SPAWN_DUCK_TOP, untouched).
 export const HULL_DUCK_WORLD = 36
 export const HULL_DUCK_ENTITY = 50
 // Legacy ducked-hitbox z-stretch ratio (36/72), NOT a hull: judge 12-08 confirms replacement by CROUCH_*
