@@ -1,4 +1,7 @@
-# P1 glock18 v2 capture (rig md5 9fae18bda269e26fa6a452a47549c26c)
+# P1 glock18 v2 capture
+
+Rig md5: 40 ms and 50 ms runs 9fae18bda269e26fa6a452a47549c26c. 10 ms runs (m10-*) 8af9451e10067885e5bd2eef88d6cedd = same plus an env-gated DUZPM log line in pm_shared.cpp (DUZ_PMLOG, unset in the capture). Patch in ../rig-duel.patch.txt does not yet include the DUZPM line.
+
 
 Same setup as ../p1-glock (ent 1 T glock18 hp 100 at -2499.99,-987.99,-27.9688 yaw 0; ent 2 CT usp hp 9999 idle 570 u away). Script `gen.py.txt SEED MSEC` (MSEC 10: every 40 ms-authored row repeated 4 times with the same buttons/view/movement, 2684 rows; MSEC 40/50: 671 rows) = v1 plus: forward walk fwd 400 with taps, one duck-jump (btn 6), yaw 37 / pitch -12 taps, pitch +25 taps. Every row sets absolute pitch/yaw. 671 rows. Segment start rows: `segments.txt`. Target idle script: `target.m40.in2.csv` / `target.m50.in2.csv` (only the first N rows are consumed; the rest idle).
 
