@@ -24,5 +24,5 @@ Armor states (victim, manifest): `a0` = DUZ_ARMOR2=0, no helmet; `a100` = DUZ_AR
 Seed 1 cells were run without shift compensation (first shot already on target).
 After a head or chest hit the victim sequence is 100 for all 18/34 hits; shot 2/3 at +10/+20 ms on head cycles miss because the flinch pose moves the head box (idle-pose head target at (6,-4) plus spread lands at y about 8, z about -6.2: no hit under seq 100 frame 0 and 76.9). On chest cycles the second and third shots hit hg2 under seq 100 (seed 0/12345). One earlier uncompensated seed-0 run showed a second burst shot hitting hg1 at y 2.31, z -12.58 (the head box moved down under the flinch pose); not committed.
 Repeat: fl-s0-a0 r1 and r2 (r2 files `fl-s0-a0-r2.*`): out1 identical, events identical after dropping eng=/frame=, out2 identical on the common rows; r2 has 6 more rows because the idle target file ends by wall clock (SECS 28), not by content. Other cells n=1.
-Row counts: out1 2064 rows (each client writes one row per input line; the idle ent 2 file is longer than the run).
+Row counts: in1 2077 rows, out1 2077 data rows (header + 2077 lines); out2 (idle target) 2117 data rows in r1, cut by the run end.
 Not done: m4a1/awp large flinch, weapon duels.
