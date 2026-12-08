@@ -1,0 +1,67 @@
+#!/usr/bin/env python3
+"""svct-probe.py EVENTS.txt : trace the cv-awp-s1 live DUZFB ray against the dumped hit-tick pose
+(DUZHBDEF defs + DUZHBM bone matrices, row 170) under candidate sv_clienttrace interpretations.
+Reports entry distance + hitbox (h, bone, group) for: point ray, uniform inflate 0.5 / 1.0
+(== swept AABB of that half-extent), swept sphere r=1.0. Shield hitbox (group 8) reported
+separately: live resolved hg1 with no shield equipped, so it must be excluded."""
+import re, sys, numpy as np
+SRC=np.array([-2129.99,-987.99,-10.9688]); D=np.array([0.9974859,-0.0117099,-0.0698943])
+TARGET=192.70927; ROW=170
+defs={}; mats={}
+for line in open(sys.argv[1]):
+    if line.startswith('DUZHBDEF') and f'row={ROW} ' in line:
+        m=re.match(r'DUZHBDEF row=\d+ h=(\d+) bone=(\d+) group=(\d+) bbmin=([-\d.,]+) bbmax=([-\d.,]+)',line)
+        defs[int(m.group(1))]=(int(m.group(2)),int(m.group(3)),np.array([float(x) for x in m.group(4).split(',')]),np.array([float(x) for x in m.group(5).split(',')]))
+    elif line.startswith('DUZHBM') and f'row={ROW} ' in line:
+        m=re.match(r'DUZHBM row=\d+ b=(\d+) m=([-\d.,]+)',line)
+        mats[int(m.group(1))]=np.array([float(x) for x in m.group(2).split(',')]).reshape(3,4)
+def slab(o,dv,bmin,bmax):
+    t0,t1=-1e18,1e18
+    for i in range(3):
+        if abs(dv[i])<1e-12:
+            if o[i]<bmin[i] or o[i]>bmax[i]: return None
+        else:
+            ta=(bmin[i]-o[i])/dv[i]; tb=(bmax[i]-o[i])/dv[i]
+            if ta>tb: ta,tb=tb,ta
+            t0=max(t0,ta); t1=min(t1,tb)
+    return t0 if (t1>=t0 and t1>0) else None
+def trace(inflate,skip_shield=True):
+    best=None; shield=None
+    for h,(bn,g,bmin,bmax) in defs.items():
+        M=mats[bn]; R=M[:,:3]; t=M[:,3]
+        te=slab(R.T@(SRC-t),R.T@D,bmin-inflate,bmax+inflate)
+        if te is None: continue
+        if g==8: shield=(te,h,g); continue
+        if best is None or te<best[0]: best=(te,h,g)
+    return best,shield
+def trace_sphere(r):
+    best=None; shield=None
+    for h,(bn,g,bmin,bmax) in defs.items():
+        M=mats[bn]; R=M[:,:3]; t=M[:,3]
+        ob=R.T@(SRC-t); db=R.T@D
+        def dist(tt):
+            p=ob+db*tt; return np.linalg.norm(p-np.clip(p,bmin,bmax))
+        hit=None
+        for i in range(1,40000):
+            tt=i*0.01
+            if dist(tt)<=r: hit=tt; break
+            if ob[0]+db[0]*tt < bmin[0]-r-1 and db[0]<0 and tt>0: pass
+        if hit is None: continue
+        lo,hi=hit-0.01,hit
+        for _ in range(50):
+            mid=(lo+hi)/2
+            if dist(mid)<=r: hi=mid
+            else: lo=mid
+        if g==8: shield=(hi,h,g)
+        elif best is None or hi<best[0]: best=(hi,h,g)
+    return best,shield
+print("live: hg1 (h=11 bone 7 group 1) at dist",TARGET)
+for name,fn in [("point ray (inflate 0)",lambda:trace(0.0)),("inflate 0.5",lambda:trace(0.5)),
+                ("uniform inflate 1.0 == swept AABB half 1.0",lambda:trace(1.0)),("swept sphere r=1.0",trace_sphere)]:
+    (best,shield)=fn(1.0) if name.startswith("swept sphere") else fn()
+    print(f"{name:42s} non-shield: t={best[0]:.5f} h={best[1]} g={best[2]}  | shield(h=20): t={shield[0]:.5f}")
+# live end point geometry in head-bone space
+bn,g,bmin,bmax=defs[11]; M=mats[bn]; R=M[:,:3]; t=M[:,3]
+p=R.T@(SRC+D*TARGET-t)
+print("live end in head-bone space:",np.round(p,5)," box bbmin",bmin,"bbmax",bmax)
+print("excess over faces: y=%.5f z=%.5f ; distance to raw box: %.5f"%(p[1]-bmax[1],p[2]-bmax[2],np.linalg.norm(p-np.clip(p,bmin,bmax))))
