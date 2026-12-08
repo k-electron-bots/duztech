@@ -3,7 +3,7 @@ import { FREEZE_SECONDS, TICK_RATE } from '../src/constants'
 import { Game, type Player } from '../src/game'
 import { loadArena } from '../src/maps/arena'
 
-// CHalfLifeMultiplay::FPlayerCanRespawn (multiplay_gamerules.cpp:3862-3915, [R] source-read, ReGameDLL).
+// CHalfLifeMultiplay::FPlayerCanRespawn (multiplay_gamerules.cpp:3862-3915, [R] source-read, the reference dll).
 // GetIntoGame (player.cpp:10739-10768) asks it once, when a player enters the game:
 //   - m_iNumSpawns > 0 -> no (a player never spawns twice in a round);
 //   - both teams have players AND gpGlobals->time > m_fRoundStartTime + mp_roundrespawn_time (20) -> no;

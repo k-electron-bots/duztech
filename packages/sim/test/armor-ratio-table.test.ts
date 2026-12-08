@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest'
 import { computeDamage } from '../src/damage'
 import { weapon } from '../src/weapons'
 
-// ReGameDLL flRatio switch (base 0.5 x multiplier), relayed 2026-12-03 after builder
+// reference dll flRatio switch (base 0.5 x multiplier), relayed 2026-12-03 after builder
 // re-measurement. RIG-CONFIRMED on the reference binary: deagle 0.75, aug 0.7, p90 0.75
 // (P90_DAMAGE 21 confirmed with it), fiveseven 0.75, sg552 0.7, p228 0.625, mac10 0.475; previously rig-verified: usp 0.5
 // (no switch case), m4a1 0.7, awp 0.975. All other values are [R] source-read until measured.
@@ -34,7 +34,7 @@ const TABLE: Record<string, { ratio: number; how: 'rig' | 'source' }> = {
   m249: { ratio: 0.75, how: 'source' }, // 1.5
 }
 
-describe('armor penetration table (ReGameDLL flRatio switch, base 0.5 x multiplier)', () => {
+describe('armor penetration table (reference dll flRatio switch, base 0.5 x multiplier)', () => {
   for (const [id, { ratio }] of Object.entries(TABLE)) {
     it(`${id}: ${ratio}`, () => {
       expect(weapon(id).armorRatio).toBeCloseTo(ratio, 9)

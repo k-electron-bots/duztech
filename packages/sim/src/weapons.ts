@@ -82,6 +82,10 @@ export interface WeaponDef {
   }
   /** A shot blocks the secondary timer (zoom, silencer) for the whole cycle. VERIFIED by source for M4A1 and AWP only. */
   shotBlocksSecondary?: boolean
+  /** The shot ASSIGNS nextSecondaryAttack = nextPrimaryAttack (glock18, wpn_glock18.cpp:239). */
+  shotSetsSecondary?: boolean
+  /** Track the reference m_iShotsFired per press frame in GunState.shotsFired (glock18 semi-auto). */
+  shotsFiredMirror?: boolean
   /** Flat vertical view punch (reference KickBack(up,0,0,0,0,0,0)): +recoil pitch per shot, no lateral, no cap. */
   flatKick?: boolean
   /** Shotgun flat random-range punch (row 1.147, wpn_m3/wpn_xm1014 #else): punch.x -=
@@ -145,7 +149,7 @@ export interface WeaponDef {
     reloadAcc?: number
     /** Ladder power: 3 for the rifle family, 2 for the SMGs (MP5/UMP45/P90). Default 3. */
     power?: 2 | 3
-    /** False = no integer floor on ladder/divisor. Under REGAMEDLL_FIXES every
+    /** False = no integer floor on ladder/divisor. Under the fixes flag every
      *  *_ACCURACY_DIVISOR is a float (weapons.h), so the ladder is unfloored for ALL
      *  cubicAcc weapons; the oracle build defines FIXES (CMakeLists.txt:375-377). */
     floor?: boolean
@@ -272,6 +276,8 @@ export const WEAPONS: WeaponDef[] = [
   }),
   W({
     id: 'glock18',
+    shotSetsSecondary: true,
+    shotsFiredMirror: true,
     name: 'Glock-18',
     cls: 'pistol',
     team: 'T',
@@ -359,7 +365,7 @@ export const WEAPONS: WeaponDef[] = [
     },
     // VERIFIED silenced: damage 30, stand 0.15, duck 0.125. Toggle 3.13 s VERIFIED (oracle rig,
     // docs/usp-silencer-toggle.md, oracle/usp-silencer/usp-sil2). weapons.h:518-522 sets
-    // USP_ADJUST_SIL_TIME to 3.13f under REGAMEDLL_FIXES (3.0f stock), and the oracle builds with
+    // USP_ADJUST_SIL_TIME to 3.13f under the fixes flag (3.0f stock), and the oracle builds with
     // FIXES on; the 3.0 s stock value was binary-verified before the FIXES divergence was pinned.
     // Silenced move 0.25 and air 1.3 are source-read, not harness-measured [R].
     silencer: {
@@ -464,7 +470,7 @@ export const WEAPONS: WeaponDef[] = [
     damage: 36,
     mag: 30,
     reserve: 120,
-    rpm: 800, // source stock: ELITEFire cycle 0.2 - 0.125 = 0.075 s (wpn_elite.cpp:105; ReGameDLL_FIXES would subtract 0.078); 7.5 ticks rounds to 8
+    rpm: 800, // source stock: ELITEFire cycle 0.2 - 0.125 = 0.075 s (wpn_elite.cpp:105; the fixes flag would subtract 0.078); 7.5 ticks rounds to 8
     speed: 250,
     armorRatio: 0.525, // [R] flRatio 1.05
     rangeMod: 0.75,
@@ -593,7 +599,7 @@ export const WEAPONS: WeaponDef[] = [
   W({
     // Row 1.150 [R]: acc ladder n^3/200+0.6, cap 1.65, deploy 0.15, reload 0.0 -
     // CMAC10::Reload sets m_flAccuracy = 0 (wpn_mac10.cpp ~175). FIXES: float divisor 200.0f (weapons.h:1451), unfloored; retail integer division:
-    // the divisor is a const int in the non-REGAMEDLL_FIXES branch (MP5's 220.1 is the double
+    // the divisor is a const int in the stock branch (MP5's 220.1 is the double
     // exception). Cones (wpn_mac10.cpp:67-77): TWO branches only - !FL_ONGROUND 0.375*acc, else
     // 0.03*acc; no velocity or duck branch, so the move entry mirrors the stand cone and the
     // cubicSpread >140 gate is an equivalent mutant here.
@@ -1262,7 +1268,7 @@ export const ARMOURY_ITEMS: Record<number, string> = {
 /**
  * Armoury reserve per item (weapons.cpp:2656-2670 armouryItemInfo, stock items only): GiveNamedItem fills the clip, then
  * GiveAmmo(giveAmount, ammo, maxRounds) adds min(give, max carry). Weapons not in the stock armoury table keep the
- * weapon's full reserve (famas/sg550/galil/ump45/pistol armoury items are REGAMEDLL_ADD only).
+ * weapon's full reserve (famas/sg550/galil/ump45/pistol armoury items are add-on-flag only).
  */
 const ARMOURY_GIVE: Record<string, number> = {
   mp5: 60,

@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest'
 import { DEFAULT_ZOOM_SPEED, weapon } from '../src/weapons'
 
-// Row 1.24, source: ReGameDLL weapons.h *_MAX_SPEED / *_MAX_SPEED_ZOOM constants.
+// Row 1.24, source: reference dll weapons.h *_MAX_SPEED / *_MAX_SPEED_ZOOM constants.
 const RUN: Record<string, number> = {
   knife: 250,
   glock18: 250,

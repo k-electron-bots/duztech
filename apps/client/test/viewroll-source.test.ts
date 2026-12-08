@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest'
 import { cameraRollRadians, updateViewCamera } from '../src/punch'
 import { strafeRollDegrees } from '../src/viewroll'
 
-// Row 1.162, source-derived. ReGameDLL_CS pm_shared.cpp:2978-3002 PM_CalcRoll, recomputed here:
+// Row 1.162, source-derived. The reference source tree, pm_shared.cpp:2978-3002 PM_CalcRoll, recomputed here:
 //   side = velocity . right; sign = side < 0 ? -1 : 1; |side| < rollspeed ? |side|*rollangle/rollspeed : rollangle
 // and the caller multiplies by 4 (pm_shared.cpp:3059). rollangle 0.65 / rollspeed 200 are [U] defaults.
 const RA = 0.65

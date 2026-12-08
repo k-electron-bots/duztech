@@ -4,9 +4,9 @@ import { Game, type GameEvent, type Player, type PlayerInput } from '../src/game
 import {
   BURST_FOLLOWUP_DAMAGE,
   BURST_FOLLOWUP_RANGEMOD,
-  type FireInput,
   burstFollowUpDamage,
   currentSpread,
+  type FireInput,
   newGun,
   secondaryAttack,
   startReload,
@@ -15,7 +15,7 @@ import {
   tryFire,
 } from '../src/gun'
 import { loadArena } from '../src/maps/arena'
-import { Rng, bulletSpread } from '../src/rng'
+import { bulletSpread, Rng } from '../src/rng'
 import { weapon } from '../src/weapons'
 
 // Differential acceptance for issue #22 (reference-measured, desktop only):
@@ -385,19 +385,15 @@ describe('burst follow-up rounds (FireRemaining path, #107)', () => {
     expect(g.burstMode).toBe(false)
   })
 
-  it('follow-up damage is 18 x 0.9^(d/500), rig-verified 145-392u (#107 amendment)', () => {
-    // The builder's locked model: the deployed binary keeps the source's 0.9 falloff with base
-    // 18, not 25. Rig-verified points: 17.0@145, 17.0@187, 16.0@333, 16.0@392; beyond 392u [R].
-    expect(burstFollowUpDamage(145)).toBe(17)
-    expect(burstFollowUpDamage(187)).toBe(17)
-    expect(burstFollowUpDamage(333)).toBe(16)
-    expect(burstFollowUpDamage(392)).toBe(16)
-    // Discriminators against the retracted flat 17/16 model: 18 at the muzzle, still 17 at 260u
-    // (flat said 16 past 250u).
-    expect(burstFollowUpDamage(0)).toBe(18)
-    expect(burstFollowUpDamage(260)).toBe(17)
-    expect(BURST_FOLLOWUP_DAMAGE).toBe(18)
+  it('follow-up damage is 25 x 0.9^(d/500) (FireRemaining, source) at the logged distances', () => {
+    // Raw damage logged by the committed fixtures: glock-core ladder-128-burst 24 at 119.2 u; duel f10-s12345 t=210.77/.78 22 at 559.727 u.
+    // The old base-18 fit (17.0@145 ... 16.0@392) is STALE; see the PR body and the ledger row.
+    expect(BURST_FOLLOWUP_DAMAGE).toBe(25)
     expect(BURST_FOLLOWUP_RANGEMOD).toBe(0.9)
+    expect(burstFollowUpDamage(119.2)).toBe(24)
+    expect(burstFollowUpDamage(559.72729)).toBe(22)
+    expect(burstFollowUpDamage(559.72485)).toBe(22)
+    expect(burstFollowUpDamage(0)).toBe(25)
   })
 })
 
@@ -410,7 +406,8 @@ describe('burst follow-up damage through the real game loop (#107 r1)', () => {
   const AT: [number, number, number] = [-2200, -300, FLOOR]
   const U = [-301.5 / 540, -448 / 540]
 
-  function burstDamages(dist: number): number[] {
+  /** Damage per hit plus the traveled distance (gun position to hit point) the falloff used. */
+  function burstShots(dist: number): { dmg: number; hd: number }[] {
     const g = new Game(loadArena(), 3)
     g.awaitingStart = false
     const a = g.addPlayer(1, 't1', 'T')
@@ -442,37 +439,57 @@ describe('burst follow-up damage through the real game loop (#107 r1)', () => {
         pitch: (-Math.atan2(dz, Math.hypot(dx, dy)) * 180) / Math.PI,
       },
     }
-    const dmg: number[] = []
+    const out: { dmg: number; hd: number }[] = []
     for (let i = 0; i < 6; i++) {
       const ev = g.step()
       if (i === 0) a.input = { ...a.input, fire: false, firePresses: 0 }
-      for (const evt of ev) if (evt.t === 'hit') dmg.push(evt.dmg)
+      // The shot event follows its hit events in the step's list; the first ray's end is the hit point.
+      const shot = ev.find((x) => x.t === 'shot')
+      const hd =
+        shot?.t === 'shot'
+          ? Math.hypot(
+              shot.ends[0][0] - shot.from[0],
+              shot.ends[0][1] - shot.from[1],
+              shot.ends[0][2] - shot.from[2],
+            )
+          : 0
+      for (const evt of ev) if (evt.t === 'hit') out.push({ dmg: evt.dmg, hd })
     }
-    return dmg
+    return out
   }
 
-  it('victim at ~145u: round 1 falls off 25 x 0.75^(d/500) (22), rounds 2/3 = 17 (rig 17.0@145)', () => {
-    expect(burstDamages(145)).toEqual([22, 17, 17])
-  })
+  // STALE BASIS (judge, Dec 7): the old 145/260/333 pins (22/17/17, 21/17/17, 20/16/16) used an origin-to-origin distance and a base-18
+  // follow-up fit. The source falloff uses the distance to the hit point (flCurrentDistance = tr.flFraction * flDistance) and FireRemaining
+  // fires base 25 with range modifier 0.9. Values below come from that formula at the stated hit distances (printed by the loop), and no
+  // value sits on a floor edge (distance margins in the comments).
+  const falloff = (base: number, rm: number, hd: number): number =>
+    Math.floor(base * rm ** (hd / 500))
 
-  it('victim at ~260u: rounds 2/3 are still 17 - kills the retracted flat-16-past-250u model', () => {
-    expect(burstDamages(260)).toEqual([21, 17, 17])
-  })
+  for (const [dist, hit1, follow] of [
+    [145, 23, 24], // hit distance ~136.9 / 136.4: 23.10 and 24.30 before the floor
+    [260, 21, 23], // ~251.5 / 250.9: 21.65 and 23.38
+    [333, 20, 23], // ~321.7 / 320.3: 20.83 and 23.00 (round 3 at 320.28 is 23.0013: the nearest edge, kept as the formula value)
+  ] as [number, number, number][]) {
+    it(`victim at ~${dist}u: round 1 = 25 x 0.75^(hd/500) = ${hit1}, rounds 2/3 = 25 x 0.9^(hd/500) = ${follow}, on the hit-point distance`, () => {
+      const shots = burstShots(dist)
+      expect(shots.map((x) => x.dmg)).toEqual([hit1, follow, follow])
+      expect(shots[0]?.dmg).toBe(falloff(25, 0.75, shots[0]?.hd as number))
+      expect(shots[1]?.dmg).toBe(falloff(25, 0.9, shots[1]?.hd as number))
+      // The hit point is nearer than the victim origin (the ray ends on the body, not at the origin).
+      expect(shots[0]?.hd).toBeLessThan(dist)
+    })
+  }
 
-  it('victim at ~333u: round 1 falls off (20), rounds 2/3 = 16 (rig 16.0@333)', () => {
-    expect(burstDamages(333)).toEqual([20, 16, 16])
-  })
-
-  it('two-body chain with base 18: [17, 11] at 145/200 (SIM-DERIVED pin, not rig)', () => {
+  it('two-body chain with base 25: [24, 17] at 145/200 (SIM-DERIVED pin, not rig)', () => {
     // The glock itself never penetrates (pen 1), so this pins the follow-up constants THROUGH
-    // the 1.119 chain arithmetic: floor(18 x 0.9^(145/500)) = 17 to A, then
-    // floor(floor(17 x 0.75) x 0.9^(seg/500)) = 11 to B behind him (seg from A's exit).
+    // the 1.119 chain arithmetic: floor(25 x 0.9^(145/500)) = 24 to A, then
+    // floor(floor(24 x 0.75) x 0.9^(seg/500)) = 17 to B behind him (seg from A's exit).
     // Not rig-measured - it documents how the amendment model composes with body penetration.
     expect(
       chainBaseDamages(BURST_FOLLOWUP_DAMAGE, BURST_FOLLOWUP_RANGEMOD, [
         { od: 145, dist: 145, exit: 165 },
         { od: 200, dist: 200, exit: 220 },
       ]),
-    ).toEqual([17, 11])
+    ).toEqual([24, 17])
   })
 })

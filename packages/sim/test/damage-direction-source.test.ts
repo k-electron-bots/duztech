@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest'
 import { Game, type GameEvent, type PlayerInput } from '../src/game'
 import { loadArena } from '../src/maps/arena'
 
-// Row 1.41, source-derived. ReGameDLL_CS player.cpp:7790-7815 (UpdateClientData): the damage
+// Row 1.41, source-derived. The reference source tree, player.cpp:7790-7815 (UpdateClientData): the damage
 // message origin is CBaseEntity::Instance(pev->dmg_inflictor)->Center(), and Center() is
 // (pev->absmin + pev->absmax) * 0.5 (cbase.h). The replica position is the FEET; the source origin
 // is the hull center. Standing: origin = feet+36, box -36..+36 -> center = feet+36.

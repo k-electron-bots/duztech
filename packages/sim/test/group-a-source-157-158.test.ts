@@ -7,7 +7,7 @@ import { weapon } from '../src/weapons'
 
 /**
  * Group A verification, batch 2b: rows 1.157 (deagle, p228, fiveseven, elite) and 1.158 (M3,
- * XM1014). Label: reviewed (source-derived) pending. Source: ReGameDLL_CS wpn_deagle.cpp:76-125,
+ * XM1014). Label: reviewed (source-derived) pending. Source: the reference source tree, wpn_deagle.cpp:76-125,
  * wpn_p228.cpp:75-124, wpn_fiveseven.cpp:75-124, wpn_elite.cpp:76-129, wpn_m3.cpp / wpn_xm1014.cpp
  * PrimaryAttack, cbase.cpp FireBuckshots 1170-1240 and the legacy FireBullets BUCKSHOT case
  * (1117-1120), weapons.h. The pistol cones are measured from the rays actually fired.

@@ -2,8 +2,8 @@ import { ACCELERATE, FRICTION, STOP_SPEED } from '@duztech/sim'
 import { describe, expect, it } from 'vitest'
 import { type ObsPlayer, Observer, type Vec3 } from '../src/observer'
 
-// Row 1.15, source-derived. ReGameDLL_CS regamedll/pm_shared/pm_shared.cpp:1829-1983 PM_SpectatorMove (stock build,
-// no REGAMEDLL_ADD / REGAMEDLL_FIXES): OBS_ROAMING branch = friction x1.5 on max(speed, stopspeed), accelerate
+// Row 1.15, source-derived. the reference source tree pm_shared/pm_shared.cpp:1829-1983 PM_SpectatorMove (stock build,
+// no add-on or fixes flags): OBS_ROAMING branch = friction x1.5 on max(speed, stopspeed), accelerate
 // with the command wish clamped to spectatormaxspeed, early return when addspeed <= 0 (origin not advanced),
 // else origin += frametime x velocity; every other mode copies the target origin and zeroes velocity.
 // The reference below is written from that source, independent of observer.ts. Constants that are NOT in the

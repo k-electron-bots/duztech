@@ -1,5 +1,5 @@
 // Observer (spectator) state machine. Rows 1.89/1.15.
-// Source: ReGameDLL observer.cpp (Observer_HandleButtons, Observer_CheckTarget, Observer_SetMode,
+// Source: reference dll observer.cpp (Observer_HandleButtons, Observer_CheckTarget, Observer_SetMode,
 // Observer_FindNextPlayer, Observer_IsValidTarget) and pm_shared.cpp PM_SpectatorMove.
 // Target validity is Observer_IsValidTarget: a corpse stays valid for mp_dying_time after death.
 // Deviations: the two map-overview modes need a client overview that does not exist here, so the jump
@@ -199,7 +199,7 @@ export class Observer {
     const v = this.vel
     const speed = Math.hypot(v[0], v[1], v[2])
     if (speed >= 1) {
-      const control = speed < SPEC_STOP_SPEED ? SPEC_STOP_SPEED : speed
+      const control = Math.max(speed, SPEC_STOP_SPEED)
       const drop = FRICTION * SPEC_FRICTION_SCALE * control * dt
       const ns = Math.max(speed - drop, 0) / speed
       this.vel = [v[0] * ns, v[1] * ns, v[2] * ns]

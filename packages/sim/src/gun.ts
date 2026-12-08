@@ -1,12 +1,12 @@
 import {
   DT,
-  LANDING_PUNCH_SCALE,
   LANDING_PUNCH_MIN_VELOCITY,
+  LANDING_PUNCH_SCALE,
   MOVING_THRESHOLD,
   TICK_RATE,
 } from './constants'
-import { type Rng, buckshotSpread, bulletSpread, sharedRandomFloat, sharedRandomLong } from './rng'
-import { type Vec3, forwardOf, norm, rightOf, upOf } from './vec'
+import { buckshotSpread, bulletSpread, type Rng, sharedRandomFloat, sharedRandomLong } from './rng'
+import { forwardOf, norm, rightOf, upOf, type Vec3 } from './vec'
 import { type KickBack, type WeaponDef, weapon } from './weapons'
 
 export interface GunState {
@@ -29,9 +29,12 @@ export interface GunState {
   reloadStartTick: number
   /** Tick of the last zoom toggle that raises the bots' zoom event (-1 = never; the weapons' SecondaryAttack). */
   zoomEventTick: number
-  shots: number // consecutive-shot counter (integer; steps down one per 0.0225 s after the 0.4 s hold)
-  /** Tick the next idle decay step lands (set on the trigger release edge; source m_flDecreaseShotsFired). */
-  shotsDecreaseTick: number
+  shots: number // consecutive-shot counter (integer; steps down one per decay step after the 0.4 s hold)
+  /** Idle-decay deadline in absolute sim seconds, float32-quantized (source m_flDecreaseShotsFired). Stamped by
+   * tickGun when it consumes delayFire on the first no-buttons frame; -1 = unset, which blocks the decay branch. */
+  shotsDecreaseAt: number
+  /** Source m_bDelayFire: set by firing, consumed by tickGun on the first no-buttons frame (weapons.cpp:1114-1130). */
+  delayFire: boolean
   lastShotTick: number
   /** Trigger state on the previous tryFire tick: the release edge clamps the shot counter (source, #90 r3). */
   triggerHeld: boolean
@@ -48,9 +51,15 @@ export interface GunState {
   punchYaw: number
   punchRoll: number // degrees, camera roll (landing punch). Never offsets the fire direction.
   yawDir: 1 | -1
+  /** Reference m_iDirection as a sign, see kickBack. */
+  kickDir: 1 | -1
   scoped: number // 0 = unscoped, else index+1 into scope list
   silenced: boolean // silencer fitted (weapons with a silencer)
   nextSecondaryTick: number // zoom toggle is blocked until this tick
+  /** Mirror of the reference m_iShotsFired for the glock18: `++` on every press frame whose attack gate is open (a held button counts even though no shot leaves), zero when no fire button is down (wpn_glock18.cpp:161-172, weapons.cpp:1130-1141). Kept apart from `shots`, which drives the sim's spread and recoil model. */
+  shotsFired: number
+  /** Length of each pellet's UNnormalized direction (forward + spread terms) from the last round: FireBullets3 traces to src + vecDir * range with that unnormalized vector, so tr.flFraction * range is the traveled distance divided by this length (cbase.cpp:1431-1432). 1 when unset. */
+  rayRawLen: number[]
   burstMode: boolean // burst-fire mode on (weapons with a burst def)
   burstLeft: number // follow-up rounds still to fire
   burstNextTick: number // tick the next follow-up round fires
@@ -76,7 +85,8 @@ export function newGun(id: string): GunState {
     reloadStartTick: -1,
     zoomEventTick: -1,
     shots: 0,
-    shotsDecreaseTick: 0,
+    shotsDecreaseAt: -1,
+    delayFire: false,
     lastShotTick: -1000,
     triggerHeld: false,
     secondaryHeld: false,
@@ -91,9 +101,12 @@ export function newGun(id: string): GunState {
     punchYaw: 0,
     punchRoll: 0,
     yawDir: 1,
+    kickDir: id === 'g3sg1' || id === 'sg550' ? 1 : -1,
     scoped: 0,
     silenced: false,
     nextSecondaryTick: 0,
+    shotsFired: 0,
+    rayRawLen: [],
     burstMode: false,
     burstLeft: 0,
     burstNextTick: 0,
@@ -113,6 +126,9 @@ export interface FireInput {
   trigger: boolean // held
   triggerEdge: boolean // pressed this tick
   trigger2?: boolean // secondary-attack button held (IN_ATTACK2); gates idle decay with trigger. UNWIRED: game.ts never sets it yet (ledger 1.142 follow-up)
+  /** Absolute sim seconds (f64); defaults to tick x DT. The f32 idle-decay deadline and comparisons quantize it
+   * (judge ruling 2026-12-07), so duel replays pass the rig's timebase. */
+  time?: number
   rng: Rng
 }
 
@@ -175,9 +191,40 @@ export function currentRangeMod(w: WeaponDef, g: Pick<GunState, 'silenced'>): nu
   return g.silenced && w.silencer?.rangeMod !== undefined ? w.silencer.rangeMod : w.rangeMod
 }
 
-const DECAY_DELAY_TICKS = Math.round(0.4 * TICK_RATE)
-/** Source m_flDecreaseShotsFired step: time + 0.0225 s, one integer shot per step (weapons.cpp:1145-1148). */
-const DECAY_STEP_TICKS = 0.0225 * TICK_RATE
+/**
+ * Source ItemPostFrame idle decay (weapons.cpp:1105-1156, FIXES): on the FIRST no-buttons frame the deadline is
+ * m_flDecreaseShotsFired = gpGlobals->time + 0.4f; each later frame with f32(time) > deadline decrements the integer
+ * shots counter at most once and re-anchors deadline = CURRENT time + 0.0225f (not deadline + step, so no drift).
+ * The deadline and every comparison are float32 end to end; the sim keeps f64 time and converts at the deadline
+ * computation and each comparison (judge ruling 2026-12-07: the earlier integer-tick anchor was a fitted anchor;
+ * the boundary frame is absolute-time/float32-sensitive, MEASURED: flinch-large steps at release+40 on a 0.0100 s
+ * grid at t=200.96, akfire at +39 on a ~0.0102 s grid at t=20.60).
+ */
+const SHOTS_DECAY_HOLD = Math.fround(0.4)
+const SHOTS_DECAY_STEP = Math.fround(0.0225)
+
+/**
+ * Offline form of the decay rule above, for replaying a rig capture's frame times. `times` are the capture's
+ * PRINTED row times, which are post-frame: frame k works with the time printed at row k-1 (the convention that
+ * reproduces both the flinch-large and akfire placements, judge ruling 2026-12-07). Returns the rows on which
+ * the counter steps down, starting from the button-up row `releaseRow`.
+ */
+export function decayStepRows(
+  times: readonly number[],
+  releaseRow: number,
+  maxSteps: number,
+): number[] {
+  let deadline = Math.fround(Math.fround(times[releaseRow - 1] as number) + SHOTS_DECAY_HOLD)
+  const out: number[] = []
+  for (let k = releaseRow + 1; k < times.length && out.length < maxSteps; k++) {
+    const t = Math.fround(times[k - 1] as number)
+    if (t > deadline) {
+      out.push(k)
+      deadline = Math.fround(t + SHOTS_DECAY_STEP)
+    }
+  }
+  return out
+}
 
 const DRY_FIRE_LOCK_TICKS = Math.round(0.2 * TICK_RATE)
 const SHELL_DRY_FIRE_LOCK_TICKS = Math.round(1.0 * TICK_RATE)
@@ -316,13 +363,13 @@ export function secondaryAttack(g: GunState, tick: number): void {
   } else if (w.scope) {
     g.scoped = g.scoped >= w.scope.length ? 0 : g.scoped + 1
     g.nextSecondaryTick = tick + ZOOM_COOLDOWN_TICKS
-    // Row 1.193 [R]: every scope toggle raises EVENT_WEAPON_ZOOMED (sg552 and aug under REGAMEDLL_FIXES, which the oracle builds with).
+    // Row 1.193 [R]: every scope toggle raises EVENT_WEAPON_ZOOMED (sg552 and aug under the fixes flag, which the oracle builds with).
     g.zoomEventTick = tick
   }
 }
 
 /** Per-tick housekeeping: reload completion, accuracy and punch recovery. */
-export function tickGun(g: GunState, tick: number): void {
+export function tickGun(g: GunState, tick: number, time = tick * DT, buttonsDown?: boolean): void {
   const w = weapon(g.weaponId)
   if (g.reloadDoneTick && tick >= g.reloadDoneTick) {
     const take = Math.min(w.mag - g.ammo, g.reserve)
@@ -335,17 +382,30 @@ export function tickGun(g: GunState, tick: number): void {
     g.scoped = g.resumeScope
     g.resumeScope = 0
   }
-  // Source ItemPostFrame (weapons.cpp:1143-1156, FIXES): while no fire button is down, once the
-  // 0.4 s post-release hold lapses, the INTEGER shots counter steps down one per 0.0225 s, and the
-  // step that reaches 0 resets the accuracy to GetBaseAccuracy (the legacy build let it go stale).
-  if (
+  // Source ItemPostFrame (weapons.cpp:1114-1156, FIXES; judge-confirmed 2026-12-08):
+  // - m_bDelayFire (delayFire, set by firing) is CONSUMED on the first no-buttons frame: the counter clamps
+  //   to 15 and the deadline stamps f32(time) + 0.4f. That frame does NOT step (the session differential
+  //   caught the sim stepping on the consume frame against a deadline 9 s stale: frame 1735, sim 1->0 while
+  //   the oracle held 1).
+  // - Each LATER no-buttons frame with f32(time) > deadline steps the INTEGER counter down at most once,
+  //   re-anchoring from the CURRENT time + 0.0225f, and the step that reaches 0 resets the accuracy to
+  //   GetBaseAccuracy (FIXES; the legacy build let it go stale). The source never clears the deadline.
+  // - Stamp and step read THIS tick's f32(time) (tickGun's clock; tryFire's tick runs one later in Game.step).
+  // buttonsDown is this tick's button state where the caller has it (the game loop and firing harnesses);
+  // the held-state fallback serves idle-only callers.
+  const buttonsUp = buttonsDown !== undefined ? !buttonsDown : !g.triggerHeld && !g.secondaryHeld
+  if (buttonsUp && g.delayFire) {
+    g.delayFire = false
+    if (g.shots > 15) g.shots = 15
+    g.shotsDecreaseAt = Math.fround(Math.fround(time) + SHOTS_DECAY_HOLD)
+  } else if (
+    buttonsUp &&
     w.cubicAcc &&
     g.shots > 0 &&
-    !g.triggerHeld &&
-    !g.secondaryHeld &&
-    tick >= g.shotsDecreaseTick
+    g.shotsDecreaseAt >= 0 &&
+    Math.fround(time) > g.shotsDecreaseAt
   ) {
-    g.shotsDecreaseTick = tick + DECAY_STEP_TICKS
+    g.shotsDecreaseAt = Math.fround(Math.fround(time) + SHOTS_DECAY_STEP)
     g.shots = Math.max(0, Math.ceil(g.shots - 1e-9) - 1)
     if (g.shots === 0) g.acc = w.cubicAcc.resetAcc ?? w.cubicAcc.deploy ?? w.cubicAcc.base
   }
@@ -475,16 +535,25 @@ export function currentSpread(
  * (clamped at the weapon's own max), while the source's punchangle is player-level, shared across
  * weapons (ledger 1.147).
  */
+// kickDir is the reference m_iDirection as a sign (1 = direction 1 = positive kick, -1 = direction 0 = negative kick, weapons.cpp 756-763, 791-804). It is per weapon
+// INSTANCE: it starts at 0 (negative) because nothing initializes it except the g3sg1 and sg550 fire functions (=1, wpn_g3sg1.cpp:189, wpn_sg550.cpp:192, as ruled; not read by me), it is changed
+// only by the flip draw, and it persists across shots, reloads and rounds (a respawn builds a fresh gun, so it is 0 again). MEASURED: the first m4a1 lateral kick is
+// negative in cells lf-m4a1-s1/s0/s12345 (PR #849). The non-KickBack recoil path keeps yawDir.
+/** Test seam (default off, measurement only): never flip the lateral kick direction. The draw is still consumed. Mutant for the kb-flip cells. */
+export const kickSwitches = { noFlip: false }
+
 export function kickBack(g: GunState, k: KickBack, n: number, rng: Rng): void {
   const up = n <= 1 ? k.upBase : k.upBase + k.upMod * n
   const side = n <= 1 ? k.lateralBase : k.lateralBase + k.lateralMod * n
   if (k.upMax === 0) g.punchPitch += up
   else if (g.punchPitch < k.upMax) g.punchPitch = Math.min(g.punchPitch + up, k.upMax)
-  if (k.lateralMax === 0) g.punchYaw += side * g.yawDir
+  if (k.lateralMax === 0) g.punchYaw += side * g.kickDir
   else if (Math.abs(g.punchYaw) < k.lateralMax)
-    g.punchYaw = Math.max(-k.lateralMax, Math.min(k.lateralMax, g.punchYaw + side * g.yawDir))
-  if (k.directionChange > 0 && rng.next() < 1 / (k.directionChange + 1))
-    g.yawDir = g.yawDir === 1 ? -1 : 1
+    g.punchYaw = Math.max(-k.lateralMax, Math.min(k.lateralMax, g.punchYaw + side * g.kickDir))
+  if (k.directionChange > 0) {
+    const flip = rng.next() < 1 / (k.directionChange + 1)
+    if (flip && !kickSwitches.noFlip) g.kickDir = g.kickDir === 1 ? -1 : 1
+  }
 }
 
 /**
@@ -493,28 +562,27 @@ export function kickBack(g: GunState, k: KickBack, n: number, rng: Rng): void {
  */
 export function tryFire(g: GunState, i: FireInput): Vec3[] | null {
   const w = weapon(g.weaponId)
-  // Source: on the release edge the shots counter clamps to 15 (decay resumes after the usual
-  // 0.4 s). Without it a long spray keeps a stale capped accuracy alive far longer than stock:
-  // 30 shots + a 0.75-0.9 s pause fired 1.0 three times where the source fires 1.0, 0.3, 0.3
-  // (#90 r3 review). Modeled for the cubicAcc family only; other families unverified (#91 rows).
-  if (w.cubicAcc && (g.triggerHeld || g.secondaryHeld) && !i.trigger && !i.trigger2) {
-    if (g.shots > 15) g.shots = 15
-    // The 0.4 s hold starts on the release edge (weapons.cpp:1120-1127). The source decrements
-    // strictly AFTER time + 0.4, i.e. on the 41st 0.01 s frame; the oracle's frame grid runs one
-    // rig row ahead of the sim's input rows (the same time-base offset as the first shot), so from
-    // the sim's edge row the first step lands at +39, then every 2.25 ticks (weapons.cpp:1145-1148).
-    g.shotsDecreaseTick = i.tick + DECAY_DELAY_TICKS - 1
-  }
+  // The release-edge clamp + deadline stamp live in tickGun, which consumes delayFire on the first
+  // no-buttons frame (weapons.cpp:1114-1130 m_bDelayFire; judge-confirmed 2026-12-08): stamp and step must
+  // read tickGun's clock - tryFire's tick runs one later in Game.step. Modeled for the cubicAcc family
+  // only; other families unverified (#91 rows).
   g.triggerHeld = i.trigger
   g.secondaryHeld = i.trigger2 === true
+  // Source ItemPostFrame: with no fire button down a pistol's m_iShotsFired returns to 0.
+  if (w.shotsFiredMirror && !i.trigger && !i.trigger2) g.shotsFired = 0
   if (g.reloadDoneTick) return null
   if (!i.trigger) return null
+  // GLOCK18Fire semi branch: `++m_iShotsFired > 1` returns before any timer or clip is touched, so every
+  // held frame with the gate open bumps the counter (no shot). Burst mode takes the other branch.
+  if (w.shotsFiredMirror && !(w.burst && g.burstMode) && i.tick >= g.nextFireTick) g.shotsFired++
   if (!w.auto && !i.triggerEdge) return null
   if (i.tick < g.nextFireTick) return null
   if (w.mag > 0 && g.ammo <= 0) {
     // Dry fire [R] (row 1.27, source-read): click, no shot, no reload, next-attack lock 0.2 s. The reload
     // starts later via autoReload, only on a tick with no trigger pull and the lock expired.
     g.dryClickTick = i.tick
+    // GLOCK18Fire updates m_flAccuracy and m_flLastFire BEFORE its empty-clip return (wpn_glock18.cpp:176-189 then 191-205).
+    if (w.accModel) stepAccModel(g, w, i.tick)
     if (w.shell) {
       // Stock build (BUILD_LATEST_FIXES off, wpn_m3.cpp:96-104 / wpn_xm1014.cpp:96-102, row 1.27 assumption): an empty
       // pull calls Reload() FIRST (it passes the attack gate here and starts the shell reload), then overwrites the
@@ -564,12 +632,12 @@ function burstSpacing(b: NonNullable<WeaponDef['burst']>, n: number): number {
 }
 
 /**
- * Burst follow-up damage (issue #107 amendment, builder rig 2026-12-03 PM, RIG-VERIFIED
- * 145-392u: 17.0@145, 17.0@187, 16.0@333, 16.0@392, chest and arm): the deployed binary
- * keeps the source's 0.9 falloff with base 18, not 25. Beyond 392u: [R] source-read
- * extrapolation of the same curve.
+ * Burst follow-up damage = FireRemaining's FireBullets3 base: GLOCK18_DAMAGE 25 with range modifier 0.9 (weapons.cpp:839-846,
+ * SOURCE-READ). MEASURED on the committed fixtures: glock-core ladder-128-burst raw 24 at 119.2 u (25 x 0.9^(119.2/500) = 24.4) and the
+ * 10 ms duel cell f10-s12345 rows 1077/1078 (22 at 559.7 u, 25 x 0.9^(559.7/500) = 22.22). The older base-18 fit (builder amendment
+ * 12-03, '17.0@145 ... 16.0@392') is STALE: its logged condition is unrecorded and the raw damage contradicts it.
  */
-export const BURST_FOLLOWUP_DAMAGE = 18
+export const BURST_FOLLOWUP_DAMAGE = 25
 export const BURST_FOLLOWUP_RANGEMOD = 0.9
 /**
  * Test oracle for the row-1.17 follow-up damage model 18 x 0.9^(d/500). Production applies the
@@ -603,6 +671,22 @@ export function tryBurstFollowUp(g: GunState, i: FireInput): Vec3[] | null {
   return rays
 }
 
+/**
+ * The glock accuracy ladder step (GLOCK18Fire top): `m_flAccuracy -= (0.325 - (time - m_flLastFire)) * 0.275`, clamped, then
+ * `m_flLastFire = time`. SOURCE-READ: it runs on every GLOCK18Fire call, including the empty-clip click that returns right after
+ * (the clip check comes after this block), so a dry fire also lowers accuracy.
+ */
+function stepAccModel(g: GunState, w: WeaponDef, tick: number): void {
+  const m = w.accModel
+  if (!m) return
+  const t = tick * DT
+  if (g.lastFire > 0) {
+    g.acc -= (m.decayConst - (t - g.lastFire)) * m.decayRate
+    g.acc = Math.min(m.max, Math.max(m.min, g.acc))
+  }
+  g.lastFire = t
+}
+
 /** One round leaving the barrel: spread, ammo, accuracy and recoil updates. Gate checks are the caller's.
  * `followUp` is the burst FireRemaining path (rig #107): flat spread 0.05, accuracy/lastFire untouched. */
 function fireRound(g: GunState, w: WeaponDef, i: FireInput, followUp = false): Vec3[] {
@@ -629,21 +713,24 @@ function fireRound(g: GunState, w: WeaponDef, i: FireInput, followUp = false): V
   const r = rightOf(yaw)
   const u = upOf(yaw, pitch)
   const rays: Vec3[] = []
+  g.rayRawLen = []
   for (let p = 0; p < w.pellets; p++) {
     const [sx, sy] = w.shell ? buckshotSpread(i.rng) : bulletSpread(i.seed + p * 4)
-    rays.push(
-      norm([
-        f[0] + (r[0] * sx + u[0] * sy) * spread,
-        f[1] + (r[1] * sx + u[1] * sy) * spread,
-        f[2] + (r[2] * sx + u[2] * sy) * spread,
-      ]),
-    )
+    const raw: Vec3 = [
+      f[0] + (r[0] * sx + u[0] * sy) * spread,
+      f[1] + (r[1] * sx + u[1] * sy) * spread,
+      f[2] + (r[2] * sx + u[2] * sy) * spread,
+    ]
+    g.rayRawLen.push(Math.hypot(raw[0], raw[1], raw[2]))
+    rays.push(norm(raw))
   }
   if (w.mag > 0) g.ammo--
   g.nextFireTick = i.tick + (w.cycleTicks ?? Math.max(1, Math.round((60 / w.rpm) * TICK_RATE)))
   g.lastShotTick = i.tick
   // VERIFIED (source, M4A1/AWP only): a shot blocks zoom/silencer for the whole cycle
   if (w.shotBlocksSecondary) g.nextSecondaryTick = Math.max(g.nextSecondaryTick, g.nextFireTick)
+  // SOURCE-READ (wpn_glock18.cpp:239): `m_flNextPrimaryAttack = m_flNextSecondaryAttack = GetNextAttackDelay(cycle)`, an assignment, on every shot.
+  if (w.shotSetsSecondary && !followUp) g.nextSecondaryTick = g.nextFireTick
   // m_iShotsFired in a burst (judge ruling 12-04, source-verified): the glock burst counts ZERO
   // (wpn_glock18.cpp:161-172 increments only in the non-burst branch; FireRemaining bumps the
   // per-burst m_iGlock18ShotsFired, never m_iShotsFired); the famas burst counts exactly ONE, the
@@ -651,7 +738,10 @@ function fireRound(g: GunState, w: WeaponDef, i: FireInput, followUp = false): V
   // (every glock round counts) read the per-burst counter.
   const glockBurst = !!w.burst && g.burstMode && !w.burst.round1Spread
   const countsShot = !followUp && !glockBurst
-  if (countsShot) g.shots += 1
+  if (countsShot) {
+    g.shots += 1
+    g.delayFire = true // source m_bDelayFire: set by firing (weapons.cpp PrimaryAttack paths)
+  }
   // cubic family (M4A1): AFTER the shot, replace the stored accuracy from the integer
   // counter including this shot (source-read formula; rig-confirmed ordering: a stale value
   // fires first, the update lands after it, 2026-12-03).
@@ -665,13 +755,7 @@ function fireRound(g: GunState, w: WeaponDef, i: FireInput, followUp = false): V
   // spread was computed, so the first two shots fire at the initial accuracy.
   // Burst follow-ups skip it (rig #107: FireRemaining never touches m_flAccuracy/m_flLastFire).
   if (w.accModel && !followUp) {
-    const m = w.accModel
-    const t = i.tick * DT
-    if (g.lastFire > 0) {
-      g.acc -= (m.decayConst - (t - g.lastFire)) * m.decayRate
-      g.acc = Math.min(m.max, Math.max(m.min, g.acc))
-    }
-    g.lastFire = t
+    stepAccModel(g, w, i.tick)
   } else if (w.autoSniperSpread?.acc && !followUp) {
     g.lastFire = i.tick * DT
   }

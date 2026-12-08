@@ -4,7 +4,7 @@ import { Rng } from '../src/rng'
 import { weapon } from '../src/weapons'
 
 // Row 1.143, source: weapons.cpp GetNextAttackDelay. The stock build returns time + delay with no
-// creep term (the creep correction sits behind REGAMEDLL_BUILD_6153 and is off in the default
+// creep term (the creep correction sits behind the 6153 build gate and is off in the default
 // build); the rig saw no shot-spacing drift beyond frame jitter. The replica therefore has a
 // fixed spacing: every shot of a held auto weapon lands exactly one cycle after the last.
 describe('attack delay has no creep (1.143)', () => {

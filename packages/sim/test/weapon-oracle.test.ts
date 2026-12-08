@@ -3,8 +3,8 @@ import { describe, expect, it } from 'vitest'
 import { deployGun, newGun, tickGun, tryFire } from '../src/gun'
 import { Rng } from '../src/rng'
 
-// Weapon differential test against the source-built ReGameDLL (FIXES+ADD, 5.30.0.1-dev) oracle on the
-// retail HLDS engine; same rig as oracle-differential.test.ts (fixtures/oracle/README.md). The bot is
+// Weapon differential test against the source-built reference dll (fixes+add-on flags, 5.30.0.1-dev) oracle on the
+// reference engine; same rig as oracle-differential.test.ts (fixtures/oracle/README.md). The bot is
 // given weapon_ak47 + ammo, the bot AI is stopped (bot_stop 1), and the trace adds per-row weapon state:
 // ... flags,msec,acc,shots,clip,punchx,punchy,wid,nextattack,btn,canshoot,nextatk_plr.
 // akfire: stand, fire held 100 rows (~7 shots), release, 250 idle rows (counter decay, accuracy reset).
@@ -17,7 +17,7 @@ import { Rng } from '../src/rng'
 //
 // RNG: the oracle's KickBack lateral direction flips come from the ENGINE RNG (RANDOM_LONG =
 // g_engfuncs.pfnRandomLong, weapons.cpp:765), a global boot-seeded stream shared with physics/AI (in
-// ReHLDS seeded from time(NULL), pr_cmds.cpp:2479-2488; the retail engine is empirically deterministic
+// the reference engine fork seeded from time(NULL), pr_cmds.cpp:2479-2488; the retail engine is empirically deterministic
 // per boot - identical flip events across two separate server boots). The sim cannot reproduce that
 // stream, so RNG stream matching is NOT claimed: the flip events are read off the recorded oracle
 // trace (sign of the lateral delta at each shot) and injected through a stub rng, and the resulting
@@ -32,7 +32,15 @@ function load(name: string) {
       .trim()
       .split('\n')
       .map((l) => l.split(',').map(Number))
-  return { inp: rd(`${name}.in.csv`), out: rd(`${name}.out.csv`).slice(1) }
+  const raw = readFileSync(new URL(`${name}.out.csv`, dir), 'utf8')
+    .trim()
+    .split('\n')
+  const timeCol = (raw[0] as string).split(',').indexOf('time')
+  // Frame k works with the capture's PRINTED time at row k-1 (command-start convention, judge ruling
+  // 2026-12-07; the printed row times are post-frame). Row 0 has no predecessor; one grid step back.
+  const times = raw.slice(1).map((l) => Number(l.split(',')[timeCol]))
+  const t0 = (times[0] as number) - ((times[1] as number) - (times[0] as number))
+  return { inp: rd(`${name}.in.csv`), out: rd(`${name}.out.csv`).slice(1), times, t0 }
 }
 
 // Shot indices at which the oracle's recorded lateral delta changes sign (a KickBack
@@ -69,14 +77,12 @@ function flipRng(flipShots: Set<number>): Rng {
 }
 
 function run(name: string, rng?: Rng, initYawDir?: 1 | -1) {
-  const { inp, out } = load(name)
+  const { inp, out, times, t0 } = load(name)
   const g = newGun('ak47')
   deployGun(g, 0)
-  // Lateral direction state: the source's m_iDirection is a zero-initialized BOOL
-  // (weapons.h:441), so the oracle's first lateral kick goes negative; the sim's yawDir starts
-  // at +1. Like the flip events, the initial direction is engine state the sim cannot derive,
-  // so the harness reads it off the trace.
-  if (initYawDir !== undefined) g.yawDir = initYawDir
+  // Lateral direction state: the source's m_iDirection is a zero-initialized BOOL (weapons.h:441), so the oracle's first lateral kick goes
+  // negative; the sim's kickDir (per weapon instance) starts at -1 for the same reason, so no injection is needed (initYawDir is an override).
+  if (initYawDir !== undefined) g.kickDir = initYawDir
   const simRng = rng ?? new Rng(1)
   // Sim: punch right after each shot. Oracle: punch at the row the shots counter increments.
   const simShots: [number, number][] = []
@@ -100,9 +106,10 @@ function run(name: string, rng?: Rng, initYawDir?: 1 | -1) {
       oraShotRows.push(i)
     }
     const fire = (inp[i][3] & 1) !== 0
-    tickGun(g, i)
+    tickGun(g, i, i > 0 ? (times[i - 1] as number) : t0, fire)
     const rays = tryFire(g, {
       tick: i,
+      time: i > 0 ? (times[i - 1] as number) : t0,
       seed: 0,
       speed2d: Math.hypot(o[5], o[6]),
       onGround: (o[12] & FL_ONGROUND) !== 0,
@@ -147,7 +154,7 @@ function run(name: string, rng?: Rng, initYawDir?: 1 | -1) {
   }
 }
 
-describe('sim gun vs ReGameDLL oracle, AK-47 (recorded traces)', () => {
+describe('sim gun vs reference dll oracle, AK-47 (recorded traces)', () => {
   it('KickBack stand/move: first-shot kick, sustained-fire caps, aligned trajectory', () => {
     const pre = load('kick')
     const oraRows: number[] = []

@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest'
 import { type FireInput, kickBack, newGun, tickGun, tryFire } from '../src/gun'
-import { weapon } from '../src/weapons'
 import { Rng, sharedRandomFloat } from '../src/rng'
+import { weapon } from '../src/weapons'
 
 /**
  * Row 1.147 (rig 12-04, VERIFIED EXACT on the binary): per-weapon KickBack tables.
@@ -67,6 +67,9 @@ const TABLES: [string, string, Partial<FireInput>, number, number, number, numbe
   ['tmp', 'stand', {}, 0.725, 0.15, 0.375, 4],
   ['p90', 'stand', {}, 0.3, 0.125, 0.225, 4],
 ]
+
+// Source: m_iDirection starts at 0 and a direction-0 kick is NEGATIVE (weapons.cpp 760-763 / 804), so every spray from a fresh gun kicks negative first.
+const INIT = -1
 
 describe('row 1.147 rig-verified KickBack tables (per-shot kick deltas)', () => {
   for (const [id, branch, o, upBase, upMod, latBase, shots] of TABLES) {
@@ -201,7 +204,7 @@ describe('row 1.147 clamp table: every ported tuple saturates at exactly upMax /
       // tuple's max, so these pin the mod values, not just the maxes. (A 3-shot pin would already
       // clamp on the high-upMod move tuples.)
       expect(pitch[1]).toBeCloseTo(2 * upBase + 2 * upMod, 6)
-      expect(yaw[1]).toBeCloseTo(2 * latBase + 2 * latMod, 6)
+      expect(yaw[1]).toBeCloseTo(INIT * (2 * latBase + 2 * latMod), 6)
       expect(Math.max(...pitch)).toBeLessThanOrEqual(upMax + 1e-9)
       expect(pitch[59]).toBeCloseTo(upMax, 6)
       expect(Math.max(...yaw.map(Math.abs))).toBeLessThanOrEqual(latMax + 1e-9)
@@ -213,10 +216,10 @@ describe('row 1.147 clamp table: every ported tuple saturates at exactly upMax /
     const flipping = { next: () => 0.11 } as unknown as Rng // < 1/9 -> flip
     const holding = { next: () => 0.112 } as unknown as Rng // >= 1/9 -> hold
     const f = spraySameTick('ak47', 2, { rng: flipping })
-    expect(f.yaw[0]).toBeCloseTo(0.375, 6)
-    expect(f.yaw[1]).toBeCloseTo(0.375 - 0.45, 6) // flipped: shot 2 adds 0.45 the other way
+    expect(f.yaw[0]).toBeCloseTo(INIT * 0.375, 6)
+    expect(f.yaw[1]).toBeCloseTo(INIT * (0.375 - 0.45), 6) // flipped: shot 2 adds 0.45 the other way
     const h = spraySameTick('ak47', 2, { rng: holding })
-    expect(h.yaw[1]).toBeCloseTo(0.375 + 0.45, 6)
+    expect(h.yaw[1]).toBeCloseTo(INIT * (0.375 + 0.45), 6)
   })
 })
 
@@ -232,8 +235,8 @@ describe('row 1.147 SMG direction-change boundaries (flip iff rng < 1/(direction
       const edge = 1 / (dc + 1)
       const flip = spraySameTick(id, 2, { rng: { next: () => edge - 0.001 } as unknown as Rng })
       const hold = spraySameTick(id, 2, { rng: { next: () => edge + 0.001 } as unknown as Rng })
-      expect(flip.yaw[1]).toBeLessThan(flip.yaw[0] as number) // direction flipped after shot 1
-      expect(hold.yaw[1]).toBeGreaterThan(hold.yaw[0] as number)
+      expect(INIT * (flip.yaw[1] as number)).toBeLessThan(INIT * (flip.yaw[0] as number)) // direction flipped after shot 1
+      expect(INIT * (hold.yaw[1] as number)).toBeGreaterThan(INIT * (hold.yaw[0] as number))
     })
   }
 })
@@ -434,7 +437,7 @@ describe('row 1.147 ADD guards (weapons.cpp:745-768; the ADD branch is the stock
       }
     }
     kickBack(g, { ...k, directionChange: 0 }, 1, new NoFlip(1))
-    expect(g.yawDir).toBe(1)
+    expect(g.kickDir).toBe(-1)
     expect(calls).toBe(0)
   })
 })

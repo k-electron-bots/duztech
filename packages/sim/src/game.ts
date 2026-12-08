@@ -1,4 +1,12 @@
+import { type AimFrameState, newAimFrame, stepAimFrame } from './aimframe'
+import { CONTENTS_WATER, type Hull } from './bsp'
 import {
+  DEFAULT_SPARE_MAGS,
+  DT,
+  FREEZE_SECONDS,
+  GRAVITY,
+  HULL_DUCK,
+  HULL_STAND,
   KNIFE_BACKSTAB_DOT,
   KNIFE_BACKSTAB_MULT,
   KNIFE_HULL_TRACE_EPS,
@@ -8,78 +16,30 @@ import {
   KNIFE_STAB_RANGE,
   KNIFE_SWING_DAMAGE,
   KNIFE_SWING_RANGE,
-  DEFAULT_SPARE_MAGS,
-  DT,
   MAX_HEALTH,
   ROUND_END_DWELL_SECONDS,
   TICK_RATE,
-  FREEZE_SECONDS,
-  GRAVITY,
-  HULL_DUCK,
-  HULL_STAND,
 } from './constants'
-import { CONTENTS_WATER, type Hull } from './bsp'
-import { forwardOf } from './vec'
-import { type AimFrameState, newAimFrame, stepAimFrame } from './aimframe'
-import { type GaitState, gaitSequence, newGaitState, stepGait } from './gait'
-import { AIM_POSE_BY_WEAPON, DEFAULT_POSE } from './hitbox-bones'
 import {
   type Body,
-  type ShotHit,
-  LARGE_FLINCH_KNOCKBACK,
-  LARGE_FLINCH_SPEED_GATE,
-  LARGE_FLINCH_VEL_MOD,
-  SMALL_HIT_VEL_MOD,
   chainBaseDamages,
   computeDamage,
   fallDamage,
-  shouldDoLargeFlinch,
-  takeDamageImpulse,
+  type HitGroup,
   hitboxContains,
   hitboxesLocal,
+  LARGE_FLINCH_KNOCKBACK,
+  LARGE_FLINCH_SPEED_GATE,
+  LARGE_FLINCH_VEL_MOD,
+  type ShotHit,
+  SMALL_HIT_VEL_MOD,
+  shouldDoLargeFlinch,
+  takeDamageImpulse,
   toBodyFrame,
   traceShot,
   traceShotMulti,
   victimFlinch,
-  type HitGroup,
 } from './damage'
-import {
-  type StepState,
-  type StepSurface,
-  newStepState,
-  stepCountdown,
-  stepTick,
-  wadeAudible,
-  landingVolume,
-  unduckDrain,
-} from './footsteps'
-import { AMMO, type PenSpec } from './penetration'
-import {
-  type GunState,
-  currentDamage,
-  currentRangeMod,
-  landingPunch,
-  deployGun,
-  newGun,
-  secondaryAttack,
-  shotgunIdle,
-  startReload,
-  tickGun,
-  BURST_FOLLOWUP_DAMAGE,
-  BURST_FOLLOWUP_RANGEMOD,
-  tryBurstFollowUp,
-  tryFire,
-  autoReload,
-} from './gun'
-import type { GameMap } from './maps/arena'
-import {
-  type PlayerBox,
-  type PlayerMove,
-  type UserCmd,
-  eyeHeight,
-  newPlayerMove,
-  stepPlayer,
-} from './movement'
 import {
   type FlashlightState,
   newFlashlight,
@@ -87,12 +47,52 @@ import {
   turnOnFlashlight,
   updateFlashlight,
 } from './flashlight'
-import { type RadarState, newRadarState, radarStep } from './radar'
+import {
+  landingVolume,
+  newStepState,
+  type StepState,
+  type StepSurface,
+  stepCountdown,
+  stepTick,
+  unduckDrain,
+  wadeAudible,
+} from './footsteps'
+import { type GaitState, gaitSequence, newGaitState, stepGait } from './gait'
+import {
+  autoReload,
+  BURST_FOLLOWUP_DAMAGE,
+  BURST_FOLLOWUP_RANGEMOD,
+  currentDamage,
+  currentRangeMod,
+  deployGun,
+  type GunState,
+  landingPunch,
+  newGun,
+  secondaryAttack,
+  shotgunIdle,
+  startReload,
+  tickGun,
+  tryBurstFollowUp,
+  tryFire,
+} from './gun'
+import { AIM_POSE_BY_WEAPON, DEFAULT_POSE } from './hitbox-bones'
+import type { GameMap } from './maps/arena'
+import {
+  eyeHeight,
+  newPlayerMove,
+  type PlayerBox,
+  type PlayerMove,
+  stepPlayer,
+  type UserCmd,
+} from './movement'
+import { AMMO, type PenSpec } from './penetration'
+import { newRadarState, type RadarState, radarStep } from './radar'
 import { Rng } from './rng'
 import type { Vec3 } from './vec'
-import { type Box, rayBox } from './world'
-import { DEFAULT_ZOOM_SPEED, armouryReserve, weapon } from './weapons'
+import { forwardOf } from './vec'
+import { armouryReserve, DEFAULT_ZOOM_SPEED, weapon } from './weapons'
 import { nextBestSlot, shouldAutoSwitch } from './weaponswitch'
+import { type Box, rayBox } from './world'
 
 /** A dropped weapon on the ground (issue #44, row 1.84). [R] source-read. */
 export interface WeaponBox {
@@ -175,6 +175,11 @@ export interface Player {
   move: PlayerMove
   /** Gait state (StudioProcessGait port, gait.ts): gaitYaw and the aim blends. Not yet read by damage.ts. */
   gait: GaitState
+  /** Flinch sequence in progress (99 gut_flinch, 100 head_flinch; player.cpp:2937-2975) while tick < painUntilTick. A hit with the same sequence running does not restart it (SetAnimation only resets on a different sequence, player.cpp:3170); a different one restarts. */
+  painSeq: 0 | 99 | 100
+  painUntilTick: number
+  /** Msec of the player's latest command (flinch frame step dt); 10 until one runs. */
+  cmdMs: number
   /** pev->frame of the animated knife/elite aim sequence (aimframe.ts), advanced in PostThink next to the gait. */
   aimFrame: AimFrameState
   step: StepState
@@ -296,10 +301,80 @@ export const INTERP_TICKS = 10
  * sources, so the sum is [R] (row 1.73).
  */
 export const LAG_COMP_WINDOW_TICKS = MAX_UNLAG_TICKS + INTERP_TICKS
+/**
+ * Ticks (10 ms) the flinch sequence shows after the hit tick, as hold = (frames - 1) * commandTicks + 1, frames = 2 + ceil(1 / (30 * dt)):
+ * frame 0 at the hit tick and the next, then +min(255, 255 * 30 * dt) per command, back to the idle sequence the tick after 255. INFERRED from
+ * the rig cells at 10 ms (6 ticks), 40 ms and 50 ms (3 commands each; PR #827 README time law), not from the source. dt = the victim's command msec.
+ */
+export function flinchHoldTicks(cmdMs: number): number {
+  const frames = 2 + Math.ceil(1 / (30 * (cmdMs / 1000)) - 1e-9)
+  return (frames - 1) * Math.max(1, Math.round(cmdMs / (1000 / TICK_RATE))) + 1
+}
+
+/**
+ * The flinch sequence a hit on this group starts (0 = none): head and chest head_flinch (seq 100, measured pose, PR #827), shield 0, every other
+ * group gut_flinch (seq 99). The trigger conditions are [R] source read only, no rig row for the trigger conditions
+ * (player.cpp 1232-1257). Rig-measured only for the glock (small flinch) on arms; the large flinch (ShouldDoLargeFlinch, 9372: standing victim,
+ * rifle/scout/awp/deagle, not legs) is a [U] approximation here: same sequence by group in the source, plus knockback the sim does not tie to the pose.
+ * Source (player.cpp): the flinch call at TakeDamage 1232-1257
+ * runs BEFORE the armor split (1262-1290) and the health subtraction, so it does not depend on armor absorption or on the health damage
+ * (a fully absorbed or zero-health hit still flinches); only the early returns above it skip it (dead, shield hit, friendly fire off,
+ * protection). SetAnimation then picks by group (2937-2975). GENERIC (random) never occurs on a bullet hit.
+ */
+/** Frame of the flinch sequence at command i after the hit command (i = 0): 0 at the hit and the next, then +min(255, 255 * 30 * dt) per command (INFERRED, PR #827 README; nominal step, the rig's is real-time driven). */
+export function flinchFrame(i: number, cmdMs: number): number {
+  return i <= 1 ? 0 : Math.min(255, (i - 1) * 255 * 30 * (cmdMs / 1000))
+}
+
+/** SetAnimation(flinch) on a hit: a different sequence starts (frame 0, hold from now); the same one already running is not restarted (player.cpp:3170). */
+/** TEST SEAM [U]: restart rule override for mutant proofs. Default 'sequence' (as shipped); only test files set it, and they reset it. */
+export const flinchSwitches: {
+  restart: 'sequence' | 'never' | 'always'
+  knockback: number
+  velMod: number
+  /** Mutant: use the feet as the origin for the impulse direction (the pre-fix behaviour). */
+  feetOrigin: boolean
+} = {
+  restart: 'sequence',
+  knockback: LARGE_FLINCH_KNOCKBACK,
+  velMod: LARGE_FLINCH_VEL_MOD,
+  feetOrigin: false,
+}
+export function startFlinch(
+  v: { painSeq: 0 | 99 | 100; painUntilTick: number; cmdMs: number },
+  tick: number,
+  want: 0 | 99 | 100,
+): void {
+  if (!want) return
+  const running = tick < v.painUntilTick
+  const restart =
+    flinchSwitches.restart === 'always'
+      ? true
+      : flinchSwitches.restart === 'never'
+        ? !running
+        : !(running && v.painSeq === want)
+  if (!restart) return
+  v.painSeq = want
+  v.painUntilTick = tick + flinchHoldTicks(v.cmdMs)
+}
+
+/** The reference pev->origin is the hull center: feet + 36 standing, feet + 18 in the duck hull. The impulse direction is victim minus attacker ORIGIN (player.cpp TakeDamageImpulse), so a crouched attacker adds a z term. */
+function originOf(feet: Vec3, ducking: boolean): Vec3 {
+  if (flinchSwitches.feetOrigin) return feet
+  return [feet[0], feet[1], (feet[2] as number) + (ducking ? 18 : 36)]
+}
+
+export function painSeqFor(group: string): 0 | 99 | 100 {
+  if (group === 'shield') return 0
+  return group === 'head' || group === 'chest' ? 100 : 99
+}
 const HISTORY = LAG_COMP_WINDOW_TICKS // 600 ms at 100 Hz
 
 export class Game {
   tick = 0
+  /** Absolute seconds at tick 0 (the rig's timebase for duel replays; 0 elsewhere). Only the float32
+   * idle-decay deadline/comparisons read absolute time (judge ruling 2026-12-07). */
+  time0 = 0
   readonly players = new Map<number, Player>()
   readonly score: Record<TeamId, number> = { T: 0, CT: 0 }
   phase: RoundPhase = 'freeze'
@@ -359,6 +434,9 @@ export class Game {
       bot,
       move: newPlayerMove([0, 0, 0]),
       gait: newGaitState(),
+      painSeq: 0,
+      painUntilTick: 0,
+      cmdMs: 10,
       aimFrame: newAimFrame(),
       step: newStepState(),
       guns: {},
@@ -488,7 +566,7 @@ export class Game {
     // spot, skipping any spot with a living player within 64u (IsSpawnPointValid, living-only).
     // "Within 64u" is the engine sphere test: spot-to-player-BOX distance, strictly < 64.
     // A full circle TELEFRAGS (stock default: game.cpp:138 mp_kill_filled_spawn = "1",
-    // REGAMEDLL_ADD compiled in; player.cpp:5602-5622): every living player within 64u of the
+    // the add-on flag compiled in; player.cpp:5602-5622): every living player within 64u of the
     // first candidate takes world damage (200 DMG_GENERIC, no attacker) and the spawner takes
     // the spot.
     const start = (this.lastSpawn[p.team] + 1) % n
@@ -588,6 +666,7 @@ export class Game {
           g.ammo = old.ammo
           g.reserve = carriedReserve(old)
           g.silenced = old.silenced
+          g.kickDir = old.kickDir // m_iDirection lives on the weapon entity, which survives the round restart
           g.burstMode = old.burstMode // an HOLSTERED Glock keeps its mode until its next deploy clears it; a pending burst never carries
           p.guns[slot] = g
         }
@@ -665,6 +744,12 @@ export class Game {
     return (g && weapon(g.weaponId).zoomSpeed) || DEFAULT_ZOOM_SPEED
   }
 
+  /** The duck flip (PM_Duck) lands inside stepPlayer: record the tick the ducked flag rises so the crouch intro hitbox frames index from it. */
+  private trackDuckFlip(p: Player): void {
+    if (p.move.ducked && p.move.duckFlipTick === undefined) p.move.duckFlipTick = this.tick
+    else if (!p.move.ducked) p.move.duckFlipTick = undefined
+  }
+
   private bodies(atTick: number): Body[] {
     const snap = this.history[this.tick - atTick]
     const out: Body[] = []
@@ -674,18 +759,24 @@ export class Game {
         id: p.id,
         pos: rewound ?? p.move.pos,
         ducked: p.move.ducked,
+        // Rows since the duck flip: the dumped crouch intro frames (hitbox-bones-crouch). Current-tick based, like ducked itself ([U] rewind).
+        duckFrame:
+          p.move.ducked && p.move.duckFlipTick !== undefined
+            ? this.tick - p.move.duckFlipTick
+            : undefined,
         yaw: p.move.yaw, // [U] current facing, not rewound with the position history
         // Victim hitbox pose = the wielded weapon's ref_aim class (m_szAnimExtention, #437 doc).
         pose: AIM_POSE_BY_WEAPON[p.guns[p.slot]?.weaponId ?? ''] ?? DEFAULT_POSE,
         // Live pose inputs (gaitYaw state, aim blends). gaitsequence per SetAnimation's tail (gait.ts gaitSequence).
         gait: {
-          b0: p.gait.blend0,
+          b0: p.gait.yawBlendF, // m_flYaw, untruncated (the studio blend reads it, not the pev byte)
           b1: p.gait.blend1,
           yaw: p.gait.yaw,
           anglesX: -p.move.pitch / 3,
           seq: gaitSequence(Math.hypot(p.move.vel[0], p.move.vel[1]), p.move.ducked),
         },
         aimFrame: p.aimFrame.frame,
+        painSeq: this.tick < p.painUntilTick && p.painSeq ? p.painSeq : undefined,
         health: p.health,
         armor: p.armor,
         helmet: p.helmet,
@@ -834,6 +925,7 @@ export class Game {
             inp.dt,
             this.bodiesFor(p),
           )
+        this.trackDuckFlip(p)
         stepCountdown(p.step, inp.dt === undefined ? 1000 / TICK_RATE : inp.dt * 1000)
         // CWeaponBox::Touch has no freeze gate (weapons.cpp:2012-2036): a frozen player standing on a resting box takes it.
         this.touchBoxes(p, ev)
@@ -850,6 +942,7 @@ export class Game {
           inp.dt,
           this.bodiesFor(p),
         )
+      if (!inp.hold) this.trackDuckFlip(p)
       // A hold tick runs no movement step: a landing flagged by the previous step must not apply twice.
       // The hit-slowdown modifier also skips its PreThink recovery on a hold tick (it lives in
       // stepPlayer); whether the reference recovers on held ticks is unverified.
@@ -883,6 +976,7 @@ export class Game {
       if (!inp.hold && p.alive) this.drown(p, ev)
       // A player killed by this tick's landing plays no step.
       if (!inp.hold && p.alive) {
+        p.cmdMs = inp.dt === undefined ? 1000 / TICK_RATE : inp.dt * 1000
         // Footsteps (row 1.51): knee point at 0.2 x the active hull's height above the feet,
         // matching the reference's origin-centre - 0.3 x hull (the active hull follows `ducking`,
         // not the lagging `ducked` flag); feet wet reads from the swim water level. The knee and
@@ -913,7 +1007,7 @@ export class Game {
       // PostThink is skipped for a player dead BEFORE it runs (player.cpp:5366 `if (!IsAlive()) goto pt_end`):
       // a drown death (PreThink, :4772) or an earlier-tick death. A landing death still fires (see above).
       if (g && (p.alive || diedByLanding)) {
-        tickGun(g, this.tick)
+        tickGun(g, this.tick, this.time0 + this.tick * DT, inp.fire || inp.scope)
         // After the decay step, so the landing tick reads the full punch (rig: exactly fv x 0.013).
         if (!inp.hold && p.move.landed > 0) landingPunch(g, p.move.landed)
         if (inp.reload && !p.prevReload) startReload(g, this.tick)
@@ -928,6 +1022,7 @@ export class Game {
         } else {
           const fireIn = {
             tick: this.tick,
+            time: this.time0 + this.tick * DT,
             speed2d,
             onGround: p.move.onGround,
             ducked: p.move.ducked,
@@ -1008,7 +1103,8 @@ export class Game {
     for (const o of this.players.values()) {
       if (o.alive && o.id !== p.id && o.team === p.team) blockIds.add(o.id)
     }
-    for (const d of rays) {
+    for (let ri = 0; ri < rays.length; ri++) {
+      const d = rays[ri] as Vec3
       const { hits, terminal } = traceShotMulti(
         this.map.world,
         from,
@@ -1027,17 +1123,13 @@ export class Game {
       ends.push(end)
       if (terminal.kind === 'world') worldHits.push({ at: end, dir: d })
       if (!hits.length) continue
-      // VERIFIED (harness, glock): range falloff uses origin-to-origin distance, not muzzle-to-hit.
-      // The victim is measured where the hit was resolved (the rewound body), not where it stands now.
-      const odOf = (hit: (typeof hits)[number]): number => {
-        const victim = this.players.get(hit.target as number)
-        const vp = bodies.find((b) => b.id === victim?.id)?.pos ?? victim?.move.pos
-        if (!vp) return hit.dist
-        return Math.hypot(vp[0] - p.move.pos[0], vp[1] - p.move.pos[1], vp[2] - p.move.pos[2])
-      }
-      // Burst follow-ups (rig #107 amendment, VERIFIED 145-392u): 18 x 0.9^(d/500) - 0.9
-      // falloff assumed from source, base 18 fit to four rig points. The chain applies the
-      // falloff per hit from each hit's own segment (row 1.119 chain rule).
+      // Range falloff uses the distance to the hit point: FireBullets3 `flCurrentDistance = tr.flFraction * flDistance` (cbase.cpp:1431-1432),
+      // measured from the gun position along the ray, not origin to origin. The old origin-to-origin basis sat exactly on a floor edge at the
+      // 570 u duel range (25 * 0.75^(d/500) crosses 18 at 570.95) and read 18 where the rig reads 17 on some hits (10 ms glock fixture).
+      // The trace runs along the UNnormalized shot vector, so the distance is the traveled length over that vector's length (rig DUZHITF:
+      // hypot(end - src) / dist = 1.000162 / 1.00045 / 1.000316 on the three logged hits, = |forward + spread terms|). Burst follow-ups: base 25,
+      // range mod 0.9 (FireRemaining). The chain applies the falloff per hit from each hit's own segment (row 1.119 chain rule).
+      const rawLen = g.rayRawLen[ri] ?? 1
       const base =
         burstFollowUp && w.burst
           ? (w.burst.followUpDamage ?? BURST_FOLLOWUP_DAMAGE) // famas: 30 (FireRemaining)
@@ -1052,7 +1144,7 @@ export class Game {
         base,
         mod,
         // Buckshot measures the eye-to-hit distance (source: tr.flFraction x range), not origin-to-origin.
-        hits.map((h) => ({ ...h, od: w.fire?.bullet === 'buckshot' ? h.dist : odOf(h) })),
+        hits.map((h) => ({ ...h, od: h.dist / rawLen })),
         w.fire?.bullet === 'buckshot' ? w.fire.range : undefined,
       )
       for (let k = 0; k < hits.length; k++) {
@@ -1069,6 +1161,8 @@ export class Game {
           this.flinchRng.range(-1, 1),
         )
         this.damage(p, victim, r.health, r.armorLoss, hit.group, w.id, ev)
+        // gut_flinch (seq 99) for every group but head and chest (those play head_flinch, seq not in the data yet); the sequence the trace sees from the next tick.
+        if (victim.alive) startFlinch(victim, this.tick, painSeqFor(hit.group))
         // Hit slowdown (row 1.130): the small branch starts ground-velocity recovery from 0.5
         // with no knockback; the large branch (shouldDoLargeFlinch, no roll) knocks the victim
         // 170 u/s away from the attacker and starts recovery at 0.65, but only under 300 u/s
@@ -1079,11 +1173,11 @@ export class Game {
           const spd = Math.hypot(victim.move.vel[0], victim.move.vel[1], victim.move.vel[2])
           if (spd < LARGE_FLINCH_SPEED_GATE)
             takeDamageImpulse(
-              p.move.pos,
-              vp,
+              originOf(p.move.pos, p.move.ducking),
+              originOf(vp, victim.move.ducking),
               victim.move,
-              LARGE_FLINCH_KNOCKBACK,
-              LARGE_FLINCH_VEL_MOD,
+              flinchSwitches.knockback,
+              flinchSwitches.velMod,
             )
         } else {
           takeDamageImpulse(p.move.pos, vp, victim.move, 0, SMALL_HIT_VEL_MOD)
@@ -1213,7 +1307,9 @@ export class Game {
       stab &&
       bodies.some(
         (b) =>
-          b.id !== p.id && b.alive && hitboxContains(toBodyFrame(b, from, dir).o, b.ducked, b.pose),
+          b.id !== p.id &&
+          b.alive &&
+          hitboxContains(toBodyFrame(b, from, dir).o, b.ducked, b.pose, b.duckFrame),
       )
     if (startSolid) hit = { kind: 'none', dist: range }
     const lineFrac = hit.kind === 'none' ? 1 : Math.min(1, hit.dist / range)
@@ -1252,7 +1348,7 @@ export class Game {
         if (stab) {
           // Backstab (wpn_knife.cpp:566-577): attacker aim forward 2D, normalized, against the victim's
           // pev->angles forward 2D, which is NOT renormalized. pev->angles pitch is the view pitch / 3
-          // (rig-verified on retail HLDS, row 1.166), so the victim side shrinks by cos(pitch / 3):
+          // (rig-verified on the reference engine, row 1.166), so the victim side shrinks by cos(pitch / 3):
           // the gate is cos(pitch/3) * cos(yawDiff) > 0.80, strictly greater (the >= mutant is
           // boundary-only and no real angle pair gives an exactly-0.80 float dot).
           const af = Game.norm2(dir)
@@ -1294,7 +1390,7 @@ export class Game {
   /**
    * The source's hull-trace fallback: the engine's UTIL_TraceHull runs the move hull against the
    * victim's axis-aligned collision box (pev->mins/maxs, x/y +/-16, z 0..HULL), NOT against hitboxes -
-   * expanded by the duck-hull half extents (16 xy / 18 z). Two rig-verified rules (retail HLDS hull
+   * expanded by the duck-hull half extents (16 xy / 18 z). Two rig-verified rules (the reference engine hull
    * probe, judge-ruled 12-05, row 1.166):
    * - A hull-path hit pays the generic x1 multiplier (swing 15, stab 65), never a hitgroup (60/18/11): the
    *   hit is reported as 'chest' (x1).
@@ -1382,7 +1478,7 @@ export class Game {
   private touchPickups(p: Player, ev: GameEvent[]): void {
     this.map.pickups.forEach((pk, i) => {
       if (this.pickupTaken[i]) return
-      // Under REGAMEDLL_FIXES CArmoury has its own SetObjectCollisionBox (weapons.cpp:2847):
+      // Under the fixes flag CArmoury has its own SetObjectCollisionBox (weapons.cpp:2847):
       // absmin = origin + (-16,-16,0), absmax = origin + (16,16,16) - the model bounds are never
       // used (CWeaponBox the same at :2471). Touch is the engine abs-box overlap; the player abs
       // box is the hull (+-16 x/y, 72 standing / 36 ducked) plus the 1u touch epsilon, so the
@@ -1560,7 +1656,7 @@ export class Game {
       g.scoped = 0
       g.resumeScope = 0
       g.reloadDoneTick = 0
-      // Shotgun shell state is NOT reset here: Holster clears it only under REGAMEDLL_FIXES (stock
+      // Shotgun shell state is NOT reset here: Holster clears it only under the fixes flag (stock
       // keeps it), and DefaultDeploy writes an already-past idle time, so a reload resumes after the
       // redeploy (weapons.cpp:1510, 1680-1688).
       g.punchPitch = carried.pitch

@@ -168,7 +168,7 @@ describe('melee model (row 1.166)', () => {
     expect(b2.health).toBe(35)
   })
 
-  // Row 1.166, rig-verified on retail HLDS (18 runs, Main 12-05): the victim's forward is NOT renormalized.
+  // Row 1.166, rig-verified on the reference engine (18 runs, Main 12-05): the victim's forward is NOT renormalized.
   // pev->angles pitch is the view pitch / 3, so the effective gate is cos(pitch/3) * cos(yawDiff) > 0.80.
   const stabAt = (victimYaw: number, victimPitch: number) => {
     const { g, a, b } = mk()
@@ -336,7 +336,7 @@ describe('melee model (row 1.166)', () => {
     expect(b2.health).toBe(100)
   })
 
-  // Row 1.166, retail HLDS hull probe (judge-ruled 12-05).
+  // Row 1.166, the reference engine hull probe (judge-ruled 12-05).
   it('hull-path hits pay generic x1: swing 15 and stab 65, reported as chest, never head/stomach/legs', () => {
     for (const stab of [false, true]) {
       // Re-derived 12-05 under the judge-ruled hull (collision box +/-16 + duck-hull 16): the eye

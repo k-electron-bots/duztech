@@ -2,7 +2,7 @@ import { Room } from '@duztech/room'
 import type { TeamId } from '@duztech/sim'
 import { describe, expect, it } from 'vitest'
 
-// Rows 1.86 / 1.101, source-derived. ReGameDLL_CS multiplay_gamerules.cpp:2165-2188 TeamStacked
+// Rows 1.86 / 1.101, source-derived. The reference source tree, multiplay_gamerules.cpp:2165-2188 TeamStacked
 // (mp_limitteams = 2, m_iLimitTeams). The expected value is recomputed here from the source
 // formula, never read from the replica:
 //   newTeam == curTeam                      -> FALSE (allowed)

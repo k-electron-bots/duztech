@@ -219,7 +219,12 @@ describe('row 1.169 differential (cumulative budget vs per-segment source model)
       maxLen: 2132, // 12-06 (judge-approved): derived from the revised onehanded table's box entry plane (was 2130, 2131 before 12-05); census counts 2289/2207/3226 unchanged; AIM position does not affect it
     })
     for (const id of ['ak47', 'm4a1', 'deagle', 'famas'])
-      expect(row(id)).toMatchObject({ walled: 3226, reached: 82, multiWall: 0, maxLen: 503 }) // 12-06: 502 -> 503, same derived entry-plane stat as the awp 2132 (judge look: pen-2 twin of the approved change)
+      expect(row(id)).toMatchObject({ walled: 3226, reached: 82, multiWall: 0, maxLen: 504 })
+    // 12-08: maxLen 503 -> 504, judge-APPROVED re-pin with disclosure (ledger #895): a downstream derived
+    // stat of 500e6d8, the judge-ruled standing-table replacement (verified svct margin rule + dump-derived
+    // standing onehanded table) - the longest pen-2 line's near face moved 1u under the verified rule.
+    // Census verified unchanged before the re-pin: walled 3226, reached 82, multiWall 0, flips 0, dmgDiff 0,
+    // awp side (2132/2289/2207) untouched. Prior moves: 12-06 502 -> 503 (same derived entry-plane stat).
   })
 })
 

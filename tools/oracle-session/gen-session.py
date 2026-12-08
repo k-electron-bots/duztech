@@ -1,4 +1,4 @@
-"""Generate session v1: ~60 s of scripted play for the ReGameDLL-vs-sim session differential.
+"""Generate session v1: ~60 s of scripted play for the reference-dll-vs-sim session differential.
 Row format: forward,side,up,buttons,pitch,yaw,msec,select,seed
 buttons: 1 attack, 2 jump, 4 duck, 2048 attack2 (scope), 8192 reload
 select: 0 none, 1 knife, 2 ak47 (hook SelectItem by name). Loadout: DUZ_GIVE=weapon_ak47.

@@ -1,9 +1,9 @@
 import { describe, expect, it } from 'vitest'
 import { computeDamage } from '../src/damage'
 import {
-  type FireInput,
   currentSpread,
   deployGun,
+  type FireInput,
   newGun,
   secondaryAttack,
   startReload,
@@ -49,9 +49,12 @@ const fire = (g: ReturnType<typeof newGun>, tick: number, o: Partial<FireInput> 
     ...o,
   })
 
-/** One tick with the trigger UP (the release edge the source clamps the shot counter on). */
-const release = (g: ReturnType<typeof newGun>, tick: number) =>
-  tryFire(g, {
+/** One tick with the trigger UP, in the source's ItemPostFrame order (judge-confirmed 2026-12-08):
+ * tickGun runs first and consumes the release edge (m_bDelayFire -> clamp 15 + stamp f32(time)+0.4f,
+ * no step that frame), then tryFire records the button state. Call order matches game.ts PostThink. */
+const release = (g: ReturnType<typeof newGun>, tick: number) => {
+  tickGun(g, tick, undefined, false)
+  return tryFire(g, {
     tick,
     seed: 0,
     speed2d: 0,
@@ -63,6 +66,7 @@ const release = (g: ReturnType<typeof newGun>, tick: number) =>
     triggerEdge: false,
     rng: new Rng(1),
   })
+}
 
 /** Continue an existing gun: hold the trigger from `start`, 1 tick at a time, for n shots. */
 function sprayFrom(
@@ -76,7 +80,7 @@ function sprayFrom(
   const yaw: number[] = []
   let shots = 0
   for (let t = start; shots < n; t++) {
-    tickGun(g, t)
+    tickGun(g, t, undefined, true) // the trigger is down on these ticks, fired or not: no idle decay step
     const s = currentSpread(M4, g, { ...stand, ...o })
     if (
       fire(g, t, {
@@ -454,22 +458,24 @@ describe('r3 review: reload gating, release clamp, counter rounding (source)', (
   })
 
   it('trigger release clamps the shots counter to 15 (source): a 30-shot spray and a 0.75 s pause fires 1.0, 0.3, 0.3', () => {
-    // The pause is NOT enough to drain the clamped 15: the FIXES steps re-anchor from the current
-    // frame (weapons.cpp:1145-1156), so each lands on the third 0.01 s tick (oracle akfire rows
-    // 179-197), and 15 steps need 0.4 + 15 x 0.03 = 0.85 s. The stale 1.0 still fires first.
+    // The pause is NOT enough to drain the clamped 15: the FIXES deadline is f32(time + 0.4) on the release edge
+    // and re-anchors CURRENT time + 0.0225 per step (weapons.cpp:1114-1156), landing every third 0.01 s tick.
+    // Expectations are derived from the float32 model (judge ruling 2026-12-07: the earlier 13-steps count was
+    // tied to the fitted integer anchor and carries no weight): 12 steps land in the 0.75 s window here, and the
+    // stale 1.0 still fires first.
     const g = newGun('m4a1')
     const last = sprayFrom(g, 1000, 30).g.lastShotTick
     release(g, last + 1)
     expect(g.shots).toBeLessThanOrEqual(15)
     for (let t = last + 2; t <= last + 76; t++) tickGun(g, t) // 0.75 s pause
-    expect(g.shots).toBe(2) // 13 steps landed
+    expect(g.shots).toBe(3) // 12 steps landed
     g.ammo = 30 // test convenience: mag refilled; the pin is the counter/accuracy path
     const after = sprayFrom(g, last + 77, 3)
     expect(after.spreads[0]).toBeCloseTo(0.02, 6) // the stale 1.0 fires first
-    // The first shot increments the decayed counter 2 -> 3 and the acc recomputes from the
+    // The first shot increments the decayed counter 3 -> 4 and the acc recomputes from the
     // post-increment counter (float ladder, weapons.h:1386).
-    expect(after.spreads[1]).toBeCloseTo(0.02 * (0.3 + 27 / 220), 6)
-    expect(after.spreads[2]).toBeCloseTo(0.02 * (0.3 + 64 / 220), 6)
+    expect(after.spreads[1]).toBeCloseTo(0.02 * (0.3 + 64 / 220), 6)
+    expect(after.spreads[2]).toBeCloseTo(0.02 * (0.3 + 125 / 220), 6)
   })
 
   it('kickBack reads the same integer counter as the accuracy update (FIXES integer decay)', () => {

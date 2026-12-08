@@ -70,7 +70,7 @@ function runDrop(fixture: string) {
   return divs
 }
 
-describe('sim Game vs ReGameDLL oracle: spawn drops on aim_duztec (DUZ_SETPOS free fall)', () => {
+describe('sim Game vs reference dll oracle: spawn drops on aim_duztec (DUZ_SETPOS free fall)', () => {
   it('plateau drop matches frame by frame', () => {
     const divs = runDrop('mapdrop-plateau')
     for (const d of divs)

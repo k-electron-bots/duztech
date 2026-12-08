@@ -12,7 +12,7 @@ import {
 import { Rng } from '../src/rng'
 import { weapon } from '../src/weapons'
 
-// Row 1.122, source: ReGameDLL wpn_glock18.cpp (Deploy :69, GLOCK18Fire :155-190, Reload :270-282),
+// Row 1.122, source: reference dll wpn_glock18.cpp (Deploy :69, GLOCK18Fire :155-190, Reload :270-282),
 // wpn_usp.cpp (Deploy, USPFire :156-185, Reload :262-270), wpn_m4a1.cpp (M4A1Fire :134-146, Reload
 // :232-244), wpn_awp.cpp (PrimaryAttack/AWPFire: no m_flAccuracy at all).
 // Lifecycle: Deploy and a successful Reload START write the weapon's base accuracy; every shot reads the

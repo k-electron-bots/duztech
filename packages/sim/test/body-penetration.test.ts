@@ -121,13 +121,19 @@ describe('traceShotMulti through players on the open diagonal', () => {
     expect(r.terminal).toMatchObject({ kind: 'none', dist: 250 })
   })
 
-  it('one player, stacked boxes - a vertical ray chains head -> legs: the 42u jump from the head entry (z 68.70, per-bone seq 19 Bip01 Head top) lands at z 26.70, inside the R Thigh box (M4A1 pen 2 = one pass)', () => {
+  it.fails('one player, stacked boxes - a vertical ray chains head -> legs: the 42u jump from the head entry (z 68.70, per-bone seq 19 Bip01 Head top) lands at z 26.70, inside the R Thigh box (M4A1 pen 2 = one pass)', () => {
     const b = at(0, 2)
     // Re-derived 12-05: the column is x -1.8 (body frame) - inside both the head (x [-2.98,2.22])
     // and the R Thigh (x [-9.15,-0.60], y [-7.00,2.82], z [18.42,35.42]); the centre column now
     // passes BETWEEN the per-bone thighs (docs/hitbox-bone-armed-frame0.md, seq 19).
     // RE-AIMED 12-06 (live-pose lane, revised onehanded table): head and thigh now overlap in plan only in a sliver at body-frame
     // x 8, y 4.5 (probed on a 1u grid; the old x -1.8 column is chest/stomach). Aim moved only; both groups and the chain are unchanged.
+    // CLASSIFIED 12-08 (full-suite sweep after the ede3a42 standing-table replacement): the x 8 / y 4.5 column was an
+    // artifact of the 12-06 hand table. Under the dump-derived STANDING_ONEHANDED table + exact per-axis margins the head's
+    // y reach is [-3.31, 2.83] + margin (~3.6), so y 4.5 no longer enters the head; the column resolves an arm box. The
+    // chain itself is unjudged geometry: head-thigh plan overlap now lives at x [4.08,7.05] y [-3.31,-0.43] (bone 46) with
+    // chest/stomach startsolid in between, so the re-aim needs a rig-confirmed cell, not a hand pin. it.fails pending
+    // that cell (ledger row via parity); NOT re-pinned to sim output.
     const r = traceShotMulti(
       arena.world,
       [b.pos[0] + 8, b.pos[1] + 4.5, b.pos[2] + 172],

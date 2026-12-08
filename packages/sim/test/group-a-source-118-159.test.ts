@@ -8,8 +8,7 @@ import { weapon } from '../src/weapons'
 /**
  * Group A verification, batch 2: rows 1.118, 1.159.
  * Label: reviewed (source-derived) pending. NOT VERIFIED (reserved for rig/binary rows).
- * Every expected value below is transcribed from the ReGameDLL_CS source (rehlds/ReGameDLL_CS,
- * regamedll/dlls, stock build: no REGAMEDLL_FIXES, no BUILD_LATEST_FIXES) or from a rig number
+ * Every expected value below is transcribed from the reference source tree (dlls/, stock build: no fixes flag, no latest-fixes flag) or from a rig number
  * recorded in docs/fidelity-coverage.md. None comes from a replica constant. Where the replica
  * diverges, the case is pinned with it.fails and recorded in the row.
  */

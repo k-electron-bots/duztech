@@ -10,8 +10,8 @@ import { loadArena, surfaceTexture } from '../src/maps/arena'
 import {
   AMMO,
   MATERIALS,
-  type PenSpec,
   materialOfTexture,
+  type PenSpec,
   penetrationChain,
   penetrationJump,
 } from '../src/penetration'
@@ -61,7 +61,11 @@ const EYE_Z = 224 + 53
 // passes over it, so every z-64 head shot moves to its centre. Same hitgroup (head); positions, distances and expectations unchanged.
 const HEAD_Z = 56.5
 const shooterX = -2464 - 15.9 // 15.9u west of the wall entry face
-const targetX = -2456 + 16 + 5.310743 // side-on chest near face 16u past the exit face (per-bone Spine3 entry plane)
+// Re-derived 12-07 (the victim's x is the scene's one free parameter; the rig log gives hg 2, D 13.99 and the
+// 15.9/16 segments, not the victim position): placed so the VERIFIED-rule crosspoint (dump-derived standing
+// table + margin, DIST_EPSILON short of the expanded face) lands 16.0u past the exit face. The 12-06 constant
+// 5.310743 put the hand-fitted table's raw Spine3 face there; the faithful geometry moves it +0.4439.
+const targetX = -2456 + 16 + 5.7546661 // side-on chest crosspoint 16u past the exit face
 const shot = (id: string) =>
   traceShot(
     arena.world,
@@ -259,13 +263,13 @@ describe('thick walls (budget by jump)', () => {
       w,
       [0, 0, 53],
       [1, 0, 0],
-      [body(170.310743, 0, 0, 90)],
+      [body(170.7546661, 0, 0, 90)],
       1,
       8192,
       spec('m4a1'),
     )
     expect(h.kind).toBe('player')
-    expect(h.dist).toBeCloseTo(165, 5) // near face at 170.310743-5.310743 (per-bone side face, seq 19 Spine3 entry plane), 1u past the exit face
+    expect(h.dist).toBeCloseTo(165, 5) // expanded-hull crosspoint at 170.7546661-5.7546661 (re-derived 12-07, see the 8u ledge cell), 1u past the exit face
   })
   it('a 7.9u slab (box worlds have no trace inset, so 8u would sit exactly on the jump) is passed by an M4A1 but not by a pen-1 gun', () => {
     const w = new World([[100, -50, 0, 107.9, 50, 200]])
@@ -330,19 +334,19 @@ describe('1.169 segment reach: factors and the jump (boundary pins on synthetic 
 })
 
 describe('1.169 player-pass gate: a segment longer than the gate (strictly) ends the bullet AFTER its hit lands', () => {
-  // The first player's chest side face sits 5.310743u short of its origin x (re-derived 12-05:
-  // per-bone onehanded Spine3 entry plane along the z-53 centre-column ray, computed from the
-  // seq 19 matrices - docs/hitbox-bone-armed-frame0.md; side-on so the 42u pass jump clears the
-  // body). x = D + 6.2368 (rounded down 0.00006) puts the hit a hair under D: the rotated-box
-  // face is no clean decimal, so the exactly-at-gate case carries a sub-0.0001 residue and the
-  // dist assertions read closeTo(3); the boundary pins are the 100u under/over cases.
+  // The first player's chest crosspoint sits 5.7546661u short of its origin x (re-derived 12-07: the
+  // VERIFIED margin rule + dump-derived standing table replace the hand-fitted table's raw face, +0.4439
+  // from the 12-06 slab constant; side-on so the 42u pass jump clears the body). x = D + 5.7546 (rounded
+  // down 0.0000661) puts the hit a hair under D: the crosspoint is no clean decimal, so the exactly-at-gate
+  // case carries a sub-0.0001 residue and the dist assertions read closeTo(3); the boundary pins are the
+  // 100u under/over cases.
   const shoot = (id: string, d1: number, w?: World) => {
     const range = (weapon(id).fire as { range: number }).range
     const hits = traceShotMulti(
       w ?? new World([]),
       [0, 0, 53],
       [1, 0, 0],
-      [body(d1 + 5.3107, 0, 0, 90), { ...body(d1 + 105.3107, 0, 0, 90), id: 3 }],
+      [body(d1 + 5.7546, 0, 0, 90), { ...body(d1 + 105.7546, 0, 0, 90), id: 3 }],
       1,
       range,
       spec(id),

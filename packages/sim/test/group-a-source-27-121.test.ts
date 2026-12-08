@@ -9,8 +9,7 @@ import { armouryReserve } from '../src/weapons'
 /**
  * Group A verification, batch 2: rows 1.27, 1.121.
  * Label: reviewed (source-derived) pending. NOT VERIFIED (reserved for rig/binary rows).
- * Every expected value below is transcribed from the ReGameDLL_CS source (rehlds/ReGameDLL_CS,
- * regamedll/dlls, stock build: no REGAMEDLL_FIXES, no BUILD_LATEST_FIXES) or from a rig number
+ * Every expected value below is transcribed from the reference source tree (dlls/, stock build: no fixes flag, no latest-fixes flag) or from a rig number
  * recorded in docs/fidelity-coverage.md. None comes from a replica constant. Where the replica
  * diverges, the case is pinned with it.fails and recorded in the row.
  */
@@ -142,7 +141,7 @@ describe('1.121 armoury pickup', () => {
     expect(a.guns[1]?.reserve).toBe(60)
   })
   // ArmouryTouch: GiveNamedItem fills the clip, then GiveAmmo(giveAmount, ammo, maxRounds) adds min(give, max)
-  // (weapons.cpp:2656-2670, stock items only: famas/sg550/galil/ump45/pistols are REGAMEDLL_ADD).
+  // (weapons.cpp:2656-2670, stock items only: famas/sg550/galil/ump45/pistols are the add-on flag).
   it('the armoury reserve table matches armouryItemInfo', () => {
     const GIVE: Record<string, number> = {
       mp5: 60,

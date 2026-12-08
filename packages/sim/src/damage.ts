@@ -1,19 +1,31 @@
 import { FALL_DAMAGE_SCALE, FALL_SAFE_VELOCITY, HULL_DUCK, HULL_STAND } from './constants'
-import type { Vec3 } from './vec'
-import { type Box, type RayWorld, rayBox } from './world'
-import { BONE_BOXES_BY_POSE, DEFAULT_POSE, type AimPose } from './hitbox-bones'
-import { type PoseBox, TRACE_HITBOX_EPSILON, poseBoxes, traceLive } from './pose'
+import type { BoneBox } from './hitbox-bones'
+import { type AimPose, BONE_BOXES_BY_POSE, DEFAULT_POSE } from './hitbox-bones'
+import { CROUCH_ONEHANDED_INTRO, CROUCH_ONEHANDED_SETTLED } from './hitbox-bones-crouch'
+import { STANDING_ONEHANDED } from './hitbox-bones-standing'
 import {
   DEFAULT_MATERIAL,
   MATERIALS,
-  PLAYER_PASS_MULT,
   type PenSpec,
   type PenWall,
-  type ShotPath,
+  PLAYER_PASS_MULT,
   penetrationChain,
   penetrationJump,
+  type ShotPath,
 } from './penetration'
+import {
+  BULLET_TRACE_LENGTH,
+  type HullTrace,
+  hullCheck,
+  hullPlanes,
+  type MissContract,
+  type PoseBox,
+  poseBoxes,
+  traceLiveHull,
+} from './pose'
+import type { Vec3 } from './vec'
 import type { WeaponDef } from './weapons'
+import type { Box, RayWorld } from './world'
 
 export type HitGroup = 'head' | 'chest' | 'stomach' | 'arms' | 'legs'
 export const HIT_MULT: Record<HitGroup, number> = {
@@ -22,7 +34,7 @@ export const HIT_MULT: Record<HitGroup, number> = {
   stomach: 1.25,
   arms: 1,
   legs: 0.75,
-} // all VERIFIED (harness hitgroup runs: head 4x, stomach 1.25x, legs 0.75x, arms 1x)
+} // all VERIFIED (harness hitgroup runs: head 4x, stomach 1.25x, legs 0.75x, arms 1x) [R]
 
 export interface Body {
   id: number
@@ -42,6 +54,10 @@ export interface Body {
    */
   /** pev->frame of an animated knife/elite aim sequence (aimframe.ts); absent = 0. */
   aimFrame?: number
+  /** Rows since the duck flip while ducked (0-4 = the dumped crouch intro frames, 5+ = settled); absent when standing. */
+  duckFrame?: number
+  /** Victim's flinch sequence (99 gut_flinch, 100 head_flinch) while it runs: the live boxes use that pose whatever the weapon class. */
+  painSeq?: 99 | 100
   gait?: { b0: number; b1: number; yaw: number; anglesX: number; seq: number }
   health: number
   armor: number
@@ -127,63 +143,107 @@ export function toBodyFrame(b: Pick<Body, 'pos' | 'yaw'>, o: Vec3, d: Vec3): { o
  * stretched by 1/s, which preserves the ray parameter t. skipBones excludes bones this bullet already
  * passed through (same role as the old per-box `passed` keys).
  */
+/** Test seam (default off, measurement only): ducked victims use the standing table with the z-stretch (the pre-#871 approximation). Mutant for cv-awp-s1. */
+export const hitboxSwitches = { standingWhenDucked: false }
+
+/** The ducked onehanded box set: the dumped crouch intro frames for the first 5 rows after the flip, then the settled pose (#871). */
+function crouchBoxes(duckFrame?: number): readonly BoneBox[] {
+  return duckFrame !== undefined && duckFrame < CROUCH_ONEHANDED_INTRO.length
+    ? CROUCH_ONEHANDED_INTRO[duckFrame]
+    : CROUCH_ONEHANDED_SETTLED
+}
+
+/**
+ * sv_clienttrace is FIXED AT 1 (judge 2026-12-07): the stock server resets it to 1 every gamerules Think
+ * (multiplayer gamerules source), so the runtime cvar never deviates on the oracle. The expansion rule
+ * (VERIFIED): margin_j = (svct/2) * colsum_j |R_bone| + DIST_EPSILON, applied at trace time, never baked.
+ * The svct 0 plain-AABB path (hitgroup 0, no hitboxes) is never reachable on the oracle and is not ported.
+ */
+const SV_CLIENTTRACE = 1
+
 export function traceHitboxes(
   o: Vec3,
   d: Vec3,
   ducked: boolean,
   pose?: AimPose,
   skipBones?: ReadonlySet<number>,
+  duckFrame?: number,
+  contract?: MissContract,
 ): { t: number; group: HitGroup; bone: number } | null {
-  const s = (ducked ? HULL_DUCK : HULL_STAND) / HULL_STAND
-  const oz = o[2] / s
-  const dz = d[2] / s
-  let best: { t: number; group: HitGroup; bone: number } | null = null
-  for (const hb of BONE_BOXES_BY_POSE[pose ?? DEFAULT_POSE]) {
-    if (skipBones?.has(hb.bone)) continue
-    const px = o[0] - hb.t[0]
-    const py = o[1] - hb.t[1]
-    const pz = oz - hb.t[2]
-    // bone space: p_b = R^T (p - t), d_b = R^T d (R orthonormal, so t keeps body-frame units)
-    const bo = [
-      hb.r[0] * px + hb.r[1] * py + hb.r[2] * pz,
-      hb.r[3] * px + hb.r[4] * py + hb.r[5] * pz,
-      hb.r[6] * px + hb.r[7] * py + hb.r[8] * pz,
-    ]
-    const bd = [
-      hb.r[0] * d[0] + hb.r[1] * d[1] + hb.r[2] * dz,
-      hb.r[3] * d[0] + hb.r[4] * d[1] + hb.r[5] * dz,
-      hb.r[6] * d[0] + hb.r[7] * d[1] + hb.r[8] * dz,
-    ]
-    const mn = hb.min as readonly number[]
-    const mx = hb.max as readonly number[]
-    // slab clip, same semantics as rayBox: entry distance >= 0 (0 when starting inside), null on a miss
-    let tmin = 0
-    let tmax = Number.POSITIVE_INFINITY
-    let miss = false
-    for (let a = 0; a < 3; a++) {
-      const da = bd[a] as number
-      const oa = bo[a] as number
-      if (Math.abs(da) < 1e-9) {
-        if (oa < (mn[a] as number) || oa > (mx[a] as number)) {
-          miss = true
-          break
-        }
-      } else {
-        let t1 = ((mn[a] as number) - oa) / da
-        let t2 = ((mx[a] as number) - oa) / da
-        if (t1 > t2) [t1, t2] = [t2, t1]
-        tmin = Math.max(tmin, t1)
-        tmax = Math.min(tmax, t2)
-        if (tmin > tmax) {
-          miss = true
-          break
-        }
-      }
-    }
-    if (!miss && (best === null || tmin < best.t))
-      best = { t: tmin, group: hb.group, bone: hb.bone }
+  // Ducked onehanded: the dumped crouch pose (hitbox-bones-crouch, #871) replaces the z-stretch approximation. Other classes keep
+  // the stretch (no crouch capture yet, OPEN). The reference holds the standing pose through the 400 ms transition and flips at
+  // +410 ms with no interpolation; the sim's ducked flag flips the same way, so the box set switches with it.
+  const crouch =
+    ducked && (pose ?? DEFAULT_POSE) === 'onehanded' && !hitboxSwitches.standingWhenDucked
+  const s = ducked && !crouch ? HULL_DUCK / HULL_STAND : 1
+  const o2: Vec3 = [o[0], o[1], o[2] / s]
+  const d2: Vec3 = [d[0], d[1], d[2] / s]
+  // All classes use the VERIFIED studio-hull rule (judge 2026-12-07: margin rule applied to standing in this
+  // PR, replacing the known-unfaithful raw slab clip; the calibrated slab pins were re-derived, before/after
+  // listed in the PR). Standing onehanded uses the dump-derived STANDING_ONEHANDED table (hitbox-bones-standing,
+  // the dumped idle pose: the hand-fitted baked table absorbed the missing margin into its box fit, which
+  // double-counts under the verified rule). The ducked non-onehanded classes keep the z-stretch approximation
+  // on their baked tables (no crouch capture for them yet, OPEN); gameplay standing bodies with gait use the
+  // live-pose hull rule already.
+  if (!crouch) {
+    if (!ducked && (pose ?? DEFAULT_POSE) === 'onehanded')
+      return traceBoneBoxes(o, d, STANDING_ONEHANDED, SV_CLIENTTRACE, skipBones, contract)
+    return traceBoneBoxes(
+      o2,
+      d2,
+      BONE_BOXES_BY_POSE[pose ?? DEFAULT_POSE],
+      SV_CLIENTTRACE,
+      skipBones,
+      contract,
+    )
   }
-  return best
+  return traceBoneBoxes(o, d, crouchBoxes(duckFrame), SV_CLIENTTRACE, skipBones, contract)
+}
+
+/**
+ * The engine's studio-hull line trace against a raw bone-box set (the hitbox-bones tables): the same
+ * 6-plane-hull rule as traceLiveHull (judge 2026-12-07, VERIFIED expansion rule) - each hitbox's planes
+ * push out by |n . size| along their world normals with size the (svct/2) cube, DIST_EPSILON the
+ * signed-distance crosspoint offset along the plane normal. Per-hitbox copy condition:
+ * i == 0 || allsolid || startsolid || fraction < current, hitgroup set unconditionally; a start inside
+ * a box registers with fraction 1 and no clip. `expand` is the sv_clienttrace value; the hull half-size
+ * is expand / 2.
+ */
+export function traceBoneBoxes(
+  o: Vec3,
+  d: Vec3,
+  boxes: readonly BoneBox[],
+  expand: number,
+  skipBones?: ReadonlySet<number>,
+  contract?: MissContract,
+): { t: number; group: HitGroup; bone: number } | null {
+  const p1 = [o[0], o[1], o[2]]
+  const p2 = p1.map((v, i) => (v as number) + BULLET_TRACE_LENGTH * (d[i] as number))
+  let best: { fraction: number; group: HitGroup; bone: number; inside: boolean } | null = null
+  let first = true
+  for (const hb of boxes) {
+    if (skipBones?.has(hb.bone)) continue
+    const tr: HullTrace = { fraction: 1, startSolid: false, allSolid: true }
+    hullCheck(hullPlanes(hb, expand / 2), 0, 0, 1, p1, p2, tr)
+    if (first || tr.allSolid || tr.startSolid || tr.fraction < (best?.fraction ?? 1)) {
+      best = {
+        fraction: tr.fraction,
+        group: hb.group,
+        bone: hb.bone,
+        inside: tr.allSolid || tr.startSolid,
+      }
+      first = false
+    }
+  }
+  // A start inside a box (startsolid/allsolid) keeps the hull's hit group with the trace at t = 0 (the engine logs fraction 1).
+  if (best?.inside) return { t: 0, group: best.group, bone: best.bone }
+  if (best && best.fraction < 1)
+    return { t: best.fraction * BULLET_TRACE_LENGTH, group: best.group, bone: best.bone }
+  if (contract && boxes.length > 0 && !skipBones?.has((boxes[0] as BoneBox).bone)) {
+    contract.missGroup = (boxes[0] as BoneBox).group
+    contract.missBone = (boxes[0] as BoneBox).bone
+  }
+  return null
 }
 
 /** Distance the bullet jumps past a flesh hit before retracing (FireBullets3 vecSrc = hit + dir x 42). [R] */
@@ -195,23 +255,43 @@ const PLAYER_PASS_JUMP = 42
  * a whiff, rig-verified 2026-12-06, stab-y180-contact.md d24). Same bone-space transform and
  * ducked z-scale as traceHitboxes.
  */
-export function hitboxContains(o: Vec3, ducked: boolean, pose?: AimPose): boolean {
-  const s = (ducked ? HULL_DUCK : HULL_STAND) / HULL_STAND
+export function hitboxContains(
+  o: Vec3,
+  ducked: boolean,
+  pose?: AimPose,
+  duckFrame?: number,
+): boolean {
+  const crouch =
+    ducked && (pose ?? DEFAULT_POSE) === 'onehanded' && !hitboxSwitches.standingWhenDucked
+  const s = ducked && !crouch ? HULL_DUCK / HULL_STAND : 1
   const oz = o[2] / s
-  for (const hb of BONE_BOXES_BY_POSE[pose ?? DEFAULT_POSE]) {
+  for (const hb of crouch
+    ? crouchBoxes(duckFrame)
+    : !ducked && (pose ?? DEFAULT_POSE) === 'onehanded'
+      ? STANDING_ONEHANDED
+      : BONE_BOXES_BY_POSE[pose ?? DEFAULT_POSE]) {
     const px = o[0] - hb.t[0]
     const py = o[1] - hb.t[1]
     const pz = oz - hb.t[2]
     const bx = hb.r[0] * px + hb.r[1] * py + hb.r[2] * pz
     const by = hb.r[3] * px + hb.r[4] * py + hb.r[5] * pz
     const bz = hb.r[6] * px + hb.r[7] * py + hb.r[8] * pz
+    // VERIFIED margin rule (judge 2026-12-07) for the startsolid contains check, all classes: the bone-space
+    // AABB expands per axis by (svct/2) * colsum_a |R|, i.e. half the row sum of |hb.r| (rows are R^T).
+    const e = [0, 1, 2].map(
+      (a) =>
+        (SV_CLIENTTRACE / 2) *
+        (Math.abs(hb.r[3 * a] as number) +
+          Math.abs(hb.r[3 * a + 1] as number) +
+          Math.abs(hb.r[3 * a + 2] as number)),
+    )
     if (
-      bx >= (hb.min[0] as number) &&
-      bx <= (hb.max[0] as number) &&
-      by >= (hb.min[1] as number) &&
-      by <= (hb.max[1] as number) &&
-      bz >= (hb.min[2] as number) &&
-      bz <= (hb.max[2] as number)
+      bx >= (hb.min[0] as number) - (e[0] as number) &&
+      bx <= (hb.max[0] as number) + (e[0] as number) &&
+      by >= (hb.min[1] as number) - (e[1] as number) &&
+      by <= (hb.max[1] as number) + (e[1] as number) &&
+      bz >= (hb.min[2] as number) - (e[2] as number) &&
+      bz <= (hb.max[2] as number) + (e[2] as number)
     )
       return true
   }
@@ -244,7 +324,15 @@ export function liveBoxes(b: Body): PoseBox[] | null {
   )
     return null
   const g = b.gait
-  return poseBoxes(g.b0, g.b1, g.yaw, g.anglesX, g.seq, cls, b.aimFrame ?? 0)
+  return poseBoxes(
+    g.b0,
+    g.b1,
+    g.yaw,
+    g.anglesX,
+    g.seq,
+    b.painSeq === 100 ? 'headFlinch' : b.painSeq === 99 ? 'flinch' : cls,
+    b.aimFrame ?? 0,
+  )
 }
 
 export interface ShotHit {
@@ -350,18 +438,18 @@ export function traceShotMulti(
       let hit: { t: number; group: HitGroup; bone: number } | null
       if (live) {
         // Live pose: the boxes already carry the gait rotation, so the ray is only translated to the feet.
-        const lh = traceLive(
+        const lh = traceLiveHull(
           live,
           [traceFrom[0] - b.pos[0], traceFrom[1] - b.pos[1], traceFrom[2] - b.pos[2]],
           dir,
-          TRACE_HITBOX_EPSILON,
-          Number.POSITIVE_INFINITY,
+          undefined,
+          undefined,
           passed.get(b.id),
         )
         hit = lh ? { t: lh.t, group: LIVE_GROUP[lh.group] ?? 'chest', bone: lh.bone } : null
       } else {
         const lr = toBodyFrame(b, traceFrom, dir)
-        hit = traceHitboxes(lr.o, lr.d, b.ducked, b.pose, passed.get(b.id))
+        hit = traceHitboxes(lr.o, lr.d, b.ducked, b.pose, passed.get(b.id), b.duckFrame)
       }
       if (hit && hit.t + skip < bestT) {
         bestT = hit.t + skip
@@ -512,7 +600,7 @@ export function computeDamage(
   path?: ShotPath,
 ): { health: number; armorLoss: number; flinchDamage: number } {
   // VERIFIED (harness D-rows): the reference floors AFTER range scaling, BEFORE the hit-group multiplier
-  // Divisor 500 and traveled-distance basis: SOURCE-verified, ReGameDLL FireBullets3 (dlls/cbase.cpp:1432) iCurrentDamage *= Q_pow(flRangeModifier, flCurrentDistance / 500). The rig ladders are consistent with it but do not discriminate 500 from 512.
+  // Divisor 500 and traveled-distance basis: SOURCE-verified, the reference server's FireBullets3 (dlls/cbase.cpp:1432) iCurrentDamage *= Q_pow(flRangeModifier, flCurrentDistance / 500). The rig ladders are consistent with it but do not discriminate 500 from 512.
   // Through walls: per-segment int truncation (VERIFIED, issue #5 comment 7376842580): travel loss and dmgMod floor at each step, hit group last.
   const stages = path?.walls.length ? penetrationChain(baseDamage, rangeMod, path) : null
   let dmg =

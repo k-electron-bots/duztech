@@ -1,9 +1,9 @@
 import { describe, expect, it } from 'vitest'
 import { computeDamage, hitboxes, traceShot } from '../src/damage'
 import {
-  type FireInput,
   autoReload,
   currentSpread,
+  type FireInput,
   newGun,
   startReload,
   tickGun,
@@ -95,10 +95,13 @@ describe('hit tracing', () => {
     alive: true,
   }
   it('hits the head box at eye height and the legs low', () => {
-    // re-aimed 12-06: the revised baked onehanded table (no gait on this body) has the head at z 55.5..57.5 (was eye z 64); centre 56.5
-    const head = traceShot(world, [0, 0, 56.5], [1, 0, 0], [body], 1)
+    // re-aimed 12-07 (SIM-DERIVED, no rig cell covers this construction): the dump-derived standing table
+    // (hitbox-bones-standing) puts the head at (3.8, -5.0, 53.5) and the aiming arm guards it front-on (a +x
+    // ray at head height lands arms for z 50.5..56 - faithful arm-guard under the verified margin rule). The
+    // head window is side-on: a +y ray at x 3.8 lands head for z 53.5..56; aim mid-band.
+    const head = traceShot(world, [303.8, -200, 54.5], [0, 1, 0], [body], 1)
     expect(head).toMatchObject({ kind: 'player', target: 2, group: 'head' })
-    // Per-bone legs at calf height span y [-6.05, +3.33]; y -8 slips under the envelopes.
+    // Legs still land down the centreline: the dumped pose's feet span z ~2.7..9.2 at y -5.5 (calves 15..23).
     const legs = traceShot(world, [0, -5.5, 10], [1, 0, 0], [body], 1)
     expect(legs.group).toBe('legs')
   })

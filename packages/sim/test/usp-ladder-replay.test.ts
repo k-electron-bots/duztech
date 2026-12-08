@@ -9,7 +9,7 @@ import { weapon } from '../src/weapons'
 // multiplier; traveled distance, not the setup distance.
 // CAVEAT (measured 12-05): these 8 rows do NOT discriminate the divisor. Any divisor from 480 to 520 gives the same
 // 8 truncated ints, so a /512 mutant passes this file. The divisor is anchored in the SOURCE, not in captures:
-// ReGameDLL FireBullets3 (dlls/cbase.cpp:1432) does iCurrentDamage *= Q_pow(flRangeModifier, flCurrentDistance / 500),
+// reference dll FireBullets3 (dlls/cbase.cpp:1432) does iCurrentDamage *= Q_pow(flRangeModifier, flCurrentDistance / 500),
 // with flCurrentDistance the accumulated traveled distance (which also matches the ladder's traveled basis). The
 // captures here, the wall-chain row 1.106 and AWP 113@512 are consistent with /500 but do not discriminate it.
 const LADDER: { traveled: number; base: number; want: number }[] = [

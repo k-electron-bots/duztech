@@ -1,4 +1,4 @@
-import { Rng, newGun, tickGun, tryFire } from '@duztech/sim'
+import { newGun, Rng, tickGun, tryFire } from '@duztech/sim'
 import { describe, expect, it } from 'vitest'
 import {
   applyCameraRoll,
@@ -35,11 +35,11 @@ describe('applyViewPunch', () => {
     expect(v.yaw).toBeCloseTo(10, 6)
   })
 
-  it('M4A1: standing shot 1 kicks 0.650 up and 0.350 to one side (recorded m4stand-20261203, see m4a1-harness.test.ts)', () => {
+  it('M4A1: standing shot 1 kicks 0.650 up and 0.350 left (recorded lf-m4a1-s0/s1/s12345-r1; fresh m_iDirection 0 gives a negative lateral kick, weapons.cpp:756/760-762)', () => {
     const g = shoot('m4a1', 300, newGun('m4a1'), false)
     const v = applyViewPunch(0, 0, { pitch: g.punchPitch, yaw: g.punchYaw })
     expect(v.pitch).toBeCloseTo(-0.65, 3)
-    expect(Math.abs(v.yaw)).toBeCloseTo(0.35, 3)
+    expect(v.yaw).toBeCloseTo(-0.35, 3)
   })
 
   it('glock: sustained fire leaves the camera exactly where the mouse put it (recorded 0.000)', () => {
@@ -49,19 +49,20 @@ describe('applyViewPunch', () => {
     expect(v).toEqual({ yaw: 33, pitch: -7 })
   })
 
-  it('signs yaw like the sim: positive sim punchYaw turns the camera +yaw, negative turns it -yaw', () => {
+  it('maps positive and negative sim punchYaw to matching camera yaw changes', () => {
     expect(applyViewPunch(10, 0, { pitch: 1, yaw: 0.5 })).toEqual({ yaw: 10.5, pitch: -1 })
     expect(applyViewPunch(10, 0, { pitch: 1, yaw: -0.5 })).toEqual({ yaw: 9.5, pitch: -1 })
-    // From the live sim: M4A1 stand shot 1 with the start direction +1 is +0.35 yaw.
+    // The first M4A1 KickBack is negative: fresh m_iDirection is 0 (weapons.cpp:756/760-762),
+    // and the rig confirms punchy=-0.3500 on the first-shot rows of lf-m4a1-s0/s1/s12345-r1.
     const g = shoot('m4a1', 300, newGun('m4a1'), false)
-    expect(g.yawDir).toBe(1)
-    expect(applyViewPunch(0, 0, { pitch: g.punchPitch, yaw: g.punchYaw }).yaw).toBeCloseTo(0.35, 3)
+    expect(g.kickDir).toBe(-1)
+    expect(applyViewPunch(0, 0, { pitch: g.punchPitch, yaw: g.punchYaw }).yaw).toBeCloseTo(-0.35, 3)
     const flipped = newGun('m4a1')
-    flipped.yawDir = -1
+    flipped.kickDir = 1
     shoot('m4a1', 300, flipped, false)
     expect(
       applyViewPunch(0, 0, { pitch: flipped.punchPitch, yaw: flipped.punchYaw }).yaw,
-    ).toBeCloseTo(-0.35, 3)
+    ).toBeCloseTo(0.35, 3)
   })
 
   it('keeps pitch inside the mouse clamp when the kick would push past it', () => {

@@ -5,7 +5,7 @@ import { loadArena } from '../src/maps/arena'
 import { WEAPONS, weapon } from '../src/weapons'
 
 // Row 1.25, per weapon. SOURCE-DERIVED ([R], not rig-measured: rig-blocked, see the ledger row).
-// Every in-game weapon's Deploy() in ReGameDLL_CS (regamedll/dlls/wpn_shared/wpn_<id>.cpp), read 12-04:
+// Every in-game weapon's Deploy() in the reference source tree (dlls/wpn_shared/wpn_<id>.cpp), read 12-04:
 //   knife   Deploy: m_iSwing = 0, max speed, DefaultDeploy. Holster (not Deploy) writes m_flNextAttack = 0.5 s,
 //           and the NEXT weapon's DefaultDeploy overwrites it with 0.75, so the knife's own deploy gate is 0.75.
 //   usp     Deploy: m_flAccuracy = 0.92, DefaultDeploy.

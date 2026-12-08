@@ -4,14 +4,14 @@ import { Game } from '../src/game'
 import { loadArena } from '../src/maps/arena'
 
 // Wall-slide + step-up differentials on aim_duztec (DUZ_SETPOS, scripted input, source-built
-// ReGameDLL oracle on retail HLDS). wallslide: yaw -45 into the y=-432 wall -> lateral velocity
+// reference dll oracle on the reference engine). wallslide: yaw -45 into the y=-432 wall -> lateral velocity
 // clipped away, slide east while climbing the 16u staircase, corner onto the x=-2016 wall, slide
 // south at ~201 u/s. stepup: yaw 0 east from the lower floor, up four 16u steps (step-height path),
 // blocked dead by the 28u face at x=-2017 (over STEP_HEIGHT, no climb). The oracle origin is the
 // hull centre (feet + 36). in.csv rows: forward,side,up,buttons,pitch,yaw,msec.
 // Both traces cross an armoury_entity M4A1 on the upper platform (origin ~(-2051,-720,0) for
 // stepup, (-2048,-480,0) for wallslide). The touch is the engine abs-box overlap: CArmoury's
-// SetObjectCollisionBox is origin + (-16,-16,0)..(16,16,16) (weapons.cpp:2847, REGAMEDLL_FIXES),
+// SetObjectCollisionBox is origin + (-16,-16,0)..(16,16,16) (weapons.cpp:2847, the fixes flag),
 // the player box the hull +-16 plus the 1u touch epsilon, reach 33 on both axes - x measured
 // both ways in these fixtures [32.78, 33.70), y/z source-only [R source, x binary]. The sim's
 // old +-28 point box fired 2 frames late (fixed in the armoury-touch commit). Geometry, the
@@ -99,7 +99,7 @@ function run(name: string, setpos: [number, number, number]) {
   return divs
 }
 
-describe('sim Game vs ReGameDLL oracle: aim_duztec wall-slide and step-up', () => {
+describe('sim Game vs reference dll oracle: aim_duztec wall-slide and step-up', () => {
   it('wall-slide: diagonal impact, velocity clip, slide + staircase, corner slide', () => {
     const divs = run('wallslide', [-2240, -416, -27.9688])
     for (const d of divs)

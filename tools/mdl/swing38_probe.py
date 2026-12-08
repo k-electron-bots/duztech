@@ -1,6 +1,6 @@
 """swing38 ray probe: does any pose variation put a stomach hitbox (group 3) on the +38 knife line?
 usage: python3 swing38_probe.py MODEL.mdl   (stdlib only, reuses hitbox.py parser/pose math)
-Ray (from melee-hull-swing38 fixture row 300 + ReGameDLL CKnife::SwingAgain): attacker eye = origin + (0,0,17),
+Ray (from melee-hull-swing38 fixture row 300 + reference dll CKnife::SwingAgain): attacker eye = origin + (0,0,17),
 pitch +38 (down), yaw 0, length KNIFE_SWING_DISTANCE 48. Victim origin (-1152,-896,-27.9688), yaw 0, feet = origin-36."""
 import sys, os, math, struct
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))

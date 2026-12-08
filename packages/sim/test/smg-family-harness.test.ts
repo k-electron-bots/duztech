@@ -23,7 +23,7 @@ import { weapon } from '../src/weapons'
  *   UMP45: [R] (row 1.152): floor(n^2/210) + 0.5, cap 1.0, deploy 0.0 (QUADRATIC).
  *   P90:   [R] (row 1.153): floor(n^2/175) + 0.45, cap 1.0, deploy 0.2 (QUADRATIC).
  * Floor flags: the MAC10/TMP/UMP45/P90 ladders floor because the source divisor is a const int
- * in the non-REGAMEDLL_FIXES branch (integer division); MP5's divisor is the double 220.1, so
+ * in the stock branch (integer division); MP5's divisor is the double 220.1, so
  * its ladder stays unfloored. Cones are NOT ported (legacy placeholders stay; rig-verify queued
  * per the rows) and only MP5 is rig-verified.
  */
@@ -135,8 +135,9 @@ describe('shared cubic-family behavior still holds for SMGs', () => {
   it('trigger release clamps the counter to 15 (source release clamp)', () => {
     const g = mk('p90')
     sprayN(g, 1, 20)
-    // release the trigger: next tick with trigger false clamps shots to 15
-    tickGun(g, g.lastShotTick + 1)
+    // release the trigger: tickGun consumes m_bDelayFire on this first no-buttons frame (clamp 15 +
+    // stamp, no step; judge-confirmed 2026-12-08) - the buttonsDown arg names this tick's state.
+    tickGun(g, g.lastShotTick + 1, undefined, false)
     tryFire(g, {
       tick: g.lastShotTick + 2,
       seed: 0,

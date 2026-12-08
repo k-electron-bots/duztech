@@ -374,7 +374,7 @@ describe('rig geometry pin (run tag3)', () => {
     for (let i = 0; i < 80; i++) g.step() // deploy
     b.move.vel = [249.99, 0, 0]
     // Victim runs +x. The rig tracked the aim at origin+24 and landed a large-branch hit
-    // (chest); our leg box reaches higher than GoldSrc's, so +24 reads legs here - aim +40
+    // (chest); our leg box reaches higher than the reference engine's, so +24 reads legs here - aim +40
     // to land the same chest branch.
     const aim = aimAt(g, 1, 2, 40)
     setInput(g, 1, aim, true)

@@ -12,7 +12,7 @@ import {
 } from '../src/observer'
 import { ACCELERATE, STOP_SPEED } from '@duztech/sim'
 
-// Rows 1.89/1.15, source: ReGameDLL observer.cpp + player.cpp (StartDeathCam/StartObserver) +
+// Rows 1.89/1.15, source: reference dll observer.cpp + player.cpp (StartDeathCam/StartObserver) +
 // pm_shared.cpp PM_SpectatorMove. The first mode is OBS_ROAMING (m_iObserverLastMode init), jump
 // cycles chase -> in-eye -> roaming, attack/attack2 cycle the target over ANY living player
 // (mp_forcecamera 0), a dead chase target is dropped 2 s after it dies, inputs are throttled to
