@@ -39,7 +39,9 @@ describe('crouch class tables (#914)', () => {
   })
   it('the intro frames serve for the first 5 rows after the flip, then the settled pose (rifle)', () => {
     for (let f = 0; f < 5; f++) {
-      const p = centre(headOf(CROUCH_RIFLE_INTRO[f]!))
+      const boxes = CROUCH_RIFLE_INTRO[f]
+      if (boxes == null) throw new Error(`missing rifle intro frame ${f}`)
+      const p = centre(headOf(boxes))
       const hit = traceHitboxes(
         [-100, p[1] as number, p[2] as number],
         [1, 0, 0],
@@ -53,7 +55,9 @@ describe('crouch class tables (#914)', () => {
   })
   it('the knife intro frames serve likewise', () => {
     for (let f = 0; f < 5; f++) {
-      const p = centre(headOf(CROUCH_KNIFE_INTRO[f]!))
+      const boxes = CROUCH_KNIFE_INTRO[f]
+      if (boxes == null) throw new Error(`missing knife intro frame ${f}`)
+      const p = centre(headOf(boxes))
       const hit = traceHitboxes(
         [-100, p[1] as number, p[2] as number],
         [1, 0, 0],
