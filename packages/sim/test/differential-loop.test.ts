@@ -50,7 +50,7 @@ describe('differential loop', () => {
     },
   )
   it('every stored duel capture runs with its pinned conditions holding', () => {
-    const { rows: all } = runAll(/seed/)
+    const { rows: all } = runAll(/f10|f40|m4|m5/)
     expect(all.length).toBeGreaterThan(0)
     for (const r of all) expect(r.status).not.toBe('CONDITION_MISMATCH')
   })

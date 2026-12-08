@@ -115,6 +115,10 @@ export interface DuelSpec {
   clients: [ClientSpec] | [ClientSpec, ClientSpec]
   holdFire?: 'sustain' | 'command'
   seed?: number
+  /** The rig's logged head-kick draws (DUZKICK draw=), in order. The sim's flinch roll takes them instead of its own stream. */
+  kickDraws?: number[]
+  /** Rows each client's capture holds. The rig run length is a capture limit (its frame count), so the sim runs exactly as many rows as the rig wrote. */
+  rows?: [number, number]
 }
 
 export interface DuelResult {
@@ -151,10 +155,21 @@ export const rigHitGroupClass = (g: number): number => (g === 5 ? 4 : g === 7 ? 
 
 const f4 = (v: number): number => Math.round(v * 1e4) / 1e4
 
-export function runDuel(spec: DuelSpec, in1: number[][], in2: number[][]): DuelResult {
+export function runDuel(spec: DuelSpec, in1: number[][], in2In: number[][]): DuelResult {
+  // A shorter idle script for the second client is padded with its last command (the rig keeps the target idle).
+  const in2 = [...in2In]
+  if (in2.length > 0 && spec.clients.length === 2)
+    while (in2.length < in1.length) in2.push(in2[in2.length - 1] as number[])
   const map = loadArena()
   const g = new Game(map, 1)
   g.awaitingStart = false
+  if (spec.kickDraws) {
+    // The retail engine RNG behind the head-kick z is unseeded; the rig now logs a seeded draw per kick, and the sim takes the same one.
+    const q = [...spec.kickDraws]
+    ;(g as unknown as { flinchRng: { range(lo: number, hi: number): number } }).flinchRng = {
+      range: () => q.shift() ?? 0,
+    }
+  }
   const two = spec.clients.length === 2
   const clients = (
     two ? spec.clients : [spec.clients[0], { ...spec.clients[0], team: 'CT' as const }]
@@ -191,7 +206,8 @@ export function runDuel(spec: DuelSpec, in1: number[][], in2: number[][]): DuelR
     p.input = { ...p.input, cmd: { ...p.input.cmd, yaw: c.yaw } }
   })
 
-  const nRows = Math.max(in1.length, in2.length)
+  const lim: [number, number] = spec.rows ?? [in1.length, in2.length]
+  const nRows = Math.max(lim[0], lim[1])
   const outs: [number[][], number[][]] = [[], []]
   const events: Ev[] = []
   const rowTicks: number[] = []
@@ -201,8 +217,8 @@ export function runDuel(spec: DuelSpec, in1: number[][], in2: number[][]): DuelR
   let simTime = GRID_T0
 
   for (let k = 0; k < nRows; k++) {
-    const rows = [in1[k], in2[k]]
-    const msec = ((rows[0] ?? rows[1]) as number[])[6] as number
+    const rows = [k < lim[0] ? in1[k] : undefined, k < lim[1] ? in2[k] : undefined]
+    const msec = ((rows[0] ?? rows[1]) as number[])[6] as number // both clients share one msec per row on this grid
     if (msec % 10 !== 0)
       throw new Error(`row ${k}: msec ${msec} is not a multiple of the 10 ms sim tick`)
     const ticks = msec / 10
@@ -446,4 +462,12 @@ export function parseRigEvents(text: string, inp: number[][]): Ev[] {
     }
   }
   return out
+}
+
+/** The rig's logged head-kick draws, in order (DUZKICK t victim draw). */
+export function parseKickDraws(text: string): number[] {
+  return text
+    .split('\n')
+    .filter((l) => l.startsWith('DUZKICK '))
+    .map((l) => Number(kv(l).draw))
 }

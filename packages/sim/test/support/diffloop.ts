@@ -3,7 +3,14 @@
 // in fixtures/oracle (re-capture only when the rig build md5 in the manifest changes).
 import { existsSync, readFileSync } from 'node:fs'
 import { type Csv, compare, conditionMismatch, parseCsv, type Report, textLine } from './divergence'
-import { type ClientSpec, checkPinned, parseIn, parseRigEvents, runDuel } from './duel'
+import {
+  type ClientSpec,
+  checkPinned,
+  parseIn,
+  parseKickDraws,
+  parseRigEvents,
+  runDuel,
+} from './duel'
 
 const ORACLE = new URL('../fixtures/oracle/', import.meta.url)
 const rd = (f: string) => readFileSync(new URL(f, ORACLE), 'utf8')
@@ -67,10 +74,9 @@ function moveScenario(name: string, msec: number): Scenario {
 interface Manifest {
   captures: {
     id: string
-    seeds: number[]
-    env: Record<string, string>
-    inputs: string[]
-    outputs: string[]
+    seeds?: number[]
+    env?: Record<string, string>
+    cells?: { files: string; msec?: number; primary?: boolean }[]
   }[]
 }
 
@@ -79,20 +85,32 @@ const weaponOf = (v: string | undefined): string =>
 const nums = (v: string | undefined, n: number): number[] =>
   (v ?? '').split(',').slice(0, n).map(Number)
 
-function duelScenario(cap: Manifest['captures'][number], seed: number): Scenario {
-  const dir = `duel/${cap.id}/`
-  const name = `${cap.id} seed ${seed}`
+/** "m40-s{0,1,12345}-r{1,2}" -> every file stem. */
+function expand(pat: string): string[] {
+  const m = /\{([^}]*)\}/.exec(pat)
+  if (!m) return [pat]
+  return (m[1] as string).split(',').flatMap((v) => expand(pat.replace(m[0], v)))
+}
+
+function duelScenario(
+  capId: string,
+  dir: string,
+  stem: string,
+  msec: number,
+  env: Record<string, string>,
+): Scenario {
+  const name = `${capId} ${stem}`
   return {
     name,
     validation: false,
     run() {
       const rig: [Csv, Csv] = [
-        parseCsv(rd(`${dir}seed${seed}.out1.csv`)),
-        parseCsv(rd(`${dir}seed${seed}.out2.csv`)),
+        parseCsv(rd(`${dir}${stem}.out1.csv`)),
+        parseCsv(rd(`${dir}${stem}.out2.csv`)),
       ]
-      const in1 = parseIn(rd(`${dir}seed${seed}.in1.csv`))
-      const in2 = parseIn(rd(`${dir}target.in2.csv`))
-      const e = cap.env
+      const in1 = parseIn(rd(`${dir}${stem}.in1.csv`))
+      const in2 = parseIn(rd(`${dir}target.m${msec}.in2.csv`))
+      const e = env
       const client = (n: 1 | 2, team: 'T' | 'CT'): ClientSpec => ({
         team,
         weapon: weaponOf(e[`DUZ_GIVE${n}`]),
@@ -103,14 +121,19 @@ function duelScenario(cap: Manifest['captures'][number], seed: number): Scenario
         ...startFromRow0(rig[n - 1] as Csv),
       })
       const t1 = (e.DUZ_FIRST ?? 't').startsWith('ct') ? 'CT' : 'T'
+      const evText = rd(`${dir}${stem}.events.txt`)
       const sim = runDuel(
-        { scenario: name, clients: [client(1, t1), client(2, t1 === 'T' ? 'CT' : 'T')] },
+        {
+          scenario: name,
+          clients: [client(1, t1), client(2, t1 === 'T' ? 'CT' : 'T')],
+          kickDraws: parseKickDraws(evText),
+        },
         in1,
         in2,
       )
       const cond = checkPinned(rig, sim.out)
       if (cond.length) return [conditionMismatch(name, cond)]
-      const rigEv = parseRigEvents(rd(`${dir}seed${seed}.events.txt`), in1)
+      const rigEv = parseRigEvents(evText, in1)
       return [1, 2].map((ent) =>
         compare(rig[ent - 1] as Csv, sim.out[ent - 1] as Csv, {
           scenario: `${name} ent${ent}`,
@@ -128,7 +151,15 @@ export function scenarios(): Scenario[] {
     for (const ms of [40, 50]) if (has(`cadence/${n}-${ms}.in.csv`)) out.push(moveScenario(n, ms))
   if (has('duel/manifest.json')) {
     const mf = JSON.parse(rd('duel/manifest.json')) as Manifest
-    for (const cap of mf.captures) for (const s of cap.seeds) out.push(duelScenario(cap, s))
+    // A capture without its own env (the v2 cells) uses the setup of the first capture; the first run of each cell (r1) is replayed.
+    const env = (mf.captures.find((c) => c.env)?.env ?? {}) as Record<string, string>
+    for (const cap of mf.captures)
+      for (const cell of cap.cells ?? [])
+        for (const stem of expand(cell.files).filter((f) => /-r1$/.test(f))) {
+          const ms = cell.msec ?? Number(/^[a-z]+(\d+)-/.exec(stem)?.[1])
+          if (has(`duel/${cap.id}/${stem}.out1.csv`))
+            out.push(duelScenario(cap.id, `duel/${cap.id}/`, stem, ms, cap.env ?? env))
+        }
   }
   return out
 }
