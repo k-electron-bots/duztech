@@ -1,0 +1,19 @@
+#!/usr/bin/env python3
+"""gen-fl2.py SEED MSEC > in1.csv : flinch time-law cell at MSEC rows. Cycle k even = ARM aim (offset AY,AZ at victim plane), odd = CHEST (-2.5,-7). Durations are authored in ms and rounded up to whole rows. Env SX SHY SHZ NCYC AY AZ."""
+import sys,math,os
+seed=int(sys.argv[1]); M=int(sys.argv[2]); R=[]
+sx=float(os.environ.get('SX','-2129.99')); shy=float(os.environ.get('SHY','0')); shz=float(os.environ.get('SHZ','0')); ncyc=int(os.environ.get('NCYC','4'))
+ay=float(os.environ.get('AY','16')); az=float(os.environ.get('AZ','-8'))
+def aim(ty,tz):
+    dx=-1930-sx; return -math.degrees(math.atan2(tz+10.9688,dx)), math.degrees(math.atan2(ty,dx))
+def row(b,P,Y): R.append('0,0,0,%d,%.5f,%.5f,%d,0,%d'%(b,P,Y,M,seed))
+def rows(ms): return -(-ms//M)
+Pa,Ya=aim(ay-shy,az-shz); Pc,Yc=aim(-2.5-shy,-7-shz)
+for _ in range(rows(600)): row(0,0,0)
+for k in range(ncyc):
+    P,Y=(Pa,Ya) if k%2==0 else (Pc,Yc)
+    if k==0: row(2048,P,Y)
+    for _ in range(rows(30)): row(0,P,Y)
+    row(1,P,Y)
+    for _ in range(rows(800)): row(0,P,Y)
+print('\n'.join(R))

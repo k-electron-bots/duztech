@@ -1,0 +1,19 @@
+import re,sys,csv
+# per-hit: hit time, hg, victim seq/frame/vel/origin for 16 ticks after (VF seq/frame, out2 ox,oy,oz,vx,vy,vz)
+def load(c):
+    ev=[l for l in open(c+'.events.txt')]
+    hits=[(float(re.search(r't=(\S+)',l)[1]),int(re.search(r'hg=(\d+)',l)[1]),float(re.search(r'dmgpre=(\S+)',l)[1])) for l in ev if l.startswith('DUZHITF')]
+    vf={}
+    for l in ev:
+        if l.startswith('DUZVF'):
+            g=round(float(re.search(r'grid=(\S+)',l)[1]),4); vf[g]=(int(re.search(r'seq=(\d+)',l)[1]),float(re.search(r'frame=(\S+)',l)[1]))
+    o={}
+    for r in csv.DictReader(open(c+'.out2.csv')): o[round(float(r['time']),4)]=r
+    return hits,vf,o
+for c in sys.argv[1:]:
+    hits,vf,o=load(c); print('##',c)
+    for t,hg,d in hits:
+        print(' hit t=%.4f hg=%d dmgpre=%g'%(t,hg,d))
+        for k in range(0,16):
+            g=round(t+0.01*k,4); r=o.get(g); v=vf.get(g)
+            if r: print('   +%d seq=%s frame=%s v=(%s,%s,%s) o=(%s,%s,%s)'%(k,v and v[0],v and v[1],r['vx'],r['vy'],r['vz'],r['ox'],r['oy'],r['oz']))
