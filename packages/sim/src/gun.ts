@@ -488,6 +488,9 @@ export function currentSpread(
 // INSTANCE: it starts at 0 (negative) because nothing initializes it except the g3sg1 and sg550 fire functions (=1, wpn_g3sg1.cpp:189, wpn_sg550.cpp:192, as ruled; not read by me), it is changed
 // only by the flip draw, and it persists across shots, reloads and rounds (a respawn builds a fresh gun, so it is 0 again). MEASURED: the first m4a1 lateral kick is
 // negative in cells lf-m4a1-s1/s0/s12345 (PR #849). The non-KickBack recoil path keeps yawDir.
+/** Test seam (default off, measurement only): never flip the lateral kick direction. The draw is still consumed. Mutant for the kb-flip cells. */
+export const kickSwitches = { noFlip: false }
+
 export function kickBack(g: GunState, k: KickBack, n: number, rng: Rng): void {
   const up = n <= 1 ? k.upBase : k.upBase + k.upMod * n
   const side = n <= 1 ? k.lateralBase : k.lateralBase + k.lateralMod * n
@@ -496,8 +499,10 @@ export function kickBack(g: GunState, k: KickBack, n: number, rng: Rng): void {
   if (k.lateralMax === 0) g.punchYaw += side * g.kickDir
   else if (Math.abs(g.punchYaw) < k.lateralMax)
     g.punchYaw = Math.max(-k.lateralMax, Math.min(k.lateralMax, g.punchYaw + side * g.kickDir))
-  if (k.directionChange > 0 && rng.next() < 1 / (k.directionChange + 1))
-    g.kickDir = g.kickDir === 1 ? -1 : 1
+  if (k.directionChange > 0) {
+    const flip = rng.next() < 1 / (k.directionChange + 1)
+    if (flip && !kickSwitches.noFlip) g.kickDir = g.kickDir === 1 ? -1 : 1
+  }
 }
 
 /**
