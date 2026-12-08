@@ -1,0 +1,18 @@
+DUZKB k=0 draw=7 range=7 weapon=22 site=765 cellseed=1
+DUZKICK k=0 victim=2 draw=-0.4318711 cellseed=1
+DUZKB k=1 draw=0 range=7 weapon=22 site=765 cellseed=1
+DUZKICK k=1 victim=2 draw=-0.6553483 cellseed=1
+DUZKB k=2 draw=7 range=7 weapon=22 site=765 cellseed=1
+DUZKICK k=2 victim=2 draw=0.8415170 cellseed=1
+DUZKB k=3 draw=6 range=7 weapon=22 site=765 cellseed=1
+DUZKICK k=3 victim=2 draw=0.0184905 cellseed=1
+DUZKB k=4 draw=0 range=7 weapon=22 site=765 cellseed=1
+DUZKICK k=4 victim=2 draw=0.5947719 cellseed=1
+DUZKB k=5 draw=4 range=7 weapon=22 site=765 cellseed=1
+DUZKICK k=5 victim=2 draw=0.3015836 cellseed=1
+DUZKB k=6 draw=5 range=7 weapon=22 site=765 cellseed=1
+DUZKICK k=6 victim=2 draw=0.7419146 cellseed=1
+DUZKB k=7 draw=4 range=7 weapon=22 site=765 cellseed=1
+DUZKICK k=7 victim=2 draw=-0.1688277 cellseed=1
+DUZKB k=8 draw=5 range=7 weapon=22 site=765 cellseed=1
+DUZKB k=9 draw=2 range=7 weapon=22 site=765 cellseed=1
