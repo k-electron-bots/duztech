@@ -16,6 +16,7 @@ import {
   CROUCH_ONEHANDED_INTRO,
   CROUCH_ONEHANDED_SETTLED,
 } from '../src/hitbox-bones-crouch'
+import { STANDING_ONEHANDED } from '../src/hitbox-bones-standing'
 import { poseBoxes } from '../src/pose'
 import type { Vec3 } from '../src/vec'
 
@@ -204,6 +205,42 @@ describe('hitbox re-dump replay (#879): judge-bar rows 10/50/90/91-95/100/150', 
       }
     }
   })
+  it('standing rows 10/50/90: the generated STANDING table matches DUZHBM at 1e-4 (round-trip)', () => {
+    // The dump-derived standing table for the replacement PR (rulings 2/3): rows 10/50/90 are byte-identical
+    // in the dump, so one table covers all three. PROVISIONAL: nothing consumes it yet; the PR wires it with
+    // a before/after re-run of every hit-asserting cell. The live-pose divergence it replaces stays pinned
+    // red in the test above until the wiring lands.
+    for (const row of [10, 50, 90]) {
+      const hdr = a1.hdrs.get(row) as Hdr
+      const feet: Vec3 = [hdr.org[0], hdr.org[1], hdr.org[2] - half(hdr.flags)]
+      const byBone = new Map(STANDING_ONEHANDED.map((b) => [b.bone, b]))
+      const c = Math.cos((hdr.yaw * Math.PI) / 180)
+      const s = Math.sin((hdr.yaw * Math.PI) / 180)
+      for (const d of (a1.defs.get(row) as Map<number, Def>).values()) {
+        if (d.group === 8) continue
+        const m = (a1.mats.get(row) as Map<number, number[]>).get(d.bone) as number[]
+        const bb = byBone.get(d.bone)
+        expect(bb, `row ${row} bone ${d.bone} missing from the standing table`).toBeDefined()
+        const tx = bb?.t[0] as number
+        const ty = bb?.t[1] as number
+        const tw = [
+          feet[0] + c * tx - s * ty,
+          feet[1] + s * tx + c * ty,
+          feet[2] + (bb?.t[2] as number),
+        ]
+        for (let i = 0; i < 3; i++)
+          expect(
+            Math.abs((tw[i] as number) - (m[3 + i * 4] as number)),
+            `row ${row} bone ${d.bone} translation[${i}]`,
+          ).toBeLessThan(TOL_T)
+        for (let i = 0; i < 3; i++) {
+          expect(Math.abs((bb?.min[i] as number) - (d.mn[i] as number))).toBeLessThan(TOL_DEF)
+          expect(Math.abs((bb?.max[i] as number) - (d.mx[i] as number))).toBeLessThan(TOL_DEF)
+        }
+      }
+    }
+  })
+
   it('cvhb live-hit row 170: the HIT table matches DUZHBM at 1e-4 (the pose behind the hg1 trace bar)', () => {
     // The judge's item-4 bar: the rebuilt pose matches DUZHBM row 170 bone-for-bone before any trace claim.
     // The sim tables carry the 20 traced hitbox bones (the other 33 bones have no sim-side reconstruction);
