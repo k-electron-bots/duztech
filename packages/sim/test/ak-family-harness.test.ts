@@ -211,7 +211,10 @@ describe('AK-47: the #90 r3 mechanics carry over (shared cubic code)', () => {
   it('trigger release clamps the shots counter to 15', () => {
     const g = newGun('ak47')
     sprayN(g, 1000, 30)
-    // one tick with the trigger up: the release edge
+    // one tick with the trigger up: the release edge, in ItemPostFrame order (judge-confirmed
+    // 2026-12-08): tickGun runs first and consumes m_bDelayFire (clamp 15 + stamp, no step),
+    // then tryFire records the button state.
+    tickGun(g, g.lastShotTick + 1, undefined, false)
     tryFire(g, {
       tick: g.lastShotTick + 1,
       seed: 0,

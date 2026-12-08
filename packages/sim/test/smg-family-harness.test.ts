@@ -135,8 +135,9 @@ describe('shared cubic-family behavior still holds for SMGs', () => {
   it('trigger release clamps the counter to 15 (source release clamp)', () => {
     const g = mk('p90')
     sprayN(g, 1, 20)
-    // release the trigger: next tick with trigger false clamps shots to 15
-    tickGun(g, g.lastShotTick + 1)
+    // release the trigger: tickGun consumes m_bDelayFire on this first no-buttons frame (clamp 15 +
+    // stamp, no step; judge-confirmed 2026-12-08) - the buttonsDown arg names this tick's state.
+    tickGun(g, g.lastShotTick + 1, undefined, false)
     tryFire(g, {
       tick: g.lastShotTick + 2,
       seed: 0,

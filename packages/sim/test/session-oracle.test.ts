@@ -1,5 +1,6 @@
 import { readFileSync } from 'node:fs'
 import { describe, expect, it } from 'vitest'
+import { DT } from '../src/constants'
 import { Game } from '../src/game'
 import { deployGun, newGun } from '../src/gun'
 import { loadArena } from '../src/maps/arena'
@@ -84,6 +85,13 @@ describe('sim Game vs reference dll oracle: 60 s session on aim_duztec (input-fo
     p.move.vel = [0, 0, 0]
     p.move.onGround = false
 
+    // Frame-time feed for the float32 idle-decay deadline (the c8faee7 port): frame k works with the
+    // capture's PRINTED time at row k-1 (command-start convention, the weapon-oracle harness's d4674b8 fix).
+    // A synthetic tick*DT grid puts the deadline ON a grid point (f32(39.55)+0.4f == f32(39.95) exactly) and
+    // the strict-greater step slips two frames against the oracle's own timebase (measured at frame 3992:
+    // oracle steps release+39 on its grid, the sim +41 on the synthetic one). Only the decay path reads
+    // absolute time; physics stay on the fixed tick.
+    const times = out.map((o) => o[C('time')] as number)
     const divs: Div[] = []
     const seen = new Set<string>()
     const push = (frame: number, field: string, sim: number, oracle: number) => {
@@ -113,6 +121,11 @@ describe('sim Game vs reference dll oracle: 60 s session on aim_duztec (input-fo
         slot: sel === 1 ? 3 : sel === 2 ? 1 : 0,
         viewTick: g.tick,
       }
+      const tFrame =
+        i === 0
+          ? (times[0] as number) - ((times[1] as number) - (times[0] as number))
+          : (times[i - 1] as number)
+      g.time0 = tFrame - g.tick * DT
       g.step()
       const o = out[i]
       const gun = p.guns[p.slot]

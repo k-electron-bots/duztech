@@ -30,9 +30,11 @@ export interface GunState {
   /** Tick of the last zoom toggle that raises the bots' zoom event (-1 = never; the weapons' SecondaryAttack). */
   zoomEventTick: number
   shots: number // consecutive-shot counter (integer; steps down one per decay step after the 0.4 s hold)
-  /** Idle-decay deadline in absolute sim seconds, float32-quantized (source m_flDecreaseShotsFired). Set on the
-   * trigger release edge; -1 = unset (never released), which blocks the decay branch. */
+  /** Idle-decay deadline in absolute sim seconds, float32-quantized (source m_flDecreaseShotsFired). Stamped by
+   * tickGun when it consumes delayFire on the first no-buttons frame; -1 = unset, which blocks the decay branch. */
   shotsDecreaseAt: number
+  /** Source m_bDelayFire: set by firing, consumed by tickGun on the first no-buttons frame (weapons.cpp:1114-1130). */
+  delayFire: boolean
   lastShotTick: number
   /** Trigger state on the previous tryFire tick: the release edge clamps the shot counter (source, #90 r3). */
   triggerHeld: boolean
@@ -84,6 +86,7 @@ export function newGun(id: string): GunState {
     zoomEventTick: -1,
     shots: 0,
     shotsDecreaseAt: -1,
+    delayFire: false,
     lastShotTick: -1000,
     triggerHeld: false,
     secondaryHeld: false,
@@ -379,16 +382,26 @@ export function tickGun(g: GunState, tick: number, time = tick * DT, buttonsDown
     g.scoped = g.resumeScope
     g.resumeScope = 0
   }
-  // Source ItemPostFrame (weapons.cpp:1143-1156, FIXES): while no fire button is down ON THIS FRAME, once
-  // f32(time) passes the deadline the INTEGER shots counter steps down at most one per frame, re-anchoring from
-  // the CURRENT time, and the step that reaches 0 resets the accuracy to GetBaseAccuracy (the legacy build let
-  // it go stale). buttonsDown is this tick's button state where the caller has it (the game loop and firing
-  // harnesses); the held-state fallback serves idle-only callers.
+  // Source ItemPostFrame (weapons.cpp:1114-1156, FIXES; judge-confirmed 2026-12-08):
+  // - m_bDelayFire (delayFire, set by firing) is CONSUMED on the first no-buttons frame: the counter clamps
+  //   to 15 and the deadline stamps f32(time) + 0.4f. That frame does NOT step (the session differential
+  //   caught the sim stepping on the consume frame against a deadline 9 s stale: frame 1735, sim 1->0 while
+  //   the oracle held 1).
+  // - Each LATER no-buttons frame with f32(time) > deadline steps the INTEGER counter down at most once,
+  //   re-anchoring from the CURRENT time + 0.0225f, and the step that reaches 0 resets the accuracy to
+  //   GetBaseAccuracy (FIXES; the legacy build let it go stale). The source never clears the deadline.
+  // - Stamp and step read THIS tick's f32(time) (tickGun's clock; tryFire's tick runs one later in Game.step).
+  // buttonsDown is this tick's button state where the caller has it (the game loop and firing harnesses);
+  // the held-state fallback serves idle-only callers.
   const buttonsUp = buttonsDown !== undefined ? !buttonsDown : !g.triggerHeld && !g.secondaryHeld
-  if (
+  if (buttonsUp && g.delayFire) {
+    g.delayFire = false
+    if (g.shots > 15) g.shots = 15
+    g.shotsDecreaseAt = Math.fround(Math.fround(time) + SHOTS_DECAY_HOLD)
+  } else if (
+    buttonsUp &&
     w.cubicAcc &&
     g.shots > 0 &&
-    buttonsUp &&
     g.shotsDecreaseAt >= 0 &&
     Math.fround(time) > g.shotsDecreaseAt
   ) {
@@ -549,16 +562,10 @@ export function kickBack(g: GunState, k: KickBack, n: number, rng: Rng): void {
  */
 export function tryFire(g: GunState, i: FireInput): Vec3[] | null {
   const w = weapon(g.weaponId)
-  // Source: on the release edge the shots counter clamps to 15 (decay resumes after the usual
-  // 0.4 s). Without it a long spray keeps a stale capped accuracy alive far longer than stock:
-  // 30 shots + a 0.75-0.9 s pause fired 1.0 three times where the source fires 1.0, 0.3, 0.3
-  // (#90 r3 review). Modeled for the cubicAcc family only; other families unverified (#91 rows).
-  if (w.cubicAcc && (g.triggerHeld || g.secondaryHeld) && !i.trigger && !i.trigger2) {
-    if (g.shots > 15) g.shots = 15
-    // The hold deadline is stamped on the release edge (weapons.cpp:1114-1130, the m_bDelayFire path):
-    // m_flDecreaseShotsFired = gpGlobals->time + 0.4f, float32 arithmetic (judge ruling 2026-12-07).
-    g.shotsDecreaseAt = Math.fround(Math.fround(i.time ?? i.tick * DT) + SHOTS_DECAY_HOLD)
-  }
+  // The release-edge clamp + deadline stamp live in tickGun, which consumes delayFire on the first
+  // no-buttons frame (weapons.cpp:1114-1130 m_bDelayFire; judge-confirmed 2026-12-08): stamp and step must
+  // read tickGun's clock - tryFire's tick runs one later in Game.step. Modeled for the cubicAcc family
+  // only; other families unverified (#91 rows).
   g.triggerHeld = i.trigger
   g.secondaryHeld = i.trigger2 === true
   // Source ItemPostFrame: with no fire button down a pistol's m_iShotsFired returns to 0.
@@ -731,7 +738,10 @@ function fireRound(g: GunState, w: WeaponDef, i: FireInput, followUp = false): V
   // (every glock round counts) read the per-burst counter.
   const glockBurst = !!w.burst && g.burstMode && !w.burst.round1Spread
   const countsShot = !followUp && !glockBurst
-  if (countsShot) g.shots += 1
+  if (countsShot) {
+    g.shots += 1
+    g.delayFire = true // source m_bDelayFire: set by firing (weapons.cpp PrimaryAttack paths)
+  }
   // cubic family (M4A1): AFTER the shot, replace the stored accuracy from the integer
   // counter including this shot (source-read formula; rig-confirmed ordering: a stale value
   // fires first, the update lands after it, 2026-12-03).

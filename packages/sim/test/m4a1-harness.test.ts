@@ -49,9 +49,12 @@ const fire = (g: ReturnType<typeof newGun>, tick: number, o: Partial<FireInput> 
     ...o,
   })
 
-/** One tick with the trigger UP (the release edge the source clamps the shot counter on). */
-const release = (g: ReturnType<typeof newGun>, tick: number) =>
-  tryFire(g, {
+/** One tick with the trigger UP, in the source's ItemPostFrame order (judge-confirmed 2026-12-08):
+ * tickGun runs first and consumes the release edge (m_bDelayFire -> clamp 15 + stamp f32(time)+0.4f,
+ * no step that frame), then tryFire records the button state. Call order matches game.ts PostThink. */
+const release = (g: ReturnType<typeof newGun>, tick: number) => {
+  tickGun(g, tick, undefined, false)
+  return tryFire(g, {
     tick,
     seed: 0,
     speed2d: 0,
@@ -63,6 +66,7 @@ const release = (g: ReturnType<typeof newGun>, tick: number) =>
     triggerEdge: false,
     rng: new Rng(1),
   })
+}
 
 /** Continue an existing gun: hold the trigger from `start`, 1 tick at a time, for n shots. */
 function sprayFrom(
