@@ -140,7 +140,7 @@ describe('swim constants (rig)', () => {
     expect(r.maxZ).toBeLessThan(0.5)
     expect(r.maxXY).toBeLessThan(0.5)
   })
-  it('a held jump re-fires every frame, a release and re-press too: vz 96.0 on the press tick', () => {
+  it('a held jump re-fires every frame: vz 96.0 on all 20 held ticks; after a release vz decays and the next press restores 96.0 (the re-press leg passed before the fix too, only the held leg discriminates)', () => {
     const m = newPlayerMove([-1800, -988, FEET(-150)], 0)
     for (let t = 1; t <= 3; t++) stepPlayer(map.bsp, m, cmd(), 250)
     m.vel = [0, 0, 0]
@@ -151,6 +151,7 @@ describe('swim constants (rig)', () => {
     }
     for (const v of held) expect(v).toBeCloseTo(96.0, 1)
     for (let t = 0; t < 2; t++) stepPlayer(map.bsp, m, cmd(), 250)
+    expect(m.vel[2]).toBeLessThan(95)
     stepPlayer(map.bsp, m, cmd({ jump: true }), 250)
     expect(m.vel[2]).toBeCloseTo(96.0, 1)
   })
