@@ -1,0 +1,15 @@
+import sys
+msec=int(sys.argv[1]); which=sys.argv[2]
+def row(fwd,btn): return f"{fwd},0,0,{btn},0,0,{msec},0,-1\n"
+s=1 if msec==10 else 4
+if which=='A':
+    # walk 60, press+walk 60, stop hold 40, release under 20, press walk-out 250,
+    # stop hold open 40, release open 40, idle 40  (10ms units)
+    phases=[(250,0,60),(250,4,60),(0,4,40),(0,0,20),(250,4,250),(0,4,40),(0,0,40),(0,0,40)]
+else:
+    # settle ducked 100, walk ducked 450, stop hold 40, release 40, idle 40
+    phases=[(0,4,100),(250,4,450),(0,4,40),(0,0,40),(0,0,40)]
+segs=[row(f,b)*(n//s) for f,b,n in phases]
+fn=f"hull{which}{msec}.in2.csv"
+open(fn,'w').write(''.join(segs))
+print(fn, sum(n//s for _,_,n in phases))

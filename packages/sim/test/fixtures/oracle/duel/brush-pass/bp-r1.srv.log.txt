@@ -1,0 +1,210 @@
+
+Console initialized.
+Using breakpad crash handler
+Setting breakpad minidump AppID = 10
+Forcing breakpad minidump interfaces to load
+Looking up breakpad interfaces from steamclient
+Calling BreakpadMiniDumpSystemInit
+Protocol version 48
+Exe version 1.1.2.7/Stdio (cstrike)
+Exe build: 01:34:04 Oct  8 2024 (10211)
+STEAM Auth Server
+Server IP address 127.0.1.1:27015
+ReGameDLL version: 5.30.0.844-dev+m
+couldn't exec game_init.cfg
+couldn't exec maps/aim_duztec_load.cfg
+WARNING: Cannot access bot phrase database 'BotChatter.db'
+Total spawns points: 28
+[S_API] SteamAPI_Init(): Loaded local 'steamclient.so' OK.
+SteamInternal_SetMinidumpSteamID:  Caching Steam ID:  76561197960265728 [API loaded yes]
+SteamInternal_SetMinidumpSteamID:  Setting Steam ID:  76561197960265728
+Looking up breakpad interfaces from steamclient
+Calling BreakpadMiniDumpSystemInit
+SteamInternal_SetMinidumpSteamID:  Caching Steam ID:  76561197960265728 [API loaded yes]
+SteamInternal_SetMinidumpSteamID:  Setting Steam ID:  76561197960265728
+Master server communication disabled.
+Can't precache resource with absolute path \culti^\spel\sierra\counter-strike\cstrike\de_aztec.wad
+Can't precache resource with absolute path \culti^\spel\sierra\counter-strike\valve\halflife.wad
+Can't precache resource with absolute path \culti^\spel\sierra\counter-strike\cstrike\cstrike.wad
+Can't precache resource with absolute path \culti^\spel\sierra\counter-strike\cstrike\de_storm.wad
+Can't precache resource with absolute path \culti^\spel\sierra\counter-strike\cstrike\ajawad.wad
+Can't precache resource with absolute path \culti^\spel\sierra\counter-strike\cstrike\de_piranesi.wad
+Can't precache resource with absolute path \culti^\spel\sierra\counter-strike\cstrike\torntextures.wad
+
+couldn't exec listip.cfg
+couldn't exec banned.cfg
+   VAC secure mode disabled.
+Server logging data to file logs/L1208000.log
+L 12/08/2026 - 00:15:09: Log file started (file "logs/L1208000.log") (game "cstrike") (version "48/1.1.2.7/Stdio/10211")
+L 12/08/2026 - 00:15:09: Server cvar "mp_buytime" = "0"
+L 12/08/2026 - 00:15:09: "Duz1<1><BOT><>" joined team "TERRORIST"
+L 12/08/2026 - 00:15:09: Server cvar "bot_quota" = "1"
+L 12/08/2026 - 00:15:09: "Duz1<1><BOT><>" entered the game
+L 12/08/2026 - 00:15:10: "Duz7<2><BOT><>" joined team "CT"
+L 12/08/2026 - 00:15:10: Server cvar "bot_quota" = "2"
+L 12/08/2026 - 00:15:10: "Duz7<2><BOT><>" entered the game
+L 12/08/2026 - 00:15:10: World triggered "Game_Commencing"
+L 12/08/2026 - 00:15:10: World triggered "Game_Commencing" (CT "0") (T "0")
+L 12/08/2026 - 00:15:10: World triggered "Round_End"
+L 12/08/2026 - 00:15:13: World triggered "Round_Start"
+DUZSETUP t=26.4416 ent=1 give=weapon_usp
+DUZSETUP t=26.4416 ent=2 give=weapon_usp
+DUZPOSE0 ent=1 gaityaw=-351.48584 yawmod=0.00000 blend0=140 blend1=127 frame=0.6533 seq=19 gaitseq=1 ang=-0.0000,0.0000,0.0000 org=-2129.9900,-987.9900,-27.9688 preteleport_org=-1088.0000,-832.0000,-27.9688 prevgaitorigin_at_setup=-1088.0000,-832.0000,-27.9688 prevgaitorigin_now=-2129.9900,-987.9900,-27.9688 gaitmovement=0.00000
+DUZPOSE0 ent=2 gaityaw=127.44363 yawmod=0.00000 blend0=53 blend1=127 frame=0.6533 seq=19 gaitseq=1 ang=-0.0000,180.0000,0.0000 org=-1929.9900,-987.9900,-27.9688 preteleport_org=-2368.0000,-416.0000,-27.9688 prevgaitorigin_at_setup=-2368.0000,-416.0000,-27.9688 prevgaitorigin_now=-1929.9900,-987.9900,-27.9688 gaitmovement=0.00000
+DUZMODELS ent1=models/player/terror/terror.mdl ent2=models/player/urban/urban.mdl
+DUZSTART t=26.7517 sv_clienttrace=1.0000
+DUZPRB row=10 line=0 src=-1930.4315,-975.5718,-7.3444 dir=0.3043800,-0.2484870,-0.9195690 frac=0.0005266 hg=5 ent=2 ss=0 as=0 end=-1929.1184,-976.6437,-11.3113
+DUZPRBX row=10 line=0 rfrac=0.9584917 rhg=0 rent=0 rend=-1826.9313,-1060.0663,-320.0311
+DUZPRB row=10 line=1 src=-1930.8055,-975.9016,-7.3791 dir=0.3043800,-0.2484870,-0.9195690 frac=0.0005106 hg=5 ent=2 ss=0 as=0 end=-1929.5323,-976.9410,-11.2257
+DUZPRBX row=10 line=1 rfrac=0.9584963 rhg=0 rent=0 rend=-1827.3168,-1060.3868,-320.0312
+DUZPRB row=10 line=2 src=-1931.1797,-976.2315,-7.4138 dir=0.3043800,-0.2484870,-0.9195690 frac=0.0004947 hg=5 ent=2 ss=0 as=0 end=-1929.9463,-977.2384,-11.1401
+DUZPRBX row=10 line=2 rfrac=0.9585009 rhg=0 rent=0 rend=-1827.7024,-1060.7074,-320.0313
+DUZPRB row=10 line=3 src=-1931.5540,-976.5614,-7.4485 dir=0.3043800,-0.2484870,-0.9195690 frac=0.0004787 hg=5 ent=2 ss=0 as=0 end=-1930.3604,-977.5358,-11.0544
+DUZPRBX row=10 line=3 rfrac=0.9585055 rhg=0 rent=0 rend=-1828.0883,-1061.0278,-320.0310
+DUZPRB row=10 line=4 src=-1931.9280,-976.8912,-7.4832 dir=0.3043800,-0.2484870,-0.9195690 frac=0.0002896 hg=5 ent=2 ss=0 as=0 end=-1931.2059,-977.4807,-9.6647
+DUZPRBX row=10 line=4 rfrac=0.9585101 rhg=0 rent=0 rend=-1828.4738,-1061.3483,-320.0312
+DUZPRB row=10 line=5 src=-1932.3022,-977.2211,-7.5179 dir=0.3043800,-0.2484870,-0.9195690 frac=0.0002963 hg=5 ent=2 ss=0 as=0 end=-1931.5635,-977.8242,-9.7497
+DUZPRBX row=10 line=5 rfrac=0.9585147 rhg=0 rent=0 rend=-1828.8594,-1061.6688,-320.0313
+DUZPRB row=10 line=6 src=-1932.6763,-977.5510,-7.5526 dir=0.3043800,-0.2484870,-0.9195690 frac=0.0003166 hg=5 ent=2 ss=0 as=0 end=-1931.8867,-978.1956,-9.9378
+DUZPRBX row=10 line=6 rfrac=0.9585193 rhg=0 rent=0 rend=-1829.2449,-1061.9894,-320.0314
+DUZPRB row=10 line=7 src=-1933.0505,-977.8808,-7.5873 dir=0.3043800,-0.2484870,-0.9195690 frac=0.0003370 hg=5 ent=2 ss=0 as=0 end=-1932.2102,-978.5668,-10.1261
+DUZPRBX row=10 line=7 rfrac=0.9585239 rhg=0 rent=0 rend=-1829.6307,-1062.3097,-320.0311
+DUZPRB row=10 line=8 src=-1933.4246,-978.2107,-7.6220 dir=0.3043800,-0.2484870,-0.9195690 frac=0.0003574 hg=5 ent=2 ss=0 as=0 end=-1932.5334,-978.9382,-10.3143
+DUZPRBX row=10 line=8 rfrac=0.9585285 rhg=0 rent=0 rend=-1830.0162,-1062.6302,-320.0312
+DUZPRB row=10 line=9 src=-1933.7987,-978.5406,-7.6567 dir=0.3043800,-0.2484870,-0.9195690 frac=0.0003778 hg=5 ent=2 ss=1 as=0 end=-1932.8567,-979.3096,-10.5025
+DUZPRBX row=10 line=9 rfrac=0.9585331 rhg=0 rent=0 rend=-1830.4019,-1062.9508,-320.0313
+DUZPRB row=10 line=10 src=-1934.1729,-978.8704,-7.6914 dir=0.3043800,-0.2484870,-0.9195690 frac=0.0003981 hg=5 ent=2 ss=1 as=0 end=-1933.1801,-979.6809,-10.6907
+DUZPRBX row=10 line=10 rfrac=0.9585377 rhg=0 rent=0 rend=-1830.7874,-1063.2714,-320.0315
+DUZPRB row=10 line=11 src=-1934.5470,-979.2003,-7.7261 dir=0.3043800,-0.2484870,-0.9195690 frac=0.0004185 hg=5 ent=2 ss=1 as=0 end=-1933.5034,-980.0523,-10.8789
+DUZPRBX row=10 line=11 rfrac=0.9585423 rhg=0 rent=0 rend=-1831.1731,-1063.5918,-320.0311
+DUZPRB row=10 line=12 src=-1934.9211,-979.5302,-7.7608 dir=0.3043800,-0.2484870,-0.9195690 frac=0.0004389 hg=5 ent=2 ss=1 as=0 end=-1933.8268,-980.4236,-11.0672
+DUZPRBX row=10 line=12 rfrac=0.9585469 rhg=0 rent=0 rend=-1831.5587,-1063.9124,-320.0312
+DUZPRB row=10 line=13 src=-1935.2953,-979.8600,-7.7955 dir=0.3043800,-0.2484870,-0.9195690 frac=0.0004593 hg=5 ent=2 ss=1 as=0 end=-1934.1500,-980.7949,-11.2554
+DUZPRBX row=10 line=13 rfrac=0.9585515 rhg=0 rent=0 rend=-1831.9443,-1064.2327,-320.0314
+DUZPRB row=10 line=14 src=-1935.6696,-980.1899,-7.8302 dir=0.3043800,-0.2484870,-0.9195690 frac=0.0004797 hg=5 ent=2 ss=1 as=0 end=-1934.4735,-981.1663,-11.4437
+DUZPRBX row=10 line=14 rfrac=0.9585562 rhg=0 rent=0 rend=-1832.3302,-1064.5531,-320.0311
+DUZPRB row=10 line=15 src=-1936.0436,-980.5198,-7.8649 dir=0.3043800,-0.2484870,-0.9195690 frac=0.0005001 hg=5 ent=2 ss=1 as=0 end=-1934.7968,-981.5377,-11.6318
+DUZPRBX row=10 line=15 rfrac=0.9585608 rhg=0 rent=0 rend=-1832.7156,-1064.8737,-320.0312
+DUZPRB row=10 line=16 src=-1936.4177,-980.8496,-7.8997 dir=0.3043800,-0.2484870,-0.9195690 frac=0.0005204 hg=5 ent=2 ss=1 as=0 end=-1935.1201,-981.9090,-11.8201
+DUZPRBX row=10 line=16 rfrac=0.9585654 rhg=0 rent=0 rend=-1833.1012,-1065.1942,-320.0314
+DUZPRB row=10 line=17 src=-1936.7919,-981.1795,-7.9344 dir=0.3043800,-0.2484870,-0.9195690 frac=0.0210204 hg=1 ent=2 ss=1 as=0 end=-1884.3778,-1023.9688,-166.2836
+DUZPRBX row=10 line=17 rfrac=0.9585700 rhg=0 rent=0 rend=-1833.4869,-1065.5146,-320.0311
+DUZPRB row=10 line=18 src=-1937.1660,-981.5094,-7.9691 dir=0.3043800,-0.2484870,-0.9195690 frac=0.0208584 hg=1 ent=2 ss=1 as=0 end=-1885.1561,-1023.9688,-165.0974
+DUZPRBX row=10 line=18 rfrac=0.9585746 rhg=0 rent=0 rend=-1833.8726,-1065.8352,-320.0312
+DUZPRB row=10 line=19 src=-1937.5402,-981.8392,-8.0038 dir=0.3043800,-0.2484870,-0.9195690 frac=0.0206963 hg=1 ent=2 ss=1 as=0 end=-1885.9342,-1023.9688,-163.9116
+DUZPRBX row=10 line=19 rfrac=0.9585792 rhg=0 rent=0 rend=-1834.2582,-1066.1556,-320.0313
+DUZPRB row=10 line=20 src=-1937.9143,-982.1691,-8.0385 dir=0.3043800,-0.2484870,-0.9195690 frac=0.0205343 hg=1 ent=2 ss=1 as=0 end=-1886.7125,-1023.9688,-162.7253
+DUZPRBX row=10 line=20 rfrac=0.9585838 rhg=0 rent=0 rend=-1834.6439,-1066.4761,-320.0310
+DUZPRB row=10 line=21 src=-1938.2885,-982.4990,-8.0732 dir=0.3043800,-0.2484870,-0.9195690 frac=0.0005569 hg=4 ent=2 ss=1 as=0 end=-1936.8998,-983.6327,-12.2685
+DUZPRBX row=10 line=21 rfrac=0.9585884 rhg=0 rent=0 rend=-1835.0294,-1066.7966,-320.0312
+DUZPRB row=10 line=22 src=-1938.6626,-982.8288,-8.1079 dir=0.3043800,-0.2484870,-0.9195690 frac=0.0005564 hg=4 ent=2 ss=1 as=0 end=-1937.2751,-983.9615,-12.2997
+DUZPRBX row=10 line=22 rfrac=0.9585930 rhg=0 rent=0 rend=-1835.4150,-1067.1171,-320.0313
+DUZPRB row=10 line=23 src=-1939.0367,-983.1587,-8.1426 dir=0.3043800,-0.2484870,-0.9195690 frac=0.0005560 hg=4 ent=2 ss=1 as=0 end=-1937.6504,-984.2904,-12.3308
+DUZPRBX row=10 line=23 rfrac=0.9585976 rhg=0 rent=0 rend=-1835.8007,-1067.4376,-320.0314
+DUZPRB row=10 line=24 src=-1939.4109,-983.4886,-8.1773 dir=0.3043800,-0.2484870,-0.9195690 frac=0.0005555 hg=4 ent=2 ss=1 as=0 end=-1938.0258,-984.6193,-12.3619
+DUZPRBX row=10 line=24 rfrac=0.9586022 rhg=0 rent=0 rend=-1836.1864,-1067.7581,-320.0311
+DUZPRB row=10 line=25 src=-1939.7850,-983.8184,-8.2120 dir=0.3043800,-0.2484870,-0.9195690 frac=0.0005550 hg=4 ent=2 ss=1 as=0 end=-1938.4011,-984.9482,-12.3930
+DUZPRBX row=10 line=25 rfrac=0.9586068 rhg=0 rent=0 rend=-1836.5720,-1068.0786,-320.0312
+DUZPRB row=10 line=26 src=-1940.1592,-984.1483,-8.2467 dir=0.3043800,-0.2484870,-0.9195690 frac=0.0005545 hg=4 ent=2 ss=1 as=0 end=-1938.7765,-985.2772,-12.4241
+DUZPRBX row=10 line=26 rfrac=0.9586114 rhg=0 rent=0 rend=-1836.9575,-1068.3992,-320.0313
+DUZPRB row=10 line=27 src=-1940.5333,-984.4782,-8.2814 dir=0.3043800,-0.2484870,-0.9195690 frac=0.0005541 hg=4 ent=2 ss=1 as=0 end=-1939.1517,-985.6061,-12.4552
+DUZPRBX row=10 line=27 rfrac=0.9586160 rhg=0 rent=0 rend=-1837.3431,-1068.7197,-320.0315
+DUZPRB row=10 line=28 src=-1940.9075,-984.8080,-8.3161 dir=0.3043800,-0.2484870,-0.9195690 frac=0.0005536 hg=4 ent=2 ss=0 as=0 end=-1939.5271,-985.9349,-12.4863
+DUZPRBX row=10 line=28 rfrac=0.9586207 rhg=0 rent=0 rend=-1837.7289,-1069.0400,-320.0311
+DUZPRB row=10 line=29 src=-1941.2816,-985.1379,-8.3508 dir=0.3043800,-0.2484870,-0.9195690 frac=0.0005531 hg=4 ent=2 ss=0 as=0 end=-1939.9025,-986.2638,-12.5174
+DUZPRBX row=10 line=29 rfrac=0.9586253 rhg=0 rent=0 rend=-1838.1145,-1069.3605,-320.0312
+DUZPRB row=10 line=30 src=-1941.6558,-985.4678,-8.3855 dir=0.3043800,-0.2484870,-0.9195690 frac=0.0005526 hg=4 ent=2 ss=0 as=0 end=-1940.2778,-986.5927,-12.5485
+DUZPRBX row=10 line=30 rfrac=0.9586298 rhg=0 rent=0 rend=-1838.5001,-1069.6810,-320.0314
+DUZPRB row=10 line=31 src=-1942.0299,-985.7977,-8.4202 dir=0.3043800,-0.2484870,-0.9195690 frac=0.0005521 hg=4 ent=2 ss=0 as=0 end=-1940.6532,-986.9217,-12.5796
+DUZPRBX row=10 line=31 rfrac=0.9586345 rhg=0 rent=0 rend=-1838.8859,-1070.0016,-320.0311
+DUZPRB row=10 line=32 src=-1942.4041,-986.1275,-8.4549 dir=0.3043800,-0.2484870,-0.9195690 frac=0.0005517 hg=4 ent=2 ss=0 as=0 end=-1941.0284,-987.2505,-12.6107
+DUZPRBX row=10 line=32 rfrac=0.9586391 rhg=0 rent=0 rend=-1839.2714,-1070.3220,-320.0312
+DUZPRB row=10 line=33 src=-1925.1266,-981.9548,-3.8636 dir=0.3043800,-0.2484870,-0.9195690 frac=0.0008829 hg=2 ent=2 ss=0 as=0 end=-1922.9252,-983.7520,-10.5144
+DUZPRBX row=10 line=33 rfrac=0.9580296 rhg=0 rent=0 rend=-1820.4741,-1067.3900,-320.0315
+DUZPRB row=10 line=34 src=-1925.5009,-982.2847,-3.8983 dir=0.3043800,-0.2484870,-0.9195690 frac=0.0004496 hg=2 ent=2 ss=0 as=0 end=-1924.3798,-983.2000,-7.2852
+DUZPRBX row=10 line=34 rfrac=0.9580342 rhg=0 rent=0 rend=-1820.8600,-1067.7104,-320.0311
+DUZPRB row=10 line=35 src=-1925.8749,-982.6146,-3.9330 dir=0.3043800,-0.2484870,-0.9195690 frac=0.0004313 hg=2 ent=2 ss=0 as=0 end=-1924.7993,-983.4927,-7.1824
+DUZPRBX row=10 line=35 rfrac=0.9580388 rhg=0 rent=0 rend=-1821.2455,-1068.0310,-320.0312
+DUZPRB row=10 line=36 src=-1926.2491,-982.9444,-3.9677 dir=0.3043800,-0.2484870,-0.9195690 frac=0.0004130 hg=2 ent=2 ss=0 as=0 end=-1925.2192,-983.7852,-7.0791
+DUZPRBX row=10 line=36 rfrac=0.9580434 rhg=0 rent=0 rend=-1821.6311,-1068.3514,-320.0314
+DUZPRB row=10 line=37 src=-1926.6232,-983.2743,-4.0024 dir=0.3043800,-0.2484870,-0.9195690 frac=0.0003948 hg=2 ent=2 ss=0 as=0 end=-1925.6388,-984.0779,-6.9764
+DUZPRBX row=10 line=37 rfrac=0.9580480 rhg=0 rent=0 rend=-1822.0167,-1068.6719,-320.0311
+DUZPRB row=10 line=38 src=-1926.9974,-983.6042,-4.0371 dir=0.3043800,-0.2484870,-0.9195690 frac=0.0003765 hg=2 ent=2 ss=0 as=0 end=-1926.0587,-984.3705,-6.8731
+DUZPRBX row=10 line=38 rfrac=0.9580526 rhg=0 rent=0 rend=-1822.4025,-1068.9924,-320.0312
+DUZPRB row=10 line=39 src=-1927.3715,-983.9340,-4.0718 dir=0.3043800,-0.2484870,-0.9195690 frac=0.0003582 hg=2 ent=2 ss=0 as=0 end=-1926.4783,-984.6632,-6.7703
+DUZPRBX row=10 line=39 rfrac=0.9580572 rhg=0 rent=0 rend=-1822.7880,-1069.3130,-320.0313
+DUZPRB row=10 line=40 src=-1927.7456,-984.2639,-4.1066 dir=0.3043800,-0.2484870,-0.9195690 frac=0.0003399 hg=2 ent=2 ss=0 as=0 end=-1926.8981,-984.9558,-6.6672
+DUZPRBX row=10 line=40 rfrac=0.9580619 rhg=0 rent=0 rend=-1823.1737,-1069.6334,-320.0311
+DUZPRB row=10 line=41 src=-1928.1198,-984.5938,-4.1413 dir=0.3043800,-0.2484870,-0.9195690 frac=0.0003216 hg=2 ent=2 ss=0 as=0 end=-1927.3177,-985.2485,-6.5642
+DUZPRBX row=10 line=41 rfrac=0.9580665 rhg=0 rent=0 rend=-1823.5593,-1069.9540,-320.0312
+DUZPRB row=10 line=42 src=-1928.4939,-984.9236,-4.1760 dir=0.3043800,-0.2484870,-0.9195690 frac=0.0003034 hg=2 ent=2 ss=0 as=0 end=-1927.7374,-985.5411,-6.4612
+DUZPRBX row=10 line=42 rfrac=0.9580711 rhg=0 rent=0 rend=-1823.9448,-1070.2744,-320.0313
+DUZPRB row=10 line=43 src=-1928.8680,-985.2535,-4.2107 dir=0.3043800,-0.2484870,-0.9195690 frac=0.0002851 hg=2 ent=2 ss=0 as=0 end=-1928.1572,-985.8337,-6.3581
+DUZPRBX row=10 line=43 rfrac=0.9580757 rhg=0 rent=0 rend=-1824.3306,-1070.5948,-320.0310
+DUZPRB row=10 line=44 src=-1929.2422,-985.5834,-4.2454 dir=0.3043800,-0.2484870,-0.9195690 frac=0.0002876 hg=2 ent=2 ss=0 as=0 end=-1928.5250,-986.1688,-6.4120
+DUZPRBX row=10 line=44 rfrac=0.9580803 rhg=0 rent=0 rend=-1824.7162,-1070.9154,-320.0312
+DUZPRB row=10 line=45 src=-1929.6165,-985.9132,-4.2801 dir=0.3043800,-0.2484870,-0.9195690 frac=0.0002906 hg=2 ent=2 ss=0 as=0 end=-1928.8918,-986.5048,-6.4694
+DUZPRBX row=10 line=45 rfrac=0.9580849 rhg=0 rent=0 rend=-1825.1019,-1071.2358,-320.0313
+DUZPRB row=10 line=46 src=-1929.9905,-986.2431,-4.3148 dir=0.3043800,-0.2484870,-0.9195690 frac=0.0002936 hg=2 ent=2 ss=0 as=0 end=-1929.2584,-986.8408,-6.5266
+DUZPRBX row=10 line=46 rfrac=0.9580895 rhg=0 rent=0 rend=-1825.4874,-1071.5564,-320.0314
+DUZPRB row=10 line=47 src=-1930.3647,-986.5730,-4.3495 dir=0.3043800,-0.2484870,-0.9195690 frac=0.0002966 hg=2 ent=2 ss=0 as=0 end=-1929.6251,-987.1768,-6.5839
+DUZPRBX row=10 line=47 rfrac=0.9580941 rhg=0 rent=0 rend=-1825.8733,-1071.8768,-320.0311
+DUZPRB row=10 line=48 src=-1930.7388,-986.9028,-4.3842 dir=0.3043800,-0.2484870,-0.9195690 frac=0.0002996 hg=2 ent=2 ss=0 as=0 end=-1929.9917,-987.5126,-6.6412
+DUZPRBX row=10 line=48 rfrac=0.9580987 rhg=0 rent=0 rend=-1826.2587,-1072.1973,-320.0312
+DUZPRB row=10 line=49 src=-1931.1129,-987.2327,-4.4189 dir=0.3043800,-0.2484870,-0.9195690 frac=0.0003026 hg=2 ent=2 ss=0 as=0 end=-1930.3584,-987.8487,-6.6984
+DUZPRBX row=10 line=49 rfrac=0.9581033 rhg=0 rent=0 rend=-1826.6443,-1072.5178,-320.0313
+DUZPRB row=10 line=50 src=-1931.4871,-987.5626,-4.4536 dir=0.3043800,-0.2484870,-0.9195690 frac=0.0003056 hg=2 ent=2 ss=0 as=0 end=-1930.7251,-988.1847,-6.7557
+DUZPRBX row=10 line=50 rfrac=0.9581079 rhg=0 rent=0 rend=-1827.0300,-1072.8383,-320.0310
+DUZPRB row=10 line=51 src=-1931.8612,-987.8924,-4.4883 dir=0.3043800,-0.2484870,-0.9195690 frac=0.0003086 hg=2 ent=2 ss=0 as=0 end=-1931.0917,-988.5206,-6.8130
+DUZPRBX row=10 line=51 rfrac=0.9581125 rhg=0 rent=0 rend=-1827.4156,-1073.1587,-320.0311
+DUZPRB row=10 line=52 src=-1932.2354,-988.2223,-4.5230 dir=0.3043800,-0.2484870,-0.9195690 frac=0.0003116 hg=2 ent=2 ss=0 as=0 end=-1931.4584,-988.8566,-6.8703
+DUZPRBX row=10 line=52 rfrac=0.9581171 rhg=0 rent=0 rend=-1827.8011,-1073.4792,-320.0312
+DUZPRB row=10 line=53 src=-1932.6095,-988.5522,-4.5577 dir=0.3043800,-0.2484870,-0.9195690 frac=0.0003146 hg=2 ent=2 ss=0 as=0 end=-1931.8251,-989.1926,-6.9275
+DUZPRBX row=10 line=53 rfrac=0.9581217 rhg=0 rent=0 rend=-1828.1868,-1073.7998,-320.0314
+DUZPRB row=10 line=54 src=-1932.9836,-988.8820,-4.5924 dir=0.3043800,-0.2484870,-0.9195690 frac=0.0003176 hg=2 ent=2 ss=0 as=0 end=-1932.1918,-989.5285,-6.9848
+DUZPRBX row=10 line=54 rfrac=0.9581264 rhg=0 rent=0 rend=-1828.5725,-1074.1202,-320.0311
+DUZPRB row=10 line=55 src=-1933.3578,-989.2119,-4.6271 dir=0.3043800,-0.2484870,-0.9195690 frac=0.0003206 hg=2 ent=2 ss=0 as=0 end=-1932.5585,-989.8645,-7.0421
+DUZPRBX row=10 line=55 rfrac=0.9581310 rhg=0 rent=0 rend=-1828.9581,-1074.4408,-320.0312
+DUZPRB row=10 line=56 src=-1933.7319,-989.5418,-4.6618 dir=0.3043800,-0.2484870,-0.9195690 frac=0.0003236 hg=2 ent=2 ss=0 as=0 end=-1932.9250,-990.2005,-7.0994
+DUZPRBX row=10 line=56 rfrac=0.9581355 rhg=0 rent=0 rend=-1829.3438,-1074.7614,-320.0313
+DUZPRB row=10 line=57 src=-1934.1061,-989.8716,-4.6965 dir=0.3043800,-0.2484870,-0.9195690 frac=0.0003266 hg=2 ent=2 ss=0 as=0 end=-1933.2917,-990.5364,-7.1567
+DUZPRBX row=10 line=57 rfrac=0.9581401 rhg=0 rent=0 rend=-1829.7292,-1075.0818,-320.0314
+DUZPRB row=10 line=58 src=-1934.4802,-990.2015,-4.7313 dir=0.3043800,-0.2484870,-0.9195690 frac=0.0003296 hg=2 ent=2 ss=0 as=0 end=-1933.6584,-990.8724,-7.2140
+DUZPRBX row=10 line=58 rfrac=0.9581448 rhg=0 rent=0 rend=-1830.1150,-1075.4022,-320.0312
+DUZPRB row=10 line=59 src=-1934.8544,-990.5314,-4.7660 dir=0.3043800,-0.2484870,-0.9195690 frac=0.0003326 hg=2 ent=2 ss=0 as=0 end=-1934.0251,-991.2083,-7.2712
+DUZPRBX row=10 line=59 rfrac=0.9581494 rhg=0 rent=0 rend=-1830.5006,-1075.7228,-320.0313
+DUZPRB row=10 line=60 src=-1935.2285,-990.8612,-4.8007 dir=0.3043800,-0.2484870,-0.9195690 frac=0.0003356 hg=2 ent=2 ss=0 as=0 end=-1934.3918,-991.5443,-7.3285
+DUZPRBX row=10 line=60 rfrac=0.9581540 rhg=0 rent=0 rend=-1830.8862,-1076.0432,-320.0315
+DUZPRB row=10 line=61 src=-1935.6027,-991.1911,-4.8354 dir=0.3043800,-0.2484870,-0.9195690 frac=0.0003386 hg=2 ent=2 ss=0 as=0 end=-1934.7584,-991.8802,-7.3858
+DUZPRBX row=10 line=61 rfrac=0.9581586 rhg=0 rent=0 rend=-1831.2720,-1076.3636,-320.0312
+DUZPRB row=10 line=62 src=-1935.9768,-991.5210,-4.8701 dir=0.3043800,-0.2484870,-0.9195690 frac=0.0003416 hg=2 ent=2 ss=0 as=0 end=-1935.1251,-992.2162,-7.4431
+DUZPRBX row=10 line=62 rfrac=0.9581632 rhg=0 rent=0 rend=-1831.6576,-1076.6842,-320.0313
+DUZPRB row=10 line=63 src=-1936.3510,-991.8508,-4.9048 dir=0.3043800,-0.2484870,-0.9195690 frac=0.0007708 hg=4 ent=2 ss=0 as=0 end=-1934.4290,-993.4199,-10.7115
+DUZPRBX row=10 line=63 rfrac=0.9581678 rhg=0 rent=0 rend=-1832.0431,-1077.0048,-320.0314
+DUZPRB row=10 line=64 src=-1936.7251,-992.1807,-4.9395 dir=0.3043800,-0.2484870,-0.9195690 frac=0.0008829 hg=2 ent=2 ss=0 as=0 end=-1934.5237,-993.9779,-11.5903
+DUZPRBX row=10 line=64 rfrac=0.9581724 rhg=0 rent=0 rend=-1832.4288,-1077.3251,-320.0311
+DUZPRB row=10 line=65 src=-1937.0992,-992.5106,-4.9742 dir=0.3043800,-0.2484870,-0.9195690 frac=0.0008829 hg=2 ent=2 ss=0 as=0 end=-1934.8978,-994.3078,-11.6250
+DUZPRBX row=10 line=65 rfrac=0.9581770 rhg=0 rent=0 rend=-1832.8145,-1077.6458,-320.0312
+hostname:  Counter-Strike 1.6 Server
+version :  48/1.1.2.7/Stdio 10211 insecure  (10)
+tcp/ip  :  127.0.1.1:27015
+map     :  aim_duztec at: 0 x, 0 y, 0 z
+players :  2 active (8 max)
+
+#      name userid uniqueid frag time ping loss adr
+# 1   "Duz1" 1 BOT   0 00:40    0    0
+# 2   "Duz7" 2 BOT   0 00:40    0    0
+2 users
+L 12/08/2026 - 00:15:31: "Duz1<-1><><TERRORIST>" disconnected
+Dropped Duz1 from server
+Reason:  Server shutting down
+L 12/08/2026 - 00:15:31: "Duz7<-1><><CT>" disconnected
+L 12/08/2026 - 00:15:31: World triggered "Round_Draw" (CT "0") (T "0")
+L 12/08/2026 - 00:15:31: World triggered "Round_End"
+Dropped Duz7 from server
+Reason:  Server shutting down
+Server IP address 127.0.1.1:27015
+L 12/08/2026 - 00:15:32: Server shutdown
+L 12/08/2026 - 00:15:32: Log file closed
+couldn't exec maps/aim_duztec_unload.cfg
+L 12/08/2026 - 00:15:32: Server shutdown
