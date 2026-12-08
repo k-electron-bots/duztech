@@ -5,11 +5,11 @@ import { bulletSpread } from '../src/rng'
 // The sim's seed column must go through the same seed-to-draw function as the rig. The rig prints the two spread draws of every
 // bullet (DUZFB x, y); the first shot of each stored P1 capture is compared with the sim's bulletSpread for that seed. Seed 0 alone
 // proves nothing, so seeds 1 and 12345 are checked too. The draws come from different seeds, so a wrong seed mapping cannot pass.
-const DIR = new URL('./fixtures/oracle/duel/p1-glock/', import.meta.url)
+const DIR = new URL('./fixtures/oracle/duel/p1-glock-v2/', import.meta.url)
 describe('spread draws match the rig for each stored seed', () => {
   for (const seed of [0, 1, 12345]) {
     it(`seed ${seed}`, () => {
-      const first = readFileSync(new URL(`seed${seed}.events.txt`, DIR), 'utf8')
+      const first = readFileSync(new URL(`f10-s${seed}-r1.events.txt`, DIR), 'utf8')
         .split('\n')
         .find((l) => l.startsWith('DUZFB '))
       expect(first).toBeDefined()
