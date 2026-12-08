@@ -117,7 +117,7 @@ index d34b74b..f6733ab 100644
  
  	if (m_LastHitGroup == HITGROUP_HEAD)
 diff --git a/regamedll/game_shared/bot/bot.cpp b/regamedll/game_shared/bot/bot.cpp
-index 52d1f4d..2a1f1b5 100644
+index 52d1f4d..23aae42 100644
 --- a/regamedll/game_shared/bot/bot.cpp
 +++ b/regamedll/game_shared/bot/bot.cpp
 @@ -64,13 +64,14 @@ Vector CBot::GetAutoaimVector(float flDelta)
@@ -138,7 +138,7 @@ index 52d1f4d..2a1f1b5 100644
  		{
  			m_flNextFullBotThink = gpGlobals->time + g_flBotFullThinkInterval;
  
-@@ -254,12 +255,93 @@ bool CBot::IsUsingScope() const
+@@ -254,12 +255,109 @@ bool CBot::IsUsingScope() const
  	return false;
  }
  
@@ -177,10 +177,25 @@ index 52d1f4d..2a1f1b5 100644
 +double g_duzT[3] = {200.0, 200.0, 200.0}; bool g_duzGrid = false; static float g_duzEngT = 0; static bool g_duzStarted = false;
 +static float duzPre[3][3], duzPrevG[3][3];
 +static bool DuzDuelExec2(CBasePlayer *p, byte &msec);
++static void DuzBoneProbe(CBasePlayer *pp)
++{
++	// DUZ_BONEPROBE=1 (rig-only, with DUZ_DUEL): at DUZSTART dump 53 bone origins of the victim (ent 2) for seq 19 (control) and seq 99 (pain) at fixed frames; state is restored afterwards.
++	edict_t *ed = ENT(pp->pev); studiohdr_t *sh = (studiohdr_t *)GET_MODEL_PTR(ed);
++	if (sh) { mstudioseqdesc_t *sd = (mstudioseqdesc_t *)((byte *)sh + sh->seqindex); int sq[2] = {19, 99}; for (int k = 0; k < 2; k++) printf("DUZSEQ seq=%d label=%s fps=%.4f flags=%d numframes=%d\n", sq[k], sd[sq[k]].label, sd[sq[k]].fps, sd[sq[k]].flags, sd[sq[k]].numframes); }
++	int os = pp->pev->sequence; float of = pp->pev->frame, ofr = pp->pev->framerate; float oa = pp->pev->animtime;
++	struct { int seq; float fr; } cf[] = {{19, 0}, {99, 0}, {99, 20}, {99, 40}, {99, 60}, {99, 76.875f}};
++	for (unsigned c = 0; c < sizeof(cf) / sizeof(cf[0]); c++) {
++		pp->pev->sequence = cf[c].seq; pp->pev->frame = cf[c].fr;
++		printf("DUZBONEHDR2 seq=%d frame=%.4f framerate=%.4f animtime=%.4f gaitseq=%d gaityaw=%.5f blend0=%d blend1=%d ctl=%d,%d,%d,%d org=%.4f,%.4f,%.4f ang=%.4f,%.4f,%.4f\n", (int)pp->pev->sequence, (float)pp->pev->frame, (float)pp->pev->framerate, (float)pp->pev->animtime, (int)pp->pev->gaitsequence, (float)pp->m_flGaityaw, (int)pp->pev->blending[0], (int)pp->pev->blending[1], (int)pp->pev->controller[0], (int)pp->pev->controller[1], (int)pp->pev->controller[2], (int)pp->pev->controller[3], pp->pev->origin.x, pp->pev->origin.y, pp->pev->origin.z, pp->pev->angles.x, pp->pev->angles.y, pp->pev->angles.z);
++		for (int bi = 0; bi < 53; bi++) { Vector bo, ba; GET_BONE_POSITION(ed, bi, bo, ba); printf("DUZBONE2 s%d f%.3f %d %.4f %.4f %.4f\n", cf[c].seq, cf[c].fr, bi, bo.x, bo.y, bo.z); }
++	}
++	pp->pev->sequence = os; pp->pev->frame = of; pp->pev->framerate = ofr; pp->pev->animtime = oa; fflush(stdout);
++}
 +static bool DuzDuelExec(CBasePlayer *p, byte &msec)
 +{
 +	if (!getenv("DUZ_DUEL")) return false; int e0 = ENTINDEX(p->edict()); if (e0 < 1 || e0 > 2) return false;
 +	float engT = gpGlobals->time, engF = gpGlobals->frametime; g_duzEngT = engT; g_duzGrid = g_duzStarted && !getenv("DUZ_NOGRID");
++	if (getenv("DUZ_FRAMELOG") && e0 == 2 && g_duzStarted) { static int nfl = 0; if (nfl < 700) { nfl++; printf("DUZVF eng=%.4f grid=%.4f seq=%d frame=%.4f framerate=%.4f animtime=%.4f gaitseq=%d\n", engT, g_duzT[2], (int)p->pev->sequence, (float)p->pev->frame, (float)p->pev->framerate, (float)p->pev->animtime, (int)p->pev->gaitsequence); } }
 +	bool r = DuzDuelExec2(p, msec); gpGlobals->time = engT; gpGlobals->frametime = engF; return r;
 +}
 +static bool DuzDuelExec2(CBasePlayer *p, byte &msec)
@@ -206,7 +221,8 @@ index 52d1f4d..2a1f1b5 100644
 +		snprintf(nm, sizeof(nm), "DUZ_ARMOR%d", e); const char *as = getenv(nm); if (as) { p->pev->armorvalue = atof(as); snprintf(nm, sizeof(nm), "DUZ_HELMET%d", e); p->m_iKevlar = (p->pev->armorvalue > 0) ? (getenv(nm) && atoi(getenv(nm)) ? ARMOR_VESTHELM : ARMOR_KEVLAR) : ARMOR_NONE; }
 +		printf("DUZSETUP t=%.4f ent=%d give=%s\n", gpGlobals->time, e, give[e]); fflush(stdout);
 +	} if (duzSetupT0 < 0) duzSetupT0 = g_duzEngT; }
-+	if (!started && setup[1] && setup[2]) { if (settleT0 < 0) settleT0 = g_duzEngT; static int duzSF = 0; if (e == 1) duzSF++; int settle = 30; if (duzSF >= settle) { started = true; g_duzStarted = true; g_duzT[1] = g_duzT[2] = 200.0; for (int pe = 1; pe <= 2; pe++) { CBasePlayer *pp = UTIL_PlayerByIndex(pe); if (pp) printf("DUZPOSE0 ent=%d gaityaw=%.5f yawmod=%.5f blend0=%d blend1=%d frame=%.4f seq=%d gaitseq=%d ang=%.4f,%.4f,%.4f org=%.4f,%.4f,%.4f preteleport_org=%.4f,%.4f,%.4f prevgaitorigin_at_setup=%.4f,%.4f,%.4f prevgaitorigin_now=%.4f,%.4f,%.4f gaitmovement=%.5f\n", pe, (float)pp->m_flGaityaw, (float)pp->m_flYawModifier, (int)pp->pev->blending[0], (int)pp->pev->blending[1], (float)pp->pev->frame, (int)pp->pev->sequence, (int)pp->pev->gaitsequence, pp->pev->angles.x, pp->pev->angles.y, pp->pev->angles.z, pp->pev->origin.x, pp->pev->origin.y, pp->pev->origin.z, duzPre[pe][0], duzPre[pe][1], duzPre[pe][2], duzPrevG[pe][0], duzPrevG[pe][1], duzPrevG[pe][2], pp->m_prevgaitorigin.x, pp->m_prevgaitorigin.y, pp->m_prevgaitorigin.z, (float)pp->m_flGaitMovement); fflush(stdout); } { const char *ks = getenv("DUZ_KICKSAMPLE"); if (ks) { int kn = atoi(ks); for (int ki = 0; ki < kn; ki++) printf("DUZRND %.7f\n", RANDOM_FLOAT(-1, 1)); fflush(stdout); } } g_duzGrid = !getenv("DUZ_NOGRID"); printf("DUZSTART t=%.4f\n", gpGlobals->time); fflush(stdout); } }
++	if (!started && setup[1] && setup[2]) { if (settleT0 < 0) settleT0 = g_duzEngT; static int duzSF = 0; if (e == 1) duzSF++; int settle = 30; if (duzSF >= settle) { started = true; g_duzStarted = true; g_duzT[1] = g_duzT[2] = 200.0; for (int pe = 1; pe <= 2; pe++) { CBasePlayer *pp = UTIL_PlayerByIndex(pe); if (pp) printf("DUZPOSE0 ent=%d gaityaw=%.5f yawmod=%.5f blend0=%d blend1=%d frame=%.4f seq=%d gaitseq=%d ang=%.4f,%.4f,%.4f org=%.4f,%.4f,%.4f preteleport_org=%.4f,%.4f,%.4f prevgaitorigin_at_setup=%.4f,%.4f,%.4f prevgaitorigin_now=%.4f,%.4f,%.4f gaitmovement=%.5f\n", pe, (float)pp->m_flGaityaw, (float)pp->m_flYawModifier, (int)pp->pev->blending[0], (int)pp->pev->blending[1], (float)pp->pev->frame, (int)pp->pev->sequence, (int)pp->pev->gaitsequence, pp->pev->angles.x, pp->pev->angles.y, pp->pev->angles.z, pp->pev->origin.x, pp->pev->origin.y, pp->pev->origin.z, duzPre[pe][0], duzPre[pe][1], duzPre[pe][2], duzPrevG[pe][0], duzPrevG[pe][1], duzPrevG[pe][2], pp->m_prevgaitorigin.x, pp->m_prevgaitorigin.y, pp->m_prevgaitorigin.z, (float)pp->m_flGaitMovement); fflush(stdout); } { const char *ks = getenv("DUZ_KICKSAMPLE"); if (ks) { int kn = atoi(ks); for (int ki = 0; ki < kn; ki++) printf("DUZRND %.7f\n", RANDOM_FLOAT(-1, 1)); fflush(stdout); } } { const char *rs = getenv("DUZ_RAYSCAN"); CBasePlayer *pv = UTIL_PlayerByIndex(2), *ps = UTIL_PlayerByIndex(1); float a[9]; if (rs && pv && ps && sscanf(rs, "%f,%f,%f,%f,%f,%f,%f,%f,%f", a, a+1, a+2, a+3, a+4, a+5, a+6, a+7, a+8) == 9) { Vector src(a[0], a[1], a[2]); float yc = pv->pev->origin.y; printf("DUZRAYSCAN_HDR victim_org=%.4f,%.4f,%.4f seq=%d frame=%.4f blend0=%d blend1=%d gaityaw=%.5f src=%.4f,%.4f,%.4f tgt_x=%.4f tgt_z=%.4f\n", pv->pev->origin.x, pv->pev->origin.y, pv->pev->origin.z, (int)pv->pev->sequence, (float)pv->pev->frame, (int)pv->pev->blending[0], (int)pv->pev->blending[1], (float)pv->m_flGaityaw, a[0], a[1], a[2], a[3], a[5]); for (int k = 0; ; k++) { float off = a[6] + k * a[8]; if (off > a[7] + 1e-4f) break; Vector T(a[3], yc + off, a[5]); Vector d = (T - src).Normalize(); TraceResult tr; UTIL_TraceLine(src, src + d * 8192.0f, dont_ignore_monsters, ENT(ps->pev), &tr); printf("DUZRAYSCAN off=%.3f ty=%.4f dir=%.7f,%.7f,%.7f hit=%d hg=%d end=%.4f,%.4f,%.4f frac=%.7f\n", off, T.y, d.x, d.y, d.z, ENTINDEX(tr.pHit), tr.iHitgroup, tr.vecEndPos.x, tr.vecEndPos.y, tr.vecEndPos.z, tr.flFraction); } fflush(stdout); } }
++if (getenv("DUZ_BONEPROBE")) { CBasePlayer *pv = UTIL_PlayerByIndex(2); if (pv) DuzBoneProbe(pv); } g_duzGrid = !getenv("DUZ_NOGRID"); printf("DUZSTART t=%.4f\n", gpGlobals->time); fflush(stdout); } }
 +	float f = 0, sd = 0, u = 0, pt = 0, yw = 0; int b = 0, m = 10, sel = 0, seed = -1; bool have = false;
 +	if (started && fin[e]) { char line[256]; if (fgets(line, sizeof(line), fin[e]) && sscanf(line, "%f,%f,%f,%d,%f,%f,%d,%d,%d", &f, &sd, &u, &b, &pt, &yw, &m, &sel, &seed) >= 7) have = true; }
 +	if (!started || !have) { { pt = p->pev->v_angle.x; yw = p->pev->v_angle.y; p->pev->angles = p->pev->v_angle; p->pev->angles.x /= -3.0f; g_duzSeedOverride = -1; if (g_duzGrid) gpGlobals->time = g_duzT[e]; PLAYER_RUN_MOVE(p->edict(), Vector(pt, yw, 0), 0, 0, 0, 0, 0, 10); if (g_duzStarted) g_duzT[e] += 0.01; } return true; }
@@ -232,7 +248,7 @@ index 52d1f4d..2a1f1b5 100644
  
  	if (IsCrouching())
  	{
-@@ -277,7 +359,94 @@ void CBot::ExecuteCommand()
+@@ -277,7 +375,94 @@ void CBot::ExecuteCommand()
  
  	// Run mimic command
  	usercmd_t botCmd;
@@ -328,7 +344,7 @@ index 52d1f4d..2a1f1b5 100644
  	{
  		botCmd.forwardmove = m_forwardSpeed;
  		botCmd.sidemove    = m_strafeSpeed;
-@@ -295,7 +464,11 @@ void CBot::ExecuteCommand()
+@@ -295,7 +480,11 @@ void CBot::ExecuteCommand()
  	m_flPreviousCommandTime = gpGlobals->time;
  
  	// Run the command
