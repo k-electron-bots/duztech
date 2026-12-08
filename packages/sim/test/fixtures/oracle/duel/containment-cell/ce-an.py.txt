@@ -1,0 +1,54 @@
+#!/usr/bin/env python3
+"""containment-cell analyzer (stdlib only; committed as .py.txt).
+  ce-an.py show LOG...            per-run summary: wall brush, FireBullets3 call, per-player hits, victim pose, setup attractor
+  ce-an.py rep LOGA LOGB OUTA OUTB   repeatability: DUZ marker lines (t=/frame= stripped) + out csv common rows (time col excluded)
+  ce-an.py probe LOG              DUZPRB lines (ss, hg, frac) per probe ray
+Nothing here widens a tolerance: rep compares as exact strings."""
+import re, sys
+MARK = ('DUZBRUSH', 'DUZFB', 'DUZBULLET', 'DUZHITF', 'DUZPOSE', 'DUZHBHDR', 'DUZHBDEF', 'DUZHBB', 'DUZPRB', 'DUZSETUP')
+def lines(p):
+    return [l.rstrip('\n') for l in open(p, errors='replace') if l.startswith(MARK)]
+def strip(l):
+    return re.sub(r'frame=[-\d.]+', 'frame=', re.sub(r'\bt=[\d.]+', 't=', l))
+def kv(l):
+    return dict(re.findall(r'(\w+)=([^\s]+)', l))
+def show(p):
+    L = lines(p)
+    print('==', p)
+    for l in L:
+        k = l.split()[0]
+        if k in ('DUZBRUSH', 'DUZFB', 'DUZHITF'):
+            print(' ', l[:260])
+        if k == 'DUZBULLET':
+            d = kv(l); print('  BULLET ent=%s hg=%s dist=%s frac=%s dmgpost=%s' % (d['ent'], d['hg'], d['dist'], d['frac'], d['dmgpost']))
+        if k == 'DUZPOSE' and ' victim ' in l:
+            d = kv(l); print('  VICTIM-POSE-AT-HIT gaityaw=%s blend0=%s seq=%s gaitseq=%s ang=%s org=%s' % (d['gaityaw'], d['blend0'], d['seq'], d['gaitseq'], d['ang'], d['org']))
+    for l in L:
+        if l.startswith('DUZPOSE0 ent=2'):
+            d = kv(l); print('  SETUP-ATTRACTOR victim(ent2) gaityaw=%s blend0=%s seq=%s' % (d['gaityaw'], d['blend0'], d['seq']))
+def out_rows(p):
+    rows = []
+    for l in open(p):
+        if l.startswith('row,'): continue
+        c = l.rstrip('\n').split(',')
+        rows.append(','.join([c[0], c[1]] + c[3:]))
+    return rows
+def rep(la, lb, oa, ob):
+    a = [strip(x) for x in lines(la)]; b = [strip(x) for x in lines(lb)]
+    print('marker lines', len(a), len(b), 'IDENTICAL' if a == b else 'DIFFER')
+    if a != b:
+        for i, (x, y) in enumerate(zip(a, b)):
+            if x != y: print(' first diff line', i); print('  A', x[:200]); print('  B', y[:200]); break
+    for ca, cb in ((oa.replace('OUT', 'out1'), ob.replace('OUT', 'out1')), (oa.replace('OUT', 'out2'), ob.replace('OUT', 'out2'))):
+        x = out_rows(ca); y = out_rows(cb); n = min(len(x), len(y))
+        d = [i for i in range(n) if x[i] != y[i]]
+        print(ca.split('/')[-1], 'vs', cb.split('/')[-1], 'common_rows', n, 'rows_total', len(x), len(y), 'diff_rows', len(d), d[:10])
+def probe(p):
+    for l in lines(p):
+        if l.startswith('DUZPRB '):
+            d = kv(l); print('line=%s src=%s dir=%s ss=%s hg=%s frac=%s' % (d['line'], d['src'], d['dir'], d['ss'], d['hg'], d['frac']))
+if __name__ == '__main__':
+    c = sys.argv[1]
+    if c == 'show': [show(p) for p in sys.argv[2:]]
+    elif c == 'rep': rep(*sys.argv[2:6])
+    elif c == 'probe': probe(sys.argv[2])

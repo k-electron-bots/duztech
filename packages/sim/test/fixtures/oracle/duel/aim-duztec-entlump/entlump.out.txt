@@ -1,0 +1,12 @@
+file aim_duztec.bsp
+md5 d7acceed15d31d80285eb400c5ebc435 bytes 592124 bsp_version 30
+entities 88
+   32 armoury_entity
+   20 info_player_deathmatch
+   18 info_player_start
+   16 infodecal
+    1 light_environment
+    1 worldspawn
+entities_with_model_*N 0
+models_lump_entries 1 (1 = worldspawn model 0 only; submodels = 0)
+VERDICT VERBATIM-NO-BRUSH-ENTITIES

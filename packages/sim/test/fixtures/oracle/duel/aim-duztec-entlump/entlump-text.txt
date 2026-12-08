@@ -1,0 +1,477 @@
+{
+"wad" "\culti^\spel\sierra\counter-strike\cstrike\de_aztec.wad;\culti^\spel\sierra\counter-strike\valve\halflife.wad;\culti^\spel\sierra\counter-strike\cstrike\cstrike.wad;\culti^\spel\sierra\counter-strike\cstrike\de_storm.wad;\culti^\spel\sierra\counter-strike\cstrike\ajawad.wad;\culti^\spel\sierra\counter-strike\cstrike\de_piranesi.wad;\culti^\spel\sierra\counter-strike\cstrike\torntextures.wad"
+"mapversion" "220"
+"mapversion" "220"
+"message" "de_BoomBoomRoom"
+"MaxRange" "4096"
+"classname" "worldspawn"
+"classname" "worldspawn"
+}
+{
+"origin" "-1760 -273 1520"
+"_light" "255 255 128 200"
+"angles" "0 0 0"
+"classname" "light_environment"
+}
+{
+"origin" "-1664 -658 214"
+"texture" "{arrow2c"
+"classname" "infodecal"
+}
+{
+"origin" "-1920 -950 202"
+"texture" "{arrow2d"
+"classname" "infodecal"
+}
+{
+"origin" "-2208 -631 218"
+"texture" "{arrow2d"
+"classname" "infodecal"
+}
+{
+"origin" "-2141 -224 216"
+"texture" "{arrow2d"
+"classname" "infodecal"
+}
+{
+"origin" "-1598 128 214"
+"texture" "{arrow2c"
+"classname" "infodecal"
+}
+{
+"origin" "-2464 17 213"
+"texture" "{arrow2c"
+"classname" "infodecal"
+}
+{
+"origin" "-2463 -256 225"
+"texture" "{arrow2c"
+"classname" "infodecal"
+}
+{
+"origin" "-2237 160 209"
+"texture" "{arrow2d"
+"classname" "infodecal"
+}
+{
+"origin" "-2464 208 213"
+"texture" "{arrow2d"
+"classname" "infodecal"
+}
+{
+"origin" "-2656 308 214"
+"texture" "{arrow2c"
+"classname" "infodecal"
+}
+{
+"origin" "-2592 -235 205"
+"texture" "{arrow2c"
+"classname" "infodecal"
+}
+{
+"origin" "-2592 -439 205"
+"texture" "{arrow2d"
+"classname" "infodecal"
+}
+{
+"origin" "-2368 -392 208"
+"texture" "{arrow2c"
+"classname" "infodecal"
+}
+{
+"origin" "-2496 -949 220"
+"texture" "{arrow2d"
+"classname" "infodecal"
+}
+{
+"origin" "-2048 -376 218"
+"texture" "{turn2b"
+"classname" "infodecal"
+}
+{
+"origin" "-2048 -501 216"
+"texture" "{arrow2a"
+"classname" "infodecal"
+}
+{
+"origin" "-992 608 224"
+"item" "10"
+"count" "1"
+"classname" "armoury_entity"
+}
+{
+"origin" "-992 544 224"
+"item" "10"
+"count" "1"
+"classname" "armoury_entity"
+}
+{
+"origin" "-992 480 224"
+"item" "10"
+"count" "1"
+"classname" "armoury_entity"
+}
+{
+"origin" "-1056 480 224"
+"item" "10"
+"count" "1"
+"classname" "armoury_entity"
+}
+{
+"origin" "-1056 544 224"
+"item" "10"
+"count" "1"
+"classname" "armoury_entity"
+}
+{
+"origin" "-1056 608 224"
+"item" "10"
+"count" "1"
+"classname" "armoury_entity"
+}
+{
+"origin" "-2528 480 224"
+"item" "10"
+"count" "1"
+"classname" "armoury_entity"
+}
+{
+"origin" "-2528 544 224"
+"item" "10"
+"count" "1"
+"classname" "armoury_entity"
+}
+{
+"origin" "-2528 608 224"
+"item" "10"
+"count" "1"
+"classname" "armoury_entity"
+}
+{
+"origin" "-2464 608 224"
+"item" "10"
+"count" "1"
+"classname" "armoury_entity"
+}
+{
+"origin" "-2464 544 224"
+"item" "10"
+"count" "1"
+"classname" "armoury_entity"
+}
+{
+"origin" "-2464 480 224"
+"item" "10"
+"count" "1"
+"classname" "armoury_entity"
+}
+{
+"origin" "-2048 -432 0"
+"item" "6"
+"count" "1"
+"classname" "armoury_entity"
+}
+{
+"origin" "-2048 -480 0"
+"item" "6"
+"count" "1"
+"classname" "armoury_entity"
+}
+{
+"origin" "-2049 -528 0"
+"item" "6"
+"count" "1"
+"classname" "armoury_entity"
+}
+{
+"origin" "-2052 -864 0"
+"item" "6"
+"count" "1"
+"classname" "armoury_entity"
+}
+{
+"origin" "-2051 -816 0"
+"item" "6"
+"count" "1"
+"classname" "armoury_entity"
+}
+{
+"origin" "-2051 -768 0"
+"item" "6"
+"count" "1"
+"classname" "armoury_entity"
+}
+{
+"origin" "-2051 -720 0"
+"item" "6"
+"count" "1"
+"classname" "armoury_entity"
+}
+{
+"origin" "-2050 -672 0"
+"item" "6"
+"count" "1"
+"classname" "armoury_entity"
+}
+{
+"origin" "-2050 -624 0"
+"item" "6"
+"count" "1"
+"classname" "armoury_entity"
+}
+{
+"origin" "-2049 -576 0"
+"item" "6"
+"count" "1"
+"classname" "armoury_entity"
+}
+{
+"origin" "-2368 -416 0"
+"angles" "0 0 0"
+"classname" "info_player_start"
+}
+{
+"origin" "-2304 -448 0"
+"angles" "0 0 0"
+"classname" "info_player_start"
+}
+{
+"origin" "-2368 -480 0"
+"angles" "0 0 0"
+"classname" "info_player_start"
+}
+{
+"origin" "-2304 -512 0"
+"angles" "0 0 0"
+"classname" "info_player_start"
+}
+{
+"origin" "-2368 -544 0"
+"angles" "0 0 0"
+"classname" "info_player_start"
+}
+{
+"origin" "-2304 -576 0"
+"angles" "0 0 0"
+"classname" "info_player_start"
+}
+{
+"origin" "-2368 -608 0"
+"angles" "0 0 0"
+"classname" "info_player_start"
+}
+{
+"origin" "-2240 -608 0"
+"angles" "0 0 0"
+"classname" "info_player_start"
+}
+{
+"origin" "-2224 -672 0"
+"angles" "0 0 0"
+"classname" "info_player_start"
+}
+{
+"origin" "-2224 -864 0"
+"angles" "0 0 0"
+"classname" "info_player_start"
+}
+{
+"origin" "-2224 -800 0"
+"angles" "0 0 0"
+"classname" "info_player_start"
+}
+{
+"origin" "-2240 -736 0"
+"angles" "0 0 0"
+"classname" "info_player_start"
+}
+{
+"origin" "-2304 -640 0"
+"angles" "0 0 0"
+"classname" "info_player_start"
+}
+{
+"origin" "-2304 -704 0"
+"angles" "0 0 0"
+"classname" "info_player_start"
+}
+{
+"origin" "-2304 -768 0"
+"angles" "0 0 0"
+"classname" "info_player_start"
+}
+{
+"origin" "-2288 -832 0"
+"angles" "0 0 0"
+"classname" "info_player_start"
+}
+{
+"origin" "-2368 -752 0"
+"angles" "0 0 0"
+"classname" "info_player_start"
+}
+{
+"origin" "-2368 -672 0"
+"angles" "0 0 0"
+"classname" "info_player_start"
+}
+{
+"origin" "-1344 -480 32"
+"item" "6"
+"count" "1"
+"classname" "armoury_entity"
+}
+{
+"origin" "-1344 -528 32"
+"item" "6"
+"count" "1"
+"classname" "armoury_entity"
+}
+{
+"origin" "-1344 -576 32"
+"item" "6"
+"count" "1"
+"classname" "armoury_entity"
+}
+{
+"origin" "-1344 -624 32"
+"item" "6"
+"count" "1"
+"classname" "armoury_entity"
+}
+{
+"origin" "-1344 -672 32"
+"item" "6"
+"count" "1"
+"classname" "armoury_entity"
+}
+{
+"origin" "-1344 -720 32"
+"item" "6"
+"count" "1"
+"classname" "armoury_entity"
+}
+{
+"origin" "-1344 -768 32"
+"item" "6"
+"count" "1"
+"classname" "armoury_entity"
+}
+{
+"origin" "-1344 -864 32"
+"item" "6"
+"count" "1"
+"classname" "armoury_entity"
+}
+{
+"origin" "-1344 -816 32"
+"item" "6"
+"count" "1"
+"classname" "armoury_entity"
+}
+{
+"origin" "-1344 -912 32"
+"item" "6"
+"count" "1"
+"classname" "armoury_entity"
+}
+{
+"origin" "-1152 -896 -4"
+"angles" "0 0 0"
+"classname" "info_player_deathmatch"
+}
+{
+"origin" "-1088 -832 -4"
+"angles" "0 0 0"
+"classname" "info_player_deathmatch"
+}
+{
+"origin" "-1024 -896 -4"
+"angles" "0 0 0"
+"classname" "info_player_deathmatch"
+}
+{
+"origin" "-1088 -896 -4"
+"angles" "0 0 0"
+"classname" "info_player_deathmatch"
+}
+{
+"origin" "-1152 -800 -4"
+"angles" "0 0 0"
+"classname" "info_player_deathmatch"
+}
+{
+"origin" "-1088 -768 -4"
+"angles" "0 0 0"
+"classname" "info_player_deathmatch"
+}
+{
+"origin" "-1024 -832 -4"
+"angles" "0 0 0"
+"classname" "info_player_deathmatch"
+}
+{
+"origin" "-1024 -768 -4"
+"angles" "0 0 0"
+"classname" "info_player_deathmatch"
+}
+{
+"origin" "-1024 -704 -4"
+"angles" "0 0 0"
+"classname" "info_player_deathmatch"
+}
+{
+"origin" "-1024 -640 -4"
+"angles" "0 0 0"
+"classname" "info_player_deathmatch"
+}
+{
+"origin" "-1024 -576 -4"
+"angles" "0 0 0"
+"classname" "info_player_deathmatch"
+}
+{
+"origin" "-1024 -512 -4"
+"angles" "0 0 0"
+"classname" "info_player_deathmatch"
+}
+{
+"origin" "-1088 -512 -4"
+"angles" "0 0 0"
+"classname" "info_player_deathmatch"
+}
+{
+"origin" "-1088 -576 -4"
+"angles" "0 0 0"
+"classname" "info_player_deathmatch"
+}
+{
+"origin" "-1088 -640 -4"
+"angles" "0 0 0"
+"classname" "info_player_deathmatch"
+}
+{
+"origin" "-1088 -704 -4"
+"angles" "0 0 0"
+"classname" "info_player_deathmatch"
+}
+{
+"origin" "-1152 -736 -4"
+"angles" "0 0 0"
+"classname" "info_player_deathmatch"
+}
+{
+"origin" "-1152 -640 -4"
+"angles" "0 0 0"
+"classname" "info_player_deathmatch"
+}
+{
+"origin" "-1152 -576 -4"
+"angles" "0 0 0"
+"classname" "info_player_deathmatch"
+}
+{
+"origin" "-1152 -512 -4"
+"angles" "0 0 0"
+"classname" "info_player_deathmatch"
+}

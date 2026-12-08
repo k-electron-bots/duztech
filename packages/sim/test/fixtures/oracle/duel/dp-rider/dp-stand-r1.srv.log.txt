@@ -1,0 +1,78 @@
+
+Console initialized.
+Using breakpad crash handler
+Setting breakpad minidump AppID = 10
+Forcing breakpad minidump interfaces to load
+Looking up breakpad interfaces from steamclient
+Calling BreakpadMiniDumpSystemInit
+Protocol version 48
+Exe version 1.1.2.7/Stdio (cstrike)
+Exe build: 01:34:04 Oct  8 2024 (10211)
+STEAM Auth Server
+Server IP address 127.0.1.1:27015
+ReGameDLL version: 5.30.0.844-dev+m
+couldn't exec game_init.cfg
+couldn't exec maps/aim_duztec_load.cfg
+WARNING: Cannot access bot phrase database 'BotChatter.db'
+Total spawns points: 28
+[S_API] SteamAPI_Init(): Loaded local 'steamclient.so' OK.
+SteamInternal_SetMinidumpSteamID:  Caching Steam ID:  76561197960265728 [API loaded yes]
+SteamInternal_SetMinidumpSteamID:  Setting Steam ID:  76561197960265728
+Looking up breakpad interfaces from steamclient
+Calling BreakpadMiniDumpSystemInit
+SteamInternal_SetMinidumpSteamID:  Caching Steam ID:  76561197960265728 [API loaded yes]
+SteamInternal_SetMinidumpSteamID:  Setting Steam ID:  76561197960265728
+Master server communication disabled.
+Can't precache resource with absolute path \culti^\spel\sierra\counter-strike\cstrike\de_aztec.wad
+Can't precache resource with absolute path \culti^\spel\sierra\counter-strike\valve\halflife.wad
+Can't precache resource with absolute path \culti^\spel\sierra\counter-strike\cstrike\cstrike.wad
+Can't precache resource with absolute path \culti^\spel\sierra\counter-strike\cstrike\de_storm.wad
+Can't precache resource with absolute path \culti^\spel\sierra\counter-strike\cstrike\ajawad.wad
+Can't precache resource with absolute path \culti^\spel\sierra\counter-strike\cstrike\de_piranesi.wad
+Can't precache resource with absolute path \culti^\spel\sierra\counter-strike\cstrike\torntextures.wad
+
+couldn't exec listip.cfg
+couldn't exec banned.cfg
+   VAC secure mode disabled.
+Server logging data to file logs/L1208090.log
+L 12/08/2026 - 02:15:32: Log file started (file "logs/L1208090.log") (game "cstrike") (version "48/1.1.2.7/Stdio/10211")
+L 12/08/2026 - 02:15:32: Server cvar "mp_buytime" = "0"
+L 12/08/2026 - 02:15:32: "Duz10<1><BOT><>" joined team "TERRORIST"
+L 12/08/2026 - 02:15:32: Server cvar "bot_quota" = "1"
+L 12/08/2026 - 02:15:32: "Duz10<1><BOT><>" entered the game
+L 12/08/2026 - 02:15:33: "Duz2<2><BOT><>" joined team "CT"
+L 12/08/2026 - 02:15:33: Server cvar "bot_quota" = "2"
+L 12/08/2026 - 02:15:33: "Duz2<2><BOT><>" entered the game
+L 12/08/2026 - 02:15:33: World triggered "Game_Commencing"
+L 12/08/2026 - 02:15:33: World triggered "Game_Commencing" (CT "0") (T "0")
+L 12/08/2026 - 02:15:33: World triggered "Round_End"
+L 12/08/2026 - 02:15:36: World triggered "Round_Start"
+DUZSETUP t=26.5456 ent=1 give=weapon_usp
+DUZSETUP t=26.5456 ent=2 give=weapon_usp
+DUZPOSE0 ent=1 gaityaw=-349.50418 yawmod=0.00000 blend0=142 blend1=127 frame=197.7666 seq=19 gaitseq=1 ang=-0.0000,0.0000,0.0000 org=-1929.9900,-987.9900,136.0312 preteleport_org=-1088.0000,-832.0000,-27.9688 prevgaitorigin_at_setup=-1088.0000,-832.0000,-27.9688 prevgaitorigin_now=-1929.9900,-987.9900,136.0312 gaitmovement=0.00000
+DUZPOSE0 ent=2 gaityaw=127.44363 yawmod=0.00000 blend0=53 blend1=127 frame=197.7666 seq=19 gaitseq=1 ang=-0.0000,180.0000,0.0000 org=-1929.9900,-987.9900,-27.9688 preteleport_org=-2368.0000,-416.0000,-27.9688 prevgaitorigin_at_setup=-2368.0000,-416.0000,-27.9688 prevgaitorigin_now=-1929.9900,-987.9900,-27.9688 gaitmovement=0.00000
+DUZMODELS ent1=models/player/terror/terror.mdl ent2=models/player/urban/urban.mdl
+DUZSTART t=26.8500 sv_clienttrace=1.0000
+hostname:  Counter-Strike 1.6 Server
+version :  48/1.1.2.7/Stdio 10211 insecure  (10)
+tcp/ip  :  127.0.1.1:27015
+map     :  aim_duztec at: 0 x, 0 y, 0 z
+players :  2 active (8 max)
+
+#      name userid uniqueid frag time ping loss adr
+# 1  "Duz10" 1 BOT   0 00:30    0    0
+# 2   "Duz2" 2 BOT   0 00:30    0    0
+2 users
+L 12/08/2026 - 02:15:44: "Duz10<-1><><TERRORIST>" disconnected
+Dropped Duz10 from server
+Reason:  Server shutting down
+L 12/08/2026 - 02:15:44: "Duz2<-1><><CT>" disconnected
+L 12/08/2026 - 02:15:44: World triggered "Round_Draw" (CT "0") (T "0")
+L 12/08/2026 - 02:15:44: World triggered "Round_End"
+Dropped Duz2 from server
+Reason:  Server shutting down
+Server IP address 127.0.1.1:27015
+L 12/08/2026 - 02:15:45: Server shutdown
+L 12/08/2026 - 02:15:45: Log file closed
+couldn't exec maps/aim_duztec_unload.cfg
+L 12/08/2026 - 02:15:45: Server shutdown
