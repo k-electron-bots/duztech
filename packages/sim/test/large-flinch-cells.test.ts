@@ -129,10 +129,11 @@ describe('m4a1 shooter rows, sign included', () => {
       expect(c.sim.kickBackConsumed).toBe(4)
       // Float32 idle-decay port (judge ruling 2026-12-07): the sim stamps f32(time + 0.4) on the release edge and
       // steps when f32(time) > deadline, re-anchoring CURRENT time + 0.0225, with the replay on the rig's timebase.
-      // Bar (1) GREEN: shots and acc now match the rig row for row in all three m4a1 cells. The LEDGER ROW STAYS
-      // OPEN until bar (2) (the DUZ_TIMEBASE cell pair, path 2) passes too; bar (3) is the akfire offline replay
-      // in shots-decay-timebase.test.ts. History: the sim's fitted integer anchor stepped one row EARLY here (sim
-      // 134/137/140/143 vs rig 135/138/141/144); akfire's +39 placement is capture grid jitter, not a defect.
+      // All three bars GREEN: (1) shots and acc match the rig row for row in all three m4a1 cells; (2) the
+      // DUZ_TIMEBASE cell pair and (3) the akfire offline replay, both in shots-decay-timebase.test.ts. The judge
+      // closed decay model (b) 2026-12-08 (ledger row 1.324). History: the sim's fitted integer anchor stepped one
+      // row EARLY here (sim 134/137/140/143 vs rig 135/138/141/144); akfire's +39 placement is capture grid jitter,
+      // not a defect.
       expect(badRows('shots')).toEqual([])
       expect(badRows('acc')).toEqual([])
     })
