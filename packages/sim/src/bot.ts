@@ -154,6 +154,8 @@ interface BotMem {
   watch: Watch
   watchRound: number
   lastEngaged: number
+  /** m_lastSawEnemyTimestamp (cs_bot.h:897): stamped while the current enemy passes a no-FOV visibility check (cs_bot_update.cpp:436-446) and at attack entry (cs_bot_statemachine.cpp:338). -1000 at spawn. */
+  lastSaw: number
   /** The enemy last fought: a kill ends the fight without an ambush. */
   lastFoe: Player | null
   /** IsNoticable results held between attention updates (botnoticable.ts), by enemy id. */
@@ -436,6 +438,7 @@ export function botThink(game: Game, p: Player, rng: Rng, who: number | BotProfi
       dead.attackBtn = false
       dead.lookHeld = null
       dead.recogSince = -1
+      dead.lastSaw = -1000
       dead.acquire = newAcquire()
       dead.equipAt = -1e9
       dead.scopeAt = -1e9
@@ -497,6 +500,7 @@ export function botThink(game: Game, p: Player, rng: Rng, who: number | BotProfi
       watch: newWatch(),
       watchRound: -1,
       lastEngaged: -1000,
+      lastSaw: -1000,
       lastFoe: null,
       noticed: new Map(),
       foeDiedAt: -1,
@@ -549,6 +553,7 @@ export function botThink(game: Game, p: Player, rng: Rng, who: number | BotProfi
   if (m.watchRound !== game.freezeUntilTick) {
     m.watchRound = game.freezeUntilTick
     m.watch = newWatch()
+    m.lastSaw = -1000 // CCSBot::Reset (cs_bot_init.cpp:229), run at every spawn
   }
   if (m.equipRound !== game.freezeUntilTick) {
     m.equipRound = game.freezeUntilTick
@@ -569,6 +574,9 @@ export function botThink(game: Game, p: Player, rng: Rng, who: number | BotProfi
   let best: Player | null = null
   let bestD = Number.POSITIVE_INFINITY
   let bestSeen = false
+  // m_enemy persists through a sight loss; the source stamps m_lastSawEnemyTimestamp each Update it is line-of-sight visible, no FOV check
+  // (cs_bot_update.cpp:436-446). [U] one chest-height ray stands in for IsVisible's body-part checks; a dead enemy is not stamped.
+  let enemyInLos = false
   const seenThreats: { o: Player; range: number; d: number }[] = []
   let stuck = false
   // UpdateReactionQueue runs once per Update call (cs_bot_vision.cpp:1054, from CCSBot::Update): a stamp compare at Update frames (no tick modulo).
@@ -584,9 +592,12 @@ export function botThink(game: Game, p: Player, rng: Rng, who: number | BotProfi
     // Sight is a view cone [R]; the enemy it is already fighting stays seen while the line is clear (cs_bot_update.cpp
     // checks only line of sight for the current enemy).
     const current = m.wasEngaging && m.lastFoe === o
-    let seen =
-      (current || inViewCone(p.move.yaw, eye, o.move.pos)) &&
-      game.map.world.raycast(eye, [dx / d, dy / d, dz / d], d) >= d - 1
+    const isAcq = o.id === m.acquire.foe
+    const inCone = current || inViewCone(p.move.yaw, eye, o.move.pos)
+    const losClear =
+      (isAcq || inCone) && game.map.world.raycast(eye, [dx / d, dy / d, dz / d], d) >= d - 1
+    if (isAcq && losClear) enemyInLos = true
+    let seen = inCone && losClear
     // IsNoticable (cs_bot_vision.cpp:773-782, REGAMEDLL_ADD [R]): every visible enemy except the current threat must also be
     // noticed. The roll is made once per attention interval (ATTENTION_TICKS, the 10 Hz full think, deltaT 0.1 s) and held
     // in between; an enemy that first shows up between rolls is not noticed until the next one [U].
@@ -811,6 +822,7 @@ export function botThink(game: Game, p: Player, rng: Rng, who: number | BotProfi
   }
 
   const engaging = best !== null && bestSeen
+  if (engaging || enemyInLos) m.lastSaw = game.tick // attack entry stamps it too (cs_bot_statemachine.cpp:338)
   acquireUpdate(
     m.acquire,
     game.tick,
@@ -1236,8 +1248,10 @@ export function botThink(game: Game, p: Player, rng: Rng, who: number | BotProfi
   if (engaging && reacted && stunOk) clearSurprise(m.panic)
   // Reload and rearm [R] (CCSBot::ReloadCheck, cs_bot_update.cpp:545-552): botreload.ts.
   const cur0 = p.guns[p.slot]
-  const sinceSaw = game.tick - m.lastEngaged
-  const attacking = engaging || (m.fightSince >= 0 && sinceSaw <= FIGHT_GAP)
+  const sinceSaw = game.tick - m.lastSaw
+  // [U] IsAttacking (m_isAttacking: set at Attack() entry, cleared when the attack state exits) has no counterpart here: the sim calls a bot
+  // attacking while it engages or within FIGHT_GAP ticks of the last engagement.
+  const attacking = engaging || (m.fightSince >= 0 && game.tick - m.lastEngaged <= FIGHT_GAP)
   let enemiesRemaining = 0
   for (const o of game.players.values()) if (o.alive && o.team !== p.team) enemiesRemaining++
   const side0 = p.guns[2]
