@@ -99,6 +99,7 @@ UPDATE 9:15 PM (relayed by Main): Karim answered "Merge" on #780 and #788, so th
 6. Rig build ruling (judge, relayed by Main 2026-12-08 1:09 AM): cs.so eda30cec is approved as the one build going forward; crouch dumps must not set DUZ_VCSHOT; md5sums and the README record it (the artifact update itself belongs to the fixture lane, not the ledger).
 7. Manifest ruling (judge, relayed by Main 2026-12-08 1:24 AM): do not manifest the new dirs; the per-dir README plus md5sums is the record.
 8. Standing inspection step (judge, relayed by Main 2026-12-08 1:27 AM): for any PR that modifies a pre-existing file, diff it against current main and account for every dropped line before acceptance.
+9. CI table ordering ruling (judge, relayed by Main 2026-12-08 1:36 AM): for the current queue, bot-heavy files run last as FYI-only; failures are reported with magnitude and judge-triaged before verdicts (intended-consequence vs unexplained; unexplained still gates). Rationale: Karim's Dec 7 bot pause subordinates bot-behavior pins to oracle-fidelity fixes; non-bot files stay full-scope and gating. Triage is kept because the sim-vs-sim eval program runs these bots, so silent behavior shifts would poison the eval baseline.
 
 ## First-divergence log (companion to the rows above)
 
