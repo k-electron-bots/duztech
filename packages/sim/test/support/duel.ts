@@ -107,6 +107,8 @@ export interface ClientSpec {
   reserve: number
   /** Seconds of deploy gate left at row 0: a rig-timeline artifact (the rig gives the weapon 60+ frames before the script), read from its row 0. */
   deployRemaining: number
+  /** m_prevgaitorigin at the first gait step: the rig's pre-teleport origin (DUZPOSE0 preteleport_org, rig-printed convention). The first step's displacement from it sets the start gait yaw. Absent = the sim's spawn origin. */
+  preTeleport?: [number, number, number]
 }
 
 export interface DuelSpec {
@@ -223,6 +225,8 @@ export function runDuel(spec: DuelSpec, in1: number[][], in2In: number[][]): Due
       p.move.pos = [c.origin[0] + 2000, c.origin[1] + 2000, c.origin[2] - 36]
     }
     if (two || i === 0) p.move.pos = [c.origin[0], c.origin[1], c.origin[2] - 36]
+    if (c.preTeleport)
+      p.gait.prevOrigin = [c.preTeleport[0], c.preTeleport[1], c.preTeleport[2] - 36]
     p.move.vel = [0, 0, 0]
     p.move.yaw = c.yaw
     p.move.pitch = 0

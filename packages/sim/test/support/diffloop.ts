@@ -80,6 +80,12 @@ interface Manifest {
   }[]
 }
 
+/** Rig pre-teleport origins (DUZPOSE0 preteleport_org, MEASURED by path 2 on cs.so d78076de, Dec 7). The committed events files do not carry DUZPOSE0 yet; replace with a parse once they do. */
+const PRE_TELEPORT: Record<number, [number, number, number]> = {
+  1: [-1088, -832, -27.9688],
+  2: [-2368, -416, -27.9688],
+}
+
 const weaponOf = (v: string | undefined): string =>
   (v ?? '').replace(/^weapon_/, '').split(',')[0] as string
 const nums = (v: string | undefined, n: number): number[] =>
@@ -119,6 +125,7 @@ function duelScenario(
         health: Number(e[`DUZ_HP${n}`] ?? 100),
         armor: Number(e[`DUZ_ARMOR${n}`] ?? 0),
         ...startFromRow0(rig[n - 1] as Csv),
+        preTeleport: PRE_TELEPORT[n],
       })
       const t1 = (e.DUZ_FIRST ?? 't').startsWith('ct') ? 'CT' : 'T'
       const evText = rd(`${dir}${stem}.events.txt`)
