@@ -134,10 +134,14 @@ describe('hit slowdown (row 1.130)', () => {
 })
 
 describe('shouldDoLargeFlinch (row 1.130, player.cpp:9372-9393, no random roll)', () => {
-  it('a ducking victim never large-flinches, any weapon', () => {
-    expect(shouldDoLargeFlinch(true, 'chest', 'ak47')).toBe(false)
+  // FLIPPED 12-08 (judge re-read, row 1.130/1.327): the earlier pin "a ducking victim never
+  // large-flinches" came from a source read the judge corrected - player.cpp:2937-2968 has no
+  // FL_DUCKING branch on flinch selection. Ducked victims large-flinch like standing ones.
+  it('a ducking victim large-flinches like a standing one, any listed weapon', () => {
+    expect(shouldDoLargeFlinch(true, 'chest', 'ak47')).toBe(true)
   })
-  it('a leg hit never large-flinches, any weapon', () => {
+  it('a leg hit never large-flinches, ducked or standing', () => {
+    expect(shouldDoLargeFlinch(true, 'legs', 'awp')).toBe(false)
     expect(shouldDoLargeFlinch(false, 'legs', 'awp')).toBe(false)
   })
   it('listed weapons large-flinch on chest/head/stomach of a standing victim', () => {
