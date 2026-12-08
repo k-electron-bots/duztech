@@ -165,14 +165,36 @@ export function traceHitboxes(
   const crouch =
     ducked && (pose ?? DEFAULT_POSE) === 'onehanded' && !hitboxSwitches.standingWhenDucked
   const s = ducked && !crouch ? HULL_DUCK / HULL_STAND : 1
-  const oz = o[2] / s
-  const dz = d[2] / s
+  const o2: Vec3 = [o[0], o[1], o[2] / s]
+  const d2: Vec3 = [d[0], d[1], d[2] / s]
+  return traceBoneBoxes(
+    o2,
+    d2,
+    crouch ? crouchBoxes(duckFrame) : BONE_BOXES_BY_POSE[pose ?? DEFAULT_POSE],
+    crouch ? SV_CLIENTTRACE : 0,
+    skipBones,
+  )
+}
+
+/**
+ * Trace a body-frame ray against a raw bone-box set (the hitbox-bones tables): the ray is transformed by
+ * the inverse (rigid) bone matrix and slab-clipped against each bone-space AABB inflated by `expand`
+ * (sv_clienttrace at trace time; 0 for raw boxes). Entry distance >= 0 (0 when starting inside), nearest
+ * entry wins; skipBones excludes bones this bullet already passed through.
+ */
+export function traceBoneBoxes(
+  o: Vec3,
+  d: Vec3,
+  boxes: readonly BoneBox[],
+  expand: number,
+  skipBones?: ReadonlySet<number>,
+): { t: number; group: HitGroup; bone: number } | null {
   let best: { t: number; group: HitGroup; bone: number } | null = null
-  for (const hb of crouch ? crouchBoxes(duckFrame) : BONE_BOXES_BY_POSE[pose ?? DEFAULT_POSE]) {
+  for (const hb of boxes) {
     if (skipBones?.has(hb.bone)) continue
     const px = o[0] - hb.t[0]
     const py = o[1] - hb.t[1]
-    const pz = oz - hb.t[2]
+    const pz = o[2] - hb.t[2]
     // bone space: p_b = R^T (p - t), d_b = R^T d (R orthonormal, so t keeps body-frame units)
     const bo = [
       hb.r[0] * px + hb.r[1] * py + hb.r[2] * pz,
@@ -180,24 +202,20 @@ export function traceHitboxes(
       hb.r[6] * px + hb.r[7] * py + hb.r[8] * pz,
     ]
     const bd = [
-      hb.r[0] * d[0] + hb.r[1] * d[1] + hb.r[2] * dz,
-      hb.r[3] * d[0] + hb.r[4] * d[1] + hb.r[5] * dz,
-      hb.r[6] * d[0] + hb.r[7] * d[1] + hb.r[8] * dz,
+      hb.r[0] * d[0] + hb.r[1] * d[1] + hb.r[2] * d[2],
+      hb.r[3] * d[0] + hb.r[4] * d[1] + hb.r[5] * d[2],
+      hb.r[6] * d[0] + hb.r[7] * d[1] + hb.r[8] * d[2],
     ]
-    const mn = crouch
-      ? [
-          (hb.min[0] as number) - SV_CLIENTTRACE,
-          (hb.min[1] as number) - SV_CLIENTTRACE,
-          (hb.min[2] as number) - SV_CLIENTTRACE,
-        ]
-      : (hb.min as readonly number[])
-    const mx = crouch
-      ? [
-          (hb.max[0] as number) + SV_CLIENTTRACE,
-          (hb.max[1] as number) + SV_CLIENTTRACE,
-          (hb.max[2] as number) + SV_CLIENTTRACE,
-        ]
-      : (hb.max as readonly number[])
+    const mn = [
+      (hb.min[0] as number) - expand,
+      (hb.min[1] as number) - expand,
+      (hb.min[2] as number) - expand,
+    ]
+    const mx = [
+      (hb.max[0] as number) + expand,
+      (hb.max[1] as number) + expand,
+      (hb.max[2] as number) + expand,
+    ]
     // slab clip, same semantics as rayBox: entry distance >= 0 (0 when starting inside), null on a miss
     let tmin = 0
     let tmax = Number.POSITIVE_INFINITY
