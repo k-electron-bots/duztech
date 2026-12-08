@@ -1,0 +1,21 @@
+#!/usr/bin/env python3
+"""gen-lf.py SEED MSEC WEAPON > in1.csv : large-flinch cell. WEAPON m4a1 (auto, unsilenced): hold attack 350 ms at CHEST aim x2 cycles. awp: IN_ATTACK2 (scope 1) row, 300 ms settle, one attack row, x2 cycles with 1700 ms release. Env SX."""
+import sys,math,os
+seed=int(sys.argv[1]); M=int(sys.argv[2]); W=sys.argv[3]; R=[]
+sx=float(os.environ.get('SX','-2129.99'))
+eye=float(os.environ.get('EYE','-10.9688')); duck=4 if os.environ.get('DUCK') else 0
+dx=-1930-sx; P=-math.degrees(math.atan2(-7-eye,dx)); Y=math.degrees(math.atan2(-2.5,dx))
+def rows(ms): return -(-ms//M)
+def row(b): R.append('0,0,0,%d,%.5f,%.5f,%d,0,%d'%(b|duck,P,Y,M,seed))
+for _ in range(rows(1300 if W=="awp" else 600)): row(0)
+for k in range(2):
+    if W=='m4a1':
+        for _ in range(rows(350)): row(1)
+        for _ in range(rows(1650)): row(0)
+    else:
+        if k==0:
+            row(2048)
+            for _ in range(rows(400)): row(0)
+        row(1)
+        for _ in range(rows(2000)): row(0)
+print('\n'.join(R))

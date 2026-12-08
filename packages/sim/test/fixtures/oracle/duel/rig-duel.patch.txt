@@ -116,6 +116,36 @@ index d34b74b..f6733ab 100644
  	m_canSwitchObserverModes = false;
  
  	if (m_LastHitGroup == HITGROUP_HEAD)
+diff --git a/regamedll/dlls/weapons.cpp b/regamedll/dlls/weapons.cpp
+index 6663e2e..7d65f2c 100644
+--- a/regamedll/dlls/weapons.cpp
++++ b/regamedll/dlls/weapons.cpp
+@@ -762,10 +762,10 @@ void EXT_FUNC CBasePlayerWeapon::__API_HOOK(KickBack)(float up_base, float later
+ 			Q_max(m_pPlayer->pev->punchangle.y - flKickLateral, -lateral_max);
+ 	}
+ 
+-	if (direction_change > 0 && !RANDOM_LONG(0, direction_change)) // be sure to not waste RNG consumption
++	if (direction_change > 0) { static unsigned duzKbN = 0; bool duzFlip; if (getenv("DUZ_DUEL")) { int duzV = UTIL_SharedRandomLong(0xD1000u + duzKbN++, 0, direction_change); duzFlip = (duzV == 0); printf("DUZKB k=%u t=%.4f draw=%d range=%d weapon=%d site=765\n", duzKbN - 1, gpGlobals->time, duzV, direction_change, (int)m_iId); } else duzFlip = !RANDOM_LONG(0, direction_change); if (duzFlip) // DUZ rig: pinned RNG
+ 	{
+ 		m_iDirection = !m_iDirection;
+-	}
++	} }
+ #else
+ 	real_t flKickUp;
+ 	float flKickLateral;
+@@ -803,10 +803,10 @@ void EXT_FUNC CBasePlayerWeapon::__API_HOOK(KickBack)(float up_base, float later
+ 			m_pPlayer->pev->punchangle.y = -lateral_max;
+ 	}
+ 
+-	if (!RANDOM_LONG(0, direction_change))
++	{ static unsigned duzKbN = 0; bool duzFlip; if (getenv("DUZ_DUEL")) { int duzV = UTIL_SharedRandomLong(0xD1000u + duzKbN++, 0, direction_change); duzFlip = (duzV == 0); printf("DUZKB k=%u t=%.4f draw=%d range=%d weapon=%d site=806\n", duzKbN - 1, gpGlobals->time, duzV, direction_change, (int)m_iId); } else duzFlip = !RANDOM_LONG(0, direction_change); if (duzFlip)
+ 	{
+ 		m_iDirection = !m_iDirection;
+-	}
++	} }
+ #endif
+ }
+ 
 diff --git a/regamedll/game_shared/bot/bot.cpp b/regamedll/game_shared/bot/bot.cpp
 index 52d1f4d..5a57859 100644
 --- a/regamedll/game_shared/bot/bot.cpp
