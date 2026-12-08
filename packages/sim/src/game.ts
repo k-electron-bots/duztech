@@ -566,7 +566,7 @@ export class Game {
     // spot, skipping any spot with a living player within 64u (IsSpawnPointValid, living-only).
     // "Within 64u" is the engine sphere test: spot-to-player-BOX distance, strictly < 64.
     // A full circle TELEFRAGS (stock default: game.cpp:138 mp_kill_filled_spawn = "1",
-    // REGAMEDLL_ADD compiled in; player.cpp:5602-5622): every living player within 64u of the
+    // the add-on flag compiled in; player.cpp:5602-5622): every living player within 64u of the
     // first candidate takes world damage (200 DMG_GENERIC, no attacker) and the spawner takes
     // the spot.
     const start = (this.lastSpawn[p.team] + 1) % n
@@ -1348,7 +1348,7 @@ export class Game {
         if (stab) {
           // Backstab (wpn_knife.cpp:566-577): attacker aim forward 2D, normalized, against the victim's
           // pev->angles forward 2D, which is NOT renormalized. pev->angles pitch is the view pitch / 3
-          // (rig-verified on retail HLDS, row 1.166), so the victim side shrinks by cos(pitch / 3):
+          // (rig-verified on the reference engine, row 1.166), so the victim side shrinks by cos(pitch / 3):
           // the gate is cos(pitch/3) * cos(yawDiff) > 0.80, strictly greater (the >= mutant is
           // boundary-only and no real angle pair gives an exactly-0.80 float dot).
           const af = Game.norm2(dir)
@@ -1390,7 +1390,7 @@ export class Game {
   /**
    * The source's hull-trace fallback: the engine's UTIL_TraceHull runs the move hull against the
    * victim's axis-aligned collision box (pev->mins/maxs, x/y +/-16, z 0..HULL), NOT against hitboxes -
-   * expanded by the duck-hull half extents (16 xy / 18 z). Two rig-verified rules (retail HLDS hull
+   * expanded by the duck-hull half extents (16 xy / 18 z). Two rig-verified rules (the reference engine hull
    * probe, judge-ruled 12-05, row 1.166):
    * - A hull-path hit pays the generic x1 multiplier (swing 15, stab 65), never a hitgroup (60/18/11): the
    *   hit is reported as 'chest' (x1).
@@ -1478,7 +1478,7 @@ export class Game {
   private touchPickups(p: Player, ev: GameEvent[]): void {
     this.map.pickups.forEach((pk, i) => {
       if (this.pickupTaken[i]) return
-      // Under REGAMEDLL_FIXES CArmoury has its own SetObjectCollisionBox (weapons.cpp:2847):
+      // Under the fixes flag CArmoury has its own SetObjectCollisionBox (weapons.cpp:2847):
       // absmin = origin + (-16,-16,0), absmax = origin + (16,16,16) - the model bounds are never
       // used (CWeaponBox the same at :2471). Touch is the engine abs-box overlap; the player abs
       // box is the hull (+-16 x/y, 72 standing / 36 ducked) plus the 1u touch epsilon, so the
@@ -1656,7 +1656,7 @@ export class Game {
       g.scoped = 0
       g.resumeScope = 0
       g.reloadDoneTick = 0
-      // Shotgun shell state is NOT reset here: Holster clears it only under REGAMEDLL_FIXES (stock
+      // Shotgun shell state is NOT reset here: Holster clears it only under the fixes flag (stock
       // keeps it), and DefaultDeploy writes an already-past idle time, so a reload resumes after the
       // redeploy (weapons.cpp:1510, 1680-1688).
       g.punchPitch = carried.pitch

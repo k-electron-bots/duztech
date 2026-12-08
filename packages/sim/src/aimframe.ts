@@ -1,6 +1,6 @@
 /**
  * Server-side aim-animation phase (pev->frame) for the animated aim sequences (knife, dualpistols/elite: 31 frames), as
- * docs/hitbox-live-pose.md "Aim-frame phase" derives it from ReGameDLL. NOT wired into any hit box or damage path yet: it
+ * docs/hitbox-live-pose.md "Aim-frame phase" derives it from the reference dll. NOT wired into any hit box or damage path yet: it
  * is a pure state function so the phase can be pinned before the knife/elite grids (per-frame aim cells) exist in the repo.
  * Source: CBasePlayer::PostThink -> StudioFrameAdvance (animating.cpp:14-42): dt = time - animtime (0 when animtime was 0,
  * 0 when dt <= 0.001), frame += dt * m_flFrameRate * pev->framerate, wrapped by 256 when the sequence loops;

@@ -1,4 +1,4 @@
-// Weapon switching rules, ported from ReGameDLL_CS. [R] source-read, not rig-verified.
+// Weapon switching rules, ported from the reference source tree. [R] source-read, not rig-verified.
 //  - weights: dlls/weapontype.h enum WeightWeapon
 //  - CHalfLifeMultiplay::FShouldSwitchWeapon / GetNextBestWeapon (multiplay_gamerules.cpp:3270-3376)
 import type { GunState } from './gun'
@@ -36,7 +36,7 @@ const weightOf = (id: string): number => WEAPON_WEIGHT[id] ?? 0
 
 /**
  * FShouldSwitchWeapon after a pickup. `autoSwitch` is the player's _cl_autowepswitch (0 off, 1 on; the
- * ReGameDLL-only value 2 is not ported). No active weapon always switches; otherwise only to a strictly
+ * reference-dll-only value 2 is not ported). No active weapon always switches; otherwise only to a strictly
  * heavier weapon. CanDeploy and CanHolster are always true for the in-game weapons.
  */
 export function shouldAutoSwitch(

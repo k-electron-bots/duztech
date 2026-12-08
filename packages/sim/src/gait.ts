@@ -1,9 +1,9 @@
 import type { Vec3 } from './vec'
 
 /**
- * Per-player gait state (row 1.94 pose path). Port of ReGameDLL CBasePlayer::StudioEstimateGait,
- * CalculateYawBlend, StudioPlayerBlend and CalculatePitchBlend (regamedll/dlls/player.cpp:9004-9179),
- * run once per tick from StudioProcessGait (PostThink end, :5520). [R] source, REGAMEDLL_FIXES build
+ * Per-player gait state (row 1.94 pose path). Port of the reference dll's CBasePlayer::StudioEstimateGait,
+ * CalculateYawBlend, StudioPlayerBlend and CalculatePitchBlend (dlls/player.cpp:9004-9179),
+ * run once per tick from StudioProcessGait (PostThink end, :5520). [R] source, the fixes flag build
  * (the |diff| < 0.1 zeroing reads the float diff, not its int truncation).
  *
  * The model is rotated by gaitYaw, not by the view yaw, and the aim pose is picked by blend0/blend1.
