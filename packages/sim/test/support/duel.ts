@@ -119,6 +119,8 @@ export interface DuelSpec {
   seed?: number
   /** The rig's logged head-kick draws (DUZKICK draw=), in order. The sim's flinch roll takes them instead of its own stream. */
   kickDraws?: number[]
+  /** The rig's logged KickBack draws (DUZKB, call site 765), in order, with each draw's range. The sim's kick rng takes them: draw d of range r maps to (d / (r + 1)), which flips the lateral direction iff d is 0, as RANDOM_LONG(0, r) == 0 does. */
+  kickBackDraws?: { draw: number; range: number }[]
   /** Rows each client's capture holds. The rig run length is a capture limit (its frame count), so the sim runs exactly as many rows as the rig wrote. */
   rows?: [number, number]
 }
@@ -150,6 +152,8 @@ export interface DuelResult {
   events: Ev[]
   /** Sim hit log (first ray of each shot that hit a player; a penetrated second body is not paired). */
   hits: SimHit[]
+  /** How many kick rng draws the sim took (equals the rig's DUZKB count when every draw is consumed once and none is invented). */
+  kickBackConsumed: number
   /** Live pose inputs of each client at the end of the run (gait blends, gait yaw, aim frame). Diagnostic, for the hit-group diff. */
   endPose: {
     b0: number
@@ -203,6 +207,17 @@ export function runDuel(spec: DuelSpec, in1: number[][], in2In: number[][]): Due
     const q = [...spec.kickDraws]
     ;(g as unknown as { flinchRng: { range(lo: number, hi: number): number } }).flinchRng = {
       range: () => q.shift() ?? 0,
+    }
+  }
+  const kbUsed = { n: 0 }
+  if (spec.kickBackDraws) {
+    const q = [...spec.kickBackDraws]
+    ;(g as unknown as { rng: { next(): number } }).rng = {
+      next: () => {
+        kbUsed.n++
+        const d = q.shift()
+        return d ? d.draw / (d.range + 1) : 0.999
+      },
     }
   }
   const two = spec.clients.length === 2
@@ -326,6 +341,7 @@ export function runDuel(spec: DuelSpec, in1: number[][], in2In: number[][]): Due
     ],
     events,
     hits,
+    kickBackConsumed: kbUsed.n,
     endPose: ps.map((p) => ({
       b0: p.gait.blend0,
       b1: p.gait.blend1,
@@ -537,6 +553,13 @@ export function parseRigEvents(text: string, inp: number[][]): Ev[] {
 }
 
 /** The rig's logged head-kick draws, in order (DUZKICK t victim draw). */
+export function parseKickBackDraws(text: string): { draw: number; range: number }[] {
+  return text
+    .split('\n')
+    .filter((l) => l.startsWith('DUZKB ') && kv(l).site === '765')
+    .map((l) => ({ draw: Number(kv(l).draw), range: Number(kv(l).range) }))
+}
+
 export function parseKickDraws(text: string): number[] {
   return text
     .split('\n')

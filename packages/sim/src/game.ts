@@ -332,7 +332,14 @@ export const flinchSwitches: {
   restart: 'sequence' | 'never' | 'always'
   knockback: number
   velMod: number
-} = { restart: 'sequence', knockback: LARGE_FLINCH_KNOCKBACK, velMod: LARGE_FLINCH_VEL_MOD }
+  /** Mutant: use the feet as the origin for the impulse direction (the pre-fix behaviour). */
+  feetOrigin: boolean
+} = {
+  restart: 'sequence',
+  knockback: LARGE_FLINCH_KNOCKBACK,
+  velMod: LARGE_FLINCH_VEL_MOD,
+  feetOrigin: false,
+}
 export function startFlinch(
   v: { painSeq: 0 | 99 | 100; painUntilTick: number; cmdMs: number },
   tick: number,
@@ -353,6 +360,7 @@ export function startFlinch(
 
 /** The reference pev->origin is the hull center: feet + 36 standing, feet + 18 in the duck hull. The impulse direction is victim minus attacker ORIGIN (player.cpp TakeDamageImpulse), so a crouched attacker adds a z term. */
 function originOf(feet: Vec3, ducking: boolean): Vec3 {
+  if (flinchSwitches.feetOrigin) return feet
   return [feet[0], feet[1], (feet[2] as number) + (ducking ? 18 : 36)]
 }
 

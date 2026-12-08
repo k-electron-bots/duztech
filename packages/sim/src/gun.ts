@@ -482,13 +482,17 @@ export function currentSpread(
  * weapons (ledger 1.147).
  */
 export function kickBack(g: GunState, k: KickBack, n: number, rng: Rng): void {
+  // The reference m_iDirection starts at 0 (never set elsewhere in weapons.cpp): direction 0 kicks NEGATIVE (weapons.cpp 760-763, 791-804), and the
+  // first m4a1 lateral kick is negative on the rig (cells lf-m4a1-*, punchy -0.35 on shot 1). g.yawDir 1 is the initial state, so the kick sign is
+  // minus yawDir. The other users of yawDir (the non-KickBack recoil path below) are unchanged and unverified.
+  const dir = -g.yawDir
   const up = n <= 1 ? k.upBase : k.upBase + k.upMod * n
   const side = n <= 1 ? k.lateralBase : k.lateralBase + k.lateralMod * n
   if (k.upMax === 0) g.punchPitch += up
   else if (g.punchPitch < k.upMax) g.punchPitch = Math.min(g.punchPitch + up, k.upMax)
-  if (k.lateralMax === 0) g.punchYaw += side * g.yawDir
+  if (k.lateralMax === 0) g.punchYaw += side * dir
   else if (Math.abs(g.punchYaw) < k.lateralMax)
-    g.punchYaw = Math.max(-k.lateralMax, Math.min(k.lateralMax, g.punchYaw + side * g.yawDir))
+    g.punchYaw = Math.max(-k.lateralMax, Math.min(k.lateralMax, g.punchYaw + side * dir))
   if (k.directionChange > 0 && rng.next() < 1 / (k.directionChange + 1))
     g.yawDir = g.yawDir === 1 ? -1 : 1
 }

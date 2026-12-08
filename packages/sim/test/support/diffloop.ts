@@ -7,6 +7,7 @@ import {
   type ClientSpec,
   checkPinned,
   parseIn,
+  parseKickBackDraws,
   parseKickDraws,
   parseRigEvents,
   runDuel,
@@ -116,7 +117,9 @@ export function replayCell(
   // The 20 and 25 ms cells use an idle target: the same row as the committed 10/40/50 ms files, at that msec, as long as the shooter stream.
   const in2 = has(in2File)
     ? parseIn(rd(in2File))
-    : parseIn(Array.from({ length: in1.length + 300 }, () => `0,0,0,0,0,180,${msec},0,-1`).join('\n'))
+    : parseIn(
+        Array.from({ length: in1.length + 300 }, () => `0,0,0,0,0,180,${msec},0,-1`).join('\n'),
+      )
   const e = env
   const client = (n: 1 | 2, team: 'T' | 'CT'): ClientSpec => ({
     team,
@@ -130,11 +133,13 @@ export function replayCell(
   })
   const t1 = (e.DUZ_FIRST ?? 't').startsWith('ct') ? 'CT' : 'T'
   const evText = rd(`${dir}${stem}.events.txt`)
+  const kb = parseKickBackDraws(evText)
   const sim = runDuel(
     {
       scenario: name,
       clients: [client(1, t1), client(2, t1 === 'T' ? 'CT' : 'T')],
       kickDraws: parseKickDraws(evText),
+      kickBackDraws: kb.length ? kb : undefined,
       rows: [rig[0].rows.length, rig[1].rows.length],
     },
     in1,
