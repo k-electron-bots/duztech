@@ -1,0 +1,191 @@
+DUZPOSE0 ent=1 gaityaw=-351.48584 yawmod=0.00000 blend0=140 blend1=127 frame=239.4121 seq=33 gaitseq=1 ang=-0.0000,0.0000,0.0000 org=-2129.9900,-987.9900,-27.9688 preteleport_org=-1088.0000,-832.0000,-27.9688 prevgaitorigin_at_setup=-1088.0000,-832.0000,-27.9688 prevgaitorigin_now=-2129.9900,-987.9900,-27.9688 gaitmovement=0.00000
+DUZPOSE0 ent=2 gaityaw=127.44363 yawmod=0.00000 blend0=53 blend1=127 frame=16.1807 seq=19 gaitseq=1 ang=-0.0000,180.0000,0.0000 org=-1929.9900,-987.9900,-27.9688 preteleport_org=-2368.0000,-416.0000,-27.9688 prevgaitorigin_at_setup=-2368.0000,-416.0000,-27.9688 prevgaitorigin_now=-1929.9900,-987.9900,-27.9688 gaitmovement=0.00000
+DUZVF eng=27.1987 grid=200.0000 seq=19 frame=16.1807 framerate=1.0000 animtime=27.1987 gaitseq=1
+DUZVF eng=27.2088 grid=200.0100 seq=19 frame=26.3994 framerate=1.0000 animtime=200.0000 gaitseq=1
+DUZVF eng=27.2192 grid=200.0200 seq=19 frame=103.1572 framerate=1.0000 animtime=200.0100 gaitseq=1
+DUZVF eng=27.2294 grid=200.0300 seq=19 frame=180.0322 framerate=1.0000 animtime=200.0200 gaitseq=1
+DUZVF eng=27.2396 grid=200.0400 seq=19 frame=0.7900 framerate=1.0000 animtime=200.0300 gaitseq=1
+DUZVF eng=27.2496 grid=200.0500 seq=19 frame=77.5479 framerate=1.0000 animtime=200.0400 gaitseq=1
+DUZVF eng=27.2599 grid=200.0600 seq=19 frame=154.4229 framerate=1.0000 animtime=200.0500 gaitseq=1
+DUZVF eng=27.2700 grid=200.0700 seq=19 frame=231.1807 framerate=1.0000 animtime=200.0600 gaitseq=1
+DUZVF eng=27.2802 grid=200.0800 seq=19 frame=52.0557 framerate=1.0000 animtime=200.0700 gaitseq=1
+DUZVF eng=27.2904 grid=200.0900 seq=19 frame=128.8135 framerate=1.0000 animtime=200.0800 gaitseq=1
+DUZVF eng=27.3006 grid=200.1000 seq=19 frame=205.5713 framerate=1.0000 animtime=200.0900 gaitseq=1
+DUZVF eng=27.3108 grid=200.1100 seq=19 frame=26.4463 framerate=1.0000 animtime=200.1000 gaitseq=1
+DUZVF eng=27.3212 grid=200.1200 seq=19 frame=103.2041 framerate=1.0000 animtime=200.1100 gaitseq=1
+DUZVF eng=27.3315 grid=200.1300 seq=19 frame=179.9619 framerate=1.0000 animtime=200.1200 gaitseq=1
+DUZVF eng=27.3417 grid=200.1400 seq=19 frame=0.8369 framerate=1.0000 animtime=200.1300 gaitseq=1
+DUZVF eng=27.3519 grid=200.1500 seq=19 frame=77.5947 framerate=1.0000 animtime=200.1400 gaitseq=1
+DUZVF eng=27.3621 grid=200.1600 seq=19 frame=154.3525 framerate=1.0000 animtime=200.1500 gaitseq=1
+DUZVF eng=27.3723 grid=200.1700 seq=19 frame=231.2275 framerate=1.0000 animtime=200.1600 gaitseq=1
+DUZVF eng=27.3827 grid=200.1800 seq=19 frame=51.9854 framerate=1.0000 animtime=200.1700 gaitseq=1
+DUZVF eng=27.3932 grid=200.1900 seq=19 frame=128.7432 framerate=1.0000 animtime=200.1800 gaitseq=1
+DUZVF eng=27.4035 grid=200.2000 seq=19 frame=205.6182 framerate=1.0000 animtime=200.1900 gaitseq=1
+DUZVF eng=27.4138 grid=200.2100 seq=19 frame=26.3760 framerate=1.0000 animtime=200.2000 gaitseq=1
+DUZVF eng=27.4239 grid=200.2200 seq=19 frame=103.2510 framerate=1.0000 animtime=200.2100 gaitseq=1
+DUZVF eng=27.4342 grid=200.2300 seq=19 frame=180.0088 framerate=1.0000 animtime=200.2200 gaitseq=1
+DUZVF eng=27.4443 grid=200.2400 seq=19 frame=0.7666 framerate=1.0000 animtime=200.2300 gaitseq=1
+DUZVF eng=27.4544 grid=200.2500 seq=19 frame=77.6416 framerate=1.0000 animtime=200.2400 gaitseq=1
+DUZVF eng=27.4647 grid=200.2600 seq=19 frame=154.3994 framerate=1.0000 animtime=200.2500 gaitseq=1
+DUZVF eng=27.4751 grid=200.2700 seq=19 frame=231.1572 framerate=1.0000 animtime=200.2600 gaitseq=1
+DUZVF eng=27.4857 grid=200.2800 seq=19 frame=52.0322 framerate=1.0000 animtime=200.2700 gaitseq=1
+DUZVF eng=27.4958 grid=200.2900 seq=19 frame=128.7900 framerate=1.0000 animtime=200.2800 gaitseq=1
+DUZVF eng=27.5059 grid=200.3000 seq=19 frame=205.5479 framerate=1.0000 animtime=200.2900 gaitseq=1
+DUZVF eng=27.5160 grid=200.3100 seq=19 frame=26.4229 framerate=1.0000 animtime=200.3000 gaitseq=1
+DUZVF eng=27.5261 grid=200.3200 seq=19 frame=103.1807 framerate=1.0000 animtime=200.3100 gaitseq=1
+DUZVF eng=27.5361 grid=200.3300 seq=19 frame=180.0557 framerate=1.0000 animtime=200.3200 gaitseq=1
+DUZVF eng=27.5462 grid=200.3400 seq=19 frame=0.8135 framerate=1.0000 animtime=200.3300 gaitseq=1
+DUZVF eng=27.5563 grid=200.3500 seq=19 frame=77.5713 framerate=1.0000 animtime=200.3400 gaitseq=1
+DUZVF eng=27.5664 grid=200.3600 seq=19 frame=154.4463 framerate=1.0000 animtime=200.3500 gaitseq=1
+DUZVF eng=27.5764 grid=200.3700 seq=19 frame=231.2041 framerate=1.0000 animtime=200.3600 gaitseq=1
+DUZVF eng=27.5866 grid=200.3800 seq=19 frame=51.9619 framerate=1.0000 animtime=200.3700 gaitseq=1
+DUZVF eng=27.5966 grid=200.3900 seq=19 frame=128.8369 framerate=1.0000 animtime=200.3800 gaitseq=1
+DUZVF eng=27.6067 grid=200.4000 seq=19 frame=205.5947 framerate=1.0000 animtime=200.3900 gaitseq=1
+DUZVF eng=27.6167 grid=200.4100 seq=19 frame=26.3525 framerate=1.0000 animtime=200.4000 gaitseq=1
+DUZVF eng=27.6267 grid=200.4200 seq=19 frame=103.2275 framerate=1.0000 animtime=200.4100 gaitseq=1
+DUZVF eng=27.6376 grid=200.4300 seq=19 frame=179.9854 framerate=1.0000 animtime=200.4200 gaitseq=1
+DUZVF eng=27.6478 grid=200.4400 seq=19 frame=0.7432 framerate=1.0000 animtime=200.4300 gaitseq=1
+DUZVF eng=27.6578 grid=200.4500 seq=19 frame=77.6182 framerate=1.0000 animtime=200.4400 gaitseq=1
+DUZVF eng=27.6682 grid=200.4600 seq=19 frame=154.3760 framerate=1.0000 animtime=200.4500 gaitseq=1
+DUZVF eng=27.6785 grid=200.4700 seq=19 frame=231.2510 framerate=1.0000 animtime=200.4600 gaitseq=1
+DUZVF eng=27.6888 grid=200.4800 seq=19 frame=52.0088 framerate=1.0000 animtime=200.4700 gaitseq=1
+DUZVF eng=27.6990 grid=200.4900 seq=19 frame=128.7666 framerate=1.0000 animtime=200.4800 gaitseq=1
+DUZVF eng=27.7094 grid=200.5000 seq=19 frame=205.6416 framerate=1.0000 animtime=200.4900 gaitseq=1
+DUZVF eng=27.7197 grid=200.5100 seq=19 frame=26.3994 framerate=1.0000 animtime=200.5000 gaitseq=1
+DUZVF eng=27.7299 grid=200.5200 seq=19 frame=103.1572 framerate=1.0000 animtime=200.5100 gaitseq=1
+DUZVF eng=27.7402 grid=200.5300 seq=19 frame=180.0322 framerate=1.0000 animtime=200.5200 gaitseq=1
+DUZVF eng=27.7505 grid=200.5400 seq=19 frame=0.7900 framerate=1.0000 animtime=200.5300 gaitseq=1
+DUZVF eng=27.7610 grid=200.5500 seq=19 frame=77.5479 framerate=1.0000 animtime=200.5400 gaitseq=1
+DUZVF eng=27.7714 grid=200.5600 seq=19 frame=154.4229 framerate=1.0000 animtime=200.5500 gaitseq=1
+DUZVF eng=27.7819 grid=200.5700 seq=19 frame=231.1807 framerate=1.0000 animtime=200.5600 gaitseq=1
+DUZVF eng=27.7924 grid=200.5800 seq=19 frame=52.0557 framerate=1.0000 animtime=200.5700 gaitseq=1
+DUZVF eng=27.8026 grid=200.5900 seq=19 frame=128.8135 framerate=1.0000 animtime=200.5800 gaitseq=1
+DUZFB t=200.6000 ent=1 seed=1 spread=0.0040000 x=-0.7593079 y=0.0934448 aim=0.999725,-0.012497,0.019841 right=-0.012500,-0.999922,-0.000000 up=-0.019840,0.000248,0.999803 dir=0.9997556,-0.0094602,0.0202149 src=-2129.9900,-987.9900,-10.9688 dmg=32 pen=2
+DUZHITF t=200.6000 att=1 vic=2 hg=2 base=32 dmgpre=32 rm=0.9700 dist=197.58037 frac=0.0241187 flDistance=8192.0000 dmgpost=31 pen=2 src=-2129.9900,-987.9900,-10.9688 end=-1932.4579,-989.8591,-6.9747
+DUZPOSE t=200.6000 victim ent=2 gaityaw=127.44363 yawmod=0.00000 blend0=53 blend1=127 frame=205.5713 seq=19 gaitseq=1 ang=-0.0000,180.0000,0.0000 org=-1929.9900,-987.9900,-27.9688
+DUZPOSE t=200.6000 shooter ent=1 gaityaw=-351.48584 yawmod=0.00000 blend0=141 blend1=124 frame=0.0000 seq=34 gaitseq=1 ang=0.3790,-0.7162,0.0000 org=-2129.9900,-987.9900,-27.9688
+DUZDMG t=200.6000 victim=2 attacker=1 dmg=31.0 type=4098 hitgroup=2 hp=9999 armor=0 dist=200 odist=200.00000
+DUZKB k=0 t=200.6000 draw=3 range=7 weapon=22 site=765
+DUZVF eng=27.8127 grid=200.6000 seq=100 frame=0.0000 framerate=1.0000 animtime=200.6000 gaitseq=4
+DUZVF eng=27.8229 grid=200.6100 seq=100 frame=0.0000 framerate=1.0000 animtime=200.6000 gaitseq=3
+DUZVF eng=27.8334 grid=200.6200 seq=100 frame=76.7578 framerate=1.0000 animtime=200.6100 gaitseq=3
+DUZVF eng=27.8438 grid=200.6300 seq=100 frame=153.5156 framerate=1.0000 animtime=200.6200 gaitseq=3
+DUZVF eng=27.8542 grid=200.6400 seq=100 frame=230.3906 framerate=1.0000 animtime=200.6300 gaitseq=3
+DUZVF eng=27.8642 grid=200.6500 seq=100 frame=255.0000 framerate=1.0000 animtime=200.6400 gaitseq=3
+DUZVF eng=27.8743 grid=200.6600 seq=19 frame=0.0000 framerate=1.0000 animtime=200.6500 gaitseq=3
+DUZVF eng=27.8846 grid=200.6700 seq=19 frame=76.8750 framerate=1.0000 animtime=200.6600 gaitseq=3
+DUZVF eng=27.8949 grid=200.6800 seq=19 frame=153.6328 framerate=1.0000 animtime=200.6700 gaitseq=1
+DUZFB t=200.6900 ent=1 seed=1 spread=0.0060909 x=-0.7593079 y=0.0934448 aim=0.999725,-0.012497,0.019841 right=-0.012500,-0.999922,-0.000000 up=-0.019840,0.000248,0.999803 dir=0.9997715,-0.0078726,0.0204102 src=-2129.9900,-987.9900,-10.9688 dmg=32 pen=2
+DUZHITF t=200.6900 att=1 vic=2 hg=1 base=32 dmgpre=32 rm=0.9700 dist=186.47983 frac=0.0227637 flDistance=8192.0000 dmgpost=31 pen=2 src=-2129.9900,-987.9900,-10.9688 end=-1943.5527,-989.4581,-7.1627
+DUZPOSE t=200.6900 victim ent=2 gaityaw=-180.00000 yawmod=0.05000 blend0=128 blend1=127 frame=230.3906 seq=19 gaitseq=1 ang=-0.0000,180.0000,0.0000 org=-1927.2296,-987.9900,-27.9688
+DUZPOSE t=200.6900 shooter ent=1 gaityaw=-351.48584 yawmod=0.00000 blend0=141 blend1=124 frame=0.0000 seq=34 gaitseq=1 ang=0.3790,-0.7162,0.0000 org=-2129.9900,-987.9900,-27.9688
+DUZKICK t=200.6900 victim=2 draw=-0.1211548
+DUZDMG t=200.6900 victim=2 attacker=1 dmg=124.0 type=4098 hitgroup=1 hp=9968 armor=0 dist=203 odist=202.76038
+DUZKB k=1 t=200.6900 draw=0 range=7 weapon=22 site=765
+DUZVF eng=27.9052 grid=200.6900 seq=100 frame=0.0000 framerate=1.0000 animtime=200.6900 gaitseq=4
+DUZVF eng=27.9155 grid=200.7000 seq=100 frame=0.0000 framerate=1.0000 animtime=200.6900 gaitseq=3
+DUZVF eng=27.9259 grid=200.7100 seq=100 frame=76.7578 framerate=1.0000 animtime=200.7000 gaitseq=3
+DUZVF eng=27.9362 grid=200.7200 seq=100 frame=153.6328 framerate=1.0000 animtime=200.7100 gaitseq=3
+DUZVF eng=27.9464 grid=200.7300 seq=100 frame=230.3906 framerate=1.0000 animtime=200.7200 gaitseq=3
+DUZVF eng=27.9566 grid=200.7400 seq=100 frame=255.0000 framerate=1.0000 animtime=200.7300 gaitseq=3
+DUZVF eng=27.9669 grid=200.7500 seq=19 frame=0.0000 framerate=1.0000 animtime=200.7400 gaitseq=3
+DUZVF eng=27.9771 grid=200.7600 seq=19 frame=76.7578 framerate=1.0000 animtime=200.7500 gaitseq=3
+DUZVF eng=27.9874 grid=200.7700 seq=19 frame=153.5156 framerate=1.0000 animtime=200.7600 gaitseq=1
+DUZFB t=200.7800 ent=1 seed=1 spread=0.0067273 x=-0.7593079 y=0.0934448 aim=0.999604,-0.014004,0.024406 right=-0.014008,-0.999902,-0.000000 up=-0.024404,0.000342,0.999702 dir=0.9996603,-0.0088964,0.0250345 src=-2129.9900,-987.9900,-10.9688 dmg=32 pen=2
+DUZHITF t=200.7800 att=1 vic=2 hg=1 base=32 dmgpre=32 rm=0.9700 dist=188.80843 frac=0.0230479 flDistance=8192.0000 dmgpost=31 pen=2 src=-2129.9900,-987.9900,-10.9688 end=-1941.2457,-989.6697,-6.2421
+DUZPOSE t=200.7800 victim ent=2 gaityaw=-180.00000 yawmod=0.05000 blend0=128 blend1=127 frame=230.3906 seq=19 gaitseq=1 ang=-0.0000,180.0000,0.0000 org=-1924.4692,-987.9900,-27.9688
+DUZPOSE t=200.7800 shooter ent=1 gaityaw=-351.48584 yawmod=0.00000 blend0=141 blend1=124 frame=0.0000 seq=34 gaitseq=1 ang=0.3790,-0.7162,0.0000 org=-2129.9900,-987.9900,-27.9688
+DUZKICK t=200.7800 victim=2 draw=-0.8418884
+DUZDMG t=200.7800 victim=2 attacker=1 dmg=124.0 type=4098 hitgroup=1 hp=9844 armor=0 dist=206 odist=205.52075
+DUZKB k=2 t=200.7800 draw=6 range=7 weapon=22 site=765
+DUZVF eng=27.9980 grid=200.7800 seq=100 frame=0.0000 framerate=1.0000 animtime=200.7800 gaitseq=4
+DUZVF eng=28.0086 grid=200.7900 seq=100 frame=0.0000 framerate=1.0000 animtime=200.7800 gaitseq=3
+DUZVF eng=28.0194 grid=200.8000 seq=100 frame=76.7578 framerate=1.0000 animtime=200.7900 gaitseq=3
+DUZVF eng=28.0299 grid=200.8100 seq=100 frame=153.6328 framerate=1.0000 animtime=200.8000 gaitseq=3
+DUZVF eng=28.0404 grid=200.8200 seq=100 frame=230.3906 framerate=1.0000 animtime=200.8100 gaitseq=3
+DUZVF eng=28.0510 grid=200.8300 seq=100 frame=255.0000 framerate=1.0000 animtime=200.8200 gaitseq=3
+DUZVF eng=28.0615 grid=200.8400 seq=19 frame=0.0000 framerate=1.0000 animtime=200.8300 gaitseq=3
+DUZVF eng=28.0721 grid=200.8500 seq=19 frame=76.7578 framerate=1.0000 animtime=200.8400 gaitseq=3
+DUZVF eng=28.0825 grid=200.8600 seq=19 frame=153.6328 framerate=1.0000 animtime=200.8500 gaitseq=1
+DUZFB t=200.8700 ent=1 seed=1 spread=0.0084545 x=-0.7593079 y=0.0934448 aim=0.999423,-0.010158,0.032420 right=-0.010163,-0.999948,-0.000000 up=-0.032418,0.000329,0.999474 dir=0.9994623,-0.0037384,0.0332091 src=-2129.9900,-987.9900,-10.9688 dmg=32 pen=2
+DUZHITF t=200.8700 att=1 vic=2 hg=1 base=32 dmgpre=32 rm=0.9700 dist=195.00508 frac=0.0238043 flDistance=8192.0000 dmgpost=31 pen=2 src=-2129.9900,-987.9900,-10.9688 end=-1935.0897,-988.7190,-4.4929
+DUZPOSE t=200.8700 victim ent=2 gaityaw=-180.00000 yawmod=0.05000 blend0=128 blend1=127 frame=230.3906 seq=19 gaitseq=1 ang=-0.0000,180.0000,0.0000 org=-1921.7089,-987.9900,-27.9688
+DUZPOSE t=200.8700 shooter ent=1 gaityaw=-351.48584 yawmod=0.00000 blend0=141 blend1=124 frame=0.0000 seq=34 gaitseq=1 ang=0.3790,-0.7162,0.0000 org=-2129.9900,-987.9900,-27.9688
+DUZKICK t=200.8700 victim=2 draw=-0.6767273
+DUZDMG t=200.8700 victim=2 attacker=1 dmg=124.0 type=4098 hitgroup=1 hp=9720 armor=0 dist=208 odist=208.28113
+DUZKB k=3 t=200.8700 draw=1 range=7 weapon=22 site=765
+DUZVF eng=28.0928 grid=200.8700 seq=100 frame=0.0000 framerate=1.0000 animtime=200.8700 gaitseq=4
+DUZVF eng=28.1030 grid=200.8800 seq=100 frame=0.0000 framerate=1.0000 animtime=200.8700 gaitseq=3
+DUZVF eng=28.1137 grid=200.8900 seq=100 frame=76.8750 framerate=1.0000 animtime=200.8800 gaitseq=3
+DUZVF eng=28.1241 grid=200.9000 seq=100 frame=153.6328 framerate=1.0000 animtime=200.8900 gaitseq=3
+DUZVF eng=28.1344 grid=200.9100 seq=100 frame=230.3906 framerate=1.0000 animtime=200.9000 gaitseq=3
+DUZVF eng=28.1447 grid=200.9200 seq=100 frame=255.0000 framerate=1.0000 animtime=200.9100 gaitseq=3
+DUZVF eng=28.1550 grid=200.9300 seq=19 frame=0.0000 framerate=1.0000 animtime=200.9200 gaitseq=1
+DUZVF eng=28.1655 grid=200.9400 seq=19 frame=76.7578 framerate=1.0000 animtime=200.9300 gaitseq=1
+DUZVF eng=28.1758 grid=200.9500 seq=19 frame=153.6328 framerate=1.0000 animtime=200.9400 gaitseq=1
+DUZVF eng=28.1863 grid=200.9600 seq=19 frame=230.3906 framerate=1.0000 animtime=200.9500 gaitseq=1
+DUZVF eng=28.1967 grid=200.9700 seq=19 frame=51.2656 framerate=1.0000 animtime=200.9600 gaitseq=1
+DUZVF eng=28.2070 grid=200.9800 seq=19 frame=128.0234 framerate=1.0000 animtime=200.9700 gaitseq=1
+DUZVF eng=28.2173 grid=200.9900 seq=19 frame=204.7812 framerate=1.0000 animtime=200.9800 gaitseq=1
+DUZVF eng=28.2277 grid=201.0000 seq=19 frame=25.6562 framerate=1.0000 animtime=200.9900 gaitseq=1
+DUZVF eng=28.2381 grid=201.0100 seq=19 frame=102.4141 framerate=1.0000 animtime=201.0000 gaitseq=1
+DUZVF eng=28.2486 grid=201.0200 seq=19 frame=179.1719 framerate=1.0000 animtime=201.0100 gaitseq=1
+DUZVF eng=28.2593 grid=201.0300 seq=19 frame=0.0469 framerate=1.0000 animtime=201.0200 gaitseq=1
+DUZVF eng=28.2697 grid=201.0400 seq=19 frame=76.8047 framerate=1.0000 animtime=201.0300 gaitseq=1
+DUZVF eng=28.2803 grid=201.0500 seq=19 frame=153.5625 framerate=1.0000 animtime=201.0400 gaitseq=1
+DUZVF eng=28.2909 grid=201.0600 seq=19 frame=230.4375 framerate=1.0000 animtime=201.0500 gaitseq=1
+DUZVF eng=28.3018 grid=201.0700 seq=19 frame=51.1953 framerate=1.0000 animtime=201.0600 gaitseq=1
+DUZVF eng=28.3124 grid=201.0800 seq=19 frame=128.0703 framerate=1.0000 animtime=201.0700 gaitseq=1
+DUZVF eng=28.3230 grid=201.0900 seq=19 frame=204.8281 framerate=1.0000 animtime=201.0800 gaitseq=1
+DUZVF eng=28.3337 grid=201.1000 seq=19 frame=25.5859 framerate=1.0000 animtime=201.0900 gaitseq=1
+DUZVF eng=28.3443 grid=201.1100 seq=19 frame=102.4609 framerate=1.0000 animtime=201.1000 gaitseq=1
+DUZVF eng=28.3549 grid=201.1200 seq=19 frame=179.2188 framerate=1.0000 animtime=201.1100 gaitseq=1
+DUZVF eng=28.3655 grid=201.1300 seq=19 frame=255.9766 framerate=1.0000 animtime=201.1200 gaitseq=1
+DUZVF eng=28.3759 grid=201.1400 seq=19 frame=76.8516 framerate=1.0000 animtime=201.1300 gaitseq=1
+DUZVF eng=28.3862 grid=201.1500 seq=19 frame=153.6094 framerate=1.0000 animtime=201.1400 gaitseq=1
+DUZVF eng=28.3966 grid=201.1600 seq=19 frame=230.3672 framerate=1.0000 animtime=201.1500 gaitseq=1
+DUZVF eng=28.4069 grid=201.1700 seq=19 frame=51.2422 framerate=1.0000 animtime=201.1600 gaitseq=1
+DUZVF eng=28.4176 grid=201.1800 seq=19 frame=128.0000 framerate=1.0000 animtime=201.1700 gaitseq=1
+DUZVF eng=28.4281 grid=201.1900 seq=19 frame=204.7578 framerate=1.0000 animtime=201.1800 gaitseq=1
+DUZVF eng=28.4387 grid=201.2000 seq=19 frame=25.6328 framerate=1.0000 animtime=201.1900 gaitseq=1
+DUZVF eng=28.4493 grid=201.2100 seq=19 frame=102.3906 framerate=1.0000 animtime=201.2000 gaitseq=1
+DUZVF eng=28.4600 grid=201.2200 seq=19 frame=179.2656 framerate=1.0000 animtime=201.2100 gaitseq=1
+DUZVF eng=28.4705 grid=201.2300 seq=19 frame=0.0234 framerate=1.0000 animtime=201.2200 gaitseq=1
+DUZVF eng=28.4807 grid=201.2400 seq=19 frame=76.7812 framerate=1.0000 animtime=201.2300 gaitseq=1
+DUZVF eng=28.4908 grid=201.2500 seq=19 frame=153.6562 framerate=1.0000 animtime=201.2400 gaitseq=1
+DUZVF eng=28.5012 grid=201.2600 seq=19 frame=230.4141 framerate=1.0000 animtime=201.2500 gaitseq=1
+DUZVF eng=28.5114 grid=201.2700 seq=19 frame=51.1719 framerate=1.0000 animtime=201.2600 gaitseq=1
+DUZVF eng=28.5218 grid=201.2800 seq=19 frame=128.0469 framerate=1.0000 animtime=201.2700 gaitseq=1
+DUZVF eng=28.5321 grid=201.2900 seq=19 frame=204.8047 framerate=1.0000 animtime=201.2800 gaitseq=1
+DUZVF eng=28.5423 grid=201.3000 seq=19 frame=25.5625 framerate=1.0000 animtime=201.2900 gaitseq=1
+DUZVF eng=28.5525 grid=201.3100 seq=19 frame=102.4375 framerate=1.0000 animtime=201.3000 gaitseq=1
+DUZVF eng=28.5627 grid=201.3200 seq=19 frame=179.1953 framerate=1.0000 animtime=201.3100 gaitseq=1
+DUZVF eng=28.5729 grid=201.3300 seq=19 frame=0.0703 framerate=1.0000 animtime=201.3200 gaitseq=1
+DUZVF eng=28.5831 grid=201.3400 seq=19 frame=76.8281 framerate=1.0000 animtime=201.3300 gaitseq=1
+DUZVF eng=28.5933 grid=201.3500 seq=19 frame=153.5859 framerate=1.0000 animtime=201.3400 gaitseq=1
+DUZVF eng=28.6035 grid=201.3600 seq=19 frame=230.4609 framerate=1.0000 animtime=201.3500 gaitseq=1
+DUZVF eng=28.6136 grid=201.3700 seq=19 frame=51.2188 framerate=1.0000 animtime=201.3600 gaitseq=1
+DUZVF eng=28.6238 grid=201.3800 seq=19 frame=127.9766 framerate=1.0000 animtime=201.3700 gaitseq=1
+DUZVF eng=28.6340 grid=201.3900 seq=19 frame=204.8516 framerate=1.0000 animtime=201.3800 gaitseq=1
+DUZVF eng=28.6442 grid=201.4000 seq=19 frame=25.6094 framerate=1.0000 animtime=201.3900 gaitseq=1
+DUZVF eng=28.6544 grid=201.4100 seq=19 frame=102.3672 framerate=1.0000 animtime=201.4000 gaitseq=1
+DUZVF eng=28.6647 grid=201.4200 seq=19 frame=179.2422 framerate=1.0000 animtime=201.4100 gaitseq=1
+DUZVF eng=28.6747 grid=201.4300 seq=19 frame=0.0000 framerate=1.0000 animtime=201.4200 gaitseq=1
+DUZVF eng=28.6846 grid=201.4400 seq=19 frame=76.7578 framerate=1.0000 animtime=201.4300 gaitseq=1
+DUZVF eng=28.6948 grid=201.4500 seq=19 frame=153.6328 framerate=1.0000 animtime=201.4400 gaitseq=1
+DUZVF eng=28.7052 grid=201.4600 seq=19 frame=230.3906 framerate=1.0000 animtime=201.4500 gaitseq=1
+DUZVF eng=28.7156 grid=201.4700 seq=19 frame=51.2656 framerate=1.0000 animtime=201.4600 gaitseq=1
+DUZVF eng=28.7258 grid=201.4800 seq=19 frame=128.0234 framerate=1.0000 animtime=201.4700 gaitseq=1
+DUZVF eng=28.7361 grid=201.4900 seq=19 frame=204.7812 framerate=1.0000 animtime=201.4800 gaitseq=1
+DUZVF eng=28.7465 grid=201.5000 seq=19 frame=25.6562 framerate=1.0000 animtime=201.4900 gaitseq=1
+DUZVF eng=28.7568 grid=201.5100 seq=19 frame=102.4141 framerate=1.0000 animtime=201.5000 gaitseq=1
+DUZVF eng=28.7670 grid=201.5200 seq=19 frame=179.1719 framerate=1.0000 animtime=201.5100 gaitseq=1
+DUZVF eng=28.7771 grid=201.5300 seq=19 frame=0.0469 framerate=1.0000 animtime=201.5200 gaitseq=1
+DUZVF eng=28.7873 grid=201.5400 seq=19 frame=76.8047 framerate=1.0000 animtime=201.5300 gaitseq=1
+DUZVF eng=28.7975 grid=201.5500 seq=19 frame=153.5625 framerate=1.0000 animtime=201.5400 gaitseq=1
+DUZVF eng=28.8076 grid=201.5600 seq=19 frame=230.4375 framerate=1.0000 animtime=201.5500 gaitseq=1
+DUZVF eng=28.8178 grid=201.5700 seq=19 frame=51.1953 framerate=1.0000 animtime=201.5600 gaitseq=1
+DUZVF eng=28.8278 grid=201.5800 seq=19 frame=128.0703 framerate=1.0000 animtime=201.5700 gaitseq=1
+DUZVF eng=28.8382 grid=201.5900 seq=19 frame=204.8281 framerate=1.0000 animtime=201.5800 gaitseq=1
+DUZVF eng=28.8486 grid=201.6000 seq=19 frame=25.5859 framerate=1.0000 animtime=201.5900 gaitseq=1
+DUZVF eng=28.8588 grid=201.6100 seq=19 frame=102.4609 framerate=1.0000 animtime=201.6000 gaitseq=1
