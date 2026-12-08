@@ -5,8 +5,8 @@ import { EYE_DUCK, EYE_STAND, eyeHeight } from '@duztech/sim'
 import { DUCK_TIME_MS } from '@duztech/sim/src/movement'
 
 // Row E9 (docs/fidelity-coverage.md List 4), replica side: eye height and crouch view smoothing
-// AS RENDERED. The sim curve is harness-recorded (movement.ts: DUCK_TIME_MS 420 against the
-// engine, duck-view smoothstep 3x^2-2x^3 over 400 ms from the 410 ms timer mark,
+// AS RENDERED. The sim curve is harness-recorded (movement.ts: the press sets the timer to DUCK_TIME_MS (the
+// engine's 1000), duck-view smoothstep 3x^2-2x^3 over the first 400 ms of the countdown,
 // harness-recorded 2g-duckview 2026-12-03; eye heights 53/30 recorded) and unit-pinned
 // (movement-harness.test.ts against the recorded curve). This file pins the PER-FRAME CLIENT
 // WIRING on the real render path (main.ts:1135-1137, 1299): the camera height is predicted
@@ -19,12 +19,12 @@ import { DUCK_TIME_MS } from '@duztech/sim/src/movement'
 // stays UNCHECKED.
 //
 // Expected values are recomputed by hand from eyeHeight: eye = 53 - 23 * s(x), s = x^2(3-2x),
-// x = (410 - duckTime) / 400:
-//   duckTime 410 -> x 0    -> s 0       -> eye 53
-//   duckTime 310 -> x 0.25 -> s 0.15625 -> eye 49.40625 (smoothstep, not the linear 47.25)
-//   duckTime 210 -> x 0.5  -> s 0.5     -> eye 41.5
-//   duckTime 110 -> x 0.75 -> s 0.84375 -> eye 33.59375
-//   duckTime 10  -> x 1    -> s 1       -> eye 30
+// x = (DUCK_TIME_MS - duckTime) / 400, DUCK_TIME_MS = 1000, so the pins below read the timer as DUCK_TIME_MS - k:
+//   k 0   -> x 0    -> s 0       -> eye 53
+//   k 100 -> x 0.25 -> s 0.15625 -> eye 49.40625 (smoothstep, not the linear 47.25)
+//   k 200 -> x 0.5  -> s 0.5     -> eye 41.5
+//   k 300 -> x 0.75 -> s 0.84375 -> eye 33.59375
+//   k 400 -> x 1    -> s 1       -> eye 30
 //
 // Mutations this file is known to go red under (demonstrated locally, not committed):
 //  - smoothstep -> linear interpolation: the quarter-point pins die (49.40625 / 33.59375).
@@ -72,29 +72,29 @@ describe('E9 eye height as rendered', () => {
   })
 
   it('the camera sinks along the recorded smoothstep through the ground-duck transition', () => {
-    expect(DUCK_TIME_MS).toBe(420) // harness-measured against the reference engine
+    expect(DUCK_TIME_MS).toBe(1000) // PM_Duck press value (pm_shared.cpp:2157)
     const cam = new THREE.PerspectiveCamera()
     const at = (duckTime: number) =>
       applyFrameEye(cam, { pos: [0, 0, 0], ducked: false, ducking: true, duckTime })
-    expect(at(410)).toBeCloseTo(53, 9)
-    expect(at(310)).toBeCloseTo(49.40625, 4) // smoothstep, not linear (47.25)
-    expect(at(210)).toBeCloseTo(41.5, 9)
-    expect(at(110)).toBeCloseTo(33.59375, 4)
-    expect(at(10)).toBeCloseTo(30, 9)
+    expect(at(DUCK_TIME_MS - 0)).toBeCloseTo(53, 9)
+    expect(at(DUCK_TIME_MS - 100)).toBeCloseTo(49.40625, 4) // smoothstep, not linear (47.25)
+    expect(at(DUCK_TIME_MS - 200)).toBeCloseTo(41.5, 9)
+    expect(at(DUCK_TIME_MS - 300)).toBeCloseTo(33.59375, 4)
+    expect(at(DUCK_TIME_MS - 400)).toBeCloseTo(30, 9)
   })
 
   it('the rendered drop is monotonic across frames and lands inside the 400 ms window + one frame', () => {
     const cam = new THREE.PerspectiveCamera()
-    // 60 fps frames over the transition: duckTime runs 410 -> 10 in 40 10 ms sim ticks.
+    // 60 fps frames over the transition: duckTime runs DUCK_TIME_MS -> DUCK_TIME_MS - 400 in 40 10 ms sim ticks.
     let prev = Infinity
     let frames = 0
-    for (let duckTime = 410; duckTime >= 10; duckTime -= 10) {
+    for (let duckTime = DUCK_TIME_MS; duckTime >= DUCK_TIME_MS - 400; duckTime -= 10) {
       const z = applyFrameEye(cam, { pos: [0, 0, 0], ducked: false, ducking: true, duckTime })
       expect(z).toBeLessThanOrEqual(prev + 1e-9)
       prev = z
       frames++
     }
-    expect(frames).toBe(41) // 40 10 ms ticks, 410 -> 10 inclusive; the ducked flag holds 30 after
+    expect(frames).toBe(41) // 40 10 ms ticks, start to start - 400 inclusive; the ducked flag holds 30 after
     expect(prev).toBeCloseTo(30, 9)
   })
 
@@ -117,9 +117,9 @@ describe('E9 eye height as rendered', () => {
     const cam = new THREE.PerspectiveCamera()
     const preds: Pred[] = [
       standing,
-      { pos: [0, 0, 0], ducked: false, ducking: true, duckTime: 410 },
-      { pos: [0, 0, 0], ducked: false, ducking: true, duckTime: 210 },
-      { pos: [0, 0, 0], ducked: false, ducking: true, duckTime: 10 },
+      { pos: [0, 0, 0], ducked: false, ducking: true, duckTime: DUCK_TIME_MS },
+      { pos: [0, 0, 0], ducked: false, ducking: true, duckTime: DUCK_TIME_MS - 200 },
+      { pos: [0, 0, 0], ducked: false, ducking: true, duckTime: DUCK_TIME_MS - 400 },
       { pos: [0, 0, 0], ducked: true, ducking: false, duckTime: 0 },
     ]
     for (const pred of preds) {
