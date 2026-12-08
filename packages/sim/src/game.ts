@@ -300,6 +300,17 @@ export const INTERP_TICKS = 10
 export const LAG_COMP_WINDOW_TICKS = MAX_UNLAG_TICKS + INTERP_TICKS
 /** Server ticks the flinch sequence is held (rig DUZVF at 10 ms: hit tick + 1..+5 in seq 99, back to idle at +6). */
 export const PAIN_POSE_TICKS = 6
+
+/**
+ * Whether a hit on this group puts the victim in the seq 99 (gut_flinch) pose. Source (player.cpp): the flinch call at TakeDamage 1232-1257
+ * runs BEFORE the armor split (1262-1290) and the health subtraction, so it does not depend on armor absorption or on the health damage
+ * (a fully absorbed or zero-health hit still flinches); only the early returns above it skip it (dead, shield hit, friendly fire off,
+ * protection). SetAnimation then picks by group (2937-2975): head and chest play head_flinch (no data yet: the sim keeps the idle pose,
+ * flagged [U] and OPEN until path 2 supplies the grid), shield 0, every other group gut_flinch. GENERIC (random) never occurs on a bullet hit.
+ */
+export function painPoseFor(group: string): boolean {
+  return group !== 'head' && group !== 'chest' && group !== 'shield'
+}
 const HISTORY = LAG_COMP_WINDOW_TICKS // 600 ms at 100 Hz
 
 export class Game {
@@ -1073,7 +1084,7 @@ export class Game {
         )
         this.damage(p, victim, r.health, r.armorLoss, hit.group, w.id, ev)
         // gut_flinch (seq 99) for every group but head and chest (those play head_flinch, seq not in the data yet); the sequence the trace sees from the next tick.
-        if (victim.alive && hit.group !== 'head' && hit.group !== 'chest')
+        if (victim.alive && painPoseFor(hit.group))
           victim.painUntilTick = this.tick + PAIN_POSE_TICKS
         // Hit slowdown (row 1.130): the small branch starts ground-velocity recovery from 0.5
         // with no knockback; the large branch (shouldDoLargeFlinch, no roll) knocks the victim
