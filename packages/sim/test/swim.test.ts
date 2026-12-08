@@ -1,3 +1,4 @@
+import { readFileSync } from 'node:fs'
 import { describe, expect, it } from 'vitest'
 import { loadArena } from '../src/maps/arena'
 import { newPlayerMove, stepPlayer } from '../src/movement'
@@ -97,30 +98,49 @@ describe('swim constants (rig)', () => {
     for (let t = 1; t <= 400; t++) stepPlayer(map.bsp, m, cmd(), 250)
     expect(m.pos[2] + 36).toBeCloseTo(-219.96, 1)
   })
-  it('jump in water from rest at z -150: 95.99 on the press tick, 92.15, 88.47, then a decaying rise', () => {
-    const m = newPlayerMove([-1800, -988, FEET(-150)], 0)
-    for (let t = 1; t <= 3; t++) stepPlayer(map.bsp, m, cmd(), 250)
-    m.vel = [0, 0, 0]
-    const startZ = m.pos[2] + 36
-    const vz: number[] = []
-    let peak = -1e9
-    for (let t = 0; t < 120; t++) {
-      stepPlayer(map.bsp, m, cmd({ jump: true }), 250)
-      vz.push(m.vel[2])
-      peak = Math.max(peak, m.pos[2] + 36)
+  // Held jump in water (row 1.293, rig #704 fixtures water-jump-rest / water-jump-fwd, docs/oracle-water-jump-held.md): PM_Jump at waterlevel >= 2 sets
+  // vz = 100 every frame the key is down with no oldbuttons latch (pm_shared.cpp:2659-2675), PM_WaterMove friction leaves 96.00. This replaces the old
+  // pin of a decaying vz (96.0, 92.16, 88.47, ...), SUPERSEDED: it came from an unrecorded capture that did not reproduce on the rig.
+  const replay = (name: string, rows: number, fwd: number) => {
+    const raw = readFileSync(
+      new URL(`./fixtures/oracle/water-jump-held/${name}.out.csv`, import.meta.url),
+      'utf8',
+    )
+      .trim()
+      .split('\n')
+    const h = (raw[0] as string).split(',')
+    const out = raw.slice(1).map((l) => l.split(',').map(Number))
+    const c = (n: string) => h.indexOf(n)
+    const m = newPlayerMove([-1792, -700, FEET(-150)], 0)
+    let maxV = 0
+    let maxZ = 0
+    let maxXY = 0
+    const x0 = m.pos[0]
+    for (let i = 0; i < rows; i++) {
+      stepPlayer(map.bsp, m, cmd({ jump: true, forward: fwd }), 250)
+      const o = out[i] as number[]
+      maxV = Math.max(
+        maxV,
+        Math.abs(m.vel[2] - (o[c('vz')] as number)),
+        Math.abs(m.vel[0] - (o[c('vx')] as number)),
+      )
+      maxZ = Math.max(maxZ, Math.abs(m.pos[2] + 36 - (o[c('oz')] as number)))
+      maxXY = Math.max(maxXY, Math.abs(m.pos[0] - x0 - ((o[c('ox')] as number) + 1792)))
     }
-    expect(vz[0]).toBeCloseTo(95.99, 1)
-    expect(vz[1]).toBeCloseTo(92.15, 1)
-    expect(vz[2]).toBeCloseTo(88.47, 1)
-    expect(vz[3]).toBeCloseTo(84.93, 1)
-    expect(vz[10]).toBeCloseTo(63.82, 0)
-    expect(vz[20]).toBeCloseTo(35.85, 0)
-    expect(vz[30]).toBeCloseTo(3.72, 0)
-    // The absolute peak depends on how far the rig body had already sunk before the press (not recorded), so only the rise is pinned.
-    expect(peak - startZ).toBeCloseTo(15.3, 0)
-    expect(vz[70]).toBeCloseTo(-47.55, 0)
+    return { maxV, maxZ, maxXY }
+  }
+  it('rest, jump held from row 0: vz 96.00 on every row 0-89, no decay (rig water-jump-rest), 0.5 u/s and 0.5 u', () => {
+    const r = replay('water-jump-rest', 90, 0)
+    expect(r.maxV).toBeLessThan(0.5)
+    expect(r.maxZ).toBeLessThan(0.5)
   })
-  it('tap-jump held: one impulse only, decaying vz pinned for 20 ticks; a released re-press fires again', () => {
+  it('forward 250, jump held: vz 96.00 on every row until the wall (rig water-jump-fwd rows 0-70), 0.5 u/s and 0.5 u', () => {
+    const r = replay('water-jump-fwd', 71, 1)
+    expect(r.maxV).toBeLessThan(0.5)
+    expect(r.maxZ).toBeLessThan(0.5)
+    expect(r.maxXY).toBeLessThan(0.5)
+  })
+  it('a held jump re-fires every frame, a release and re-press too: vz 96.0 on the press tick', () => {
     const m = newPlayerMove([-1800, -988, FEET(-150)], 0)
     for (let t = 1; t <= 3; t++) stepPlayer(map.bsp, m, cmd(), 250)
     m.vel = [0, 0, 0]
@@ -129,22 +149,10 @@ describe('swim constants (rig)', () => {
       stepPlayer(map.bsp, m, cmd({ jump: true }), 250)
       held.push(m.vel[2])
     }
-    const PIN = [
-      96.0, 92.16, 88.47, 84.93, 81.54, 78.28, 75.14, 72.14, 69.25, 66.48, 63.82, 61.27, 58.82,
-      56.47, 54.21, 52.04, 49.96, 47.92, 44.01, 39.85,
-    ]
-    for (let t = 0; t < 20; t++) expect(held[t]).toBeCloseTo(PIN[t] as number, 1)
-    // hold-off: still held at +17/+18, and the vz keeps decaying (no re-boost while the key is down)
-    expect(held[17] as number).toBeLessThan(held[16] as number)
-    expect(held[18] as number).toBeLessThan(held[17] as number)
-    // release, then press again: a fresh impulse
-    const m2 = newPlayerMove([-1800, -988, FEET(-150)], 0)
-    for (let t = 1; t <= 3; t++) stepPlayer(map.bsp, m2, cmd(), 250)
-    m2.vel = [0, 0, 0]
-    for (let t = 0; t < 10; t++) stepPlayer(map.bsp, m2, cmd({ jump: true }), 250)
-    for (let t = 0; t < 2; t++) stepPlayer(map.bsp, m2, cmd(), 250)
-    stepPlayer(map.bsp, m2, cmd({ jump: true }), 250)
-    expect(m2.vel[2]).toBeCloseTo(96.0, 1)
+    for (const v of held) expect(v).toBeCloseTo(96.0, 1)
+    for (let t = 0; t < 2; t++) stepPlayer(map.bsp, m, cmd(), 250)
+    stepPlayer(map.bsp, m, cmd({ jump: true }), 250)
+    expect(m.vel[2]).toBeCloseTo(96.0, 1)
   })
 })
 
