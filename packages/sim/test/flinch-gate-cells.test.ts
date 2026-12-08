@@ -53,7 +53,11 @@ describe('large-flinch gates', () => {
   // head 192.801), so the sim and the dump agree and it is the dump's settled pose that sits ~1.4 u behind the live victim's head box
   // front at the hit (cv DUZPOSE: seq 16 frame 179.1484 blend0 53 blend1 127 gaityaw 127.44 gaitseq 2; the dump prints no blend/gait
   // state for its rows - OPEN question for path 2). The duck FLINCH gate is still NOT replay-verified end to end. Ledger row stays open.
-  it.fails('cv-awp-s1-r1: ducked victim, no knockback, full cell', () => {
+  // GREEN since the VERIFIED per-face expansion rule landed (judge 2026-12-07): the uniform-inflate
+  // placeholder was the whole arm-first divergence; with the per-face margins the dumped crouch pose +
+  // the logged DUZFB ray resolves hg1 head at the right tick and the cell replays clean. Ledger: the
+  // flipped green gets a row via parity (disclosed, not a quiet re-pin).
+  it('cv-awp-s1-r1: ducked victim, no knockback, full cell', () => {
     const duck = parseIn(Array.from({ length: 900 }, () => '0,0,0,4,0,180,10,0,-1').join('\n'))
     const r = victimDiff('cv-awp-s1-r1', duck)
     expect(r.sl).toBe(r.rl)
@@ -61,15 +65,16 @@ describe('large-flinch gates', () => {
     expect(r.first).toBe('')
     expect(r.worst).toBeLessThan(TOL)
   })
-  it('the sim and the dump agree: arm-first at the logged dir (the divergence is dump-vs-live, not sim-vs-dump)', () => {
+  it('mutant check: the retired z-stretch approximation still misses the ducked victim entirely', () => {
     hitboxSwitches.standingWhenDucked = true
     const duck = parseIn(Array.from({ length: 900 }, () => '0,0,0,4,0,180,10,0,-1').join('\n'))
     const stretched = victimDiff('cv-awp-s1-r1', duck)
     hitboxSwitches.standingWhenDucked = false
     const dumped = victimDiff('cv-awp-s1-r1', duck)
-    // The old approximation misses entirely (health never drops); the dumped pose lands the arm hit (health 9999 -> 9885).
+    // The old approximation misses entirely (health never drops); the dumped pose with the VERIFIED
+    // expansion replays the cell clean (no diff). The arm-first middle state died with the placeholder.
     expect(stretched.first).toContain('health rig 9543 sim 9999')
-    expect(dumped.first).toContain('health rig 9543 sim 9885')
+    expect(dumped.first).toBe('')
   })
   afterEach(() => {
     hitboxSwitches.standingWhenDucked = false

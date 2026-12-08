@@ -47,10 +47,9 @@ def table(hdrs, defs, mats, row):
     out = []
     for h in sorted(defs[row]):
         bone, grp, mn, mx = defs[row][h]
-        # Unshielded victims skip the shield BONE's hitboxes, not just group 8 [MEASURED]: the live cv-awp-s1
-        # trace resolved hg1 at 192.70927 and the #879 probe resolves head-first, while the bone-12 arm box
-        # (h=15, group 4) would enter at ~187.6 on that ray if traced. The sim has no shields: drop bone 12.
-        if grp == 8 or bone == 12: continue
+        # Judge ruling 2026-12-07: the unshielded skip is hitbox index 20 ONLY (the engine's trace takes a
+        # skip-shield flag; no bone-level or arm-chain skip). h=15 (bone 12, group 4) stays in.
+        if grp == 8: continue
         m = mats[row][bone]
         # M = diag(-1,-1,1): negate rows 0 and 1 of R_world; t_body = M*(t_world - org) + (0,0,half)
         r = [-m[0], -m[1], -m[2], -m[4], -m[5], -m[6], m[8], m[9], m[10]]

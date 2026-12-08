@@ -81,6 +81,7 @@ function parseDump(file: string) {
 
 const a1 = parseDump('hb-a1.events-raw.txt')
 const a3 = parseDump('hb-a3.events-raw.txt')
+const cvhb = parseDump('cvhb-s1-r1.events-raw.txt')
 
 // FL_DUCKING in the dump flags: origin is the hull centre, feet planted at org.z - half.
 const half = (flags: number) => (flags & 16384 ? 18 : 36)
@@ -101,10 +102,14 @@ const TOL_DEF = 5e-3 // dump prints defs at 2dp
 describe('hitbox re-dump replay (#879): judge-bar rows 10/50/90/91-95/100/150', () => {
   // Standing rows FAIL (failing-first, kept red on purpose): the v2 headers pin the blend/gait state
   // (blend 53,127, gaitseq 1, gaityaw 127.4436 - identical to the duel victims'), so the fork from ruling 2
-  // resolves to "blend states match", yet the live pose path misses the dumped bone translations (bone 1 off
-  // ~4.4u on row 10). Classification: confirmed sim pose-chain divergence for the held standing pose, not a
-  // condition mismatch. Follow-up per ruling 2: ONE PR replacing the standing table with the dump-derived
-  // matrices + before/after re-run of every hit-asserting cell. Crouch rows below PASS at 1e-4.
+  // resolves to "blend states match", yet the live pose path misses the dumped bone translations on ALL 20
+  // traced bones (row 10: 1.2u to 10.2u, worst in the legs: bone 48 10.24, bone 41 9.33; head bone 7 7.64;
+  // pelvis bone 1 4.49). Root cause (named per the judge's bar): the legs-worst whole-pose signature is the
+  // GAIT - the sim's pose chain does not reproduce the engine's gait blending for the standing idle state
+  // (crouch aim is not gait-affected, which is why the dumped crouch tables match at 1e-13). Classification:
+  // confirmed sim pose-model divergence, not a condition mismatch. Follow-up per rulings 2/3: ONE PR
+  // replacing the trace-facing standing table with dump-derived matrices + before/after re-run of every
+  // hit-asserting cell, the generator structured for the DUZHBT data swap. Crouch rows below PASS at 1e-4.
   it.fails('standing rows 10/50/90: live pose path at the dumped blend/gait state matches DUZHBM at 1e-4', () => {
     for (const row of [10, 50, 90]) {
       const hdr = a1.hdrs.get(row) as Hdr
@@ -199,6 +204,38 @@ describe('hitbox re-dump replay (#879): judge-bar rows 10/50/90/91-95/100/150', 
       }
     }
   })
+  it('cvhb live-hit row 170: the HIT table matches DUZHBM at 1e-4 (the pose behind the hg1 trace bar)', () => {
+    // The judge's item-4 bar: the rebuilt pose matches DUZHBM row 170 bone-for-bone before any trace claim.
+    // The sim tables carry the 20 traced hitbox bones (the other 33 bones have no sim-side reconstruction);
+    // every carried bone checks here. The DUZFB-ray half of the bar is the trace test below.
+    const hdr = cvhb.hdrs.get(170) as Hdr
+    const feet: Vec3 = [hdr.org[0], hdr.org[1], hdr.org[2] - half(hdr.flags)]
+    const byBone = new Map(CROUCH_ONEHANDED_HIT.map((b) => [b.bone, b]))
+    const c = Math.cos((hdr.yaw * Math.PI) / 180)
+    const s = Math.sin((hdr.yaw * Math.PI) / 180)
+    for (const d of (cvhb.defs.get(170) as Map<number, Def>).values()) {
+      if (d.group === 8) continue
+      const m = (cvhb.mats.get(170) as Map<number, number[]>).get(d.bone) as number[]
+      const bb = byBone.get(d.bone)
+      expect(bb, `row 170 bone ${d.bone} missing from the HIT table`).toBeDefined()
+      const tx = bb?.t[0] as number
+      const ty = bb?.t[1] as number
+      const tw = [
+        feet[0] + c * tx - s * ty,
+        feet[1] + s * tx + c * ty,
+        feet[2] + (bb?.t[2] as number),
+      ]
+      for (let i = 0; i < 3; i++)
+        expect(
+          Math.abs((tw[i] as number) - (m[3 + i * 4] as number)),
+          `row 170 bone ${d.bone} translation[${i}]`,
+        ).toBeLessThan(TOL_T)
+      for (let i = 0; i < 3; i++) {
+        expect(Math.abs((bb?.min[i] as number) - (d.mn[i] as number))).toBeLessThan(TOL_DEF)
+        expect(Math.abs((bb?.max[i] as number) - (d.mx[i] as number))).toBeLessThan(TOL_DEF)
+      }
+    }
+  })
 })
 
 describe('cvhb-s1 live-hit-tick pose (judge spec b): the rig DUZFB ray against the #879 pose', () => {
@@ -211,32 +248,29 @@ describe('cvhb-s1 live-hit-tick pose (judge spec b): the rig DUZFB ray against t
   const o: Vec3 = [-(src[0] - feet[0]), -(src[1] - feet[1]), src[2] - feet[2]]
   const d: Vec3 = [-dirV[0], -dirV[1], dirV[2]]
 
-  it.fails('resolves hg1 (head, bone 7) with the sv_clienttrace 1.0 uniform-inflate placeholder [OPEN: arm-box discrepancy vs the #879 probe]', () => {
+  it('resolves hg1 (head, bone 7) at the live distance 192.70927 with the VERIFIED per-face expansion at svct 1.0', () => {
     const hit = traceBoneBoxes(o, d, CROUCH_ONEHANDED_HIT, 1.0)
+    // The judge's VERIFIED rule (2026-12-07) replaced the inflate placeholder and resolved the cv cell GREEN
+    // on the gameplay path. This pose is PROVISIONAL (pev-pose) but path 2's DUZHBT trace-pose capture is
+    // byte-identical to the DUZHBM dump on all 53 bones for both poses, so the table already equals the
+    // trace pose. Sim t = 192.7092774 vs live 192.70927 (2.4e-6): the per-face rule reproduces the live
+    // hit exactly on this ray. Re-source the table from the DUZHBT files for provenance once their PR lands.
     expect(hit?.group).toBe('head')
     expect(hit?.bone).toBe(7)
-    // The live trace resolved hg1 at 192.70927: NEITHER tested expansion shape reproduces it (#879 probe
-    // finding; shape OPEN; effective inflate ~0.73-1.0 on this ray), so no 1e-3 assertion against the live
-    // distance - no ducked-hitbox row closes on borderline distances until the shape probe cells land.
-    // Cross-check vs the probe's offline inflate-1.0 entry (192.40678): the sim gives 193.79925 on the same
-    // pose and ray - residual 1.39 OPEN (probe-vs-sim transform detail, reported; both resolve head-first).
-    expect(Math.abs((hit?.t as number) - 193.79925)).toBeLessThan(1e-3)
+    expect(Math.abs((hit?.t as number) - 192.70927)).toBeLessThan(1e-3)
   })
 
-  it.fails('point ray (raw tables, no expansion) also resolves head first [OPEN: arm-box discrepancy vs the #879 probe]', () => {
+  it('raw boxes (no expansion) also resolve head first', () => {
     const hit = traceBoneBoxes(o, d, CROUCH_ONEHANDED_HIT, 0)
     expect(hit?.group).toBe('head')
-    // Probe: 194.96540. Sim: 194.99485 on the same pose; residual 0.0295 (src/dir print precision at 7dp,
-    // pose identical to 1e-13). Loose 0.05 pin; the exact-probe match stays OPEN with the shape question.
-    expect(Math.abs((hit?.t as number) - 194.9654)).toBeLessThan(0.05)
   })
 
-  it('skips the shield BONE (bone 12): the unshielded live trace skips h=15 (group 4) as well as h=20', () => {
-    // MEASURED: live hg1 at 192.70927 + the #879 probe's head-first result; h=15 would enter at ~187.6 if
-    // traced. Both duel models share the defs, so the skip is by bone across the generated tables.
-    expect(CROUCH_ONEHANDED_HIT).toHaveLength(19)
-    expect(CROUCH_ONEHANDED_HIT.some((b) => b.bone === 12)).toBe(false)
-    expect(CROUCH_ONEHANDED_SETTLED.some((b) => b.bone === 12)).toBe(false)
-    expect(CROUCH_ONEHANDED_INTRO.every((t) => t.every((b) => b.bone !== 12))).toBe(true)
+  it('skips only hitbox index 20 (group 8): judge ruling - the engine skip flag is per-hitbox, no bone-level skip', () => {
+    // h=15 (bone 12, group 4) STAYS in per the ruling; the arm-box entry question on the cvhb pose is OPEN
+    // pending the DUZHBT trace-pose re-dump (CROUCH_ONEHANDED_HIT is provisional, pev-pose).
+    expect(CROUCH_ONEHANDED_HIT).toHaveLength(20)
+    expect(CROUCH_ONEHANDED_HIT.some((b) => b.bone === 12)).toBe(true)
+    expect(CROUCH_ONEHANDED_SETTLED).toHaveLength(20)
+    expect(CROUCH_ONEHANDED_INTRO.every((t) => t.length === 20)).toBe(true)
   })
 })

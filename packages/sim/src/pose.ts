@@ -422,7 +422,15 @@ interface HullPlane {
   d: number
 }
 
-function hullPlanes(b: PoseBox, size: number): HullPlane[] {
+/** Structural minimum of a bone box the hull rule needs (PoseBox and the baked BoneBox tables both qualify). */
+export interface HullBox {
+  r: readonly number[]
+  t: readonly number[]
+  min: readonly number[]
+  max: readonly number[]
+}
+
+export function hullPlanes(b: HullBox, size: number): HullPlane[] {
   const out: HullPlane[] = []
   for (let k = 0; k < 3; k++) {
     const n: [number, number, number] = [
@@ -453,14 +461,14 @@ function hullContents(pl: HullPlane[], p: readonly number[], start: number): num
   return num
 }
 
-interface HullTrace {
+export interface HullTrace {
   fraction: number
   startSolid: boolean
   allSolid: boolean
 }
 
 /** SV_RecursiveHullCheck (world.cpp) on one 6-plane hitbox hull. */
-function hullCheck(
+export function hullCheck(
   pl: HullPlane[],
   num: number,
   p1f: number,

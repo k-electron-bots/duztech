@@ -12,19 +12,28 @@ import {
   penetrationJump,
   type ShotPath,
 } from './penetration'
-import { type PoseBox, poseBoxes, traceLiveHull } from './pose'
+import {
+  BULLET_TRACE_LENGTH,
+  type HullTrace,
+  type PoseBox,
+  hullCheck,
+  hullPlanes,
+  poseBoxes,
+  traceLiveHull,
+} from './pose'
 import type { Vec3 } from './vec'
 import type { WeaponDef } from './weapons'
 import { type Box, type RayWorld, rayBox } from './world'
 
-export type HitGroup = 'head' | 'chest' | 'stomach' | 'arms' | 'legs'
+export type HitGroup = 'head' | 'chest' | 'stomach' | 'arms' | 'legs' | 'generic'
 export const HIT_MULT: Record<HitGroup, number> = {
   head: 4,
   chest: 1,
   stomach: 1.25,
   arms: 1,
   legs: 0.75,
-} // all VERIFIED (harness hitgroup runs: head 4x, stomach 1.25x, legs 0.75x, arms 1x)
+  generic: 1,
+} // all VERIFIED (harness hitgroup runs: head 4x, stomach 1.25x, legs 0.75x, arms 1x); generic = hitgroup 0 x1 (sv_clienttrace 0 hull hits) [R]
 
 export interface Body {
   id: number
@@ -144,12 +153,11 @@ function crouchBoxes(duckFrame?: number): readonly BoneBox[] {
 }
 
 /**
- * sv_clienttrace expansion, applied AT TRACE TIME on the dumped crouch path (judge ruling 2026-12-07: never
- * baked into the generated tables). Shape is an OPEN placeholder: uniform inflate of each per-bone box by this
- * many units; swept hull vs uniform inflate is decided empirically from path 2's live-hit-tick capture
- * ([MEASURED] row pending). Does not change the cv-awp-s1 ordering either way (arm-first with or without).
+ * sv_clienttrace, a runtime cvar (judge 2026-12-07: the expansion rule is VERIFIED -
+ * margin_j = (svct/2) * colsum_j |R_bone| + DIST_EPSILON, applied at trace time, never baked). 1.0 default.
+ * 0 means no hitboxes: the client trace uses the plain player AABB hull and reports hitgroup 0 (generic).
  */
-const SV_CLIENTTRACE = 1.0
+export const svClientTrace = { value: 1.0 }
 
 export function traceHitboxes(
   o: Vec3,
@@ -164,29 +172,33 @@ export function traceHitboxes(
   // +410 ms with no interpolation; the sim's ducked flag flips the same way, so the box set switches with it.
   const crouch =
     ducked && (pose ?? DEFAULT_POSE) === 'onehanded' && !hitboxSwitches.standingWhenDucked
+  if (svClientTrace.value === 0) {
+    // svct 0: plain AABB hull, no hitboxes, hitgroup 0 (generic) [R]. Body-frame hull, feet origin, x/y +-16.
+    const hh = ducked ? HULL_DUCK : HULL_STAND
+    const t = rayBox(o, d, [-16, -16, 0, 16, 16, hh])
+    return t === null ? null : { t, group: 'generic', bone: -1 }
+  }
   const s = ducked && !crouch ? HULL_DUCK / HULL_STAND : 1
   const o2: Vec3 = [o[0], o[1], o[2] / s]
   const d2: Vec3 = [d[0], d[1], d[2] / s]
-  return traceBoneBoxes(
-    o2,
-    d2,
-    crouch ? crouchBoxes(duckFrame) : BONE_BOXES_BY_POSE[pose ?? DEFAULT_POSE],
-    crouch ? SV_CLIENTTRACE : 0,
-    skipBones,
-  )
+  // Crouch path: the VERIFIED studio-hull rule (judge 2026-12-07) replaces the inflate placeholder. Standing
+  // and the other classes keep the raw slab clip their calibrated pins were verified against (the standing
+  // expansion is its own OPEN row; gameplay standing bodies use the live-pose hull rule already).
+  if (!crouch)
+    return traceBoneBoxesSlab(o2, d2, BONE_BOXES_BY_POSE[pose ?? DEFAULT_POSE], skipBones)
+  return traceBoneBoxes(o, d, crouchBoxes(duckFrame), svClientTrace.value, skipBones)
 }
 
 /**
- * Trace a body-frame ray against a raw bone-box set (the hitbox-bones tables): the ray is transformed by
- * the inverse (rigid) bone matrix and slab-clipped against each bone-space AABB inflated by `expand`
- * (sv_clienttrace at trace time; 0 for raw boxes). Entry distance >= 0 (0 when starting inside), nearest
- * entry wins; skipBones excludes bones this bullet already passed through.
+ * The pre-#879 raw slab clip: the ray is transformed by the inverse (rigid) bone matrix and slab-clipped
+ * against each raw bone-space AABB. Entry distance >= 0 (0 when starting inside), nearest entry wins. Kept
+ * unchanged for the standing baked tables and the ducked non-onehanded classes (their calibrated pins and
+ * the knife contains-check were verified against this rule; the expansion question there is OPEN).
  */
-export function traceBoneBoxes(
+function traceBoneBoxesSlab(
   o: Vec3,
   d: Vec3,
   boxes: readonly BoneBox[],
-  expand: number,
   skipBones?: ReadonlySet<number>,
 ): { t: number; group: HitGroup; bone: number } | null {
   let best: { t: number; group: HitGroup; bone: number } | null = null
@@ -206,16 +218,8 @@ export function traceBoneBoxes(
       hb.r[3] * d[0] + hb.r[4] * d[1] + hb.r[5] * d[2],
       hb.r[6] * d[0] + hb.r[7] * d[1] + hb.r[8] * d[2],
     ]
-    const mn = [
-      (hb.min[0] as number) - expand,
-      (hb.min[1] as number) - expand,
-      (hb.min[2] as number) - expand,
-    ]
-    const mx = [
-      (hb.max[0] as number) + expand,
-      (hb.max[1] as number) + expand,
-      (hb.max[2] as number) + expand,
-    ]
+    const mn = hb.min as readonly number[]
+    const mx = hb.max as readonly number[]
     // slab clip, same semantics as rayBox: entry distance >= 0 (0 when starting inside), null on a miss
     let tmin = 0
     let tmax = Number.POSITIVE_INFINITY
@@ -246,6 +250,47 @@ export function traceBoneBoxes(
   return best
 }
 
+/**
+ * The engine's studio-hull line trace against a raw bone-box set (the hitbox-bones tables): the same
+ * 6-plane-hull rule as traceLiveHull (judge 2026-12-07, VERIFIED expansion rule) - each hitbox's planes
+ * push out by |n . size| along their world normals with size the (svct/2) cube, DIST_EPSILON the
+ * signed-distance crosspoint offset along the plane normal. Per-hitbox copy condition:
+ * i == 0 || allsolid || startsolid || fraction < current, hitgroup set unconditionally; a start inside
+ * a box registers with fraction 1 and no clip. `expand` is the sv_clienttrace value; the hull half-size
+ * is expand / 2.
+ */
+export function traceBoneBoxes(
+  o: Vec3,
+  d: Vec3,
+  boxes: readonly BoneBox[],
+  expand: number,
+  skipBones?: ReadonlySet<number>,
+): { t: number; group: HitGroup; bone: number } | null {
+  const p1 = [o[0], o[1], o[2]]
+  const p2 = p1.map((v, i) => (v as number) + BULLET_TRACE_LENGTH * (d[i] as number))
+  let best: { fraction: number; group: HitGroup; bone: number; inside: boolean } | null = null
+  let first = true
+  for (const hb of boxes) {
+    if (skipBones?.has(hb.bone)) continue
+    const tr: HullTrace = { fraction: 1, startSolid: false, allSolid: true }
+    hullCheck(hullPlanes(hb, expand / 2), 0, 0, 1, p1, p2, tr)
+    if (first || tr.allSolid || tr.startSolid || tr.fraction < (best?.fraction ?? 1)) {
+      best = {
+        fraction: tr.fraction,
+        group: hb.group,
+        bone: hb.bone,
+        inside: tr.allSolid || tr.startSolid,
+      }
+      first = false
+    }
+  }
+  // A start inside a box (startsolid/allsolid) keeps the hull's hit group with the trace at t = 0 (the engine logs fraction 1).
+  if (best?.inside) return { t: 0, group: best.group, bone: best.bone }
+  return best && best.fraction < 1
+    ? { t: best.fraction * BULLET_TRACE_LENGTH, group: best.group, bone: best.bone }
+    : null
+}
+
 /** Distance the bullet jumps past a flesh hit before retracing (FireBullets3 vecSrc = hit + dir x 42). [R] */
 const PLAYER_PASS_JUMP = 42
 
@@ -272,7 +317,7 @@ export function hitboxContains(
     const bx = hb.r[0] * px + hb.r[1] * py + hb.r[2] * pz
     const by = hb.r[3] * px + hb.r[4] * py + hb.r[5] * pz
     const bz = hb.r[6] * px + hb.r[7] * py + hb.r[8] * pz
-    const e = crouch ? SV_CLIENTTRACE : 0
+    const e = crouch ? svClientTrace.value : 0
     if (
       bx >= (hb.min[0] as number) - e &&
       bx <= (hb.max[0] as number) + e &&
