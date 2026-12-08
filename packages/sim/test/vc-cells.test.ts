@@ -25,14 +25,15 @@ import { weapon } from '../src/weapons'
  * DISCLOSED (fixture README): no 42u map-geometry pen leg exists (open sky); the world-floor
  * leg below is the bullet's carried damage at the floor, not a damage event.
  *
- * DIVERGENCE CAUGHT BY THIS PIN (filed with main for classification + ledger, fix pending a
- * source read): the c1 pass jump lands the next segment's start INSIDE the victim's dumped
- * bone 40 box (svct-expanded). The reference still hits the victim - hitgroup 6 from the
- * containing bone, distance 20.23803 = where the outer trace stops (the world floor) - and
- * chains floor(31x0.75)=23 -> 22 (16.5 health). The sim's traceBoneBoxes startsolid rule
- * returns that bone at t=0 instead, chaining 23 (17.25 health). The c1 leg cells below pin
- * the FIXTURE values and are RED until a source-grounded fix lands; do not re-pin them to
- * the sim's t=0 read.
+ * DIVERGENCE CAUGHT BY THIS PIN (fixed in this PR, damage.ts): the c1 pass jump lands the next
+ * segment's start INSIDE the victim's dumped bone 40 box (svct-expanded). The reference hits the
+ * victim - hitgroup 6 from the containing bone, distance 20.23803 = where the outer trace stops
+ * (the world floor) - chaining floor(31x0.75)=23 -> 22 (16 health from the float 16.5). The sim's
+ * old traceBoneBoxes startsolid rule returned that bone at t=0 (chain 23, health 17.25-read).
+ * Judge 12-08 confirmed the mechanism [R, world.cpp SV_Move :1394-1442 / SV_ClipToLinks :1256]:
+ * a containment registration carries fraction 1.0 and the containing box's hitgroup, rescaled by
+ * the world fraction - the hit lands at the outer trace's stop; fraction 1.0 x 1.0 is a miss
+ * (row 1.327). These cells pin the FIXTURE values; do not re-pin them to any sim read.
  */
 
 const arena = loadArena()
@@ -80,7 +81,10 @@ describe('c0 chest column (src -1928.6779,-989.2206,160.2245, straight down)', (
     expect((h.exit as number) - h.dist).toBeCloseTo(42, 9)
     // pen 2: the bullet passes and ends in the floor. The reference prints the floor leg at
     // 13.43 (2dp) past the 42u jump; the sim arena floor at this spot is -63.96875, matching
-    // the reference settle (-63.9673) within the print precision.
+    // the reference settle (-63.9673) within the print precision. This is also the rule-(b)
+    // pin (judge 12-08): registration keys on bone-box containment, NEVER the player hull -
+    // the +42 jump point sits inside the victim's hull region but outside every bone box, so
+    // the reference logs the WORLD (hg=0) and the sim must show no second player hit.
     expect(r.terminal.kind).toBe('world')
     // DUZBULLET: the floor leg prints dist=13.43 (2dp) past the 42u jump.
     expect(r.terminal.dist - (h.exit as number)).toBeCloseTo(13.43, 2)
@@ -148,9 +152,13 @@ describe('c1 head column (src -1933.9827,-982.8375,156.7438, straight down)', ()
     expect(chainBaseDamages(32, 0.97, chainOf(r.hits))).toEqual([31, 22])
     // Mutant: the chain without the truncating pass reads [31, 30].
     expect(Math.floor(31 * 0.97 ** (20.23803 / 500))).toBe(30)
-    // DUZDMG: dmg=124.0 hitgroup=1 (31 x 4), dmg=16.5 hitgroup=6 (22 x 0.75).
+    // DUZDMG: dmg=124.0 hitgroup=1 (31 x 4); dmg=16.5 hitgroup=6 (22 x 0.75) is the FLOAT the
+    // reference logs - the applied health truncates it (the #32 legs 23.25 -> 23 form), so the
+    // health is 16 and the float survives in flinchDamage.
     expect(health('m4a1', 'head', 31)).toBeCloseTo(124, 9)
-    expect(health('m4a1', 'legs', 22)).toBeCloseTo(16.5, 9)
+    const leg = computeDamage(weapon('m4a1'), 'legs', 0, { armor: 0, helmet: false }, 22, 1)
+    expect(leg.health).toBe(16)
+    expect(leg.flinchDamage).toBe(16.5)
   })
 
   it('awp: head at 158.47452 (115 -> 114), left leg at +42+20.23803 (floor(114x0.75)=85 -> 84)', () => {

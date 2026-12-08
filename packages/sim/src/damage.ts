@@ -184,7 +184,7 @@ export function traceHitboxes(
   skipBones?: ReadonlySet<number>,
   duckFrame?: number,
   contract?: MissContract,
-): { t: number; group: HitGroup; bone: number } | null {
+): { t: number; group: HitGroup; bone: number; contains?: boolean } | null {
   // Ducked victims: the dumped crouch pose of the victim's class (hitbox-bones-crouch*, #871 onehanded, #914
   // rifle/knife) replaces the z-stretch approximation. The reference holds the standing pose through the 400 ms
   // transition and flips at +410 ms with no interpolation; the sim's ducked flag flips the same way, so the box
@@ -232,7 +232,7 @@ export function traceBoneBoxes(
   expand: number,
   skipBones?: ReadonlySet<number>,
   contract?: MissContract,
-): { t: number; group: HitGroup; bone: number } | null {
+): { t: number; group: HitGroup; bone: number; contains?: boolean } | null {
   const p1 = [o[0], o[1], o[2]]
   const p2 = p1.map((v, i) => (v as number) + BULLET_TRACE_LENGTH * (d[i] as number))
   let best: { fraction: number; group: HitGroup; bone: number; inside: boolean } | null = null
@@ -251,8 +251,23 @@ export function traceBoneBoxes(
       first = false
     }
   }
-  // A start inside a box (startsolid/allsolid) keeps the hull's hit group with the trace at t = 0 (the engine logs fraction 1).
-  if (best?.inside) return { t: 0, group: best.group, bone: best.bone }
+  // Containment registration [R] (judge 12-08 source read, world.cpp SV_Move :1394-1442 /
+  // SV_ClipToLinks :1256, per-hitbox loop :1085-1109): a containing box (startsolid/allsolid)
+  // registers with fraction 1.0 and the hitgroup of the LAST containing box (the copy condition
+  // above replaces unconditionally). The hit materializes at the OUTER trace's stop - the
+  // registration's fraction rescales by the world fraction (SV_Move :1440) - so the distance is
+  // the caller's range bound, never 0. `contains` marks the registration: the caller applies the
+  // world stop, and pure containment with no world stop in range (fraction 1.0 x 1.0) is a MISS
+  // (cbase.cpp:1244, row 1.327). Pinned by the vc c1 cells (segment start inside bone 40 -> legs
+  // hit at the world floor, 20.23803). The old t=0 read dropped the segment's falloff step
+  // (divergence caught by the vc re-pin, ledger via parity).
+  if (best?.inside)
+    return {
+      t: best.fraction * BULLET_TRACE_LENGTH,
+      group: best.group,
+      bone: best.bone,
+      contains: true,
+    }
   if (best && best.fraction < 1)
     return { t: best.fraction * BULLET_TRACE_LENGTH, group: best.group, bone: best.bone }
   if (contract && boxes.length > 0 && !skipBones?.has((boxes[0] as BoneBox).bone)) {
@@ -462,7 +477,7 @@ export function traceShotMulti(
     for (const b of bodies) {
       if (!b.alive || b.id === skipId) continue
       const live = liveBoxes(b)
-      let hit: { t: number; group: HitGroup; bone: number } | null
+      let hit: { t: number; group: HitGroup; bone: number; contains?: boolean } | null
       if (live) {
         // Live pose: the boxes already carry the gait rotation, so the ray is only translated to the feet.
         const lh = traceLiveHull(
@@ -478,7 +493,19 @@ export function traceShotMulti(
         const lr = toBodyFrame(b, traceFrom, dir)
         hit = traceHitboxes(lr.o, lr.d, b.ducked, b.pose, passed.get(b.id), b.duckFrame)
       }
-      if (hit && hit.t + skip < bestT) {
+      if (hit?.contains) {
+        // Containment registration [R] (judge 12-08, world.cpp SV_Move :1394-1442): the entity
+        // sweep is bounded to [start, world endpos] and the registration's within-range fraction
+        // (1.0 for pure containment) rescales by the WORLD fraction, so the victim is hit with
+        // the containing bone's group at the OUTER trace's stop. SV_ClipToLinks (:1256): a
+        // startsolid registration replaces unconditionally. No world stop within the segment's
+        // reach = fraction 1.0 x 1.0 = no damage (cbase.cpp:1244, row 1.327), and the
+        // registration keys on bone-box containment only - never the player hull (edge rule b).
+        if (worldDist <= remaining) {
+          best = { kind: 'player', dist: travelled + worldDist, target: b.id, group: hit.group }
+          bestBone = hit.bone
+        }
+      } else if (hit && hit.t + skip < bestT) {
         bestT = hit.t + skip
         best = { kind: 'player', dist: travelled + hit.t + skip, target: b.id, group: hit.group }
         bestBone = hit.bone
