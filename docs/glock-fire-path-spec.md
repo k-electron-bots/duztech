@@ -31,3 +31,12 @@ Item 3 (hit-point distance), burst follow-up damage and hit group, accuracy afte
 - Port: BURST_FOLLOWUP_DAMAGE 25 (was 18). Pins moved on the hit-point basis (list in the PR body): victim at ~145/260/333: round 1 22/21/20 became 23/21/20, follow-ups 17/17/16 became 24/23/23; two-body chain [17, 11] became [24, 17].
 - The old base-18 fit ('17.0@145, 17.0@187, 16.0@333, 16.0@392', commit feb8ba1, #117) is STALE. Its logged condition is not recorded in the repo (the 12-03 captures are not committed; the test itself sets victim armor 0). I tried the armor path: sim armor ratio 0.525 gives 12 on raw 24, ratio 0.75 gives 18; neither reproduces 17,17,16,16 across the four distances. So I cannot show the old numbers were armored. Left open; needs the original capture condition from the builder lane.
 - Hit group on the follow-up rays (sim stomach, rig arm) is a separate class, held for the hit-position log.
+
+## Hit group diff, first look (test-only sim hit log; MEASURED sim side, rig side from path 2's relay of DUZHITF)
+Sim hit log: `runDuel(...).hits` (row, attacker, victim, group, gun position, hit point, traveled distance), test-only, no src change.
+Seed 12345, victim at (-1929.99,-987.99,-27.9688), gun position (-2499.99,-987.99,-10.9688) on both sides:
+| row | rig end (x,y,z), group, dist | sim end (x,y,z), group, dist |
+| 1076 | -1946.3582,-991.7089,-20.2155; arm; 553.6319 | -1946.2853,-991.7094,-20.2168; arm; 553.794 |
+| 1077 | -1940.2627,-994.2563,-26.5497; arm; 559.727 | -1933.9782,-994.3267,-26.7246; stomach; 566.267 |
+| 1078 | -1940.2651,-994.2563,-26.5496; arm; 559.725 | same as 1077 (stomach) |
+Reading (INFERRED until the per-box dump agrees): the ray is the same and the gun position is identical. Row 1076 agrees on the group and the hit point to 0.07 u in x. On rows 1077/1078 the rig's hit lands in an arm box at x=-1940.26 (z 37.5 above the feet, 6.3 u to the side of the victim axis); the sim's ray passes that point without entering an arm box and enters the stomach box 6.3 u further along. So the sim's arm box does not contain the point (-1940.26,-994.26,-26.55), while the rig's does. That is a box-edge difference (lower z, or the lateral y extent, or the pose frame), not a ray-origin difference. Next: dump the sim's arm box in world coordinates for this pose and compare which face excludes the point.

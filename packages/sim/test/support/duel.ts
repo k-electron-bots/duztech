@@ -121,9 +121,22 @@ export interface DuelSpec {
   rows?: [number, number]
 }
 
+/** One sim bullet hit on the row grid: gun position, hit point, group name and the traveled distance. Test-only, for the hit-group diff against the rig's DUZHITF (src, end, hg). */
+export interface SimHit {
+  row: number
+  ent: number
+  victim: number
+  group: string
+  src: [number, number, number]
+  end: [number, number, number]
+  dist: number
+}
+
 export interface DuelResult {
   out: [Csv, Csv]
   events: Ev[]
+  /** Sim hit log (first ray of each shot that hit a player; a penetrated second body is not paired). */
+  hits: SimHit[]
   /** Pinned-condition mismatches against the rig row 0 (empty = the two sides start the same). */
   conditions: string[]
   /** Sim tick at each row's command tick (for debugging time offsets). */
@@ -210,6 +223,7 @@ export function runDuel(spec: DuelSpec, in1: number[][], in2In: number[][]): Due
   const nRows = Math.max(lim[0], lim[1])
   const outs: [number[][], number[][]] = [[], []]
   const events: Ev[] = []
+  const hits: SimHit[] = []
   const rowTicks: number[] = []
   const inputs = [in1, in2]
   const starts = [rowStarts(in1), rowStarts(in2)]
@@ -268,6 +282,7 @@ export function runDuel(spec: DuelSpec, in1: number[][], in2In: number[][]): Due
       const ev = g.step()
       if (j === 0) rowTicks.push(g.tick)
       collect(ev, events, k)
+      collectHits(ev, hits, k)
     }
     // Sampled after the whole window; countdowns are read against the clock at the window end, which is the start of the
     // next row's command tick (g.tick + 1), matching the rig, which prints after the frame's full msec has elapsed.
@@ -286,9 +301,28 @@ export function runDuel(spec: DuelSpec, in1: number[][], in2In: number[][]): Due
       { header: OUT_HEADER, rows: outs[1] },
     ],
     events,
+    hits,
     conditions,
     rowTicks,
   }
+}
+
+function collectHits(ev: GameEvent[], into: SimHit[], row: number): void {
+  const shot = ev.find((e) => e.t === 'shot')
+  if (!shot || shot.t !== 'shot') return
+  const h = ev.find((e) => e.t === 'hit')
+  if (!h || h.t !== 'hit') return
+  const end = shot.ends[0] as [number, number, number]
+  const src = shot.from as [number, number, number]
+  into.push({
+    row,
+    ent: h.id,
+    victim: h.target,
+    group: h.group,
+    src,
+    end,
+    dist: Math.hypot(end[0] - src[0], end[1] - src[1], end[2] - src[2]),
+  })
 }
 
 function collect(ev: GameEvent[], into: Ev[], row: number): void {
