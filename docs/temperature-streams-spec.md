@@ -119,3 +119,10 @@ Each client is one stream file; the manifest has one row per client with stream 
 
 ### 12.2 m4a1 kick draws (path 2 finding, relayed 9:54 PM, pending judge ruling)
 The m4a1 lateral kick flip uses an unpinned random draw on the reference side (weapons.cpp 765 and 806), so m4a1 auto-fire cells made before the pinned-draw build do not repeat at n=2. Path 2's fix logs the draws (DUZKB lines). Cells on the old build are not valid references. The sim must consume the logged draws in differential cells, as it does for the existing kick draws. m4a1 stream cells wait for the new build.
+
+### 12.3 Seed width and rig draws (judge ruling, relayed Dec 7 10:24 PM)
+- The per-command spread seed goes through seed_table[seed & 0xFF]: only 0..255 are distinct. The generator writes a per-command seed in 0..255 on levels 1 to 4 (its own sub-stream, added after aim and move, so those streams are unchanged). Level 0 keeps the scripted file's stream seed so it stays byte-identical to the committed input.
+- The sim port masks the same way (test/spread-seed-mask.test.ts: seeds differing only above the low byte give identical spread). The rig side is for path 2 to confirm.
+- Distinct spread patterns per weapon are at most 256 per shot slot. Match variety comes from aim, timing and movement, not from the seed.
+- The stream file header will carry the cell's stream seed, from which the rig derives its pinned kick draws with a rig-local splitmix64 (replacing the fixed 3,5,6,1 sequence). Header format is a spec item for the judge.
+- Draw-coverage bar: per match set, report the distinct draw values seen per range (per direction_change range for KickBack). It sits next to the real-play bar (sim PRNG, uniform over the full range, chi2 on at least 500 draws per range), which stands.

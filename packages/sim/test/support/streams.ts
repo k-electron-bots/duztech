@@ -45,6 +45,8 @@ export interface Row {
   /** Angles in units of 2^-8 degree (integers). */
   p: number
   y: number
+  /** Per-command spread seed, 0..255 (levels 1-4 only; level 0 keeps the scripted file's stream seed). */
+  sd?: number
 }
 
 const UNIT = 256
@@ -208,6 +210,10 @@ export function genRows(spec: StreamSpec): Row[] {
     }
     i += hold
   }
+  // spread seed: the engine takes the per-command seed through seed_table[seed & 0xFF] (judge ruling Dec 7 10:24 PM), so only 0..255 are distinct
+  // and the generator writes exactly that range, drawn per command from its own sub-stream (added after aim and move: those streams are unchanged).
+  const rs = new Rng(key('spread'))
+  for (const r of rows) r.sd = rs.int(256)
   return rows
 }
 
@@ -215,7 +221,7 @@ export function streamCsv(spec: StreamSpec): string {
   return `${genRows(spec)
     .map(
       (r) =>
-        `${r.f},${r.s},${r.u},${r.b},${fmtAngle(r.p)},${fmtAngle(r.y)},${spec.msec},0,${spec.seed}`,
+        `${r.f},${r.s},${r.u},${r.b},${fmtAngle(r.p)},${fmtAngle(r.y)},${spec.msec},0,${r.sd ?? spec.seed}`,
     )
     .join('\n')}\n`
 }

@@ -42,6 +42,17 @@ describe('temperature stream generator, bars 1-4 (spec section 2)', () => {
     expect(streamCsv(spec(7, 1))).not.toBe(streamCsv(spec(7, 2)))
     expect(streamCsv(spec(7, 1))).not.toBe(streamCsv(spec(7, 0)))
   })
+  it('bar 5 (ruling): levels 1-4 write a per-command spread seed in 0..255, level 0 keeps the scripted seed', () => {
+    for (const level of [1, 2, 3, 4]) {
+      const seeds = streamCsv(spec(3, level))
+        .trim()
+        .split('\n')
+        .map((l) => Number(l.split(',')[8]))
+      expect(Math.min(...seeds)).toBeGreaterThanOrEqual(0)
+      expect(Math.max(...seeds)).toBeLessThanOrEqual(255)
+      expect(new Set(seeds).size).toBeGreaterThan(100) // a wide coverage of the 256 values, not a constant
+    }
+  })
   it('bar 1: stream pins (integer PRNG: these hashes hold on any machine)', () => {
     expect(manifestRow(spec(1, 2)).rows).toBe(2684)
     expect(manifestRow(spec(1, 2)).sha256).toMatch(/^[0-9a-f]{64}$/)
