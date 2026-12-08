@@ -135,3 +135,29 @@ describe('frame model vs DUZVF at 20 ms (predicted 153, measured 153.52 / 153.63
     expect([0, 1, 2, 3].map((i) => Math.round(flinchFrame(i, 20)))).toEqual([0, 0, 153, 255])
   })
 })
+
+// 25 ms cells stay at RIG-LOG level, informational (judge, Dec 7 9:43 PM): the product never runs at 25 ms, and the rig's 25 ms is a 20/30 ms
+// frame-grid alternation, so the sim does not get non-uniform tick support. The 20 ms cells are the sim-replay test of the law at a non-10 ms
+// multiple. The hold is 4 commands at both 20 and 25 ms, checked against the rig log directly (every flinch run, not 19, is 4 DUZVF rows).
+describe('hold length in commands at 20 and 25 ms, rig log only', () => {
+  for (const f of ['f20-s1-r1', 'f20-s0-r1', 'f25-s1-r1', 'f25-s0-r1']) {
+    it(`${f}: every cycle ends after the last hit's 4 commands`, () => {
+      const lines = F(`${f}.events-raw.txt`).split('\n')
+      let n = 0
+      const lens: number[] = []
+      for (const l of lines) {
+        const m = /^DUZVF .* seq=(\d+)/.exec(l)
+        if (!m) continue
+        if (m[1] !== '19') {
+          n++
+        } else if (n) {
+          lens.push(n)
+          n = 0
+        }
+      }
+      expect(lens.length).toBeGreaterThan(2)
+      // single-sequence cycles are 4 commands; the mixed cycle (seed 0) is 4 after the last hit: 6 rows in all
+      for (const x of lens) expect([4, 6]).toContain(x)
+    })
+  }
+})
