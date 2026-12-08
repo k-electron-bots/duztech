@@ -138,6 +138,15 @@ interface Ctx {
 
 const hullFor = (bsp: Bsp, ducked: boolean): Hull => bsp.hulls[ducked ? 3 : 1] as Hull
 
+/**
+ * ENTITY domain (rows 1.325, player boxes): a player's collision box against another player is 72 tall standing and 50 tall ducked (mins -18, maxs +32,
+ * util.h:86-87), feet-relative top 72 or 50. MEASURED with a runtime brush (rig duel/duck-hull: ducked passes a 52 ceiling, blocks 48 and 50). The world
+ * collision of a ducked mover is the map's hull 3 (36 tall, bsp.ts), a separate domain; do not mix the two.
+ */
+const ENTITY_STAND_TOP = 72
+const ENTITY_DUCK_TOP = 50
+const entityTop = (ducked: boolean): number => (ducked ? ENTITY_DUCK_TOP : ENTITY_STAND_TOP)
+
 const BOX_EPSILON = 0.03125 // the world trace's DIST_EPSILON: the hull stops this far off a face
 const PLAYER_HALF_XY = 16
 const INSIDE_TOL = 1e-4 // float slack: resting exactly at the epsilon face must not read as inside
@@ -161,8 +170,8 @@ function pointInBox(lo: Vec3, hi: Vec3, p: Vec3): boolean {
 
 /** The mover's hull at `pos` overlaps player box b (the Minkowski inside test of boxTrace). */
 function insidePlayerBox(c: Ctx, b: PlayerBox, pos: Vec3): boolean {
-  const moverH = 2 * c.hull.offsetZ
-  const otherH = b.ducked ? 36 : 72
+  const moverH = entityTop(c.hull === c.bsp.hulls[3])
+  const otherH = entityTop(b.ducked)
   const lo: Vec3 = [b.pos[0] - 2 * PLAYER_HALF_XY, b.pos[1] - 2 * PLAYER_HALF_XY, b.pos[2] - moverH]
   const hi: Vec3 = [b.pos[0] + 2 * PLAYER_HALF_XY, b.pos[1] + 2 * PLAYER_HALF_XY, b.pos[2] + otherH]
   return pointInBox(lo, hi, pos)
@@ -203,8 +212,8 @@ function flailUnstick(c: Ctx, cmd: UserCmd): void {
 }
 
 function boxTrace(c: Ctx, b: PlayerBox, from: Vec3, to: Vec3) {
-  const moverH = 2 * c.hull.offsetZ
-  const otherH = b.ducked ? 36 : 72
+  const moverH = entityTop(c.hull === c.bsp.hulls[3])
+  const otherH = entityTop(b.ducked)
   const lo: Vec3 = [b.pos[0] - 2 * PLAYER_HALF_XY, b.pos[1] - 2 * PLAYER_HALF_XY, b.pos[2] - moverH]
   const hi: Vec3 = [b.pos[0] + 2 * PLAYER_HALF_XY, b.pos[1] + 2 * PLAYER_HALF_XY, b.pos[2] + otherH]
   if (pointInBox(lo, hi, from)) return { inside: true as const }
@@ -657,8 +666,9 @@ export function stepPlayer(
     }
     if (m.velMod > 1) m.velMod = 1
   }
-  // The duck collision hull applies from key press to unduck (bInDuck), not from the ducked flag.
-  const c: Ctx = { bsp, others, m, dt, hull: hullFor(bsp, m.ducking) }
+  // The world hull follows usehull (pm_shared.cpp:2152-2210): the STANDING hull through the whole ground transition (bInDuck, 400 ms), the duck hull from the
+  // completion edge (FL_DUCKING), at once when airborne. Rig duck-hull cells measured with an ENTITY probe (row 1.325).
+  const c: Ctx = { bsp, others, m, dt, hull: hullFor(bsp, m.ducked) }
   // PM_CheckStuck runs at the top of PM_PlayerMove, before PM_CategorizePosition and PM_Duck.
   flailUnstick(c, cmd)
   // The command scaling reads the duck state from before this frame's duck update (the reference
@@ -687,7 +697,6 @@ export function stepPlayer(
       m.pos[2] += 18
       m.ducked = true
     }
-    c.hull = hullFor(bsp, true)
   }
   if (m.ducking && !m.ducked && m.duckTime < DUCK_FINISH_MS && m.onGround) m.ducked = true
   // PM_Duck finishes at once when not on the ground (pm_shared.cpp:2164 `|| onground == -1`). PM_CategorizePosition runs before PM_Duck in the same
@@ -697,6 +706,7 @@ export function stepPlayer(
     m.ducked = true
     m.pos[2] += 18
   }
+  c.hull = hullFor(bsp, m.ducked)
   if (!cmd.duck && m.ducking) {
     const stand = hullFor(bsp, false)
     const lift = m.onGround ? (m.ducked ? 0 : 18) : -18

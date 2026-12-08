@@ -82,7 +82,7 @@ function run(cell: string, rowsAfter: number, firstAir: number) {
     if (e) {
       if (m.duckTime !== e.flDuckTime) timerMiss++
       if (Number(m.ducking && !m.ducked) !== e.bInDuck) bInMiss++
-      if (m.ducking !== (e.minsz === -18)) hullMiss++
+      if (m.ducked !== (e.minsz === -18)) hullMiss++ // usehull 3 exactly while FL_DUCKING (pm_shared.cpp:2166)
     }
     if (i > 20 && (fl & FL_ONGROUND) === 0 && airRow < 0) airRow = -2
   }
@@ -100,10 +100,12 @@ describe('duck pressed while walking off a ledge: replica vs rig rows (duck-ledg
       expect(r.bInMiss).toBe(0)
     })
   }
-  // OPEN, ledger row 1.325 (duck-transition hull; airborne cells MEASURED, ground transition [R] only, needs the collision cells before the fix) (found while building this row, not fixed here): the rig keeps the STANDING hull (minsz -36, maxsz 36) through the whole ground transition and
-  // switches to the duck hull only when PM_Duck finishes (usehull = 1 at pm_shared.cpp:2166, DUZDUCK minsz -18 from the FL_DUCKING row). The replica takes the
-  // duck hull at the press (m.ducking), so it differs on every transition row (11, 6, 3, 2, 1 rows in these cells). Tracked as it.fails so it cannot vanish.
-  it.fails('row 1.325 hull: standing until the duck finishes (rig minsz -36 through the transition)', () => {
+  // Row 1.325, FIXED. hull selection timing, measured with an ENTITY probe: the rig keeps the STANDING hull (minsz -36, maxsz 36) through the whole ground
+  // transition and switches to the duck hull only when PM_Duck finishes (usehull = 1 at pm_shared.cpp:2166, DUZDUCK minsz -18 from the FL_DUCKING row). The
+  // sim's hull follows m.ducked (FL_DUCKING), not the key press (m.ducking). The mover hull choice is pmove state, so the duck-ledge rows (airborne, usehull at once)
+  // and the duck-hull cells (WORLD state machine, duck-hull-oracle.test.ts) agree. This test scores the state (m.ducked equals minsz -18 on every DUZDUCK row);
+  // the traced hull itself is asserted in duck-hull-oracle.test.ts.
+  it('row 1.325 hull: standing until the duck finishes (rig minsz -36 through the transition)', () => {
     for (const [cell, air] of CELLS) expect(run(cell, 12, air).hullMiss).toBe(0)
   })
 })

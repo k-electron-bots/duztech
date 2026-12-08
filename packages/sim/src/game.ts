@@ -703,7 +703,7 @@ export class Game {
   private bodiesFor(p: Player): PlayerBox[] {
     const out: PlayerBox[] = []
     for (const o of this.players.values())
-      if (o.alive && o.id !== p.id) out.push({ id: o.id, pos: o.move.pos, ducked: o.move.ducking })
+      if (o.alive && o.id !== p.id) out.push({ id: o.id, pos: o.move.pos, ducked: o.move.ducked })
     return out
   }
 
