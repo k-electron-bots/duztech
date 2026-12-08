@@ -1,0 +1,15 @@
+idle start_row=0
+hold_fire start_row=25
+release start_row=65
+taps_every5 start_row=95
+taps_every2 start_row=145
+release2 start_row=185
+burst start_row=215
+burst_off start_row=290
+crouch start_row=301
+strafe start_row=355
+jump start_row=411
+walk_fwd400 start_row=474
+duckjump start_row=512
+aim_yaw37_pitch-12 start_row=561
+aim_pitch+25 start_row=606

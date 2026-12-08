@@ -69,7 +69,7 @@ index daee11d..303f2fa 100644
  
  void EXT_FUNC CmdEnd(const edict_t *pEdict)
 diff --git a/regamedll/dlls/player.cpp b/regamedll/dlls/player.cpp
-index d34b74b..1d312ed 100644
+index d34b74b..4cf04fd 100644
 --- a/regamedll/dlls/player.cpp
 +++ b/regamedll/dlls/player.cpp
 @@ -696,6 +696,9 @@ void EXT_FUNC CBasePlayer::__API_HOOK(TraceAttack)(entvars_t *pevAttacker, float
@@ -82,6 +82,15 @@ index d34b74b..1d312ed 100644
  	if (bHitShield)
  	{
  #ifndef REGAMEDLL_FIXES
+@@ -735,7 +738,7 @@ void EXT_FUNC CBasePlayer::__API_HOOK(TraceAttack)(entvars_t *pevAttacker, float
+ 				if (pev->punchangle.x < -12)
+ 					pev->punchangle.x = -12;
+ 
+-				pev->punchangle.z = flDamage * RANDOM_FLOAT(-1, 1);
++				{ float duzR; if (getenv("DUZ_DUEL")) { static unsigned duzKickN = 0; duzR = UTIL_SharedRandomFloat(0xD0000u + duzKickN++, -1, 1); printf("DUZKICK t=%.4f victim=%d draw=%.7f\n", gpGlobals->time, entindex(), duzR); } else duzR = RANDOM_FLOAT(-1, 1); pev->punchangle.z = flDamage * duzR; }
+ 
+ 				if (pev->punchangle.z < -9)
+ 					pev->punchangle.z = -9;
 @@ -908,6 +911,7 @@ LINK_HOOK_CLASS_CHAIN(BOOL, CBasePlayer, TakeDamage, (entvars_t *pevInflictor, e
  // etc are implemented with subsequent calls to TakeDamage using DMG_GENERIC.
  BOOL EXT_FUNC CBasePlayer::__API_HOOK(TakeDamage)(entvars_t *pevInflictor, entvars_t *pevAttacker, FloatRef flDamage, int bitsDamageType)
@@ -99,7 +108,7 @@ index d34b74b..1d312ed 100644
  
  	if (m_LastHitGroup == HITGROUP_HEAD)
 diff --git a/regamedll/game_shared/bot/bot.cpp b/regamedll/game_shared/bot/bot.cpp
-index 52d1f4d..568dfb6 100644
+index 52d1f4d..28a9c55 100644
 --- a/regamedll/game_shared/bot/bot.cpp
 +++ b/regamedll/game_shared/bot/bot.cpp
 @@ -64,13 +64,14 @@ Vector CBot::GetAutoaimVector(float flDelta)
@@ -187,7 +196,7 @@ index 52d1f4d..568dfb6 100644
 +		snprintf(nm, sizeof(nm), "DUZ_ARMOR%d", e); const char *as = getenv(nm); if (as) { p->pev->armorvalue = atof(as); snprintf(nm, sizeof(nm), "DUZ_HELMET%d", e); p->m_iKevlar = (p->pev->armorvalue > 0) ? (getenv(nm) && atoi(getenv(nm)) ? ARMOR_VESTHELM : ARMOR_KEVLAR) : ARMOR_NONE; }
 +		printf("DUZSETUP t=%.4f ent=%d give=%s\n", gpGlobals->time, e, give[e]); fflush(stdout);
 +	} if (duzSetupT0 < 0) duzSetupT0 = g_duzEngT; }
-+	if (!started && setup[1] && setup[2]) { if (settleT0 < 0) settleT0 = g_duzEngT; int settle = 30; if (g_duzEngT >= settleT0 + settle * 0.01f - 0.0001f) { started = true; g_duzStarted = true; g_duzT[1] = g_duzT[2] = 200.0; g_duzGrid = !getenv("DUZ_NOGRID"); printf("DUZSTART t=%.4f\n", gpGlobals->time); fflush(stdout); } }
++	if (!started && setup[1] && setup[2]) { if (settleT0 < 0) settleT0 = g_duzEngT; static int duzSF = 0; if (e == 1) duzSF++; int settle = 30; if (duzSF >= settle) { started = true; g_duzStarted = true; g_duzT[1] = g_duzT[2] = 200.0; g_duzGrid = !getenv("DUZ_NOGRID"); printf("DUZSTART t=%.4f\n", gpGlobals->time); fflush(stdout); } }
 +	float f = 0, sd = 0, u = 0, pt = 0, yw = 0; int b = 0, m = 10, sel = 0, seed = -1; bool have = false;
 +	if (started && fin[e]) { char line[256]; if (fgets(line, sizeof(line), fin[e]) && sscanf(line, "%f,%f,%f,%d,%f,%f,%d,%d,%d", &f, &sd, &u, &b, &pt, &yw, &m, &sel, &seed) >= 7) have = true; }
 +	if (!started || !have) { { pt = p->pev->v_angle.x; yw = p->pev->v_angle.y; p->pev->angles = p->pev->v_angle; p->pev->angles.x /= -3.0f; g_duzSeedOverride = -1; if (g_duzGrid) gpGlobals->time = g_duzT[e]; PLAYER_RUN_MOVE(p->edict(), Vector(pt, yw, 0), 0, 0, 0, 0, 0, 10); if (g_duzStarted) g_duzT[e] += 0.01; } return true; }
@@ -321,3 +330,15 @@ index 52d1f4d..568dfb6 100644
  }
  
  bool CBot::RunMimicCommand(usercmd_t &botCmd)
+diff --git a/regamedll/pm_shared/pm_shared.cpp b/regamedll/pm_shared/pm_shared.cpp
+index b524513..0b0b8fe 100644
+--- a/regamedll/pm_shared/pm_shared.cpp
++++ b/regamedll/pm_shared/pm_shared.cpp
+@@ -3047,6 +3047,7 @@ void PM_CheckParameters()
+ 		pmove->cmd.upmove = 0;
+ 	}
+ 
++	if (getenv("DUZ_PMLOG") && (pmove->punchangle[0] != 0.0f)) printf("DUZPM pi=%d msec=%d ft=%.6f punch=%.4f time=%.4f\n", pmove->player_index + 1, (int)pmove->cmd.msec, (float)pmove->frametime, (float)pmove->punchangle[0], (float)gpGlobals->time);
+ 	PM_DropPunchAngle(pmove->punchangle);
+ 
+ 	// Take angles from command.

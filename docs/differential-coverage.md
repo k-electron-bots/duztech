@@ -67,12 +67,12 @@ Grenades, bomb, hostage, VIP, shield and buy are exempt (judge, relayed).
 
 | mechanic | fixture | bar | status | PR |
 |---|---|---|---|---|
-| P1 fire cycle, accuracy and punch: m4a1, usp, glock18, knife, awp | glock-*, usp-ladder-*, usp-hg-*, weapons-awp-* exist from earlier work, never scored against these bars | clip, ammo, nextattack ticks exact; punch 0.01 deg; RNG exact only with a fixed seed. Path 2 will add DUZ_SEED; the spread-vector check needs at least 3 seeds per weapon (seed 0 plus two others), and glock needs release rows (judge, relayed 2026-12-07) | NOT COVERED | none |
+| P1 fire cycle, accuracy and punch: m4a1, usp, glock18, knife, awp | glock18 duel capture, seeds 0, 1 and 12345, on main in #798 (1229a60, oracle/duel/p1-glock, rig harness README and patch, manifest); results are in the first-divergence log. Earlier glock-*, usp-ladder-*, usp-hg-*, weapons-awp-* were never scored against these bars. Fixtures PR #801 (glock v2, repeat-exact, seed 1 at 40 ms victim punchx quarantined) is accepted by the judge but not merged, so it is not listed as landed | clip, ammo, nextattack ticks exact; punch 0.01 deg; RNG exact only with a fixed seed. Path 2 will add DUZ_SEED; the spread-vector check needs at least 3 seeds per weapon (seed 0 plus two others), and glock needs release rows (judge, relayed 2026-12-07) | NOT COVERED | none |
 | Spread and recoil per weapon | as P1 | as P1 | NOT COVERED | none |
 | P2 damage with armor and ranges | usp-ladder-*, usp-hg-* exist, not scored | health and armor exact | NOT COVERED | none |
 | P3 fall damage across heights | usp-fall-256 and usp-fall-512 exist, see the kills row above | rig drops 100 to 600 u, flat and slope, 40 and 50 ms; health EXACT, landing velocity 0.5 u/s (judge, relayed 2026-12-07) | NOT COVERED (judge list) | none |
 | P4 weapon deploy, reload and switch tick timing | glock-reload-* and weapons-awp-reload exist, not scored | nextattack and weapon state exact | NOT COVERED | none |
-| P5 player-vs-player collision and standing on a head | none | 0.5 u | NOT COVERED | none |
+| P5 player-vs-player collision and standing on a head, and the two-client different-msec punch decay fixture (shooter 40 and victim 10, and the reverse; ledger row 1.301) | none | 0.5 u | NOT COVERED | none |
 | P6 round flow, respawn and score | see the round rows | exact | NOT COVERED | none |
 | P7 scope and zoom | weapons-awp-zoom* exist, not scored | exact | NOT COVERED | none |
 | P8 doors and movers | none | 0.5 u | NOT COVERED: path 2 lists the BSP entities first. The committed entity list (src/maps/arena-entities-full.json, 88 entries) holds only worldspawn, light_environment, infodecal, armoury_entity, info_player_start and info_player_deathmatch, no mover class. I did not read the BSP entity lump itself | none |
@@ -103,4 +103,21 @@ Filing process (judge, relayed by Main 2026-12-07 6:16 PM):
 
 | scenario | fixture | first divergence (row, time) | quantity | delta | suspected rule (INFERRED until test) | status | end-state diff at last row | ledger row |
 |---|---|---|---|---|---|---|---|---|
-| none recorded yet | | | | | | | | |
+| duckwalk-40 | oracle/cadence/duckwalk-40 | row 15, time not relayed | oz and FL_DUCKING | rig finishes the duck one row later | INFERRED, duck timer stepping, source path not relayed | OPEN (b), picker lane | not relayed | 1.294 |
+| duckwalk-50 | oracle/cadence/duckwalk-50 | row 12, time not relayed | oz and FL_DUCKING | one row, rig later | as above | OPEN (b) | not relayed | 1.294 |
+| jumpduck-40 | oracle/cadence/jumpduck-40 | row 70, time not relayed | oz and FL_DUCKING | one row, rig later | as above | OPEN (b) | not relayed | 1.294 |
+| jumpduck-50 | oracle/cadence/jumpduck-50 | row 56, time not relayed | oz and FL_DUCKING | one row, rig later | as above | OPEN (b) | not relayed | 1.294 |
+| p1-glock crouch hold | oracle/duel/p1-glock (#798, 1229a60, on main) | row 311, time not relayed | oz and FL_DUCKING | one row, rig later | as above | OPEN (b) | not relayed | 1.294 |
+| p1 damage | oracle/duel/p1-glock (#798, 1229a60, on main) | row 140 | ent2 health | off by 1 hp | INFERRED, float versus rounded health | OPEN (c), sims lane, high | not relayed | 1.295 |
+| p1 accuracy after clip empties | oracle/duel/p1-glock (#798, 1229a60, on main) | row 186 | accuracy | rig 0.6, sim 0.9 | INFERRED | OPEN (c), sims lane | not relayed | 1.296 |
+| p1 nextsecondary | oracle/duel/p1-glock (#798, 1229a60, on main) | row not relayed | nextsecondary after a shot | rig 0.11, sim 0 | INFERRED | OPEN (c), sims lane | not relayed | 1.297 |
+| p1 shots counter, held semi-auto | oracle/duel/p1-glock (#798, 1229a60, on main) | row not relayed | shots counter | rig 2, sim 1 | INFERRED | OPEN (c), sims lane, low | not relayed | 1.298 |
+| p1 burst follow-ups | oracle/duel/p1-glock (#798, 1229a60, on main) | row not relayed | follow-up shots per frame | rig 269, 270, 271; sim 269 three times | INFERRED | OPEN, condition-pending | not relayed | 1.299 |
+| p1 reload | oracle/duel/p1-glock (#798, 1229a60, on main) | clip 0 at row 241 | clip, reserve, nextattack | rig clip 0, reserve 90, nextattack 2.16; sim clip 20, reserve 70, nextattack 0 | INFERRED | OPEN, condition-pending | not relayed | 1.300 |
+| p1 victim punchx | oracle/duel/p1-glock (#798, 1229a60, on main) | from row 133 | victim punchx | not relayed | rig-side | QUARANTINED (judge), no row | not relayed | none |
+| p1 seed 12345 | oracle/duel/p1-glock (#798, 1229a60, on main) | row 269 | not relayed | not relayed | rig-side | QUARANTINED (judge), no row | not relayed | none |
+| p1 passing pins | oracle/duel/p1-glock (#798, 1229a60, on main) | none | first shot and every tap shot row, spread draws, directions, semi-auto clip, hitgroup per hit | spread draws 2e-7, directions 1e-4, others exact | not applicable | no divergence | none | none |
+
+Conditions (relayed by Main 2026-12-07 7:25 PM): duck timing (1.294) NATIVE. Weapon rows 1.295 to 1.298 were seen at 40 ms, so SECONDARY until reproduced at msec 10. Rows 1.299 and 1.300 stay condition-pending. Times and values are filled from the tool's text lines when the sims lane PR lands.
+
+Condition ruling (judge, relayed): the weapon primary cell is msec 10; msec 40 and 50 are secondary for weapons. Source of every line above: the compare tool report at WIP branch sim/differential-tool abd0557 and 2b6120f, not on main; the duel fixtures are on main in #798. Relayed, not VERIFIED by me.
