@@ -663,6 +663,7 @@ export class Game {
           g.ammo = old.ammo
           g.reserve = carriedReserve(old)
           g.silenced = old.silenced
+          g.kickDir = old.kickDir // m_iDirection lives on the weapon entity, which survives the round restart
           g.burstMode = old.burstMode // an HOLSTERED Glock keeps its mode until its next deploy clears it; a pending burst never carries
           p.guns[slot] = g
         }

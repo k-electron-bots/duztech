@@ -84,7 +84,6 @@ describe.each([
     p.guns = { 1: newGun('ak47'), 3: newGun('knife') }
     const ak = p.guns[1]!
     ak.reserve = 90
-    ak.yawDir = -1
     p.slot = 1
     p.lastSlot = 0
     p.armor = 0
@@ -221,7 +220,6 @@ describe('round-end dwell vs the natural-elimination capture (row 1.102)', () =>
     const ak = p.guns[1]
     if (!ak) throw new Error('ak slot empty')
     ak.reserve = 90
-    ak.yawDir = -1
     p.slot = 1
     p.lastSlot = 0
     p.armor = 0

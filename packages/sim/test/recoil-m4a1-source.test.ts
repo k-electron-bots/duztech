@@ -74,7 +74,7 @@ describe('m4a1 KickBack branches (row 1.147, source)', () => {
       let sawPitchClamp = false
       let sawYawClamp = false
       for (let n = 1; n <= 30; n++) {
-        g.yawDir = dir
+        g.kickDir = dir
         shot(g, 1000 + n, { ...(OPTS[branch] as Partial<FireInput>), rng: constRng(0.99) })
         const kick = n === 1 ? upBase : n * upMod + upBase
         const side = n === 1 ? latBase : n * latMod + latBase
@@ -100,16 +100,16 @@ describe('m4a1 KickBack branches (row 1.147, source)', () => {
       const dc = (M4A1[branch] as number[])[6] as number
       const p = 1 / (dc + 1)
       const flip = newGun('m4a1')
-      flip.yawDir = 1
+      flip.kickDir = 1
       shot(flip, 1000, { ...(OPTS[branch] as Partial<FireInput>), rng: constRng(p - 1e-9) })
-      expect(flip.yawDir).toBe(-1)
+      expect(flip.kickDir).toBe(-1)
       const keep = newGun('m4a1')
-      keep.yawDir = 1
+      keep.kickDir = 1
       shot(keep, 1000, { ...(OPTS[branch] as Partial<FireInput>), rng: constRng(p) })
-      expect(keep.yawDir).toBe(1)
+      expect(keep.kickDir).toBe(1)
       // A flipped direction sends the next shot's lateral kick the other way (from zero punch).
       const g = newGun('m4a1')
-      g.yawDir = -1
+      g.kickDir = -1
       shot(
         g,
         1000,
@@ -133,7 +133,7 @@ describe('m4a1 KickBack branches (row 1.147, source)', () => {
   for (const [name, o, want] of cases) {
     it(`branch priority: ${name}`, () => {
       const g = newGun('m4a1')
-      g.yawDir = 1
+      g.kickDir = 1
       shot(g, 1000, { ...o, rng: constRng(0.99) }, { pitch: 0, yaw: 0 })
       const [upBase, latBase] = M4A1[want] as number[] as [number, number]
       expect(g.punchPitch).toBeCloseTo(upBase, 9)
@@ -166,4 +166,29 @@ describe('usp / awp / glock18 punch (row 1.147, source)', () => {
       expect(shots).toBe(3)
     })
   }
+})
+
+// m_iDirection is per weapon INSTANCE (judge ruling, Dec 7 10:10 PM): fresh gun = direction 0 (negative first kick, MEASURED on the m4a1 cells), changed
+// only by the flip draw, and kept across shots and a reload. The g3sg1 and sg550 start at 1 per the ruling (their fire functions set it; the sim's
+// own recoil path for those two does not read kickDir, and I have not read wpn_g3sg1.cpp or wpn_sg550.cpp myself).
+describe('KickBack direction is per weapon instance', () => {
+  it('a fresh m4a1 kicks negative first; a flip persists across the following shots and a reload', () => {
+    const g = newGun('m4a1')
+    expect(g.kickDir).toBe(-1)
+    shot(g, 1000, { rng: constRng(0) }, { pitch: 0, yaw: 0 }) // first shot kicks negative, then the draw 0 flips
+    expect(g.punchYaw).toBeLessThan(0)
+    expect(g.kickDir).toBe(1)
+    shot(g, 1001, { rng: constRng(0.99) }, { pitch: 0, yaw: 0 })
+    expect(g.punchYaw).toBeGreaterThan(0)
+    g.reloadDoneTick = 0
+    g.ammo = 5
+    shot(g, 1002, { rng: constRng(0.99) }, { pitch: 0, yaw: 0 })
+    expect(g.kickDir).toBe(1)
+    expect(newGun('m4a1').kickDir).toBe(-1) // another instance is unaffected
+  })
+  it('g3sg1 and sg550 start at direction 1 (ruling), every other weapon at 0', () => {
+    expect(newGun('g3sg1').kickDir).toBe(1)
+    expect(newGun('sg550').kickDir).toBe(1)
+    expect(newGun('ak47').kickDir).toBe(-1)
+  })
 })

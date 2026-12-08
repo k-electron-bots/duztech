@@ -72,7 +72,6 @@ describe('sim Game vs ReGameDLL oracle: 60 s session on aim_duztec (input-for-in
     const ak = newGun('ak47')
     p.guns = { 1: ak, 3: newGun('knife') }
     ak.reserve = 90
-    ak.yawDir = -1 // source m_iDirection zero-inits, so the first lateral KickBack is negative
     p.slot = 1
     p.lastSlot = 0
     p.armor = 0 // spawn armor 100 is a deliberate product choice (ledger 1.36/1.171), not a reference fact

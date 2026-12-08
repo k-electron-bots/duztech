@@ -72,11 +72,9 @@ function run(name: string, rng?: Rng, initYawDir?: 1 | -1) {
   const { inp, out } = load(name)
   const g = newGun('ak47')
   deployGun(g, 0)
-  // Lateral direction state: the source's m_iDirection is a zero-initialized BOOL
-  // (weapons.h:441), so the oracle's first lateral kick goes negative; the sim's yawDir starts
-  // at +1. Like the flip events, the initial direction is engine state the sim cannot derive,
-  // so the harness reads it off the trace.
-  if (initYawDir !== undefined) g.yawDir = initYawDir
+  // Lateral direction state: the source's m_iDirection is a zero-initialized BOOL (weapons.h:441), so the oracle's first lateral kick goes
+  // negative; the sim's kickDir (per weapon instance) starts at -1 for the same reason, so no injection is needed (initYawDir is an override).
+  if (initYawDir !== undefined) g.kickDir = initYawDir
   const simRng = rng ?? new Rng(1)
   // Sim: punch right after each shot. Oracle: punch at the row the shots counter increments.
   const simShots: [number, number][] = []

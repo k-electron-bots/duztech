@@ -6,7 +6,7 @@ import {
   ROUND_TIME_SECONDS,
   TICK_RATE,
 } from '../src/constants'
-import { drownTickAt, Game, type GameEvent, type Player, carriedReserve } from '../src/game'
+import { carriedReserve, drownTickAt, Game, type GameEvent, type Player } from '../src/game'
 import { newGun } from '../src/gun'
 import { loadArena } from '../src/maps/arena'
 import { newPlayerMove } from '../src/movement'
@@ -397,6 +397,19 @@ describe('round flow: restart', () => {
     stepN(g, DWELL)
     expect(t[0].guns[1]?.silenced).toBe(true)
     expect(ct[0].guns[2]?.silenced).toBe(false) // dead: default loadout
+  })
+
+  it('the KickBack direction (m_iDirection) lives on the weapon: a survivor keeps a flipped one, a dead player gets a fresh gun at direction 0', () => {
+    const { g, t, ct } = setup()
+    live(g)
+    t[0].guns[1] = Object.assign(newGun('m4a1'), { kickDir: 1 as const }) // flipped away from the fresh -1
+    ct[0].guns[1] = Object.assign(newGun('m4a1'), { kickDir: 1 as const })
+    kill(ct[0], ct[1], t[1]) // T0 survives alone
+    g.step()
+    stepN(g, DWELL)
+    expect(t[0].guns[1]?.kickDir).toBe(1)
+    expect(newGun('m4a1').kickDir).toBe(-1) // a freshly created weapon is direction 0
+    expect(ct[0].guns[1]?.kickDir ?? -1).toBe(-1) // the dead player's m4a1 is gone (default loadout)
   })
 
   it('a surviving silenced USP stays silenced into the next round', () => {
