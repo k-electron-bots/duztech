@@ -1,4 +1,6 @@
 a29d750be7964a23d5f35eaf44a7742a  README.md
+6e1fc0a42599615e1515b17c9d5a5ac5  gen-lf.py.txt
+56951b1890215456011ffa2abbe53e2a  run-lf.sh.txt
 c6465455e2122d493e009d92565b11ce  sm-s1.events-raw.txt
 98f4c95f313af7032ba48afede7070e1  sm-s1.events.txt
 aed289215a30b30a664864d702d6849b  sm-s1.in1.csv
