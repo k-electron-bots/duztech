@@ -2,6 +2,7 @@ import { FALL_DAMAGE_SCALE, FALL_SAFE_VELOCITY, HULL_DUCK, HULL_STAND } from './
 import type { BoneBox } from './hitbox-bones'
 import { type AimPose, BONE_BOXES_BY_POSE, DEFAULT_POSE } from './hitbox-bones'
 import { CROUCH_ONEHANDED_INTRO, CROUCH_ONEHANDED_SETTLED } from './hitbox-bones-crouch'
+import { STANDING_ONEHANDED } from './hitbox-bones-standing'
 import {
   DEFAULT_MATERIAL,
   MATERIALS,
@@ -177,76 +178,26 @@ export function traceHitboxes(
   const s = ducked && !crouch ? HULL_DUCK / HULL_STAND : 1
   const o2: Vec3 = [o[0], o[1], o[2] / s]
   const d2: Vec3 = [d[0], d[1], d[2] / s]
-  // Crouch path: the VERIFIED studio-hull rule (judge 2026-12-07) replaces the inflate placeholder. Standing
-  // and the other classes keep the raw slab clip their calibrated pins were verified against (the standing
-  // expansion is its own OPEN row; gameplay standing bodies use the live-pose hull rule already).
-  if (!crouch)
-    return traceBoneBoxesSlab(o2, d2, BONE_BOXES_BY_POSE[pose ?? DEFAULT_POSE], skipBones)
-  return traceBoneBoxes(o, d, crouchBoxes(duckFrame), SV_CLIENTTRACE, skipBones, contract)
-}
-
-/**
- * The pre-#879 raw slab clip: the ray is transformed by the inverse (rigid) bone matrix and slab-clipped
- * against each raw bone-space AABB. Entry distance >= 0 (0 when starting inside), nearest entry wins. Kept
- * unchanged for the standing baked tables and the ducked non-onehanded classes (their calibrated pins and
- * the knife contains-check were verified against this rule).
- * KNOWN-UNFAITHFUL (judge 2026-12-07): no sv_clienttrace expansion and no engine crosspoint rule. The
- * VERIFIED margin rule lands on standing inside the standing-table replacement PR (one geometry change,
- * pins re-derived once); differential cells touching standing hitboxes are BLOCKED on that PR.
- */
-function traceBoneBoxesSlab(
-  o: Vec3,
-  d: Vec3,
-  boxes: readonly BoneBox[],
-  skipBones?: ReadonlySet<number>,
-): { t: number; group: HitGroup; bone: number } | null {
-  let best: { t: number; group: HitGroup; bone: number } | null = null
-  for (const hb of boxes) {
-    if (skipBones?.has(hb.bone)) continue
-    const px = o[0] - hb.t[0]
-    const py = o[1] - hb.t[1]
-    const pz = o[2] - hb.t[2]
-    // bone space: p_b = R^T (p - t), d_b = R^T d (R orthonormal, so t keeps body-frame units)
-    const bo = [
-      hb.r[0] * px + hb.r[1] * py + hb.r[2] * pz,
-      hb.r[3] * px + hb.r[4] * py + hb.r[5] * pz,
-      hb.r[6] * px + hb.r[7] * py + hb.r[8] * pz,
-    ]
-    const bd = [
-      hb.r[0] * d[0] + hb.r[1] * d[1] + hb.r[2] * d[2],
-      hb.r[3] * d[0] + hb.r[4] * d[1] + hb.r[5] * d[2],
-      hb.r[6] * d[0] + hb.r[7] * d[1] + hb.r[8] * d[2],
-    ]
-    const mn = hb.min as readonly number[]
-    const mx = hb.max as readonly number[]
-    // slab clip, same semantics as rayBox: entry distance >= 0 (0 when starting inside), null on a miss
-    let tmin = 0
-    let tmax = Number.POSITIVE_INFINITY
-    let miss = false
-    for (let a = 0; a < 3; a++) {
-      const da = bd[a] as number
-      const oa = bo[a] as number
-      if (Math.abs(da) < 1e-9) {
-        if (oa < (mn[a] as number) || oa > (mx[a] as number)) {
-          miss = true
-          break
-        }
-      } else {
-        let t1 = ((mn[a] as number) - oa) / da
-        let t2 = ((mx[a] as number) - oa) / da
-        if (t1 > t2) [t1, t2] = [t2, t1]
-        tmin = Math.max(tmin, t1)
-        tmax = Math.min(tmax, t2)
-        if (tmin > tmax) {
-          miss = true
-          break
-        }
-      }
-    }
-    if (!miss && (best === null || tmin < best.t))
-      best = { t: tmin, group: hb.group, bone: hb.bone }
+  // All classes use the VERIFIED studio-hull rule (judge 2026-12-07: margin rule applied to standing in this
+  // PR, replacing the known-unfaithful raw slab clip; the calibrated slab pins were re-derived, before/after
+  // listed in the PR). Standing onehanded uses the dump-derived STANDING_ONEHANDED table (hitbox-bones-standing,
+  // the dumped idle pose: the hand-fitted baked table absorbed the missing margin into its box fit, which
+  // double-counts under the verified rule). The ducked non-onehanded classes keep the z-stretch approximation
+  // on their baked tables (no crouch capture for them yet, OPEN); gameplay standing bodies with gait use the
+  // live-pose hull rule already.
+  if (!crouch) {
+    if (!ducked && (pose ?? DEFAULT_POSE) === 'onehanded')
+      return traceBoneBoxes(o, d, STANDING_ONEHANDED, SV_CLIENTTRACE, skipBones, contract)
+    return traceBoneBoxes(
+      o2,
+      d2,
+      BONE_BOXES_BY_POSE[pose ?? DEFAULT_POSE],
+      SV_CLIENTTRACE,
+      skipBones,
+      contract,
+    )
   }
-  return best
+  return traceBoneBoxes(o, d, crouchBoxes(duckFrame), SV_CLIENTTRACE, skipBones, contract)
 }
 
 /**
@@ -314,21 +265,33 @@ export function hitboxContains(
     ducked && (pose ?? DEFAULT_POSE) === 'onehanded' && !hitboxSwitches.standingWhenDucked
   const s = ducked && !crouch ? HULL_DUCK / HULL_STAND : 1
   const oz = o[2] / s
-  for (const hb of crouch ? crouchBoxes(duckFrame) : BONE_BOXES_BY_POSE[pose ?? DEFAULT_POSE]) {
+  for (const hb of crouch
+    ? crouchBoxes(duckFrame)
+    : !ducked && (pose ?? DEFAULT_POSE) === 'onehanded'
+      ? STANDING_ONEHANDED
+      : BONE_BOXES_BY_POSE[pose ?? DEFAULT_POSE]) {
     const px = o[0] - hb.t[0]
     const py = o[1] - hb.t[1]
     const pz = oz - hb.t[2]
     const bx = hb.r[0] * px + hb.r[1] * py + hb.r[2] * pz
     const by = hb.r[3] * px + hb.r[4] * py + hb.r[5] * pz
     const bz = hb.r[6] * px + hb.r[7] * py + hb.r[8] * pz
-    const e = crouch ? SV_CLIENTTRACE : 0
+    // VERIFIED margin rule (judge 2026-12-07) for the startsolid contains check, all classes: the bone-space
+    // AABB expands per axis by (svct/2) * colsum_a |R|, i.e. half the row sum of |hb.r| (rows are R^T).
+    const e = [0, 1, 2].map(
+      (a) =>
+        (SV_CLIENTTRACE / 2) *
+        (Math.abs(hb.r[3 * a] as number) +
+          Math.abs(hb.r[3 * a + 1] as number) +
+          Math.abs(hb.r[3 * a + 2] as number)),
+    )
     if (
-      bx >= (hb.min[0] as number) - e &&
-      bx <= (hb.max[0] as number) + e &&
-      by >= (hb.min[1] as number) - e &&
-      by <= (hb.max[1] as number) + e &&
-      bz >= (hb.min[2] as number) - e &&
-      bz <= (hb.max[2] as number) + e
+      bx >= (hb.min[0] as number) - (e[0] as number) &&
+      bx <= (hb.max[0] as number) + (e[0] as number) &&
+      by >= (hb.min[1] as number) - (e[1] as number) &&
+      by <= (hb.max[1] as number) + (e[1] as number) &&
+      bz >= (hb.min[2] as number) - (e[2] as number) &&
+      bz <= (hb.max[2] as number) + (e[2] as number)
     )
       return true
   }
