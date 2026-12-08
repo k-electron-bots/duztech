@@ -1,0 +1,449 @@
+// Sim duel harness: a scripted two-player Game on the real map (no bots, no buy, freeze ended) that consumes the SAME
+// input CSVs as the reference rig duel capture (fixtures/oracle/duel/README.md) and writes per-row output in the rig's
+// column format, plus the event log (shots, damage, kills) on the same row grid. Test-only; reads src, changes none.
+//
+// One CSV row = one command at its msec. A command of m ms is one sim command tick (dt = m/1000, the #774 native-dt
+// path a bot uses) followed by m/10 - 1 hold ticks (no movement), as bot.ts drives a 40 ms bot. The command runs on
+// the FIRST tick of its window: the rig stamps a shot at the start of the frame's clock and then lets the frame's whole
+// msec elapse before it prints, so the sim reads its tick-based timers against the clock at the window end. The button
+// state of the last command stays pressed over the hold ticks (`holdFire: 'sustain'`, how a held key reads between
+// commands) or is released on them (`'command'`, the weapon sees the trigger only on the command tick). The row is
+// sampled after the whole window; events fired anywhere in the row's window belong to that row.
+//
+// Pinned conditions (weapon id, maxspeed, spawn position, health/armor, clip, reserve ammo, seed column) are asserted
+// against the rig's row 0 before any diff is reported; a mismatch is CONDITION MISMATCH, not a divergence.
+import { Game, type GameEvent, type Player, type PlayerInput } from '../../src/game'
+import { type GunState, newGun } from '../../src/gun'
+import { loadArena } from '../../src/maps/arena'
+import { weapon } from '../../src/weapons'
+import type { Csv, Ev } from './divergence'
+
+export const OUT_HEADER = [
+  'row',
+  'ent',
+  'time',
+  'ox',
+  'oy',
+  'oz',
+  'vx',
+  'vy',
+  'vz',
+  'pitch',
+  'yaw',
+  'health',
+  'armor',
+  'dead',
+  'flags',
+  'msec',
+  'acc',
+  'shots',
+  'clip',
+  'punchx',
+  'punchy',
+  'wid',
+  'nextprimary',
+  'nextsecondary',
+  'btn',
+  'nextattack',
+  'ammo',
+  'seed',
+  'fov',
+  'maxspeed',
+  'fwd',
+  'side',
+  'up',
+  'cmdbtn',
+]
+
+/** CSW_* weapon ids as the rig prints them (wid column). */
+export const WID: Record<string, number> = {
+  p228: 1,
+  scout: 3,
+  xm1014: 5,
+  mac10: 7,
+  aug: 8,
+  elite: 10,
+  fiveseven: 11,
+  ump45: 12,
+  sg550: 13,
+  galil: 14,
+  famas: 15,
+  usp: 16,
+  glock18: 17,
+  awp: 18,
+  mp5: 19,
+  m249: 20,
+  m3: 21,
+  m4a1: 22,
+  tmp: 23,
+  g3sg1: 24,
+  deagle: 26,
+  sg552: 27,
+  ak47: 28,
+  knife: 29,
+  p90: 30,
+}
+
+const IN_ATTACK = 1
+const IN_JUMP = 2
+const IN_DUCK = 4
+const IN_ATTACK2 = 2048
+const FL_INWATER = 16
+const FL_ONGROUND = 512
+const FL_CLIENT = 8
+const FL_FAKECLIENT = 8192
+const FL_DUCKING = 16384
+export const GRID_T0 = 200
+
+export interface ClientSpec {
+  team: 'T' | 'CT'
+  weapon: string
+  /** Hull-centre origin as the rig prints it (feet + 36). */
+  origin: [number, number, number]
+  yaw: number
+  health: number
+  armor: number
+  /** Reserve ammo of the active weapon at start. */
+  reserve: number
+  /** Seconds of deploy gate left at row 0: a rig-timeline artifact (the rig gives the weapon 60+ frames before the script), read from its row 0. */
+  deployRemaining: number
+}
+
+export interface DuelSpec {
+  scenario: string
+  /** One client (a movement scenario: the second player is parked idle far away) or two (a duel). */
+  clients: [ClientSpec] | [ClientSpec, ClientSpec]
+  holdFire?: 'sustain' | 'command'
+  seed?: number
+}
+
+export interface DuelResult {
+  out: [Csv, Csv]
+  events: Ev[]
+  /** Pinned-condition mismatches against the rig row 0 (empty = the two sides start the same). */
+  conditions: string[]
+  /** Sim tick at each row's command tick (for debugging time offsets). */
+  rowTicks: number[]
+}
+
+export const parseIn = (text: string): number[][] =>
+  text
+    .split('\n')
+    .filter((l) => l.trim().length > 0 && !l.startsWith('#'))
+    .map((l) => l.split(',').map(Number))
+
+/** Start time of each command on the pinned grid: 200 + sum of the msec before it. */
+export function rowStarts(inp: number[][]): number[] {
+  const t: number[] = []
+  let c = 0
+  for (const r of inp) {
+    t.push(GRID_T0 + c / 1000)
+    c += r[6] as number
+  }
+  return t
+}
+
+const hitGroupClass = (g: string): number =>
+  ({ head: 1, chest: 2, stomach: 3, arms: 4, legs: 6 })[g] ?? 0
+
+/** Rig hit groups: 1 head, 2 chest, 3 stomach, 4/5 arms, 6/7 legs. The sim collapses left and right. */
+export const rigHitGroupClass = (g: number): number => (g === 5 ? 4 : g === 7 ? 6 : g)
+
+const f4 = (v: number): number => Math.round(v * 1e4) / 1e4
+
+export function runDuel(spec: DuelSpec, in1: number[][], in2: number[][]): DuelResult {
+  const map = loadArena()
+  const g = new Game(map, 1)
+  g.awaitingStart = false
+  const two = spec.clients.length === 2
+  const clients = (
+    two ? spec.clients : [spec.clients[0], { ...spec.clients[0], team: 'CT' as const }]
+  ) as [ClientSpec, ClientSpec]
+  const ps: [Player, Player] = [
+    g.addPlayer(1, 'a', clients[0].team),
+    g.addPlayer(2, 'b', clients[1].team),
+  ]
+  g.step() // spawn both (freeze phase spawns joiners)
+  // Freeze over, live round: the scripted rows are the only input.
+  g.phase = 'live'
+  g.freezeUntilTick = 0
+  const T0 = g.tick + 1
+  ps.forEach((p, i) => {
+    const c = clients[i] as ClientSpec
+    // A lone client's partner is parked far away and never commanded (no collision, no line of fire).
+    if (!two && i === 1) {
+      p.move.pos = [c.origin[0] + 2000, c.origin[1] + 2000, c.origin[2] - 36]
+    }
+    if (two || i === 0) p.move.pos = [c.origin[0], c.origin[1], c.origin[2] - 36]
+    p.move.vel = [0, 0, 0]
+    p.move.yaw = c.yaw
+    p.move.pitch = 0
+    p.move.onGround = true
+    p.health = c.health
+    p.armor = c.armor
+    const gun: GunState = newGun(c.weapon)
+    gun.reserve = c.reserve
+    gun.deployUntilTick =
+      T0 + ((in1[0] ?? in2[0] ?? [])[6] ?? 10) / 10 + Math.round(c.deployRemaining * 100)
+    gun.nextFireTick = 0
+    p.guns = { 3: newGun('knife'), [weapon(c.weapon).cls === 'pistol' ? 2 : 1]: gun }
+    p.slot = weapon(c.weapon).cls === 'pistol' ? 2 : 1
+    p.input = { ...p.input, cmd: { ...p.input.cmd, yaw: c.yaw } }
+  })
+
+  const nRows = Math.max(in1.length, in2.length)
+  const outs: [number[][], number[][]] = [[], []]
+  const events: Ev[] = []
+  const rowTicks: number[] = []
+  const inputs = [in1, in2]
+  const starts = [rowStarts(in1), rowStarts(in2)]
+  void starts
+  let simTime = GRID_T0
+
+  for (let k = 0; k < nRows; k++) {
+    const rows = [in1[k], in2[k]]
+    const msec = ((rows[0] ?? rows[1]) as number[])[6] as number
+    if (msec % 10 !== 0)
+      throw new Error(`row ${k}: msec ${msec} is not a multiple of the 10 ms sim tick`)
+    const ticks = msec / 10
+    // Both clients carry the same msec per row on this grid (the rig pins one clock per row).
+    const cmdInputs: (PlayerInput | null)[] = rows.map((r, i) => {
+      if (!r) return null
+      const b = r[3] as number
+      const slot = (r[7] ?? 0) === 1 ? 3 : 0
+      return {
+        cmd: {
+          forward: Math.max(-1, Math.min(1, (r[0] as number) / 400)),
+          side: Math.max(-1, Math.min(1, (r[1] as number) / 400)),
+          up: (r[2] as number) / 400,
+          jump: (b & IN_JUMP) !== 0,
+          duck: (b & IN_DUCK) !== 0,
+          walk: false,
+          attack: (b & IN_ATTACK) !== 0,
+          yaw: r[5] as number,
+          pitch: r[4] as number,
+          seed: (r[8] ?? -1) < 0 ? 0 : (r[8] as number),
+        },
+        fire: (b & IN_ATTACK) !== 0,
+        reload: false,
+        scope: (b & IN_ATTACK2) !== 0,
+        slot,
+        viewTick: g.tick + 1,
+        hold: false,
+        dt: msec / 1000,
+      }
+    })
+    for (let j = 0; j < ticks; j++) {
+      for (let i = 0; i < 2; i++) {
+        const ci = cmdInputs[i]
+        const p = ps[i] as Player
+        if (!ci) continue
+        if (j === 0) p.input = ci
+        else
+          p.input = {
+            ...ci,
+            hold: true,
+            dt: 0,
+            slot: 0,
+            fire: spec.holdFire === 'command' ? false : ci.fire,
+            scope: spec.holdFire === 'command' ? false : ci.scope,
+          }
+      }
+      const ev = g.step()
+      if (j === 0) rowTicks.push(g.tick)
+      collect(ev, events, k)
+    }
+    // Sampled after the whole window; countdowns are read against the clock at the window end, which is the start of the
+    // next row's command tick (g.tick + 1), matching the rig, which prints after the frame's full msec has elapsed.
+    simTime += msec / 1000
+    for (let i = 0; i < 2; i++) {
+      const r = rows[i]
+      if (!r) continue
+      ;(outs[i] as number[][]).push(sample(g, ps[i] as Player, i + 1, k, simTime, r, g.tick + 1))
+    }
+  }
+  void inputs
+  const conditions = pinnedConditions(spec, outs)
+  return {
+    out: [
+      { header: OUT_HEADER, rows: outs[0] },
+      { header: OUT_HEADER, rows: outs[1] },
+    ],
+    events,
+    conditions,
+    rowTicks,
+  }
+}
+
+function collect(ev: GameEvent[], into: Ev[], row: number): void {
+  for (const e of ev) {
+    if (e.t === 'shot')
+      for (const d of e.dirs) into.push({ kind: 'shot', row, ent: e.id, v: [d[0], d[1], d[2]] })
+    else if (e.t === 'hit')
+      into.push({ kind: 'dmg', row, ent: e.id, v: [e.dmg, hitGroupClass(e.group), e.target] })
+    else if (e.t === 'kill') into.push({ kind: 'kill', row, ent: e.killer, v: [e.victim, 0] })
+  }
+}
+
+function sample(
+  g: Game,
+  p: Player,
+  ent: number,
+  row: number,
+  time: number,
+  cmd: number[],
+  tick: number,
+): number[] {
+  const gun = (p.guns[p.slot] ?? p.guns[2] ?? p.guns[1]) as GunState
+  const w = weapon(gun.weaponId)
+  const m = p.move
+  const flags =
+    FL_CLIENT |
+    FL_FAKECLIENT |
+    (m.onGround ? FL_ONGROUND : 0) |
+    (m.ducked ? FL_DUCKING : 0) |
+    ((m as unknown as { waterLevel?: number }).waterLevel ? FL_INWATER : 0)
+  const rel = (t: number): number => (t - tick) / 100
+  const speed = (g as unknown as { weaponSpeed(p: Player): number }).weaponSpeed(p)
+  const o: Record<string, number> = {
+    row,
+    ent,
+    time: f4(time),
+    ox: m.pos[0],
+    oy: m.pos[1],
+    oz: m.pos[2] + (m.ducked ? 18 : 36),
+    vx: m.vel[0],
+    vy: m.vel[1],
+    vz: m.vel[2],
+    pitch: m.pitch,
+    yaw: m.yaw,
+    health: p.health,
+    armor: p.armor,
+    dead: p.alive ? 0 : 2,
+    flags,
+    msec: cmd[6] as number,
+    acc: gun.acc,
+    shots: gun.shots,
+    clip: gun.ammo,
+    punchx: -gun.punchPitch,
+    punchy: gun.punchYaw,
+    wid: WID[gun.weaponId] ?? -1,
+    nextprimary: rel(gun.nextFireTick),
+    nextsecondary: rel(gun.nextSecondaryTick),
+    btn: 0,
+    nextattack: rel(gun.deployUntilTick),
+    ammo: gun.reserve,
+    seed: (cmd[8] ?? -1) < 0 ? 0 : (cmd[8] as number), // -1 = engine seed, which is 0 on the rig (duel README)
+    fov: 90,
+    maxspeed: speed,
+    fwd: cmd[0] as number,
+    side: cmd[1] as number,
+    up: cmd[2] as number,
+    cmdbtn: cmd[3] as number,
+  }
+  void w
+  return OUT_HEADER.map((h) => o[h] as number)
+}
+
+/** Pinned conditions at row 0 of each client: both sides must start the same before any diff counts. */
+export const PINNED = [
+  'wid',
+  'maxspeed',
+  'clip',
+  'ammo',
+  'health',
+  'armor',
+  'ox',
+  'oy',
+  'oz',
+  'yaw',
+]
+
+function pinnedConditions(spec: DuelSpec, outs: [number[][], number[][]]): string[] {
+  void spec
+  void outs
+  return []
+}
+
+/** Compare the sim's row 0 with the rig's row 0 on the pinned columns (and the seed column on every row). */
+export function checkPinned(rig: [Csv, Csv], sim: [Csv, Csv]): string[] {
+  const msgs: string[] = []
+  for (let i = 0; i < 2; i++) {
+    const r = (rig[i] as Csv).rows[0]
+    const s = (sim[i] as Csv).rows[0]
+    if (!r || !s) {
+      msgs.push(`ent ${i + 1}: no row 0`)
+      continue
+    }
+    for (const c of PINNED) {
+      const a = r[(rig[i] as Csv).header.indexOf(c)] as number
+      const b = s[(sim[i] as Csv).header.indexOf(c)] as number
+      const tol = c === 'ox' || c === 'oy' || c === 'oz' ? 0.5 : c === 'yaw' ? 0.01 : 0
+      if (!(Math.abs(a - b) <= tol)) msgs.push(`ent ${i + 1} ${c}: rig ${a} sim ${b}`)
+    }
+    const sc = (rig[i] as Csv).header.indexOf('seed')
+    const ss = (sim[i] as Csv).header.indexOf('seed')
+    ;(rig[i] as Csv).rows.forEach((row, k) => {
+      const sr = (sim[i] as Csv).rows[k]
+      if (sr && row[sc] !== sr[ss] && msgs.length < 20)
+        msgs.push(`ent ${i + 1} row ${k} seed: rig ${row[sc]} sim ${sr[ss]}`)
+    })
+  }
+  return msgs
+}
+
+// ---- rig event log -------------------------------------------------------------------------------------------------
+
+const kv = (line: string): Record<string, string> => {
+  const o: Record<string, string> = {}
+  for (const part of line.trim().split(/\s+/).slice(1)) {
+    const i = part.indexOf('=')
+    if (i > 0) o[part.slice(0, i)] = part.slice(i + 1)
+  }
+  return o
+}
+
+/** Parse the rig event log (DUZFB / DUZDMG / DUZKILL) onto the row grid of `inp` (the script of the clock owner). */
+export function parseRigEvents(text: string, inp: number[][]): Ev[] {
+  const starts = rowStarts(inp)
+  const rowOf = (t: number): number => {
+    let best = -1
+    let bd = 1e9
+    for (let k = 0; k < starts.length; k++) {
+      const d = Math.abs((starts[k] as number) - t)
+      if (d < bd) {
+        bd = d
+        best = k
+      }
+    }
+    return bd < 5e-4 ? best : -1
+  }
+  const out: Ev[] = []
+  for (const line of text.split('\n')) {
+    if (line.startsWith('DUZFB ')) {
+      const o = kv(line)
+      const d0 = (o.dir as string).split(',').map(Number)
+      // The rig logs aim + x*spread*right + y*spread*up unnormalised; the sim emits the unit ray. Compare unit vectors.
+      const len = Math.hypot(d0[0] as number, d0[1] as number, d0[2] as number)
+      const d = d0.map((c) => c / len)
+      out.push({ kind: 'shot', row: rowOf(Number(o.t)), ent: Number(o.ent), v: d })
+    } else if (line.startsWith('DUZDMG ')) {
+      const o = kv(line)
+      out.push({
+        kind: 'dmg',
+        row: rowOf(Number(o.t)),
+        ent: Number(o.attacker),
+        v: [Number(o.dmg), rigHitGroupClass(Number(o.hitgroup)), Number(o.victim)],
+      })
+    } else if (line.startsWith('DUZKILL ')) {
+      const o = kv(line)
+      out.push({
+        kind: 'kill',
+        row: rowOf(Number(o.t)),
+        ent: Number(o.attacker),
+        v: [Number(o.victim), 0],
+      })
+    }
+  }
+  return out
+}

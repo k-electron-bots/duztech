@@ -34,8 +34,8 @@ export interface Bar {
 // negative once the weapon is ready; the rig lets them run down without bound while the sim has no such value, so
 // both sides are clamped at 0 (ready) before the compare (INFERRED convention, README says compare relative to the
 // first fire row). acc prints with 5 decimals, so its "exact" bar is the print precision. Time-valued next* columns
-// print with 4 decimals; 0.0051 s is half a 10 ms tick: exact on the tick grid.
-const TICK_HALF = 0.0051
+// print with 4 decimals. The rig keeps a float32 countdown (glock semi cycle 0.15 s) and the sim a whole-tick gate (16 ticks, ledger 1.201), so the stored value can differ by one 10 ms tick by construction; the bar is +-1 tick (judge list) and the fire/no-fire behavior is compared exactly through clip, shots and the shot events.
+const TICK_HALF = 0.0101
 export const BARS: Record<string, Bar> = {
   ox: { cls: 'position', tol: 0.5, unit: 'u' },
   oy: { cls: 'position', tol: 0.5, unit: 'u' },
@@ -144,6 +144,10 @@ export interface CompareOptions {
   scenario: string
   /** Column names to leave out (mutant tests, or a known-unrecorded column). */
   ignore?: string[]
+  /** The two time columns are not on one pinned grid (an older capture with real engine time): report no time offset. */
+  noTime?: boolean
+  /** Compare only these columns (a movement scenario whose capture predates the weapon columns). */
+  only?: string[]
   /** Shift the sim rows by this many rows before aligning (mutant tests only). */
   simShift?: number
   /** Rule table: quantity -> candidate source rules (hand-written). */
@@ -173,7 +177,10 @@ export function compare(rig: Csv, sim: Csv, o: CompareOptions): Report {
   const shift = o.simShift ?? 0
   const rIdx = new Map(rig.header.map((h, i) => [h, i]))
   const sIdx = new Map(sim.header.map((h, i) => [h, i]))
-  const cols = Object.keys(bars).filter((c) => rIdx.has(c) && sIdx.has(c) && !ignore.has(c))
+  const only = o.only ? new Set(o.only) : null
+  const cols = Object.keys(bars).filter(
+    (c) => rIdx.has(c) && sIdx.has(c) && !ignore.has(c) && (!only || only.has(c)),
+  )
   const skipped = rig.header.filter((h) => !cols.includes(h) && !NOT_COMPARED.includes(h))
   const simRows =
     shift === 0
@@ -182,8 +189,8 @@ export function compare(rig: Csv, sim: Csv, o: CompareOptions): Report {
         ? sim.rows.slice(shift)
         : [...Array(-shift).fill(null), ...sim.rows]
   const n = Math.min(rig.rows.length, simRows.length)
-  const tR = rIdx.get('time')
-  const tS = sIdx.get('time')
+  const tR = o.noTime ? undefined : rIdx.get('time')
+  const tS = o.noTime ? undefined : sIdx.get('time')
 
   let firstDiv: Report['first'] = null
   const byClass: Partial<Record<QClass, Divergence>> = {}
