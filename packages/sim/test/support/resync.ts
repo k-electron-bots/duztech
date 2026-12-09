@@ -127,7 +127,8 @@ export function firstOutOfBar(
  *   nextprimary = (nextFireTick - tick) / 100   ->   nextFireTick = tick + round(v * 100), clamped at 0
  *   punchx = -punchPitch, punchy = punchYaw; clip = gun.ammo; ammo = gun.reserve; dead = alive ? 0 : 2.
  * One column, two countdowns: nextattack prints max(deployUntilTick, reloadDoneTick), which cannot be
- * separated from the print - both are set to the injected deadline [D, disclosed]. Flags inject reads the
+ * separated from the print - both are set to the injected deadline [D, disclosed]. A finished countdown
+ * (nextattack <= 0) injects 0; anything else would trip tickGun's nonzero-guard reload completion. Flags inject reads the
  * masked motion bits (FL_ONGROUND, FL_DUCKING); FL_INWATER is not injected (no water on this map).
  * View angles are NOT injected: they are command echoes, not sim state.
  */
@@ -149,9 +150,13 @@ export function inject(p: Player, header: string[], rigRow: number[], tick: numb
   gun.punchYaw = at('punchy')
   gun.nextFireTick = tick + Math.round(Math.max(0, at('nextprimary')) * 100)
   gun.nextSecondaryTick = tick + Math.round(Math.max(0, at('nextsecondary')) * 100)
-  const nextAttack = tick + Math.round(Math.max(0, at('nextattack')) * 100)
-  gun.deployUntilTick = nextAttack
-  gun.reloadDoneTick = nextAttack
+  // A finished nextattack countdown (<= 0) injects 0, not "now": writing reloadDoneTick = tick made
+  // tickGun complete a phantom reload on the next tick (clip refilled to mag; s0-l1 rows 685-687 chased
+  // the artifact, judge 12-08). Same for the deploy gate.
+  const nextAttack = at('nextattack')
+  const nextAttackTick = nextAttack > 0 ? tick + Math.round(nextAttack * 100) : 0
+  gun.deployUntilTick = nextAttackTick
+  gun.reloadDoneTick = nextAttackTick
 }
 
 /** The text parity turns into a fidelity-ledger line: tick, quantity, value pair, plus the constant
