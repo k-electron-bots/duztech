@@ -550,7 +550,7 @@ export function traceLiveHull(
   length = BULLET_TRACE_LENGTH,
   skipBones?: ReadonlySet<number>,
   contract?: MissContract,
-): { t: number; group: number; bone: number } | null {
+): { t: number; group: number; bone: number; contains?: boolean } | null {
   const p1 = [o[0] as number, o[1] as number, o[2] as number]
   const p2 = p1.map((v, i) => v + length * (d[i] as number))
   let best: { fraction: number; group: number; bone: number; inside: boolean } | null = null
@@ -569,8 +569,18 @@ export function traceLiveHull(
       first = false
     }
   }
-  // A start inside a box (startsolid/allsolid) keeps the hull's hit group with the trace at t = 0 (the engine logs fraction 1).
-  if (best?.inside) return { t: 0, group: best.group, bone: best.bone }
+  // Containment registration [R] (judge 12-08, world.cpp SV_Move :1394-1442 / SV_ClipToLinks :1256,
+  // per-hitbox loop :1085-1109), same rule as traceBoneBoxes: a containing box (startsolid/allsolid)
+  // registers with fraction 1.0 and the hit group of the LAST containing box (the copy condition above
+  // replaces unconditionally), and a nearer entry supersedes the fraction-1.0 registration. Live-path
+  // oracle evidence (MEASURED, n=2, fixture oracle/duel/containment-cell ce-g-awp-r4/r4b, #943): a wall
+  // penetration jump landing vecSrc inside the victim's expanded chest cluster still registers the rotated
+  // left-arm entry 4.26411 u ahead (hg=4, frac 0.0007047, dmg 84), the entry superseding containment.
+  // The hit materializes at the OUTER trace's stop: `contains` marks the registration, the caller applies
+  // the world stop, and pure containment with no world stop in range (fraction 1.0 x 1.0) is a MISS
+  // (cbase.cpp:1244, row 1.327). The old t=0 read dropped the segment's falloff step.
+  if (best?.inside)
+    return { t: best.fraction * length, group: best.group, bone: best.bone, contains: true }
   if (best && best.fraction < 1)
     return { t: best.fraction * length, group: best.group, bone: best.bone }
   if (contract && boxes.length > 0 && !skipBones?.has((boxes[0] as PoseBox).bone)) {

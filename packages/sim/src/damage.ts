@@ -488,7 +488,38 @@ export function traceShotMulti(
           undefined,
           passed.get(b.id),
         )
-        hit = lh ? { t: lh.t, group: LIVE_GROUP[lh.group] ?? 'chest', bone: lh.bone } : null
+        hit = lh
+          ? {
+              t: lh.t,
+              group: LIVE_GROUP[lh.group] ?? 'chest',
+              bone: lh.bone,
+              contains: lh.contains,
+            }
+          : null
+        if (skip > 0) {
+          // Containment keys on the ORIGINAL vecSrc (judge 12-08, same rule as the table branch below):
+          // the engine's studio sweep starts at vecSrc; a box entered at the marched-out exit face is a
+          // normal entry clip at the face, not a containment registration. Re-evaluate at src after any
+          // march: src contained -> the containment registration below; src clear but the marched origin
+          // inside a box -> a normal entry hit at the exit face (t = skip from src); the marched trace's
+          // own clip results are unchanged otherwise.
+          const lhSrc = traceLiveHull(
+            live,
+            [src[0] - b.pos[0], src[1] - b.pos[1], src[2] - b.pos[2]],
+            dir,
+            undefined,
+            undefined,
+            passed.get(b.id),
+          )
+          if (lhSrc?.contains)
+            hit = {
+              t: lhSrc.t,
+              group: LIVE_GROUP[lhSrc.group] ?? 'chest',
+              bone: lhSrc.bone,
+              contains: true,
+            }
+          else if (hit?.contains) hit = { t: 0, group: hit.group, bone: hit.bone }
+        }
       } else {
         const lr = toBodyFrame(b, traceFrom, dir)
         hit = traceHitboxes(lr.o, lr.d, b.ducked, b.pose, passed.get(b.id), b.duckFrame)
