@@ -383,6 +383,8 @@ export function tickGun(g: GunState, tick: number, time = tick * DT, buttonsDown
   // loses frametime once per frame. tickGun runs before the frame's fire check in every harness,
   // so the set frame's first decrement lands on the NEXT tickGun call - the gate check at frame
   // T+n sees exactly n decrements since the set at T, matching the engine's fire-then-decrement.
+  // Runs for any held weapon id, not only burst guns: benign - the value floors at -1.0 and only
+  // BURST_CYCLE_SECONDS ids ever read it (judge #980 note 2).
   g.burstCd = decPrimary(g.burstCd)
   if (g.reloadDoneTick && tick >= g.reloadDoneTick) {
     const take = Math.min(w.mag - g.ammo, g.reserve)
