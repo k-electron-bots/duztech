@@ -110,6 +110,7 @@ export function replayCell(
   env: Record<string, string>,
   in2Override?: number[][],
   resync?: { events: ResyncEvent[]; mutate?: (rig: [Csv, Csv]) => void },
+  in1Override?: number[][],
 ): {
   rig: [Csv, Csv]
   sim: ReturnType<typeof runDuel>
@@ -124,7 +125,7 @@ export function replayCell(
   ]
   // Resync tool tests only: mutate perturbs the parsed rig BEFORE the replay (never the committed file).
   if (resync?.mutate) resync.mutate(rig)
-  const in1 = parseIn(rd(`${dir}${stem}.in1.csv`))
+  const in1 = in1Override ?? parseIn(rd(`${dir}${stem}.in1.csv`))
   const in2File = `duel/p1-glock-v2/target.m${msec}.in2.csv`
   // The 20 and 25 ms cells use an idle target: the same row as the committed 10/40/50 ms files, at that msec, as long as the shooter stream.
   const in2 = in2Override

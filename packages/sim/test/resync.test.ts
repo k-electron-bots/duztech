@@ -1,7 +1,12 @@
 import { describe, expect, it } from 'vitest'
+import { Game } from '../src/game'
+import { newGun } from '../src/gun'
+import { loadArena } from '../src/maps/arena'
 import { duelEnv, replayCell } from './support/diffloop'
 import { type Csv, compare } from './support/divergence'
+import { parseIn } from './support/duel'
 import {
+  inject,
   isPoseDependent,
   isQuarantined,
   ledgerLine,
@@ -11,6 +16,7 @@ import {
   RESYNC_MAX,
   type ResyncEvent,
 } from './support/resync'
+import { streamCsv, streamPairRows } from './support/streams'
 
 // Resync tool (docs/temperature-streams-spec.md section 4): at the first row where an injectable quantity
 // leaves its bar, the replay injects the reference row's state into the sim and continues. Test tool, off by
@@ -28,6 +34,71 @@ const shift =
     const j = rig[0].header.indexOf(col)
     for (let k = lo; k <= hi; k++) (rig[0].rows[k] as number[])[j] += by
   }
+
+describe('phantom-reload artifact (judge 12-08, resync fix first)', () => {
+  // The artifact: inject() sets deployUntilTick = reloadDoneTick = tick + round(max(0, nextattack) * 100),
+  // so a rig nextattack <= 0 writes reloadDoneTick = tick (nonzero), and tickGun's reload completion
+  // (`if (g.reloadDoneTick && tick >= g.reloadDoneTick)`) refills the clip to mag on the very next tick.
+  // Observed on s0-l1: the clip resync at row 684 (sim 8, rig 7) injects clip 7, and the phantom refill
+  // prints 20 from row 685 on; rows 685-687 then resync again on clip sim=20, so every resync after the
+  // first chases the artifact, not the sim. The fix must zero both countdowns when the rig's nextattack
+  // is done (<= 0): a finished countdown is 0, not "now".
+  it('inject() with rig nextattack <= 0 leaves deployUntilTick and reloadDoneTick at 0', () => {
+    const g = new Game(loadArena(), 5)
+    const p = g.addPlayer(1, 'a', 'T')
+    p.guns[2] = newGun('glock18')
+    p.slot = 2
+    const header = [
+      'flags',
+      'ox',
+      'oy',
+      'oz',
+      'vx',
+      'vy',
+      'vz',
+      'health',
+      'armor',
+      'dead',
+      'clip',
+      'ammo',
+      'punchx',
+      'punchy',
+      'nextprimary',
+      'nextsecondary',
+      'nextattack',
+    ]
+    const row = [1, 0, 0, 36, 0, 0, 0, 100, 0, 0, 7, 120, 0, 0, 0, 0, -1]
+    inject(p, header, row, 684)
+    expect(p.guns[2]?.deployUntilTick).toBe(0)
+    expect(p.guns[2]?.reloadDoneTick).toBe(0)
+  })
+
+  it('s0-l1 with resync on: the clip injection holds (7), no phantom refill to 20, one clip resync', () => {
+    const spec = { scenario: 'p1-glock-v2' as const, seed: 0, level: 1, msec: 10 }
+    const { a, b } = streamPairRows(spec)
+    const events: ResyncEvent[] = []
+    const cell = replayCell(
+      'resync-no-phantom-reload',
+      'duel/stage1-capture/',
+      'p1-glock-v2-s0-l1-m10-r1',
+      10,
+      duelEnv(),
+      parseIn(streamCsv({ ...spec, client: 'b' }, b)),
+      { events },
+      parseIn(streamCsv({ ...spec, client: 'a' }, a)),
+    )
+    const clip = cell.sim.out[0].header.indexOf('clip')
+    // Rig value after the row-684 injection (judge condition: expected values are the RIG's, never the sim's).
+    expect(cell.sim.out[0].rows[685]?.[clip]).toBe(7)
+    expect(cell.sim.out[0].rows[686]?.[clip]).toBe(7)
+    // Exactly two clip resyncs: 684 and 767 are both the genuine acc/clip-class mechanism (the sim
+    // consumes a press edge while its refire gate is closed; rig clip drops, sim clip does not) and go
+    // away when the semi-refire fix lands. The artifact-chasing rows 685/686/687 (sim=20) are gone.
+    const clipEvents = events.filter((e) => e.col === 'clip')
+    expect(clipEvents.map((e) => e.row)).toEqual([684, 767])
+    expect(clipEvents.every((e) => e.sim !== 20)).toBe(true)
+  })
+})
 
 describe('resync tool (spec section 4)', () => {
   it('off by default / clean replay: no resyncs, outs byte-identical to the unarmed replay', () => {
