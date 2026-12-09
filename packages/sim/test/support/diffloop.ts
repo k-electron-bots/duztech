@@ -2,6 +2,7 @@
 // the divergence table plus the diff against the last run. Fully local, no rig needed: the rig captures are stored once
 // in fixtures/oracle (re-capture only when the rig build md5 in the manifest changes).
 import { existsSync, readFileSync } from 'node:fs'
+import { gunzipSync } from 'node:zlib'
 import { DT } from '../../src/constants'
 import { type Csv, compare, conditionMismatch, parseCsv, type Report, textLine } from './divergence'
 import {
@@ -16,7 +17,13 @@ import {
 import type { ResyncEvent, ResyncSpec } from './resync'
 
 const ORACLE = new URL('../fixtures/oracle/', import.meta.url)
-const rd = (f: string) => readFileSync(new URL(f, ORACLE), 'utf8')
+// Capture CSVs commit gzipped (the size exception): read <name>.csv.gz when <name>.csv is absent, so a
+// clean checkout needs no manual decompression step (reviewer #964, judge 12-08).
+const rd = (f: string) => {
+  const u = new URL(f, ORACLE)
+  if (existsSync(u)) return readFileSync(u, 'utf8')
+  return gunzipSync(readFileSync(new URL(`${f}.gz`, ORACLE))).toString('utf8')
+}
 const has = (f: string) => existsSync(new URL(f, ORACLE))
 
 export interface Scenario {
