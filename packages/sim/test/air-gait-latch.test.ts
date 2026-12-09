@@ -306,3 +306,167 @@ describe('air gait latch: synthetic pins for the jump-clears-flinch rule', () =>
     expect(b.gait.airLatch).toBe(false)
   })
 })
+
+// Moving-airborne flinch rule (judge 12-09 lane order, item 2): PostThink dispatches SetAnimation
+// only at xy zero (PLAYER_IDLE) or grounded+xy (PLAYER_WALK) (player.cpp:5455-5466 of the pinned
+// oracle source); both rewrite the gait through the ACT_WALK tail (player.cpp:2929-2934), and the
+// flinch dropped the HOP/LEAP guard by overwriting m_Activity (player.cpp:2764-2766, :2937-2940).
+// An AIRBORNE victim with xy velocity gets no dispatch, so the hop gait survives the flinch. No rig
+// sample exists (every measured airborne fire is at speed2D 0), so these pins are [R]-only.
+describe('moving-airborne flinch rule (player.cpp:5455-5466) [R]-only, no rig samples at xy speed', () => {
+  const map = loadArena()
+  const FLOOR = -64
+  const DIR: [number, number, number] = [-0.558315, -0.829608, 0]
+  const mk = () => {
+    const g = new Game(map, 8)
+    g.awaitingStart = false
+    const a = g.addPlayer(1, 'a', 'T')
+    const b = g.addPlayer(2, 'b', 'CT')
+    g.step() // spawn
+    const place = (id: number, d: number) => {
+      const pl = g.players.get(id)
+      if (!pl) throw new Error('setup')
+      pl.move.pos = [-2200 + DIR[0] * d, -300 + DIR[1] * d, FLOOR]
+      pl.health = 100000
+      pl.armor = 0
+      pl.helmet = false
+    }
+    place(1, 0)
+    place(2, 180)
+    for (let i = 0; i < 80; i++) g.step()
+    place(1, 0)
+    place(2, 180)
+    return { g, a, b }
+  }
+  const armShooter = (g: Game) => {
+    const a = g.players.get(1)
+    if (!a) throw new Error('setup')
+    a.guns[1] = newGun('m4a1')
+    a.slot = 1
+    deployGun(a.guns[1], 0)
+  }
+  const aimAtVictim = (g: Game) => {
+    const a = g.players.get(1)
+    const b = g.players.get(2)
+    if (!a || !b) throw new Error('setup')
+    const e = g.eyePos(a)
+    const dx = b.move.pos[0] - e[0]
+    const dy = b.move.pos[1] - e[1]
+    const dz = b.move.pos[2] + 40 - e[2]
+    const yaw = (Math.atan2(dy, dx) * 180) / Math.PI
+    const pitch = (-Math.atan2(dz, Math.hypot(dx, dy)) * 180) / Math.PI
+    a.input = { ...a.input, fire: true, firePresses: 1, cmd: { ...a.input.cmd, yaw, pitch } }
+  }
+  const jumpInput = (g: Game, on: boolean) => {
+    const b = g.players.get(2)
+    if (!b) throw new Error('setup')
+    b.input = { ...b.input, cmd: { ...b.input.cmd, jump: on } }
+  }
+  /** Jump with horizontal speed: the victim drifts airborne. Returns the post-jump xy speed. */
+  const jumpWithVel = (g: Game, vx: number, vy: number) => {
+    const b = g.players.get(2)
+    if (!b) throw new Error('setup')
+    b.move.vel = [vx, vy, 0]
+    jumpInput(g, true)
+    g.step()
+    jumpInput(g, false)
+    return Math.hypot(b.move.vel[0], b.move.vel[1])
+  }
+  const airFlinchOf = (g: Game): boolean | undefined => {
+    const b = g.players.get(2)
+    return (b?.gait as { airFlinch?: boolean } | undefined)?.airFlinch
+  }
+
+  it('an airborne victim WITH xy velocity keeps the latch through a flinch (no PostThink SetAnimation call, player.cpp:5455-5466; the ACT_FLINCH case leaves gaitsequence alone, :2937-2975) [R]-only', () => {
+    const { g, b } = mk()
+    const xy = jumpWithVel(g, 100, 0)
+    expect(xy).toBeGreaterThan(0)
+    expect(b.move.onGround).toBe(false)
+    expect(b.gait.airLatch).toBe(true)
+    armShooter(g)
+    aimAtVictim(g)
+    const ev = g.step()
+    expect(ev.some((e) => e.t === 'hit' && e.target === 2)).toBe(true)
+    expect(b.painSeq).not.toBe(0) // the flinch runs
+    expect(b.gait.airLatch).toBe(true) // but the hop gait survives
+    expect(airFlinchOf(g)).toBe(true)
+    expect(gaitSequence(Math.hypot(b.move.vel[0], b.move.vel[1]), b.move.ducked, b.gait.airLatch)).toBe(6)
+  })
+
+  it('an airborne victim with xy speed ZERO clears the latch at the flinch (the xy-zero PLAYER_IDLE dispatch, player.cpp:5463-5465) [R]-only', () => {
+    const { g, b } = mk()
+    jumpInput(g, true)
+    g.step()
+    jumpInput(g, false)
+    expect(b.gait.airLatch).toBe(true)
+    expect(Math.hypot(b.move.vel[0], b.move.vel[1])).toBe(0)
+    armShooter(g)
+    aimAtVictim(g)
+    const ev = g.step()
+    expect(ev.some((e) => e.t === 'hit' && e.target === 2)).toBe(true)
+    expect(b.painSeq).not.toBe(0)
+    expect(b.gait.airLatch).toBe(false)
+  })
+
+  it('a latch that survived a flinch clears on a later xy-zero tick while still airborne (the idle dispatch rewrite, player.cpp:2761-2776) [R]-only', () => {
+    const { g, b } = mk()
+    jumpWithVel(g, 100, 0)
+    armShooter(g)
+    aimAtVictim(g)
+    g.step()
+    expect(b.gait.airLatch).toBe(true)
+    expect(b.move.onGround).toBe(false)
+    b.move.vel[0] = 0
+    b.move.vel[1] = 0
+    g.step()
+    expect(b.move.onGround).toBe(false)
+    expect(b.gait.airLatch).toBe(false)
+    expect(airFlinchOf(g)).toBe(false)
+  })
+
+  it('a latch that survived a flinch clears on landing (the landing block SetAnimation(PLAYER_WALK), player.cpp:5440-5442) [R]-only', () => {
+    const { g, b } = mk()
+    jumpWithVel(g, 100, 0)
+    armShooter(g)
+    aimAtVictim(g)
+    g.step()
+    expect(b.gait.airLatch).toBe(true)
+    let landed = false
+    for (let i = 0; i < 200 && !landed; i++) {
+      g.step()
+      landed = b.move.onGround
+    }
+    expect(landed).toBe(true)
+    expect(b.gait.airLatch).toBe(false)
+    expect(airFlinchOf(g)).toBe(false)
+  })
+
+  it('an UNFLINCHED airborne victim reaching xy zero keeps the latch (the HOP/LEAP guard still holds, player.cpp:2764-2766 else branch) [R]-only', () => {
+    const { g, b } = mk()
+    jumpWithVel(g, 100, 0)
+    expect(b.gait.airLatch).toBe(true)
+    b.move.vel[0] = 0
+    b.move.vel[1] = 0
+    g.step()
+    expect(b.move.onGround).toBe(false)
+    expect(b.gait.airLatch).toBe(true)
+  })
+
+  it('the flinch-end tick itself rewrites nothing for an airborne+xy victim: the latch survives past painUntilTick until a dispatch (no flinch-end rule in the source) [R]-only', () => {
+    const { g, b } = mk()
+    jumpWithVel(g, 100, 0)
+    armShooter(g)
+    aimAtVictim(g)
+    g.step()
+    expect(b.gait.airLatch).toBe(true)
+    const until = b.painUntilTick
+    let airborne = true
+    while ((g as unknown as { tick: number }).tick <= until && airborne) {
+      g.step()
+      airborne = !b.move.onGround
+    }
+    expect(airborne).toBe(true) // still airborne past the flinch window
+    expect(b.gait.airLatch).toBe(true)
+    expect(gaitSequence(Math.hypot(b.move.vel[0], b.move.vel[1]), b.move.ducked, b.gait.airLatch)).toBe(6)
+  })
+})
