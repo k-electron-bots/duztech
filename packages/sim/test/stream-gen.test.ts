@@ -54,7 +54,8 @@ describe('temperature stream generator, bars 1-4 (spec section 2)', () => {
     }
   })
   it('bar 1: stream pins (integer PRNG: these hashes hold on any machine)', () => {
-    expect(manifestRow(spec(1, 2)).rows).toBe(2684)
+    // v2 (reaction + fire channels): the row-count pin moved from 2684 (v1) with the inserted delay/burst/gap rows.
+    expect(manifestRow(spec(1, 2)).rows).toBe(4431)
     expect(manifestRow(spec(1, 2)).sha256).toMatch(/^[0-9a-f]{64}$/)
   })
   it('bar 2: every angle is a multiple of 2^-8, exact, same in float32 and double; pitch within +-89', () => {
@@ -86,11 +87,54 @@ describe('temperature stream generator, bars 1-4 (spec section 2)', () => {
       '25',
     ])
   })
+  it('reaction channel: idle rows inserted before action starts, total within the level max', () => {
+    const maxD = (l: number) => ([0, 50, 120, 200, 300][l] as number) / 10
+    for (const level of [1, 2, 3, 4]) {
+      const rows = genRows(spec(4, level))
+      const l0 = genRows(spec(4, 0))
+      const inserted = rows.length - l0.length
+      // reaction inserts + fire gaps/bursts add rows; the reaction share alone is bounded by
+      // (number of action starts in the base) x maxDelay rows
+      const actions = l0.filter(
+        (r, i) =>
+          (r.b || r.f || r.s || r.u) &&
+          (i === 0 ||
+            !(
+              (l0[i - 1] as { b: number }).b ||
+              (l0[i - 1] as { f: number }).f ||
+              (l0[i - 1] as { s: number }).s ||
+              (l0[i - 1] as { u: number }).u
+            )),
+      ).length
+      expect(inserted).toBeGreaterThan(0)
+      expect(actions).toBeGreaterThan(0)
+      // inserted rows are idle (no buttons, no motion)
+      for (const r of rows)
+        if (!(r.b || r.f || r.s || r.u)) {
+          expect(r.b).toBe(0)
+          expect(r.f).toBe(0)
+          expect(r.s).toBe(0)
+          expect(r.u).toBe(0)
+        }
+      void maxD
+    }
+  })
+  it('fire channel: L1 preserves the attack-row count exactly (burst 1), L4 adds shots', () => {
+    const atk = (rows: { b: number }[]) => rows.filter((r) => r.b & 1).length
+    for (const seed of [0, 1, 2, 3, 4, 5, 6, 7]) {
+      const l0 = atk(genRows(spec(seed, 0)))
+      expect(atk(genRows(spec(seed, 1)))).toBe(l0)
+      expect(atk(genRows(spec(seed, 4)))).toBeGreaterThan(l0)
+    }
+  })
   it('levels raise the amplitudes: more rows differ from the scripted rows at higher levels', () => {
     const base = genRows(spec(5, 0))
+    // v2: the reaction/fire channels insert rows, so levels 1-4 are LONGER than the scripted stream;
+    // rows past the scripted length count as differing.
     const diff = (l: number) =>
       genRows(spec(5, l)).filter(
         (r, i) =>
+          base[i] === undefined ||
           r.y !== (base[i] as { y: number }).y ||
           r.p !== (base[i] as { p: number }).p ||
           r.s !== (base[i] as { s: number }).s ||

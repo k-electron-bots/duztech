@@ -163,6 +163,11 @@ export const LADDER = {
   pitchJit: [0, 0.15, 0.35, 0.7, 1.0].map((d) => Math.round(d * UNIT)),
   /** Movement overlay events per second (strafe, jump, duck). */
   moveRate: [0, 0.3, 0.7, 1.2, 2.0],
+  /** Reaction delay spread before an action (ms; multiples of msec only). */
+  reactMs: [0, 50, 120, 200, 300],
+  /** Fire pattern: burst length is drawn 1..burstK, trigger gap uniform on 0..gapMs (ms). */
+  burstK: [1, 1, 2, 3, 4],
+  gapMs: [0, 100, 200, 300, 400],
 }
 
 export interface StreamSpec {
@@ -210,8 +215,61 @@ export function genRows(spec: StreamSpec): Row[] {
     }
     i += hold
   }
+  // reaction delay (spec section 3): before each action start (a non-idle row whose previous row was idle), insert
+  // 0..reactMs/msec idle rows holding the view angles. [D] inserted rows lengthen the match; L0 is untouched.
+  {
+    const rr = new Rng(key('reaction'))
+    const maxD = Math.floor((LADDER.reactMs[L] as number) / spec.msec)
+    const out: Row[] = []
+    let prevIdle = true
+    for (const r of rows) {
+      const idle = !r.b && !r.f && !r.s && !r.u
+      if (!idle && prevIdle) {
+        const last = out[out.length - 1]
+        for (let i = 0, d = rr.int(maxD + 1); i < d; i++)
+          out.push({ f: 0, s: 0, u: 0, b: 0, p: last ? last.p : r.p, y: last ? last.y : r.y })
+      }
+      out.push(r)
+      prevIdle = idle
+    }
+    rows = out
+  }
+  // fire pattern (spec section 3): each trigger event (a maximal run of attack rows - one press, 40/msec rows
+  // long) becomes a burst of 1..burstK copies of the press, one release row between presses (the semi-auto
+  // cadence), then a 0..gapMs trigger gap of idle rows holding the view angles. Insertion only: the base
+  // stream's rows keep their order, bursts add shots, gaps delay later actions. [D] the attack-row count
+  // grows with the level (average burst (1 + burstK) / 2); at burstK 1 the count is preserved exactly.
+  {
+    const rf = new Rng(key('fire'))
+    const kMax = LADDER.burstK[L] as number
+    const gapMax = Math.floor((LADDER.gapMs[L] as number) / spec.msec)
+    const out: Row[] = []
+    let i = 0
+    while (i < rows.length) {
+      const r = rows[i] as Row
+      if (!((r.b as number) & 1)) {
+        out.push(r)
+        i++
+        continue
+      }
+      let j = i
+      while (j < rows.length && ((rows[j] as Row).b as number) & 1) j++
+      const run = rows.slice(i, j)
+      const tail = run[run.length - 1] as Row
+      const b = 1 + rf.int(kMax)
+      for (let c = 0; c < b; c++) {
+        out.push(...run)
+        if (c < b - 1) out.push({ ...tail, b: (tail.b as number) & ~1 })
+      }
+      for (let q = 0, g = rf.int(gapMax + 1); q < g; q++)
+        out.push({ f: 0, s: 0, u: 0, b: 0, p: tail.p, y: tail.y })
+      i = j
+    }
+    rows = out
+  }
   // spread seed: the engine takes the per-command seed through seed_table[seed & 0xFF] (judge ruling Dec 7 10:24 PM), so only 0..255 are distinct
-  // and the generator writes exactly that range, drawn per command from its own sub-stream (added after aim and move: those streams are unchanged).
+  // and the generator writes exactly that range, drawn per command from its own sub-stream (drawn last, over the final row set: the aim,
+  // move, reaction and fire sub-streams are each keyed separately, so no channel's draws change another's).
   const rs = new Rng(key('spread'))
   for (const r of rows) r.sd = rs.int(256)
   return rows
@@ -238,7 +296,7 @@ export function manifestRow(spec: StreamSpec): {
   const csv = streamCsv(spec)
   return {
     id: `${spec.scenario}-s${spec.seed}-l${spec.level}-m${spec.msec}`,
-    generator: 'streams.ts v1',
+    generator: 'streams.ts v2',
     sha256: sha256(csv),
     rows: csv.split('\n').length - 1,
   }
