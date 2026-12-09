@@ -1,0 +1,46 @@
+--- a/regamedll/dlls/player.cpp
++++ b/regamedll/dlls/player.cpp
+@@ -28,6 +28,15 @@
+ 
+ #include "precompiled.h"
+ 
++// DUZ rig-only read-only probe helpers (ent2, gated on DUZ_DUEL inside duzGaitDiag)
++void duzGaitDiag(CBasePlayer *pp, const char *where);
++struct DuzSAGuard
++{
++	CBasePlayer *p; int a;
++	DuzSAGuard(CBasePlayer *pl, int anim) : p(pl), a(anim) { char b[40]; Q_snprintf(b, sizeof(b), "SA_IN_a%d", a); duzGaitDiag(p, b); }
++	~DuzSAGuard() { char b[40]; Q_snprintf(b, sizeof(b), "SA_OUT_a%d", a); duzGaitDiag(p, b); }
++};
++
+ BOOL gInitHUD = TRUE;
+ 
+ TYPEDESCRIPTION CBasePlayer::m_playerSaveData[] =
+@@ -1236,7 +1245,9 @@
+ 			else
+ 				m_bHighDamage = (flDamage > 20);
+ 
++			duzGaitDiag(this, "TD_PRE_F");
+ 			SetAnimation(PLAYER_FLINCH);
++			duzGaitDiag(this, "TD_POST_F");
+ 		}
+ 		else
+ 		{
+@@ -1251,7 +1262,9 @@
+ 				TakeDamageImpulse(pAttack, knockbackValue, 0.65f);
+ 			}
+ 
++			duzGaitDiag(this, "TD_PRE_L");
+ 			SetAnimation(PLAYER_LARGE_FLINCH);
++			duzGaitDiag(this, "TD_POST_L");
+ 		}
+ 	}
+ 
+@@ -2658,6 +2671,7 @@
+ 
+ void EXT_FUNC CBasePlayer::__API_HOOK(SetAnimation)(PLAYER_ANIM playerAnim)
+ {
++	DuzSAGuard duzSAG(this, (int)playerAnim);
+ 	int animDesired;
+ 	float speed;
+ 	int hopSeq;
