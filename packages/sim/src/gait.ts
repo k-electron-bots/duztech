@@ -34,7 +34,7 @@ export interface GaitState {
    * flinch overwrote m_Activity, so the HOP/LEAP guard no longer protects the latch
    * (player.cpp:2764-2766), but PostThink dispatches no SetAnimation call to an airborne mover
    * (player.cpp:5455-5466), so the hop gait survives the flinch itself [R]. The next dispatch
-   * rewrites it: landing (the landing block's PLAYER_WALK call, player.cpp:5440-5442) or an
+   * rewrites it: landing (the PostThink grounded dispatch, player.cpp:5457-5463; the 5439 PLAYER_WALK call is gated on fall velocity, not the general rule) or an
    * xy-zero tick (the PLAYER_IDLE dispatch, player.cpp:5463-5465). */
   airFlinch: boolean
   /** pev->blending[0]: aim yaw blend, 0..255. */

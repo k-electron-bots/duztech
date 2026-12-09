@@ -424,7 +424,7 @@ describe('moving-airborne flinch rule (player.cpp:5455-5466) [R]-only, no rig sa
     expect(airFlinchOf(g)).toBe(false)
   })
 
-  it('a latch that survived a flinch clears on landing (the landing block SetAnimation(PLAYER_WALK), player.cpp:5440-5442) [R]-only', () => {
+  it('a latch that survived a flinch clears on landing (the PostThink grounded dispatch, player.cpp:5457-5463; the 5439 PLAYER_WALK call is fall-velocity-gated, not the general rule) [R]-only', () => {
     const { g, b } = mk()
     jumpWithVel(g, 100, 0)
     armShooter(g)
