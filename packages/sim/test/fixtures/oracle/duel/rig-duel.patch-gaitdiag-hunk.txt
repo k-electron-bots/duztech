@@ -1,0 +1,60 @@
+--- a/regamedll/dlls/player.cpp
++++ b/regamedll/dlls/player.cpp
+@@ -5354,6 +5354,39 @@
+ 	gpGlobals->v_forward.z = 0;
+ }
+ 
++// DUZ rig-only diagnostic (read-only, no RNG, no state change): ent2 gait/activity trace
++void duzGaitDiag(CBasePlayer *pp, const char *where)
++{
++	if (!getenv("DUZ_DUEL") || !pp || ENTINDEX(pp->edict()) != 2)
++		return;
++
++	studiohdr_t *ph = (studiohdr_t *)GET_MODEL_PTR(pp->edict());
++	int hopFirst = -1, leapFirst = -1;
++	static bool duzOnce = false;
++
++	if (ph)
++	{
++		mstudioseqdesc_t *sd = (mstudioseqdesc_t *)((byte *)ph + ph->seqindex);
++		int nHop = 0, nLeap = 0;
++		for (int i = 0; i < ph->numseq; i++)
++		{
++			if (sd[i].activity == ACT_HOP) { if (hopFirst < 0) hopFirst = i; nHop++; }
++			if (sd[i].activity == ACT_LEAP) { if (leapFirst < 0) leapFirst = i; nLeap++; }
++		}
++		if (!duzOnce)
++		{
++			duzOnce = true;
++			printf("DUZGAITSEQ numseq=%d nHop=%d nLeap=%d", ph->numseq, nHop, nLeap);
++			for (int i = 0; i < ph->numseq; i++)
++				if (sd[i].activity == ACT_HOP || sd[i].activity == ACT_LEAP)
++					printf(" %s:seq%d:actweight%d", sd[i].activity == ACT_HOP ? "HOP" : "LEAP", i, sd[i].actweight);
++			printf("\n");
++		}
++	}
++
++	printf("DUZGAIT %s t=%.4f gaitseq=%d act=%d ideal=%d onground=%d seq=%d vel=%.4f,%.4f hopFirst=%d leapFirst=%d\n", where, gpGlobals->time, (int)pp->pev->gaitsequence, (int)pp->m_Activity, (int)pp->m_IdealActivity, (pp->pev->flags & FL_ONGROUND) ? 1 : 0, (int)pp->pev->sequence, pp->pev->velocity.x, pp->pev->velocity.y, hopFirst, leapFirst);
++}
++
+ LINK_HOOK_CLASS_VOID_CHAIN2(CBasePlayer, PostThink)
+ 
+ void EXT_FUNC CBasePlayer::__API_HOOK(PostThink)()
+@@ -5517,6 +5550,7 @@
+ 	m_iGaitsequence = pev->gaitsequence;
+ 
+ 	StudioProcessGait();
++	duzGaitDiag(this, "PTEND");
+ }
+ 
+ // checks if the spot is clear of players
+--- a/regamedll/dlls/cbase.cpp
++++ b/regamedll/dlls/cbase.cpp
+@@ -1268,6 +1268,7 @@
+ VectorRef CBaseEntity::__API_HOOK(FireBullets3)(VectorRef vecSrc, VectorRef vecDirShooting, float vecSpread, float flDistance, int iPenetration, int iBulletType, int iDamage, float flRangeModifier, entvars_t *pevAttacker, bool bPistol, int shared_rand)
+ {
+ 	static Vector vecRet;
++	{ extern void duzGaitDiag(CBasePlayer *, const char *); if (getenv("DUZ_DUEL")) duzGaitDiag((CBasePlayer *)UTIL_PlayerByIndex(2), "FIRE"); }
+ 	{ if (getenv("DUZ_DUEL")) { int duzAtt = pevAttacker ? ENTINDEX(ENT(pevAttacker)) : 0; for (int duzK = 1; duzK <= 2; duzK++) { CBasePlayer *pp = UTIL_PlayerByIndex(duzK); if (pp) printf("DUZPOSEF t=%.4f %s ent=%d gaityaw=%.5f yawmod=%.5f blend0=%d blend1=%d frame=%.4f seq=%d gaitseq=%d ang=%.4f,%.4f,%.4f org=%.4f,%.4f,%.4f\n", gpGlobals->time, duzK == duzAtt ? "shooter" : "victim", duzK, (float)pp->m_flGaityaw, (float)pp->m_flYawModifier, (int)pp->pev->blending[0], (int)pp->pev->blending[1], (float)pp->pev->frame, (int)pp->pev->sequence, (int)pp->pev->gaitsequence, pp->pev->angles.x, pp->pev->angles.y, pp->pev->angles.z, pp->pev->origin.x, pp->pev->origin.y, pp->pev->origin.z); } } }
+ 
+ 	int iOriginalPenetration = iPenetration;
