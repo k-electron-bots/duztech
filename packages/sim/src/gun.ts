@@ -614,8 +614,10 @@ export function tryFire(g: GunState, i: FireInput): Vec3[] | null {
     if (!w.auto && !(w.burst && g.burstMode) && !i.triggerEdge) return null
     // The burst gate is the float32 countdown (wpn_glock18.cpp:239 sets GetNextAttackDelay(0.5);
     // weapons.cpp:1001 reads it <= 0). Other weapons keep the integer tick gate.
+    // The countdown is an ADDITIONAL gate: every other writer of the integer gate (deploy, reload,
+    // dry-fire lock) still blocks, as before the port.
     if (w.burst && g.burstMode && BURST_CYCLE_SECONDS[g.weaponId] !== undefined) {
-      if (!countdownOpen(g.burstCd)) return null
+      if (!countdownOpen(g.burstCd) || i.tick < g.nextFireTick) return null
     } else if (i.tick < g.nextFireTick) return null
   }
   if (w.mag > 0 && g.ammo <= 0) {
@@ -632,6 +634,10 @@ export function tryFire(g: GunState, i: FireInput): Vec3[] | null {
       g.nextFireTick = i.tick + SHELL_DRY_FIRE_LOCK_TICKS
     } else {
       g.nextFireTick = i.tick + DRY_FIRE_LOCK_TICKS
+      // GLOCK18Fire's empty-clip return stores GetNextAttackDelay(0.2) (wpn_glock18.cpp:197 [R]): the
+      // same float32 countdown, so a held burst button re-clicks at set+21, not every tick. The
+      // integer lock above stays (20), the countdown (21) dominates for the glock burst gate.
+      if (BURST_CYCLE_SECONDS[g.weaponId] !== undefined) g.burstCd = setCountdown(0.2)
     }
     return null
   }

@@ -40,3 +40,40 @@ describe('clip countdown (paired clip vs rig, by index)', () => {
     })
   }
 })
+
+/**
+ * Held-button dry-fire cadence (new cause behind the cleared clip divergence, 12-09). With the burst
+ * press edge requirement gone, a held trigger on an EMPTY magazine re-clicked every tick in the sim
+ * (the dry-fire branch armed only the integer lock, which the burst gate no longer read), and each
+ * click stepped m_flAccuracy. The source stores GetNextAttackDelay(0.2) on the click
+ * (wpn_glock18.cpp:197 [R]) - the same float32 countdown, crossing at set+21 - and the gate reads it.
+ * Rig: np 0.19 -> 0.18 -> 0.17 after the click, acc stays 0.9 (s1-l4 rows 4482-4486).
+ */
+const DRY: { seed: number; level: number; rows: [number, number] }[] = [
+  { seed: 1, level: 4, rows: [4482, 4486] },
+  { seed: 5, level: 4, rows: [3906, 3909] },
+  { seed: 6, level: 4, rows: [3862, 3865] },
+]
+
+describe('held dry-fire cadence (paired acc + nextprimary vs rig, by index)', () => {
+  for (const c of DRY) {
+    it(`s${c.seed}-l${c.level} rows ${c.rows[0]}-${c.rows[1]}`, { timeout: 300000 }, () => {
+      const spec = { scenario: 'p1-glock-v2' as const, seed: c.seed, level: c.level, msec: 10 }
+      const { a, b } = streamPairRows(spec)
+      const events: ResyncEvent[] = []
+      const cell = replayCell(
+        's1t', 'duel/stage1-capture/', `p1-glock-v2-s${c.seed}-l${c.level}-m10-r1`, 10, duelEnv(),
+        parseIn(streamCsv({ ...spec, client: 'b' }, b)), { events },
+        parseIn(streamCsv({ ...spec, client: 'a' }, a)),
+      )
+      const simOut = cell.sim.out[0] as { rows: unknown[][] }
+      const rig = cell.rig[0] as unknown as { rows: unknown[][] }
+      for (let r = c.rows[0]; r <= c.rows[1]; r++) {
+        const x = simOut.rows[r] as unknown[]
+        const y = rig.rows[r] as unknown[]
+        expect(Number(x[16]), `acc row ${r}`).toBeCloseTo(Number(y[16]), 4)
+        expect(Number(x[22]), `nextprimary row ${r}`).toBeCloseTo(Number(y[22]), 2)
+      }
+    })
+  }
+})
