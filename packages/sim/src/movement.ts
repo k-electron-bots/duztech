@@ -44,6 +44,9 @@ export interface PlayerMove {
   landed: number
   /** 3D speed at a ground jump taken in the last step (PM_Jump's fvel, after the mega-bunny scale), 0 when none: drives the jump step sound. */
   jumpSpeed?: number
+  /** Set on the tick a ground jump's impulse applies (the reference keys the air gait latch off
+   * exactly this event, player.cpp:4513-4527); read and cleared per step by the game loop. */
+  jumpedThisStep?: boolean
   /** 0 dry, 1 feet, 2 waist, 3 eyes in water (PM_CheckWater). Water movement runs at 2 and above. */
   waterLevel: number
   /** Water-jump-out at a bank: ms left while it runs (0 = not running). [R] pm_shared.cpp:2832-2895. */
@@ -660,6 +663,7 @@ export function stepPlayer(
   m.pitch = cmd.pitch
   m.jumpSlow = Math.max(0, m.jumpSlow - dt * 1000)
   m.jumpSpeed = 0
+  m.jumpedThisStep = false
   // Hit-slowdown recovery (row 1.130, reference PreThink player.cpp:4777-4786): on the ground,
   // while the modifier is below 1 the frame increments it FIRST and then scales the whole
   // velocity by the already-incremented value; it is clamped at 1 once it crosses. Runs before
@@ -829,6 +833,7 @@ export function stepPlayer(
       m.vel[2] = JUMP_SPEED * (m.jumpSlow > 0 ? 1 - m.jumpSlow * 0.00019 : 1)
       m.jumpSlow = JUMP_SLOW_MS
       m.onGround = false
+      m.jumpedThisStep = true
       m.vel[2] -= GRAVITY * 0.5 * dt // FixupGravity applies after jump in the same frame
     }
   }

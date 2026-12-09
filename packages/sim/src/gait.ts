@@ -24,6 +24,12 @@ export interface GaitState {
   yawModifier: number
   /** m_prevgaitorigin. */
   prevOrigin: Vec3
+  /** The air gait latch: a ground jump keys the gait sequence to the model's hop/leap sequence (6)
+   * and it HELDS until landing - the reference's idle/walk re-select requires FL_ONGROUND
+   * (player.cpp:2721-2729 of the pinned oracle source); the ground table runs only while the
+   * sequence is neither hop nor leap (player.cpp:3133). Set on the applied ground jump
+   * (player.cpp:4503-4527: button edge, on ground), cleared on the first grounded gait step. */
+  airLatch: boolean
   /** pev->blending[0]: aim yaw blend, 0..255. */
   blend0: number
   /** m_flYaw: the UNtruncated yaw blend (blend_yaw before int64). The studio setup blends the aim pose with this value (GetPlayerYaw, player.cpp:9236); pev->blending[0] is its truncation. */
@@ -37,6 +43,7 @@ export const newGaitState = (): GaitState => ({
   yaw: 0,
   movement: 0,
   yawModifier: 0,
+  airLatch: false,
   prevOrigin: [0, 0, 0],
   blend0: 0,
   yawBlendF: 0,
@@ -126,7 +133,11 @@ export function stepGait(
   viewYaw: number,
   viewPitch: number,
   dt: number,
+  onGround = true,
 ): void {
+  // Landing ends the air latch: the next grounded frame re-selects from the ground table
+  // (player.cpp:2721-2727: FL_ONGROUND lets the idle/walk case switch the activity back).
+  if (onGround) s.airLatch = false
   estimateGait(s, origin, viewYaw, dt)
   s.yawBlendF = yawBlend(s, viewYaw)
   s.blend0 = trunc(s.yawBlendF)
@@ -143,7 +154,10 @@ export const GAITSEQ = { idle: 1, crouchIdle: 2, walk: 3, run: 4, crouchRun: 5, 
  * PLAYER_JUMP until landing) is NOT ported: a falling player without a jump takes this same formula in
  * the source, and the airborne pose is unmeasured (6.8u rms). Swim/ladder are not modelled.
  */
-export function gaitSequence(speed2D: number, ducking: boolean): number {
+export function gaitSequence(speed2D: number, ducking: boolean, airLatch = false): number {
+  // The air latch outranks the whole ground table (player.cpp:3133: the table runs only when the
+  // sequence is neither hop nor leap).
+  if (airLatch) return GAITSEQ.jump
   if (ducking) return speed2D !== 0 ? GAITSEQ.crouchRun : GAITSEQ.crouchIdle
   if (speed2D > 135) return GAITSEQ.run
   if (speed2D > 0) return GAITSEQ.walk
