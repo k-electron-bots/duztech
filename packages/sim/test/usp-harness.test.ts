@@ -116,14 +116,16 @@ describe('USP gun core', () => {
     expect(w.rangeMod).toBe(0.79)
   })
 
-  it('clip 12, reserve 100, 15-tick semi cycle, a held trigger never re-fires', () => {
+  it('clip 12, reserve 100, 15-tick semi cycle; a refused press leaves the counter at 0, so the hold fires at the gate (ruling 1)', () => {
     const w = weapon('usp')
     const g = newGun('usp')
     expect([g.ammo, g.reserve, w.mag, w.reserve]).toEqual([12, 100, 12, 100])
     expect(fire(g, 300)).not.toBeNull()
-    expect(fire(g, 314)).toBeNull() // edge, but inside the 15-frame cycle
-    expect(fire(g, 315, { triggerEdge: false })).toBeNull() // held: no edge, no refire
-    expect(fire(g, 315)).not.toBeNull() // new press at 15 ticks
+    expect(fire(g, 314)).toBeNull() // press inside the 15-frame cycle: calls nothing (its implied inter-tick release zeroed the counter)
+    // held through the gate: the first open frame fires with no new edge (counter 0 -> 1, the
+    // s0-l1 rule, judge 12-08 ruling 1; MEASURED there for the glock, same source shape here)
+    expect(fire(g, 315, { triggerEdge: false })).not.toBeNull()
+    expect(fire(g, 315)).toBeNull() // a re-press on the same tick: the implied release zeroes but the new gate (330) refuses
     expect(g.ammo).toBe(10)
   })
 

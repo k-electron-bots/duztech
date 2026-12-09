@@ -84,7 +84,7 @@ export interface WeaponDef {
   shotBlocksSecondary?: boolean
   /** The shot ASSIGNS nextSecondaryAttack = nextPrimaryAttack (glock18, wpn_glock18.cpp:239). */
   shotSetsSecondary?: boolean
-  /** Track the reference m_iShotsFired per press frame in GunState.shotsFired (glock18 semi-auto). */
+  /** Track the reference m_iShotsFired per press frame in GunState.shotsFired (semi-auto pistols: the counter, not the press edge, is the gate). */
   shotsFiredMirror?: boolean
   /** Flat vertical view punch (reference KickBack(up,0,0,0,0,0,0)): +recoil pitch per shot, no lateral, no cap. */
   flatKick?: boolean
@@ -329,6 +329,7 @@ export const WEAPONS: WeaponDef[] = [
   }),
   W({
     id: 'usp',
+    shotsFiredMirror: true,
     name: 'USP',
     cls: 'pistol',
     team: 'CT',
@@ -383,6 +384,7 @@ export const WEAPONS: WeaponDef[] = [
   }),
   W({
     id: 'p228',
+    shotsFiredMirror: true,
     name: 'P228',
     cls: 'pistol',
     team: 'both',
@@ -422,6 +424,7 @@ export const WEAPONS: WeaponDef[] = [
   }),
   W({
     id: 'deagle',
+    shotsFiredMirror: true,
     name: 'Desert Eagle',
     cls: 'pistol',
     team: 'both',
@@ -462,6 +465,7 @@ export const WEAPONS: WeaponDef[] = [
   }),
   W({
     id: 'elites',
+    shotsFiredMirror: true,
     name: 'Dual Elites',
     cls: 'pistol',
     team: 'both',
@@ -501,6 +505,7 @@ export const WEAPONS: WeaponDef[] = [
   }),
   W({
     id: 'fiveseven',
+    shotsFiredMirror: true,
     name: 'Five-SeveN',
     cls: 'pistol',
     team: 'CT',

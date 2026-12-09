@@ -46,12 +46,16 @@ describe('fire press edge (issue #37)', () => {
     expect(run({ fire: true, firePresses: 1 })).toBe(1)
   })
 
-  it('a press while the weapon is still cooling down is not remembered', () => {
+  it('a press while the weapon is still cooling down calls nothing; the hold fires when the gate opens (semi counter, ruling 1)', () => {
+    // The refused press calls nothing (no counter bump). Its implied inter-tick release zeroed
+    // the counter (weapons.cpp ItemPostFrame, pistols), so the first held frame after the gate
+    // opens fires (counter 0 -> 1, the s0-l1 rule, judge 12-08 ruling 1) and the rest of the
+    // hold bumps and refuses: exactly one late shot, from the hold, not a queued press.
     const { run } = setup()
     expect(run({ fire: true, firePresses: 1 })).toBe(1)
     expect(run({ fire: true, firePresses: 1 })).toBe(0)
     let late = 0
     for (let i = 0; i < 60; i++) late += run({ fire: true, firePresses: 0 })
-    expect(late).toBe(0)
+    expect(late).toBe(1)
   })
 })

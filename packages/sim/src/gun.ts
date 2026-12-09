@@ -580,6 +580,10 @@ export function tryFire(g: GunState, i: FireInput): Vec3[] | null {
   // required: the counter, not the edge, is the semi-auto gate. Burst mode takes the other branch (it
   // resets m_iGlock18ShotsFired, not m_iShotsFired) and keeps the press edge.
   if (w.shotsFiredMirror && !(w.burst && g.burstMode)) {
+    // A press edge on a stream that reads held implies a release cmd between ticks (issue #37);
+    // that release's ItemPostFrame zeroed the counter (weapons.cpp pistols zeroing, per-cmd
+    // PostThink [R]). Zero before the gate so the re-press reads counter 0.
+    if (i.triggerEdge) g.shotsFired = 0
     if (i.tick < g.nextFireTick) return null
     g.shotsFired++
     if (g.shotsFired > 1) return null
