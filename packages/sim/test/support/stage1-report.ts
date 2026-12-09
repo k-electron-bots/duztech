@@ -38,7 +38,7 @@ export interface CellReport {
 /** Section-6 cell table header. The not-built channels are named in it (judge 12-08 ruling 2) so a clean
  * Stage 1 result never reads as covering them. */
 export const STAGE1_TABLE_HEADER =
-  'cell | seed | level | msec | rows | shots | hits | hit groups | resyncs | first divergence or none | classes covered | not built: engagement order, weapon switch, reload'
+  'cell | seed | level | msec | rows | shots | hits | hit groups | resyncs | first divergence or none | classes covered | not built: engagement order, weapon switch, reload, m4a1 auto-fire'
 
 // DUZFB is only used with .match() (counts). Never .test() a /g regex: lastIndex persists across
 // calls and a second cell's text can start mid-string and miss the class (judge 12-08 read of #959).
@@ -106,9 +106,12 @@ export function cellReport(
   msec: number,
   capDir: string,
   stem: string,
+  opts?: { in2Override?: number[][] },
 ): CellReport {
   const events: ResyncEvent[] = []
-  const cell = replayCell('stage1-report', capDir, stem, msec, duelEnv(), undefined, { events })
+  const cell = replayCell('stage1-report', capDir, stem, msec, duelEnv(), opts?.in2Override, {
+    events,
+  })
   const d1 = compare(cell.rig[0], cell.sim.out[0], { scenario: `${cellId} ent1` })
   const d2 = compare(cell.rig[1], cell.sim.out[1], { scenario: `${cellId} ent2` })
   const reps = [
@@ -133,7 +136,16 @@ export function cellReport(
     tags.push(POSE_UNINJECTED_TAG)
   }
 
-  const classes = [...classesCovered(cell.evText), ...countPunchDuckJumpArmor(cell.rig[0])]
+  // Coverage classes are match-wide: punch/duck/jump/armor count from either entity's out.csv. The rig
+  // records punch on the victim (out2); the shooter's out1 punch columns stay 0.0000 (MEASURED on the
+  // stage1 captures), so scanning out1 alone would never count the punch class.
+  const classes = [
+    ...new Set([
+      ...classesCovered(cell.evText),
+      ...countPunchDuckJumpArmor(cell.rig[0]),
+      ...countPunchDuckJumpArmor(cell.rig[1]),
+    ]),
+  ]
 
   return {
     cell: cellId,
@@ -161,7 +173,7 @@ export function formatStage1Table(reports: CellReport[]): string {
   const quarantined = reports.filter((r) => r.quarantined)
   const quiet = reports.filter((r) => !r.quarantined && r.quiet)
   const row = (r: CellReport) =>
-    `${r.cell} | ${r.seed} | ${r.level} | ${r.msec} | ${r.rows} | ${r.shots} | ${r.hits} | ${r.hitGroups.join('/') || '-'} | ${r.resyncs} | ${r.firstDivergence} | ${r.classesCovered.join(', ') || '-'}${r.tags.length ? ` | tags: ${r.tags.join(', ')}` : ''}`
+    `${r.cell} | ${r.seed} | ${r.level} | ${r.msec} | ${r.rows} | ${r.shots} | ${r.hits} | ${r.hitGroups.join('/') || '-'} | ${r.resyncs} | ${r.firstDivergence} | ${r.classesCovered.join(', ') || '-'}${r.quiet ? ' | quiet (9D)' : ''}${r.tags.length ? ` | tags: ${r.tags.join(', ')}` : ''}`
   const section = (name: string, rs: CellReport[]) =>
     rs.length ? `\n${name}:\n${rs.map(row).join('\n')}` : ''
   return `${STAGE1_TABLE_HEADER}\n${counted.map(row).join('\n')}${section('quarantined', quarantined)}${section('quiet', quiet)}`
