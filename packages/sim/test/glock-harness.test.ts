@@ -1,7 +1,6 @@
 import { describe, expect, it } from 'vitest'
 import { currentSpread, newGun, startReload, tryFire } from '../src/gun'
-import { bulletSpread } from '../src/rng'
-import { Rng } from '../src/rng'
+import { bulletSpread, Rng } from '../src/rng'
 import { weapon } from '../src/weapons'
 
 /**
@@ -21,6 +20,18 @@ const MEASURED: [number, number][] = [
 ]
 const WALL_DIST = 223.75
 
+// A discrete press is a tap: press, then a no-buttons call. The semi gate is the shots-fired
+// counter (judge 12-08), which only a no-buttons frame zeroes, so the release call is what lets
+// the next press fire.
+const tap = (
+  g: ReturnType<typeof newGun>,
+  input: Parameters<typeof tryFire>[1],
+): ReturnType<typeof tryFire> => {
+  const rays = tryFire(g, input)
+  tryFire(g, { ...input, trigger: false, triggerEdge: false })
+  return rays
+}
+
 describe('glock harness parity (tick-for-tick vs reference)', () => {
   it('reproduces the reference spread draw for seed 0', () => {
     const [x, y] = bulletSpread(0)
@@ -33,7 +44,7 @@ describe('glock harness parity (tick-for-tick vs reference)', () => {
     const g = newGun('glock18')
     const rng = new Rng(1)
     for (let n = 0; n < 8; n++) {
-      const rays = tryFire(g, {
+      const rays = tap(g, {
         tick: 275 + n * 17,
         seed: 0,
         speed2d: 0,
@@ -63,7 +74,7 @@ describe('glock harness parity (tick-for-tick vs reference)', () => {
     const rng = new Rng(1)
     for (let n = 0; n < 5; n++) {
       expect(
-        tryFire(g, {
+        tap(g, {
           tick: 300 + n * 17,
           seed: 0,
           speed2d: 0,
@@ -89,7 +100,7 @@ describe('glock harness parity (tick-for-tick vs reference)', () => {
     for (let n = 0; n < 8; n++) {
       const s = currentSpread(w, g, { speed2d: 0, onGround: true, ducked: false })
       expect(s).toBeCloseTo(expected[n], 4)
-      tryFire(g, {
+      tap(g, {
         tick: 275 + n * 17,
         seed: 0,
         speed2d: 0,
@@ -107,7 +118,7 @@ describe('glock harness parity (tick-for-tick vs reference)', () => {
 
 describe('glock accuracy mechanism (reference formula, measured)', () => {
   const fire = (g: ReturnType<typeof newGun>, tick: number) =>
-    tryFire(g, {
+    tap(g, {
       tick,
       seed: 0,
       speed2d: 0,

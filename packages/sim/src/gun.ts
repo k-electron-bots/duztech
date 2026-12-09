@@ -572,11 +572,20 @@ export function tryFire(g: GunState, i: FireInput): Vec3[] | null {
   if (w.shotsFiredMirror && !i.trigger && !i.trigger2) g.shotsFired = 0
   if (g.reloadDoneTick) return null
   if (!i.trigger) return null
-  // GLOCK18Fire semi branch: `++m_iShotsFired > 1` returns before any timer or clip is touched, so every
-  // held frame with the gate open bumps the counter (no shot). Burst mode takes the other branch.
-  if (w.shotsFiredMirror && !(w.burst && g.burstMode) && i.tick >= g.nextFireTick) g.shotsFired++
-  if (!w.auto && !i.triggerEdge) return null
-  if (i.tick < g.nextFireTick) return null
+  // Semi branch (wpn_glock18.cpp:167, judge-confirmed 2026-12-08): `++m_iShotsFired > 1` returns before
+  // any timer or clip is touched. A press while the refire gate is closed calls nothing (weapons.cpp:1073
+  // CanAttack), the first HELD frame after the gate opens fires (counter 0->1), later held frames bump
+  // and return; a no-buttons frame zeroes the counter above (weapons.cpp:1141). No fresh press edge is
+  // required: the counter, not the edge, is the semi-auto gate. Burst mode takes the other branch (it
+  // resets m_iGlock18ShotsFired, not m_iShotsFired) and keeps the press edge.
+  if (w.shotsFiredMirror && !(w.burst && g.burstMode)) {
+    if (i.tick < g.nextFireTick) return null
+    g.shotsFired++
+    if (g.shotsFired > 1) return null
+  } else {
+    if (!w.auto && !i.triggerEdge) return null
+    if (i.tick < g.nextFireTick) return null
+  }
   if (w.mag > 0 && g.ammo <= 0) {
     // Dry fire [R] (row 1.27, source-read): click, no shot, no reload, next-attack lock 0.2 s. The reload
     // starts later via autoReload, only on a tick with no trigger pull and the lock expired.
