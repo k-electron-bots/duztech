@@ -42,7 +42,7 @@ describe('stage1 report (spec sections 5, 6, 9D)', () => {
     // present) and jump (row 1645, vz 260) from out.csv. Its punch columns are all 0.0000 (the committed
     // capture does not record punch), so no punch class here; no armor change, no head/gut hit.
     expect(report.classesCovered).toEqual(['fire cycle', 'hit groups', 'duck', 'jump'])
-    for (const notBuilt of ['engagement order', 'weapon switch', 'reload']) {
+    for (const notBuilt of ['engagement order', 'weapon switch', 'reload', 'm4a1 auto-fire']) {
       expect(report.classesCovered).not.toContain(notBuilt)
     }
   })
@@ -69,7 +69,7 @@ describe('stage1 report (spec sections 5, 6, 9D)', () => {
   })
 
   it('the table header names the not-built channels; quiet cells are listed separately', () => {
-    expect(STAGE1_TABLE_HEADER).toContain('not built: engagement order, weapon switch, reload')
+    expect(STAGE1_TABLE_HEADER).toContain('not built: engagement order, weapon switch, reload, m4a1 auto-fire')
     const quietReport = { ...report, quiet: true, cell: 'quiet-cell' }
     const table = formatStage1Table([report, quietReport])
     expect(table.startsWith(STAGE1_TABLE_HEADER)).toBe(true)

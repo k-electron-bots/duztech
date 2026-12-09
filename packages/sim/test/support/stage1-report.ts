@@ -38,7 +38,7 @@ export interface CellReport {
 /** Section-6 cell table header. The not-built channels are named in it (judge 12-08 ruling 2) so a clean
  * Stage 1 result never reads as covering them. */
 export const STAGE1_TABLE_HEADER =
-  'cell | seed | level | msec | rows | shots | hits | hit groups | resyncs | first divergence or none | classes covered | not built: engagement order, weapon switch, reload'
+  'cell | seed | level | msec | rows | shots | hits | hit groups | resyncs | first divergence or none | classes covered | not built: engagement order, weapon switch, reload, m4a1 auto-fire'
 
 // DUZFB is only used with .match() (counts). Never .test() a /g regex: lastIndex persists across
 // calls and a second cell's text can start mid-string and miss the class (judge 12-08 read of #959).
@@ -46,7 +46,7 @@ const DUZFB = /DUZFB /g
 const HITGROUP = /DUZDMG .*hitgroup=(\d+)/g
 
 /** Section-5 coverage classes, counted from the rig events and out.csv. Channels not built for Stage 1
- * (engagement order, weapon switch, reload) never appear here. Flinch is INFERRED from the dmg hit groups
+ * (engagement order, weapon switch, reload, m4a1 auto-fire) never appear here. Flinch is INFERRED from the dmg hit groups
  * (head/stomach classes), the flinch-pose DUZPOSE log is a separate capture mode. */
 export function classesCovered(evText: string): string[] {
   const classes: string[] = []
@@ -131,7 +131,7 @@ export function cellReport(
 
   const quarantined = isQuarantined(events, cell.resyncSpec?.overflow)
   const tags: string[] = []
-  if (events.length > 0) tags.push(RESYNC_MATCH_TAG)
+  if (events.length > 0 && !quarantined && !quiet) tags.push(RESYNC_MATCH_TAG)
   if (reps.length > 0 && events.length > 0 && isPoseDependent(reps[0].d.quantity)) {
     tags.push(POSE_UNINJECTED_TAG)
   }
