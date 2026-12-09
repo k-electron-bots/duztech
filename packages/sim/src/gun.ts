@@ -572,10 +572,11 @@ export function tryFire(g: GunState, i: FireInput): Vec3[] | null {
   if (w.shotsFiredMirror && !i.trigger && !i.trigger2) g.shotsFired = 0
   if (g.reloadDoneTick) return null
   if (!i.trigger) return null
-  // Semi branch (wpn_glock18.cpp:167, judge-confirmed 2026-12-08): `++m_iShotsFired > 1` returns before
-  // any timer or clip is touched. A press while the refire gate is closed calls nothing (weapons.cpp:1073
-  // CanAttack), the first HELD frame after the gate opens fires (counter 0->1), later held frames bump
-  // and return; a no-buttons frame zeroes the counter above (weapons.cpp:1141). No fresh press edge is
+  // Semi branch (judge-confirmed 2026-12-08): `++m_iShotsFired > 1` inside GLOCK18Fire (wpn_glock18.cpp)
+  // returns before any timer or clip is touched. A press while the refire gate is closed calls nothing
+  // (the IN_ATTACK branch in weapons.cpp runs PrimaryAttack only when CanAttack passes), the first HELD
+  // frame after the gate opens fires (counter 0->1), later held frames bump and return; a no-buttons
+  // frame zeroes the counter above (weapons.cpp, pistols). No fresh press edge is
   // required: the counter, not the edge, is the semi-auto gate. Burst mode takes the other branch (it
   // resets m_iGlock18ShotsFired, not m_iShotsFired) and keeps the press edge.
   if (w.shotsFiredMirror && !(w.burst && g.burstMode)) {
