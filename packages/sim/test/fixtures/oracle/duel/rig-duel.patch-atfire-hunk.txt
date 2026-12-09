@@ -1,0 +1,10 @@
+--- a/regamedll/dlls/cbase.cpp
++++ b/regamedll/dlls/cbase.cpp
+@@ -1268,6 +1268,7 @@
+ VectorRef CBaseEntity::__API_HOOK(FireBullets3)(VectorRef vecSrc, VectorRef vecDirShooting, float vecSpread, float flDistance, int iPenetration, int iBulletType, int iDamage, float flRangeModifier, entvars_t *pevAttacker, bool bPistol, int shared_rand)
+ {
+ 	static Vector vecRet;
++	{ if (getenv("DUZ_DUEL")) { int duzAtt = pevAttacker ? ENTINDEX(ENT(pevAttacker)) : 0; for (int duzK = 1; duzK <= 2; duzK++) { CBasePlayer *pp = UTIL_PlayerByIndex(duzK); if (pp) printf("DUZPOSEF t=%.4f %s ent=%d gaityaw=%.5f yawmod=%.5f blend0=%d blend1=%d frame=%.4f seq=%d gaitseq=%d ang=%.4f,%.4f,%.4f org=%.4f,%.4f,%.4f\n", gpGlobals->time, duzK == duzAtt ? "shooter" : "victim", duzK, (float)pp->m_flGaityaw, (float)pp->m_flYawModifier, (int)pp->pev->blending[0], (int)pp->pev->blending[1], (float)pp->pev->frame, (int)pp->pev->sequence, (int)pp->pev->gaitsequence, pp->pev->angles.x, pp->pev->angles.y, pp->pev->angles.z, pp->pev->origin.x, pp->pev->origin.y, pp->pev->origin.z); } } }
+ 
+ 	int iOriginalPenetration = iPenetration;
+ 	int iPenetrationPower;
