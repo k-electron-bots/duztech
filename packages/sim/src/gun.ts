@@ -580,9 +580,12 @@ export function tryFire(g: GunState, i: FireInput): Vec3[] | null {
   // required: the counter, not the edge, is the semi-auto gate. Burst mode takes the other branch (it
   // resets m_iGlock18ShotsFired, not m_iShotsFired) and keeps the press edge.
   if (w.shotsFiredMirror && !(w.burst && g.burstMode)) {
-    // A press edge on a stream that reads held implies a release cmd between ticks (issue #37);
-    // that release's ItemPostFrame zeroed the counter (weapons.cpp pistols zeroing, per-cmd
-    // PostThink [R]). Zero before the gate so the re-press reads counter 0.
+    // A press edge on a stream that reads held implies a release cmd between ticks (issue #37,
+    // INFERRED: no rig pin shows an inter-tick release; it reaches the sim only on multi-cmd
+    // ticks, firePresses > 0). That release's ItemPostFrame zeroed the counter (weapons.cpp
+    // pistols zeroing, per-cmd PostThink [R]). Zero before the gate so the re-press reads
+    // counter 0. Inert for bot streams: every bot edge follows a real release frame, which
+    // already zeroed above (MEASURED: the #973 kills-band ablations (a)=(b)=(c)=(d) exactly).
     if (i.triggerEdge) g.shotsFired = 0
     if (i.tick < g.nextFireTick) return null
     g.shotsFired++
