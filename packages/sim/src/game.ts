@@ -56,7 +56,7 @@ import {
   unduckDrain,
   wadeAudible,
 } from './footsteps'
-import { type GaitState, gaitSequence, newGaitState, stepGait } from './gait'
+import { type GaitState, dispatchGaitSeq, newGaitState, stepGait } from './gait'
 import {
   autoReload,
   BURST_FOLLOWUP_DAMAGE,
@@ -774,7 +774,7 @@ export class Game {
           b1: p.gait.blend1,
           yaw: p.gait.yaw,
           anglesX: -p.move.pitch / 3,
-          seq: gaitSequence(Math.hypot(p.move.vel[0], p.move.vel[1]), p.move.ducked, p.gait.airLatch),
+          seq: p.gait.gaitseq, // the held pev->gaitsequence (dispatchGaitSeq); not a live recompute
         },
         aimFrame: p.aimFrame.frame,
         painSeq: this.tick < p.painUntilTick && p.painSeq ? p.painSeq : undefined,
@@ -1070,6 +1070,8 @@ export class Game {
     for (const p of this.players.values())
       if (p.alive) {
         stepGait(p.gait, p.move.pos, p.move.yaw, p.move.pitch, DT, p.move.onGround)
+        // The SetAnimation dispatch gate (player.cpp:5457-5464): pev->gaitsequence changes only here.
+        dispatchGaitSeq(p.gait, p.move.vel, p.move.onGround, p.move.ducked)
         // The xy-zero PLAYER_IDLE dispatch (player.cpp:5463-5465): with the flinch having dropped the
         // HOP/LEAP guard, the ACT_WALK tail rewrites the gait. An UNFLINCHED airborne victim keeps
         // the latch (the guard holds), so only the flinch-exposed latch clears here [R].
@@ -1113,6 +1115,7 @@ export class Game {
     p.painUntilTick = 0
     p.gait.airLatch = true
     p.gait.airFlinch = false
+    p.gait.gaitseq = 6 // GAITSEQ.jump: the PLAYER_JUMP dispatch writes HOP (player.cpp:2820-2822)
   }
 
   private resolveShot(p: Player, rays: Vec3[], ev: GameEvent[], burstFollowUp = false): void {

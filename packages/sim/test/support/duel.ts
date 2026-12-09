@@ -15,7 +15,7 @@
 
 import { DT } from '../../src/constants'
 import { chainBaseDamages } from '../../src/damage'
-import { gaitSequence } from '../../src/gait'
+
 import {
   Game,
   type GameEvent,
@@ -166,7 +166,7 @@ export interface PoseDump {
   yaw: number
   aimFrame: number
   pos: [number, number, number]
-  /** pev->gaitsequence equivalent: gaitSequence(speed2D, ducked, airLatch) at the dump tick. */
+  /** pev->gaitsequence: the held dispatch value (pre-tick sample for the at-fire phase). */
   gaitSeq: number
   /** Active pain/flinch sequence (0|99|100) inside its hold window at dump time (POST-step for the
    * shot dump: a hit this tick already applied; use ShotDump's painSeqPre for the pre-trace state). */
@@ -397,11 +397,12 @@ export function runDuel(spec: DuelSpec, in1: number[][], in2In: number[][]): Due
         untilTick: p.painUntilTick,
       }))
       const latchPre: boolean[] = ps.map((p) => p.gait.airLatch ?? false)
+      const gaitseqPre: number[] = ps.map((p) => p.gait.gaitseq)
       const ev = g.step()
       if (j === 0) rowTicks.push(g.tick)
       collect(ev, events, k)
       collectHits(ev, hits, k, ps)
-      collectShotDumps(ev, shots, k, ps, g, painPre, latchPre)
+      collectShotDumps(ev, shots, k, ps, g, painPre, latchPre, gaitseqPre)
       spec.onTick?.(g, ps, k)
     }
     // Sampled after the whole window; countdowns are read against the clock at the window end, which is the start of the
@@ -681,7 +682,7 @@ function poseDump(p: Player, tick?: number): PoseDump {
     yaw: p.move.yaw,
     aimFrame: p.aimFrame.frame,
     pos: [p.move.pos[0], p.move.pos[1], p.move.pos[2]],
-    gaitSeq: gaitSequence(Math.hypot(p.move.vel[0], p.move.vel[1]), p.move.ducked, p.gait.airLatch),
+    gaitSeq: p.gait.gaitseq, // the held pev->gaitsequence (dispatchGaitSeq state)
     painSeq: tick !== undefined && tick < p.painUntilTick && p.painSeq ? p.painSeq : undefined,
     ducked: p.move.ducked,
   }
@@ -697,6 +698,7 @@ function collectShotDumps(
   g: Game,
   painPre: ({ tick: number } & PainSnap)[],
   latchPre: boolean[],
+  gaitseqPre: number[],
 ): void {
   const shot = ev.find((e) => e.t === 'shot')
   if (shot?.t !== 'shot') return
@@ -735,12 +737,11 @@ function collectShotDumps(
   // (A same-tick breaking hit clears the latch at damage time, after the sample: s0-l2 t=221.36,
   // s1-l3 t=224.87 both print gaitseq 6.) Speed is the end-of-tick value; the pre-damage speed differs
   // only through this shot's own knockback, and every measured airborne fire is in the speed-0 band.
+  // The fire-time pev->gaitsequence: the trace consumed the held value before this tick's
+  // PostThink-end dispatch, and a victim jumping later in the frame has not dispatched at the
+  // at-fire read, so the pre-tick sample is the value the print wants (the same phase as painPre).
   const fireGaitSeq = (pl: Player) =>
-    gaitSequence(
-      Math.hypot(pl.move.vel[0], pl.move.vel[1]),
-      pl.move.ducked,
-      (latchPre[pl.id - 1] ?? false) || pl.move.jumpedThisStep === true,
-    )
+    pl.move.jumpedThisStep === true ? 6 : (gaitseqPre[pl.id - 1] ?? pl.gait.gaitseq)
   into.push({
     row,
     ent: shot.id,
