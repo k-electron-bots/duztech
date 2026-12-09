@@ -73,30 +73,37 @@ describe('phantom-reload artifact (judge 12-08, resync fix first)', () => {
     expect(p.guns[2]?.reloadDoneTick).toBe(0)
   })
 
-  it('s0-l1 with resync on: the clip injection holds (7), no phantom refill to 20, one clip resync', () => {
-    const spec = { scenario: 'p1-glock-v2' as const, seed: 0, level: 1, msec: 10 }
+  it('s6-l3 with resync on: health injections hold, no phantom clip refill', () => {
+    // With the semi-refire fix in, s0-l1 diverges nowhere (its clip divergences were the lost-shot
+    // mechanism itself), so the phantom guard moved to s6-l3: the ent2 health injections at rows 279 and
+    // 768 fire with rig nextattack -0.001 (<= 0), and the pre-fix inject() would have written
+    // reloadDoneTick = tick and refilled the victim's clip to mag 20. Rig ent2 clip stays 12 through the
+    // window (rig values, judge condition 1). The vy resync at 1081 is the cell's third genuine
+    // divergence, unchanged by either fix.
+    // NOTE (judge merge condition, 12-08): this events list is a characterization of KNOWN
+    // divergences, not an oracle parity pin. Never cite it in a ledger row as parity.
+    const spec = { scenario: 'p1-glock-v2' as const, seed: 6, level: 3, msec: 10 }
     const { a, b } = streamPairRows(spec)
     const events: ResyncEvent[] = []
     const cell = replayCell(
       'resync-no-phantom-reload',
       'duel/stage1-capture/',
-      'p1-glock-v2-s0-l1-m10-r1',
+      'p1-glock-v2-s6-l3-m10-r1',
       10,
       duelEnv(),
       parseIn(streamCsv({ ...spec, client: 'b' }, b)),
       { events },
       parseIn(streamCsv({ ...spec, client: 'a' }, a)),
     )
-    const clip = cell.sim.out[0].header.indexOf('clip')
-    // Rig value after the row-684 injection (judge condition: expected values are the RIG's, never the sim's).
-    expect(cell.sim.out[0].rows[685]?.[clip]).toBe(7)
-    expect(cell.sim.out[0].rows[686]?.[clip]).toBe(7)
-    // Exactly two clip resyncs: 684 and 767 are both the genuine acc/clip-class mechanism (the sim
-    // consumes a press edge while its refire gate is closed; rig clip drops, sim clip does not) and go
-    // away when the semi-refire fix lands. The artifact-chasing rows 685/686/687 (sim=20) are gone.
-    const clipEvents = events.filter((e) => e.col === 'clip')
-    expect(clipEvents.map((e) => e.row)).toEqual([684, 767])
-    expect(clipEvents.every((e) => e.sim !== 20)).toBe(true)
+    const clip2 = cell.sim.out[1].header.indexOf('clip')
+    expect(cell.sim.out[1].rows[280]?.[clip2]).toBe(12)
+    expect(cell.sim.out[1].rows[281]?.[clip2]).toBe(12)
+    expect(events.map((e) => `${e.ent}:${e.row}:${e.col}`)).toEqual([
+      '2:279:health',
+      '2:768:health',
+      '2:1081:vy',
+    ])
+    expect(events.every((e) => e.sim !== 20)).toBe(true)
   })
 })
 
