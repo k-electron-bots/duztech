@@ -168,7 +168,8 @@ export interface PoseDump {
   pos: [number, number, number]
   /** pev->gaitsequence equivalent: gaitSequence(speed2D, ducked) at the dump tick (the hop/leap latch is not ported). */
   gaitSeq: number
-  /** Active pain/flinch sequence (0|99|100) inside its hold window, else undefined (game.ts bodies()). */
+  /** Active pain/flinch sequence (0|99|100) inside its hold window at dump time (POST-step for the
+   * shot dump: a hit this tick already applied; use ShotDump's painSeqPre for the pre-trace state). */
   painSeq?: 0 | 99 | 100
   /** FL_DUCKING at the dump tick (the org comparison needs it: the csv z prints +18 ducked, +36 standing). */
   ducked: boolean
@@ -182,6 +183,14 @@ export interface PoseDump {
  * triple is reconstructed for the unblocked single-target path (no walls, no burst follow-ups);
  * it is exact for the p1-glock stage1 cells and absent elsewhere.
  */
+/** Pain/flinch state captured BEFORE the tick's step runs (the state the trace saw); a hit this
+ * tick sets the post value, so the post-step read alone cannot answer "was the victim flinching
+ * when the ray was cast" (judge 12-08, #968 review). */
+export interface PainSnap {
+  seq: 0 | 99 | 100
+  untilTick: number
+}
+
 export interface ShotDump {
   row: number
   ent: number
@@ -190,11 +199,16 @@ export interface ShotDump {
   group: string | null
   /** Game tick minus the viewTick the trace used (0 for the m10 cells: the harness claims the shot's own tick). */
   rewindTicks: number
-  /** base (currentDamage), after range falloff (chainBaseDamages), applied (hit event dmg). Hits only. */
-  dmg?: { pre: number; post: number; applied: number }
+  /** base (currentDamage), after range falloff (chainBaseDamages), applied (the integer hit EVENT value,
+   * not necessarily the health removed), and the unblocked trace distance the falloff used. Hits only. */
+  dmg?: { pre: number; post: number; applied: number; od: number }
   pose: {
-    victim: PoseDump & { tracedPos: [number, number, number] | null }
-    shooter: PoseDump
+    victim: PoseDump & {
+      tracedPos: [number, number, number] | null
+      /** Active pain sequence before this tick's step (pre-shot), else undefined. */
+      painSeqPre?: 0 | 99 | 100
+    }
+    shooter: PoseDump & { painSeqPre?: 0 | 99 | 100 }
   }
 }
 
@@ -377,11 +391,16 @@ export function runDuel(spec: DuelSpec, in1: number[][], in2In: number[][]): Due
             scope: spec.holdFire === 'command' ? false : ci.scope,
           }
       }
+      const painPre: ({ tick: number } & PainSnap)[] = ps.map((p) => ({
+        tick: g.tick,
+        seq: p.painSeq,
+        untilTick: p.painUntilTick,
+      }))
       const ev = g.step()
       if (j === 0) rowTicks.push(g.tick)
       collect(ev, events, k)
       collectHits(ev, hits, k, ps)
-      collectShotDumps(ev, shots, k, ps, g)
+      collectShotDumps(ev, shots, k, ps, g, painPre)
       spec.onTick?.(g, ps, k)
     }
     // Sampled after the whole window; countdowns are read against the clock at the window end, which is the start of the
@@ -675,6 +694,7 @@ function collectShotDumps(
   row: number,
   ps: Player[],
   g: Game,
+  painPre: ({ tick: number } & PainSnap)[],
 ): void {
   const shot = ev.find((e) => e.t === 'shot')
   if (shot?.t !== 'shot') return
@@ -701,7 +721,11 @@ function collectShotDumps(
     const post = chainBaseDamages(pre, currentRangeMod(w, gun), [
       { od, dist: od * rawLen },
     ])[0] as number
-    dmg = { pre, post, applied: hit.dmg }
+    dmg = { pre, post, applied: hit.dmg, od }
+  }
+  const preOf = (p: Player) => {
+    const pre = painPre[p.id - 1]
+    return pre && pre.tick < pre.untilTick && pre.seq ? pre.seq : undefined
   }
   into.push({
     row,
@@ -711,8 +735,8 @@ function collectShotDumps(
     rewindTicks,
     dmg,
     pose: {
-      victim: { ...poseDump(victim, tick), tracedPos },
-      shooter: poseDump(shooter, tick),
+      victim: { ...poseDump(victim, tick), tracedPos, painSeqPre: preOf(victim) },
+      shooter: { ...poseDump(shooter, tick), painSeqPre: preOf(shooter) },
     },
   })
 }
