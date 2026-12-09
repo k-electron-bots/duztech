@@ -166,7 +166,7 @@ export interface PoseDump {
   yaw: number
   aimFrame: number
   pos: [number, number, number]
-  /** pev->gaitsequence equivalent: gaitSequence(speed2D, ducked) at the dump tick (the hop/leap latch is not ported). */
+  /** pev->gaitsequence equivalent: gaitSequence(speed2D, ducked, airLatch) at the dump tick. */
   gaitSeq: number
   /** Active pain/flinch sequence (0|99|100) inside its hold window at dump time (POST-step for the
    * shot dump: a hit this tick already applied; use ShotDump's painSeqPre for the pre-trace state). */
@@ -181,7 +181,7 @@ export interface PoseDump {
  * post-step state - the two differ by one tick of motion and were conflated once), the rewind
  * depth, and the damage triple. Test-only diagnostic; the live game is untouched. The damage
  * triple is reconstructed for the unblocked single-target path (no walls, no burst follow-ups);
- * it is exact for the p1-glock stage1 cells and absent elsewhere.
+ * it is exact for the p1-glock stage1 cells and inexact elsewhere (multi-ray shots pair dirs[0]/ends[0] with the first hit).
  */
 /** Pain/flinch state captured BEFORE the tick's step runs (the state the trace saw); a hit this
  * tick sets the post value, so the post-step read alone cannot answer "was the victim flinching
@@ -396,11 +396,12 @@ export function runDuel(spec: DuelSpec, in1: number[][], in2In: number[][]): Due
         seq: p.painSeq,
         untilTick: p.painUntilTick,
       }))
+      const latchPre: boolean[] = ps.map((p) => p.gait.airLatch ?? false)
       const ev = g.step()
       if (j === 0) rowTicks.push(g.tick)
       collect(ev, events, k)
       collectHits(ev, hits, k, ps)
-      collectShotDumps(ev, shots, k, ps, g, painPre)
+      collectShotDumps(ev, shots, k, ps, g, painPre, latchPre)
       spec.onTick?.(g, ps, k)
     }
     // Sampled after the whole window; countdowns are read against the clock at the window end, which is the start of the
@@ -680,7 +681,7 @@ function poseDump(p: Player, tick?: number): PoseDump {
     yaw: p.move.yaw,
     aimFrame: p.aimFrame.frame,
     pos: [p.move.pos[0], p.move.pos[1], p.move.pos[2]],
-    gaitSeq: gaitSequence(Math.hypot(p.move.vel[0], p.move.vel[1]), p.move.ducked),
+    gaitSeq: gaitSequence(Math.hypot(p.move.vel[0], p.move.vel[1]), p.move.ducked, p.gait.airLatch),
     painSeq: tick !== undefined && tick < p.painUntilTick && p.painSeq ? p.painSeq : undefined,
     ducked: p.move.ducked,
   }
@@ -695,6 +696,7 @@ function collectShotDumps(
   ps: Player[],
   g: Game,
   painPre: ({ tick: number } & PainSnap)[],
+  latchPre: boolean[],
 ): void {
   const shot = ev.find((e) => e.t === 'shot')
   if (shot?.t !== 'shot') return
@@ -725,8 +727,20 @@ function collectShotDumps(
   }
   const preOf = (p: Player) => {
     const pre = painPre[p.id - 1]
-    return pre && pre.tick < pre.untilTick && pre.seq ? pre.seq : undefined
+    // The trace runs at pre.tick + 1 (step() increments at its start): match the engine's own window (game.ts damage check tick < painUntilTick).
+    return pre && pre.tick + 1 < pre.untilTick && pre.seq ? pre.seq : undefined
   }
+  // The at-fire gait sample is pre-damage: rebuild the latch as it stood between the movement phase and
+  // this shot's damage - the start-of-tick latch, plus a jump applied in this tick's movement frame.
+  // (A same-tick breaking hit clears the latch at damage time, after the sample: s0-l2 t=221.36,
+  // s1-l3 t=224.87 both print gaitseq 6.) Speed is the end-of-tick value; the pre-damage speed differs
+  // only through this shot's own knockback, and every measured airborne fire is in the speed-0 band.
+  const fireGaitSeq = (pl: Player) =>
+    gaitSequence(
+      Math.hypot(pl.move.vel[0], pl.move.vel[1]),
+      pl.move.ducked,
+      (latchPre[pl.id - 1] ?? false) || pl.move.jumpedThisStep === true,
+    )
   into.push({
     row,
     ent: shot.id,
@@ -735,8 +749,8 @@ function collectShotDumps(
     rewindTicks,
     dmg,
     pose: {
-      victim: { ...poseDump(victim, tick), tracedPos, painSeqPre: preOf(victim) },
-      shooter: { ...poseDump(shooter, tick), painSeqPre: preOf(shooter) },
+      victim: { ...poseDump(victim, tick), tracedPos, painSeqPre: preOf(victim), gaitSeq: fireGaitSeq(victim) },
+      shooter: { ...poseDump(shooter, tick), painSeqPre: preOf(shooter), gaitSeq: fireGaitSeq(shooter) },
     },
   })
 }

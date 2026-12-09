@@ -75,11 +75,14 @@ describe('phantom-reload artifact (judge 12-08, resync fix first)', () => {
 
   it('s6-l3 with resync on: health injections hold, no phantom clip refill', () => {
     // With the semi-refire fix in, s0-l1 diverges nowhere (its clip divergences were the lost-shot
-    // mechanism itself), so the phantom guard moved to s6-l3: the ent2 health injections at rows 279 and
-    // 768 fire with rig nextattack -0.001 (<= 0), and the pre-fix inject() would have written
-    // reloadDoneTick = tick and refilled the victim's clip to mag 20. Rig ent2 clip stays 12 through the
-    // window (rig values, judge condition 1). The vy resync at 1081 is the cell's third genuine
-    // divergence, unchanged by either fix.
+    // mechanism itself), so the phantom guard moved to s6-l3. The air gait latch (order A, 12-09)
+    // then removed the two health divergences at rows 279 and 768 outright: the sim now places the
+    // airborne victim's pose as the rig does and those shots land identically (measured: sim ent2
+    // health == rig at rows 279-281 and 768-770 with no injection). The phantom guard's original
+    // intent - inject() with a non-positive rig nextattack must never touch reloadDoneTick or the
+    // clip - is still exercised by the remaining vy injection below and by the unit pin in
+    // differential-loop.test.ts. Rig ent2 clip stays 12 through the window (rig values, judge
+    // condition 1). The vy resync at 1081 is the cell's remaining genuine divergence.
     // NOTE (judge merge condition, 12-08): this events list is a characterization of KNOWN
     // divergences, not an oracle parity pin. Never cite it in a ledger row as parity.
     const spec = { scenario: 'p1-glock-v2' as const, seed: 6, level: 3, msec: 10 }
@@ -98,11 +101,7 @@ describe('phantom-reload artifact (judge 12-08, resync fix first)', () => {
     const clip2 = cell.sim.out[1].header.indexOf('clip')
     expect(cell.sim.out[1].rows[280]?.[clip2]).toBe(12)
     expect(cell.sim.out[1].rows[281]?.[clip2]).toBe(12)
-    expect(events.map((e) => `${e.ent}:${e.row}:${e.col}`)).toEqual([
-      '2:279:health',
-      '2:768:health',
-      '2:1081:vy',
-    ])
+    expect(events.map((e) => `${e.ent}:${e.row}:${e.col}`)).toEqual(['2:1081:vy'])
     expect(events.every((e) => e.sim !== 20)).toBe(true)
   })
 })

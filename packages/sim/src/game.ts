@@ -774,7 +774,7 @@ export class Game {
           b1: p.gait.blend1,
           yaw: p.gait.yaw,
           anglesX: -p.move.pitch / 3,
-          seq: gaitSequence(Math.hypot(p.move.vel[0], p.move.vel[1]), p.move.ducked),
+          seq: gaitSequence(Math.hypot(p.move.vel[0], p.move.vel[1]), p.move.ducked, p.gait.airLatch),
         },
         aimFrame: p.aimFrame.frame,
         painSeq: this.tick < p.painUntilTick && p.painSeq ? p.painSeq : undefined,
@@ -917,7 +917,7 @@ export class Game {
         // and m_bCanShoot=false (multiplay_gamerules.cpp:3752), no FL_FROZEN; the replica pins
         // maxspeed 0 (rig measured 0.0 on fake clients) - divergence flagged for the harness
         // (ledger 1.45). The step timer still counts down (PM_ReduceTimers runs frozen or not).
-        if (!inp.hold)
+        if (!inp.hold) {
           stepPlayer(
             this.map.bsp,
             p.move,
@@ -926,6 +926,8 @@ export class Game {
             inp.dt,
             this.bodiesFor(p),
           )
+          this.applyJumpGait(p)
+        }
         this.trackDuckFlip(p)
         stepCountdown(p.step, inp.dt === undefined ? 1000 / TICK_RATE : inp.dt * 1000)
         // CWeaponBox::Touch has no freeze gate (weapons.cpp:2012-2036): a frozen player standing on a resting box takes it.
@@ -934,7 +936,7 @@ export class Game {
       }
       const g = this.gun(p)
       const wasDucking = p.move.ducking
-      if (!inp.hold)
+      if (!inp.hold) {
         stepPlayer(
           this.map.bsp,
           p.move,
@@ -943,6 +945,8 @@ export class Game {
           inp.dt,
           this.bodiesFor(p),
         )
+        this.applyJumpGait(p)
+      }
       if (!inp.hold) this.trackDuckFlip(p)
       // A hold tick runs no movement step: a landing flagged by the previous step must not apply twice.
       // The hit-slowdown modifier also skips its PreThink recovery on a hold tick (it lives in
@@ -1065,7 +1069,7 @@ export class Game {
     // StudioProcessGait runs at the end of PostThink for every living player (player.cpp:5520).
     for (const p of this.players.values())
       if (p.alive) {
-        stepGait(p.gait, p.move.pos, p.move.yaw, p.move.pitch, DT)
+        stepGait(p.gait, p.move.pos, p.move.yaw, p.move.pitch, DT, p.move.onGround)
         // StudioFrameAdvance: the animated knife/elite aim frame (pev->frame), reset when the aim class changes.
         stepAimFrame(
           p.aimFrame,
@@ -1082,6 +1086,25 @@ export class Game {
     } else if (this.phase === 'dwell' && this.tick >= this.dwellUntilTick)
       ev.push(...this.startRound())
     return ev
+  }
+
+  /**
+   * SetAnimation(PLAYER_JUMP) runs in the victim's own frame (player.cpp:4527 area). The reference
+   * processes each entity's whole frame in entity order, the shooter before the victim (measured:
+   * the at-fire print reads the victim's end-of-previous-frame state, and the s1-l3 clip/pose
+   * sequence only fits ent1 firing before ent2 moves within the frame). A flinch the shooter's hit
+   * started earlier in the SAME frame is therefore wiped by the victim's jump later in that frame:
+   * the jump case sets m_Activity = ACT_HOP over any activity, a running flinch included
+   * (player.cpp:2691-2695), and the SetAnimation tail resets the sequence (player.cpp:3171-3177).
+   * A hit on a LATER frame starts its flinch after the latch exists and kills it (the flinch case
+   * overwrites m_Activity, player.cpp:1232-1241/1256, dropping the HOP/LEAP guard at :2764-2776).
+   * The sim's fused per-player loop shares this order, so no guard is needed here.
+   */
+  private applyJumpGait(p: Player): void {
+    if (!p.move.jumpedThisStep) return
+    p.painSeq = 0
+    p.painUntilTick = 0
+    p.gait.airLatch = true
   }
 
   private resolveShot(p: Player, rays: Vec3[], ev: GameEvent[], burstFollowUp = false): void {
@@ -1163,7 +1186,15 @@ export class Game {
         )
         this.damage(p, victim, r.health, r.armorLoss, hit.group, w.id, ev)
         // gut_flinch (seq 99) for every group but head and chest (those play head_flinch, seq not in the data yet); the sequence the trace sees from the next tick.
-        if (victim.alive) startFlinch(victim, this.tick, painSeqFor(hit.group))
+        if (victim.alive) {
+          const want = painSeqFor(hit.group)
+          startFlinch(victim, this.tick, want)
+          // TakeDamage calls SetAnimation(PLAYER_FLINCH/LARGE_FLINCH) on every player-attacker hit
+          // (player.cpp:1232-1241, 1256): the flinch case overwrites m_Activity with ACT_FLINCH, so the
+          // HOP/LEAP guard (player.cpp:2721-2729) no longer protects the jump gait and the ACT_WALK
+          // tail (player.cpp:2929-2934) rewrites gaitsequence by speed at the victim's next PostThink.
+          if (want) victim.gait.airLatch = false
+        }
         // Hit slowdown (row 1.130): the small branch starts ground-velocity recovery from 0.5
         // with no knockback; the large branch (shouldDoLargeFlinch, no roll) knocks the victim
         // 170 u/s away from the attacker and starts recovery at 0.65, but only under 300 u/s
