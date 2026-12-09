@@ -7,6 +7,7 @@ import { DT } from '../../src/constants'
 import { type Csv, compare, conditionMismatch, parseCsv, type Report, textLine } from './divergence'
 import {
   type ClientSpec,
+  type DuelSpec,
   checkPinned,
   parseIn,
   parseKickBackDraws,
@@ -116,7 +117,7 @@ export function replayCell(
   msec: number,
   env: Record<string, string>,
   in2Override?: number[][],
-  resync?: { events: ResyncEvent[]; mutate?: (rig: [Csv, Csv]) => void },
+  resync?: { events: ResyncEvent[]; mutate?: (rig: [Csv, Csv]) => void; onTick?: DuelSpec['onTick'] },
   in1Override?: number[][],
 ): {
   rig: [Csv, Csv]
@@ -176,6 +177,7 @@ export function replayCell(
       rows: [rig[0].rows.length, rig[1].rows.length],
       time0,
       resync: rsSpec,
+      onTick: resync?.onTick,
     },
     in1,
     in2,

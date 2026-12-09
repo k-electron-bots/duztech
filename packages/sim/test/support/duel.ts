@@ -14,8 +14,16 @@
 // against the rig's row 0 before any diff is reported; a mismatch is CONDITION MISMATCH, not a divergence.
 
 import { DT } from '../../src/constants'
-import { Game, type GameEvent, type Player, type PlayerInput } from '../../src/game'
-import { type GunState, newGun } from '../../src/gun'
+import { chainBaseDamages } from '../../src/damage'
+import { gaitSequence } from '../../src/gait'
+import {
+  Game,
+  type GameEvent,
+  LAG_COMP_WINDOW_TICKS,
+  type Player,
+  type PlayerInput,
+} from '../../src/game'
+import { currentDamage, currentRangeMod, type GunState, newGun } from '../../src/gun'
 import { loadArena } from '../../src/maps/arena'
 import { weapon } from '../../src/weapons'
 import type { Csv, Ev } from './divergence'
@@ -133,6 +141,9 @@ export interface DuelSpec {
   /** Resync seam (spec section 4, test tool): at each first divergence, inject the reference row's
    * state and continue; events carry one ledger entry per resync. ABSENT = off (byte-identical replay). */
   resync?: ResyncSpec
+  /** Test-only diagnostic hook: called after each tick's step with the live players and the row index.
+   * Read-only use (per-tick gait dumps for the judge's s2-l2 mechanism question); ABSENT = off. */
+  onTick?: (g: Game, ps: Player[], row: number) => void
 }
 
 /** One sim bullet hit on the row grid: gun position, hit point, group name and the traveled distance. Test-only, for the hit-group diff against the rig's DUZHITF (src, end, hg). */
@@ -155,6 +166,50 @@ export interface PoseDump {
   yaw: number
   aimFrame: number
   pos: [number, number, number]
+  /** pev->gaitsequence equivalent: gaitSequence(speed2D, ducked) at the dump tick (the hop/leap latch is not ported). */
+  gaitSeq: number
+  /** Active pain/flinch sequence (0|99|100) inside its hold window at dump time (POST-step for the
+   * shot dump: a hit this tick already applied; use ShotDump's painSeqPre for the pre-trace state). */
+  painSeq?: 0 | 99 | 100
+  /** FL_DUCKING at the dump tick (the org comparison needs it: the csv z prints +18 ducked, +36 standing). */
+  ducked: boolean
+}
+
+/**
+ * Per-shot dump, hits AND misses (judge 12-08 order 4). Carries the pose inputs, the traced victim
+ * snapshot the trace consumed (the start-of-tick history at the claimed viewTick, NOT the live
+ * post-step state - the two differ by one tick of motion and were conflated once), the rewind
+ * depth, and the damage triple. Test-only diagnostic; the live game is untouched. The damage
+ * triple is reconstructed for the unblocked single-target path (no walls, no burst follow-ups);
+ * it is exact for the p1-glock stage1 cells and absent elsewhere.
+ */
+/** Pain/flinch state captured BEFORE the tick's step runs (the state the trace saw); a hit this
+ * tick sets the post value, so the post-step read alone cannot answer "was the victim flinching
+ * when the ray was cast" (judge 12-08, #968 review). */
+export interface PainSnap {
+  seq: 0 | 99 | 100
+  untilTick: number
+}
+
+export interface ShotDump {
+  row: number
+  ent: number
+  /** Hit target, null on a miss. */
+  victim: number | null
+  group: string | null
+  /** Game tick minus the viewTick the trace used (0 for the m10 cells: the harness claims the shot's own tick). */
+  rewindTicks: number
+  /** base (currentDamage), after range falloff (chainBaseDamages), applied (the integer hit EVENT value,
+   * not necessarily the health removed), and the unblocked trace distance the falloff used. Hits only. */
+  dmg?: { pre: number; post: number; applied: number; od: number }
+  pose: {
+    victim: PoseDump & {
+      tracedPos: [number, number, number] | null
+      /** Active pain sequence before this tick's step (pre-shot), else undefined. */
+      painSeqPre?: 0 | 99 | 100
+    }
+    shooter: PoseDump & { painSeqPre?: 0 | 99 | 100 }
+  }
 }
 
 export interface DuelResult {
@@ -162,6 +217,8 @@ export interface DuelResult {
   events: Ev[]
   /** Sim hit log (first ray of each shot that hit a player; a penetrated second body is not paired). */
   hits: SimHit[]
+  /** Every shot, hit or miss, with traced/live pose and the damage triple (judge 12-08 order 4). */
+  shots: ShotDump[]
   /** How many kick rng draws the sim took (equals the rig's DUZKB count when every draw is consumed once and none is invented). */
   kickBackConsumed: number
   /** Live pose inputs of each client at the end of the run (gait blends, gait yaw, aim frame). Diagnostic, for the hit-group diff. */
@@ -220,6 +277,7 @@ export function runDuel(spec: DuelSpec, in1: number[][], in2In: number[][]): Due
       range: () => q.shift() ?? 0,
     }
   }
+  const shots: ShotDump[] = []
   const kbUsed = { n: 0 }
   if (spec.kickBackDraws) {
     const q = [...spec.kickBackDraws]
@@ -333,10 +391,17 @@ export function runDuel(spec: DuelSpec, in1: number[][], in2In: number[][]): Due
             scope: spec.holdFire === 'command' ? false : ci.scope,
           }
       }
+      const painPre: ({ tick: number } & PainSnap)[] = ps.map((p) => ({
+        tick: g.tick,
+        seq: p.painSeq,
+        untilTick: p.painUntilTick,
+      }))
       const ev = g.step()
       if (j === 0) rowTicks.push(g.tick)
       collect(ev, events, k)
       collectHits(ev, hits, k, ps)
+      collectShotDumps(ev, shots, k, ps, g, painPre)
+      spec.onTick?.(g, ps, k)
     }
     // Sampled after the whole window; countdowns are read against the clock at the window end, which is the start of the
     // next row's command tick (g.tick + 1), matching the rig, which prints after the frame's full msec has elapsed.
@@ -379,6 +444,7 @@ export function runDuel(spec: DuelSpec, in1: number[][], in2In: number[][]): Due
     ],
     events,
     hits,
+    shots,
     kickBackConsumed: kbUsed.n,
     endPose: ps.map((p) => ({
       b0: p.gait.blend0,
@@ -605,7 +671,7 @@ export function parseKickDraws(text: string): number[] {
     .map((l) => Number(kv(l).draw))
 }
 
-function poseDump(p: Player): PoseDump {
+function poseDump(p: Player, tick?: number): PoseDump {
   return {
     b0: p.gait.blend0,
     b1: p.gait.blend1,
@@ -614,5 +680,63 @@ function poseDump(p: Player): PoseDump {
     yaw: p.move.yaw,
     aimFrame: p.aimFrame.frame,
     pos: [p.move.pos[0], p.move.pos[1], p.move.pos[2]],
+    gaitSeq: gaitSequence(Math.hypot(p.move.vel[0], p.move.vel[1]), p.move.ducked),
+    painSeq: tick !== undefined && tick < p.painUntilTick && p.painSeq ? p.painSeq : undefined,
+    ducked: p.move.ducked,
   }
+}
+
+/** Log every shot (hit or miss) with poses, the traced victim snapshot, rewind depth and the damage
+ * triple. Runs after g.step(), when history[0] is the start-of-tick snapshot the trace consumed. */
+function collectShotDumps(
+  ev: GameEvent[],
+  into: ShotDump[],
+  row: number,
+  ps: Player[],
+  g: Game,
+  painPre: ({ tick: number } & PainSnap)[],
+): void {
+  const shot = ev.find((e) => e.t === 'shot')
+  if (shot?.t !== 'shot') return
+  const hit = ev.find((e) => e.t === 'hit')
+  const shooter = ps[shot.id - 1] as Player
+  const victim = ps[(hit?.t === 'hit' ? hit.target : shot.id === 1 ? 2 : 1) - 1] as Player
+  // The same viewTick clamp resolveShot applies (game.ts:1091-1094); the room cap is unset here.
+  const tick = (g as unknown as { tick: number }).tick
+  const cap = Math.min(LAG_COMP_WINDOW_TICKS, shooter.maxRewindTicks ?? LAG_COMP_WINDOW_TICKS)
+  const viewTick = Math.max(tick - cap, Math.min(tick, shooter.input.viewTick || tick))
+  const rewindTicks = tick - viewTick
+  const hist = (g as unknown as { history: Map<number, [number, number, number]>[] }).history
+  const tracedPos = hist[rewindTicks]?.get(victim.id) ?? null
+  let dmg: ShotDump['dmg']
+  if (hit?.t === 'hit') {
+    const gun = g.gun(shooter) as GunState
+    const w = weapon(gun.weaponId)
+    const dir = shot.dirs[0] as [number, number, number]
+    const rawLen = Math.hypot(dir[0], dir[1], dir[2])
+    const end = shot.ends[0] as [number, number, number]
+    const src = shot.from as [number, number, number]
+    const od = Math.hypot(end[0] - src[0], end[1] - src[1], end[2] - src[2]) / rawLen
+    const pre = currentDamage(w, gun)
+    const post = chainBaseDamages(pre, currentRangeMod(w, gun), [
+      { od, dist: od * rawLen },
+    ])[0] as number
+    dmg = { pre, post, applied: hit.dmg, od }
+  }
+  const preOf = (p: Player) => {
+    const pre = painPre[p.id - 1]
+    return pre && pre.tick < pre.untilTick && pre.seq ? pre.seq : undefined
+  }
+  into.push({
+    row,
+    ent: shot.id,
+    victim: hit?.t === 'hit' ? hit.target : null,
+    group: hit?.t === 'hit' ? hit.group : null,
+    rewindTicks,
+    dmg,
+    pose: {
+      victim: { ...poseDump(victim, tick), tracedPos, painSeqPre: preOf(victim) },
+      shooter: { ...poseDump(shooter, tick), painSeqPre: preOf(shooter) },
+    },
+  })
 }
