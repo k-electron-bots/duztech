@@ -1,0 +1,1 @@
+DUZGAITSEQ numseq=111 nHop=1 nLeap=1 HOP:seq6:actweight1 LEAP:seq7:actweight1
