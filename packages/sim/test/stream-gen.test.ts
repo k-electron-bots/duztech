@@ -1,12 +1,17 @@
 import { readFileSync } from 'node:fs'
 import { describe, expect, it } from 'vitest'
 import {
+  applyReaction,
   fmtAngle,
   genRows,
+  LADDER,
   manifestRow,
+  Rng,
+  type Row,
   type StreamSpec,
   sha256,
   streamCsv,
+  streamPairRows,
 } from './support/streams'
 
 const FIX = (n: string) =>
@@ -87,38 +92,58 @@ describe('temperature stream generator, bars 1-4 (spec section 2)', () => {
       '25',
     ])
   })
-  it('reaction channel: idle rows inserted before action starts, total within the level max', () => {
-    const maxD = (l: number) => ([0, 50, 120, 200, 300][l] as number) / 10
+  it('reaction channel bound (isolated helper): every insertion within maxD(L)', () => {
+    // Spec section 3 ladder values, hardcoded: the bound comes from the spec, not from the generator's own
+    // constant (a mutation of LADDER.reactMs must fail this test, not move its bound).
+    const SPEC_REACT_MS = [0, 50, 120, 200, 300]
+    expect([...LADDER.reactMs]).toEqual(SPEC_REACT_MS)
     for (const level of [1, 2, 3, 4]) {
-      const rows = genRows(spec(4, level))
-      const l0 = genRows(spec(4, 0))
-      const inserted = rows.length - l0.length
-      // reaction inserts + fire gaps/bursts add rows; the reaction share alone is bounded by
-      // (number of action starts in the base) x maxDelay rows
-      const actions = l0.filter(
-        (r, i) =>
-          (r.b || r.f || r.s || r.u) &&
-          (i === 0 ||
-            !(
-              (l0[i - 1] as { b: number }).b ||
-              (l0[i - 1] as { f: number }).f ||
-              (l0[i - 1] as { s: number }).s ||
-              (l0[i - 1] as { u: number }).u
-            )),
-      ).length
-      expect(inserted).toBeGreaterThan(0)
-      expect(actions).toBeGreaterThan(0)
-      // inserted rows are idle (no buttons, no motion)
-      for (const r of rows)
-        if (!(r.b || r.f || r.s || r.u)) {
-          expect(r.b).toBe(0)
-          expect(r.f).toBe(0)
-          expect(r.s).toBe(0)
-          expect(r.u).toBe(0)
-        }
-      void maxD
+      const maxD = Math.floor((SPEC_REACT_MS[level] as number) / 10)
+      const base = genRows(spec(4, 0))
+      const { rows, delays } = applyReaction(
+        base,
+        new Rng(`p1-glock-v2|4|${level}|10|reaction`),
+        maxD,
+      )
+      expect(delays.length).toBeGreaterThan(0)
+      for (const d of delays) expect(d).toBeLessThanOrEqual(maxD)
+      expect(rows.length).toBe(base.length + delays.reduce((x, y) => x + y, 0))
+      // The bound is exercised, not vacuous: at L4 the channel reaches past half its range.
+      if (level === 4) expect(Math.max(...delays)).toBeGreaterThan(maxD / 2)
     }
   })
+
+  it('client pair: equal row counts at every level; the pad is idle rows holding the last angles', () => {
+    let paddedCount = 0
+    for (const level of [0, 1, 2, 3, 4]) {
+      for (const seed of [0, 7]) {
+        const s = { scenario: 'p1-glock-v2' as const, seed, level, msec: 10 }
+        const { a, b, padded } = streamPairRows(s)
+        expect(a.length).toBe(b.length)
+        const ua = genRows({ ...s, client: 'a' })
+        const ub = genRows({ ...s, client: 'b' })
+        if (padded) paddedCount++
+        const [short, unpad] = padded === 'a' ? [a, ua] : padded === 'b' ? [b, ub] : [null, null]
+        if (short && unpad) {
+          const last = unpad[unpad.length - 1] as Row
+          for (let i = unpad.length; i < short.length; i++) {
+            const r = short[i] as Row
+            expect(r.b || r.f || r.s || r.u).toBe(0)
+            expect(r.p).toBe(last.p)
+            expect(r.y).toBe(last.y)
+          }
+        }
+        // The unpadded prefix of each side is exactly that client's generated stream.
+        expect(a.slice(0, ua.length)).toEqual(ua)
+        expect(b.slice(0, ub.length)).toEqual(ub)
+        // Client b at L0 is all idle.
+        if (level === 0) for (const r of b) expect(r.b || r.f || r.s || r.u).toBe(0)
+      }
+    }
+    // The pad path actually runs somewhere in the matrix (otherwise the pad assertions above are vacuous).
+    expect(paddedCount).toBeGreaterThan(0)
+  })
+
   it('fire channel: L1 preserves the attack-row count exactly (burst 1), L4 adds shots', () => {
     const atk = (rows: { b: number }[]) => rows.filter((r) => r.b & 1).length
     for (const seed of [0, 1, 2, 3, 4, 5, 6, 7]) {
