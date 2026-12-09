@@ -452,7 +452,7 @@ describe('moving-airborne flinch rule (player.cpp:5455-5466) [R]-only, no rig sa
     expect(b.gait.airLatch).toBe(true)
   })
 
-  it('the flinch-end tick itself rewrites nothing for an airborne+xy victim: the latch survives past painUntilTick until a dispatch (no flinch-end rule in the source) [R]-only', () => {
+  it('the flinch-end tick itself rewrites nothing for an airborne+xy victim: the latch survives past painUntilTick until a dispatch (no flinch-end rule in the source) [R]-only, unmeasured, locks a source reading', () => {
     const { g, b } = mk()
     jumpWithVel(g, 100, 0)
     armShooter(g)
