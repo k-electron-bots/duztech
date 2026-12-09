@@ -123,7 +123,7 @@ describe('air gait latch: the sim victim gaitseq equals the rig at every airborn
             `shot ${i + 1} @row ${ss.row} (t=${rf.t}): rig ${rf.gaitseq} vs sim ${ss.pose.victim.gaitSeq}`,
           )
       }
-      if (checked === 0) return // s2-l2: no airborne fires in this cell, the pin is vacuous here
+      if (checked === 0) return // cells with no airborne fires skip the pin (s2-l2 has 1, pinned below)
       expect(mismatches).toEqual([])
     }, 60000)
   }
