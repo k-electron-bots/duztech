@@ -19,6 +19,7 @@ import { type GunState, newGun } from '../../src/gun'
 import { loadArena } from '../../src/maps/arena'
 import { weapon } from '../../src/weapons'
 import type { Csv, Ev } from './divergence'
+import { firstOutOfBar, inject, RESYNC_MAX, type ResyncSpec } from './resync'
 
 export const OUT_HEADER = [
   'row',
@@ -129,6 +130,9 @@ export interface DuelSpec {
    * out1 row-0 time minus one frame - the printed row times are post-frame). Only the float32 idle-decay
    * deadline/comparisons read absolute time (judge ruling 2026-12-07). */
   time0?: number
+  /** Resync seam (spec section 4, test tool): at each first divergence, inject the reference row's
+   * state and continue; events carry one ledger entry per resync. ABSENT = off (byte-identical replay). */
+  resync?: ResyncSpec
 }
 
 /** One sim bullet hit on the row grid: gun position, hit point, group name and the traveled distance. Test-only, for the hit-group diff against the rig's DUZHITF (src, end, hg). */
@@ -340,7 +344,30 @@ export function runDuel(spec: DuelSpec, in1: number[][], in2In: number[][]): Due
     for (let i = 0; i < 2; i++) {
       const r = rows[i]
       if (!r) continue
-      ;(outs[i] as number[][]).push(sample(g, ps[i] as Player, i + 1, k, simTime, r, g.tick + 1))
+      const sampled = sample(g, ps[i] as Player, i + 1, k, simTime, r, g.tick + 1)
+      ;(outs[i] as number[][]).push(sampled)
+      // Resync seam (spec section 4, test tool, OFF unless the caller passes resync): at the first row
+      // where an injectable quantity leaves its bar, inject the reference row's state and continue.
+      // Row 0 is excluded: a row-0 divergence is a pinned-condition mismatch, not a resync.
+      const rs = spec.resync
+      if (rs) {
+        const rigCsv = rs.rig[i as 0 | 1]
+        if (k > 0 && k < rigCsv.rows.length) {
+          const d = firstOutOfBar(rigCsv.header, OUT_HEADER, rigCsv.rows[k] as number[], sampled)
+          if (d)
+            if (rs.events.length < RESYNC_MAX) {
+              inject(ps[i] as Player, rigCsv.header, rigCsv.rows[k] as number[], g.tick + 1)
+              rs.events.push({
+                ent: i + 1,
+                row: k,
+                tick: g.tick + 1,
+                col: d.col,
+                sim: d.sim,
+                rig: d.rig,
+              })
+            } else rs.overflow = true // a 6th was needed: quarantined, no injection (spec section 4)
+        }
+      }
     }
   }
   void inputs

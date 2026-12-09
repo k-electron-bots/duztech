@@ -13,6 +13,7 @@ import {
   parseRigEvents,
   runDuel,
 } from './duel'
+import type { ResyncEvent, ResyncSpec } from './resync'
 
 const ORACLE = new URL('../fixtures/oracle/', import.meta.url)
 const rd = (f: string) => readFileSync(new URL(f, ORACLE), 'utf8')
@@ -108,12 +109,21 @@ export function replayCell(
   msec: number,
   env: Record<string, string>,
   in2Override?: number[][],
-): { rig: [Csv, Csv]; sim: ReturnType<typeof runDuel>; in1: number[][]; evText: string } {
+  resync?: { events: ResyncEvent[]; mutate?: (rig: [Csv, Csv]) => void },
+): {
+  rig: [Csv, Csv]
+  sim: ReturnType<typeof runDuel>
+  in1: number[][]
+  evText: string
+  resyncSpec?: ResyncSpec
+} {
   const name = `${capId} ${stem}`
   const rig: [Csv, Csv] = [
     parseCsv(rd(`${dir}${stem}.out1.csv`)),
     parseCsv(rd(`${dir}${stem}.out2.csv`)),
   ]
+  // Resync tool tests only: mutate perturbs the parsed rig BEFORE the replay (never the committed file).
+  if (resync?.mutate) resync.mutate(rig)
   const in1 = parseIn(rd(`${dir}${stem}.in1.csv`))
   const in2File = `duel/p1-glock-v2/target.m${msec}.in2.csv`
   // The 20 and 25 ms cells use an idle target: the same row as the committed 10/40/50 ms files, at that msec, as long as the shooter stream.
@@ -147,6 +157,8 @@ export function replayCell(
       : timeCol >= 0
         ? ((rig[0].rows[0] as number[])[timeCol] as number) - DT
         : 0
+  // One spec object shared with the seam: the overflow flag it sets must be visible to the caller.
+  const rsSpec = resync ? { rig, events: resync.events } : undefined
   const sim = runDuel(
     {
       scenario: name,
@@ -155,11 +167,12 @@ export function replayCell(
       kickBackDraws: kb.length ? kb : undefined,
       rows: [rig[0].rows.length, rig[1].rows.length],
       time0,
+      resync: rsSpec,
     },
     in1,
     in2,
   )
-  return { rig, sim, in1, evText }
+  return { rig, sim, in1, evText, resyncSpec: rsSpec }
 }
 
 function duelScenario(
