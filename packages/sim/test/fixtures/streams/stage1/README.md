@@ -43,6 +43,9 @@ NOT built for Stage 1 (a clean Stage 1 result does not cover them): engagement o
 
 - Rig repeatability n = 2 on EVERY Stage 1 cell (spec section 11 [J, 12-08]). A cell whose repeat differs is
   quarantined, goes to path 2's RNG inventory, and is not compared and not tuned around.
+- The rig out.csv MUST record punch: the committed scripted-duel capture has punchx/punchy all 0.0000, so
+  the punch coverage class cannot be counted from it. Stage 1 captures without real punch values leave the
+  punch class uncounted (judge 12-08 read of #959).
 - m4a1 auto-fire cells wait for the pinned-draw rig build (spec 12.2); glock/usp semi-auto are fine.
 - Quiet bar (9D): fewer than 10 hits OR fewer than 3 hit groups = quiet, reported separately, not counted.
 - Every resync is a ledger line; more than 5 resyncs quarantines the match; a resync-continued match is

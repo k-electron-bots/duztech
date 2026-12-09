@@ -1,5 +1,12 @@
 import { describe, expect, it } from 'vitest'
-import { cellReport, formatStage1Table, STAGE1_TABLE_HEADER } from './support/stage1-report'
+import { FL_DUCKING } from './support/divergence'
+import {
+  cellReport,
+  classesCovered,
+  countPunchDuckJumpArmor,
+  formatStage1Table,
+  STAGE1_TABLE_HEADER,
+} from './support/stage1-report'
 
 // Piece C of the Stage 1 build (spec sections 5, 6, 9D; judge 12-08): the cell runner/report. Stage 1 rig
 // captures are not committed - path 2 generates them - so this test runs the report against the committed
@@ -31,13 +38,34 @@ describe('stage1 report (spec sections 5, 6, 9D)', () => {
   })
 
   it('coverage classes are counted from the events and out.csv; not-built channels never appear', () => {
-    // MEASURED on this stand-in: fire cycle and hit groups from the events, jump from out.csv flags+vz
-    // (row 1645, vz 260). Its punch columns are all 0.0000 (the committed capture does not record punch),
-    // so no punch class here; no duck, no armor change, no head/gut hit.
-    expect(report.classesCovered).toEqual(['fire cycle', 'hit groups', 'jump'])
+    // MEASURED on this stand-in: fire cycle and hit groups from the events; duck (FL_DUCKING rows
+    // present) and jump (row 1645, vz 260) from out.csv. Its punch columns are all 0.0000 (the committed
+    // capture does not record punch), so no punch class here; no armor change, no head/gut hit.
+    expect(report.classesCovered).toEqual(['fire cycle', 'hit groups', 'duck', 'jump'])
     for (const notBuilt of ['engagement order', 'weapon switch', 'reload']) {
       expect(report.classesCovered).not.toContain(notBuilt)
     }
+  })
+
+  it('duck class uses FL_DUCKING (16384), not bit 6: a synthetic row with flags 16384 counts (judge #959 bug 1)', () => {
+    const csv = {
+      header: ['punchx', 'punchy', 'flags', 'vz', 'armor'],
+      rows: [[0, 0, FL_DUCKING, 0, 0]],
+    }
+    expect(FL_DUCKING).toBe(16384) // pinned: divergence.ts FLAGS_MASK comment names the bits
+    expect(countPunchDuckJumpArmor(csv)).toContain('duck')
+    expect(countPunchDuckJumpArmor(csv)).not.toContain('jump')
+    // A godmode bit (64) alone is NOT a duck.
+    expect(countPunchDuckJumpArmor({ ...csv, rows: [[0, 0, 64, 0, 0]] })).not.toContain('duck')
+  })
+
+  it('classesCovered is stateless: calling it twice on the same text gives the same result (judge #959 bug 2)', () => {
+    const ev = 'DUZFB t=1.0 x=1\nDUZDMG t=1.0 hitgroup=4\n'
+    const first = classesCovered(ev)
+    const second = classesCovered(ev)
+    expect(second).toEqual(first)
+    expect(second).toContain('fire cycle')
+    expect(second).toContain('hit groups')
   })
 
   it('the table header names the not-built channels; quiet cells are listed separately', () => {

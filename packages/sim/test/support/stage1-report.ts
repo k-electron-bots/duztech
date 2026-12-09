@@ -1,5 +1,5 @@
 import { duelEnv, replayCell } from './diffloop'
-import { type Csv, compare } from './divergence'
+import { type Csv, compare, FL_DUCKING, FL_ONGROUND } from './divergence'
 import {
   isPoseDependent,
   isQuarantined,
@@ -40,8 +40,9 @@ export interface CellReport {
 export const STAGE1_TABLE_HEADER =
   'cell | seed | level | msec | rows | shots | hits | hit groups | resyncs | first divergence or none | classes covered | not built: engagement order, weapon switch, reload'
 
+// DUZFB is only used with .match() (counts). Never .test() a /g regex: lastIndex persists across
+// calls and a second cell's text can start mid-string and miss the class (judge 12-08 read of #959).
 const DUZFB = /DUZFB /g
-const DUZDMG = /DUZDMG /g
 const HITGROUP = /DUZDMG .*hitgroup=(\d+)/g
 
 /** Section-5 coverage classes, counted from the rig events and out.csv. Channels not built for Stage 1
@@ -50,14 +51,14 @@ const HITGROUP = /DUZDMG .*hitgroup=(\d+)/g
 export function classesCovered(evText: string): string[] {
   const classes: string[] = []
   const hits = [...evText.matchAll(HITGROUP)].map((m) => Number(m[1]))
-  if (DUZFB.test(evText)) classes.push('fire cycle')
+  if (evText.includes('DUZFB ')) classes.push('fire cycle')
   if (hits.length > 0) classes.push('hit groups')
   if (hits.some((g) => g === 1)) classes.push('flinch (head)')
   if (hits.some((g) => g === 3)) classes.push('flinch (gut)')
   return classes
 }
 
-function countPunchDuckJumpArmor(rigOut1: Csv): string[] {
+export function countPunchDuckJumpArmor(rigOut1: Csv): string[] {
   const classes: string[] = []
   const header = rigOut1.header
   const col = (name: string) => header.indexOf(name)
@@ -76,10 +77,10 @@ function countPunchDuckJumpArmor(rigOut1: Csv): string[] {
       punch = true
     if (flags >= 0) {
       const fl = f[flags]
-      if (!duck && (fl & 64) !== 0) duck = true // FL_DUCKING
+      if (!duck && (fl & FL_DUCKING) !== 0) duck = true
       // Jump, not falling: Onground cleared while moving up. MEASURED vz 260 at the stand-in's jump
       // (row 1645); the 100 gate keeps the settle drop (falling, vz < 0) from counting.
-      if (!jump && vz >= 0 && (fl & 512) === 0 && f[vz] > 100) jump = true
+      if (!jump && vz >= 0 && (fl & FL_ONGROUND) === 0 && f[vz] > 100) jump = true
     }
     if (armor >= 0) {
       if (armor0 === null) armor0 = f[armor]
@@ -121,7 +122,7 @@ export function cellReport(
 
   const shots = (cell.evText.match(DUZFB) ?? []).length
   const hitLines = [...cell.evText.matchAll(HITGROUP)].map((m) => Number(m[1]))
-  const hits = (cell.evText.match(DUZDMG) ?? []).length
+  const hits = hitLines.length // bullet hits only: damage lines carrying a hit group
   const hitGroups = [...new Set(hitLines)].sort((a, b) => a - b)
   const quiet = hits < 10 || hitGroups.length < 3 // 9D quiet bar
 

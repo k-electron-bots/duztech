@@ -72,8 +72,12 @@ export const BARS: Record<string, Bar> = {
   nextattack: { cls: 'weapon', tol: TICK_HALF, xf: 'clampPos', unit: 's' },
 }
 
-/** Flags compared after masking FL_FAKECLIENT (8192): FL_INWATER 16, FL_ONGROUND 512, FL_DUCKING 16384. */
-export const FLAGS_MASK = 16 | 512 | 16384
+/** The reference game's FL_ bits this lane compares. */
+export const FL_INWATER = 16
+export const FL_ONGROUND = 512
+export const FL_DUCKING = 16384
+/** Flags compared after masking FL_FAKECLIENT (8192). */
+export const FLAGS_MASK = FL_INWATER | FL_ONGROUND | FL_DUCKING
 
 /** Columns the tool reads but never compares (identity, grid, command echo, spread seed). */
 export const NOT_COMPARED = [
