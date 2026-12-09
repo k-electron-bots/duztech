@@ -1,0 +1,35 @@
+#!/usr/bin/env python3
+"""stage-1 capture analyzer (stdlib only). usage: s1-an.py DIR  -> prints per-cell repeat verdict + hit stats; writes DIR/s1-summary.csv
+Repeat rule (spec 11, judge 12-08): r1 vs r2 EXACT. out1/out2 compared row by row with the time column (3) excluded; row counts must match
+exactly; events compared as exact strings (DUZPOSE frame= already stripped). Any difference => QUARANTINED (RNG inventory, not compared).
+Quiet bar (9D): hits < 10 or distinct hit groups < 3 => quiet. Hits = DUZDMG lines in events (victim=2)."""
+import sys, glob, os, csv, re
+d = sys.argv[1]
+ids = sorted({os.path.basename(f)[:-len('-r1.out1.csv')] for f in glob.glob(d + '/*-r1.out1.csv')})
+def rows(p):
+    out = []
+    for l in open(p):
+        if l.startswith('row,'): continue
+        c = l.rstrip('\n').split(','); out.append(','.join([c[0], c[1]] + c[3:]))
+    return out
+res = []
+for i in ids:
+    v = {}
+    for o in ('out1', 'out2'):
+        a, b = rows(f'{d}/{i}-r1.{o}.csv'), rows(f'{d}/{i}-r2.{o}.csv')
+        diff = [k for k in range(min(len(a), len(b))) if a[k] != b[k]]
+        v[o] = (len(a), len(b), len(diff), diff[:3])
+    ea = open(f'{d}/{i}-r1.events.txt').read().splitlines(); eb = open(f'{d}/{i}-r2.events.txt').read().splitlines()
+    evd = [k for k in range(min(len(ea), len(eb))) if ea[k] != eb[k]]
+    same = all(v[o][0] == v[o][1] and v[o][2] == 0 for o in v) and ea == eb
+    dm = [re.search(r'hitgroup=(\d+)', l).group(1) for l in ea if l.startswith('DUZDMG') and 'victim=2' in l]
+    r2 = list(csv.reader(open(f'{d}/{i}-r1.out2.csv')))[1:]
+    pnz = sum(1 for x in r2 if float(x[19]) != 0 or float(x[20]) != 0)
+    quiet = len(dm) < 10 or len(set(dm)) < 3
+    res.append((i, 'IDENTICAL' if same else 'QUARANTINED', len(dm), len(set(dm)), 'quiet' if quiet else 'counted', pnz, v, (len(ea), len(eb), len(evd), evd[:2])))
+w = csv.writer(open(d + '/s1-summary.csv', 'w'))
+w.writerow(['cell', 'repeat', 'hits', 'hit_groups', 'quiet_bar', 'victim_punch_nonzero_rows', 'rows_out1_r1_r2', 'rows_out2_r1_r2', 'out1_diff_rows', 'out2_diff_rows', 'events_r1_r2', 'events_diff_lines'])
+for r in res:
+    w.writerow([r[0], r[1], r[2], r[3], r[4], r[5], f'{r[6]["out1"][0]}/{r[6]["out1"][1]}', f'{r[6]["out2"][0]}/{r[6]["out2"][1]}', r[6]['out1'][2], r[6]['out2'][2], f'{r[7][0]}/{r[7][1]}', r[7][2]])
+    if r[1] != 'IDENTICAL': print('QUARANTINED', r[0], r[6], r[7])
+print('cells', len(res), 'identical', sum(r[1] == 'IDENTICAL' for r in res), 'quarantined', sum(r[1] != 'IDENTICAL' for r in res), 'quiet', sum(r[4] == 'quiet' for r in res))
