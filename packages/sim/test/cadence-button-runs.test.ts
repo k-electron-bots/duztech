@@ -129,7 +129,7 @@ describe('button and speed run lengths vs the stock capture (run 1)', () => {
   // and the plain pin passes or fails by one Update (judge 12-07, ruling b): it.fails with the bar unchanged. 60-seed pooled median 17.51 commands (n=141) at 5f14ed5; earlier 14.59 (n=131) at b3b09f3 SUPERSEDED, 11.67 (n=176) at da5a026. The median moves with the node pass-by rule and the seed set. The real gap is row 1.257 (ducks ~20x less than stock); re-evaluate in Update units as a
   // distribution vs stock by bot-run cluster after the duck entry PR.
   // duck median FLIPPED to plain it at b2159510 (judge 12-09, same rule as the kills-band at #975): measured median 11.67 commands,
-  // share1 0.017, n=59 (20 seeds x 3600 ticks) at the gait-airborne-hold head - in the a priori bar by cascade, no bot change,
+  // share1 0.017, 59 runs (20 seeds x 3600 ticks) at the gait-airborne-hold head - in the a priori bar by cascade, no bot change,
   // a 60-seed median that moved when an oracle-correct gait port shifted combat outcomes, not a fix and not parity. Bar and
   // assertions byte-identical; the :148 entry-rate it.fails (row 1.257) stays as is.
   const OWN_ROW = new Set<string>(['fwd'])
