@@ -1247,6 +1247,16 @@ export const WEAPONS: WeaponDef[] = [
 ]
 
 const byId = new Map(WEAPONS.map((w) => [w.id, w]))
+/**
+ * The source's burst PrimaryAttack cycle (the flCycleTime passed to GLOCK18Fire/FamasFire, stored
+ * as the float32 m_flNextPrimaryAttack countdown, wpn_glock18.cpp:114-133 + :239 [R] @1f16a7f).
+ * The burst-gate countdown port covers only the ids listed here (judge 12-09 condition 5: smallest
+ * set = the glock's 0.5 s burst gate); every other burst gate keeps its integer gateTicks as an
+ * OPEN ledger row. Kept out of the WeaponDef literal so the committed tap-pair def pins read
+ * byte-identical.
+ */
+export const BURST_CYCLE_SECONDS: Partial<Record<string, number>> = { glock18: 0.5 }
+
 export function weapon(id: string): WeaponDef {
   const w = byId.get(id)
   if (!w) throw new Error(`unknown weapon ${id}`)

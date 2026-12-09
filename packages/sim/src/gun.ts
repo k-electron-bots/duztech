@@ -5,9 +5,10 @@ import {
   MOVING_THRESHOLD,
   TICK_RATE,
 } from './constants'
+import { countdownOpen, decPrimary, setCountdown } from './fire-countdown'
 import { buckshotSpread, bulletSpread, type Rng, sharedRandomFloat, sharedRandomLong } from './rng'
 import { forwardOf, norm, rightOf, upOf, type Vec3 } from './vec'
-import { type KickBack, type WeaponDef, weapon } from './weapons'
+import { type KickBack, type WeaponDef, weapon, BURST_CYCLE_SECONDS } from './weapons'
 
 export interface GunState {
   weaponId: string
@@ -61,6 +62,12 @@ export interface GunState {
   /** Length of each pellet's UNnormalized direction (forward + spread terms) from the last round: FireBullets3 traces to src + vecDir * range with that unnormalized vector, so tr.flFraction * range is the traveled distance divided by this length (cbase.cpp:1431-1432). 1 when unset. */
   rayRawLen: number[]
   burstMode: boolean // burst-fire mode on (weapons with a burst def)
+  /** m_flNextPrimaryAttack as the float32 countdown for the burst gate (judge 12-09: the port's
+   * smallest set is the glock's 0.5 s burst gate): set at the burst press (setCountdown), loses
+   * frametime at each PostThink end (decPrimary), fire gate reads countdownOpen (<= 0). Only used
+   * when the weapon's burst def carries cycleSeconds; everything else keeps the integer tick gate
+   * (OPEN ledger row: the gateTicks inventory). */
+  burstCd: number
   burstLeft: number // follow-up rounds still to fire
   burstNextTick: number // tick the next follow-up round fires
   burstSpread: number // round-1 spread, captured at the burst press (famas m_fBurstSpread path)
@@ -108,6 +115,7 @@ export function newGun(id: string): GunState {
     shotsFired: 0,
     rayRawLen: [],
     burstMode: false,
+    burstCd: 0,
     burstLeft: 0,
     burstNextTick: 0,
     burstSpread: 0,
@@ -371,6 +379,11 @@ export function secondaryAttack(g: GunState, tick: number): void {
 /** Per-tick housekeeping: reload completion, accuracy and punch recovery. */
 export function tickGun(g: GunState, tick: number, time = tick * DT, buttonsDown?: boolean): void {
   const w = weapon(g.weaponId)
+  // PostThink-end timer decrement (player.cpp:5503-5506 [R]): the active weapon's burst countdown
+  // loses frametime once per frame. tickGun runs before the frame's fire check in every harness,
+  // so the set frame's first decrement lands on the NEXT tickGun call - the gate check at frame
+  // T+n sees exactly n decrements since the set at T, matching the engine's fire-then-decrement.
+  g.burstCd = decPrimary(g.burstCd)
   if (g.reloadDoneTick && tick >= g.reloadDoneTick) {
     const take = Math.min(w.mag - g.ammo, g.reserve)
     g.ammo += take
@@ -591,8 +604,19 @@ export function tryFire(g: GunState, i: FireInput): Vec3[] | null {
     g.shotsFired++
     if (g.shotsFired > 1) return null
   } else {
-    if (!w.auto && !i.triggerEdge) return null
-    if (i.tick < g.nextFireTick) return null
+    // Burst mode fires on the HELD attack button once the gate is open [R @1f16a7f]:
+    // ItemPostFrame's primary branch reads the held pev->button & IN_ATTACK mask, no edge and no
+    // button clear (weapons.cpp:1074-1099), and the glock's burst PrimaryAttack fires
+    // unconditionally - the once-per-press counter sits in the SEMI branch only
+    // (wpn_glock18.cpp:114-175). The earlier "burst keeps the press edge" claim here was a sim
+    // invention with no source behind it (superseded; judge 12-09, ledger row with the PR).
+    // Non-burst semi guns keep the press edge.
+    if (!w.auto && !(w.burst && g.burstMode) && !i.triggerEdge) return null
+    // The burst gate is the float32 countdown (wpn_glock18.cpp:239 sets GetNextAttackDelay(0.5);
+    // weapons.cpp:1001 reads it <= 0). Other weapons keep the integer tick gate.
+    if (w.burst && g.burstMode && BURST_CYCLE_SECONDS[g.weaponId] !== undefined) {
+      if (!countdownOpen(g.burstCd)) return null
+    } else if (i.tick < g.nextFireTick) return null
   }
   if (w.mag > 0 && g.ammo <= 0) {
     // Dry fire [R] (row 1.27, source-read): click, no shot, no reload, next-attack lock 0.2 s. The reload
@@ -633,6 +657,10 @@ export function tryFire(g: GunState, i: FireInput): Vec3[] | null {
     g.burstNextTick = i.tick + burstSpacing(w.burst, 0)
     g.burstSpread = burstCone // m_fBurstSpread (famas); unused by the glock
     g.nextFireTick = i.tick + w.burst.gateTicks
+    // The float32 countdown (m_flNextPrimaryAttack = GetNextAttackDelay(cycle), wpn_glock18.cpp:239):
+    // the first decrement lands at the next tickGun (PostThink-end order, player.cpp:5503-5506).
+    const burstCycle = BURST_CYCLE_SECONDS[g.weaponId]
+    if (burstCycle !== undefined) g.burstCd = setCountdown(burstCycle)
     // Rig #107: GLOCK18Fire also sets nextSecondaryAttack to the 0.5 s cycle, so a burst
     // toggle within 0.5 s of a burst round is eaten.
     g.nextSecondaryTick = Math.max(g.nextSecondaryTick, i.tick + w.burst.gateTicks)
