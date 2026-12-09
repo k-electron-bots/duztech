@@ -30,6 +30,13 @@ export interface GaitState {
    * sequence is neither hop nor leap (player.cpp:3133). Set on the applied ground jump
    * (player.cpp:4503-4527: button edge, on ground), cleared on the first grounded gait step. */
   airLatch: boolean
+  /** A flinch landed while the air latch was up AND the victim was airborne with xy velocity: the
+   * flinch overwrote m_Activity, so the HOP/LEAP guard no longer protects the latch
+   * (player.cpp:2764-2766), but PostThink dispatches no SetAnimation call to an airborne mover
+   * (player.cpp:5455-5466), so the hop gait survives the flinch itself [R]. The next dispatch
+   * rewrites it: landing (the landing block's PLAYER_WALK call, player.cpp:5440-5442) or an
+   * xy-zero tick (the PLAYER_IDLE dispatch, player.cpp:5463-5465). */
+  airFlinch: boolean
   /** pev->blending[0]: aim yaw blend, 0..255. */
   blend0: number
   /** m_flYaw: the UNtruncated yaw blend (blend_yaw before int64). The studio setup blends the aim pose with this value (GetPlayerYaw, player.cpp:9236); pev->blending[0] is its truncation. */
@@ -44,6 +51,7 @@ export const newGaitState = (): GaitState => ({
   movement: 0,
   yawModifier: 0,
   airLatch: false,
+  airFlinch: false,
   prevOrigin: [0, 0, 0],
   blend0: 0,
   yawBlendF: 0,
@@ -137,7 +145,10 @@ export function stepGait(
 ): void {
   // Landing ends the air latch: the next grounded frame re-selects from the ground table
   // (player.cpp:2721-2727: FL_ONGROUND lets the idle/walk case switch the activity back).
-  if (onGround) s.airLatch = false
+  if (onGround) {
+    s.airLatch = false
+    s.airFlinch = false
+  }
   estimateGait(s, origin, viewYaw, dt)
   s.yawBlendF = yawBlend(s, viewYaw)
   s.blend0 = trunc(s.yawBlendF)

@@ -1070,6 +1070,13 @@ export class Game {
     for (const p of this.players.values())
       if (p.alive) {
         stepGait(p.gait, p.move.pos, p.move.yaw, p.move.pitch, DT, p.move.onGround)
+        // The xy-zero PLAYER_IDLE dispatch (player.cpp:5463-5465): with the flinch having dropped the
+        // HOP/LEAP guard, the ACT_WALK tail rewrites the gait. An UNFLINCHED airborne victim keeps
+        // the latch (the guard holds), so only the flinch-exposed latch clears here [R].
+        if (!p.move.onGround && p.gait.airFlinch && p.move.vel[0] === 0 && p.move.vel[1] === 0) {
+          p.gait.airLatch = false
+          p.gait.airFlinch = false
+        }
         // StudioFrameAdvance: the animated knife/elite aim frame (pev->frame), reset when the aim class changes.
         stepAimFrame(
           p.aimFrame,
@@ -1105,6 +1112,7 @@ export class Game {
     p.painSeq = 0
     p.painUntilTick = 0
     p.gait.airLatch = true
+    p.gait.airFlinch = false
   }
 
   private resolveShot(p: Player, rays: Vec3[], ev: GameEvent[], burstFollowUp = false): void {
@@ -1192,8 +1200,16 @@ export class Game {
           // TakeDamage calls SetAnimation(PLAYER_FLINCH/LARGE_FLINCH) on every player-attacker hit
           // (player.cpp:1232-1241, 1256): the flinch case overwrites m_Activity with ACT_FLINCH, so the
           // HOP/LEAP guard (player.cpp:2721-2729) no longer protects the jump gait and the ACT_WALK
-          // tail (player.cpp:2929-2934) rewrites gaitsequence by speed at the victim's next PostThink.
-          if (want) victim.gait.airLatch = false
+          // tail (player.cpp:2929-2934) rewrites gaitsequence by speed at the victim's next PostThink
+          // dispatch. PostThink dispatches SetAnimation only at xy zero (PLAYER_IDLE) or grounded+xy
+          // (PLAYER_WALK) (player.cpp:5455-5466), so the latch clears at the flinch only when xy speed
+          // is 0 or the victim is grounded; an AIRBORNE victim with xy velocity gets no dispatch and
+          // the hop gait survives the flinch [R] (judge 12-09 lane order, item 2).
+          if (want) {
+            const xyMoving = victim.move.vel[0] !== 0 || victim.move.vel[1] !== 0
+            if (!xyMoving || victim.move.onGround) victim.gait.airLatch = false
+            else victim.gait.airFlinch = true
+          }
         }
         // Hit slowdown (row 1.130): the small branch starts ground-velocity recovery from 0.5
         // with no knockback; the large branch (shouldDoLargeFlinch, no roll) knocks the victim
