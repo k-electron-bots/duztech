@@ -6,7 +6,7 @@
 | s1-l3 | none | hitbox-pose (jump; post-fix stream: sim chest vs rig head) | - | - | - | - | - | - | - | 0.0197u | none |
 | s2-l2 | 861:punchx ent2 | gait latch +/-90 yawModifier (punchx downstream) | 861 | stomach -> stomach | 25/17/21 @575.2u -> 25/18/22.5 @569.2u | -90.12 -> -130.96 | 255 -> 197 | 1 -> 1 | 19 -> 19 | 0 | 0.0004u | none |
 | s3-l3 | 951:oz ent2 | movement (ledge edge-crossing, 6mm oy offset) | 962 | MISS -> MISS | - -> - | 173.73 -> 173.49 | 118 -> 118 | 1 -> 1 | 19 -> 19 | 0 | 13.1600u | shot13@962:13.16u* |
-| s4-l2 | none | hit geometry / trace distance (same hg legs; INFERRED, judge D) | - | - | - | - | - | - | - | 18.0001u | shot33@2163:18.00u |
+| s4-l2 | none | PRE-port label withdrawn 2026-12-09 (judge): the trace-distance gap was the airborne pose, not hitbox geometry | - | - | - | - | - | - | - | 18.0001u | shot33@2163:18.00u |
 | s4-l3 | 1445:vy ent2 | hitbox-pose (jump, legs vs stomach) | 1606 | MISS -> MISS | - -> - | -175.12 -> -175.12 | 134 -> 134 | 1 -> 1 | 19 -> 19 | 0 | 18.0001u | shot23@1713:18.00u* |
 | s5-l2 | none | hitbox-pose (sim MISS vs rig arms) | - | - | - | - | - | - | - | 0.0007u | none |
 | s5-l4 | 3473:clip ent1 | hitbox-pose (post-setup fall, sim head vs rig MISS) | 3475 | arms -> chest | 25/18/18 @564.5u -> 25/18/18.0 @567.2u | -175.12 -> -175.12 | 134 -> 134 | 1 -> 1 | 19 -> 19 | 0 | 0.0193u | none |
@@ -19,3 +19,4 @@
 * delta at or after the cell's first divergence: the sim state has already diverged there, so the gap inherits the divergence rather than measuring the trace epoch. Pre-divergence shots measure the sim traced org (start-of-tick history at the claimed viewTick) against the rig's at-fire DUZPOSEF org; the sim's pos is the hull-min corner, printed +36u in z against the rig's origin.
 The rig's gaitseq 6 at the jump-cell shots is the reference's air gait latch; the sim's gaitSequence covers ground gaits only (the hop/leap latch is not ported). The org delta uses the sim victim's duck state for the z offset (18 ducked, 36 standing, the csv convention).
 The sim seq column is the PRE-shot pain state (captured before the tick's step runs; the post-step read stays on the dump as pose.victim.painSeq). The earlier post-step reading (sim flinching on 7 cells at the divergent shot) was the state AFTER that shot's own hit and is withdrawn.
+Class-column caveat (judge 2026-12-09): for cells whose first divergence moved with the air gait latch port (s4-l3, s5-l4, s7-l3), the class column describes the PRE-port divergence. Take the first-divergence column as current; do not read an old label as the new divergence.
