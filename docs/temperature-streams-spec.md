@@ -59,6 +59,7 @@ Each stream class is tagged with the ledger quantity classes it exercises: fire 
 1. Reload and weapon-switch button and select codes: confirm what the rig harness executes [U].
 2. Scenario start positions that make contact likely at each level (open-loop aim cannot track): chosen with the reference side's logged state when generating [J].
 3. Falls and water are in scope for streams but their ledger rows stay OPEN until implemented or ruled deliberate.
+4. Match length (2000 rows at 10 ms): with generator v2 client-pair equal-length pad (#955), the 2000-row figure is identical length for both clients in practice, not a cap; applies when path 2 uses the pair files [J].
 
 ## 9. v3 changes (judge, Dec 7 9:08-9:10 PM)
 A. Angles: multiples of 2^-8 degree, exact shortest decimal ("37", "0.00390625"). Test (stream-gen.test.ts, bar 2): every angle parses to the same value in float32 and double, is a multiple of 2^-8, and round-trips through the formatter; fwd/side/up are integers. Pitch within +-89.
@@ -68,7 +69,7 @@ D. Coverage bar, a priori: each match reports hits by hit group, shots by weapon
 E. Divergence classification, first: condition mismatch, confirmed defect, rig nondeterminism, or deliberate. No fitted offsets (bar 6).
 F. Scenario rows added as their reference captures arrive: m4a1, awp, knife, usp; weapon-switch rows at T >= 0.5. Large flinch stays OPEN and is expected to diverge on m4a1 and awp.
 G. One movement-physics scenario inside the box (stairs or ramps, jump, duck, strafe, crouch-walk). The safe box is a staging step, not a scope decision; path 2 confirms with a rig probe (surface and water level at corner points) that it has no water or edge.
-H. v1 is open-loop and is the T = 0 baseline and pipeline test; v2 (reference-guided generation, frozen file) follows right after v1 passes bars 1-4. Msec 10 only in v1. Generator v1 so far: level 0 (scripted P1 duel, byte-identical to h10 and h40 files for seeds 0, 1, 12345) plus aim jitter and a movement overlay for levels 1-4; reaction delay, fire pattern, weapon-switch and reload channels are NOT built yet.
+H. v1 is open-loop and is the T = 0 baseline and pipeline test; v2 (reference-guided generation, frozen file) follows right after v1 passes bars 1-4. Msec 10 only in v1. Generator v1 so far: level 0 (scripted P1 duel, byte-identical to h10 and h40 files for seeds 0, 1, 12345) plus aim jitter and a movement overlay for levels 1-4; Generator v2 (#955, 7bd84b8): reaction delay and fire pattern channels built, client-pair equal-length pad. Weapon-switch and reload channels NOT built, codes [U] until path 2 confirms the two probes (reload bit 8192 passthrough; sel select mid-match and the deploy delay).
 
 ## 10. Pickup scenarios (owner, Dec 7 9:09 PM: "pickup m4s in some runs, awp in others, hours and hours of play")
 Stage 1 = map-placed armoury entities; stage 2 = death drops with toss physics (a new quantity class). Judge ruling: pickup is by walking onto the item, no use button and no new stream column; the stream scripts the walk. A drop is a client command, not a usercmd button; an optional `cmd` column is added only after walk-over works.
