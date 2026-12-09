@@ -106,9 +106,12 @@ export function cellReport(
   msec: number,
   capDir: string,
   stem: string,
+  streams?: { in1?: number[][]; in2?: number[][] },
 ): CellReport {
   const events: ResyncEvent[] = []
-  const cell = replayCell('stage1-report', capDir, stem, msec, duelEnv(), undefined, { events })
+  // stage1-capture has no committed in1.csv (the v2 streams are generated): the batch runner passes
+  // them in, so a clean checkout runs with no untracked files (judge 12-08 clean-worktree rule).
+  const cell = replayCell('stage1-report', capDir, stem, msec, duelEnv(), streams?.in2, { events }, streams?.in1)
   const d1 = compare(cell.rig[0], cell.sim.out[0], { scenario: `${cellId} ent1` })
   const d2 = compare(cell.rig[1], cell.sim.out[1], { scenario: `${cellId} ent2` })
   const reps = [
@@ -157,12 +160,15 @@ export function cellReport(
 /** Format the section-6 per-cell table: counted cells, then quarantined, then quiet (both reported
  * separately, never pooled). */
 export function formatStage1Table(reports: CellReport[]): string {
-  const counted = reports.filter((r) => !r.quarantined && !r.quiet)
+  // Judge 12-09 gate: resync-continued cells are never counted as a pass, same as quarantined and
+  // quiet. They get their own section; only clean cells sit in the counted table.
+  const counted = reports.filter((r) => !r.quarantined && !r.quiet && r.resyncs === 0)
+  const resyncContinued = reports.filter((r) => !r.quarantined && !r.quiet && r.resyncs > 0)
   const quarantined = reports.filter((r) => r.quarantined)
   const quiet = reports.filter((r) => !r.quarantined && r.quiet)
   const row = (r: CellReport) =>
     `${r.cell} | ${r.seed} | ${r.level} | ${r.msec} | ${r.rows} | ${r.shots} | ${r.hits} | ${r.hitGroups.join('/') || '-'} | ${r.resyncs} | ${r.firstDivergence} | ${r.classesCovered.join(', ') || '-'}${r.tags.length ? ` | tags: ${r.tags.join(', ')}` : ''}`
   const section = (name: string, rs: CellReport[]) =>
     rs.length ? `\n${name}:\n${rs.map(row).join('\n')}` : ''
-  return `${STAGE1_TABLE_HEADER}\n${counted.map(row).join('\n')}${section('quarantined', quarantined)}${section('quiet', quiet)}`
+  return `${STAGE1_TABLE_HEADER}\n${counted.map(row).join('\n')}${section('resync-continued (never a pass, diagnostic only)', resyncContinued)}${section('quarantined', quarantined)}${section('quiet', quiet)}`
 }
