@@ -151,8 +151,15 @@ const shotSpacing = (id: string): number => {
   g.ammo = 1000
   const rng = new Rng(1)
   const ticks: number[] = []
+  // Tap-pair input for the glock18 (press one tick, release one tick, repeat): its semi gate is
+  // the shots-fired counter (judge 12-08), which only a no-buttons frame zeroes, so a held
+  // trigger fires once. Other weapons hold the trigger as before; the counter mirror exists
+  // only for the glock18 (see the audit note in the ledger), so this changes nothing for them.
+  const tapPair = id === 'glock18'
+  let prevTrigger = false
   for (let t = 1000; t < 1000 + 600; t++) {
     tickGun(g, t)
+    const trigger = !tapPair || t % 2 === 0
     const i: FireInput = {
       tick: t,
       seed: 0,
@@ -161,10 +168,11 @@ const shotSpacing = (id: string): number => {
       ducked: false,
       yaw: 0,
       pitch: 0,
-      trigger: true,
-      triggerEdge: true,
+      trigger,
+      triggerEdge: tapPair ? trigger && !prevTrigger : true,
       rng,
     }
+    prevTrigger = trigger
     if (tryFire(g, i)) ticks.push(t)
   }
   return (ticks[2] as number) - (ticks[1] as number)

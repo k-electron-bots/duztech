@@ -154,13 +154,23 @@ describe('usp / awp / glock18 punch (row 1.147, source)', () => {
     it(`${id}: ${kick} per shot, no lateral`, () => {
       const g = newGun(id)
       let shots = 0
+      // The glock18 semi gate is the shots-fired counter (judge 12-08), zeroed only by a
+      // no-buttons frame, so release the trigger on the tick after each shot.
+      let release = false
       for (let t = 1000; shots < 3 && t < 100000; t++) {
         tickGun(g, t)
         const pre = g.punchPitch
+        const rel = release
+        release = false
+        if (rel) {
+          fire(g, t, { trigger: false, triggerEdge: false })
+          continue
+        }
         if (fire(g, t, {})) {
           expect(g.punchPitch - pre).toBeCloseTo(kick, 6)
           expect(g.punchYaw).toBe(0)
           shots++
+          release = id === 'glock18'
         }
       }
       expect(shots).toBe(3)
