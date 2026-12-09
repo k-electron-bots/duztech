@@ -1,0 +1,7 @@
+#!/bin/bash
+# stage-1 variant of run-duel.sh: identical hlds command line and console script, but the end-of-run wait polls the out files (>= NROWS lines incl header, max 600 s) instead of a fixed sleep; timeout raised. usage: run-duel-s1.sh OUTPREFIX NROWS
+if [ -z "$DUZ_CELLSEED" ]; then duz_s=$(basename "$1" | sed -n 's/.*-s\([0-9][0-9]*\)-l[0-9]*-m10-r[0-9]*$/\1/p'); if [ -n "$duz_s" ]; then export DUZ_CELLSEED=$duz_s; fi; fi
+cd ~/rig/hlds; . ~/rig/env.sh; export LD_LIBRARY_PATH=$PWD:$L DUZ_DUEL=1
+rm -f $DUZ_OUT1 $DUZ_OUT2
+N=$2
+(sleep 18; echo log on; echo mp_logecho 1; echo mp_buytime 0; echo mp_freezetime 0; echo host_framerate 0.01; echo bot_add_${DUZ_FIRST:-t}; sleep 1; echo bot_add_${DUZ_SECOND:-ct}; sleep 1; for i in $(seq 1 600); do a=$(wc -l < $DUZ_OUT1 2>/dev/null || echo 0); b=$(wc -l < $DUZ_OUT2 2>/dev/null || echo 0); [ "$a" -ge "$N" ] && [ "$b" -ge "$N" ] && break; sleep 1; done; sleep 3; echo status; echo quit) | timeout 700 ./hlds_linux -game cstrike +maxplayers 8 +sv_lan 1 +mp_freezetime 0 +host_framerate 0.01 +clockwindow 1000 +map aim_duztec -norestart -nomaster -console > $1.srv.log 2>&1
