@@ -1,12 +1,17 @@
 import { readFileSync } from 'node:fs'
 import { describe, expect, it } from 'vitest'
 import {
+  applyReaction,
   fmtAngle,
   genRows,
+  LADDER,
   manifestRow,
+  Rng,
+  type Row,
   type StreamSpec,
   sha256,
   streamCsv,
+  streamPairRows,
 } from './support/streams'
 
 const FIX = (n: string) =>
@@ -54,7 +59,8 @@ describe('temperature stream generator, bars 1-4 (spec section 2)', () => {
     }
   })
   it('bar 1: stream pins (integer PRNG: these hashes hold on any machine)', () => {
-    expect(manifestRow(spec(1, 2)).rows).toBe(2684)
+    // v2 (reaction + fire channels): the row-count pin moved from 2684 (v1) with the inserted delay/burst/gap rows.
+    expect(manifestRow(spec(1, 2)).rows).toBe(4431)
     expect(manifestRow(spec(1, 2)).sha256).toMatch(/^[0-9a-f]{64}$/)
   })
   it('bar 2: every angle is a multiple of 2^-8, exact, same in float32 and double; pitch within +-89', () => {
@@ -86,11 +92,74 @@ describe('temperature stream generator, bars 1-4 (spec section 2)', () => {
       '25',
     ])
   })
+  it('reaction channel bound (isolated helper): every insertion within maxD(L)', () => {
+    // Spec section 3 ladder values, hardcoded: the bound comes from the spec, not from the generator's own
+    // constant (a mutation of LADDER.reactMs must fail this test, not move its bound).
+    const SPEC_REACT_MS = [0, 50, 120, 200, 300]
+    expect([...LADDER.reactMs]).toEqual(SPEC_REACT_MS)
+    for (const level of [1, 2, 3, 4]) {
+      const maxD = Math.floor((SPEC_REACT_MS[level] as number) / 10)
+      const base = genRows(spec(4, 0))
+      const { rows, delays } = applyReaction(
+        base,
+        new Rng(`p1-glock-v2|4|${level}|10|reaction`),
+        maxD,
+      )
+      expect(delays.length).toBeGreaterThan(0)
+      for (const d of delays) expect(d).toBeLessThanOrEqual(maxD)
+      expect(rows.length).toBe(base.length + delays.reduce((x, y) => x + y, 0))
+      // The bound is exercised, not vacuous: at L4 the channel reaches past half its range.
+      if (level === 4) expect(Math.max(...delays)).toBeGreaterThan(maxD / 2)
+    }
+  })
+
+  it('client pair: equal row counts at every level; the pad is idle rows holding the last angles', () => {
+    let paddedCount = 0
+    for (const level of [0, 1, 2, 3, 4]) {
+      for (const seed of [0, 7]) {
+        const s = { scenario: 'p1-glock-v2' as const, seed, level, msec: 10 }
+        const { a, b, padded } = streamPairRows(s)
+        expect(a.length).toBe(b.length)
+        const ua = genRows({ ...s, client: 'a' })
+        const ub = genRows({ ...s, client: 'b' })
+        if (padded) paddedCount++
+        const [short, unpad] = padded === 'a' ? [a, ua] : padded === 'b' ? [b, ub] : [null, null]
+        if (short && unpad) {
+          const last = unpad[unpad.length - 1] as Row
+          for (let i = unpad.length; i < short.length; i++) {
+            const r = short[i] as Row
+            expect(r.b || r.f || r.s || r.u).toBe(0)
+            expect(r.p).toBe(last.p)
+            expect(r.y).toBe(last.y)
+          }
+        }
+        // The unpadded prefix of each side is exactly that client's generated stream.
+        expect(a.slice(0, ua.length)).toEqual(ua)
+        expect(b.slice(0, ub.length)).toEqual(ub)
+        // Client b at L0 is all idle.
+        if (level === 0) for (const r of b) expect(r.b || r.f || r.s || r.u).toBe(0)
+      }
+    }
+    // The pad path actually runs somewhere in the matrix (otherwise the pad assertions above are vacuous).
+    expect(paddedCount).toBeGreaterThan(0)
+  })
+
+  it('fire channel: L1 preserves the attack-row count exactly (burst 1), L4 adds shots', () => {
+    const atk = (rows: { b: number }[]) => rows.filter((r) => r.b & 1).length
+    for (const seed of [0, 1, 2, 3, 4, 5, 6, 7]) {
+      const l0 = atk(genRows(spec(seed, 0)))
+      expect(atk(genRows(spec(seed, 1)))).toBe(l0)
+      expect(atk(genRows(spec(seed, 4)))).toBeGreaterThan(l0)
+    }
+  })
   it('levels raise the amplitudes: more rows differ from the scripted rows at higher levels', () => {
     const base = genRows(spec(5, 0))
+    // v2: the reaction/fire channels insert rows, so levels 1-4 are LONGER than the scripted stream;
+    // rows past the scripted length count as differing.
     const diff = (l: number) =>
       genRows(spec(5, l)).filter(
         (r, i) =>
+          base[i] === undefined ||
           r.y !== (base[i] as { y: number }).y ||
           r.p !== (base[i] as { p: number }).p ||
           r.s !== (base[i] as { s: number }).s ||

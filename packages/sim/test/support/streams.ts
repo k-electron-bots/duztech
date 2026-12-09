@@ -5,6 +5,14 @@ import { createHash } from 'node:crypto'
  * fwd,side,up,btn,pitch,yaw,msec,sel,seed. Integer PRNG only (splitmix64 on BigInt, one sub-stream per channel seeded from an FNV-1a hash of
  * scenario, seed and channel name), angles are multiples of 2^-8 degree written as the exact shortest decimal, so the text is reproducible
  * on any machine and parses to the same value in float32 and double. Level 0 is the committed scripted duel byte for byte.
+ *
+ * Client pair (spec section 1: one file per client per cell; section 3: match length identical for both clients):
+ * client 'a' plays the scripted duel base, client 'b' idles (yaw 180, facing the shooter) with its own keyed
+ * overlays. v2 channels insert rows, so the two clients' files can come out with DIFFERENT row counts; the
+ * shorter file is PADDED with idle rows holding its last view angles up to the longer one (judge 12-08, #955:
+ * insertion-only, never truncated - truncation would silently drop actions at high levels). The pad rule is
+ * stated in the manifest pair (manifestPair's `padded` field). Pad rows carry no per-command spread seed
+ * (idle rows never fire, so the seed column falls back to the cell seed and is never drawn).
  */
 const M64 = (1n << 64n) - 1n
 
@@ -163,6 +171,11 @@ export const LADDER = {
   pitchJit: [0, 0.15, 0.35, 0.7, 1.0].map((d) => Math.round(d * UNIT)),
   /** Movement overlay events per second (strafe, jump, duck). */
   moveRate: [0, 0.3, 0.7, 1.2, 2.0],
+  /** Reaction delay spread before an action (ms; multiples of msec only). */
+  reactMs: [0, 50, 120, 200, 300],
+  /** Fire pattern: burst length is drawn 1..burstK, trigger gap uniform on 0..gapMs (ms). */
+  burstK: [1, 1, 2, 3, 4],
+  gapMs: [0, 100, 200, 300, 400],
 }
 
 export interface StreamSpec {
@@ -172,16 +185,53 @@ export interface StreamSpec {
   level: number
   /** Command length in ms, 10 or 40 (the scripted rows are authored at 40 ms steps). */
   msec: number
+  /** Client within the cell: 'a' plays the scripted duel base, 'b' idles with its own overlays. Absent = 'a'. */
+  client?: 'a' | 'b'
+}
+
+/** Reaction-delay channel in isolation (spec section 3): before each action start (a non-idle row whose
+ * previous row was idle), insert 0..maxD idle rows holding the view angles. The per-start delays are
+ * returned so the channel bar asserts every insertion within the level's bound (judge 12-08, #955 FIX 2). */
+export function applyReaction(
+  rows: Row[],
+  rng: Rng,
+  maxD: number,
+): { rows: Row[]; delays: number[] } {
+  const out: Row[] = []
+  const delays: number[] = []
+  let prevIdle = true
+  for (const r of rows) {
+    const idle = !r.b && !r.f && !r.s && !r.u
+    if (!idle && prevIdle) {
+      const last = out[out.length - 1]
+      const d = rng.int(maxD + 1)
+      delays.push(d)
+      for (let i = 0; i < d; i++)
+        out.push({ f: 0, s: 0, u: 0, b: 0, p: last ? last.p : r.p, y: last ? last.y : r.y })
+    }
+    out.push(r)
+    prevIdle = idle
+  }
+  return { rows: out, delays }
 }
 
 export function genRows(spec: StreamSpec): Row[] {
-  const base = scriptedRows()
+  // Client 'b' idles (no buttons, no motion, facing the shooter); its base length equals client a's scripted
+  // base so the level-0 pair is equal-length before any channel runs.
+  const base =
+    spec.client === 'b'
+      ? scriptedRows().map(() => ({ f: 0, s: 0, u: 0, b: 0, p: 0, y: 180 * UNIT }))
+      : scriptedRows()
   const k = spec.msec < 40 ? Math.floor(40 / spec.msec) : 1
   let rows: Row[] = []
   for (const r of base) for (let i = 0; i < k; i++) rows.push({ ...r })
   if (spec.level === 0) return rows
   const L = spec.level
-  const key = (ch: string) => `${spec.scenario}|${spec.seed}|${L}|${spec.msec}|${ch}`
+  // Client 'b' draws from its own key namespace; client 'a' (absent or explicit) keeps the v2 keys byte-stable.
+  const key = (ch: string) =>
+    spec.client === 'b'
+      ? `${spec.scenario}|${spec.seed}|${L}|${spec.msec}|b|${ch}`
+      : `${spec.scenario}|${spec.seed}|${L}|${spec.msec}|${ch}`
   // aim: first-order smoothed integer noise on top of the base view angle (time constant about 50 ms), clamped to pitch +-89 degrees
   const ra = new Rng(key('aim'))
   const tau = Math.max(1, Math.round(50 / spec.msec))
@@ -210,15 +260,81 @@ export function genRows(spec: StreamSpec): Row[] {
     }
     i += hold
   }
+  // reaction delay (spec section 3): before each action start (a non-idle row whose previous row was idle), insert
+  // 0..reactMs/msec idle rows holding the view angles. [D] inserted rows lengthen the match; L0 is untouched.
+  rows = applyReaction(
+    rows,
+    new Rng(key('reaction')),
+    Math.floor((LADDER.reactMs[L] as number) / spec.msec),
+  ).rows
+  // fire pattern (spec section 3): each trigger event (a maximal run of attack rows - one press, 40/msec rows
+  // long) becomes a burst of 1..burstK copies of the press, one release row between presses (the semi-auto
+  // cadence), then a 0..gapMs trigger gap of idle rows holding the view angles. Insertion only: the base
+  // stream's rows keep their order, bursts add shots, gaps delay later actions. [D] the attack-row count
+  // grows with the level (average burst (1 + burstK) / 2); at burstK 1 the count is preserved exactly.
+  {
+    const rf = new Rng(key('fire'))
+    const kMax = LADDER.burstK[L] as number
+    const gapMax = Math.floor((LADDER.gapMs[L] as number) / spec.msec)
+    const out: Row[] = []
+    let i = 0
+    while (i < rows.length) {
+      const r = rows[i] as Row
+      if (!((r.b as number) & 1)) {
+        out.push(r)
+        i++
+        continue
+      }
+      let j = i
+      while (j < rows.length && ((rows[j] as Row).b as number) & 1) j++
+      const run = rows.slice(i, j)
+      const tail = run[run.length - 1] as Row
+      const b = 1 + rf.int(kMax)
+      for (let c = 0; c < b; c++) {
+        out.push(...run)
+        if (c < b - 1) out.push({ ...tail, b: (tail.b as number) & ~1 })
+      }
+      for (let q = 0, g = rf.int(gapMax + 1); q < g; q++)
+        out.push({ f: 0, s: 0, u: 0, b: 0, p: tail.p, y: tail.y })
+      i = j
+    }
+    rows = out
+  }
   // spread seed: the engine takes the per-command seed through seed_table[seed & 0xFF] (judge ruling Dec 7 10:24 PM), so only 0..255 are distinct
-  // and the generator writes exactly that range, drawn per command from its own sub-stream (added after aim and move: those streams are unchanged).
+  // and the generator writes exactly that range, drawn per command from its own sub-stream (drawn last, over the final row set: the aim,
+  // move, reaction and fire sub-streams are each keyed separately, so no channel's draws change another's).
   const rs = new Rng(key('spread'))
   for (const r of rows) r.sd = rs.int(256)
   return rows
 }
 
-export function streamCsv(spec: StreamSpec): string {
-  return `${genRows(spec)
+/** One cell's client pair (spec section 1). Both files carry the SAME row count (spec section 3, judge
+ * 12-08): the shorter is padded with idle rows holding its last view angles (insertion-only, never truncated). */
+export function streamPairRows(spec: Omit<StreamSpec, 'client'>): {
+  a: Row[]
+  b: Row[]
+  padded: 'a' | 'b' | null
+} {
+  const a = genRows({ ...spec, client: 'a' })
+  const b = genRows({ ...spec, client: 'b' })
+  let padded: 'a' | 'b' | null = null
+  const padTo = Math.max(a.length, b.length)
+  const pad = (rows: Row[]) => {
+    const last = rows[rows.length - 1] as Row
+    while (rows.length < padTo) rows.push({ f: 0, s: 0, u: 0, b: 0, p: last.p, y: last.y })
+  }
+  if (a.length < b.length) {
+    padded = 'a'
+    pad(a)
+  } else if (b.length < a.length) {
+    padded = 'b'
+    pad(b)
+  }
+  return { a, b, padded }
+}
+
+export function streamCsv(spec: StreamSpec, rows?: Row[]): string {
+  return `${(rows ?? genRows(spec))
     .map(
       (r) =>
         `${r.f},${r.s},${r.u},${r.b},${fmtAngle(r.p)},${fmtAngle(r.y)},${spec.msec},0,${r.sd ?? spec.seed}`,
@@ -227,6 +343,23 @@ export function streamCsv(spec: StreamSpec): string {
 }
 
 export const sha256 = (s: string): string => createHash('sha256').update(s).digest('hex')
+
+/** Manifest rows for one cell's client pair, plus the pad record (judge 12-08: the equal-length rule and the
+ * pad side are manifest facts). */
+export function manifestPair(spec: Omit<StreamSpec, 'client'>): {
+  a: { id: string; generator: string; sha256: string; rows: number }
+  b: { id: string; generator: string; sha256: string; rows: number }
+  padded: 'a' | 'b' | null
+} {
+  const { a, b, padded } = streamPairRows(spec)
+  const row = (client: 'a' | 'b', rows: Row[]) => ({
+    id: `${spec.scenario}-s${spec.seed}-l${spec.level}-m${spec.msec}-${client}`,
+    generator: 'streams.ts v2',
+    sha256: sha256(streamCsv({ ...spec, client }, rows)),
+    rows: rows.length,
+  })
+  return { a: row('a', a), b: row('b', b), padded }
+}
 
 /** Manifest row for one stream file. */
 export function manifestRow(spec: StreamSpec): {
@@ -238,7 +371,7 @@ export function manifestRow(spec: StreamSpec): {
   const csv = streamCsv(spec)
   return {
     id: `${spec.scenario}-s${spec.seed}-l${spec.level}-m${spec.msec}`,
-    generator: 'streams.ts v1',
+    generator: 'streams.ts v2',
     sha256: sha256(csv),
     rows: csv.split('\n').length - 1,
   }
