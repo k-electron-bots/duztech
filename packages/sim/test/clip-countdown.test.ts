@@ -13,26 +13,30 @@ import type { ResyncEvent } from './support/resync'
  * trigger edge in burst mode (gun.ts tryFire), so the burst refire lands one row late, only via
  * resync-synthesized firePresses (MEASURED: sim gun-state dump + resync events, 12-09).
  */
-describe('clip countdown (s1-l1)', () => {
-  const spec = { scenario: 'p1-glock-v2' as const, seed: 1, level: 1, msec: 10 }
-  function runCell() {
-    const { a, b } = streamPairRows(spec)
-    const events: ResyncEvent[] = []
-    return replayCell(
-      's1t', 'duel/stage1-capture/', 'p1-glock-v2-s1-l1-m10-r1', 10, duelEnv(),
-      parseIn(streamCsv({ ...spec, client: 'b' }, b)), { events },
-      parseIn(streamCsv({ ...spec, client: 'a' }, a)),
-    )
-  }
+const CELLS: { seed: number; level: number; rows: [number, number]; note: string }[] = [
+  { seed: 1, level: 1, rows: [1833, 1836], note: 'held burst refire at set+51' },
+  { seed: 1, level: 4, rows: [3368, 3371], note: 'first clip divergence pre-port' },
+  { seed: 5, level: 4, rows: [3473, 3476], note: 'first clip divergence pre-port' },
+  { seed: 6, level: 4, rows: [3444, 3447], note: 'first clip divergence pre-port' },
+  { seed: 4, level: 1, rows: [2113, 2116], note: 'reload ladder cell, same primitive (held-fire + countdown)' },
+]
 
-  it('burst refire rows 1833-1836 match the rig clip (paired by index)', { timeout: 300000 }, () => {
-    const cell = runCell()
-    const simOut = cell.sim.out[0] as { rows: unknown[][] }
-    const rig = cell.rig[0] as unknown as { rows: unknown[][] }
-    for (let r = 1833; r <= 1836; r++) {
-      expect(Number((simOut.rows[r] as unknown[])[18]), `clip row ${r}`).toBe(
-        Number((rig.rows[r] as unknown[])[18]),
+describe('clip countdown (paired clip vs rig, by index)', () => {
+  for (const c of CELLS) {
+    it(`s${c.seed}-l${c.level} rows ${c.rows[0]}-${c.rows[1]}: ${c.note}`, { timeout: 300000 }, () => {
+      const spec = { scenario: 'p1-glock-v2' as const, seed: c.seed, level: c.level, msec: 10 }
+      const { a, b } = streamPairRows(spec)
+      const events: ResyncEvent[] = []
+      const cell = replayCell(
+        's1t', 'duel/stage1-capture/', `p1-glock-v2-s${c.seed}-l${c.level}-m10-r1`, 10, duelEnv(),
+        parseIn(streamCsv({ ...spec, client: 'b' }, b)), { events },
+        parseIn(streamCsv({ ...spec, client: 'a' }, a)),
       )
-    }
-  })
+      const simOut = cell.sim.out[0] as { rows: unknown[][] }
+      const rig = cell.rig[0] as unknown as { rows: unknown[][] }
+      for (let r = c.rows[0]; r <= c.rows[1]; r++) {
+        expect(Number((simOut.rows[r] as unknown[])[18]), `clip row ${r}`).toBe(Number((rig.rows[r] as unknown[])[18]))
+      }
+    })
+  }
 })
