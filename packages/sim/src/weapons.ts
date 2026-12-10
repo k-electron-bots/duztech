@@ -834,7 +834,7 @@ export const WEAPONS: WeaponDef[] = [
       rounds: 3,
       spacingTicks: [5, 10],
       gateTicks: 56,
-      toggleTicks: 30, // wpn_famas.cpp SecondaryAttack: m_flNextSecondaryAttack + 0.3
+      toggleTicks: 31, // wpn_famas.cpp:88 stores +0.3f; the float32 countdown crosses one frame past 30 (fire-countdown.test.ts)
       round1Damage: 34, // weapons.h FAMAS_DAMAGE_BURST
       followUpDamage: 30, // weapons.h FAMAS_DAMAGE (FireRemaining)
       followUpRangeMod: 0.96, // FAMAS_RANGE_MODIFER
@@ -1257,7 +1257,10 @@ const byId = new Map(WEAPONS.map((w) => [w.id, w]))
  * OPEN ledger row. Kept out of the WeaponDef literal so the committed tap-pair def pins read
  * byte-identical.
  */
-export const BURST_CYCLE_SECONDS: Partial<Record<string, number>> = { glock18: 0.5 }
+export const BURST_CYCLE_SECONDS: Partial<Record<string, number>> = {
+  glock18: 0.5, // wpn_glock18.cpp:239
+  famas: 0.55, // wpn_famas.cpp:117/183: FamasFire sets BOTH timers to GetNextAttackDelay(0.55f)
+}
 
 export function weapon(id: string): WeaponDef {
   const w = byId.get(id)
