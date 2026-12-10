@@ -1262,6 +1262,20 @@ export const BURST_CYCLE_SECONDS: Partial<Record<string, number>> = {
   famas: 0.55, // wpn_famas.cpp:117/183: FamasFire sets BOTH timers to GetNextAttackDelay(0.55f)
 }
 
+/** Cycles that store the same source float in both attack timers [R @1f16a7f].
+ * Use the source expression, not the integer crossing or nominal RPM. The Elites use the
+ * stock-build branch, as in the existing weapon definition. Other fire paths stay unported.
+ */
+export const PAIRED_FIRE_CYCLE_SECONDS: Partial<Record<string, number>> = {
+  glock18: Math.fround(0.2) - Math.fround(0.05), // wpn_glock18.cpp:172/239
+  usp: Math.fround(0.225) - Math.fround(0.075), // wpn_usp.cpp:162/201
+  p228: Math.fround(0.2) - Math.fround(0.05), // wpn_p228.cpp:103/171
+  deagle: Math.fround(0.3) - Math.fround(0.075), // wpn_deagle.cpp:104/172
+  elites: Math.fround(0.2) - Math.fround(0.125), // wpn_elite.cpp:105/147
+  fiveseven: Math.fround(0.2) - 0.05, // DOUBLE literal, wpn_fiveseven.cpp:103/171
+  famas: 0.0825, // wpn_famas.cpp:97/183, automatic mode
+}
+
 export function weapon(id: string): WeaponDef {
   const w = byId.get(id)
   if (!w) throw new Error(`unknown weapon ${id}`)

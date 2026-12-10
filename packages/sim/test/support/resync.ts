@@ -1,5 +1,6 @@
 import type { Player } from '../../src/game'
 import type { GunState } from '../../src/gun'
+import { FRAMETIME_F, setCountdown } from '../../src/fire-countdown'
 import { BARS, FLAGS_MASK } from './divergence'
 
 /**
@@ -150,6 +151,10 @@ export function inject(p: Player, header: string[], rigRow: number[], tick: numb
   gun.punchYaw = at('punchy')
   gun.nextFireTick = tick + Math.round(Math.max(0, at('nextprimary')) * 100)
   gun.nextSecondaryTick = tick + Math.round(Math.max(0, at('nextsecondary')) * 100)
+  // Capture rows print after this frame's decrement; tickGun has yet to apply that
+  // decrement to state, so restore the pre-decrement phase too, not just the deadlines.
+  gun.primaryCd = setCountdown(at('nextprimary') + FRAMETIME_F)
+  gun.secondaryCd = setCountdown(at('nextsecondary') + FRAMETIME_F)
   // A finished nextattack countdown (<= 0) injects 0, not "now": writing reloadDoneTick = tick made
   // tickGun complete a phantom reload on the next tick (clip refilled to mag; s0-l1 rows 685-687 chased
   // the artifact, judge 12-08). Same for the deploy gate.
