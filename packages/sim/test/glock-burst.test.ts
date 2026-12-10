@@ -80,6 +80,35 @@ describe('glock burst mode: toggle', () => {
   })
 })
 
+describe('glock burst mode: toggle during reload (judge 12-10 ruling (a))', () => {
+  // The engine's ItemPostFrame secondary branch is `(usableButtons & IN_ATTACK2) &&
+  // CanAttack(m_flNextSecondaryAttack, ...)` with NO reload gate (weapons.cpp:1059-1068 [R]
+  // @1f16a7f; the reload completes above and falls through, :1056), and DefaultReload never
+  // touches m_flNextSecondaryAttack (:1552-1571) - the toggle is legal mid-reload. Rig s7-l1:
+  // the glock toggled at row 1104 while its reload was still in flight (clip 0 at 1104, 20 at
+  // 1105). The sim's reloadDoneTick term in secondaryAttack was a sim invention (the class the
+  // s7-l1 fd bisect landed on, same family as the #980 press-edge invention).
+  it('the burst toggle lands mid-reload and the 0.3 s toggle gate runs from it', () => {
+    const g = newGun('glock18')
+    g.ammo = 5
+    expect(startReload(g, 10)).toBe(true)
+    expect(g.reloadDoneTick).toBeGreaterThan(11) // the reload is still in flight at the toggle
+    secondaryAttack(g, 11)
+    expect(g.burstMode).toBe(true)
+    expect(g.nextSecondaryTick).toBe(41)
+  })
+  it('the reload still completes on schedule after a mid-reload toggle', () => {
+    const g = newGun('glock18')
+    g.ammo = 5
+    startReload(g, 10)
+    secondaryAttack(g, 11)
+    const done = g.reloadDoneTick
+    for (let t = 11; t <= done; t++) tickGun(g, t)
+    expect(g.reloadDoneTick).toBe(0)
+    expect(g.ammo).toBe(20)
+  })
+})
+
 describe('glock burst mode: firing', () => {
   it('one press in burst mode fires exactly 3 rounds on consecutive ticks (within 30 ms)', () => {
     const s = shotTicks(true, [10])
