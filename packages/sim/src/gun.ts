@@ -356,11 +356,16 @@ export function startReload(g: GunState, tick: number): boolean {
 /**
  * SecondaryAttack. M4A1: toggles the silencer and blocks firing for the toggle time
  * (VERIFIED 2.0 s). Scoped weapons: cycle zoom 90 -> 40 -> 10 -> 90 with a 0.3 s cooldown
- * (VERIFIED, AWP). Ignored while reloading.
+ * (VERIFIED, AWP). Legal mid-reload (no reload gate in the source, weapons.cpp:1059-1068 [R]).
  */
 export function secondaryAttack(g: GunState, tick: number): void {
   const w = weapon(g.weaponId)
-  if (g.reloadDoneTick || tick < g.nextSecondaryTick || tick < g.deployUntilTick) return
+  // NO reload gate: the engine's ItemPostFrame secondary branch is `(usableButtons & IN_ATTACK2) &&
+  // CanAttack(m_flNextSecondaryAttack, ...)` only (weapons.cpp:1059-1068 [R] @1f16a7f); the reload
+  // completes above and falls through (:1056), and DefaultReload never touches m_flNextSecondaryAttack
+  // (:1552-1571), so the toggle is legal mid-reload (rig s7-l1 rows 1104-1105). Applies to all three
+  // secondary paths here (burst toggle, silencer, zoom).
+  if (tick < g.nextSecondaryTick || tick < g.deployUntilTick) return
   if (w.silencer) {
     toggleSilencer(g, tick)
   } else if (w.burst) {
