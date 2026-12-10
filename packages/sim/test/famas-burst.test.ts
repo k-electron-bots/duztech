@@ -53,7 +53,7 @@ describe('famas burst mode (oracle tap-pair weapons-burst-famas)', () => {
       rounds: 3,
       spacingTicks: [5, 10],
       gateTicks: 56,
-      toggleTicks: 30, // wpn_famas.cpp SecondaryAttack: m_flNextSecondaryAttack + 0.3
+      toggleTicks: 31, // wpn_famas.cpp:88 stores +0.3f; the float32 countdown crosses at 31 (fire-countdown.test.ts)
       // Round 1 hits harder (weapons.h FAMAS_DAMAGE_BURST 34 vs FAMAS_DAMAGE 30);
       // FireRemaining follow-ups use the plain 30 with the 0.96 range modifier.
       round1Damage: 34,
@@ -73,7 +73,9 @@ describe('famas burst mode (oracle tap-pair weapons-burst-famas)', () => {
     expect(g.burstMode).toBe(true)
     secondaryAttack(g, 129) // inside the 0.3 s gate: eaten
     expect(g.burstMode).toBe(true)
-    secondaryAttack(g, 130) // +0.30 s: toggles off
+    secondaryAttack(g, 130) // +30: the 0.3f countdown has not crossed yet, eaten
+    expect(g.burstMode).toBe(true)
+    secondaryAttack(g, 131) // +31: crossed, toggles off
     expect(g.burstMode).toBe(false)
   })
 
