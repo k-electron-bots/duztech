@@ -1,7 +1,6 @@
 import { readdirSync, readFileSync } from 'node:fs'
 import { describe, expect, it } from 'vitest'
-import { type Body, liveBoxes } from '../src/damage'
-import { traceLiveHull } from '../src/pose'
+import { type Body, traceShot } from '../src/damage'
 
 // Rig probe rows against a DUCKED victim (fixtures/oracle/duel/ducked-blend-probe, README there). The ducked body's
 // hitboxes move with the gait blend: the aim yaw blend (m_flYaw) swings 53 -> 134 between the captured shot and the
@@ -78,21 +77,25 @@ const run = (file: string) => {
     helmet: false,
     alive: true,
   }
-  const live = liveBoxes(body)
-  if (!live) throw new Error('ducked victim is not on the live crouch path')
+  // The real shot path (traceShot -> the ducked victim's boxes), an empty world, the engine's unnormalized ray normalized.
+  const world = { raycast: () => Number.POSITIVE_INFINITY }
   return p.rays.map((r, i) => {
     const pr = p.probes[i] as Probe
-    // the ray file is the input; the probe line's printed src is a rounding of it
-    const hit = traceLiveHull(
-      live,
-      [r[0] - pos[0], r[1] - pos[1], r[2] - pos[2]].map((v, k) => v) as number[],
-      [r[3] as number, r[4] as number, r[5] as number],
+    const len = Math.hypot(r[3] as number, r[4] as number, r[5] as number)
+    const hit = traceShot(
+      world,
+      [r[0] as number, r[1] as number, r[2] as number],
+      [(r[3] as number) / len, (r[4] as number) / len, (r[5] as number) / len],
+      [body],
+      1,
     )
-    return { pr, hit }
+    // sim_t / |d| is the engine's frac * 8192 (the rig prints the unnormalized-dir frac)
+    return { pr, hit: hit.kind === 'player' ? { group: hit.group, t: hit.dist / len } : null }
   })
 }
 
 const files = readdirSync(DIR).filter((f) => f.endsWith('.keylines.txt'))
+const GROUP = ['', 'head', 'chest', 'stomach', 'arms', 'arms', 'legs', 'legs']
 const HITS: Record<string, number> = {
   's5l1-a-r1': 1,
   's4l4-a-r1': 2,
@@ -109,7 +112,7 @@ describe('ducked victim, rig probe rows', () => {
         if (key in HITS) {
           expect(pr.ent).toBe(2)
           expect(hit, 'sim must HIT').not.toBeNull()
-          expect(hit?.group).toBe(HITS[key])
+          expect(hit?.group).toBe(GROUP[HITS[key] as number])
           expect(pr.hg).toBe(HITS[key])
           expect(Math.abs(pr.frac * 8192 - (hit?.t ?? 1e9))).toBeLessThan(0.01)
         } else {

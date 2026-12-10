@@ -165,25 +165,16 @@ export function traceHitboxes(
   const s = ducked ? DUCK_Z_STRETCH : 1
   const o2: Vec3 = [o[0], o[1], o[2] / s]
   const d2: Vec3 = [d[0], d[1], d[2] / s]
-  // All classes use the VERIFIED studio-hull rule (judge 2026-12-07: margin rule applied to standing in this
-  // PR, replacing the known-unfaithful raw slab clip; the calibrated slab pins were re-derived, before/after
-  // listed in the PR). Standing onehanded uses the dump-derived STANDING_ONEHANDED table (hitbox-bones-standing,
-  // the dumped idle pose: the hand-fitted baked table absorbed the missing margin into its box fit, which
-  // double-counts under the verified rule). A ducked victim of a class with no crouch dump (elite, off the
-  // arena) keeps the z-stretch approximation on its baked table; gameplay standing bodies with gait use the
-  // live-pose hull rule already.
-  {
-    if (!ducked && (pose ?? DEFAULT_POSE) === 'onehanded')
-      return traceBoneBoxes(o, d, STANDING_ONEHANDED, SV_CLIENTTRACE, skipBones, contract)
-    return traceBoneBoxes(
-      o2,
-      d2,
-      BONE_BOXES_BY_POSE[pose ?? DEFAULT_POSE],
-      SV_CLIENTTRACE,
-      skipBones,
-      contract,
-    )
-  }
+  if (!ducked && (pose ?? DEFAULT_POSE) === 'onehanded')
+    return traceBoneBoxes(o, d, STANDING_ONEHANDED, SV_CLIENTTRACE, skipBones, contract)
+  return traceBoneBoxes(
+    o2,
+    d2,
+    BONE_BOXES_BY_POSE[pose ?? DEFAULT_POSE],
+    SV_CLIENTTRACE,
+    skipBones,
+    contract,
+  )
 }
 
 /**
