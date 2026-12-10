@@ -1,9 +1,10 @@
 # Stage-1 anchor table (duzpose victims, index-paired)
 
 303 DUZPOSE-print rows paired by INDEX with the sim's pose dump, plus 6 no-sim-shot rows
-(all s7-l1 post-first-divergence). Built as a lane run at head 2e69be3e (PR #980 head) with
-the PoseDump extension (yawModifier, seq) applied as a working-tree change; the table builder
-remains an uncommitted scratch test, not a gate.
+(all s7-l1 post-first-divergence). Built as a lane run at head 2e69be3e (pre-merge PR #980
+head) with the PoseDump extension (yawModifier, seq), now committed on this branch; the
+branch is rebased onto 1f4c577d (the #980 squash merge, tree-identical sim sources), and
+the table builder remains an uncommitted scratch test, not a gate.
 
 Conventions (judge's rules):
 - Pair by INDEX, never across the events and csv clocks.
