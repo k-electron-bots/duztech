@@ -432,7 +432,11 @@ export function runDuel(spec: DuelSpec, in1: number[][], in2In: number[][]): Due
           const d = firstOutOfBar(rigCsv.header, OUT_HEADER, rigCsv.rows[k] as number[], sampled)
           if (d)
             if (rs.events.length < RESYNC_MAX) {
-              inject(ps[i] as Player, rigCsv.header, rigCsv.rows[k] as number[], g.tick + 1)
+              const player = ps[i] as Player
+              const pose = rs.pose?.rows[i as 0 | 1].get(k)
+              if (rs.pose && !pose) throw new Error(`missing path-2 pose for ent ${i + 1} row ${k}`)
+              inject(player, rigCsv.header, rigCsv.rows[k] as number[], g.tick + 1)
+              if (rs.pose && pose) rs.pose.apply(player, pose, g.tick + 1)
               rs.events.push({
                 ent: i + 1,
                 row: k,
@@ -440,6 +444,7 @@ export function runDuel(spec: DuelSpec, in1: number[][], in2In: number[][]): Due
                 col: d.col,
                 sim: d.sim,
                 rig: d.rig,
+                ...(pose ? { poseInjected: true as const } : {}),
               })
             } else rs.overflow = true // a 6th was needed: quarantined, no injection (spec section 4)
         }
