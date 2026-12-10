@@ -17,3 +17,12 @@ The state columns follow `POSE_CSV_HEADER` in `test/support/resync-pose.ts`. Mat
 | s6-l2 | `6dbf916ecd932b4d2600c2611372315f` | `e3e7c50f5be2d5919cb069a5054b50e3` | `d4c766e1b219380e773c40939c4540d0` | 220 / 8804 |
 
 Only `frame` differs between repeats; all other fields are byte-identical. The probe runner attributed the initial frame differences to free-running animation before the grid begins, not to an out.csv difference. Both repeats preserve the raw values. The r1 event logs are separate context to map damage and flinch transitions, not replacements for stage1-capture logs. This fixture change neither arms the pose seam nor asserts a corrected cell status.
+
+## Outcome (opt-in diagnostic, judge-invited ledger note)
+
+With the adapter merged (b6bcdfec), the opt-in continuation diagnostic on these sidecars read:
+
+- s2-l2: the 5 + overflow resync collapses to a single row-861 health injection (9870 vs 9869 at the shot); the gait-only ablation agrees. The post-861 cascade is pose-driven. The cell stays quarantined.
+- s6-l2: the same injection set leaves the cell unchanged (first difference remains row 812: health 9765 vs 9837; punchx rows 1036-1039), consistent with the measured continuous float32-origin drift. The cell stays quarantined.
+
+These readings are diagnostic-only: they do not arm the pose seam by default and assert no corrected cell status.
