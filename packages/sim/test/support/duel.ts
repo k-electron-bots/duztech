@@ -15,6 +15,7 @@
 
 import { DT } from '../../src/constants'
 import { chainBaseDamages } from '../../src/damage'
+import { decPrimary, decSecondary } from '../../src/fire-countdown'
 
 import {
   Game,
@@ -25,7 +26,7 @@ import {
 } from '../../src/game'
 import { currentDamage, currentRangeMod, type GunState, newGun } from '../../src/gun'
 import { loadArena } from '../../src/maps/arena'
-import { weapon } from '../../src/weapons'
+import { PAIRED_FIRE_CYCLE_SECONDS, weapon } from '../../src/weapons'
 import type { Csv, Ev } from './divergence'
 import { firstOutOfBar, inject, RESYNC_MAX, type ResyncSpec } from './resync'
 
@@ -511,7 +512,7 @@ function sample(
   tick: number,
 ): number[] {
   const gun = (p.guns[p.slot] ?? p.guns[2] ?? p.guns[1]) as GunState
-  const w = weapon(gun.weaponId)
+  const hasPairedTimers = PAIRED_FIRE_CYCLE_SECONDS[gun.weaponId] !== undefined
   const m = p.move
   const flags =
     FL_CLIENT |
@@ -544,8 +545,8 @@ function sample(
     punchx: -gun.punchPitch,
     punchy: gun.punchYaw,
     wid: WID[gun.weaponId] ?? -1,
-    nextprimary: rel(gun.nextFireTick),
-    nextsecondary: rel(gun.nextSecondaryTick),
+    nextprimary: hasPairedTimers ? f4(decPrimary(gun.primaryCd)) : rel(gun.nextFireTick),
+    nextsecondary: hasPairedTimers ? f4(decSecondary(gun.secondaryCd)) : rel(gun.nextSecondaryTick),
     btn: 0,
     // The player m_flNextAttack: the deploy delay, and the reload delay while a reload runs (DefaultReload sets m_pPlayer->m_flNextAttack = time + delay).
     nextattack: rel(Math.max(gun.deployUntilTick, gun.reloadDoneTick)),
@@ -558,7 +559,6 @@ function sample(
     up: cmd[2] as number,
     cmdbtn: cmd[3] as number,
   }
-  void w
   return OUT_HEADER.map((h) => o[h] as number)
 }
 

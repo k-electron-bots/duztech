@@ -25,10 +25,8 @@ export const setCountdown = (cycleSeconds: number): number => Math.fround(cycleS
 /** One PostThink-end decrement (player.cpp:5496-5497), float32, floored at -1.0 (primary). */
 export const decPrimary = (v: number): number => Math.max(Math.fround(v - FRAMETIME_F), -1.0)
 
-/** One PostThink-end decrement for the secondary timer, floored at -0.001 (player.cpp:5497).
- * Not consumed yet: staged for the m_flNextAttack / m_flNextSecondaryAttack clamp follow-up
- * (the OPEN not-ported-gates row, PR #980); exported so the follow-up ports the same primitive. */
-export const decSecondary = (v: number): number => Math.max(Math.fround(v - FRAMETIME_F), -0.001)
+/** One PostThink-end decrement for the secondary timer, floored at -0.001f (player.cpp:5497). */
+export const decSecondary = (v: number): number => Math.max(Math.fround(v - FRAMETIME_F), Math.fround(-0.001))
 
 /** m_flNextAttack's decrement floor (player.cpp:5510-5513). Not consumed yet; same follow-up as decSecondary. */
 export const NEXT_ATTACK_FLOOR = -0.001

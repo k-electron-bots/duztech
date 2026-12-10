@@ -34,4 +34,32 @@ describe('weapon fire countdown (float32, player.cpp:5496-5497 + weapons.cpp:887
     expect(chain(v0, 15)).toBeGreaterThan(0)
     expect(chain(v0, 16)).toBeLessThanOrEqual(0)
   })
+
+  // Judge 12-10 ruling (c): the remaining per-cycle crossings, pinned before the port lands them.
+  it('glock burst TOGGLE 0.3f: positive through 30, crosses at 31 (wpn_glock18.cpp:111 sets +0.3f)', () => {
+    const v0 = setCountdown(0.3)
+    expect(chain(v0, 30)).toBeGreaterThan(0)
+    expect(chain(v0, 31)).toBeLessThanOrEqual(0)
+  })
+
+  it('p228 semi 0.2f - 0.05f = 0.15000000596: crosses at 16 (wpn_p228.cpp:103)', () => {
+    const v0 = Math.fround(Math.fround(0.2) - Math.fround(0.05))
+    expect(chain(v0, 15)).toBeGreaterThan(0)
+    expect(chain(v0, 16)).toBeLessThanOrEqual(0)
+  })
+
+  it('fiveseven semi (0.05 DOUBLE literal, wpn_fiveseven.cpp:103): f32(0.2f - 0.05) = 0.15000000596, crosses at 16', () => {
+    // C++ float - double promotes to double; the float store rounds the double difference to the
+    // same 0.15000000596 the float subtraction gives.
+    const v0 = Math.fround(Math.fround(0.2) - 0.05)
+    expect(v0).toBe(Math.fround(Math.fround(0.2) - Math.fround(0.05)))
+    expect(chain(v0, 15)).toBeGreaterThan(0)
+    expect(chain(v0, 16)).toBeLessThanOrEqual(0)
+  })
+
+  it('famas burst 0.55f: positive through 55, crosses at 56 (wpn_famas.cpp:117)', () => {
+    const v0 = setCountdown(0.55)
+    expect(chain(v0, 55)).toBeGreaterThan(0)
+    expect(chain(v0, 56)).toBeLessThanOrEqual(0)
+  })
 })

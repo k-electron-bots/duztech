@@ -173,8 +173,11 @@ describe('1.157 pistol cycle (Fire bodies subtract from the cycle argument)', ()
   // 76 -> open at 99, weapons-intervals fixture 1576 -> 1599) and countdownFrames(0.225) = 23.
   it('deagle 0.225 s = 23 frames (oracle nextattack opens at +23)', () =>
     expect(gap('deagle')).toBe(23))
-  it('p228 0.15 s = 15 frames', () => expect(gap('p228')).toBe(15))
-  it('fiveseven 0.15 s = 15 frames', () => expect(gap('fiveseven')).toBe(15))
+  // Correction 12-10 (ruling (c)): the source stores 0.2f - 0.05f = 0.15000000596 (wpn_p228.cpp:103;
+  // fiveseven's 0.05 is a double literal storing the same value, wpn_fiveseven.cpp:103), and the float32
+  // countdown crosses one frame past the float64 floor: 16, not 15 (fire-countdown.test.ts pins).
+  it('p228 0.15000000596 s = 16 frames (float32 crossing)', () => expect(gap('p228')).toBe(16))
+  it('fiveseven 0.15000000596 s = 16 frames (float32 crossing)', () => expect(gap('fiveseven')).toBe(16))
   it('elite 0.075 s = 8 frames', () => expect(gap('elites')).toBe(8))
 })
 

@@ -291,7 +291,7 @@ export const WEAPONS: WeaponDef[] = [
     rpm: 400, // semi cycle 0.15 s [R] (sources: 0.2 cycle less the 0.05 semi adjustment; the gate is 16 frames, see cycleTicks). Rig bracket (0.10, 0.17] s, precision pass queued. The earlier 0.2 s claim was retracted.
     // VERIFIED (issue #22 rig): attack2 toggles burst, 3 rounds 10 ms apart (source-correct: glock ItemPostFrame weapons.cpp:990-992 calls FireRemaining with no time check; the 0.1 s shootTime is ignored), secondary gate 0.3 s.
     // Burst refire gate 0.5 s is rig-bracketed (0.43, 0.52]: blocked at 0.21 and 0.43 s, fired at 0.52 and 0.92 s.
-    burst: { rounds: 3, spacingTicks: 1, gateTicks: 51, toggleTicks: 30 }, // gate 51: oracle 12-04 tap-pair weapons-burst-glock (0.5f float32 countdown crosses one frame past 50)
+    burst: { rounds: 3, spacingTicks: 1, gateTicks: 51, toggleTicks: 31 }, // gate 51: oracle 12-04 tap-pair weapons-burst-glock (0.5f float32 countdown crosses one frame past 50); toggle 31: the 0.3f store (wpn_glock18.cpp:111) crosses one frame past 30
     speed: 250,
     armorRatio: 0.525, // [R] flRatio 1.05 (source switch; the rig's 0.5 mark also fit the old int-truncated harness pin - source value wins)
     rangeMod: 0.75, // VERIFIED (harness: corrected fit, 0.725 was a mis-fit that agreed at 128/512/1024u only without the floor step)
@@ -393,7 +393,8 @@ export const WEAPONS: WeaponDef[] = [
     damage: 32,
     mag: 13,
     reserve: 52,
-    rpm: 400, // source: P228Fire cycle 0.2 s minus its 0.05 adjustment = 0.15 s (wpn_p228.cpp:103)
+    cycleTicks: 16, // the source stores 0.2f - 0.05f = 0.15000000596 (wpn_p228.cpp:103), crossing one frame past the float64 floor of 15 (fire-countdown.test.ts)
+    rpm: 400, // source: P228Fire cycle 0.2 s minus its 0.05 adjustment = 0.15 s (wpn_p228.cpp:103); the gate is 16 frames, see cycleTicks
     speed: 250,
     armorRatio: 0.625, // RIG-CONFIRMED 2026-12-03 (flRatio 1.25)
     rangeMod: 0.8,
@@ -514,7 +515,8 @@ export const WEAPONS: WeaponDef[] = [
     damage: 20,
     mag: 20,
     reserve: 100,
-    rpm: 400, // source: 0.2 - 0.05 = 0.15 s (wpn_fiveseven.cpp:103)
+    cycleTicks: 16, // the 0.05 DOUBLE literal (wpn_fiveseven.cpp:103) stores the same 0.15000000596 via the double promotion; crosses at 16 (fire-countdown.test.ts)
+    rpm: 400, // source: 0.2 - 0.05 = 0.15 s (wpn_fiveseven.cpp:103); the gate is 16 frames, see cycleTicks
     speed: 250,
     armorRatio: 0.75, // RIG-CONFIRMED 2026-12-03 (flRatio 1.5)
     rangeMod: 0.885,
@@ -832,7 +834,7 @@ export const WEAPONS: WeaponDef[] = [
       rounds: 3,
       spacingTicks: [5, 10],
       gateTicks: 56,
-      toggleTicks: 30, // wpn_famas.cpp SecondaryAttack: m_flNextSecondaryAttack + 0.3
+      toggleTicks: 31, // wpn_famas.cpp:88 stores +0.3f; the float32 countdown crosses one frame past 30 (fire-countdown.test.ts)
       round1Damage: 34, // weapons.h FAMAS_DAMAGE_BURST
       followUpDamage: 30, // weapons.h FAMAS_DAMAGE (FireRemaining)
       followUpRangeMod: 0.96, // FAMAS_RANGE_MODIFER
@@ -1255,7 +1257,24 @@ const byId = new Map(WEAPONS.map((w) => [w.id, w]))
  * OPEN ledger row. Kept out of the WeaponDef literal so the committed tap-pair def pins read
  * byte-identical.
  */
-export const BURST_CYCLE_SECONDS: Partial<Record<string, number>> = { glock18: 0.5 }
+export const BURST_CYCLE_SECONDS: Partial<Record<string, number>> = {
+  glock18: 0.5, // wpn_glock18.cpp:239
+  famas: 0.55, // wpn_famas.cpp:117/183: FamasFire sets BOTH timers to GetNextAttackDelay(0.55f)
+}
+
+/** Cycles that store the same source float in both attack timers [R @1f16a7f].
+ * Use the source expression, not the integer crossing or nominal RPM. The Elites use the
+ * stock-build branch, as in the existing weapon definition. Other fire paths stay unported.
+ */
+export const PAIRED_FIRE_CYCLE_SECONDS: Partial<Record<string, number>> = {
+  glock18: Math.fround(0.2) - Math.fround(0.05), // wpn_glock18.cpp:172/239
+  usp: Math.fround(0.225) - Math.fround(0.075), // wpn_usp.cpp:162/201
+  p228: Math.fround(0.2) - Math.fround(0.05), // wpn_p228.cpp:103/171
+  deagle: Math.fround(0.3) - Math.fround(0.075), // wpn_deagle.cpp:104/172
+  elites: Math.fround(0.2) - Math.fround(0.125), // wpn_elite.cpp:105/147
+  fiveseven: Math.fround(0.2) - 0.05, // DOUBLE literal, wpn_fiveseven.cpp:103/171
+  famas: 0.0825, // wpn_famas.cpp:97/183, automatic mode
+}
 
 export function weapon(id: string): WeaponDef {
   const w = byId.get(id)
