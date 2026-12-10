@@ -649,9 +649,9 @@ export function tryFire(g: GunState, i: FireInput): Vec3[] | null {
       g.nextFireTick = i.tick + SHELL_DRY_FIRE_LOCK_TICKS
     } else {
       g.nextFireTick = i.tick + DRY_FIRE_LOCK_TICKS
-      // GLOCK18Fire's empty-clip return stores GetNextAttackDelay(0.2) (wpn_glock18.cpp:197 [R]): the
-      // same float32 countdown, so a held burst button re-clicks at set+21, not every tick. The
-      // integer lock above stays (20), the countdown (21) dominates for the glock burst gate.
+      // GLOCK18Fire's empty-clip return stores GetNextAttackDelay(0.2) (wpn_glock18.cpp:197 [R]).
+      // In the sim, the float32 chain crosses at 20 decrements, matching the integer lock above.
+      // The rig's held-burst Glock re-click gap is 21 rows at 10 ms; the mechanism is open (1.357).
       if (BURST_CYCLE_SECONDS[g.weaponId] !== undefined) g.primaryCd = setCountdown(0.2)
     }
     return null
