@@ -38,6 +38,8 @@ describe('float32-origin replay (spawn-seeded)', () => {
   // 0.2995 deg off, one climb frame, at the end of a 1269-row print-free span with two
   // capture teleports and repeated +-5 band crossings under aim jitter. Root OPEN; every
   // other print, including the row-140 wrap signature, reproduces to print precision.
+  // KNOWN rig mismatch of the replay tool, not an oracle value to match: the row-3285 print is
+  // the tool's known-wrong output (root OPEN); the pin records the mismatch so a fix must re-derive it.
   it('s7-l4: reproduces all prints except the row-3285 residual', () => {
     expect(run('s7-l4').filter((x) => !x.ok).map((x) => x.row)).toEqual([3285])
   })

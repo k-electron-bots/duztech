@@ -3,8 +3,8 @@
 303 DUZPOSE-print rows paired by INDEX with the sim's pose dump, plus 6 no-sim-shot rows
 (all s7-l1 post-first-divergence). Built as a lane run at head 2e69be3e (pre-merge PR #980
 head) with the PoseDump extension (yawModifier, seq), now committed on this branch; the
-branch is rebased onto 34563b7c (main past #980 and #981, sim sources tree-identical to the
-build head), and
+branch is rebased onto 34563b7c (main past #980 and #981; sim code identical to the build
+head, the 10 cite-comment lines of 733ad4c3 differ), and
 the table builder remains an uncommitted scratch test, not a gate.
 
 Conventions (judge's rules):
