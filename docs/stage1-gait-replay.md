@@ -1,0 +1,48 @@
+# Stage-1 gait replay artifact (float32-origin class)
+
+Engine-semantics gait replay: `packages/sim/test/support/gait-replay.ts`, assertions in
+`packages/sim/test/gait-replay.test.ts`. StudioEstimateGait + CalculateYawBlend
+(player.cpp:9004-9085 and 9124-9179 at ReGameDLL 1f16a7f25c14225931f8df1abc51f68d18ded839,
+real_t = float), driven only by the rig's own capture: out2 csv origins and view yaw
+reconstructed as float32 from their 4-decimal prints, spawn-seeded (m_flGaityaw = 0,
+m_flYawModifier = 0, m_prevgaitorigin = rig pre-teleport origin, player.cpp:5796-5798).
+Pair by INDEX; the rig value is the oracle.
+
+Verdicts (spawn-seeded replay vs every rig DUZPOSE print in the cell):
+
+| cell | prints | verdict |
+| s6-l2 | 8/8 | MEASURED float32-origin (first gait-yaw difference at row 726; +-90 band split at row 750 vs 759) |
+| s2-l2 | 14/14 | MEASURED float32-origin (reproduces row 106, the cell's first gait-yaw delta) |
+| s4-l4 | 28/28 | MEASURED float32-origin |
+| s3-l3 | 14/14 | MEASURED float32-origin (incl. wrap row 599) |
+| s7-l2 | 27/27 | MEASURED float32-origin (incl. wrap row 2188: rig gy exactly 90.00000, replay exactly 90.0, the dx=0 quantization signature) |
+| s1-l2 | 33/33 | MEASURED float32-origin (incl. wrap row 1139) |
+| s7-l1 | 28/28 | MEASURED float32-origin (incl. wrap row 616) |
+| s7-l4 | 23/24 | wrap row 140 reproduces; one residual at row 3285 (root OPEN, below) |
+
+The wrap class folds into the float32-origin class: all five wrap rows (s1-l2 1139, s7-l4 140,
+s3-l3 599, s7-l1 616, s7-l2 2188) reproduce. The rig's exact +-90 values are atan2(dy, 0) on
+the engine's float32 origin grid; the sim carries sub-ulp float64 drift. No unwind-branch
+source read was needed; the failing-first pins are dropped per the judge.
+
+s7-l4 row-3285 residual: 0.2995 deg (one ym=3.5 climb frame; the print lands mid-climb at
+0.29 deg/frame, airborne) at the end of a 1269-row print-free span containing two +17.96 z
+capture teleports and repeated +-5 band crossings under aim jitter. Candidate: a single
+mis-timed band decision at the +-5 edge beyond the 4-decimal capture's input precision
+(INFERRED). All other prints in the cell reproduce to print precision.
+
+s6-l2 decisive rows (engine replay vs sim vs rig; full series in the lane-run log):
+
+| anchor row | eng replay gy (ym) | sim gy (ym) | note |
+| 720 | 127.44363 (0) | 127.44363 (0) | seed; rig print 127.44363 ym 0 |
+| 725 | -90.0000000 | -90.0000000 | first walk frame, dx = 0 both sides |
+| 726 | -90.0000000 | -90.0062225 | FIRST difference: sim float64 x-drift 1.7e-5, engine dx = 0 (1 float32 ulp at x -1929.99 is 1.22e-4) |
+| 743-745 | 90.0000000 | 89.9941751 | engine x pinned on one grid point -> atan2(dy, 0) = exactly 90 |
+| 750 | 90.0000000 (0) | 93.1442423 (3.5) | viewYaw 179.99609375: sim flYaw 90.0019187 > 90 -> climb; eng 89.99609375 < 90 -> no flip |
+| 758 | 90.0000000 (0) | 114.6770385 (3.5) | eng flYaw exactly 90.0; strict > 90 false -> still no flip |
+| 759 | 93.1513672 (3.5) | 116.9647094 (3.5) | viewYaw peaks 180.0390625 -> engine enters the climb, 9 frames late |
+| 776 | 132.6027193 (3.5) | 145.5979705 (3.5) | rig print at t=207.77: gy 132.60271, ym 3.5, blend0 60 - replay exact |
+
+Port ruling (judge): NOT PORTED. A float32 position integrator is not a gait fix; it is the
+parked fround-spike class. Cells keep counting as divergent. Revisit trigger: the float32
+origin class is the main residual after the clip, punchx and vy classes.
