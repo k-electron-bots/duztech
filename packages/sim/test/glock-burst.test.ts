@@ -170,9 +170,8 @@ describe('glock burst mode: toggle during reload (judge 12-10 re-scope; ruling (
         prev = gun.burstMode
       }
     }
-    // Current integer-channel semantics: toggleTicks 30 (the float32 0.3f crossing at 31 is the
-    // timer port's correction, sim/weapon-timer-countdowns).
-    expect(flips).toEqual([done, done + 30, done + 60])
+    // toggleTicks 31: the 0.3f float32 countdown crosses at +31 (wpn_glock18.cpp:111, fire-countdown.test.ts).
+    expect(flips).toEqual([done, done + 31, done + 62])
   })
 })
 

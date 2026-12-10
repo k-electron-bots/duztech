@@ -46,8 +46,12 @@ describe('s7-l1 reload caller-gate + level-triggered toggle (judge 12-10 re-scop
     // The completion frame: clip 0 -> 20 at row 1104 on both clocks, and the HELD button's toggle
     // lands there (ns set 0.29), not at the 1103 press and never dropped.
     expect(col(sim.rows, 1104, COL.clip), 'reload completes at the rig row 1104').toBe(20)
+    // Timer-port stage (toggleTicks 31 = the 0.3f crossing): the integer toggle gate is now crossing-baked
+    // like the burst gate, so ns prints exactly one frametime high from the 1104 toggle set (0.30 vs the
+    // rig's post-decrement 0.29) - the SAME declared integer-channel artifact class, extended to the
+    // toggle set rows. The float32 ns countdown (next timer-port commit) closes it to byte-identical.
     for (let r = 1104; r <= 1118; r++) {
-      expect(col(sim.rows, r, COL.ns), `ns row ${r}`).toBeCloseTo(col(rig.rows, r, COL.ns), 10)
+      expect(col(sim.rows, r, COL.ns) - col(rig.rows, r, COL.ns), `declared artifact (toggle set): ns +0.01 at row ${r}`).toBeCloseTo(0.01, 10)
     }
     // Declared artifact region: from the r1119 burst set, ns/np print one frametime high (exactly
     // +0.01), behavioral columns above unaffected.
