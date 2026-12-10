@@ -1,0 +1,8 @@
+# tag=s5l1-a-r1
+# ray file content used (verbatim):
+# ray: -2499.9900,-991.9688,-10.9688,0.9999874,0.0135244,-0.0151988
+# out2 row 95 (victim pos/yaw at probe row):
+# 95,2,200.9600,-1929.9895,-988.4615,-45.9688,0.0000,0.0000,0.0000,0.0000,180.0508,100,0,0,25096,10,0.90000,0,20,0.0000,0.0000,17,-1.0000,-0.0010,4,1,-0.0010,90,0,0,90.0,250.0,0,0,0,4
+DUZHBHDR row=95 model=models/player/urban/urban.mdl seq=16 label=crouch_aim_onehanded frame=51.1484 framerate=1.0000 flags=25096 bInDuck=0 flDuckTime=550 org=-1929.9895,-988.4615,-45.9688 ang=-0.0000,180.0508,0.0000 mins=-16.0000,-16.0000,-18.0000 maxs=16.0000,16.0000,32.0000 viewz=12.0000 svct=1.0000 numbones=53 numhitboxes=21 ctrl=0,0,0,0 blend=53,127 gaitseq=2 gaityaw=127.4209
+DUZPRB row=95 line=0 src=-2499.9900,-991.9688,-10.9688 dir=0.9999874,0.0135244,-0.0151988 frac=0.0686836 hg=1 ent=2 ss=0 as=0 end=-1937.3413,-984.3593,-19.5205
+DUZPRBX row=95 line=0 rfrac=0.8041942 rhg=0 rent=0 rend=-895.9686,-970.2751,-35.3483
