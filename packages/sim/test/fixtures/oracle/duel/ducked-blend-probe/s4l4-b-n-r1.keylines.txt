@@ -1,0 +1,11 @@
+# tag=s4l4-b-fx-n1/n2
+# corrected src sign 2026-12-09 (judge order): src' = src + (row-95 victim origin - printed origin); nudge pair +-0.2u perpendicular around the corrected (b) ray. n=2 byte-identical.
+# ray file content used (verbatim):
+# ray: -2519.7871,-992.1399,6.9913,1.0000082,-0.0202091,-0.0563550
+# ray: -2519.7949,-992.5399,6.9913,1.0000082,-0.0202091,-0.0563550
+# out2 row 95 (victim pos/yaw at probe row):
+# 95,2,200.9600,-1949.8572,-991.4848,-45.9688,0.0000,0.0000,0.0000,0.0000,180.0312,100,0,0,25096,10,0.90000,0,20,0.0000,0.0000,17,-1.0000,-0.0010,4,1,-0.0010,90,0,0,90.0,250.0,0,0,0,4
+DUZHBHDR row=95 model=models/player/urban/urban.mdl seq=16 label=crouch_aim_onehanded frame=51.1484 framerate=1.0000 flags=25096 bInDuck=0 flDuckTime=550 org=-1949.8572,-991.4848,-45.9688 ang=-0.0000,180.0312,0.0000 mins=-16.0000,-16.0000,-18.0000 maxs=16.0000,16.0000,32.0000 viewz=12.0000 svct=1.0000 numbones=53 numhitboxes=21 ctrl=0,0,0,0 blend=134,127 gaitseq=2 gaityaw=-175.1792
+DUZPRB row=95 line=0 src=-2519.7871,-992.1399,6.9913 dir=1.0000082,-0.0202091,-0.0563550 frac=0.0956725 hg=0 ent=0 ss=0 as=0 end=-1736.0312,-1007.9788,-37.1769
+DUZHBM9 row=95 b=0 m=-0.633316398,-0.611167789,-0.474746555,-1937.15247,0.576240003,-0.781898141,0.237871483,-993.328369,-0.516582787,-0.122919984,0.84736824,-41.1175117
+DUZPRB row=95 line=1 src=-2519.7949,-992.5399,6.9913 dir=1.0000082,-0.0202091,-0.0563550 frac=0.0931956 hg=0 ent=0 ss=0 as=0 end=-1756.3301,-1007.9688,-36.0334

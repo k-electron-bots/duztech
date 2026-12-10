@@ -1,10 +1,26 @@
 import { aimSampleAt } from './aimframe'
+import { CROUCH_CELLS } from './pose-grid-crouch'
 import { ONEHANDED_GRID } from './pose-grid-data'
 import { ELITE_GRID } from './pose-grid-elite'
 import { FLINCH_GRID } from './pose-grid-flinch'
 import { HEAD_FLINCH_GRID } from './pose-grid-head-flinch'
 import { KNIFE_GRID } from './pose-grid-knife'
 import { RIFLE_GRID } from './pose-grid-rifle'
+
+/** The standing knife grid carries the animated ref_aim_knife frames (animIdx/animData); the crouch_aim_knife cells are static. */
+const withoutAnim = <T extends object>(g: T) => {
+  const {
+    animIdx: _i,
+    animData: _d,
+    frames: _f,
+    ...rest
+  } = g as T & {
+    animIdx?: unknown
+    animData?: unknown
+    frames?: unknown
+  }
+  return rest as unknown as typeof ONEHANDED_GRID
+}
 
 /** Per aim-class grid (ref_aim_* sequence); same bones, gaits and hitboxes, only the aim cells differ. */
 export const POSE_GRIDS = {
@@ -16,6 +32,14 @@ export const POSE_GRIDS = {
   flinch: FLINCH_GRID,
   /** Seq 100 head_flinch (head and chest hits), frame 0 (the sequence is static). */
   headFlinch: HEAD_FLINCH_GRID,
+  /**
+   * Ducked victims: the crouch_aim_* aim cells (seq 16 / 30 / 73) over the standing grid's bones, hitboxes and gaits table
+   * (gaitsequence 2 crouch_idle is already there). The blend axes are live like the standing path (float m_flYaw b0, pitch byte b1);
+   * the frame axis is invariant (the 2-frame aim cells decode identically across frames). Anchor originHalf 18 (the ducked origin).
+   */
+  crouchOnehanded: { ...ONEHANDED_GRID, cells: CROUCH_CELLS.onehanded },
+  crouchRifle: { ...RIFLE_GRID, cells: CROUCH_CELLS.rifle },
+  crouchKnife: { ...withoutAnim(KNIFE_GRID), cells: CROUCH_CELLS.knife },
 } as const
 export type LivePoseClass = keyof typeof POSE_GRIDS
 

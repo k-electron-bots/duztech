@@ -10,7 +10,7 @@
 //   gait source = `gaits[pev->gaitsequence]` FRAME 0 (the server never animates the gait frame for hitboxes; verified on walk/run dumps).
 //   locals per bone, in bone index order: start with source = gait; at 'Bip01 Spine' switch to aim; at any bone whose
 //   parent is 'Bip01 Pelvis' switch to gait (the switch persists for the following bones). gait = gaits[gaitsequence] frame 0 (idle1=1, crouch_idle=2, walk=3, run=4, crouchrun=5, jump=6, longjump=7, swim=8, treadwater=9).
-//   NOTE bone 52 (weapon/attachment bone) is not reproduced (8.9u off) and carries no hitbox; crouch_aim_* aim sequences (ducked) are not exported.
+//   NOTE bone 52 (weapon/attachment bone) is not reproduced (8.9u off) and carries no hitbox; the crouch_aim_* aim cells (ducked) are exported in pose-grid-crouch.ts (same bones/hitboxes/gaits; gait crouch_idle = gaits[2], not idle1).
 //   FK with parent concat, then rotate the whole model by Ry(angles.x) then Rz(gaitYaw) about the entity origin, z += 36.
 //   (model space of hitbox-bones.ts: z=0 at feet, entity origin at z=36.)
 //   Boxes: bone-space AABB [min,max] inflated by LINE_BOX_DELTA on every axis for line/bullet traces.

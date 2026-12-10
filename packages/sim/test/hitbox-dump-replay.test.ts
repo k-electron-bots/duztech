@@ -11,14 +11,14 @@
 import { readFileSync } from 'node:fs'
 import { describe, expect, it } from 'vitest'
 import { traceBoneBoxes } from '../src/damage'
+import { STANDING_ONEHANDED } from '../src/hitbox-bones-standing'
+import { poseBoxes } from '../src/pose'
+import type { Vec3 } from '../src/vec'
 import {
   CROUCH_ONEHANDED_HIT,
   CROUCH_ONEHANDED_INTRO,
   CROUCH_ONEHANDED_SETTLED,
-} from '../src/hitbox-bones-crouch'
-import { STANDING_ONEHANDED } from '../src/hitbox-bones-standing'
-import { poseBoxes } from '../src/pose'
-import type { Vec3 } from '../src/vec'
+} from './fixtures/crouch-pins/hitbox-bones-crouch'
 
 const dir = new URL('./fixtures/oracle/duel/hitbox-dump/', import.meta.url)
 

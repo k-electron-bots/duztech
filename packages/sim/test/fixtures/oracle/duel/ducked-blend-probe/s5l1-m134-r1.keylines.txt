@@ -1,0 +1,9 @@
+# tag=s5l1-m134-fx-r1
+# moving-ducked (gaitseq 5 crouchrun) probe at corrected src sign, 2026-12-09 (judge order): the victim moves, so its
+# row-95 origin sits further along its path; blend 134 like the settled (b) row. n=2 byte-identical.
+# ray file content used (verbatim):
+# ray: -2533.6858,-994.8228,-10.9688,0.9999874,0.0135244,-0.0151988
+# out2 row 95 not captured in this delivery; the victim state below is the DUZHBHDR row of record.
+DUZHBHDR row=95 model=models/player/urban/urban.mdl seq=16 label=crouch_aim_onehanded frame=51.1484 framerate=1.0000 flags=25096 bInDuck=0 flDuckTime=550 org=-1963.6852,-991.3155,-45.9688 ang=-0.0000,180.0508,0.0000 mins=-16.0000,-16.0000,-18.0000 maxs=16.0000,16.0000,32.0000 viewz=12.0000 svct=1.0000 numbones=53 numhitboxes=21 ctrl=0,0,0,0 blend=134,127 gaitseq=5 gaityaw=-175.1582
+DUZPRB row=95 line=0 src=-2533.6858,-994.8228,-10.9688 dir=0.9999874,0.0135244,-0.0151988 frac=0.0686119 hg=5 ent=2 ss=0 as=0 end=-1971.6243,-987.2212,-19.5116
+DUZHBM9 row=95 b=0 m=-0.639027596,-0.598470092,-0.483194828,-1951.41785,0.642678261,-0.760581672,0.0920875221,-991.407715,-0.422620773,-0.251692384,0.870656431,-36.9572296

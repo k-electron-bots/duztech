@@ -5,7 +5,7 @@
 // 5 dumped intro rows 91-95 (frames 0/76.7578/153.5156/230.3906/51.1484, one per 10 ms row from the duck flip),
 // SETTLED = row 150. Conversion and the +18 settled-ducked frame offset: see the script.
 // Do not hand-edit; regenerate.
-import type { BoneBox } from './hitbox-bones'
+import type { BoneBox } from '../../../src/hitbox-bones'
 
 export const CROUCH_RIFLE_INTRO: readonly (readonly BoneBox[])[] = [
   [

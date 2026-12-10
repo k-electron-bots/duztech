@@ -31,10 +31,13 @@ are pose-sensitive (idle1 has near-T-pose arms; armed aim poses bring them forwa
 ## Pose convention pin (per judge)
 
 Sim static pose = idle sequence (idle1, 61 frames at 15 fps) FRAME 0, standing.
-Ducked: NOT derivable from the model - every crouch_* sequence evaluates to the
-same head z as standing (verified across all blends at frame 0), so ducked hitbox
-lowering is an engine-side mechanism, not model animation. Measure on the rig
-(ducked victim + graze sweep) before pinning; do not guess a -18 offset.
+Ducked: derived from the model, live. The ducked pose is the crouch_aim_* aim cells (seq 16 onehanded, 30 rifle, 73 knife; pose-grid-crouch.ts)
+over the gait crouch_idle (gaitsequence 2) frame 0, blended with the float m_flYaw and the pitch byte like the standing path, anchored at the
+ducked origin (originHalf 18). The old "not derivable" note was an exporter error: it hardcoded the idle1 gait for the gait half of the pose. The
+earlier 1.354 sentences (s5-l1 / s4-l4 fds as a bone displacement) are superseded by the "ducked hitbox blend axis" row: the ducked body's hitboxes
+move with the gait blend (the yaw blend swings 53 -> 134 between the captured shot and the probe replay). The frame axis is invariant: the 2-frame
+crouch_aim_* sequences decode identically across pev->frame, so the duck intro rows need no schedule, only the ducked flag. Pins:
+test/crouch-live-pin.test.ts (old dumped tables as oracle), test/ducked-blend-probe.test.ts (rig probe rows).
 
 ## Envelope numbers
 
