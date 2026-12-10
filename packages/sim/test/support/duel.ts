@@ -162,6 +162,14 @@ export interface PoseDump {
   b0: number
   b1: number
   gaitYaw: number
+  /** m_flYawModifier (the gait yaw rate the 5 u/s gate scales). */
+  yawModifier: number
+  /** pev->sequence equivalent: the active pain/flinch sequence (99|100) else the aim sequence
+   * number for the held weapon's pose class. p1-glock cells are all onehanded: 19 standing,
+   * 16 crouched (INFERRED from one rig print, s4-l2 t=221.63 gaitseq=2; the anchor table verifies
+   * it per row). pev->frame: the gait frame advance is animation-only and not ported (gait.ts);
+   * the aim frame for animated classes is aimFrame. */
+  seq: number
   anglesX: number
   yaw: number
   aimFrame: number
@@ -674,16 +682,19 @@ export function parseKickDraws(text: string): number[] {
 }
 
 function poseDump(p: Player, tick?: number): PoseDump {
+  const pain = tick !== undefined && tick < p.painUntilTick && p.painSeq ? p.painSeq : undefined
   return {
     b0: p.gait.blend0,
     b1: p.gait.blend1,
     gaitYaw: p.gait.yaw,
+    yawModifier: p.gait.yawModifier,
+    seq: pain ?? (p.move.ducked ? 16 : 19),
     anglesX: -p.move.pitch / 3,
     yaw: p.move.yaw,
     aimFrame: p.aimFrame.frame,
     pos: [p.move.pos[0], p.move.pos[1], p.move.pos[2]],
     gaitSeq: p.gait.gaitseq, // the held pev->gaitsequence (dispatchGaitSeq state)
-    painSeq: tick !== undefined && tick < p.painUntilTick && p.painSeq ? p.painSeq : undefined,
+    painSeq: pain,
     ducked: p.move.ducked,
   }
 }
