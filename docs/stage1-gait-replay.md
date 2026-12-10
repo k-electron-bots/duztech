@@ -20,6 +20,16 @@ Verdicts (spawn-seeded replay vs every rig DUZPOSE print in the cell):
 | s7-l1 | 28/28 | MEASURED float32-origin (incl. wrap row 616) |
 | s7-l4 | 23/24 | wrap row 140 reproduces; one residual at row 3285 (root OPEN, below) |
 
+Path-2 resync diagnostics (opt-in, diagnostic-only; adapter merged b6bcdfec):
+
+| cell | injection | result | reading |
+| s2-l2 | 5 + overflow resync collapses to a single row-861 health injection (9870 vs 9869 at the shot) | downstream trajectory reproduces; gait-only ablation agrees | the post-861 cascade is pose-driven; the gait-only ablation reproduces the collapse, so the gait state carries it and flinch/frame are not credited |
+| s6-l2 | same 5 + overflow set | cell unchanged; first difference remains row 812 (health 9765 vs 9837; punchx rows 1036-1039) | consistent with the measured continuous float32-origin drift; pose transfer does not repair it |
+
+Both cells stay quarantined. The diagnostics are opt-in, change no default status, and are
+not a reclassification: s2-l2 remains the parked float32-origin class at 861:punchx, and
+s6-l2 remains drift-bound at its measured first difference.
+
 The wrap class folds into the float32-origin class: all five wrap rows (s1-l2 1139, s7-l4 140,
 s3-l3 599, s7-l1 616, s7-l2 2188) reproduce. The rig's exact +-90 values are atan2(dy, 0) on
 the engine's float32 origin grid; the sim carries sub-ulp float64 drift. No unwind-branch
