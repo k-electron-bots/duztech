@@ -1,8 +1,8 @@
 import { describe, expect, it } from 'vitest'
-import { liveBoxes, type Body } from '../src/damage'
+import { DT } from '../src/constants'
+import { type Body, liveBoxes } from '../src/damage'
 import { Game } from '../src/game'
 import { loadArena } from '../src/maps/arena'
-import { DT } from '../src/constants'
 
 // The aim-frame phase wired into the game loop and the victim hit boxes (PostThink StudioFrameAdvance; liveBoxes).
 function mk() {
@@ -67,10 +67,12 @@ describe('liveBoxes for animated aim classes', () => {
   })
   const armZ = (b: Body) =>
     (liveBoxes(b) ?? []).filter((x) => x.group === 4 || x.group === 5).map((x) => x.t.join(','))
-  it('knife and dualpistols run the live path (a standing body), ducked still does not', () => {
+  it('knife and dualpistols run the live path (a standing body); ducked knife serves the static crouch grid, ducked dualpistols (no crouch dump) does not', () => {
     expect(liveBoxes(base('knife', 0))).not.toBeNull()
     expect(liveBoxes(base('dualpistols', 0))).not.toBeNull()
-    expect(liveBoxes(base('knife', 0, true))).toBeNull()
+    expect(liveBoxes(base('knife', 0, true))).not.toBeNull()
+    expect(armZ(base('knife', 20, true))).toEqual(armZ(base('knife', 150, true))) // crouch_aim_knife is 2-frame static
+    expect(liveBoxes(base('dualpistols', 0, true))).toBeNull()
     expect(liveBoxes(base('ak47', 0))).toBeNull()
   })
   it('the arm boxes follow pev->frame', () => {
