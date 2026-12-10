@@ -1,0 +1,8 @@
+DUZKNIFE Stab LINE frac=1.000 hg=0 ent=0
+DUZKNIFE2 Stab LINE src=(-1176.000,-896.000,-10.969) end=(-1144.000,-896.000,-10.969) startsolid=0 allsolid=0 plane=(0.000,0.000,0.000) attv=(0.000,0.000,0.000) vic_org=(-1152.000,-896.000,-45.969) vic_ang=(-0.000,180.000,0.000) vic_vang=(0.000,180.000,0.000) vic_seq=16 vic_frame=51.15 vic_gait=135.000
+DUZKNIFE Stab FINAL frac=1.000 hg=0 ent=2
+DUZKNIFE2 Stab FINAL src=(-1176.000,-896.000,-10.969) end=(-1144.000,-896.000,-10.969) startsolid=1 allsolid=1 plane=(0.000,0.000,0.000) attv=(0.000,0.000,0.000) vic_org=(-1152.000,-896.000,-45.969) vic_ang=(-0.000,180.000,0.000) vic_vang=(0.000,180.000,0.000) vic_seq=16 vic_frame=51.15 vic_gait=135.000
+DUZHBHDR row=300 model=models/player/urban/urban.mdl seq=16 label=crouch_aim_onehanded frame=51.1484 framerate=1.0000 flags=25096 bInDuck=0 flDuckTime=0 org=-1152.0000,-896.0000,-45.9688 ang=-0.0000,180.0000,0.000 mins=-16.0000,-16.0000,-18.0000 maxs=16.0000,16.0000,32.0000 viewz=12.0000 svct=1.0000 numbones=53 numhitboxes=21 ctrl=0,0,0,0 blend=64,127 gaitseq=2 gaityaw=135.0000
+DUZPRB row=300 line=0 src=-1176.0000,-896.0000,-10.9688 dir=1.0000000,0.0000000,0.0000000 frac=0.0322227 hg=0 ent=0 ss=0 as=0 end=-912.0312,-896.0000,-10.9688
+DUZPRBX row=300 line=0 rfrac=0.9658165 rhg=0 rent=0 rend=-895.9688,-896.0000,-10.9688
+DUZHBM9 row=300 b=0 m=0.0316610076,-0.991707265,-0.12455643,-1145.21167,0.855651677,-0.0375152044,0.516190648,-906.896179,-0.516582787,-0.122919984,0.84736824,-41.1175117

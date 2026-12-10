@@ -19,7 +19,7 @@ import { loadArena } from '../src/maps/arena'
 // (head 780 hg1, stomach 243 hg3, the x3 stacking AFTER the x3, truncating 243.75 to 243).
 //
 // PARKED (it.fails) under ONEHANDED_FRAME0_ARM, 8 cells. Reasons re-stated 12-06 against the revised baked table + live pose
-// (judge-ruled):
+// (judge-ruled). md24h un-parked 12-10 on the DUZKNIFE3 full-precision re-pin (see CELLS):
 //  (a) unp-d24-p0, ext-y180-d20-p0, bs-y0-d24-p30: frac pins off by 0.008-0.027 (box entry planes 0.26-0.86u from the captures).
 //  (b) ext-y180-d24-p0: the sim deals 260 where the capture whiffs. The melee startsolid check (hitboxContains in game.ts) runs on
 //      the BAKED table while the line trace runs the live pose: a port gap.
@@ -46,29 +46,43 @@ const parse = (f: string): Row[] => {
   const cols = (h as string).split(',')
   return lines.map((l) => Object.fromEntries(l.split(',').map((v, i) => [cols[i] as string, v])))
 }
-const FEET_OFFSET = 36.0312 // capture origin z is feet + 36.03
+const FEET_OFFSET = 36.0312 // capture origin z is feet + 36.03 (standing)
+const FEET_OFFSET_DUCK = 18.0312 // ducked origin is feet + 18.03 (duck hull, util.h:86-87)
 
 /** frac/hg/ent from one DUZKNIFE line, plus startsolid from its DUZKNIFE2 companion when present. */
 interface TracePin {
   line: { frac: number; hg: number; ent: number; startSolid: boolean | null }
   final: { frac: number; hg: number; ent: number }
+  prb: { src: [number, number, number]; dir: [number, number, number]; frac: number } | null
 }
 const tracePin = (name: string): TracePin => {
   const t = readFileSync(resolve(DIR, `${name}.trace.txt`), 'utf8')
   const grab = (stage: 'LINE' | 'FINAL') => {
     const m = t.match(new RegExp(`DUZKNIFE Stab ${stage} frac=([0-9.]+) hg=(-?\\d+) ent=(-?\\d+)`))
     if (!m) throw new Error(`no DUZKNIFE ${stage} line in ${name}.trace.txt`)
-    return { frac: Number(m[1]), hg: Number(m[2]), ent: Number(m[3]) }
+    // md24hA (judge 12-10): DUZKNIFE3 carries the full-precision frac; the printed DUZKNIFE row stays
+    // for hg/ent. Cells without a DUZKNIFE3 row keep the printed frac.
+    const m3 = t.match(new RegExp(`DUZKNIFE3 Stab ${stage} frac=([0-9.]+)`))
+    return { frac: m3 ? Number(m3[1]) : Number(m[1]), hg: Number(m[2]), ent: Number(m[3]) }
   }
   const ss = t.match(/DUZKNIFE2 Stab LINE .* startsolid=(\d)/)
+  const prb = t.match(/DUZPRB row=\d+ line=0 src=([-\d.,]+) dir=([-\d.,]+) frac=([0-9.]+)/)
   return {
     line: { ...grab('LINE'), startSolid: ss ? ss[1] === '1' : null },
     final: grab('FINAL'),
+    prb: prb
+      ? {
+          src: prb[1].split(',').map(Number) as [number, number, number],
+          dir: prb[2].split(',').map(Number) as [number, number, number],
+          frac: Number(prb[3]),
+        }
+      : null,
   }
 }
 
 interface Cell {
   name: string
+  vicDuck: boolean
   att: [number, number, number]
   attPitch: number
   vic: [number, number, number]
@@ -94,11 +108,13 @@ const load = (name: string): Cell => {
   }
   const a = e1[Math.min(300, e1.length - 1)] as Row
   const v = e2[Math.min(300, e2.length - 1)] as Row
+  const vicDuck = name.startsWith('md24') // md24d/md24h: the victim is position-pinned DUCKED
   return {
     name,
+    vicDuck,
     att: [Number(a.ox), Number(a.oy), Number(a.oz) - FEET_OFFSET],
     attPitch: Number(a.pitch),
-    vic: [Number(v.ox), Number(v.oy), Number(v.oz) - FEET_OFFSET],
+    vic: [Number(v.ox), Number(v.oy), Number(v.oz) - (vicDuck ? FEET_OFFSET_DUCK : FEET_OFFSET)],
     vicYaw: Number(v.yaw),
     vicPitch: Number(v.pitch),
     dmg,
@@ -143,6 +159,13 @@ const play = (c: Cell): { dmg: number; trace: MeleeTrace } => {
   }
   put(a, c.att)
   put(b, c.vic)
+  if (c.vicDuck) b.input = { ...b.input, cmd: { ...b.input.cmd, duck: true } }
+  // md24d: the rig position-pinned both bots every frame; the sim's ducked victim otherwise drifts
+  // during the settle, so re-pin the geometry each step (the standing cells' 30-step settle does not drift).
+  const repin = () => {
+    put(a, c.att)
+    put(b, c.vic)
+  }
   const set = (p: Player, yaw: number, pitch: number, fire: boolean, scope: boolean) => {
     p.input = {
       ...p.input,
@@ -154,8 +177,13 @@ const play = (c: Cell): { dmg: number; trace: MeleeTrace } => {
   }
   set(b, c.vicYaw, c.vicPitch, false, false)
   set(a, 0, c.attPitch, false, false)
-  for (let i = 0; i < 30; i++) g.step() // body yaw settles, no attack
+  for (let i = 0; i < (c.vicDuck ? 60 : 30); i++) {
+    if (c.vicDuck) repin()
+    g.step()
+  } // body yaw (and duck) settles, no attack
+  if (c.vicDuck && !b.move.ducked) throw new Error('md24d victim duck did not settle')
   set(a, 0, c.attPitch, false, true)
+  if (c.vicDuck) repin() // the attack step gets the pinned geometry too (the settle loop re-pins each step)
   g.step()
   const trace = (g as unknown as { lastMeleeTrace?: MeleeTrace }).lastMeleeTrace
   if (!trace) throw new Error('melee trace hook missing: the stab port has not landed')
@@ -186,6 +214,16 @@ const CELLS = [
   // Backstab x3 STACKS with the hitgroup multiplier: head 65 x3 x4 = 780, stomach 65 x3 x1.25 = 243.75 -> 243.
   'bs-y0-d24-pm10',
   'bs-y0-d24-p30',
+  // md24h: the d24 geometry vs a DUCKED victim, attacker pitch +35 down - the HIT class bracket of
+  // md24d. GREEN (judge 12-10 unpark): parked on the 3-decimal print (sim 0.5531617 vs printed 0.548,
+  // 0.00516 over the a priori 0.005 bar), un-parked on the judge-ordered attacker-side DUZKNIFE3
+  // full-precision probe - the engine's true frac is 0.5484990 (md24hA-r1/r2 byte-identical, rig cs.so
+  // md5 9aa9bcb83897ef80bea4cf15e3a0eed8), so the true depth is 0.5531617 - 0.5484990 = 0.0046627,
+  // INSIDE the SAME 0.005 bar. Margin 0.00034 frac (about 0.011u on the 32u line) - thin, recorded.
+  // No bar loosening: a legitimate re-pin to corrected oracle output at the same geometry. The
+  // outcome class is reproduced (head, 260 = 65 x4, no fallback). Its DUZPRB/DUZPRBX rows stay a
+  // passive-hook artifact, NOT asserted (see stab-y180-contact.md).
+  'md24h-y180-d24-p35',
 ]
 
 const pin = (name: string, run: () => void) =>
@@ -193,8 +231,8 @@ const pin = (name: string, run: () => void) =>
 
 describe('knife stab port acceptance (row 1.166, melee-stab-linepath fixtures)', () => {
   it('covers exactly the judge-released cells', () => {
-    expect(CELLS.length).toBe(16)
-    expect(new Set(CELLS).size).toBe(16)
+    expect(CELLS.length).toBe(17)
+    expect(new Set(CELLS).size).toBe(17)
   })
   for (const name of CELLS) {
     const c = load(name)
@@ -216,4 +254,46 @@ describe('knife stab port acceptance (row 1.166, melee-stab-linepath fixtures)',
       }
     })
   }
+})
+
+// md24d (judge 12-10, pin shape like m134): the y180 d24 stab vs a DUCKED victim. Rig capture 2026-12-10,
+// n=2 byte-identical, rig cs.so md5 4c9ce80d0cb30672ed27f5c407479a14 (see stab-y180-contact.md for the
+// recipe lineage; the 12-06 sweep keylines remain under 52f47f2499d7449cdb98c664cf9444c8, new hooks inert
+// when unset). The victim pose of record was FORCED by the rig's frame-freeze hooks (DUZ_V2_SEQ=16 /
+// DUZ_V2_FRAME=51.1484, recorded in DUZHBHDR) - it is not a free-running pose. blend 64,127 (stationary
+// duck, not the duel's 134), gaitseq 2, gaityaw 135.0, flDuckTime=0 settled pinned-duck (differs from the
+// duel replay's duck state, recorded as-is).
+describe('md24d ducked-victim stab (clean-miss whiff class)', () => {
+  const c = load('md24d-y180-d24-p0')
+  it('outcome class: whiff, no damage, and the LINE trace misses the live crouch pose (startSolid false)', () => {
+    const { dmg, trace } = play(c)
+    expect(dmg, 'victim health drop').toBe(0)
+    expect(trace.lineFrac, 'LINE frac').toBeCloseTo(1.0, 2)
+    expect(trace.lineGroup, 'LINE hit nothing').toBeNull()
+    expect(trace.startSolid, 'LINE startsolid: the live crouch hull sits below the eye ray').toBe(false)
+    expect(trace.finalFrac, 'FINAL frac').toBeCloseTo(1.0, 2)
+  })
+  it('DUZPRB: the stab line traced against the world lands at frac 0.0322227 (8192-unit ray)', () => {
+    const prb = c.pin.prb
+    if (!prb) throw new Error('md24d fixture lacks the DUZPRB line')
+    const g = new Game(loadArena(), 5)
+    const end: [number, number, number] = [
+      prb.src[0] + prb.dir[0] * 8192,
+      prb.src[1] + prb.dir[1] * 8192,
+      prb.src[2] + prb.dir[2] * 8192,
+    ]
+    const tr = g.map.bsp.trace(g.map.bsp.hulls[0]!, prb.src, end)
+    // Judge-ruled 0.01u bar. Measured delta 0.00039u: sim 263.96875 vs engine 263.9683584.
+    expect(Math.abs(tr.fraction * 8192 - prb.frac * 8192), 'DUZPRB contact distance within 0.01u').toBeLessThanOrEqual(0.01)
+  })
+  // PARKED (it.fails), judge-aware: the rig's FINAL hull trace reports the ducked victim with
+  // startsolid=1/allsolid=1 ent 2 at frac 1.0 (the eye sits inside the sweep-expanded entity box),
+  // while the sim's meleeHullTrace SKIPS a startsolid body (the startsolid-quirk continue), so the sim
+  // records no fallback involvement (viaHull false). Same outcome class (no damage either way), different
+  // mechanism. Reopen trigger: port the fallback's startsolid report and the final-ent/ss/as hook fields.
+  it.fails('FINAL: the hull fallback reports the victim startsolid=1/allsolid=1 ent 2 at frac 1.0', () => {
+    const { trace } = play(c)
+    expect(trace.viaHull, 'hull fallback reports the victim entity').toBe(true)
+    expect(trace.finalFrac, 'FINAL frac').toBeCloseTo(1.0, 2)
+  })
 })
