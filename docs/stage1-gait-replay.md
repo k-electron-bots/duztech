@@ -23,7 +23,7 @@ Verdicts (spawn-seeded replay vs every rig DUZPOSE print in the cell):
 Path-2 resync diagnostics (opt-in, diagnostic-only; adapter merged b6bcdfec):
 
 | cell | injection | result | reading |
-| s2-l2 | 5 + overflow resync collapses to a single row-861 health injection (9870 vs 9869 at the shot) | downstream trajectory reproduces; gait-only ablation agrees | the post-861 cascade is pose-driven; the gait state is not the carrier |
+| s2-l2 | 5 + overflow resync collapses to a single row-861 health injection (9870 vs 9869 at the shot) | downstream trajectory reproduces; gait-only ablation agrees | the post-861 cascade is pose-driven; the gait-only ablation reproduces the collapse, so the gait state carries it and flinch/frame are not credited |
 | s6-l2 | same 5 + overflow set | cell unchanged; first difference remains row 812 (health 9765 vs 9837; punchx rows 1036-1039) | consistent with the measured continuous float32-origin drift; pose transfer does not repair it |
 
 Both cells stay quarantined. The diagnostics are opt-in, change no default status, and are
