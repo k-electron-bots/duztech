@@ -356,16 +356,25 @@ export function startReload(g: GunState, tick: number): boolean {
 /**
  * SecondaryAttack. M4A1: toggles the silencer and blocks firing for the toggle time
  * (VERIFIED 2.0 s). Scoped weapons: cycle zoom 90 -> 40 -> 10 -> 90 with a 0.3 s cooldown
- * (VERIFIED, AWP). Legal mid-reload (no reload gate in the source, weapons.cpp:1059-1068 [R]).
+ * (VERIFIED, AWP). Gated while a reload countdown is positive (the engine's gate sits one frame
+ * up the stack, see below).
  */
 export function secondaryAttack(g: GunState, tick: number): void {
   const w = weapon(g.weaponId)
-  // NO reload gate: the engine's ItemPostFrame secondary branch is `(usableButtons & IN_ATTACK2) &&
-  // CanAttack(m_flNextSecondaryAttack, ...)` only (weapons.cpp:1059-1068 [R] @1f16a7f); the reload
-  // completes above and falls through (:1056), and DefaultReload never touches m_flNextSecondaryAttack
-  // (:1552-1571), so the toggle is legal mid-reload (rig s7-l1 rows 1104-1105). Applies to all three
-  // secondary paths here (burst toggle, silencer, zoom).
-  if (tick < g.nextSecondaryTick || tick < g.deployUntilTick) return
+  // Reload gate, engine form (judge 12-10 re-scope, ruling (a) reversed): the weapon-branch
+  // condition itself has no reload check (`(usableButtons & IN_ATTACK2) &&
+  // CanAttack(m_flNextSecondaryAttack, ...)`, weapons.cpp:1060-1068 [R] @1f16a7f; the reload
+  // completes above and falls through, :1040-1058; DefaultReload never touches
+  // m_flNextSecondaryAttack, :1552-1571). The gate is the CALLER: CBasePlayer::ItemPostFrame
+  // returns early while m_flNextAttack > 0 (player.cpp:7453-7457), so the secondary branch never
+  // runs during the reload countdown. tickGun clears reloadDoneTick before the fire logic at the
+  // completion tick, so this term blocks until the completion frame, exactly the caller's timing;
+  // the branch is level-triggered there (game.ts invokes this while the button is held), so a
+  // button held at the completion frame toggles then, and a press released before completion is
+  // lost (rig s7-l1 row 1104; the 8 clip-cell class). The shield carve-out (player.cpp:7445-7449
+  // runs the secondary branch during reload for shielded weapons) is noted and exempt per Karim's
+  // shield exemption.
+  if (g.reloadDoneTick || tick < g.nextSecondaryTick || tick < g.deployUntilTick) return
   if (w.silencer) {
     toggleSilencer(g, tick)
   } else if (w.burst) {
