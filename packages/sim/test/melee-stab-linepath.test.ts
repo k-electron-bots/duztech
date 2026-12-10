@@ -37,6 +37,10 @@ const ONEHANDED_FRAME0_ARM = new Set([
   'ext-y180-d36-p0',
   'bs-y0-d24-pm10',
   'bs-y0-d24-p30',
+  // md24h: the d24 geometry vs a DUCKED victim, attacker pitch +35 down - the HIT class bracket
+  // of md24d (head through the live crouch hull, 260 = 65 x4). Its dedicated provenance sits with
+  // md24d's in stab-y180-contact.md; the DUZPRB row is a passive-hook artifact, NOT asserted.
+  'md24h-y180-d24-p35',
 ])
 
 const DIR = resolve(dirname(fileURLToPath(import.meta.url)), 'fixtures/oracle/melee-stab-linepath')
@@ -105,7 +109,7 @@ const load = (name: string): Cell => {
   }
   const a = e1[Math.min(300, e1.length - 1)] as Row
   const v = e2[Math.min(300, e2.length - 1)] as Row
-  const vicDuck = name.startsWith('md24d')
+  const vicDuck = name.startsWith('md24') // md24d/md24h: the victim is position-pinned DUCKED
   return {
     name,
     vicDuck,
@@ -211,6 +215,10 @@ const CELLS = [
   // Backstab x3 STACKS with the hitgroup multiplier: head 65 x3 x4 = 780, stomach 65 x3 x1.25 = 243.75 -> 243.
   'bs-y0-d24-pm10',
   'bs-y0-d24-p30',
+  // md24h: the d24 geometry vs a DUCKED victim, attacker pitch +35 down - the HIT class bracket
+  // of md24d (head through the live crouch hull, 260 = 65 x4). Its dedicated provenance sits with
+  // md24d's in stab-y180-contact.md; the DUZPRB row is a passive-hook artifact, NOT asserted.
+  'md24h-y180-d24-p35',
 ]
 
 const pin = (name: string, run: () => void) =>
@@ -218,8 +226,8 @@ const pin = (name: string, run: () => void) =>
 
 describe('knife stab port acceptance (row 1.166, melee-stab-linepath fixtures)', () => {
   it('covers exactly the judge-released cells', () => {
-    expect(CELLS.length).toBe(16)
-    expect(new Set(CELLS).size).toBe(16)
+    expect(CELLS.length).toBe(17)
+    expect(new Set(CELLS).size).toBe(17)
   })
   for (const name of CELLS) {
     const c = load(name)

@@ -1,0 +1,12 @@
+DUZKNIFE Stab LINE frac=0.548 hg=1 ent=2
+DUZKNIFE2 Stab LINE src=(-1176.000,-896.000,-10.969) end=(-1161.622,-896.000,-21.036) startsolid=0 allsolid=0 plane=(-0.898,-0.100,-0.429) attv=(35.000,0.000,0.000) vic_org=(-1152.000,-896.000,-45.969) vic_ang=(-0.000,180.000,0.000) vic_vang=(0.000,180.000,0.000) vic_seq=16 vic_frame=51.15 vic_gait=135.000
+DUZKNIFE Stab FINAL frac=0.548 hg=1 ent=2
+DUZKNIFE2 Stab FINAL src=(-1176.000,-896.000,-10.969) end=(-1161.622,-896.000,-21.036) startsolid=0 allsolid=0 plane=(-0.898,-0.100,-0.429) attv=(35.000,0.000,0.000) vic_org=(-1152.000,-896.000,-45.969) vic_ang=(-0.000,180.000,0.000) vic_vang=(0.000,180.000,0.000) vic_seq=16 vic_frame=51.15 vic_gait=135.000
+DUZHBHDR row=300 model=models/player/urban/urban.mdl seq=16 label=crouch_aim_onehanded frame=51.1484 framerate=1.0000 flags=25096 bInDuck=0 flDuckTime=0 org=-1152.0000,-896.0000,-45.9688 ang=0.0000,180.0000,0.0000 mins=-16.0000,-16.0000,-18.0000 maxs=16.0000,16.0000,32.0000 viewz=-8.0000 svct=1.0000 numbones=53 numhitboxes=21 ctrl=0,0,0,0 blend=64,127 gaitseq=0 gaityaw=135.0000
+# PASSIVE-HOOK ARTIFACT, NOT ASSERTED (judge 12-10): the DUZPRB/DUZPRBX rows fire inside the victim's own
+# hook context in this passive-pinned harness and the engine's hitbox trace does not resolve the pinned
+# pose there (a horizontal torso control ray also read ent=0). Verbatim for provenance only; the damage
+# ground truth is the DUZKNIFE LINE/FINAL rows plus the hp drop plus the DUZHBM9 pose.
+DUZPRB row=300 line=0 src=-1176.0000,-896.0000,-10.9688 dir=0.8191520,0.0000000,-0.5735764 frac=0.0112796 hg=0 ent=0 ss=0 as=0 end=-1100.3082,-896.0000,-63.9688
+DUZPRBX row=300 line=0 rfrac=0.9750864 rhg=0 rent=0 rend=-1008.8174,-896.0000,-128.0313
+DUZHBM9 row=300 b=0 m=-0.699183941,-0.679170609,-0.223313704,-1146.72534,0.648515522,-0.733970881,0.201777935,-900.802734,-0.300947398,-0.0037425058,0.953633428,-46.3090744
