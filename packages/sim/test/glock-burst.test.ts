@@ -168,7 +168,7 @@ describe('glock burst mode: firing', () => {
     tickGun(g, 102)
     tryBurstFollowUp(g, input(102, false))
     expect(g.nextFireTick).toBe(151)
-    // The countdown only advances on real frames (player.cpp:5503-5506 [R]): run the skipped
+    // The countdown only advances on real frames (player.cpp:5496-5497 [R]): run the skipped
     // frames through tickGun before the gate probes. Assertions unchanged (judge 12-09).
     for (let t = 103; t <= 149; t++) tickGun(g, t)
     expect(tryFire(g, input(149, true))).toBeNull()

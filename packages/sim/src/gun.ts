@@ -379,7 +379,7 @@ export function secondaryAttack(g: GunState, tick: number): void {
 /** Per-tick housekeeping: reload completion, accuracy and punch recovery. */
 export function tickGun(g: GunState, tick: number, time = tick * DT, buttonsDown?: boolean): void {
   const w = weapon(g.weaponId)
-  // PostThink-end timer decrement (player.cpp:5503-5506 [R]): the active weapon's burst countdown
+  // PostThink-end timer decrement (player.cpp:5496-5497 [R]): the active weapon's burst countdown
   // loses frametime once per frame. tickGun runs before the frame's fire check in every harness,
   // so the set frame's first decrement lands on the NEXT tickGun call - the gate check at frame
   // T+n sees exactly n decrements since the set at T, matching the engine's fire-then-decrement.
@@ -615,7 +615,7 @@ export function tryFire(g: GunState, i: FireInput): Vec3[] | null {
     // Non-burst semi guns keep the press edge.
     if (!w.auto && !(w.burst && g.burstMode) && !i.triggerEdge) return null
     // The burst gate is the float32 countdown (wpn_glock18.cpp:239 sets GetNextAttackDelay(0.5);
-    // weapons.cpp:1001 reads it <= 0). Other weapons keep the integer tick gate.
+    // weapons.cpp:887, via :1073, reads it <= 0). Other weapons keep the integer tick gate.
     // The countdown is an ADDITIONAL gate: every other writer of the integer gate (deploy, reload,
     // dry-fire lock) still blocks, as before the port.
     if (w.burst && g.burstMode && BURST_CYCLE_SECONDS[g.weaponId] !== undefined) {
@@ -666,7 +666,7 @@ export function tryFire(g: GunState, i: FireInput): Vec3[] | null {
     g.burstSpread = burstCone // m_fBurstSpread (famas); unused by the glock
     g.nextFireTick = i.tick + w.burst.gateTicks
     // The float32 countdown (m_flNextPrimaryAttack = GetNextAttackDelay(cycle), wpn_glock18.cpp:239):
-    // the first decrement lands at the next tickGun (PostThink-end order, player.cpp:5503-5506).
+    // the first decrement lands at the next tickGun (PostThink-end order, player.cpp:5496-5497).
     const burstCycle = BURST_CYCLE_SECONDS[g.weaponId]
     if (burstCycle !== undefined) g.burstCd = setCountdown(burstCycle)
     // Rig #107: GLOCK18Fire also sets nextSecondaryAttack to the 0.5 s cycle, so a burst

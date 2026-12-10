@@ -14,7 +14,7 @@ const chain = (v0: number, n: number): number => {
   return v
 }
 
-describe('weapon fire countdown (float32, player.cpp:5503-5506 + weapons.cpp:1001)', () => {
+describe('weapon fire countdown (float32, player.cpp:5496-5497 + weapons.cpp:887/1073)', () => {
   it('glock burst 0.5 s: positive through 50 decrements, crosses at 51 (fire at set+51)', () => {
     const v0 = setCountdown(0.5)
     expect(chain(v0, 50)).toBeGreaterThan(0)
