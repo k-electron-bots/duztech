@@ -18,8 +18,8 @@ import { loadArena } from '../src/maps/arena'
 // (d20 260 hg1, d24 startsolid whiff, d28/32/36 65 hg5) and the two backstab hitgroup cells
 // (head 780 hg1, stomach 243 hg3, the x3 stacking AFTER the x3, truncating 243.75 to 243).
 //
-// PARKED (it.fails) under ONEHANDED_FRAME0_ARM, 8 cells. Reasons re-stated 12-06 against the revised baked table + live pose
-// (judge-ruled):
+// PARKED (it.fails) under ONEHANDED_FRAME0_ARM, 9 cells. Reasons re-stated 12-06 against the revised baked table + live pose
+// (judge-ruled), plus md24h 12-10:
 //  (a) unp-d24-p0, ext-y180-d20-p0, bs-y0-d24-p30: frac pins off by 0.008-0.027 (box entry planes 0.26-0.86u from the captures).
 //  (b) ext-y180-d24-p0: the sim deals 260 where the capture whiffs. The melee startsolid check (hitboxContains in game.ts) runs on
 //      the BAKED table while the line trace runs the live pose: a port gap.
@@ -38,8 +38,13 @@ const ONEHANDED_FRAME0_ARM = new Set([
   'bs-y0-d24-pm10',
   'bs-y0-d24-p30',
   // md24h: the d24 geometry vs a DUCKED victim, attacker pitch +35 down - the HIT class bracket
-  // of md24d (head through the live crouch hull, 260 = 65 x4). Its dedicated provenance sits with
-  // md24d's in stab-y180-contact.md; the DUZPRB row is a passive-hook artifact, NOT asserted.
+  // of md24d. PARKED (judge 12-10): the outcome class IS reproduced (head, 260 = 65 x4, no fallback),
+  // but the sim's LINE frac reads 0.5531617 vs the engine's printed 0.548 - 0.00516 frac (0.165u on
+  // the 32u line) over the a priori 0.005 bar; print rounding (3 decimals, true value 0.5475..0.5485)
+  // does not close the gap. Mechanism pending the judge-ordered attacker-side DUZPRB probe at full
+  // precision: ~0.553 unparks the cell against the precise figure at the SAME bar; ~0.548 means the
+  // sim is genuinely deep (skin/graze class or pose epsilon) and the judge rules. No bar loosening.
+  // Its DUZPRB row is a passive-hook artifact, NOT asserted (see stab-y180-contact.md).
   'md24h-y180-d24-p35',
 ])
 
@@ -216,8 +221,13 @@ const CELLS = [
   'bs-y0-d24-pm10',
   'bs-y0-d24-p30',
   // md24h: the d24 geometry vs a DUCKED victim, attacker pitch +35 down - the HIT class bracket
-  // of md24d (head through the live crouch hull, 260 = 65 x4). Its dedicated provenance sits with
-  // md24d's in stab-y180-contact.md; the DUZPRB row is a passive-hook artifact, NOT asserted.
+  // of md24d. PARKED (judge 12-10): the outcome class IS reproduced (head, 260 = 65 x4, no fallback),
+  // but the sim's LINE frac reads 0.5531617 vs the engine's printed 0.548 - 0.00516 frac (0.165u on
+  // the 32u line) over the a priori 0.005 bar; print rounding (3 decimals, true value 0.5475..0.5485)
+  // does not close the gap. Mechanism pending the judge-ordered attacker-side DUZPRB probe at full
+  // precision: ~0.553 unparks the cell against the precise figure at the SAME bar; ~0.548 means the
+  // sim is genuinely deep (skin/graze class or pose epsilon) and the judge rules. No bar loosening.
+  // Its DUZPRB row is a passive-hook artifact, NOT asserted (see stab-y180-contact.md).
   'md24h-y180-d24-p35',
 ]
 
@@ -278,7 +288,8 @@ describe('md24d ducked-victim stab (clean-miss whiff class)', () => {
       prb.src[2] + prb.dir[2] * 8192,
     ]
     const tr = g.map.bsp.trace(g.map.bsp.hulls[0]!, prb.src, end)
-    expect(tr.fraction * 8192, 'DUZPRB contact distance').toBeCloseTo(prb.frac * 8192, 1)
+    // Judge-ruled 0.01u bar. Measured delta 0.00039u: sim 263.96875 vs engine 263.9683584.
+    expect(Math.abs(tr.fraction * 8192 - prb.frac * 8192), 'DUZPRB contact distance within 0.01u').toBeLessThanOrEqual(0.01)
   })
   // PARKED (it.fails), judge-aware: the rig's FINAL hull trace reports the ducked victim with
   // startsolid=1/allsolid=1 ent 2 at frac 1.0 (the eye sits inside the sweep-expanded entity box),
