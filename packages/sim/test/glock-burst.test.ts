@@ -53,7 +53,7 @@ function shotTicks(burst: boolean, presses: number[], until = 400, ammo?: number
 describe('glock burst mode: toggle', () => {
   it('pins the numbers: 3 rounds 1 tick (10 ms) apart, 0.3 s toggle gate, 0.51 s burst gate, 16-frame semi cycle (oracle tap-pairs)', () => {
     const w = weapon('glock18')
-    expect(w.burst).toEqual({ rounds: 3, spacingTicks: 1, gateTicks: 51, toggleTicks: 30 })
+    expect(w.burst).toEqual({ rounds: 3, spacingTicks: 1, gateTicks: 51, toggleTicks: 31 })
     // Oracle 12-04 tap-pairs (#364): weapons-pair-glock semi gate 16, weapons-burst-glock burst
     // gate 51 - both one frame past the float64 floor, the float32 countdown shift class.
     expect(w.cycleTicks).toBe(16)
@@ -65,11 +65,14 @@ describe('glock burst mode: toggle', () => {
     expect(g.burstMode).toBe(false)
     secondaryAttack(g, 100)
     expect(g.burstMode).toBe(true)
+    // 0.3f float32 crosses at 31 (wpn_glock18.cpp:111, fire-countdown.test.ts): +30 still gated, +31 toggles.
     secondaryAttack(g, 129) // inside the gate
     expect(g.burstMode).toBe(true)
-    secondaryAttack(g, 130)
+    secondaryAttack(g, 130) // +30: the float32 countdown has not crossed yet
+    expect(g.burstMode).toBe(true)
+    secondaryAttack(g, 131) // +31: crossed
     expect(g.burstMode).toBe(false)
-    secondaryAttack(g, 160)
+    secondaryAttack(g, 162)
     expect(g.burstMode).toBe(true)
   })
 
