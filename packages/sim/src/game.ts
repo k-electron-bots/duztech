@@ -26,7 +26,7 @@ import {
   computeDamage,
   fallDamage,
   type HitGroup,
-  hitboxContains,
+  bodyContains,
   LARGE_FLINCH_KNOCKBACK,
   LARGE_FLINCH_SPEED_GATE,
   LARGE_FLINCH_VEL_MOD,
@@ -745,12 +745,6 @@ export class Game {
     return (g && weapon(g.weaponId).zoomSpeed) || DEFAULT_ZOOM_SPEED
   }
 
-  /** The duck flip (PM_Duck) lands inside stepPlayer: record the tick the ducked flag rises so the crouch intro hitbox frames index from it. */
-  private trackDuckFlip(p: Player): void {
-    if (p.move.ducked && p.move.duckFlipTick === undefined) p.move.duckFlipTick = this.tick
-    else if (!p.move.ducked) p.move.duckFlipTick = undefined
-  }
-
   private bodies(atTick: number): Body[] {
     const snap = this.history[this.tick - atTick]
     const out: Body[] = []
@@ -760,11 +754,6 @@ export class Game {
         id: p.id,
         pos: rewound ?? p.move.pos,
         ducked: p.move.ducked,
-        // Rows since the duck flip: the dumped crouch intro frames (hitbox-bones-crouch). Current-tick based, like ducked itself ([U] rewind).
-        duckFrame:
-          p.move.ducked && p.move.duckFlipTick !== undefined
-            ? this.tick - p.move.duckFlipTick
-            : undefined,
         yaw: p.move.yaw, // [U] current facing, not rewound with the position history
         // Victim hitbox pose = the wielded weapon's ref_aim class (m_szAnimExtention, #437 doc).
         pose: AIM_POSE_BY_WEAPON[p.guns[p.slot]?.weaponId ?? ''] ?? DEFAULT_POSE,
@@ -928,7 +917,6 @@ export class Game {
           )
           this.applyJumpGait(p)
         }
-        this.trackDuckFlip(p)
         stepCountdown(p.step, inp.dt === undefined ? 1000 / TICK_RATE : inp.dt * 1000)
         // CWeaponBox::Touch has no freeze gate (weapons.cpp:2012-2036): a frozen player standing on a resting box takes it.
         this.touchBoxes(p, ev)
@@ -947,7 +935,6 @@ export class Game {
         )
         this.applyJumpGait(p)
       }
-      if (!inp.hold) this.trackDuckFlip(p)
       // A hold tick runs no movement step: a landing flagged by the previous step must not apply twice.
       // The hit-slowdown modifier also skips its PreThink recovery on a hold tick (it lives in
       // stepPlayer); whether the reference recovers on held ticks is unverified.
@@ -1355,13 +1342,7 @@ export class Game {
     let hit = traceShot(this.map.world, from, dir, bodies, p.id, range)
     // Startsolid: the eye inside any player's hitbox makes the LINE trace a frac-1.0 whiff (stab only).
     const startSolid =
-      stab &&
-      bodies.some(
-        (b) =>
-          b.id !== p.id &&
-          b.alive &&
-          hitboxContains(toBodyFrame(b, from, dir).o, b.ducked, b.pose, b.duckFrame),
-      )
+      stab && bodies.some((b) => b.id !== p.id && b.alive && bodyContains(b, from, dir))
     if (startSolid) hit = { kind: 'none', dist: range }
     const lineFrac = hit.kind === 'none' ? 1 : Math.min(1, hit.dist / range)
     const lineGroup = hit.kind === 'player' ? (hit.group ?? null) : null

@@ -1,6 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { type Body, liveBoxes, traceHitboxes, traceShot } from '../src/damage'
-import { CROUCH_ONEHANDED_SETTLED } from '../src/hitbox-bones-crouch'
+import { type Body, liveBoxes, traceShot } from '../src/damage'
 import { loadArena } from '../src/maps/arena'
 
 // Row 1.327 (judge-ruled 2026-12-08): ducked victims play the STANDING flinch sequences
@@ -67,31 +66,9 @@ describe('ducked flinch pose (row 1.327)', () => {
       liveBoxes(body({ painSeq: 99 })),
     )
   })
-  it('a ducked victim OUTSIDE a flinch stays on the crouch path (no live boxes)', () => {
-    expect(liveBoxes(body({ ducked: true }))).toBeNull()
-  })
-  it('crouch guard: a ducked onehanded victim outside a flinch is hit on the dumped crouch head', () => {
-    const head = CROUCH_ONEHANDED_SETTLED.find((b) => b.group === 'head')
-    if (!head) throw new Error('no crouch head box')
-    // Aim through the head box CENTRE (the bone origin can sit at a joint outside its own box):
-    // centre = t + r * (local centre), r row-major.
-    const c = [0, 1, 2].map((i) => ((head.min[i] as number) + (head.max[i] as number)) / 2)
-    const p = [
-      head.t[0] +
-        head.r[0] * (c[0] as number) +
-        head.r[1] * (c[1] as number) +
-        head.r[2] * (c[2] as number),
-      head.t[1] +
-        head.r[3] * (c[0] as number) +
-        head.r[4] * (c[1] as number) +
-        head.r[5] * (c[2] as number),
-      head.t[2] +
-        head.r[6] * (c[0] as number) +
-        head.r[7] * (c[1] as number) +
-        head.r[8] * (c[2] as number),
-    ]
-    const hit = traceHitboxes([-100, p[1] as number, p[2] as number], [1, 0, 0], true, 'onehanded')
-    expect(hit?.group).toBe('head')
+  it('a ducked victim OUTSIDE a flinch serves the live crouch grid (crouch-live-pin.test.ts pins it); elite keeps the fallback', () => {
+    expect(liveBoxes(body({ ducked: true }))).not.toBeNull()
+    expect(liveBoxes(body({ ducked: true, pose: 'dualpistols' }))).toBeNull()
   })
   it('trace-level: a level shot at the -18-anchored flinch head hits a ducked gut-flinching victim', () => {
     const boxes = liveBoxes(body({ painSeq: 99 }))

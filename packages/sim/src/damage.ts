@@ -1,9 +1,6 @@
 import { DUCK_Z_STRETCH, FALL_DAMAGE_SCALE, FALL_SAFE_VELOCITY } from './constants'
 import type { BoneBox } from './hitbox-bones'
 import { type AimPose, BONE_BOXES_BY_POSE, DEFAULT_POSE } from './hitbox-bones'
-import { CROUCH_ONEHANDED_INTRO, CROUCH_ONEHANDED_SETTLED } from './hitbox-bones-crouch'
-import { CROUCH_KNIFE_INTRO, CROUCH_KNIFE_SETTLED } from './hitbox-bones-crouch-knife'
-import { CROUCH_RIFLE_INTRO, CROUCH_RIFLE_SETTLED } from './hitbox-bones-crouch-rifle'
 import { STANDING_ONEHANDED } from './hitbox-bones-standing'
 import {
   DEFAULT_MATERIAL,
@@ -56,8 +53,6 @@ export interface Body {
    */
   /** pev->frame of an animated knife/elite aim sequence (aimframe.ts); absent = 0. */
   aimFrame?: number
-  /** Rows since the duck flip while ducked (0-4 = the dumped crouch intro frames, 5+ = settled); absent when standing. */
-  duckFrame?: number
   /** Victim's flinch sequence (99 gut_flinch, 100 head_flinch) while it runs: the live boxes use that pose whatever the weapon class. */
   painSeq?: 99 | 100
   gait?: { b0: number; b1: number; yaw: number; anglesX: number; seq: number }
@@ -148,26 +143,6 @@ export function toBodyFrame(b: Pick<Body, 'pos' | 'yaw'>, o: Vec3, d: Vec3): { o
 /** Test seam (default off, measurement only): ducked victims use the standing table with the z-stretch (the pre-#871 approximation). Mutant for cv-awp-s1. */
 export const hitboxSwitches = { standingWhenDucked: false }
 
-/** Dumped crouch pose per class (#871 onehanded, #914 rifle/knife, all DUZHBT-sourced). elite is off the arena
- * (judge-frozen scope) and keeps the z-stretch fallback below. */
-const CROUCH_TABLES: Partial<
-  Record<AimPose, { intro: readonly (readonly BoneBox[])[]; settled: readonly BoneBox[] }>
-> = {
-  onehanded: { intro: CROUCH_ONEHANDED_INTRO, settled: CROUCH_ONEHANDED_SETTLED },
-  rifle: { intro: CROUCH_RIFLE_INTRO, settled: CROUCH_RIFLE_SETTLED },
-  knife: { intro: CROUCH_KNIFE_INTRO, settled: CROUCH_KNIFE_SETTLED },
-}
-
-/** The ducked box set: the dumped crouch intro frames for the first 5 rows after the flip, then the settled pose. */
-function crouchBoxes(
-  tables: { intro: readonly (readonly BoneBox[])[]; settled: readonly BoneBox[] },
-  duckFrame?: number,
-): readonly BoneBox[] {
-  return duckFrame !== undefined && duckFrame < tables.intro.length
-    ? tables.intro[duckFrame]
-    : tables.settled
-}
-
 /**
  * sv_clienttrace is FIXED AT 1 (judge 2026-12-07): the stock server resets it to 1 every gamerules Think
  * (multiplayer gamerules source), so the runtime cvar never deviates on the oracle. The expansion rule
@@ -182,16 +157,12 @@ export function traceHitboxes(
   ducked: boolean,
   pose?: AimPose,
   skipBones?: ReadonlySet<number>,
-  duckFrame?: number,
   contract?: MissContract,
 ): { t: number; group: HitGroup; bone: number; contains?: boolean } | null {
-  // Ducked victims: the dumped crouch pose of the victim's class (hitbox-bones-crouch*, #871 onehanded, #914
-  // rifle/knife) replaces the z-stretch approximation. The reference holds the standing pose through the 400 ms
-  // transition and flips at +410 ms with no interpolation; the sim's ducked flag flips the same way, so the box
-  // set switches with it.
-  const tables = CROUCH_TABLES[pose ?? DEFAULT_POSE]
-  const crouch = ducked && tables !== undefined && !hitboxSwitches.standingWhenDucked
-  const s = ducked && !crouch ? DUCK_Z_STRETCH : 1
+  // Ducked victims of a gait-carrying body never reach this table path: liveBoxes routes them through the crouch_aim_*
+  // grids (pose.ts). What lands here ducked is a body with no gait (bare unit-test bodies) or class elite (no crouch
+  // dump, off the arena): the z-stretch approximation on the baked table.
+  const s = ducked ? DUCK_Z_STRETCH : 1
   const o2: Vec3 = [o[0], o[1], o[2] / s]
   const d2: Vec3 = [d[0], d[1], d[2] / s]
   // All classes use the VERIFIED studio-hull rule (judge 2026-12-07: margin rule applied to standing in this
@@ -201,7 +172,7 @@ export function traceHitboxes(
   // double-counts under the verified rule). A ducked victim of a class with no crouch dump (elite, off the
   // arena) keeps the z-stretch approximation on its baked table; gameplay standing bodies with gait use the
   // live-pose hull rule already.
-  if (!crouch) {
+  {
     if (!ducked && (pose ?? DEFAULT_POSE) === 'onehanded')
       return traceBoneBoxes(o, d, STANDING_ONEHANDED, SV_CLIENTTRACE, skipBones, contract)
     return traceBoneBoxes(
@@ -213,7 +184,6 @@ export function traceHitboxes(
       contract,
     )
   }
-  return traceBoneBoxes(o, d, crouchBoxes(tables, duckFrame), SV_CLIENTTRACE, skipBones, contract)
 }
 
 /**
@@ -286,21 +256,12 @@ const PLAYER_PASS_JUMP = 42
  * a whiff, rig-verified 2026-12-06, stab-y180-contact.md d24). Same bone-space transform and
  * ducked z-scale as traceHitboxes.
  */
-export function hitboxContains(
-  o: Vec3,
-  ducked: boolean,
-  pose?: AimPose,
-  duckFrame?: number,
-): boolean {
-  const tables = CROUCH_TABLES[pose ?? DEFAULT_POSE]
-  const crouch = ducked && tables !== undefined && !hitboxSwitches.standingWhenDucked
-  const s = ducked && !crouch ? DUCK_Z_STRETCH : 1
+export function hitboxContains(o: Vec3, ducked: boolean, pose?: AimPose): boolean {
+  const s = ducked ? DUCK_Z_STRETCH : 1
   const oz = o[2] / s
-  for (const hb of crouch
-    ? crouchBoxes(tables, duckFrame)
-    : !ducked && (pose ?? DEFAULT_POSE) === 'onehanded'
-      ? STANDING_ONEHANDED
-      : BONE_BOXES_BY_POSE[pose ?? DEFAULT_POSE]) {
+  for (const hb of !ducked && (pose ?? DEFAULT_POSE) === 'onehanded'
+    ? STANDING_ONEHANDED
+    : BONE_BOXES_BY_POSE[pose ?? DEFAULT_POSE]) {
     const px = o[0] - hb.t[0]
     const py = o[1] - hb.t[1]
     const pz = oz - hb.t[2]
@@ -329,6 +290,20 @@ export function hitboxContains(
   return false
 }
 
+/**
+ * Is the shot origin inside the body's hitboxes (the knife stab's LINE-trace startsolid)? Ducked bodies on the live
+ * path test the crouch-pose hull boxes (the same hull rule as the bullet trace); everything else keeps the table test.
+ */
+export function bodyContains(b: Body, from: Vec3, dir: Vec3): boolean {
+  const live = b.ducked ? liveBoxes(b) : null
+  if (live)
+    return (
+      traceLiveHull(live, [from[0] - b.pos[0], from[1] - b.pos[1], from[2] - b.pos[2]], dir)
+        ?.contains === true
+    )
+  return hitboxContains(toBodyFrame(b, from, dir).o, b.ducked, b.pose)
+}
+
 /** iPenetrationPower after a non-BSP entity hit (cbase.cpp: iPenetrationPower = 42). */
 const PLAYER_PASS_POWER = 42
 
@@ -355,11 +330,21 @@ const LIVE_GROUP: Record<number, HitGroup> = {
 export function liveBoxes(b: Body): PoseBox[] | null {
   const pc = b.pose ?? DEFAULT_POSE
   const cls = pc === 'dualpistols' ? 'elite' : pc
-  if (
-    !b.gait ||
-    (b.ducked && b.painSeq !== 99 && b.painSeq !== 100) ||
-    (cls !== 'onehanded' && cls !== 'rifle' && cls !== 'knife' && cls !== 'elite')
-  )
+  if (!b.gait || (cls !== 'onehanded' && cls !== 'rifle' && cls !== 'knife' && cls !== 'elite'))
+    return null
+  const flinch = b.painSeq === 99 || b.painSeq === 100
+  // Ducked outside a flinch: the crouch_aim_* grid of the class (elite has no crouch dump: keeps the z-stretch fallback).
+  const crouchClass =
+    b.ducked && !flinch
+      ? cls === 'onehanded'
+        ? 'crouchOnehanded'
+        : cls === 'rifle'
+          ? 'crouchRifle'
+          : cls === 'knife'
+            ? 'crouchKnife'
+            : null
+      : null
+  if (b.ducked && !flinch && (crouchClass === null || hitboxSwitches.standingWhenDucked))
     return null
   const g = b.gait
   return poseBoxes(
@@ -368,7 +353,7 @@ export function liveBoxes(b: Body): PoseBox[] | null {
     g.yaw,
     g.anglesX,
     g.seq,
-    b.painSeq === 100 ? 'headFlinch' : b.painSeq === 99 ? 'flinch' : cls,
+    b.painSeq === 100 ? 'headFlinch' : b.painSeq === 99 ? 'flinch' : (crouchClass ?? cls),
     b.aimFrame ?? 0,
     // Anchor at the body's LIVE origin (judge 12-08, r_studio.cpp:817/:778 poses FL_CLIENT players from
     // pev origin): the origin is the hull centre - +36 standing or mid-transition, +18 once the ducked
@@ -522,7 +507,7 @@ export function traceShotMulti(
         }
       } else {
         const lr = toBodyFrame(b, traceFrom, dir)
-        hit = traceHitboxes(lr.o, lr.d, b.ducked, b.pose, passed.get(b.id), b.duckFrame)
+        hit = traceHitboxes(lr.o, lr.d, b.ducked, b.pose, passed.get(b.id))
         if (skip > 0) {
           // Containment keys on the ORIGINAL vecSrc (judge 12-08: the engine's studio sweep starts
           // at vecSrc; a box entered at the marched-out exit face is a normal entry clip at the
@@ -532,7 +517,7 @@ export function traceShotMulti(
           // inside a box -> a normal entry hit at the exit face (t = skip from src); the marched
           // trace's own clip results are unchanged otherwise.
           const sr = toBodyFrame(b, src, dir)
-          const srcHit = traceHitboxes(sr.o, sr.d, b.ducked, b.pose, passed.get(b.id), b.duckFrame)
+          const srcHit = traceHitboxes(sr.o, sr.d, b.ducked, b.pose, passed.get(b.id))
           if (srcHit?.contains) hit = srcHit
           else if (hit?.contains) hit = { t: 0, group: hit.group, bone: hit.bone }
         }
