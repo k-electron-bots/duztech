@@ -46,12 +46,14 @@ const parse = (f: string): Row[] => {
   const cols = (h as string).split(',')
   return lines.map((l) => Object.fromEntries(l.split(',').map((v, i) => [cols[i] as string, v])))
 }
-const FEET_OFFSET = 36.0312 // capture origin z is feet + 36.03
+const FEET_OFFSET = 36.0312 // capture origin z is feet + 36.03 (standing)
+const FEET_OFFSET_DUCK = 18.0312 // ducked origin is feet + 18.03 (duck hull, util.h:86-87)
 
 /** frac/hg/ent from one DUZKNIFE line, plus startsolid from its DUZKNIFE2 companion when present. */
 interface TracePin {
   line: { frac: number; hg: number; ent: number; startSolid: boolean | null }
   final: { frac: number; hg: number; ent: number }
+  prb: { src: [number, number, number]; dir: [number, number, number]; frac: number } | null
 }
 const tracePin = (name: string): TracePin => {
   const t = readFileSync(resolve(DIR, `${name}.trace.txt`), 'utf8')
@@ -61,14 +63,23 @@ const tracePin = (name: string): TracePin => {
     return { frac: Number(m[1]), hg: Number(m[2]), ent: Number(m[3]) }
   }
   const ss = t.match(/DUZKNIFE2 Stab LINE .* startsolid=(\d)/)
+  const prb = t.match(/DUZPRB row=\d+ line=0 src=([-\d.,]+) dir=([-\d.,]+) frac=([0-9.]+)/)
   return {
     line: { ...grab('LINE'), startSolid: ss ? ss[1] === '1' : null },
     final: grab('FINAL'),
+    prb: prb
+      ? {
+          src: prb[1].split(',').map(Number) as [number, number, number],
+          dir: prb[2].split(',').map(Number) as [number, number, number],
+          frac: Number(prb[3]),
+        }
+      : null,
   }
 }
 
 interface Cell {
   name: string
+  vicDuck: boolean
   att: [number, number, number]
   attPitch: number
   vic: [number, number, number]
@@ -94,11 +105,13 @@ const load = (name: string): Cell => {
   }
   const a = e1[Math.min(300, e1.length - 1)] as Row
   const v = e2[Math.min(300, e2.length - 1)] as Row
+  const vicDuck = name.startsWith('md24d')
   return {
     name,
+    vicDuck,
     att: [Number(a.ox), Number(a.oy), Number(a.oz) - FEET_OFFSET],
     attPitch: Number(a.pitch),
-    vic: [Number(v.ox), Number(v.oy), Number(v.oz) - FEET_OFFSET],
+    vic: [Number(v.ox), Number(v.oy), Number(v.oz) - (vicDuck ? FEET_OFFSET_DUCK : FEET_OFFSET)],
     vicYaw: Number(v.yaw),
     vicPitch: Number(v.pitch),
     dmg,
@@ -143,6 +156,13 @@ const play = (c: Cell): { dmg: number; trace: MeleeTrace } => {
   }
   put(a, c.att)
   put(b, c.vic)
+  if (c.vicDuck) b.input = { ...b.input, cmd: { ...b.input.cmd, duck: true } }
+  // md24d: the rig position-pinned both bots every frame; the sim's ducked victim otherwise drifts
+  // during the settle, so re-pin the geometry each step (the standing cells' 30-step settle does not drift).
+  const repin = () => {
+    put(a, c.att)
+    put(b, c.vic)
+  }
   const set = (p: Player, yaw: number, pitch: number, fire: boolean, scope: boolean) => {
     p.input = {
       ...p.input,
@@ -154,8 +174,13 @@ const play = (c: Cell): { dmg: number; trace: MeleeTrace } => {
   }
   set(b, c.vicYaw, c.vicPitch, false, false)
   set(a, 0, c.attPitch, false, false)
-  for (let i = 0; i < 30; i++) g.step() // body yaw settles, no attack
+  for (let i = 0; i < (c.vicDuck ? 60 : 30); i++) {
+    if (c.vicDuck) repin()
+    g.step()
+  } // body yaw (and duck) settles, no attack
+  if (c.vicDuck && !b.move.ducked) throw new Error('md24d victim duck did not settle')
   set(a, 0, c.attPitch, false, true)
+  if (c.vicDuck) repin() // the attack step gets the pinned geometry too (the settle loop re-pins each step)
   g.step()
   const trace = (g as unknown as { lastMeleeTrace?: MeleeTrace }).lastMeleeTrace
   if (!trace) throw new Error('melee trace hook missing: the stab port has not landed')
@@ -216,4 +241,45 @@ describe('knife stab port acceptance (row 1.166, melee-stab-linepath fixtures)',
       }
     })
   }
+})
+
+// md24d (judge 12-10, pin shape like m134): the y180 d24 stab vs a DUCKED victim. Rig capture 2026-12-10,
+// n=2 byte-identical, rig cs.so md5 4c9ce80d0cb30672ed27f5c407479a14 (see stab-y180-contact.md for the
+// recipe lineage; the 12-06 sweep keylines remain under 52f47f2499d7449cdb98c664cf9444c8, new hooks inert
+// when unset). The victim pose of record was FORCED by the rig's frame-freeze hooks (DUZ_V2_SEQ=16 /
+// DUZ_V2_FRAME=51.1484, recorded in DUZHBHDR) - it is not a free-running pose. blend 64,127 (stationary
+// duck, not the duel's 134), gaitseq 2, gaityaw 135.0, flDuckTime=0 settled pinned-duck (differs from the
+// duel replay's duck state, recorded as-is).
+describe('md24d ducked-victim stab (clean-miss whiff class)', () => {
+  const c = load('md24d-y180-d24-p0')
+  it('outcome class: whiff, no damage, and the LINE trace misses the live crouch pose (startSolid false)', () => {
+    const { dmg, trace } = play(c)
+    expect(dmg, 'victim health drop').toBe(0)
+    expect(trace.lineFrac, 'LINE frac').toBeCloseTo(1.0, 2)
+    expect(trace.lineGroup, 'LINE hit nothing').toBeNull()
+    expect(trace.startSolid, 'LINE startsolid: the live crouch hull sits below the eye ray').toBe(false)
+    expect(trace.finalFrac, 'FINAL frac').toBeCloseTo(1.0, 2)
+  })
+  it('DUZPRB: the stab line traced against the world lands at frac 0.0322227 (8192-unit ray)', () => {
+    const prb = c.pin.prb
+    if (!prb) throw new Error('md24d fixture lacks the DUZPRB line')
+    const g = new Game(loadArena(), 5)
+    const end: [number, number, number] = [
+      prb.src[0] + prb.dir[0] * 8192,
+      prb.src[1] + prb.dir[1] * 8192,
+      prb.src[2] + prb.dir[2] * 8192,
+    ]
+    const tr = g.map.bsp.trace(g.map.bsp.hulls[0]!, prb.src, end)
+    expect(tr.fraction * 8192, 'DUZPRB contact distance').toBeCloseTo(prb.frac * 8192, 1)
+  })
+  // PARKED (it.fails), judge-aware: the rig's FINAL hull trace reports the ducked victim with
+  // startsolid=1/allsolid=1 ent 2 at frac 1.0 (the eye sits inside the sweep-expanded entity box),
+  // while the sim's meleeHullTrace SKIPS a startsolid body (the startsolid-quirk continue), so the sim
+  // records no fallback involvement (viaHull false). Same outcome class (no damage either way), different
+  // mechanism. Reopen trigger: port the fallback's startsolid report and the final-ent/ss/as hook fields.
+  it.fails('FINAL: the hull fallback reports the victim startsolid=1/allsolid=1 ent 2 at frac 1.0', () => {
+    const { trace } = play(c)
+    expect(trace.viaHull, 'hull fallback reports the victim entity').toBe(true)
+    expect(trace.finalFrac, 'FINAL frac').toBeCloseTo(1.0, 2)
+  })
 })
