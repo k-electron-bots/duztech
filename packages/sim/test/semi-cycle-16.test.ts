@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { type FireInput, newGun, tryFire } from '../src/gun'
+import { type FireInput, newGun, tickGun, tryFire } from '../src/gun'
 import { Rng } from '../src/rng'
 
 /**
@@ -33,4 +33,26 @@ describe('p228/fiveseven semi cycle: +15 refused, +16 fires (0.15000000596 cross
       expect(tryFire(g, input(116, true))).not.toBeNull()
     })
   }
+})
+
+// The source stores both fields at the cycle assignment, before PostThink.
+const expectedCycles = [
+  ['glock18', 0.15000000596046448],
+  ['p228', 0.15000000596046448],
+  ['fiveseven', 0.15000000596046448],
+  ['usp', 0.14999999105930328],
+  ['deagle', 0.22500000894069672],
+  ['elites', 0.07500000298023224],
+  ['famas', Math.fround(0.0825)],
+] as const
+
+it.each(expectedCycles)('%s stores the float32 cycle in both timers and decrements it once', (id, cycle) => {
+  const g = newGun(id)
+  expect(tryFire(g, input(100, true))).not.toBeNull()
+  expect(g.primaryCd).toBe(cycle)
+  expect(g.secondaryCd).toBe(cycle)
+  tickGun(g, 101)
+  const after = Math.fround(cycle - Math.fround(0.01))
+  expect(g.primaryCd).toBe(after)
+  expect(g.secondaryCd).toBe(after)
 })
