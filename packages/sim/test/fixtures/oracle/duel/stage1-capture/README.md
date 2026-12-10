@@ -23,3 +23,7 @@ punchx/punchy columns are recorded live. Victim (out2) nonzero punch rows: 38 of
 
 ## Limits
 glock18/usp semi-auto + burst only (m4a1 auto-fire waits for the pinned-draw build, spec 12.2). Not-built channels (engagement order, weapon switch, reload) are out of scope. No sim comparison, no bounds, no ledger rows here. Quiet/zero-punch classification uses the rig events only.
+
+## Quarantine note: s2-l2 injection count (reload-gate PR, judge 12-10)
+
+s2-l2 stays quarantined with the same first divergence (861:punchx, ent2; the parked float32-origin class, not routed). Its resync injection count moved 3 -> 5 at the reload-gate re-scope PR (head dea328b6, stage1 table re-run): the level-triggered secondary branch changes post-injection trajectories downstream of the same first divergence. Accepted by the judge as recorded; the quarantine stands. Table: s1-postfix-table.md at dea328b6.

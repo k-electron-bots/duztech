@@ -6,6 +6,7 @@ import {
   BURST_FOLLOWUP_RANGEMOD,
   burstFollowUpDamage,
   currentSpread,
+  deployGun,
   type FireInput,
   newGun,
   secondaryAttack,
@@ -77,6 +78,98 @@ describe('glock burst mode: toggle', () => {
     secondaryAttack(g, 0)
     expect(g.burstMode).toBe(false)
     expect(g.silenced).toBe(true)
+  })
+})
+
+describe('glock burst mode: toggle during reload (judge 12-10 re-scope; ruling (a) reversed)', () => {
+  // The engine gate is the CALLER: CBasePlayer::ItemPostFrame returns early while m_flNextAttack > 0
+  // (player.cpp:7453-7457 [R] @1f16a7f), so the weapon's secondary branch (weapons.cpp:1060-1068, no
+  // reload check) never runs during the reload countdown; the branch is LEVEL-triggered on
+  // pev->button, so a button HELD at the completion frame toggles then (rig s7-l1 row 1104) and a
+  // press released before completion is lost (the 8 clip-cell class). tickGun clears reloadDoneTick
+  // before the fire logic at the completion tick, so the sim's reloadDoneTick term blocks until the
+  // completion frame - the caller's timing. The shield carve-out (player.cpp:7445-7449) is exempt
+  // per Karim's shield exemption.
+  it('the toggle is GATED while the reload countdown is positive', () => {
+    const g = newGun('glock18')
+    g.ammo = 5
+    expect(startReload(g, 10)).toBe(true)
+    secondaryAttack(g, 11) // mid-reload: the caller-level m_flNextAttack > 0 early return
+    expect(g.burstMode).toBe(false)
+  })
+  it('the reload still completes on schedule after a gated press', () => {
+    const g = newGun('glock18')
+    g.ammo = 5
+    startReload(g, 10)
+    secondaryAttack(g, 11)
+    const done = g.reloadDoneTick
+    for (let t = 11; t <= done; t++) tickGun(g, t)
+    expect(g.reloadDoneTick).toBe(0)
+    expect(g.ammo).toBe(20)
+    expect(g.burstMode).toBe(false) // the gated press was dropped and the button is not held
+  })
+
+  // Game-path pins for the level-trigger (game.ts invokes secondaryAttack while IN_ATTACK2 is held).
+  const mkGame = () => {
+    const g = new Game(loadArena(), 7)
+    g.awaitingStart = false
+    const a = g.addPlayer(1, 'a', 'T')
+    g.addPlayer(2, 'b', 'CT')
+    g.step()
+    a.guns[2] = newGun('glock18')
+    a.slot = 2
+    const gun = a.guns[2]!
+    gun.ammo = 5 // a full mag refuses the reload (startReload, w.mag check)
+    deployGun(gun, g.tick)
+    for (let i = 0; i < 90; i++) g.step() // deploy over
+    return { g, a, gun }
+  }
+
+  it('a HELD attack2 fires the toggle at the reload-completion frame (rig s7-l1 row 1104)', () => {
+    const { g, a, gun } = mkGame()
+    a.input = { ...a.input, reload: true }
+    g.step() // reload starts
+    a.input = { ...a.input, reload: false, scope: true } // pressed mid-reload, HELD
+    const done = gun.reloadDoneTick
+    expect(done).toBeGreaterThan(g.tick + 50)
+    let toggledAt = -1
+    while (g.tick <= done) {
+      g.step()
+      if (toggledAt < 0 && gun.burstMode) toggledAt = g.tick
+    }
+    expect(toggledAt, 'the held button toggles at the completion frame, not before').toBe(done)
+  })
+
+  it('a press RELEASED before completion is lost (the 8 clip-cell class)', () => {
+    const { g, a, gun } = mkGame()
+    a.input = { ...a.input, reload: true }
+    g.step()
+    a.input = { ...a.input, reload: false, scope: true }
+    const done = gun.reloadDoneTick
+    for (let i = 0; i < 3; i++) g.step() // held for 3 frames, still mid-reload
+    a.input = { ...a.input, scope: false } // released well before completion
+    while (g.tick <= done + 5) g.step()
+    expect(gun.burstMode, 'no toggle: the engine re-checks the held button, finds it up').toBe(false)
+  })
+
+  it('a HELD attack2 re-toggles at the 0.3 s cooldown cadence (level-triggered branch)', () => {
+    const { g, a, gun } = mkGame()
+    a.input = { ...a.input, reload: true }
+    g.step()
+    a.input = { ...a.input, reload: false, scope: true }
+    const done = gun.reloadDoneTick
+    const flips: number[] = []
+    let prev = gun.burstMode
+    while (g.tick <= done + 65) {
+      g.step()
+      if (gun.burstMode !== prev) {
+        flips.push(g.tick)
+        prev = gun.burstMode
+      }
+    }
+    // Current integer-channel semantics: toggleTicks 30 (the float32 0.3f crossing at 31 is the
+    // timer port's correction, sim/weapon-timer-countdowns).
+    expect(flips).toEqual([done, done + 30, done + 60])
   })
 })
 

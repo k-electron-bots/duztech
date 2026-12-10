@@ -1003,7 +1003,12 @@ export class Game {
         // After the decay step, so the landing tick reads the full punch (rig: exactly fv x 0.013).
         if (!inp.hold && p.move.landed > 0) landingPunch(g, p.move.landed)
         if (inp.reload && !p.prevReload) startReload(g, this.tick)
-        if (inp.scope && !p.prevScope) secondaryAttack(g, this.tick)
+        // Level-triggered (judge 12-10 re-scope): the engine's secondary branch re-checks the HELD
+        // pev->button every frame; the internal nextSecondaryTick gate provides cadence. Engine-true
+        // consequence, pinned in glock-burst.test.ts: a held IN_ATTACK2 fires the toggle at the
+        // reload-completion frame (the caller gate opens) and re-toggles at the 0.3 s cooldown. The
+        // knife path below keeps its press impulse (row 1.166, untouched).
+        if (inp.scope) secondaryAttack(g, this.tick)
         const speed2d = Math.hypot(p.move.vel[0], p.move.vel[1])
         const w = weapon(g.weaponId)
         if (w.cls === 'knife') {
