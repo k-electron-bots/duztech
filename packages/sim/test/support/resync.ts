@@ -2,6 +2,7 @@ import type { Player } from '../../src/game'
 import type { GunState } from '../../src/gun'
 import { FRAMETIME_F, setCountdown } from '../../src/fire-countdown'
 import { BARS, FLAGS_MASK } from './divergence'
+import type { PoseResync } from './resync-pose'
 
 /**
  * Resync tool (docs/temperature-streams-spec.md section 4): during a replay against a reference capture, at
@@ -65,12 +66,15 @@ export interface ResyncEvent {
   /** The value pair: what the sim printed, what the reference printed. */
   sim: number
   rig: number
+  /** Present only when the opt-in pose adapter ran for this injection. */
+  poseInjected?: true
 }
 
 /** Seam carried on DuelSpec: the committed rig capture per client and the event sink the caller owns. */
 export interface ResyncSpec {
   rig: [{ header: string[]; rows: number[][] }, { header: string[]; rows: number[][] }]
   events: ResyncEvent[]
+  pose?: PoseResync
   /** Set by the seam when a first-out-of-bar is found AFTER the events hit RESYNC_MAX: the match needed a
    * 6th resync (spec section 4: MORE than 5 is quarantined). No injection happens for it; the
    * first-divergence list (the 5 events) is preserved. */
@@ -164,10 +168,10 @@ export function inject(p: Player, header: string[], rigRow: number[], tick: numb
   gun.reloadDoneTick = nextAttackTick
 }
 
-/** The text parity turns into a fidelity-ledger line: tick, quantity, value pair, plus the constant
- * injection tag (judge 12-08 condition 1: every resync line states that pose state was NOT injected). */
+/** Ledger line includes the per-event injection mode. The v1 tag is unchanged when the caller
+ * has not supplied path-2 pose rows and an adapter. */
 export const ledgerLine = (scenario: string, e: ResyncEvent): string =>
-  `RESYNC ${scenario} ent=${e.ent} row=${e.row} tick=${e.tick} col=${e.col} sim=${e.sim} rig=${e.rig} injection=out.csv-only pose=not-injected`
+  `RESYNC ${scenario} ent=${e.ent} row=${e.row} tick=${e.tick} col=${e.col} sim=${e.sim} rig=${e.rig} ${e.poseInjected ? 'injection=out.csv+pose pose=injected' : 'injection=out.csv-only pose=not-injected'}`
 
 /** Tag on any match that resynced (judge 12-08 condition 2): never counted as a pass. */
 export const RESYNC_MATCH_TAG = 'resync-continued (never a pass, diagnostic only; spec section 4/6)'

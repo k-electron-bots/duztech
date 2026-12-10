@@ -117,7 +117,7 @@ export function replayCell(
   msec: number,
   env: Record<string, string>,
   in2Override?: number[][],
-  resync?: { events: ResyncEvent[]; mutate?: (rig: [Csv, Csv]) => void; onTick?: DuelSpec['onTick'] },
+  resync?: { events: ResyncEvent[]; mutate?: (rig: [Csv, Csv]) => void; onTick?: DuelSpec['onTick']; pose?: ResyncSpec['pose'] },
   in1Override?: number[][],
 ): {
   rig: [Csv, Csv]
@@ -167,7 +167,7 @@ export function replayCell(
         ? ((rig[0].rows[0] as number[])[timeCol] as number) - DT
         : 0
   // One spec object shared with the seam: the overflow flag it sets must be visible to the caller.
-  const rsSpec = resync ? { rig, events: resync.events } : undefined
+  const rsSpec = resync ? { rig, events: resync.events, pose: resync.pose } : undefined
   const sim = runDuel(
     {
       scenario: name,
