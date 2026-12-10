@@ -73,10 +73,10 @@ describe('pistol accuracy models (1.157)', () => {
     tryFire(g, base({ tick: 108 })) // 0.08 s: acc 0.88 - (0.325-0.08)*0.275
     expect(g.acc).toBeCloseTo(0.88 - 0.245 * 0.275, 10)
   })
-  it('pistol cycle gates: p228/fiveseven 0.15 s, elite 8 ticks (0.075 s rounds to 8), deagle 23 frames (oracle nextattack opens at shot+23)', () => {
+  it('pistol cycle gates: p228/fiveseven 16 frames (0.15000000596 crosses at 16), elite 8 ticks (0.075 s rounds to 8), deagle 23 frames (oracle nextattack opens at shot+23)', () => {
     for (const [id, cyc] of [
-      ['p228', 15],
-      ['fiveseven', 15],
+      ['p228', 16],
+      ['fiveseven', 16],
       ['elites', 8],
       ['deagle', 23],
     ] as const) {

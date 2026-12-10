@@ -314,7 +314,7 @@ describe('glock burst mode: firing', () => {
   it('toggling back to semi gives single shots again', () => {
     const g = newGun('glock18')
     secondaryAttack(g, 0)
-    secondaryAttack(g, 30)
+    secondaryAttack(g, 31) // the 0.3f toggle gate crosses at +31
     expect(g.burstMode).toBe(false)
     expect(tryFire(g, input(100, true))).not.toBeNull()
     expect(g.burstLeft).toBe(0)
