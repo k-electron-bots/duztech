@@ -1,4 +1,5 @@
 """Apply only setup observation hooks after the pinned ordinary bridge installer."""
+from hashlib import sha256
 from pathlib import Path
 import subprocess
 import sys
@@ -29,8 +30,17 @@ def wrapped(s):
 
 rules = source / 'dlls/multiplay_gamerules.cpp'
 items = source / 'dlls/items.cpp'
+# Hashes are the exact post-ordinary-bridge bytes at pinned upstream; no fuzzy patching.
+for path, digest in {
+    rules: 'ddd3bb94e9f69c64548c7dc779d221e73e48cb7fe562cbe3c4c7a84be67f908c',
+    items: 'f6f172c6657e1511f30082741611f29581e89cabfd508fbc1ff003f178183e23',
+    bridge: '5f346319a92d638bee9ca94aeb77a7408b8dc46e5db1f919c354bad562f6f127',
+}.items():
+    if sha256(path.read_bytes()).hexdigest() != digest:
+        raise SystemExit(f'{path.name}: exact overlay preimage does not match')
 updates = {
     bridge: edit(bridge, [
+        ('    stopped = true;', '    stopped = true;' + wrapped('    DuzSetup::Seal(reason);')),
         ('namespace DuzEval {', wrapped('#include "duz_native_setup_observer.inc"') + 'namespace DuzEval {'),
         ('    auto *rules=CSGameRules();\n    CBasePlayer *p[kSeats];', '    auto *rules=CSGameRules();' + wrapped('    DuzSetup::Initial(rules->IsFreezePeriod());') + '    CBasePlayer *p[kSeats];'),
         ('                if (UTIL_IsValidPlayer(joining) && joining->IsBot())\n                    PLAYER_RUN_MOVE(joining->edict(),joining->pev->v_angle,0,0,0,0,0,10);', '                if (UTIL_IsValidPlayer(joining) && joining->IsBot()) {' + wrapped('                    DuzSetup::Neutral(j);') + '                    PLAYER_RUN_MOVE(joining->edict(),joining->pev->v_angle,0,0,0,0,0,10);\n                }'),
@@ -38,10 +48,12 @@ updates = {
         ('    for(int i=0;i<n;++i) Move(p[i],batch[tick%kBatch][i]);', wrapped('    if (tick == 0) DuzSetup::First(tick, n, frozen);') + '    for(int i=0;i<n;++i) Move(p[i],batch[tick%kBatch][i]);'),
     ]),
     rules: edit(rules, [
-        ('#include "precompiled.h"', '#include "precompiled.h"' + wrapped('namespace DuzSetup { void Round(bool); void Freeze(bool, bool); void EquipBegin(CBasePlayer *, bool); void Equip(CBasePlayer *); }')),
-        ('void EXT_FUNC CHalfLifeMultiplay::__API_HOOK(RestartRound)()\n{', 'void EXT_FUNC CHalfLifeMultiplay::__API_HOOK(RestartRound)()\n{' + wrapped('\tDuzSetup::Round(IsFreezePeriod());')),
-        ('\tm_bFreezePeriod = TRUE;\n\tm_bRoundTerminating = false;', wrapped('\tconst bool setupWasFrozen = IsFreezePeriod();') + '\tm_bFreezePeriod = TRUE;' + wrapped('\tDuzSetup::Freeze(setupWasFrozen, IsFreezePeriod());') + '\tm_bRoundTerminating = false;'),
-        ('\t// Freeze period expired: kill the flag\n\tm_bFreezePeriod = FALSE;', '\t// Freeze period expired: kill the flag' + wrapped('\tconst bool setupWasFrozen = IsFreezePeriod();') + '\tm_bFreezePeriod = FALSE;' + wrapped('\tDuzSetup::Freeze(setupWasFrozen, IsFreezePeriod());')),
+        ('#include "precompiled.h"', '#include "precompiled.h"' + wrapped('namespace DuzSetup { void Round(bool, bool); void Freeze(bool, bool, const char *); void EquipBegin(CBasePlayer *, bool); void Equip(CBasePlayer *); }')),
+        ('void EXT_FUNC CHalfLifeMultiplay::__API_HOOK(RestartRound)()\n{', 'void EXT_FUNC CHalfLifeMultiplay::__API_HOOK(RestartRound)()\n{' + wrapped('\tDuzSetup::Round(IsFreezePeriod(), m_bCompleteReset);')),
+        ('\tm_bFreezePeriod = TRUE;\n\tm_bRoundTerminating = false;', wrapped('\tconst bool setupWasFrozen = IsFreezePeriod();') + '\tm_bFreezePeriod = TRUE;' + wrapped('\tDuzSetup::Freeze(setupWasFrozen, IsFreezePeriod(), \"restart\");') + '\tm_bRoundTerminating = false;'),
+        ('\t// Freeze period expired: kill the flag\n\tm_bFreezePeriod = FALSE;', '\t// Freeze period expired: kill the flag' + wrapped('\tconst bool setupWasFrozen = IsFreezePeriod();') + '\tm_bFreezePeriod = FALSE;' + wrapped('\tDuzSetup::Freeze(setupWasFrozen, IsFreezePeriod(), \"freeze-end\");')),
+        ('\tm_bFreezePeriod = FALSE;\n\tm_bCompleteReset = true;', wrapped('\tconst bool setupWasFrozen = IsFreezePeriod();') + '\tm_bFreezePeriod = FALSE;' + wrapped('\tDuzSetup::Freeze(setupWasFrozen, IsFreezePeriod(), \"commence\");') + '\tm_bCompleteReset = true;'),
+        ('\t\t\t\t\tm_bFreezePeriod = TRUE;', wrapped('\t\t\t\t\tconst bool setupWasFrozen = IsFreezePeriod();') + '\t\t\t\t\tm_bFreezePeriod = TRUE;' + wrapped('\t\t\t\t\tDuzSetup::Freeze(setupWasFrozen, IsFreezePeriod(), \"career\");')),
         ('\tpPlayer->OnSpawnEquip();\n\tpPlayer->SetPlayerModel(false);', wrapped('\tDuzSetup::EquipBegin(pPlayer, IsFreezePeriod());') + '\tpPlayer->OnSpawnEquip();' + wrapped('\tDuzSetup::Equip(pPlayer);') + '\tpPlayer->SetPlayerModel(false);'),
     ]),
 }

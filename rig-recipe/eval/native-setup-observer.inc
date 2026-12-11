@@ -1,5 +1,6 @@
 // Source-only candidate. Separate artifact; the policy socket and gameplay are unchanged.
 #include <fcntl.h>
+#include <string>
 #include <unistd.h>
 
 namespace DuzSetup {
@@ -8,6 +9,8 @@ static unsigned long ordinal;
 static unsigned roundId;
 static bool attempted;
 static const CBasePlayer *equipping;
+static const char *outputPath;
+static const char *attemptToken;
 
 static FILE *Output() {
     if (attempted) return sink;
@@ -20,8 +23,10 @@ static FILE *Output() {
     if (fd < 0) return nullptr;
     sink = fdopen(fd, "w");
     if (!sink) { close(fd); return nullptr; }
+    outputPath = path;
+    attemptToken = attempt;
     setvbuf(sink, nullptr, _IOLBF, 0);
-    fprintf(sink, "D 1 %s\n", attempt);
+    fprintf(sink, "D 2 %s\n", attempt);
     return sink;
 }
 
@@ -38,18 +43,22 @@ void Initial(bool frozen) {
     if (auto *f = Row("initial-state")) fprintf(f, " %d\n", int(frozen));
 }
 
-void Round(bool frozen) {
+void Round(bool frozen, bool reset) {
     if (!Output()) return;
     Initial(frozen);
     ++roundId;
-    if (auto *f = Row("round")) fprintf(f, " %d\n", int(frozen));
+    if (auto *f = Row("round")) fprintf(f, " %d %d\n", int(frozen), int(reset));
 }
 
-void Freeze(bool before, bool after) {
+void Freeze(bool before, bool after, const char *reason) {
     if (!Output()) return;
     Initial(before);
-    if (before == after) return;
-    if (auto *f = Row("freeze-edge")) fprintf(f, " %d %d\n", int(before), int(after));
+    if (before == after) {
+        if (!strcmp(reason, "commence") || !strcmp(reason, "career"))
+            if (auto *f = Row("nonordinary-phase")) fprintf(f, " %d %s\n", int(before), reason);
+        return;
+    }
+    if (auto *f = Row("freeze-edge")) fprintf(f, " %d %d %s\n", int(before), int(after), reason);
 }
 
 void EquipBegin(CBasePlayer *p, bool frozen) {
@@ -90,4 +99,27 @@ void Neutral(int seat) {
 void First(unsigned tick, int seats, bool frozen) {
     if (auto *f = Row("first-command")) fprintf(f, " %u %d %d\n", tick, seats, int(frozen));
 }
+
+// Only the existing bridge stop can seal evidence. Never quit or alter the stop.
+// A separate receipt is written only after a successful durable data close.
+void Seal(const char *reason) {
+    if (!sink) return;
+    FILE *f = sink;
+    sink = nullptr;
+    const bool accepted = !strcmp(reason, "peer-stop") || !strcmp(reason, "round-complete");
+    const bool wrote = accepted && !ferror(f) && fprintf(f, "Z %s %lu %s\n", attemptToken, ordinal, reason) >= 0;
+    const bool synced = wrote && fflush(f) == 0 && !ferror(f) && fsync(fileno(f)) == 0;
+    const bool closed = fclose(f) == 0;
+    if (!synced || !closed) return;
+    const auto sealPath = std::string(outputPath) + ".ok";
+    const int fd = open(sealPath.c_str(), O_WRONLY | O_CREAT | O_EXCL | O_CLOEXEC | O_NOFOLLOW, 0600);
+    if (fd < 0) return;
+    FILE *receipt = fdopen(fd, "w");
+    if (!receipt) { close(fd); unlink(sealPath.c_str()); return; }
+    const bool ok = fprintf(receipt, "OK 2 %s %lu %s\n", attemptToken, ordinal, reason) >= 0 &&
+        fflush(receipt) == 0 && !ferror(receipt) && fsync(fd) == 0;
+    const bool receiptClosed = fclose(receipt) == 0;
+    if (!ok || !receiptClosed) unlink(sealPath.c_str());
+}
+
 }
