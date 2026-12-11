@@ -11,7 +11,8 @@ namespace DuzEval {
 constexpr int kSeats = 12;
 constexpr int kBatch = 5;
 constexpr int kWaitMs = 1000;
-constexpr int kObs = 3;
+constexpr int kProtocol = 2;
+constexpr int kObs = 4;
 struct Cmd { float forward, side, pitch, yaw; int buttons, slot, walk; };
 static Cmd batch[kBatch][kSeats];
 static unsigned tick = 0, liveSince = 0;
@@ -295,7 +296,7 @@ static void Frame() {
         }
         running=true;
         traceTicks=getenv("DUZ_EVAL_TRACE") != nullptr;
-        fprintf(out,"H 2 %d %d\n",kObs,n);
+        fprintf(out,"H %d %d %d\n",kProtocol,kObs,n);
         if (const char *fixture=getenv("DUZ_EVAL_TERRAIN")) { TerrainFixture(fixture); return; }
     }
     const bool frozen=rules->IsFreezePeriod();

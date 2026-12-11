@@ -1,5 +1,13 @@
 # HLDS learned-policy bridge: preflight only
 
+## OBS v4 preflight candidate
+
+The native header is `H 2 4 <seats>`: 2 is the transport protocol, 4 is the shared policy observation version. The native bridge sends the same player/view/event data; the shared policy encoder derives the two nearest-visible-enemy angular features. A v3 header is rejected rather than silently fed into the v4 policy. The v4 policy artifact is `bc-v3.json` with 56 inputs; the match envelope records both the checked native header versions and the weight artifact version.
+
+Use the existing pinned ReGameDLL toolchain and build timestamp with this revision of the bridge include. Candidate `cs.so` MD5 is `0f91a53d88aca6c1bbbae15aa5aaf270`, SHA-256 `30456a55b07fa3c69701fa76e4863ae27d245e80b54939225409829416f3a0c1`. Keep the v3 DLL and all its fixtures distinct. With the untouched depot executable, export `HLDS_LOADER` as the absolute 32-bit loader path and set `HLDS_LIBRARIES` as usual. Run only an approved bounded preflight; hours are not counted.
+
+The evidence below predates the OBS v4 pin. For a v3-to-v4 scripted trace comparison, pass `--obs-versions 3 4` to the comparator and check the raw living frames, decision rows, visibility, events and terminal literally. Do not retag preserved evidence.
+
 Sims, not bots. `bot_add` creates fake clients; the test bridge bypasses bot thinking and bot event responses. The game sees ordinary `PLAYER_RUN_MOVE` commands, with 10 ms msec, in fixed edict order. No physics, weapon, RNG, or round-clock override. The adapter refuses stale or malformed batches. The full batch is latched before any seat consumes a command. Socket I/O is private and bounded. The engine still runs in real time. `T`/`F` trace rows show full captured command-frame state; `S`/`P` rows are boundary observations; `E` rows include the actual command tick and native event order. A terminal partial batch can finish an elimination before the next multiple of five.
 
 ## Build and run
@@ -12,7 +20,7 @@ Use a disposable, pristine ReGameDLL worktree at `1f16a7f25c14225931f8df1abc51f6
 - Native shared terrain fixture: `rig-recipe/eval/smoke.sh <hlds-dir> <new-output-dir> --terrain`, then `tsx packages/evals/scripts/hlds-terrain.ts <new-output-dir>/terrain.out`. This queries native coordinates directly, without moving the players.
 - Policy smoke: `rig-recipe/eval/smoke.sh <hlds-dir> <new-output-dir> [--twelve] --policy <weights> <SHA-256> <temperature> <seed> <cell> <seat-count> <max-command-ticks>`. The historical OBS v3 workflow requires the shared temperature-aware policy and workspace dependencies from the archived checkout linked above. `HLDS_LIBRARIES` is the 32-bit runtime library path. The launcher is bounded to a short preflight, not a volume runner. The 12-seat mode uses native spawns and alternating fixed T/CT order; no smoke placement. `hlds-recheck-policy.ts <policy.jsonl> <weights> <policy.json>` reconsumes the same observations through the shared policy and compares the action bytes. This is a decoder-identity check, not a game-state comparison.
 
-## Verified preflight
+## Verified OBS v3 preflight (historical)
 
 Clean ReGameDLL pin plus just this bridge: `cs.so` MD5 `656806f0dbae4b9aadf811f0dcdf249c`, HLDS build 10211 (executable MD5 `86a1107b118d4b7f15a25b9b2bd9022a`), observed map BSP MD5 `d7acceed15d31d80285eb400c5ebc435`, NAV `5d6f3432565b025fc53b5d118be31708`. The early prototype builds also used other rig hooks, gated off; those are not needed for this build.
 

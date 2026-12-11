@@ -10,13 +10,13 @@ FIELDS = ('team', 'alive', 'feet.x', 'feet.y', 'feet.z', 'vel.x', 'vel.y', 'vel.
 CORPSE_FIELDS = set(FIELDS[2:8]) | {'onGround'}
 
 
-def trace(path):
+def trace(path, obs_version):
     snapshots, frames, events, outcomes = {}, {}, [], []
     moment = -1
     end = None
     snapshot_ticks, frame_ticks = [], []
     rows = Path(path).read_text().splitlines()
-    assert rows and rows[0] in ('H 2 3 2', 'H 2 3 12'), 'unexpected trace header'
+    assert rows and rows[0] in (f'H 2 {obs_version} 2', f'H 2 {obs_version} 12'), 'unexpected trace header'
     seats = int(rows[0].split()[-1])
     for row in rows[1:]:
         tag, *args = row.split()
@@ -52,8 +52,8 @@ def coordinate(tick, seat, layer, field, reference, repeat):
                 field=field, reference=reference, repeat=repeat)
 
 
-def compare(a, b):
-    a, b = trace(a), trace(b)
+def compare(a, b, a_obs=3, b_obs=3):
+    a, b = trace(a, a_obs), trace(b, b_obs)
     gating, corpse = [], []
     for idx, layer in [(0, 'decision-state'), (1, 'post-command')]:
         for k in sorted(set(a[idx]) | set(b[idx])):
@@ -90,8 +90,9 @@ if __name__ == '__main__':
     parser.add_argument('trace1', type=Path)
     parser.add_argument('trace2', type=Path)
     parser.add_argument('--command-streams', type=Path, nargs=2)
+    parser.add_argument('--obs-versions', type=int, choices=(3, 4), nargs=2, default=(3, 3))
     args = parser.parse_args()
-    result = compare(args.trace1, args.trace2)
+    result = compare(args.trace1, args.trace2, *args.obs_versions)
     if args.command_streams:
         a, b = [sha256(f.read_bytes()).hexdigest() for f in args.command_streams]
         result['commandInputHash'] = a if a == b else None

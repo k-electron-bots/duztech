@@ -36,6 +36,8 @@ for _ in $(seq 1 50); do [[ ! -S $out/eval.sock ]] || break; sleep .1; done
 [[ -S $out/eval.sock ]]
 cd "$host"
 export LD_LIBRARY_PATH="$host:${HLDS_LIBRARIES:?Set 32-bit library path}"
+launcher=("$host/hlds_linux")
+if [[ -n ${HLDS_LOADER:-} ]]; then launcher=("$HLDS_LOADER" "${launcher[@]}"); fi
 {
   sleep 18
   printf '%s\n' 'bot_enable 1' 'bot_quota 0' 'mp_limitteams 0' 'mp_autoteambalance 0'
@@ -48,7 +50,7 @@ export LD_LIBRARY_PATH="$host:${HLDS_LIBRARIES:?Set 32-bit library path}"
   sleep 14
   echo quit
 } | \
-  timeout 58 nice ./hlds_linux -game cstrike +ip 127.0.0.1 +port 27116 +maxplayers "$seats" +sv_lan 1 +mp_freezetime 0 +clockwindow 1000 +map aim_duztec -norestart -nomaster -console > "$out/server.log" 2>&1 &
+  timeout 58 nice "${launcher[@]}" -game cstrike +ip 127.0.0.1 +port 27116 +maxplayers "$seats" +sv_lan 1 +mp_freezetime 0 +clockwindow 1000 +map aim_duztec -norestart -nomaster -console > "$out/server.log" 2>&1 &
 server=$!
 status=0
 wait "$peer" || status=$?

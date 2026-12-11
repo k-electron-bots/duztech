@@ -5,6 +5,7 @@ import {
   HldsSeat,
   type NativeSnapshot,
   observeNative,
+  parseNativeHeader,
   parsePlayer,
   parseView,
 } from '../src/hlds-adapter'
@@ -25,6 +26,12 @@ const snapshot = (): NativeSnapshot => ({
 })
 
 describe('native bridge adapter', () => {
+  it('accepts protocol 2 / OBS 4 and rejects stale or mismatched headers', () => {
+    expect(parseNativeHeader('H 2 4 2', 2)).toEqual({ protocol: 2, obsVersion: 4 })
+    for (const bad of ['H 2 3 2', 'H 3 4 2', 'H 2 4 12', 'H 2 4 2 extra']) {
+      expect(() => parseNativeHeader(bad, 2)).toThrow('native wire pin mismatch')
+    }
+  })
   it('never feeds a hidden enemy to a policy, even when its raw identity/state changes', () => {
     const s = snapshot()
     const a = observeNative(s, 1)
