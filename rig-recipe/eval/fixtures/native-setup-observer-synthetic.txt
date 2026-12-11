@@ -1,0 +1,12 @@
+D 1 fake_20998_a01
+0 0 10 0.01 initial-state 0
+1 0 10.25 0.01 pre-header-neutral 1
+2 1 11 0.01 round 0
+3 1 11 0.01 freeze-edge 0 1
+4 1 11 0.01 kevlar-pickup 1 1
+5 1 11 0.01 armor-type 1 0
+6 1 11 0.01 equip-complete 1 1 100 100 1 17 100 200 -300 0 90 0 i:1:17:20:10:-1:weapon_glock18 a:10:120
+7 1 11.25 0.01 pre-header-neutral 1
+8 1 11.25 0.01 pre-header-neutral 2
+9 1 11.5 0.01 first-command 0 2 1
+10 1 17 0.01 freeze-edge 1 0
