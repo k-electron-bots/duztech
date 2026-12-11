@@ -42,7 +42,7 @@ describe('1.27 dry fire', () => {
     'famas',
   ]
   it.each(PISTOLS_AND_RIFLES)(
-    '%s empty pull clicks, spends nothing, locks 0.2 s (20 frames)',
+    '%s empty pull clicks, spends nothing, arms the 0.2f countdown (1.357)',
     (id) => {
       const g = newGun(id)
       g.ammo = 0
@@ -51,8 +51,9 @@ describe('1.27 dry fire', () => {
       expect(g.dryClickTick).toBe(500)
       expect(g.reserve).toBe(reserve)
       expect(g.reloadDoneTick).toBe(0)
-      expect(g.nextFireTick - 500).toBeGreaterThanOrEqual(20)
-      expect(g.nextFireTick - 500).toBeLessThanOrEqual(21)
+      // The lock is the relative float32 countdown (plain delay constant, one f32 frametime decrement per
+      // frame, gate reads it <= 0): 0.2f crosses at 20 decrements, so the re-click cadence is 20 frames.
+      expect(g.primaryCd).toBe(Math.fround(0.2))
     },
   )
   it('no second click inside the lock, and one every lock after (held auto trigger, 100 frames)', () => {
@@ -60,14 +61,14 @@ describe('1.27 dry fire', () => {
     g.ammo = 0
     const clicks: number[] = []
     for (let t = 500; t < 600; t++) {
+      tickGun(g, t)
       tryFire(g, fi(t, { triggerEdge: t === 500 }))
       if (g.dryClickTick === t) clicks.push(t)
     }
     expect(clicks[0]).toBe(500)
     for (let k = 1; k < clicks.length; k++)
-      expect((clicks[k] as number) - (clicks[k - 1] as number)).toBeGreaterThanOrEqual(20)
-    expect(clicks.length).toBeGreaterThanOrEqual(4)
-    expect(clicks.length).toBeLessThanOrEqual(5)
+      expect((clicks[k] as number) - (clicks[k - 1] as number)).toBe(20)
+    expect(clicks.length).toBe(5)
   })
   // Rig 12-04 (ledger): M4A1, trigger held through the last round, no reload while held.
   it('rig: the trigger held through the last round never starts a reload', () => {
@@ -81,13 +82,21 @@ describe('1.27 dry fire', () => {
     expect(g.reloadDoneTick).toBe(0)
   })
   // Stock shotguns (wpn_m3.cpp:96-104, wpn_xm1014.cpp:96-102, BUILD_LATEST_FIXES off): an empty pull calls
-  // Reload(), clicks if still empty, then sets the next attack to GetNextAttackDelay(1): a 1.0 s lock, not 0.2.
-  it.each(['m3', 'xm1014'])('%s empty pull locks 1.0 s (100 frames)', (id) => {
+  // Reload(), clicks if still empty, then sets the next attack to GetNextAttackDelay(1): the plain 1.0f
+  // constant on the relative float32 countdown (1.357). 1.0f stays positive after 100 decrements and
+  // crosses <= 0 at 101, so the lock runs 101 frames, one row past the clean 1.0 / 0.01 model.
+  it.each(['m3', 'xm1014'])('%s empty pull arms the 1.0f countdown, re-click at +101 not +100', (id) => {
     const g = newGun(id)
     g.ammo = 0
     tryFire(g, fi(500))
-    expect(g.nextFireTick - 500).toBeGreaterThanOrEqual(100)
-    expect(g.nextFireTick - 500).toBeLessThanOrEqual(101)
+    expect(g.primaryCd).toBe(Math.fround(1))
+    g.dryClickTick = -1
+    for (let t = 501; t <= 600; t++) tickGun(g, t)
+    tryFire(g, fi(600, { triggerEdge: true })) // chain(100) still > 0
+    expect(g.dryClickTick).toBe(-1)
+    tickGun(g, 601)
+    tryFire(g, fi(601, { triggerEdge: true })) // chain(101) <= 0
+    expect(g.dryClickTick).toBe(601)
   })
   // Order matters (wpn_m3.cpp:96-104): Reload() runs FIRST (DefaultShotgunReload sets m_fInSpecialReload = 1), then the
   // next attack is overwritten to +1.0 s. The reload must therefore have started after the empty pull.

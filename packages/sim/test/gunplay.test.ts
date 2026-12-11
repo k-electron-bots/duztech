@@ -127,6 +127,7 @@ describe('gun seam', () => {
   it('semi-auto pistol needs a fresh trigger press', () => {
     const g = newGun('deagle')
     expect(tryFire(g, base({ tick: 100 }))).not.toBeNull()
+    for (let t = 101; t <= 200; t++) tickGun(g, t) // drain the 0.225f cycle countdown (1.357)
     expect(tryFire(g, base({ tick: 200, triggerEdge: false }))).toBeNull()
     expect(tryFire(g, base({ tick: 200, triggerEdge: true }))).not.toBeNull()
   })
@@ -192,7 +193,11 @@ describe('gun seam', () => {
     g.ammo = 0
     expect(tryFire(g, base({ tick: 10 }))).toBeNull()
     expect(g.reloadDoneTick).toBe(0)
-    expect(g.nextFireTick).toBe(30)
+    // The dry lock is the float32 countdown now (row 1.357): 0.2f written at the click, no integer
+    // write. The +20 anchor is the measured oracle dry-to-dry cadence (1.357, 20 rows at 10 ms),
+    // pinned bit-exact in dry-fire.test.ts.
+    expect(g.primaryCd).toBe(Math.fround(0.2))
+    for (let t = 11; t <= 30; t++) tickGun(g, t) // 20 frames: the 0.2f chain crosses <= 0 at set + 20
     expect(autoReload(g, 30, false)).toBe(true)
     expect(g.reloadDoneTick).toBe(30 + 246) // float32 countdown: 2.45 s is 246 frames (oracle session f828->f1074)
     tickGun(g, g.reloadDoneTick)

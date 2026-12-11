@@ -124,7 +124,8 @@ describe('row 1.147 flat -2.0 pistols (rig-verified 12-04, no lateral, boundaryl
   }
 })
 
-/** Spray n shots on one tick (cycle gate bypassed via nextFireTick): no decay between shots, so
+/** Spray n shots on one tick (both cycle-gate forms bypassed: nextFireTick zeroed and the float32
+ * countdown floored at its -1 PostThink clamp, 1.357): no decay between shots, so
  * the punch accumulates monotonically until each axis clamps. Default rng never flips direction
  * (0.5 >= 1/(directionChange+1) for every ported tuple). */
 function spraySameTick(id: string, n: number, o: Partial<FireInput> = {}) {
@@ -135,6 +136,7 @@ function spraySameTick(id: string, n: number, o: Partial<FireInput> = {}) {
   const yaw: number[] = []
   for (let s = 0; s < n; s++) {
     g.nextFireTick = 0
+    g.primaryCd = -1 // the countdown is the cycle gate too (1.357); -1 is its PostThink clamp floor
     if (!fire(g, 1000, { ...o, rng })) throw new Error(`${id}: shot ${s + 1} did not fire`)
     pitch.push(g.punchPitch)
     yaw.push(g.punchYaw)

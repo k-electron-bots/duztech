@@ -1,7 +1,17 @@
 import { describe, expect, it } from 'vitest'
+import { decPrimary, decSecondary } from '../src/fire-countdown'
 import { currentSpread, newGun, startReload, tryFire } from '../src/gun'
 import { bulletSpread, Rng } from '../src/rng'
 import { weapon } from '../src/weapons'
+
+/** Per-frame timer decay only (player.cpp:5496-5497): the harness drives the Fire body at the measured
+ * cadence and isolates it from tickGun's housekeeping, so the countdown drain runs on its own. */
+const drain = (g: ReturnType<typeof newGun>, ticks: number) => {
+  for (let t = 0; t < ticks; t++) {
+    g.primaryCd = decPrimary(g.primaryCd)
+    g.secondaryCd = decSecondary(g.secondaryCd)
+  }
+}
 
 /**
  * Measured on the reference server (duzguns probe, 2026-12-02): fake client with
@@ -44,6 +54,7 @@ describe('glock harness parity (tick-for-tick vs reference)', () => {
     const g = newGun('glock18')
     const rng = new Rng(1)
     for (let n = 0; n < 8; n++) {
+      if (n) drain(g, 17)
       const rays = tap(g, {
         tick: 275 + n * 17,
         seed: 0,
@@ -73,6 +84,7 @@ describe('glock harness parity (tick-for-tick vs reference)', () => {
     expect(g.acc).toBeCloseTo(0.9, 6)
     const rng = new Rng(1)
     for (let n = 0; n < 5; n++) {
+      if (n) drain(g, 17)
       expect(
         tap(g, {
           tick: 300 + n * 17,
@@ -89,6 +101,7 @@ describe('glock harness parity (tick-for-tick vs reference)', () => {
       ).not.toBeNull()
     }
     expect(g.acc).toBeLessThan(0.9)
+    drain(g, 500 - 368) // open the fire-cycle countdown the way the game loop would by tick 500
     expect(startReload(g, 500)).toBe(true)
     expect(g.acc).toBeCloseTo(0.9, 6)
   })
@@ -100,6 +113,7 @@ describe('glock harness parity (tick-for-tick vs reference)', () => {
     for (let n = 0; n < 8; n++) {
       const s = currentSpread(w, g, { speed2d: 0, onGround: true, ducked: false })
       expect(s).toBeCloseTo(expected[n], 4)
+      drain(g, 17)
       tap(g, {
         tick: 275 + n * 17,
         seed: 0,
@@ -137,6 +151,7 @@ describe('glock accuracy mechanism (reference formula, measured)', () => {
     const seen: number[] = []
     for (let n = 0; n < 12; n++) {
       seen.push(currentSpread(w, g, { speed2d: 0, onGround: true, ducked: false }))
+      if (n) drain(g, 17)
       fire(g, 275 + n * 17)
     }
     // shots 9-12: reference caps at 0.04 (measured 0.0400 on shots 9+ in every run)
@@ -152,12 +167,14 @@ describe('glock accuracy mechanism (reference formula, measured)', () => {
     // 8-shot burst, 17-tick spacing (reference server cadence observed ~0.17s/shot)
     let tick = 273
     for (let n = 0; n < 8; n++) {
+      if (n) drain(g, 17)
       fire(g, tick)
       tick += 17
     }
     // pause 112 ticks (1.12s) from the last burst shot, then resume:
     // first shot uses pre-pause accuracy...
     tick += 112 - 17
+    drain(g, 112)
     const s9 = currentSpread(w, g, { speed2d: 0, onGround: true, ducked: false })
     expect(s9).toBeCloseTo(0.03989, 3) // measured: 0.03990
     fire(g, tick)
@@ -167,6 +184,7 @@ describe('glock accuracy mechanism (reference formula, measured)', () => {
     const s10 = currentSpread(w, g, { speed2d: 0, onGround: true, ducked: false })
     expect(s10).toBeCloseTo(0.01803, 3)
     // growth resumes linearly after the pause
+    drain(g, 17)
     fire(g, tick + 17)
     const s11 = currentSpread(w, g, { speed2d: 0, onGround: true, ducked: false })
     expect(s11).toBeCloseTo(0.0223, 3) // measured run: 0.02062 at its own clock

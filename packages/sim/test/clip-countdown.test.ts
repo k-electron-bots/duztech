@@ -46,8 +46,10 @@ describe('clip countdown (paired clip vs rig, by index)', () => {
  * press edge requirement gone, a held trigger on an EMPTY magazine re-clicked every tick in the sim
  * (the dry-fire branch armed only the integer lock, which the burst gate no longer read), and each
  * click stepped m_flAccuracy. The source stores GetNextAttackDelay(0.2) on the click
- * (wpn_glock18.cpp:197 [R]) - the same float32 countdown, crossing at set+21 - and the gate reads it.
- * Rig: np 0.19 -> 0.18 -> 0.17 after the click, acc stays 0.9 (s1-l4 rows 4482-4486).
+ * (wpn_glock18.cpp:197 [R]) - the same relative float32 countdown (1.357, ported 12-10), crossing at
+ * set+20 - and the gate reads it. The six pinned 21-row re-click pairs are the 0.5 burst write crossing
+ * at set+51 (s1-l4 4431->4482): the pair rows print chain(31) = 0.19 of the 0.5 write and chain(1) =
+ * 0.19 of the dry write. Rig: np 0.19 -> 0.18 -> 0.17 after the click, acc stays 0.9 (s1-l4 rows 4482-4486).
  */
 const DRY: { seed: number; level: number; rows: [number, number] }[] = [
   { seed: 1, level: 4, rows: [4482, 4486] },

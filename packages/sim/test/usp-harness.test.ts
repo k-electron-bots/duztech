@@ -25,6 +25,14 @@ const MEASURED_ACC = [0.92, 0.884, 0.848, 0.813, 0.777, 0.741] // shots 1-6, ~16
 const CADENCE = 17
 const STAND = { speed2d: 0, onGround: true, ducked: false }
 
+// Drain the cycle countdown the way the game loop would (tickGun per frame, 1.357): the usp's
+// paired write fround(0.225)-fround(0.075) = 0.14999999105930328 crosses <= 0 at exactly 15
+// frames (one ulp under the glock's 0.15000000596f, which needs 16), so the pinned 15-tick
+// semi cycle is unchanged under the countdown gate.
+const drain = (g: ReturnType<typeof newGun>, from: number, to: number) => {
+  for (let t = from; t <= to; t++) tickGun(g, t)
+}
+
 const fire = (g: ReturnType<typeof newGun>, tick: number, o: Partial<FireInput> = {}) =>
   tryFire(g, {
     tick,
@@ -45,6 +53,7 @@ describe('USP accuracy (m_flAccuracy readout)', () => {
     expect(g.acc).toBe(0.92)
     const seen: number[] = []
     for (let n = 0; n < 6; n++) {
+      if (n) drain(g, 300 + (n - 1) * CADENCE + 1, 300 + n * CADENCE)
       expect(fire(g, 300 + n * CADENCE)).not.toBeNull()
       seen.push(g.acc) // the readout is the post-shot state: fire with current acc, then update
     }
@@ -54,7 +63,10 @@ describe('USP accuracy (m_flAccuracy readout)', () => {
 
   it('deploy resets a decayed accuracy to the 0.92 init (source Deploy, all pistols)', () => {
     const g = newGun('usp')
-    for (let n = 0; n < 4; n++) fire(g, 300 + n * CADENCE)
+    for (let n = 0; n < 4; n++) {
+      if (n) drain(g, 300 + (n - 1) * CADENCE + 1, 300 + n * CADENCE)
+      fire(g, 300 + n * CADENCE)
+    }
     expect(g.acc).toBeLessThan(0.92)
     deployGun(g, 500)
     expect(g.acc).toBeCloseTo(0.92, 6)
@@ -62,16 +74,24 @@ describe('USP accuracy (m_flAccuracy readout)', () => {
 
   it('a successful reload resets a decayed accuracy to the 0.92 init (source Reload)', () => {
     const g = newGun('usp')
-    for (let n = 0; n < 4; n++) fire(g, 300 + n * CADENCE)
+    for (let n = 0; n < 4; n++) {
+      if (n) drain(g, 300 + (n - 1) * CADENCE + 1, 300 + n * CADENCE)
+      fire(g, 300 + n * CADENCE)
+    }
     expect(g.acc).toBeLessThan(0.92)
+    drain(g, 300 + 3 * CADENCE + 1, 500) // frames the game loop would run before the reload press
     expect(startReload(g, 500)).toBe(true)
     expect(g.acc).toBeCloseTo(0.92, 6)
   })
 
   it('floors at 0.60 under sustained fire and recovers toward the 0.92 cap on a pause', () => {
     const g = newGun('usp')
-    for (let n = 0; n < 11; n++) fire(g, 300 + n * CADENCE)
+    for (let n = 0; n < 11; n++) {
+      if (n) drain(g, 300 + (n - 1) * CADENCE + 1, 300 + n * CADENCE)
+      fire(g, 300 + n * CADENCE)
+    }
     expect(g.acc).toBeCloseTo(0.6, 4)
+    drain(g, 300 + 10 * CADENCE + 1, 300 + 11 * CADENCE + 400) // the 4 s pause's frames
     fire(g, 300 + 11 * CADENCE + 400) // 4 s pause: clamps at the 0.92 cap on the next update
     expect(g.acc).toBeCloseTo(0.92, 4)
   })
@@ -121,9 +141,11 @@ describe('USP gun core', () => {
     const g = newGun('usp')
     expect([g.ammo, g.reserve, w.mag, w.reserve]).toEqual([12, 100, 12, 100])
     expect(fire(g, 300)).not.toBeNull()
-    expect(fire(g, 314)).toBeNull() // press inside the 15-frame cycle: calls nothing (its implied inter-tick release zeroed the counter)
+    drain(g, 301, 314)
+    expect(fire(g, 314)).toBeNull() // press inside the 15-frame cycle: calls nothing (its implied inter-tick release zeroed the counter; chain(14) is still > 0)
     // held through the gate: the first open frame fires with no new edge (counter 0 -> 1, the
     // s0-l1 rule, judge 12-08 ruling 1; MEASURED there for the glock, same source shape here)
+    drain(g, 315, 315) // chain(15) reads exactly 0 <= 0
     expect(fire(g, 315, { triggerEdge: false })).not.toBeNull()
     expect(fire(g, 315)).toBeNull() // a re-press on the same tick: the implied release zeroes but the new gate (330) refuses
     expect(g.ammo).toBe(10)
@@ -165,6 +187,7 @@ describe('USP fire ordering', () => {
     const g = newGun('usp')
     const used: number[] = []
     for (let n = 0; n < 3; n++) {
+      if (n) drain(g, 300 + (n - 1) * CADENCE + 1, 300 + n * CADENCE)
       used.push(currentSpread(w, g, STAND))
       fire(g, 300 + n * CADENCE)
     }

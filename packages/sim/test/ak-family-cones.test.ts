@@ -138,7 +138,12 @@ describe('famas stored accuracy (row 1.149: FIXES float n^3/215 + 0.3, weapons.h
   it('reload resets acc to 0 [R] (wpn_famas.cpp Reload: m_flAccuracy = 0; contradicts the older row text)', () => {
     const g = newGun('famas')
     g.reserve = 90
-    sprayN(g, 1000, 6)
+    const lastShot = sprayN(g, 1000, 6)
+    // Drain the frames the game loop would run between the spray and the reload press: the paired
+    // cycle countdown (famas 0.0825f, 1.357) must cross <= 0 for the reload branch (weapons.cpp:1103
+    // np < timebase). The pin itself is unchanged: the same startReload call exercises the same
+    // Reload() path, which zeroes m_flAccuracy at reload START (wpn_famas.cpp).
+    for (let t = lastShot + 1; t <= 3000; t++) tickGun(g, t)
     expect(startReload(g, 3000)).toBe(true)
     expect(g.acc).toBe(0)
     expect(currentSpread(weapon('famas'), g, stand)).toBeCloseTo(0.01, 9) // 0.02*0 + the auto +0.01

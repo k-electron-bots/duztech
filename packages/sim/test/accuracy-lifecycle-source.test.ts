@@ -75,6 +75,9 @@ describe.each([
     const g = ready(id)
     let t = 1000
     for (let n = 0; n < 6; n++) {
+      // Drain the 0.23 s gap the way the game loop would (1.357): the cycle countdown must
+      // cross <= 0 for the fire gate. tickGun never touches the stored acc, so the pins stand.
+      if (n) for (let k = t - 22; k <= t; k++) tickGun(g, k)
       expect(press(g, t)).not.toBeNull()
       t += 23 // 0.23 s apart: each update subtracts (decayConst - 0.23) x 0.275
     }
@@ -92,6 +95,7 @@ describe.each([
     const g = ready(id)
     press(g, 1000) // first shot ever: lastFire was 0, no update
     expect(g.acc).toBe(init)
+    for (let k = 1001; k <= 1030; k++) tickGun(g, k) // drain the cycle countdown (1.357); acc is wall-dt based, unaffected
     press(g, 1030) // dt 0.30 s
     expect(g.acc).toBeCloseTo(init - (decayConst - 0.3) * 0.275, 9)
   })
@@ -100,6 +104,7 @@ describe.each([
     g.ammo = 200
     for (let n = 0; n < 30; n++) {
       g.nextFireTick = 0
+      g.primaryCd = -1 // same bypass, countdown form (1.357): -1 is the PostThink clamp floor
       press(g, 1000 + n * 10)
     }
     expect(g.acc).toBe(0.6)
@@ -115,6 +120,7 @@ describe.each([
     press(g, 1000)
     deployGun(g, 1010)
     expect(g.acc).toBe(init)
+    for (let k = 1001; k <= 1010 + 75; k++) tickGun(g, k) // drain the cycle countdown so the post-deploy press really fires (1.357)
     press(g, 1010 + 75)
     expect(g.acc).toBe(init)
   })

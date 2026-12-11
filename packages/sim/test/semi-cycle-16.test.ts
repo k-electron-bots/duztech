@@ -29,7 +29,9 @@ describe('p228/fiveseven semi cycle: +15 refused, +16 fires (0.15000000596 cross
     it(`${id}: press at +15 is refused, +16 fires`, () => {
       const g = newGun(id)
       expect(tryFire(g, input(100, true))).not.toBeNull()
+      for (let t = 101; t <= 115; t++) tickGun(g, t) // drain the 0.15000000596 countdown like the game loop
       expect(tryFire(g, input(115, true))).toBeNull()
+      tickGun(g, 116)
       expect(tryFire(g, input(116, true))).not.toBeNull()
     })
   }
