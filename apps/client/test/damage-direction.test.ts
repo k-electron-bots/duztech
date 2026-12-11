@@ -73,6 +73,62 @@ describe('pain compass angles', () => {
     expect(a[0].angleDeg).toBeCloseTo(0, 5)
     expect(a[1].angleDeg).toBeCloseTo(90, 5)
   })
+  it('two hits in the same tick stack two arcs today: the disclosed divergence (source sends one message)', () => {
+    // Reproduction on the current API (no tick): both arcs show. The source emits ONE Damage
+    // message per frame carrying the LAST inflictor's Center (dmg_inflictor overwritten per
+    // hit, basemonster.cpp:436-439; one message per frame, player.cpp:7785-7824), so the
+    // reference compass would show a single arc at the second attacker's bearing.
+    const m = new PainCompass()
+    m.addHit(1000, 150, 200, 100, 200) // attacker due +x: bearing 0
+    m.addHit(1000, 100, 150, 100, 200) // attacker due +y: bearing 90
+    expect(m.active(1000, 0)).toHaveLength(2)
+  })
+})
+
+describe('same-tick collapse (row 1.41, source one message per frame)', () => {
+  // Source: dmg_take accumulates per frame and dmg_inflictor keeps the LAST inflictor
+  // (basemonster.cpp:436-441), so the single per-frame Damage message shows ONE compass arc at
+  // the last attacker's origin (player.cpp:7785-7824). The wire keeps one hit event per hit
+  // (pinned in packages/sim/test/damage-direction-message.test.ts: health sums identical); the
+  // collapse is the client compass projection only. main.ts passes the snap tick.
+  it('two hits in one tick show a single arc at the LAST attacker bearing', () => {
+    const m = new PainCompass()
+    m.addHit(1000, 150, 200, 100, 200, 7) // attacker due +x: bearing 0
+    m.addHit(1000, 100, 150, 100, 200, 7) // attacker due +y: bearing 90, same tick
+    const a = m.active(1000, 0)
+    expect(a).toHaveLength(1)
+    expect(a[0].angleDeg).toBeCloseTo(90, 5)
+  })
+  it('three hits in one tick: the last origin wins, still one arc', () => {
+    const m = new PainCompass()
+    m.addHit(1000, 150, 200, 100, 200, 7) // bearing 0
+    m.addHit(1000, 100, 150, 100, 200, 7) // bearing 90
+    m.addHit(1000, 50, 200, 100, 200, 7) // bearing 180
+    const a = m.active(1000, 0)
+    expect(a).toHaveLength(1)
+    expect(Math.abs(a[0].angleDeg)).toBeCloseTo(180, 5)
+  })
+  it('hits in different ticks still stack by direction', () => {
+    const m = new PainCompass()
+    m.addHit(1000, 150, 200, 100, 200, 7) // bearing 0, tick 7
+    m.addHit(1000, 100, 150, 100, 200, 8) // bearing 90, tick 8
+    expect(m.active(1000, 0)).toHaveLength(2)
+  })
+  it('a hit without a tick never collapses (old server events keep stacking)', () => {
+    const m = new PainCompass()
+    m.addHit(1000, 150, 200, 100, 200) // no tick
+    m.addHit(1000, 100, 150, 100, 200, 7) // tick 7
+    expect(m.active(1000, 0)).toHaveLength(2)
+  })
+  it('a same-tick hit through the near-merge path still lets the next same-tick hit replace it', () => {
+    const m = new PainCompass()
+    m.addHit(1000, 150, 200, 100, 200, 6) // bearing 0, tick 6
+    m.addHit(1100, 150, 203, 100, 200, 7) // ~3.4 deg away: near-merge refreshes, tick becomes 7
+    m.addHit(1100, 100, 150, 100, 200, 7) // bearing 90, same tick 7: replaces
+    const a = m.active(1100, 0)
+    expect(a).toHaveLength(1)
+    expect(a[0].angleDeg).toBeCloseTo(90, 5)
+  })
 })
 
 describe('showsPainDirection (event filter)', () => {

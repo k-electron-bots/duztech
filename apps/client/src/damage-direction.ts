@@ -30,6 +30,8 @@ interface Hit {
   /** World bearing from the victim to the attacker, sim degrees. */
   bearing: number
   at: number
+  /** Server tick the hit arrived on; undefined for events from servers that send no tick. */
+  tick?: number
 }
 
 /** Normalize to (-180, 180] so an attacker dead behind reads 180, not -180. */
@@ -43,16 +45,38 @@ function normDeg(d: number): number {
 export class PainCompass {
   private hits: Hit[] = []
 
-  /** Record a hit: attacker at (fromX, fromY), victim at (myX, myY), at time nowMs. */
-  addHit(nowMs: number, fromX: number, fromY: number, myX: number, myY: number): void {
+  /**
+   * Record a hit: attacker at (fromX, fromY), victim at (myX, myY), at time nowMs.
+   * tick is the server tick the hit arrived on (the snap tick). Row 1.41: the source emits ONE
+   * Damage message per frame carrying the LAST inflictor's Center (dmg_inflictor is overwritten
+   * per hit, basemonster.cpp:436-439; player.cpp:7785-7824), while the wire carries one hit event
+   * per hit (per-hit origins, health sums identical - packages/sim/test/damage-direction-message.test.ts).
+   * So a hit on the same tick as the previous entry REPLACES it instead of stacking a second
+   * arc; hits on different ticks stack as before. Events without a tick never collapse.
+   */
+  addHit(
+    nowMs: number,
+    fromX: number,
+    fromY: number,
+    myX: number,
+    myY: number,
+    tick?: number,
+  ): void {
     const bearing = (Math.atan2(fromY - myY, fromX - myX) * 180) / Math.PI
+    const last = this.hits[this.hits.length - 1]
+    if (tick !== undefined && last && last.tick === tick) {
+      last.bearing = bearing
+      last.at = nowMs
+      return
+    }
     const near = this.hits.find((h) => Math.abs(normDeg(h.bearing - bearing)) < MERGE_DEG)
     if (near) {
       near.bearing = bearing
       near.at = nowMs
+      near.tick = tick
       return
     }
-    this.hits.push({ bearing, at: nowMs })
+    this.hits.push({ bearing, at: nowMs, tick })
     if (this.hits.length > PAIN_POOL) this.hits = this.hits.slice(-PAIN_POOL)
   }
 
