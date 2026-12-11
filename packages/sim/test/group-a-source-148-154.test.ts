@@ -192,6 +192,9 @@ for (const s of SPECS) {
       let t = 0
       for (let n = 0; n < 12; n++) t = shoot(g, t + 1)
       g.ammo = 1
+      // Drain the frames the game loop would run before the reload press (1.357): the paired
+      // cycle countdown must cross <= 0 for the reload branch (weapons.cpp:1103 np < timebase).
+      for (let k = t + 1; k <= t + 200; k++) tickGun(g, k)
       expect(startReload(g, t + 200)).toBe(true)
       expect(g.acc).toBeCloseTo(s.reload, 9)
     })

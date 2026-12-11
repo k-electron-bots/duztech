@@ -147,7 +147,12 @@ for (const p of PISTOLS) {
       deployGun(g, 0)
       let acc = p.init
       let last = 0
+      let prev = 0
       for (const tick of T) {
+        // Drain the frames the game loop would run between shots (1.357): the paired cycle
+        // countdown must cross <= 0 for the fire gate; the acc update is wall-dt based, unaffected.
+        for (let t = prev + 1; t < tick; t++) tickGun(g, t)
+        prev = tick
         const seed = 7
         const got = shot(g, { ...st, tick, seed })
         expect(got / draw(seed)).toBeCloseTo(k * (1 - acc), 5)
