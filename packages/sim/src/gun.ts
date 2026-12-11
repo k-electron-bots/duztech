@@ -233,9 +233,6 @@ export function decayStepRows(
   return out
 }
 
-const DRY_FIRE_LOCK_TICKS = Math.round(0.2 * TICK_RATE)
-const SHELL_DRY_FIRE_LOCK_TICKS = Math.round(1.0 * TICK_RATE)
-
 /**
  * Auto-reload on an empty magazine (rig-verified timing: starts after the trigger is released, plus any
  * remaining dry-fire lock). Never starts while the trigger is held. Returns true if a reload began.
@@ -319,7 +316,9 @@ export function shotgunIdle(g: GunState, tick: number): void {
   if (!sh || g.shellState === 0 || !(g.shellIdleTick < tick)) return
   if (tick < g.deployUntilTick) return // the player-level next-attack gate also holds ItemPostFrame
   if (g.ammo !== w.mag && g.reserve > 0) {
-    if (tick >= g.nextFireTick) shotgunReloadStep(g, w, tick)
+    // DefaultShotgunReload returns while np > timebase (weapons.cpp:1583): the insert waits out
+    // the float32 countdown, which is what holds shell 1 to +101 after a dry pull (1.357).
+    if (tick >= g.nextFireTick && countdownOpen(g.primaryCd)) shotgunReloadStep(g, w, tick)
   } else {
     g.shellState = 0
     g.shellIdleTick = tick + ticksOf(sh.pump)
@@ -333,6 +332,9 @@ export function startReload(g: GunState, tick: number): boolean {
   // would re-arm the base accuracy for free) and none during the silencer toggle lock, which
   // holds nextFireTick for its 2 s (#90 r3 review).
   if (tick < g.nextFireTick) return false
+  // weapons.cpp:1103: the reload branch also requires np < timebase, so it waits out the float32
+  // next-attack countdown - this is what holds a reload during the dry-fire lock (1.357).
+  if (!countdownOpen(g.primaryCd)) return false
   if (w.shell) return shotgunReloadStep(g, w, tick)
   if (g.reloadDoneTick || w.mag === 0 || g.ammo >= w.mag || g.reserve <= 0) return false
   g.reloadDoneTick = tick + countdownFrames(w.reload)
@@ -615,7 +617,9 @@ export function tryFire(g: GunState, i: FireInput): Vec3[] | null {
     // counter 0. Inert for bot streams: every bot edge follows a real release frame, which
     // already zeroed above (MEASURED: the #973 kills-band ablations (a)=(b)=(c)=(d) exactly).
     if (i.triggerEdge) g.shotsFired = 0
-    if (i.tick < g.nextFireTick) return null
+    // The fire gate reads the float32 next-attack countdown <= 0 (weapons.cpp:887 via :1073); the
+    // dry-fire 0.2f write holds a semi re-click to +20 (1.357).
+    if (!countdownOpen(g.primaryCd) || i.tick < g.nextFireTick) return null
     g.shotsFired++
     if (g.shotsFired > 1) return null
   } else {
@@ -633,7 +637,7 @@ export function tryFire(g: GunState, i: FireInput): Vec3[] | null {
     // dry-fire lock) still blocks, as before the port.
     if (w.burst && g.burstMode && BURST_CYCLE_SECONDS[g.weaponId] !== undefined) {
       if (!countdownOpen(g.primaryCd) || i.tick < g.nextFireTick) return null
-    } else if (i.tick < g.nextFireTick) return null
+    } else if (!countdownOpen(g.primaryCd) || i.tick < g.nextFireTick) return null
   }
   if (w.mag > 0 && g.ammo <= 0) {
     // Dry fire [R] (row 1.27, source-read): click, no shot, no reload, next-attack lock 0.2 s. The reload
@@ -646,13 +650,15 @@ export function tryFire(g: GunState, i: FireInput): Vec3[] | null {
       // pull calls Reload() FIRST (it passes the attack gate here and starts the shell reload), then overwrites the
       // next attack with GetNextAttackDelay(1.0): a 1.0 s lock.
       startReload(g, i.tick)
-      g.nextFireTick = i.tick + SHELL_DRY_FIRE_LOCK_TICKS
+      g.primaryCd = setCountdown(1.0)
     } else {
-      g.nextFireTick = i.tick + DRY_FIRE_LOCK_TICKS
       // GLOCK18Fire's empty-clip return stores GetNextAttackDelay(0.2) (wpn_glock18.cpp:197 [R]).
-      // In the sim, the float32 chain crosses at 20 decrements, matching the integer lock above.
-      // The rig's held-burst Glock re-click gap is 21 rows at 10 ms; the mechanism is open (1.357).
-      if (BURST_CYCLE_SECONDS[g.weaponId] !== undefined) g.primaryCd = setCountdown(0.2)
+      // GetNextAttackDelay returns the plain delay constant on this build (weapons.cpp:1755-1790:
+      // REGAMEDLL_FIXES defined, REGAMEDLL_BUILD_6153 not), so the write is float32 0.2 (1.357).
+      // The chain crosses <= 0 at 20 decrements, matching the old integer 20-tick lock exactly;
+      // the rig's 21-row held-burst Glock re-click gaps are the 0.5-write chain crossing at 51
+      // followed by the dry 0.2 write (fixture s1-l4 4431->4482), not a dry-lock mismatch.
+      g.primaryCd = setCountdown(0.2)
     }
     return null
   }

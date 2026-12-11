@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest'
 import { chainBaseDamages } from '../src/damage'
+import { decPrimary, decSecondary } from '../src/fire-countdown'
 import {
   BURST_FOLLOWUP_DAMAGE,
   BURST_FOLLOWUP_RANGEMOD,
@@ -11,6 +12,15 @@ import {
 import { bulletSpread, Rng } from '../src/rng'
 import { weapon } from '../src/weapons'
 import { scenarios } from './support/diffloop'
+
+/** Per-frame timer decay only (player.cpp:5496-5497): these tests drive the Fire body directly and
+ * isolate it from tickGun's other housekeeping, so the countdown drain runs on its own. */
+const drain = (g: ReturnType<typeof newGun>, ticks: number) => {
+  for (let t = 0; t < ticks; t++) {
+    g.primaryCd = decPrimary(g.primaryCd)
+    g.secondaryCd = decSecondary(g.secondaryCd)
+  }
+}
 
 // Glock18 fire path against the reference source (wpn_glock18.cpp GLOCK18Fire) and the committed 10 ms duel fixture.
 //  1. Every shot ASSIGNS nextSecondaryAttack = nextPrimaryAttack (line 239), burst or semi.
@@ -55,12 +65,18 @@ describe('glock18 m_iShotsFired mirror', () => {
     const g = ready()
     tryFire(g, inp(100, true, true))
     expect(g.shotsFired).toBe(1)
-    for (let t = 101; t < 116; t++) tryFire(g, inp(t, true, false))
+    for (let t = 101; t < 116; t++) {
+      drain(g, 1)
+      tryFire(g, inp(t, true, false))
+    }
     expect(g.shotsFired).toBe(1) // the gate is closed: no ++ yet
+    drain(g, 1)
     tryFire(g, inp(116, true, false))
     expect(g.shotsFired).toBe(2) // gate open, held: ++ then return, no shot
+    drain(g, 1)
     tryFire(g, inp(117, true, false))
     expect(g.shotsFired).toBe(3)
+    drain(g, 1)
     tryFire(g, inp(118, false, false))
     expect(g.shotsFired).toBe(0)
   })
@@ -68,7 +84,10 @@ describe('glock18 m_iShotsFired mirror', () => {
     const g = ready()
     tryFire(g, inp(100, true, true))
     const before = g.shots
-    for (let t = 116; t < 120; t++) tryFire(g, inp(t, true, false))
+    for (let t = 116; t < 120; t++) {
+      drain(g, 1)
+      tryFire(g, inp(t, true, false))
+    }
     expect(g.shots).toBe(before)
   })
 })
@@ -152,7 +171,9 @@ describe('glock18 accuracy on an empty-clip click', () => {
     // (0.325 - 0.16) * 0.275 = 0.045375
     expect(g.acc).toBeCloseTo(0.76387 - 0.045375, 6)
     expect(g.lastFire).toBeCloseTo(1.16, 9)
-    expect(g.nextFireTick).toBe(136) // the 0.2 s dry-fire lock is unchanged
+    // The dry lock is the 0.2f float32 countdown (1.357): primaryCd carries it, nextFireTick stays untouched.
+    expect(g.primaryCd).toBe(Math.fround(0.2))
+    expect(g.nextFireTick).toBe(0)
   })
   it('f10 cells: acc and nextattack (reload delay) are exact on the shooter, all three seeds', () => {
     for (const seed of [0, 1, 12345]) {

@@ -1,7 +1,17 @@
 import { describe, expect, it } from 'vitest'
+import { decPrimary, decSecondary } from '../src/fire-countdown'
 import { type FireInput, currentSpread, newGun, tryFire } from '../src/gun'
 import { Rng } from '../src/rng'
 import { weapon } from '../src/weapons'
+
+/** Drain the fire-cycle countdown between Fire-body drives (player.cpp:5496-5497 per frame): these tests
+ * isolate the accuracy model, so the timer decay runs without the rest of tickGun's housekeeping. */
+const drain = (g: ReturnType<typeof newGun>, ticks: number) => {
+  for (let t = 0; t < ticks; t++) {
+    g.primaryCd = decPrimary(g.primaryCd)
+    g.secondaryCd = decSecondary(g.secondaryCd)
+  }
+}
 
 // Rows 1.156/1.157, source: wpn_p228/deagle/fiveseven/elite/g3sg1/sg550.cpp.
 // Pistols: spread = k * (1 - acc), branch order air -> moving (>0 u/s) -> ducked -> standing,
@@ -36,14 +46,19 @@ describe('pistol accuracy models (1.157)', () => {
     expect(spread('p228', { onGround: false })).toBeCloseTo(1.5 * 0.1, 10)
     const g = newGun('p228')
     tryFire(g, base({ tick: 100 }))
+    drain(g, 20)
     tryFire(g, base({ tick: 120 })) // 0.2 s later: acc 0.9 - (0.325-0.2)*0.3
     expect(g.acc).toBeCloseTo(0.8625, 10)
     expect(currentSpread(weapon('p228'), g, base())).toBeCloseTo(0.15 * (1 - 0.8625), 10)
   })
   it('p228: accuracy floors at 0.6 and recovers above 0.325 s', () => {
     const g = newGun('p228') // mag 13: 10 rapid shots floor the accuracy, then one spaced shot
-    for (let s = 0; s < 10; s++) tryFire(g, base({ tick: 100 + s * 20 }))
+    for (let s = 0; s < 10; s++) {
+      if (s) drain(g, 20)
+      tryFire(g, base({ tick: 100 + s * 20 }))
+    }
     expect(g.acc).toBeCloseTo(0.6, 10)
+    drain(g, 40)
     tryFire(g, base({ tick: 100 + 9 * 20 + 40 })) // 0.4 s pause recovers
     expect(g.acc).toBeCloseTo(0.6 + (0.4 - 0.325) * 0.3, 10)
   })
@@ -53,6 +68,7 @@ describe('pistol accuracy models (1.157)', () => {
     expect(spread('deagle', { ducked: true })).toBeCloseTo(0.115 * 0.1, 10)
     const g = newGun('deagle')
     tryFire(g, base({ tick: 100 }))
+    drain(g, 30)
     tryFire(g, base({ tick: 130 })) // 0.3 s: acc 0.9 - (0.4-0.3)*0.35 = 0.865
     expect(g.acc).toBeCloseTo(0.865, 10)
   })
@@ -60,6 +76,7 @@ describe('pistol accuracy models (1.157)', () => {
     expect(spread('fiveseven')).toBeCloseTo(0.15 * 0.08, 10)
     const g = newGun('fiveseven')
     tryFire(g, base({ tick: 100 }))
+    drain(g, 20)
     tryFire(g, base({ tick: 120 }))
     expect(g.acc).toBeCloseTo(0.92 - (0.275 - 0.2) * 0.25, 10)
   })
@@ -70,6 +87,7 @@ describe('pistol accuracy models (1.157)', () => {
     expect(spread('elites', { onGround: false })).toBeCloseTo(1.3 * 0.12, 10)
     const g = newGun('elites')
     tryFire(g, base({ tick: 100 }))
+    drain(g, 8)
     tryFire(g, base({ tick: 108 })) // 0.08 s: acc 0.88 - (0.325-0.08)*0.275
     expect(g.acc).toBeCloseTo(0.88 - 0.245 * 0.275, 10)
   })
@@ -82,7 +100,9 @@ describe('pistol accuracy models (1.157)', () => {
     ] as const) {
       const g = newGun(id)
       expect(tryFire(g, base({ tick: 100 }))).not.toBeNull()
+      drain(g, cyc - 1)
       expect(tryFire(g, base({ tick: 100 + cyc - 1 }))).toBeNull()
+      drain(g, 1)
       expect(tryFire(g, base({ tick: 100 + cyc }))).not.toBeNull()
     }
   })

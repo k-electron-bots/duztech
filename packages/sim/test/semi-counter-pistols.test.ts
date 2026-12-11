@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { newGun, tryFire } from '../src/gun'
+import { newGun, tickGun, tryFire } from '../src/gun'
 import { Rng } from '../src/rng'
 import { weapon } from '../src/weapons'
 
@@ -63,6 +63,7 @@ describe('semi counter port: usp (MEASURED, weapons-pair-usp)', () => {
     const rng = new Rng(1)
     expect(press(g, 100, true, rng)).not.toBeNull()
     release(g, 100, rng)
+    for (let t = 101; t <= 115; t++) tickGun(g, t) // drain the 0.149999991 countdown like the game loop
     expect(press(g, 115, true, rng)).not.toBeNull()
     expect(g.ammo).toBe(10)
     expect(g.shotsFired).toBe(1)
@@ -74,17 +75,21 @@ describe('semi counter port: usp (MEASURED, weapons-pair-usp)', () => {
     expect(press(g, 100, true, rng)).not.toBeNull()
     release(g, 100, rng)
     // press one tick early, gate still closed: nothing, no bump
+    for (let t = 101; t <= 114; t++) tickGun(g, t)
     expect(press(g, 114, true, rng)).toBeNull()
     expect(g.shotsFired).toBe(0)
     // keep holding with no new edge: the counter model fires at the gate tick
+    tickGun(g, 115)
     expect(press(g, 115, false, rng)).not.toBeNull()
     expect(g.ammo).toBe(10)
     // and only once: the gate from this shot closes again, so the next held frame returns
     // without bumping (deagle-hold rows 301-322: the counter holds at 1 while the gate is closed)
+    tickGun(g, 116)
     expect(press(g, 116, false, rng)).toBeNull()
     expect(g.shotsFired).toBe(1)
     expect(g.ammo).toBe(10)
     // the bump resumes on the first held frame after the new gate opens (115 + 15)
+    for (let t = 117; t <= 130; t++) tickGun(g, t)
     expect(press(g, 130, false, rng)).toBeNull()
     expect(g.shotsFired).toBe(2)
     expect(g.ammo).toBe(10)
@@ -101,12 +106,15 @@ describe('semi counter port: deagle (MEASURED, weapons-deagle-hold)', () => {
     expect(g.shotsFired).toBe(1)
     // rig rows 301-322: gate closed, the counter holds at 1, clip frozen
     for (let t = 201; t <= 222; t++) {
+      tickGun(g, t)
       expect(press(g, t, false, rng)).toBeNull()
       expect(g.shotsFired).toBe(1)
     }
     // rig rows 323+: gate open at shot+23 (oracle 12-04 nextattack), every held frame bumps and returns
+    tickGun(g, 223)
     expect(press(g, 223, false, rng)).toBeNull()
     expect(g.shotsFired).toBe(2)
+    tickGun(g, 224)
     expect(press(g, 224, false, rng)).toBeNull()
     expect(g.shotsFired).toBe(3)
     expect(g.ammo).toBe(6) // clip 6 from row 300 through row 999: one shot per hold
@@ -131,6 +139,7 @@ describe('semi counter port: p228, elites, fiveseven ([R]-only, identical source
     // these three, so assert the structural property: a shot leaves within 25 held ticks.
     let firedAt = 0
     for (let t = 101; t <= 125; t++) {
+      tickGun(g, t)
       if (press(g, t, false, rng) !== null) {
         firedAt = t
         break
@@ -141,11 +150,13 @@ describe('semi counter port: p228, elites, fiveseven ([R]-only, identical source
     expect(g.shotsFired).toBe(1)
     // the rest of the hold fires nothing; the gate from this shot closes again, so the
     // counter holds at 1 until the new gate opens, then bumps once per held frame without firing
+    tickGun(g, firedAt + 1)
     expect(press(g, firedAt + 1, false, rng)).toBeNull()
     expect(g.shotsFired).toBe(1)
     expect(g.ammo).toBe(mag - 2)
     let bumped = 0
     for (let t = firedAt + 2; t <= firedAt + 25; t++) {
+      tickGun(g, t)
       expect(press(g, t, false, rng)).toBeNull()
       if (g.shotsFired > 1) {
         bumped = t
@@ -165,6 +176,7 @@ describe('semi counter port: ordering inside the Fire body ([R], source shape sh
     expect(press(g, 300, true, rng)).toBeNull()
     expect(g.dryClickTick).toBe(300)
     expect(g.shotsFired).toBe(1)
+    for (let t = 301; t <= 320; t++) tickGun(g, t) // drain the dry lock's 0.2f countdown (1.357)
     expect(press(g, 320, false, rng)).toBeNull() // the 0.2 s dry lock has expired, still held
     expect(g.shotsFired).toBe(2)
     expect(g.dryClickTick).toBe(300) // unchanged: the early return ran first
