@@ -185,6 +185,9 @@ export function toggleSilencer(g: GunState, tick: number): boolean {
   if (!w.silencer || g.reloadDoneTick || tick < g.nextFireTick) return false
   g.silenced = !g.silenced
   g.nextFireTick = tick + Math.round(w.silencer.toggleSeconds * TICK_RATE)
+  // CUSP::SecondaryAttack writes GetNextAttackDelay(USP_ADJUST_SIL_TIME).
+  // Keep the deadline and let the existing float32 primary gate decide the exact opening frame.
+  if (g.weaponId === 'usp') g.primaryCd = setCountdown(w.silencer.toggleSeconds)
   return true
 }
 
