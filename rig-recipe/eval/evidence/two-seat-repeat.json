@@ -1,0 +1,17 @@
+{
+  "passed": true,
+  "firstDivergence": null,
+  "firstCorpseDivergence": {
+    "decision": 20,
+    "batchIndex": 0,
+    "tick": 100,
+    "seat": 2,
+    "layer": "post-command",
+    "field": "feet.x",
+    "reference": "-2351.52881",
+    "repeat": "-2351.33105"
+  },
+  "corpseDifferences": 10,
+  "gatingDifferences": 0,
+  "suspectPairing": false
+}
