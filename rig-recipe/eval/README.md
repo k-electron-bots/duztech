@@ -4,6 +4,8 @@ Sims, not bots. `bot_add` creates fake clients; the test bridge bypasses bot thi
 
 ## Build and run
 
+For a fresh install, see the [exact restoration recipe and hash gates](rebuild.md).
+
 Use a disposable, pristine ReGameDLL worktree at `1f16a7f25c14225931f8df1abc51f68d18ded839` and a separate local retail HLDS installation. Do not replace the ordinary rig DLL. `python3 rig-recipe/eval/install.py <worktree>` adds opt-in hooks to source. Configure the 32-bit toolchain as in the parent rig recipe, append `-DDUZ_EVAL_BRIDGE` to the C++ flags, build `regamedll`, and install its `cs.so` to the isolated `cstrike/dlls/`. The installed DLL does not activate the hooks without `DUZ_EVAL_SOCKET`. The launcher uses loopback only, one nice'd process, `-nomaster` and a new private output directory. It clears inherited probe gates and sets modes once before starting both processes. The policy preflight envelope records those same launcher flags. Install `BotProfile.db.txt` as `cstrike/BotProfile.db`. Use `aim_duztec.bsp` and `aim_duztec.nav` from the validated rig and keep the executable and map unmodified.
 
 - Recorded command smoke: `rig-recipe/eval/smoke.sh <hlds-dir> <new-output-dir> --replay rig-recipe/eval/evidence/two-seat.commands.jsonl`. Both seats start with native 100 HP and native inventory. The 2-seat smoke only sets close, facing starts in a clear lane (not the normal spawn distribution). For two fresh runs, compare `native.trace` files with `python3 rig-recipe/eval/compare-repeats.py <r1> <r2> --command-streams <r1.commands.jsonl> <r2.commands.jsonl>`.
