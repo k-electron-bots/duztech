@@ -17,3 +17,7 @@ Apply these checks in order only after authorization:
 3. Run bounded 800-command-tick native-spawn 6v6, bc-v3, temperature 1, match seed 1, cell 0, no smoke placement or other probe mode. Preserve the raw observations, envelope, event/outcome metadata and first divergence coordinates if any. Reconsume those exact observations with the shared policy and require identical action bytes on every decision. Independent live runs are not paired inputs.
 
 Stop on any pin, process, mode, unexpected write, handshake, terrain, living-state, event, capture or replay failure. Keep both raw sides and report the first unexplained difference. No network-facing play, no state writes outside the command channel during play, no Stage 1 claim, and zero eval-hours. The only placement exception is the original two-seat smoke before tick 0.
+
+### Exact scripted trace gate
+
+Run `python3 rig-recipe/eval/compare-v4-preflight.py REFERENCE CANDIDATE --commands REFERENCE_COMMANDS CANDIDATE_COMMANDS` once for each of the three reference traces. This stricter comparator checks entire raw rows, including living `F`/`P`, `H`/`S`/`T`/`V`, events and terminal, with only exact OBS 3-to-4 header substitution and named both-dead kinematic fields allowed. Do not use the older repeat comparator as the pass gate. Run `python3 rig-recipe/eval/test-compare-v4-preflight.py` for offline controls. That test uses temporary synthetic header copies of committed v3 traces and injects living-frame and visibility differences; no native v4 output is implied.
