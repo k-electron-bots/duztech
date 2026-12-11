@@ -229,3 +229,22 @@ it('invalid admission aborts before any later batch or step callback runs', () =
   expect(extra).not.toHaveBeenCalled()
   expect(g.steps).toHaveLength(0)
 })
+
+it('aborts when a dispatched batch gets no step receipt and invokes no later callback', () => {
+  const { g, recorder, dispatch } = setup(true)
+  const controller = new ReplayStepController(recorder)
+  controller.admitBatch(dispatch)
+  const missingReceipt = vi.fn()
+  expect(() => controller.stepOnce(missingReceipt)).toThrow('invalid single-step evidence')
+  expect(missingReceipt).toHaveBeenCalledTimes(1)
+  expect(g.steps).toHaveLength(0)
+  expect(recorder.outstanding.every((s) => s.sequences.join(',') === '1,2,3,4,5')).toBe(true)
+  const forbidden = vi.fn()
+  expect(() => controller.stepOnce(forbidden)).toThrow(
+    'replay aborted: invalid single-step evidence',
+  )
+  expect(() => controller.admitBatch(forbidden)).toThrow(
+    'replay aborted: invalid single-step evidence',
+  )
+  expect(forbidden).not.toHaveBeenCalled()
+})
