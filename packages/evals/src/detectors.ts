@@ -175,7 +175,13 @@ export class Detectors {
       s.fireEdges = 0
     } else {
       s.fireRun++
-      if (a.fire && !s.lastFire) s.fireEdges++
+      // Only presses made once every known lock has lapsed (fireRun > 0: the silencer grace and any
+      // reset put it at or below 0) count as evidence. Presses during a legitimate lock (e.g. the
+      // silencer attach) are blocked in the reference too; counting them let a burst of in-lock
+      // presses trip the threshold after the grace ended, with no post-lock press (false positive
+      // found on the bc-v2 probes 2026-12-10: usp/m4a1 silencer attach, ammo static, all presses
+      // inside the lock).
+      if (a.fire && !s.lastFire && s.fireRun > 0) s.fireEdges++
       if (s.fireRun >= fireDeadWindow(me.weapon) && s.fireEdges >= FIRE_DEAD_PRESSES)
         this.hit(
           s,
