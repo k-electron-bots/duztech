@@ -376,6 +376,7 @@ export class Room {
           // (the cooldown decides; a press is never remembered past that cmd).
           const dropped = s.queue.splice(0, s.queue.length - 20)
           const next = s.queue[0] as Cmd
+          let pulse = false
           for (const d of dropped) {
             next.reload = next.reload || d.reload
             next.scope = next.scope || d.scope
@@ -385,7 +386,14 @@ export class Room {
             next.slot = next.slot || d.slot
             next.lastinv = next.lastinv || d.lastinv
             next.firePresses = Math.min(255, (next.firePresses ?? 0) + (d.firePresses ?? 0))
+            // The click needs the fire flag too: tryFire returns before any gate on fire=false.
+            // Raise a one-kept-cmd pulse ONLY from a dropped cmd that pairs fire=true with a
+            // positive press edge (the wire pairing a real client sends). A held-only bit with
+            // zero new edges never pulses: its press was already drained and fired, so pulsing
+            // would resurrect fire after the release (pinned in cmd-catch-up-click.test.ts).
+            if (d.fire && (d.firePresses ?? 0) > 0) pulse = true
           }
+          if (pulse) next.fire = true
         }
         s.last = c
         s.lastSeq = Math.max(s.lastSeq, c.seq)
