@@ -19,7 +19,7 @@ with socket.socket(socket.AF_UNIX) as listener:
     with conn, conn.makefile('r') as incoming, a.output.open('x') as transcript, a.output.with_suffix('.commands.jsonl').open('x') as commands:
         conn.settimeout(4)
         header = incoming.readline()
-        assert header == 'H 2 3 2\n', header
+        assert header == 'H 2 4 2\n', header
         transcript.write(header)
         tick = -5
         while True:
