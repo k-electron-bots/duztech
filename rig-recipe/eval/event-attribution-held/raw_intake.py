@@ -2,6 +2,7 @@
 from dataclasses import dataclass
 from hashlib import sha256
 import json
+import re
 
 ANCHORS={
  'entry':(4154,4109,'19d05da67c3caa47d190edf49c9dfdd420e37d8d81dfa22e45e43ef3687275b0'),
@@ -9,6 +10,14 @@ ANCHORS={
  'receiver':(5437,5392,'9bc07766d58ccbd18da01709e17d7da12cb058970ff806a69560cdc1c69b10b8'),
  'write':(5446,5401,'1405b75319c9186d0c469e7ab88ad75aac2b8d977654a22dd6d75641a27ba119'),
 }
+MAX_PARSE_LINE=65536
+MAX_PARSE_RECORDS=4096
+STAGES=frozenset(ANCHORS)|{'close'}
+
+def valid_args(value):
+    return type(value) is str and bool(value) and re.fullmatch(r'(?:[0-9a-f]{2})+',value) is not None
+
+
 PREIMAGE='a0726406bab617fa91d56692b6b10d6ae476b3b78e5e6233fed91cd5b034cdd9'
 
 @dataclass(frozen=True)
@@ -33,11 +42,17 @@ def intake(raw):
             out[k]=v
         return out
     for i,line in enumerate(lines):
+        if i>=MAX_PARSE_RECORDS:
+            issue(i,'record parse budget exceeded; remaining bytes retained');break
+        if len(line)>MAX_PARSE_LINE:
+            issue(i,'row parse budget exceeded; bytes retained');continue
         try:r=json.loads(line,object_pairs_hook=pairs)
-        except (ValueError,UnicodeError):issue(i,'unreadable record');continue
+        except (ValueError,UnicodeError,RecursionError):issue(i,'unreadable or excessively nested record');continue
         if type(r) is not dict or type(r.get('ordinal')) is not int or r['ordinal']!=i:
             issue(i,'invalid ordinal');continue
         mode=r.get('stage'); token=r.get('token')
+        if type(mode) is not str or mode not in STAGES:
+            issue(i,'invalid stage type or value');continue
         if type(token) is not str or not token:issue(i,'missing scope token');continue
         if mode in ANCHORS and (r.get('physical'),r.get('logical'),r.get('anchorSha256'))!=ANCHORS[mode]:issue(i,'anchor drift')
         if mode=='entry':
@@ -52,13 +67,13 @@ def intake(raw):
             issue(i,'orphan or non-LIFO call stage');continue
         s=stack[-1]; s['lines'].append(i)
         if mode=='handoff' and s['state']=='entry':
-            if type(r.get('argsHex')) is not str:issue(i,'missing raw handoff')
+            if not valid_args(r.get('argsHex')):issue(i,'invalid raw handoff encoding')
             s['handoff']=r.get('argsHex');s['state']='handoff'
         elif mode=='receiver' and s['state']=='handoff':
             s['receiver']=r.get('argsHex');s['state']='receiver'
-            if s['handoff']!=s['receiver'] or type(s['receiver']) is not str:issue(i,'handoff/receiver mismatch')
+            if not valid_args(s['receiver']) or s['handoff']!=s['receiver']:issue(i,'handoff/receiver mismatch')
         elif mode=='write' and s['state']=='receiver':
-            if type(r.get('argsHex')) is not str or s['receiver']!=r['argsHex']:issue(i,'receiver/write mismatch')
+            if not valid_args(r.get('argsHex')) or s['receiver']!=r['argsHex']:issue(i,'receiver/write mismatch')
             s['state']='write'
         elif mode=='close':
             state=s['state'];reason=r.get('reason')
