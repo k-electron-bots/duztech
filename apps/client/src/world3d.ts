@@ -2,7 +2,7 @@ import renderData from '@duztech/sim/src/maps/arena-render.json'
 import type { GameMap } from '@duztech/sim'
 import * as THREE from 'three'
 import { addLights, shadowQuality } from './lighting'
-import { bakePoly } from './bakedworld'
+import { bakePoly, duplicateFaces, flipWinding } from './bakedworld'
 import { applyProcedural, isRiserFace } from './texfx'
 
 // Flat color per source texture (ADR 0004: textures are not redistributed; geometry is exact).
@@ -24,31 +24,38 @@ const baseName = (n: string) => n.replace(/^[-!+]\d?/, '').replace(/^\d/, '')
 export function buildMap(_map: GameMap, scene: THREE.Scene): void {
   const byTex = new Map<string, number[]>()
   const colByTex = new Map<string, number[]>()
-  for (const poly of (renderData as { polys: { t: string; v: number[][] }[] }).polys) {
+  const polys = (renderData as { polys: { t: string; v: number[][] }[] }).polys
+  const dup = duplicateFaces(polys)
+  polys.forEach((poly, pi) => {
     const v = poly.v
-    if (v.length < 3) continue
-    let arr = byTex.get(poly.t)
-    let col = colByTex.get(poly.t)
+    if (v.length < 3) return
+    // Two-sided duplicates (one face per side of the plane) draw front-side only, on their own mesh.
+    const key = dup.has(pi) ? `${poly.t}\u0000front` : poly.t
+    let arr = byTex.get(key)
+    let col = colByTex.get(key)
     if (!arr || !col) {
       arr = []
       col = []
-      byTex.set(poly.t, arr)
-      colByTex.set(poly.t, col)
+      byTex.set(key, arr)
+      colByTex.set(key, col)
     }
     // #336 (row 1.65): own sun bake as per-vertex grey on the 16u luxel grid; water stays unbaked-white.
-    const baked = bakePoly(v)
+    const baked0 = bakePoly(v)
+    const baked = dup.has(pi) ? flipWinding(baked0) : baked0
     for (const x of baked.positions) arr.push(x)
     for (const x of baked.colors) col.push(x)
-  }
-  for (const [tex, pos] of byTex) {
+  })
+  for (const [key, pos] of byTex) {
+    const frontOnly = key.endsWith('\u0000front')
+    const tex = frontOnly ? key.slice(0, -6) : key
     const name = baseName(tex)
     const water = tex.startsWith('!')
-    const col = colByTex.get(tex) as number[]
+    const col = colByTex.get(key) as number[]
     // Unlit: the bake carries world lighting (judge ruling, #336); real-time lights stay for avatars.
     const mat = new THREE.MeshBasicMaterial({
       color: COLORS[name] ?? 0x999999,
       vertexColors: true,
-      side: THREE.DoubleSide,
+      side: frontOnly ? THREE.FrontSide : THREE.DoubleSide,
       transparent: water,
       opacity: water ? 0.55 : 1,
     })
