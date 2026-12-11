@@ -710,15 +710,6 @@ export function stepPlayer(
       m.ducked = true
     }
   }
-  if (m.ducking && !m.ducked && m.duckTime < DUCK_FINISH_MS && m.onGround) m.ducked = true
-  // PM_Duck finishes at once when not on the ground (pm_shared.cpp:2164 `|| onground == -1`). PM_CategorizePosition runs before PM_Duck in the same
-  // frame (:3196, :3224), so a walk off a ledge mid-transition finishes on the frame AFTER the first airborne row (rig duck-ledge, 5 cells, one row).
-  // In the air the feet rise 18 with the hull shrink, as in the air press above (no origin change, :2166-2178 only adjusts on the ground).
-  if (m.ducking && !m.ducked && !m.onGround) {
-    m.ducked = true
-    m.pos[2] += 18
-  }
-  c.hull = hullFor(bsp, m.ducked)
   if (!cmd.duck && m.ducking) {
     const stand = hullFor(bsp, false)
     const lift = m.onGround ? (m.ducked ? 0 : 18) : -18
@@ -739,6 +730,20 @@ export function stepPlayer(
       if (lift !== 0) categorize(c)
     }
   }
+
+  // PM_Duck's finish check (pm_shared.cpp:2164) sits inside the IN_DUCK-held branch; a release tick takes
+  // the else branch (PM_UnDuck, :2212) and never finishes, so a release at the timer boundary is always an
+  // unfinished undock (+18 pop, oracle s3-l3 951 / s3-l4 1813 / s7-l3 1361 / s5-l3 672). Finish therefore
+  // runs after the release handling, not before it.
+  if (m.ducking && !m.ducked && m.duckTime < DUCK_FINISH_MS && m.onGround) m.ducked = true
+  // PM_Duck finishes at once when not on the ground (pm_shared.cpp:2164 `|| onground == -1`). PM_CategorizePosition runs before PM_Duck in the same
+  // frame (:3196, :3224), so a walk off a ledge mid-transition finishes on the frame AFTER the first airborne row (rig duck-ledge, 5 cells, one row).
+  // In the air the feet rise 18 with the hull shrink, as in the air press above (no origin change, :2166-2178 only adjusts on the ground).
+  if (m.ducking && !m.ducked && !m.onGround) {
+    m.ducked = true
+    m.pos[2] += 18
+  }
+  c.hull = hullFor(bsp, m.ducked)
 
   // Wish speed is capped at the weapon speed first, then walk (x0.52) and duck (x0.333) scale it.
   // Order and constants VERIFIED for a forward walk command and a diagonal run command (ADR 0004, 2g).
