@@ -10,7 +10,7 @@ distributions that differ between the two games point at a fidelity gap. Match l
 Policies are small MLPs (tens of KB) that run per decision step. They are not bots: they see only what a player may
 see and emit only the inputs a human client sends. There is no buy action on either side.
 
-## Observation contract (frozen at OBS_VERSION 3)
+## Observation contract (current version OBS_VERSION 4; the eval drive's pin stays 3 per spec 012 until the v4 weights artifact lands)
 Implemented once in `packages/evals/src/obs.ts`, fed by per-game adapters through a neutral `WorldView`.
 - Own state: always.
 - Enemies: view frustum (about 100 degrees horizontal on a 4:3 view) and current line of sight to the head, chest or
@@ -44,6 +44,26 @@ unchanged (forward-only water probe). Terrain is now six scalars (selfWater, ahe
 so features grow from 51 to 54, v2 weights are void and models are retrained from scratch. Native traces on both
 sides. The fixture adds rim cases at the ledge edge (x -1920, y -500) at yaws 0, 90, 180 and 270 plus one diagonal
 (yaw 45); each pins all four drop scalars, so a probe that is dropped or mis-rotated fails them.
+
+Version 4 (judge ruling after the bc-v2 diagnosis: cloned policies never learned the aim-then-fire coupling
+from cartesian fwd/right - the teacher fires at a 2.4 degree median bearing error while the best clone fires
+at 65-123 degrees, and the capacity dose-response ([64] 1/5 -> [128]/[64,64] 2/5 seeds with a gun kill)
+proved the net can consume more signal) adds exactly two angular-error scalars for the NEAREST enemy, in the
+same byDist ordering the enemy blocks use. Both derive from the eye-frame components already computed for
+that enemy's block, so no new traces are needed on either side:
+- `aimYaw` = atan2(right, fwd) / PI: the horizontal bearing error in half-turns, range [-1, 1] (0 = dead
+  ahead, positive = enemy to the right).
+- `aimPitch` = atan2(up, hypot(fwd, right)) / (PI / 2): the vertical error in quarter-turns, range [-1, 1]
+  (positive = above the crosshair).
+With no visible enemy both are 0. The pair appends after the terrain block, so every existing index is
+unchanged and features grow from 54 to 56. OBS_VERSION bumps to 4; v3 weights are void and models are
+retrained from scratch (the raw recorded states are obs-version-independent, so the same frozen recordings
+regenerate). The eval-drive pin (spec 012) stays 3 until the v4 weights artifact PR bumps it.
+Conformance vectors (an enemy block with these eye-frame components must produce exactly these scalars):
+- fwd 100, right 100, up 50 -> aimYaw 0.25, aimPitch 0.21634689593878545.
+- fwd -50, right 25, up -25 -> aimYaw 0.8524163823495667, aimPitch -0.26772047280123.
+- fwd 300, right -400, up 0 -> aimYaw -0.2951672353008665, aimPitch 0.
+- No visible enemy -> 0, 0.
 
 Any change bumps OBS_VERSION and needs judge sign-off. Both adapters must pass the same fixture tests.
 
