@@ -72,6 +72,21 @@ export class ReplayEvidenceRecorder {
 
   constructor(private readonly commandCount: number) {}
 
+  get currentTick(): number | null {
+    return this.tick
+  }
+
+  get commandCapTick(): number | null {
+    return this.initial ? this.initial.tick + this.commandCount : null
+  }
+
+  get outstanding() {
+    return (this.initial?.seats ?? []).map(({ playerId }) => ({
+      playerId,
+      sequences: [...(this.pending.get(playerId)?.keys() ?? [])],
+    }))
+  }
+
   get problems(): readonly string[] {
     return this.issues
   }
@@ -160,10 +175,7 @@ export class ReplayEvidenceRecorder {
       this.terminal = {
         tick: row.toTick,
         winner: result.winner,
-        unconsumed: this.initial.seats.map(({ playerId }) => ({
-          playerId,
-          sequences: [...(this.pending.get(playerId)?.keys() ?? [])],
-        })),
+        unconsumed: this.outstanding,
       }
   }
 }

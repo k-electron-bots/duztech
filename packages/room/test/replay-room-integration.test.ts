@@ -2,6 +2,7 @@ import type { Cmd, ServerMsg } from '@duztech/protocol'
 import type { GameEvent } from '@duztech/sim'
 import { expect, it, vi } from 'vitest'
 import { Room } from '../src/room'
+import { ReplayStepController } from '../src/replay-step-controller'
 import { ReplayEvidenceRecorder, type ReplayEvidenceRow } from '../src/replay-evidence'
 
 // Replace the engine constructor before Room initializes; no real Game or socket is used.
@@ -13,6 +14,7 @@ vi.mock('@duztech/sim', async (original) => {
     players = new Map<number, { id: number; bot: boolean; team: string; input?: unknown }>()
     steps: { tick: number; inputs: unknown[] }[] = []
     outputs: GameEvent[][] = []
+    terminalAt = 302
     step() {
       this.steps.push({
         tick: this.tick,
@@ -20,7 +22,11 @@ vi.mock('@duztech/sim', async (original) => {
       })
       this.tick++
       const events: GameEvent[] =
-        this.tick === 301 ? [{ t: 'reload', id: 1 }] : [{ t: 'roundEnd', winner: 'CT' }]
+        this.tick === 301
+          ? [{ t: 'reload', id: 1 }]
+          : this.tick === this.terminalAt
+            ? [{ t: 'roundEnd', winner: 'CT' }]
+            : []
       this.outputs.push(events)
       return events
     }
@@ -30,6 +36,7 @@ vi.mock('@duztech/sim', async (original) => {
 
 type Fake = {
   tick: number
+  terminalAt: number
   players: Map<number, { id: number; bot: boolean; team: string; input?: unknown }>
   steps: { tick: number; inputs: unknown[] }[]
   outputs: GameEvent[][]
@@ -50,11 +57,13 @@ const cmd = (seq: number, seat: number): Cmd => ({
   slot: 2,
 })
 
-function execute(observe: boolean, includeStale: boolean) {
+function setup(observe: boolean) {
   const room = new Room('ABCDE', 1, () => 0)
   room.fillBotsOn = false
   const g = room.game as unknown as Fake
   const messages: ServerMsg[] = []
+  // No network receiver is exercised. Stub the snapshot side so the cap case can cross a broadcast tick.
+  vi.spyOn(room as unknown as { broadcast: () => void }, 'broadcast').mockImplementation(() => {})
   const ids = Array.from({ length: 12 }, (_, i) => {
     const id = room.join(`seat${i + 1}`, { send: (m) => messages.push(structuredClone(m)) })
     if (id === null) throw Error('test seat refused')
@@ -72,17 +81,26 @@ function execute(observe: boolean, includeStale: boolean) {
         if (row.command) row.command.forward = 1
       }
     })
+  const dispatch = () => {
+    for (const id of ids)
+      room.pushInput(
+        id,
+        [1, 2, 3, 4, 5].map((seq) => cmd(seq, id)),
+      )
+  }
+  return { g, messages, recorder, observations, room, ids, dispatch }
+}
+
+function execute(observe: boolean, includeStale: boolean) {
+  const result = setup(observe)
+  const { room, ids, g, dispatch } = result
   if (includeStale) room.pushInput(ids[0], [cmd(0, 1)])
-  for (const id of ids)
-    room.pushInput(
-      id,
-      [1, 2, 3, 4, 5].map((seq) => cmd(seq, id)),
-    )
+  dispatch()
   while (!g.outputs.some((events) => events.some((e) => e.t === 'roundEnd'))) {
     if (g.tick >= 302) throw Error('fake game did not terminate at its expected step')
     room.tick()
   }
-  return { g, messages, recorder, observations }
+  return result
 }
 
 it('observes actual admission, applied Room inputs and the first terminal without altering Room state or scheduling', () => {
@@ -127,18 +145,28 @@ it('observes actual admission, applied Room inputs and the first terminal withou
     expect(r.mode).toBe('fresh')
     expect(r.droppedSeqs).toEqual([])
     expect(r.command).toEqual(expected)
-    expect(observed.g.steps[r.tick - 300].inputs[r.playerId - 1]).toMatchObject({
+    expect(observed.g.steps[r.tick - 300].inputs[r.playerId - 1]).toStrictEqual({
       cmd: {
         forward: expected.forward,
         side: expected.side,
+        up: undefined,
+        jump: true,
+        duck: false,
+        walk: true,
         yaw: expected.yaw,
         pitch: expected.pitch,
-        jump: true,
-        walk: true,
+        seed: undefined,
       },
       fire: true,
+      firePresses: 0,
       reload: expected.reload,
+      scope: false,
+      drop: undefined,
+      suicide: undefined,
+      flashlight: undefined,
       slot: 2,
+      lastinv: undefined,
+      autoSwitch: undefined,
       hold: false,
       viewTick: 300,
     })
@@ -151,4 +179,53 @@ it('observes actual admission, applied Room inputs and the first terminal withou
   })
   expect(observed.recorder.problems).toEqual(['rejected, duplicate or out-of-range admission'])
   expect(execute(true, false).recorder.problems).toEqual([])
+})
+
+it('lets the recorder drive an early terminal and disables any extra step or dispatch', () => {
+  const { room, g, recorder, dispatch } = setup(true)
+  const controller = new ReplayStepController(recorder)
+  controller.admitBatch(dispatch)
+  expect(controller.stepOnce(() => room.tick())).toBeNull()
+  expect(controller.stepOnce(() => room.tick())).toEqual({
+    kind: 'first-round-end',
+    evidence: {
+      tick: 302,
+      winner: 'CT',
+      unconsumed: Array.from({ length: 12 }, (_, i) => ({ playerId: i + 1, sequences: [3, 4, 5] })),
+    },
+  })
+  const extra = vi.fn(() => room.tick())
+  expect(() => controller.stepOnce(extra)).toThrow('replay stopped: first-round-end')
+  expect(extra).not.toHaveBeenCalled()
+  expect(() => controller.admitBatch(extra)).toThrow('replay stopped: first-round-end')
+  expect(g.steps).toHaveLength(2)
+})
+
+it('attests the cap only after five exact ticks with no terminal or pending commands', () => {
+  const { room, g, recorder, dispatch } = setup(true)
+  g.terminalAt = 999
+  const controller = new ReplayStepController(recorder)
+  controller.admitBatch(dispatch)
+  for (let i = 0; i < 4; i++) expect(controller.stepOnce(() => room.tick())).toBeNull()
+  expect(controller.stepOnce(() => room.tick())).toEqual({ kind: 'command-cap', tick: 305 })
+  expect(recorder.outstanding.every((s) => s.sequences.length === 0)).toBe(true)
+  const extra = vi.fn()
+  expect(() => controller.stepOnce(extra)).toThrow('replay stopped: command-cap')
+  expect(extra).not.toHaveBeenCalled()
+})
+
+it('invalid admission aborts before any later batch or step callback runs', () => {
+  const { room, ids, g, recorder, dispatch } = setup(true)
+  const controller = new ReplayStepController(recorder)
+  expect(() =>
+    controller.admitBatch(() => {
+      room.pushInput(ids[0], [cmd(0, 1)])
+      dispatch()
+    }),
+  ).toThrow('batch admission not attested')
+  const extra = vi.fn()
+  expect(() => controller.stepOnce(extra)).toThrow('replay aborted:')
+  expect(() => controller.admitBatch(extra)).toThrow('replay aborted:')
+  expect(extra).not.toHaveBeenCalled()
+  expect(g.steps).toHaveLength(0)
 })
