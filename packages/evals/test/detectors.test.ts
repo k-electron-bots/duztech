@@ -10,7 +10,7 @@ import {
 import type { Observation } from '../src/obs'
 
 const obs = (o: Partial<Observation['self']> = {}, t: Partial<Observation> = {}): Observation => ({
-  v: 3,
+  v: 4,
   self: {
     pos: [0, 0, 0],
     vel: [0, 0, 0],
