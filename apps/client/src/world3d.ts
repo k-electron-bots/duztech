@@ -95,5 +95,4 @@ export function buildMap(_map: GameMap, scene: THREE.Scene): void {
   // #85 review: addLights also adds sun.target so the shadow camera aims at the arena.
   addLights(scene, shadowQuality())
   scene.background = new THREE.Color(0x9fc4e8)
-  scene.fog = new THREE.Fog(0x9fc4e8, 2500, 6000)
 }
