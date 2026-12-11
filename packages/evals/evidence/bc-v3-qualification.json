@@ -1,0 +1,236 @@
+{
+  "kind": "bc-policy-qualification",
+  "artifacts": {
+    "a": {
+      "path": "/tmp/bc-v3.json",
+      "sha256": "9071d99967fa7116f5e86a8ebc541d00c76d5c19499b595fd43414f070de33e1"
+    },
+    "b": {
+      "path": "/tmp/bc-v3.json",
+      "sha256": "9071d99967fa7116f5e86a8ebc541d00c76d5c19499b595fd43414f070de33e1"
+    }
+  },
+  "sourceRevision": "671897111bda6a77d4ee43a1293d34409cac5a9d",
+  "recordedAt": "2026-12-11T10:55:33.569Z",
+  "obsVersion": 4,
+  "match": {
+    "ticksPerMatch": 30000,
+    "simMinutes": 5,
+    "cadence": "decisionHz 20, cmdsPerMessage 5",
+    "lockstep": true,
+    "matchup": "same policy vs itself (even seats A, odd seats B)"
+  },
+  "bar": ">=1 gun kill in >=3 of 5 probe seeds, 5-sim-minute matches (spec 012)",
+  "gunKillDefinition": "kill event (killer != victim) whose authoritative weapon id is a firearm (any WEAPONS class except 'knife')",
+  "seeds": [
+    {
+      "seed": 1,
+      "ticks": 30000,
+      "rounds": 2,
+      "openRoundTicks": 8700,
+      "finalScore": {
+        "T": 1,
+        "CT": 1
+      },
+      "killEvents": 3,
+      "gunKills": 3,
+      "nonGunKills": 0,
+      "selfDeaths": 25,
+      "deaths": 28,
+      "detectorHits": {
+        "drowned": 30
+      },
+      "kills": [
+        {
+          "weapon": "m4a1",
+          "hitgroup": "head",
+          "shotsToKill": 18,
+          "dist2d": 49.54457192279622
+        },
+        {
+          "weapon": "usp",
+          "hitgroup": "head",
+          "shotsToKill": 19,
+          "dist2d": 15.939535915856808
+        },
+        {
+          "weapon": "m4a1",
+          "hitgroup": "head",
+          "shotsToKill": 38,
+          "dist2d": 20.264256221324917
+        }
+      ],
+      "counters": {
+        "fireDec": 1689,
+        "totalDec": 53007,
+        "enemySeen": 8072,
+        "firstContactTick": 775,
+        "fireAimAbsDeg": {
+          "median": 95.82050124563057,
+          "p10": 20.828251496870507,
+          "p90": 166.57986213673416
+        }
+      }
+    },
+    {
+      "seed": 2,
+      "ticks": 30000,
+      "rounds": 1,
+      "openRoundTicks": 8300,
+      "finalScore": {
+        "T": 1,
+        "CT": 0
+      },
+      "killEvents": 1,
+      "gunKills": 1,
+      "nonGunKills": 0,
+      "selfDeaths": 19,
+      "deaths": 20,
+      "detectorHits": {
+        "drowned": 22
+      },
+      "kills": [
+        {
+          "weapon": "glock18",
+          "hitgroup": "head",
+          "shotsToKill": 5,
+          "dist2d": 3.3020995628822596
+        }
+      ],
+      "counters": {
+        "fireDec": 1241,
+        "totalDec": 42579,
+        "enemySeen": 5757,
+        "firstContactTick": 800,
+        "fireAimAbsDeg": {
+          "median": 81.65362864222732,
+          "p10": 15.223523810108077,
+          "p90": 164.16619880543772
+        }
+      }
+    },
+    {
+      "seed": 3,
+      "ticks": 30000,
+      "rounds": 2,
+      "openRoundTicks": 670,
+      "finalScore": {
+        "T": 0,
+        "CT": 2
+      },
+      "killEvents": 0,
+      "gunKills": 0,
+      "nonGunKills": 0,
+      "selfDeaths": 20,
+      "deaths": 20,
+      "detectorHits": {
+        "drowned": 22
+      },
+      "kills": [],
+      "counters": {
+        "fireDec": 1114,
+        "totalDec": 45890,
+        "enemySeen": 6639,
+        "firstContactTick": 765,
+        "fireAimAbsDeg": {
+          "median": 101.81521385503493,
+          "p10": 26.53341432452669,
+          "p90": 167.27115528249396
+        }
+      }
+    },
+    {
+      "seed": 4,
+      "ticks": 30000,
+      "rounds": 2,
+      "openRoundTicks": 540,
+      "finalScore": {
+        "T": 1,
+        "CT": 1
+      },
+      "killEvents": 2,
+      "gunKills": 2,
+      "nonGunKills": 0,
+      "selfDeaths": 18,
+      "deaths": 20,
+      "detectorHits": {
+        "drowned": 21,
+        "out-of-map": 1
+      },
+      "kills": [
+        {
+          "weapon": "m4a1",
+          "hitgroup": "chest",
+          "shotsToKill": 35,
+          "dist2d": 22.470852204182584
+        },
+        {
+          "weapon": "m4a1",
+          "hitgroup": "arms",
+          "shotsToKill": 11,
+          "dist2d": 14.004223670131896
+        }
+      ],
+      "counters": {
+        "fireDec": 2446,
+        "totalDec": 50469,
+        "enemySeen": 6521,
+        "firstContactTick": 765,
+        "fireAimAbsDeg": {
+          "median": 102.72412340709315,
+          "p10": 20.22001530383045,
+          "p90": 165.53638728215765
+        }
+      }
+    },
+    {
+      "seed": 5,
+      "ticks": 30000,
+      "rounds": 2,
+      "openRoundTicks": 7450,
+      "finalScore": {
+        "T": 0,
+        "CT": 2
+      },
+      "killEvents": 2,
+      "gunKills": 2,
+      "nonGunKills": 0,
+      "selfDeaths": 25,
+      "deaths": 27,
+      "detectorHits": {
+        "drowned": 29
+      },
+      "kills": [
+        {
+          "weapon": "usp",
+          "hitgroup": "legs",
+          "shotsToKill": 37,
+          "dist2d": 10.368863521279136
+        },
+        {
+          "weapon": "m4a1",
+          "hitgroup": "legs",
+          "shotsToKill": 11,
+          "dist2d": 68.43568311601308
+        }
+      ],
+      "counters": {
+        "fireDec": 1385,
+        "totalDec": 52051,
+        "enemySeen": 7065,
+        "firstContactTick": 780,
+        "fireAimAbsDeg": {
+          "median": 92.91769714700695,
+          "p10": 17.898430947879206,
+          "p90": 163.23574023214462
+        }
+      }
+    }
+  ],
+  "result": {
+    "seedsWithGunKill": 4,
+    "seedsTotal": 5,
+    "pass": true
+  },
+  "note": "Two probe runs (seeds 1-3, 4-5) on identical compact bytes equivalent to the formatted artifact (the probed file is JSON-identical to the frozen artifact; it is not byte-identical to the formatted frozen file - hashes differ by biome formatting only, JSON identity verified). Per-run raw evidence preserved in the run directories. sourceRevision is the actual checkout HEAD at probe time (git rev-parse HEAD), which carries the exact probe code."
+}

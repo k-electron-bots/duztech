@@ -117,6 +117,7 @@ export class MatchLogger {
             shotsToKill: Math.max(1, this.shots.get(e.killer) ?? 1),
             hitgroup:
               this.lastHit.get(`${e.killer}>${e.victim}`) ?? (e.headshot ? 'head' : 'unknown'),
+            weapon: e.weapon,
           })
         }
         this.shots.set(e.killer, 0)
