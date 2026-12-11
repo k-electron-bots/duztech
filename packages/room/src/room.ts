@@ -428,7 +428,10 @@ export class Room {
     const events = g.step()
     botHear(g, events, this.botRng)
     // reload and zoom are bot-hearing inputs only (row 1.193); the wire protocol does not carry them.
-    for (const e of events) if (e.t !== 'reload' && e.t !== 'zoom') this.pending.push(toNet(e))
+    // Row 1.41: stamp the victim hit with the tick of the step that produced it (the snap tick
+    // batches up to SNAP_EVERY steps, so it cannot group the pain compass).
+    for (const e of events)
+      if (e.t !== 'reload' && e.t !== 'zoom') this.pending.push(toNet(e, g.tick))
     if (g.tick % SNAP_EVERY === 0) this.broadcast()
   }
 
@@ -554,7 +557,8 @@ const quiet = (e: GameEvent): e is Exclude<GameEvent, { t: 'reload' | 'zoom' }> 
 /** [R] ATTN_NORM (0.8) over the engine's 1000 u nominal clip distance: how far a step carries. */
 const STEP_HEAR_RANGE = 1250
 
-function toNet(e: Exclude<GameEvent, { t: 'reload' | 'zoom' }>): NetEvent {
+function toNet(e: Exclude<GameEvent, { t: 'reload' | 'zoom' }>, tick?: number): NetEvent {
+  if (e.t === 'hit' && tick !== undefined) return { ...e, et: tick }
   if (e.t === 'shot')
     return {
       t: 'shot',

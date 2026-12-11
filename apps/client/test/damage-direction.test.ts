@@ -129,6 +129,19 @@ describe('same-tick collapse (row 1.41, source one message per frame)', () => {
     expect(a).toHaveLength(1)
     expect(a[0].angleDeg).toBeCloseTo(90, 5)
   })
+  it('a near-merge into a non-tail arc still collapses the next same-tick hit into it', () => {
+    // Regression: the tick-7 arc lives mid-stack after C refreshes an older entry; the next
+    // tick-7 hit must still replace it, not stack a second tick-7 arc (source: one message per
+    // frame, last inflictor origin).
+    const m = new PainCompass()
+    m.addHit(1000, 150, 200, 100, 200, 6) // bearing 0, tick 6
+    m.addHit(1000, 100, 150, 100, 200, 7) // bearing 90, tick 7: a second, newer arc
+    m.addHit(1100, 150, 203, 100, 200, 8) // ~3.4 deg from the OLDER arc: near-merge, non-tail
+    m.addHit(1100, 50, 200, 100, 200, 8) // bearing 180, same tick 8
+    const a = m.active(1100, 0)
+    expect(a).toHaveLength(2)
+    expect(a.map((e) => Math.round(e.angleDeg)).sort((x, y) => x - y)).toEqual([90, 180])
+  })
 })
 
 describe('showsPainDirection (event filter)', () => {

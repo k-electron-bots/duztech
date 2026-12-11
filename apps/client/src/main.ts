@@ -467,7 +467,9 @@ function handleEvent(e: NetEvent, m: Extract<ServerMsg, { t: 'snap' }>) {
         e.from[1],
         predSt.pred.pos[0],
         predSt.pred.pos[1],
-        m.tick, // same-tick hits collapse to the last origin (source: one message per frame)
+        // The OCCURRENCE tick, not the snap tick (a snap batches up to SNAP_EVERY steps):
+        // same-step hits collapse to the last origin (source: one message per frame).
+        e.et,
       )
   } else if ((e.t === 'fall' || e.t === 'drown') && e.id === myId) {
     // Row 1.90 trigger [R]: the reference's Damage message covers every damage source; fall and

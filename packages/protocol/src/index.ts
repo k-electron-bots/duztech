@@ -133,6 +133,11 @@ export type NetEvent =
       /** Attacker origin (feet), the direction origin for the victim's pain compass (row 1.41).
        *  Victim-addressed like the reference damage message: stripped for every other seat. */
       from?: [number, number, number]
+      /** Occurrence tick: the sim step that produced this hit (row 1.41). A snap batches up to
+       *  SNAP_EVERY steps, so the snap tick is NOT the occurrence tick; the victim's pain
+       *  compass groups by this field (source: one Damage message per frame, last inflictor's
+       *  Center). Optional: old servers omit it and clients must not collapse without it. */
+      et?: number
     }
   | { t: 'kill'; killer: number; victim: number; weapon: string; headshot: boolean }
   /** A knife attack, hit or miss (wpn_knife.cpp:113 per-swing event): swing/stab, what the trace
