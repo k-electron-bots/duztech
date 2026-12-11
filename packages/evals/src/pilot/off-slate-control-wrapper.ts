@@ -43,14 +43,17 @@ check(
     p.lockSha256 === sha256(readFileSync(join(root, 'pnpm-lock.yaml'))),
   'wrong scope or toolchain pins',
 )
+const tsx = realpathSync(join(root, 'node_modules/.pnpm/tsx@4.23.15/node_modules/tsx/dist/cli.mjs'))
 check(
-  process.env.PILOT_TSX_PIN_PATH && isAbsolute(process.env.PILOT_TSX_PIN_PATH),
-  'missing reviewed launcher path',
-)
-const tsx = realpathSync(process.env.PILOT_TSX_PIN_PATH)
-check(
-  isAbsolute(p.tsxPath) && tsx === p.tsxPath && p.tsxSha256 === sha256(readFileSync(tsx)),
-  'wrong reviewed tsx executable pin',
+  process.cwd() === root &&
+    process.env.PILOT_EXECUTION_CWD === root &&
+    tsx.startsWith(`${root}/node_modules/`) &&
+    p.tsxPath === tsx &&
+    p.tsxSha256 === sha256(readFileSync(tsx)) &&
+    p.nodePath === realpathSync(process.execPath) &&
+    process.env.NODE_OPTIONS === undefined &&
+    process.env.NODE_PATH === undefined,
+  'wrong reviewed checkout, runtime or launcher pins',
 )
 check(Array.isArray(p.packets) && p.packets.length === 12, 'missing frozen packet bytes')
 const packets: Buffer[] = p.packets.map(
@@ -114,7 +117,7 @@ try {
     build: expectedHead,
     producer: p.wrapperSha256,
   } as const
-  driver = createPrivateReplica(identity, p.seed, p.cap, p.startTick)
+  driver = createPrivateReplica(identity, p.seed, p.cap, p.startTick, p.priorSeq)
   driver.start()
   driver.admit(packets)
   for (let n = 0; n < 5; n++) {

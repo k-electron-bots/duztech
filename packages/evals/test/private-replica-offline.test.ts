@@ -1,4 +1,5 @@
 import { expect, it, vi } from 'vitest'
+import { Room } from '@duztech/room'
 import { createPrivateReplica } from '../src/pilot/private-replica'
 import { openSource, sha256, verifyApplied } from '../src/pilot/receipt-stream'
 import { verifyReplicaCapture } from '../src/pilot/verify-replica-capture'
@@ -151,4 +152,37 @@ it('retains sealed partial raw evidence after a rejected pre-cap operation', () 
   expect(openSource(raw, identity).end).toEqual({ reason: 'invalid', tick: 1 })
   expect(() => driver.step()).toThrow('private replica sealed')
   expect(driver.rawCapture().hash).toBe(raw.hash)
+})
+
+it('seals before admission when the actual common server baseline differs from the plan', () => {
+  const attach = Room.prototype.attachReplayEvidence
+  const admission = vi.spyOn(Room.prototype, 'pushInput')
+  const shim = vi.spyOn(Room.prototype, 'attachReplayEvidence').mockImplementation(function (
+    this: Room,
+    ids,
+    sink,
+  ) {
+    return attach.call(this, ids, (row) => {
+      if (row.kind === 'baseline') for (const seat of row.value.seats) seat.lastSeq = 7
+      sink(row)
+    })
+  })
+  try {
+    const driver = createPrivateReplica(
+      { attempt: 'bad-baseline', side: 'replica', build: 'fake', producer: 'fake-room' },
+      1,
+      5,
+      1,
+      0,
+    )
+    expect(() => driver.start()).toThrow('actual pre-command baseline')
+    expect(() => driver.admit(Array.from({ length: 12 }, () => Buffer.from('unused')))).toThrow(
+      'private replica sealed',
+    )
+    expect(admission).not.toHaveBeenCalled()
+    expect(driver.status().sealed).toBe(true)
+  } finally {
+    shim.mockRestore()
+    admission.mockRestore()
+  }
 })

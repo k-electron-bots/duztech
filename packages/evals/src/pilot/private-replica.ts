@@ -18,6 +18,7 @@ export function createPrivateReplica(
   seed: number,
   cap: number,
   expectedStartTick: number,
+  expectedPriorSeq = 0,
 ) {
   if (
     identity.side !== 'replica' ||
@@ -26,7 +27,9 @@ export function createPrivateReplica(
     cap % 5 ||
     !Number.isSafeInteger(expectedStartTick) ||
     expectedStartTick < 1 ||
-    !Number.isSafeInteger(seed)
+    !Number.isSafeInteger(seed) ||
+    !Number.isSafeInteger(expectedPriorSeq) ||
+    expectedPriorSeq < 0
   )
     throw Error('invalid private replica preset')
   const pinnedIdentity = { ...identity }
@@ -99,8 +102,13 @@ export function createPrivateReplica(
           (row) => {
             recorder.record(row)
             if (row.kind === 'baseline') {
-              commonReplaySequence(row.value, cap)
               capture.record({ stage: 'baseline', operation, value: row.value, map })
+              if (
+                row.value.tick !== expectedStartTick ||
+                commonReplaySequence(row.value, cap) !== expectedPriorSeq ||
+                row.value.seats.some((seat, i) => seat.playerId !== map[i].playerId)
+              )
+                throw Error('actual pre-command baseline differs from approved start')
             } else if (row.kind === 'admission') {
               const id = key(row.playerId, row.command.seq)
               const candidate = candidates.get(id)
