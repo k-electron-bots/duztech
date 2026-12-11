@@ -10,8 +10,8 @@
       "sha256": "9071d99967fa7116f5e86a8ebc541d00c76d5c19499b595fd43414f070de33e1"
     }
   },
-  "sourceRevision": "6d37c5709663a576092f99894273f56510463adc",
-  "recordedAt": "2026-12-11T10:44:07.369Z",
+  "sourceRevision": "671897111bda6a77d4ee43a1293d34409cac5a9d",
+  "recordedAt": "2026-12-11T10:55:33.569Z",
   "obsVersion": 4,
   "match": {
     "ticksPerMatch": 30000,
@@ -21,7 +21,7 @@
     "matchup": "same policy vs itself (even seats A, odd seats B)"
   },
   "bar": ">=1 gun kill in >=3 of 5 probe seeds, 5-sim-minute matches (spec 012)",
-  "gunKillDefinition": "kill event (killer != victim) whose killing blow was a recorded weapon hit (hitgroup known)",
+  "gunKillDefinition": "kill event (killer != victim) whose authoritative weapon id is a firearm (any WEAPONS class except 'knife')",
   "seeds": [
     {
       "seed": 1,
@@ -42,16 +42,19 @@
       },
       "kills": [
         {
+          "weapon": "m4a1",
           "hitgroup": "head",
           "shotsToKill": 18,
           "dist2d": 49.54457192279622
         },
         {
+          "weapon": "usp",
           "hitgroup": "head",
           "shotsToKill": 19,
           "dist2d": 15.939535915856808
         },
         {
+          "weapon": "m4a1",
           "hitgroup": "head",
           "shotsToKill": 38,
           "dist2d": 20.264256221324917
@@ -88,6 +91,7 @@
       },
       "kills": [
         {
+          "weapon": "glock18",
           "hitgroup": "head",
           "shotsToKill": 5,
           "dist2d": 3.3020995628822596
@@ -155,11 +159,13 @@
       },
       "kills": [
         {
+          "weapon": "m4a1",
           "hitgroup": "chest",
           "shotsToKill": 35,
           "dist2d": 22.470852204182584
         },
         {
+          "weapon": "m4a1",
           "hitgroup": "arms",
           "shotsToKill": 11,
           "dist2d": 14.004223670131896
@@ -196,11 +202,13 @@
       },
       "kills": [
         {
+          "weapon": "usp",
           "hitgroup": "legs",
           "shotsToKill": 37,
           "dist2d": 10.368863521279136
         },
         {
+          "weapon": "m4a1",
           "hitgroup": "legs",
           "shotsToKill": 11,
           "dist2d": 68.43568311601308
@@ -224,10 +232,5 @@
     "seedsTotal": 5,
     "pass": true
   },
-  "note": "Two probe runs (seeds 1-3, 4-5) on identical frozen bytes, merged mechanically; per-run raw evidence preserved in the run directories.",
-  "frozenArtifact": {
-    "path": "packages/evals/weights/bc-v3.json",
-    "sha256": "d099e802f20f912c5af733c6a074bfaa6c4d2b0cb2799d07159205637ce1861c",
-    "relation": "probed file (/tmp/bc-v3.json, sha256 9071d99967fa7116f5e86a8ebc541d00c76d5c19499b595fd43414f070de33e1) is JSON-identical to the frozen artifact; hashes differ only because the frozen file is biome-formatted. JSON identity verified at evidence assembly."
-  }
+  "note": "Two probe runs (seeds 1-3, 4-5) on identical compact bytes equivalent to the formatted artifact (the probed file is JSON-identical to the frozen artifact; it is not byte-identical to the formatted frozen file - hashes differ by biome formatting only, JSON identity verified). Per-run raw evidence preserved in the run directories. sourceRevision is the actual checkout HEAD at probe time (git rev-parse HEAD), which carries the exact probe code."
 }

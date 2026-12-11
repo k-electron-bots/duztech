@@ -53,25 +53,30 @@ run from apps/server with SOURCE_REV set to the revision under test:
 `cd apps/server && SOURCE_REV=<rev> npx tsx ../../packages/evals/scripts/probe-fire.ts <bc-v3.json> <bc-v3.json> <dir> 1 5 30000`
 
 Committed machine-readable evidence: `packages/evals/evidence/bc-v3-qualification.json`
-(artifact SHA-256, source revision, per-seed tallies and per-kill classifications; two probe runs
-- seeds 1-3 and 4-5 - on identical frozen bytes, merged mechanically).
+(artifact SHA-256, actual checkout HEAD at probe time, per-seed tallies and per-kill weapon
+classifications; two probe runs - seeds 1-3 and 4-5 - on identical compact bytes equivalent to the
+formatted artifact, merged mechanically; the probed file is JSON-identical to, not byte-identical
+with, the formatted frozen file).
 
-A kill event (killer != victim) counts as a GUN kill only when a weapon hit was recorded as its killing blow
-(hitgroup known); a kill with no recorded weapon hit (hitgroup "unknown") never counts. Regenerated per-seed
-outcomes (all kill events classified; zero non-gun kills in every seed):
+A kill event (killer != victim) counts as a GUN kill only when its authoritative weapon id is one of
+the game's firearm ids (every WEAPONS class except "knife"; world causes never classify). hitgroup is
+retained per kill for audit but never classifies - a known hitgroup cannot exclude melee. Regenerated
+per-seed outcomes (all kill events weapon-classified; zero non-gun kills in every seed):
 
-| Probe seed | Gun kills | Kill detail (hitgroup, shots) | Drowned detector hits |
+| Probe seed | Gun kills | Kill detail (weapon, hitgroup, shots) | Drowned detector hits |
 | --- | --- | --- | --- |
-| 1 | 3 | head x3 (18, 19, 38 shots) | 30 |
-| 2 | 1 | head (5 shots) | 22 |
+| 1 | 3 | m4a1 head (18), usp head (19), m4a1 head (38) | 30 |
+| 2 | 1 | glock18 head (5) | 22 |
 | 3 | 0 | - | 22 |
-| 4 | 2 | chest (35), arms (11) | 21 (+1 out-of-map self-death) |
-| 5 | 2 | legs x2 (37, 11 shots) | 29 |
+| 4 | 2 | m4a1 chest (35), m4a1 arms (11) | 21 (+1 out-of-map self-death) |
+| 5 | 2 | usp legs (37), m4a1 legs (11) | 29 |
 
 Result: 4/5 probe seeds with >=1 gun kill - the bar (>=3/5) is CLEARED. This matches the provisional
 lane-reported result; the kill counts were always per-seed, but the auxiliary fire/decision/enemy counters
 previously reported accumulated across seeds (a probe-fire.ts bug, fixed; the per-seed counters in the
-committed evidence are the correct ones).
+committed evidence are the correct ones). An earlier hitgroup-based classification was replaced by the
+authoritative weapon id after review (a known hitgroup cannot exclude knife); the measured result is
+unchanged under the stricter rule.
 
 ## Measured caveats (retained; the bar is cleared as written, nothing more)
 
