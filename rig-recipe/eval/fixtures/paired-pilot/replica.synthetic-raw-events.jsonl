@@ -1,0 +1,4 @@
+{"type":"paired-raw-event-ledger/1"}
+{"eventIndex":0,"tick":2,"round":1,"kind":"shot","seat":1,"actor":1,"cause":"firearm","weapon":"usp"}
+{"eventIndex":1,"tick":2,"round":1,"kind":"kill","seat":2,"actor":1,"cause":"firearm","weapon":"usp"}
+{"type":"end","records":2}
