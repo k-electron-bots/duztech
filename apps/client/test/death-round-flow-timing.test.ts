@@ -171,6 +171,7 @@ describe('restart transition', () => {
     // reformatting).
     const m = src.match(/roundRestarted\(lastSnap, m\)/)
     expect(m).not.toBeNull()
-    expect(src.slice(m!.index, m!.index! + 120)).toMatch(/impactDecals\.clear\(\)/)
+    if (m?.index === undefined) throw new Error('Missing round restart match index')
+    expect(src.slice(m.index, m.index + 120)).toMatch(/impactDecals\.clear\(\)/)
   })
 })

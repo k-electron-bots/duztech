@@ -82,7 +82,8 @@ for (let seed = Number(from); seed <= Number(to); seed++) {
           const lo = Number(process.env.PROBE_LO ?? 0)
           const hi = Number(process.env.PROBE_HI ?? 1e9)
           if (nowTick >= lo && nowTick <= hi) {
-            const game = [...srv.rooms.values()][0]?.game as any
+            const game = [...srv.rooms.values()][0]?.game
+            if (!game) throw new Error('Missing room game for fire probe')
             const pid = [...game.players.keys()].sort((x: number, y: number) => x - y)[i]
             const pl = game.players.get(pid)
             const gs = pl?.guns?.[pl.slot]

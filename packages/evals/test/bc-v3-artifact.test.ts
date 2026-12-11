@@ -37,6 +37,8 @@ describe('frozen bc-v3 artifact', () => {
       1.9656170052443251, 2.8003331027816163, 5.2602854271801345, -6.981986605440512,
     ]
     expect(out).toHaveLength(12)
-    out.forEach((v, i) => expect(v).toBeCloseTo(pinned[i] as number, 12))
+    out.forEach((v, i) => {
+      expect(v).toBeCloseTo(pinned[i] as number, 12)
+    })
   })
 })

@@ -87,7 +87,11 @@ describe('knife stuck after shooting, end to end', () => {
   for (const id of ['ak47', 'm4a1', 'awp', 'm3', 'mp5'])
     it(`${id}: knife and back lands after fire, reload, empty magazine and pistol use`, () => {
       const { a, step } = setup(id)
-      const gun = () => a.guns[1]!
+      const gun = () => {
+        const primary = a.guns[1]
+        if (!primary) throw new Error(`Missing ${id} in the primary slot`)
+        return primary
+      }
       step(200)
       const cases: [string, () => void][] = [
         ['after firing', () => step(30, (i) => (i.fire = true))],

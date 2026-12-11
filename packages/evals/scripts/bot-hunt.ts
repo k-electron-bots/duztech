@@ -75,7 +75,8 @@ for (let seed = Number(from); seed <= Number(to); seed++) {
   const mem = new Map<number, Mem>()
   const hits: Record<string, number> = {}
   const rec = (kind: string, p: Player, detail: string) => {
-    const m = mem.get(p.id)!
+    const m = mem.get(p.id)
+    if (!m) throw new Error(`Missing detector state for bot ${p.id}`)
     const key = `${kind}`
     if (m.fired.has(key)) return
     m.fired.add(key)
@@ -107,7 +108,8 @@ for (let seed = Number(from); seed <= Number(to); seed++) {
   const assign = () => {
     for (const p of g.players.values()) {
       if (!p.alive || rng.next() < 0.5) continue
-      const id = PRIMARIES[Math.floor(rng.next() * PRIMARIES.length)]!
+      const id = PRIMARIES[Math.floor(rng.next() * PRIMARIES.length)]
+      if (id === undefined) throw new Error('Missing selected bot primary')
       p.guns[1] = newGun(id)
       p.slot = 1
       weaponRounds++
@@ -115,7 +117,7 @@ for (let seed = Number(from); seed <= Number(to); seed++) {
   }
   assign()
   for (let k = 0; k < TICKS; k++) {
-    for (const p of g.players.values()) botThink(g, p, rng, prof.get(p.id)!)
+    for (const p of g.players.values()) botThink(g, p, rng, prof.get(p.id))
     const ev = g.step()
     botHear(g, ev, rng)
     if (prevPhase === 'freeze' && g.phase === 'live') liveStart = g.tick
@@ -171,7 +173,8 @@ for (let seed = Number(from); seed <= Number(to); seed++) {
           edges: 0,
           fired: new Set(),
         })
-      const m = mem.get(p.id)!
+      const m = mem.get(p.id)
+      if (!m) throw new Error(`Missing detector state for bot ${p.id}`)
       const gun = p.guns[p.slot]
       snapPlayers.push({
         id: p.id,

@@ -145,7 +145,9 @@ describe('E4 view punch as rendered', () => {
 
   it('rendered view agrees across display rates at matched sim ticks', () => {
     const runs = RATES.map((fps) => ({ fps, frames: runRenderedSpray(fps, 2) }))
-    const base = runs[RATES.length - 1]!.frames // 240 fps
+    const baseRun = runs[RATES.length - 1] // 240 fps
+    if (!baseRun) throw new Error('Missing 240 fps reference run')
+    const base = baseRun.frames
     const byTick = new Map<number, Frame>()
     for (const f of base) if (!byTick.has(f.tick)) byTick.set(f.tick, f)
     // Two mechanism terms (E19 precedent: constants observed, the bound argument
@@ -169,7 +171,9 @@ describe('E4 view punch as rendered', () => {
         prev = f
       }
     }
-    const recoverTick = Math.max(...runs[0]!.frames.map((f) => f.tick)) - 50
+    const firstRun = runs[0]
+    if (!firstRun) throw new Error('Missing first display-rate run')
+    const recoverTick = Math.max(...firstRun.frames.map((f) => f.tick)) - 50
     for (const { fps, frames } of runs) {
       const decayFrame = (10 + L * 0.5) / fps
       let worstSpray = 0
@@ -190,7 +194,8 @@ describe('E4 view punch as rendered', () => {
     const frames = runRenderedSpray(60, 2)
     const maxSnap = Math.max(...frames.map((f) => Math.hypot(f.snapPitch, f.snapYaw)))
     expect(maxSnap).toBeGreaterThan(0.6) // at least one M4A1 kick confirmed
-    const last = frames[frames.length - 1]!
+    const last = frames[frames.length - 1]
+    if (!last) throw new Error('Missing final rendered frame')
     expect(Math.hypot(last.snapPitch, last.snapYaw)).toBeLessThan(maxSnap) // decayed post-spray
   })
 })
