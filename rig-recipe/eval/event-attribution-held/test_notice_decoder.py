@@ -31,4 +31,15 @@ class Cases(unittest.TestCase):
    r=linked();r[idx].update(update)
    with self.subTest(update=update),self.assertRaises(ValueError):decode(raw(r))
   with self.assertRaises(ValueError):decode(raw([N],dict(H,roundKind='complete-reset')))
+ def test_malformed_self_death_cannot_create_firearm_credit(self):
+  wrong_life=player(1,2)
+  d,n,s=linked(); d.update(victim=wrong_life); n.update(victim=wrong_life)
+  # Entry, nested notice and seal agree, but actor/victim are one allocation.
+  with self.assertRaisesRegex(ValueError,'contradictory concurrent life'):decode(raw([d,n,s]))
+  with self.assertRaisesRegex(ValueError,'contradictory concurrent life'):decode(raw([dict(N,victim=wrong_life)]))
+  with self.assertRaisesRegex(ValueError,'contradictory concurrent life'):
+   decode(raw([dict(N,relation='distinct-entity',inflictor=player(2,2))]))
+  with self.assertRaisesRegex(ValueError,'self damage'):
+   decode(raw([dict(d,victim=A),dict(n,victim=A),s]))
+  self.assertEqual(decode(raw([dict(N,victim=A)])).notices[0][2:5],('unknown',None,None))
 if __name__=='__main__':unittest.main(verbosity=2)

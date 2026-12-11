@@ -32,6 +32,13 @@ def ident(e, nullable=False):
     return (e['id'],e['generation'],e['life'],e['class'])
 
 
+def concurrent(*entities):
+    lives = {}
+    for e in entities:
+        if e is not None:
+            need(lives.setdefault(e[:2], e[2]) == e[2], 'contradictory concurrent life')
+
+
 def hextoken(x, nonempty=True):
     need(isinstance(x,str) and re.fullmatch(r'(?:[0-9a-f]{2})*',x) and (x or not nonempty),'missing or invalid original payload')
     return bytes.fromhex(x)
@@ -62,13 +69,15 @@ def decode(data):
             shape(r,base+'call attack actor victim inflictor weapon kind payloadHex'); call=r['call']
             need(type(call) is str and call and call not in damage and type(r['attack']) is str and r['attack'],'duplicate or missing damage entry/attack')
             a,v,p=stable(ident(r['actor'])),stable(ident(r['victim'])),stable(ident(r['inflictor'])); need(a[3]==v[3]=='player','damage seat identity')
+            concurrent(a,v,p)
+            need(a[:2]!=v[:2],'self damage is not a firearm link')
             need(r['kind']=='firearm' and isinstance(r['weapon'],str) and r['weapon'] in FIREARMS,'unsupported causal firearm ID')
             hextoken(r['payloadHex']);damage[call]=(i,r['attack'],a,v,p,r['weapon'],None)
         elif kind=='notice':
             shape(r,base+'notice victim actor inflictor relation labelHex heldHintHex payloadHex call attack'); n=r['notice']
             a,v,p=stable(ident(r['actor'],True)),stable(ident(r['victim'])),stable(ident(r['inflictor'],True))
             need(v[3]=='player' and type(n) is str and n and n not in notices and v not in used_lives,'missing or duplicate notice/life')
-            need(not (a and p and a[:2]==p[:2] and a!=p),'same entity, different life')
+            concurrent(a,v,p)
             expect='null-inflictor' if p is None else 'world-entity' if p[3]=='worldspawn' else 'same-player' if p==a and p[3]=='player' else 'distinct-entity'
             need(r['relation']==expect and (expect!='world-entity' or a is None or a[3]=='worldspawn'),'contradictory relation/class/actor')
             hextoken(r['labelHex']);hextoken(r['payloadHex']);
@@ -76,7 +85,7 @@ def decode(data):
             call=r['call'];attack=r['attack'];need((call is None)==(attack is None),'missing attack association')
             if call is not None:
                 need(type(call) is str and call in damage and call not in claimed,'missing/duplicate linked entry')
-                d=damage[call];need(d[1:5]==(attack,a,v,p) and d[6] is None and expect=='same-player' and a!=v,'actor, victim life, instance or linkage contradiction');claimed.add(call)
+                d=damage[call];need(d[1:5]==(attack,a,v,p) and d[6] is None and expect=='same-player' and a[:2]!=v[:2],'actor, victim life, instance or linkage contradiction');claimed.add(call)
             notices[n]=(i,v,r,call);used_lives.add(v)
         elif kind=='damage-seal':
             shape(r,base+'call entryOrdinal noticeOrdinal appliedLethal payloadHex');call=r['call']
