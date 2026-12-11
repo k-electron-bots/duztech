@@ -1,0 +1,8 @@
+hlds_linux: OK
+engine_i486.so: OK
+steamclient.so: OK
+cstrike/dlls/cs.so: OK
+cstrike/maps/aim_duztec.bsp: OK
+cstrike/maps/aim_duztec.nav: OK
+cstrike/BotProfile.db: OK
+cstrike/server.cfg: OK

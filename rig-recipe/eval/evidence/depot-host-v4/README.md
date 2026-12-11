@@ -1,0 +1,11 @@
+# Isolated native OBS v4 preflight (zero hours)
+
+Executed once on December 11, 2026, at reviewed source `0bed3f41fe76ce182cad73f2608ecd804ead9fdd` with depot HLDS `53a8bd123a240cdde9242448d5bb199a`, candidate `cs.so` SHA-256 `30456a55b07fa3c69701fa76e4863ae27d245e80b54939225409829416f3a0c1`, private profile and the pinned map, NAV, profile and config. All eight pins passed on both the protected baseline and isolated target before installation and after every phase, with only the isolated DLL switched to the reviewed v4 pin. Stage 1 was untouched.
+
+1. The scripted trace matches both historical traces and the depot v3 trace under `compare-v4-preflight.py` with byte-identical inputs: T elimination at tick 101, seven ordered events, no living row or visibility differences. Aside from the expected header, ten post-death corpse kinematic fields differ in each comparison; first is seat 2 `feet.x` after command 100.
+2. All 17 native terrain assertions pass and raw output after the approved header difference matches archival `terrain-native.txt` byte for byte.
+3. The bounded 6v6 reached command 800; 799 open ticks, no winner, no gun kill, peer-stop/censored. All probe modes were off. `hlds-recheck-policy.ts` reproduced 1,920/1,920 actions from the recorded observations, action SHA-256 `d17ff9e91eeea8a77db2517de3916b0c94b1fb7c6014b1a17237a41c03e7953d`. Decompress `policy.jsonl.gz` and run the recheck script with landed `packages/evals/weights/bc-v3.json` and `policy.json`. This checks same-observation action identity, not a paired cross-platform match. No hours were counted.
+
+Run `sha256sum -c SHA256SUMS` here before reproducing the offline comparisons. The `baseline-*` and `target-*` files record the measured phase-by-phase protection checks.
+
+`baseline.sha256` and `target.sha256` are file-content manifests for the eight runtime pins. Before installation the isolated target matched `baseline.sha256`; after installation and every phase it matched `target.sha256`. `RAW_CAPTURE_SHA256.txt` labels the raw capture byte digests, including the uncompressed observation stream. `SHA256SUMS` checks the stored file bytes, including the compressed observation file and result JSON. The expected/actual digests inside `recheck.json` are of serialized action streams, not of capture files or of the result JSON.
