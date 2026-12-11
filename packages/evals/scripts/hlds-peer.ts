@@ -44,6 +44,24 @@ if (
   ![2, 12].includes(seatCount)
 )
   throw Error('bad preflight args')
+// The launcher exports these gates once for both the native server and this peer.
+const modeFlags = {
+  smokePlacement: process.env.DUZ_EVAL_SMOKE !== undefined,
+  terrainFixture: process.env.DUZ_EVAL_TERRAIN !== undefined,
+  nativeTrace: process.env.DUZ_EVAL_TRACE !== undefined,
+  legacyDuel: process.env.DUZ_DUEL !== undefined,
+  legacyReplay: process.env.DUZ_IN !== undefined,
+}
+if (
+  process.env.DUZ_EVAL_SOCKET !== path ||
+  Number(process.env.DUZ_EVAL_SEATS) !== seatCount ||
+  modeFlags.terrainFixture ||
+  modeFlags.nativeTrace ||
+  modeFlags.legacyDuel ||
+  modeFlags.legacyReplay ||
+  modeFlags.smokePlacement !== (seatCount === 2)
+)
+  throw Error('unexpected HLDS preflight mode flags')
 const bytes = readFileSync(weightsPath)
 const weightsHash = createHash('sha256').update(bytes).digest('hex')
 if (weightsHash !== expectedHash) throw Error('weights SHA-256 mismatch')
@@ -135,6 +153,7 @@ async function run(conn: Socket) {
       `${output}.json`,
       `${JSON.stringify({
         game: 'reference',
+        modeFlags,
         weightsHash,
         temperature,
         matchSeed,

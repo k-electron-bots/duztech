@@ -12,6 +12,11 @@ if [[ ${1:-} == --twelve ]]; then
   if [[ ${1:-} != --policy ]]; then echo '12 seats require a policy preflight' >&2; exit 1; fi
 fi
 mkdir "$out"
+# Set gate flags before either process starts. The preflight peer and native
+# process inherit the same mode flags; no command below reassigns them.
+unset DUZ_EVAL_SMOKE DUZ_EVAL_TRACE DUZ_EVAL_TERRAIN DUZ_DUEL DUZ_IN
+export DUZ_EVAL_SOCKET="$out/eval.sock" DUZ_EVAL_SEATS="$seats"
+if [[ $seats == 2 ]]; then export DUZ_EVAL_SMOKE=1; fi
 if [[ ${1:-} == --terrain ]]; then
   export DUZ_EVAL_TERRAIN="$out/terrain.in"
   repo=$(realpath "$here/../..")
@@ -19,7 +24,6 @@ if [[ ${1:-} == --terrain ]]; then
   python3 "$here/terrain-peer.py" "$out/eval.sock" "$out/terrain.out" > "$out/peer.log" 2>&1 &
 elif [[ ${1:-} == --policy ]]; then
   shift
-  unset DUZ_EVAL_TRACE
   repo=$(realpath "$here/../..")
   tsx "$repo/packages/evals/scripts/hlds-peer.ts" "$out/eval.sock" "$@" "$out/policy" > "$out/peer.log" 2>&1 &
 else
@@ -31,9 +35,6 @@ trap 'kill "$peer" 2>/dev/null || true' EXIT
 for _ in $(seq 1 50); do [[ ! -S $out/eval.sock ]] || break; sleep .1; done
 [[ -S $out/eval.sock ]]
 cd "$host"
-export DUZ_EVAL_SOCKET="$out/eval.sock" DUZ_EVAL_SEATS="$seats"
-unset DUZ_EVAL_SMOKE
-if [[ $seats == 2 ]]; then export DUZ_EVAL_SMOKE=1; fi
 export LD_LIBRARY_PATH="$host:${HLDS_LIBRARIES:?Set 32-bit library path}"
 {
   sleep 18
