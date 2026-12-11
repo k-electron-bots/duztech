@@ -20,19 +20,34 @@ VALID = b'H 2 4 2\n'+snapshot(0)+b''.join(f'T {t}\n'.encode()+b''.join(f'F {i} {
 class Offline(unittest.TestCase):
     def test_peer_valid_and_pinned(self):
         self.assertEqual(sha256(WIRE).hexdigest(),'5da4f6c4419cf72744ade13bedf464d82ec25b60c04412d83e9c1b448785157d')
-        actual=[]; raw=[]; requested=[]
-        serve(BytesIO(VALID).readline,actual.append,raw.append,requested.append,WIRE)
-        self.assertEqual(actual,requested); self.assertEqual(actual,[WIRE,b'STOP\n']); self.assertEqual(b''.join(raw),VALID)
+        actual=[]; raw=[]; requested=[]; completed=[]
+        serve(BytesIO(VALID).readline,lambda x: actual.append(x) or len(x),raw.append,requested.append,completed.append,WIRE)
+        self.assertEqual(completed,[len(WIRE),5]); self.assertEqual(actual,requested); self.assertEqual(actual,[WIRE,b'STOP\n']); self.assertEqual(b''.join(raw),VALID)
 
     def test_peer_rejects_early_wrong_s5_and_send_once(self):
         for pattern,replacement,expected in [(b'H 2 4 2',b'H 2 3 2',[]),(b'S 5 0 5 0 0',b'S 5 1 0 0 0',[WIRE]),(b'S 5 0 5 0 0',b'S 5 0 5 1 0',[WIRE]),(b'T 4',b'T 5',[WIRE]),(b'P 2 2 1',b'P 2 1 1',[])]:
             actual=[]
-            with self.assertRaises(ValueError): serve(BytesIO(VALID.replace(pattern,replacement,1)).readline,actual.append,lambda _:None,lambda _:None,WIRE)
+            with self.assertRaises(ValueError): serve(BytesIO(VALID.replace(pattern,replacement,1)).readline,lambda x: actual.append(x) or len(x),lambda _:None,lambda _:None,lambda _:None,WIRE)
             self.assertEqual(actual,expected)
 
     def test_peer_terminal_eof_and_wire(self):
         for data,wire in [(VALID[:-1],WIRE),(VALID+b'X\n',WIRE),(VALID.replace(b'peer-stop',b'round-complete'),WIRE),(VALID,WIRE+b'X')]:
-            with self.assertRaises(ValueError): serve(BytesIO(data).readline,lambda _:None,lambda _:None,lambda _:None,wire)
+            with self.assertRaises(ValueError): serve(BytesIO(data).readline,len,lambda _:None,lambda _:None,lambda _:None,wire)
+
+    def test_peer_short_send_and_timeout_are_not_eof(self):
+        attempted=[]; completed=[]
+        with self.assertRaisesRegex(ValueError,'short'):
+            serve(BytesIO(VALID).readline,lambda x:len(x)-1,lambda _:None,attempted.append,completed.append,WIRE)
+        self.assertEqual(attempted,[WIRE]); self.assertEqual(completed,[])
+        data=BytesIO(VALID)
+        def times_out(n):
+            chunk=data.readline(n)
+            if not chunk: raise TimeoutError('not a remote EOF')
+            return chunk
+        with self.assertRaises(TimeoutError):
+            serve(times_out,len,lambda _:None,lambda _:None,lambda _:None,WIRE)
+        with self.assertRaises(ValueError):
+            serve(BytesIO(VALID.replace(snapshot(5),b'')).readline,len,lambda _:None,lambda _:None,lambda _:None,WIRE)
 
     def test_launch_fail_closed(self):
         gates = dict.fromkeys(REQUIRED_GATES, True)

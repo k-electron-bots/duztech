@@ -22,8 +22,8 @@ def wire(fixture):
     return ('A 0 2\n' + ''.join('C '+' '.join(map(str,row))+'\n' for row in rows)).encode('ascii')
 
 
-def serve(read, send, capture, sent, frozen_wire):
-    """Read bounded binary lines; caller records before every attempted send."""
+def serve(read, send, capture, attempted, completed, frozen_wire):
+    """Sender must return the exact actual byte count; timeout propagates as failure."""
     require(wire(Path(__file__).with_name('first-batch.jsonl').read_bytes()) == frozen_wire, 'wire pin')
     def line():
         s = read(4097)
@@ -48,13 +48,18 @@ def serve(read, send, capture, sent, frozen_wire):
         for seat in (1, 2):
             f = row(b'V', seat, 4)
             require(all(0 <= int(x) <= 15 for x in f[2:]), 'visibility')
+    def transmit(data):
+        attempted(data)
+        n = send(data)
+        require(type(n) is int and n == len(data), 'short or unverified send')
+        completed(n)
     exact(b'H 2 4 2\n'); snapshot(0)
-    sent(frozen_wire); send(frozen_wire)
+    transmit(frozen_wire)
     for tick in range(5):
         exact(f'T {tick}\n'.encode())
         for seat in (1, 2): living(b'F', seat, 20)
     snapshot(5)
-    sent(b'STOP\n'); send(b'STOP\n')
+    transmit(b'STOP\n')
     exact(b'Q 5 peer-stop\n')
     unexpected = read(4097)
     if unexpected: capture(unexpected)
