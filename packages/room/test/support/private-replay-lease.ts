@@ -11,6 +11,52 @@ type Receipt = { operation: number; tick: number } & (
     }
 )
 
+function asRecord(value: unknown): Record<string, unknown> {
+  if (value === null || typeof value !== 'object' || Array.isArray(value))
+    throw Error('expected receipt object')
+  return value as Record<string, unknown>
+}
+
+function safeInt(value: unknown): value is number {
+  return typeof value === 'number' && Number.isSafeInteger(value) && value >= 0
+}
+
+function digest(value: unknown): value is string {
+  return typeof value === 'string' && /^[a-f0-9]{64}$/.test(value)
+}
+
+function decodeReceipt(input: unknown): Receipt {
+  const raw: unknown = typeof input === 'string' ? JSON.parse(input) : input
+  const row = asRecord(raw)
+  const { operation, tick, kind, seats } = row
+  if (!safeInt(operation) || operation === 0 || !safeInt(tick) || !Array.isArray(seats))
+    throw Error('invalid receipt header or seats')
+  if (kind === 'admission') {
+    const parsed = Array.from(seats, (value) => {
+      const { playerId, hash, accepted } = asRecord(value)
+      if (!safeInt(playerId) || playerId === 0 || !digest(hash) || !Array.isArray(accepted))
+        throw Error('invalid admission seat')
+      const sequences = Array.from(accepted, (seq: unknown) => {
+        if (!safeInt(seq)) throw Error('invalid accepted sequence')
+        return seq
+      })
+      return { playerId, hash, accepted: sequences }
+    })
+    return { operation, tick, kind, seats: parsed }
+  }
+  if (kind !== 'step') throw Error('unknown receipt kind')
+  const terminal = row.terminal
+  if (terminal !== undefined && terminal !== 'T' && terminal !== 'CT' && terminal !== 'draw')
+    throw Error('invalid step terminal')
+  const parsed = Array.from(seats, (value) => {
+    const { playerId, applied, appliedPayloadHash } = asRecord(value)
+    if (!safeInt(playerId) || playerId === 0 || !safeInt(applied) || !digest(appliedPayloadHash))
+      throw Error('invalid step seat')
+    return { playerId, applied, appliedPayloadHash }
+  })
+  return { operation, tick, kind, seats: parsed, ...(terminal === undefined ? {} : { terminal }) }
+}
+
 type FakePort = {
   admit: (operation: number, tick: number, packets: readonly Uint8Array[]) => void
   stepOne: (operation: number, tick: number) => void
@@ -30,7 +76,7 @@ export function privateReplayLease(
   baseline: ReplayBaseline,
   commandCount: number,
   timeoutMs: number,
-  createFakePort: (receive: (receipt: Receipt) => void) => FakePort,
+  createFakePort: (receive: (receipt: unknown) => void) => FakePort,
 ) {
   const base = structuredClone(baseline)
   const prior = commonReplaySequence(base, commandCount)
@@ -57,7 +103,13 @@ export function privateReplayLease(
   }
 
   const port = createFakePort((source) => {
-    const r = structuredClone(source)
+    let r: Receipt
+    try {
+      r = decodeReceipt(source)
+    } catch {
+      abort('malformed receipt: decode or shape validation failed')
+      return
+    }
     receipts.push(r)
     if (sealed) return // Preserve late evidence; never let it reopen the lease.
     const active = pending

@@ -71,7 +71,7 @@ function fixture(
       seats: baseline.seats.map(({ playerId }) => ({
         playerId,
         applied: 41 + advance,
-        appliedPayloadHash: mode === 'wrong-payload' ? 'wrong' : payloads[advance - 1],
+        appliedPayloadHash: mode === 'wrong-payload' ? '0'.repeat(64) : payloads[advance - 1],
       })),
       ...(mode === 'early' && advance === 2 ? { terminal: 'CT' as const } : {}),
     }
@@ -164,5 +164,54 @@ it('rejects unchanged sequence with a wrong applied payload digest', async () =>
   await lease.admit(packets)
   await expect(lease.step()).rejects.toThrow('invalid step receipt')
   await expect(lease.step()).rejects.toThrow('invalid step receipt')
+  expect(step).toHaveBeenCalledTimes(1)
+})
+
+it.each([
+  ['missing seats', (operation: number, tick: number) => ({ kind: 'step', operation, tick })],
+  [
+    'non-array seats',
+    (operation: number, tick: number) => ({ kind: 'step', operation, tick, seats: {} }),
+  ],
+  ['malformed JSON', () => '{'],
+  [
+    'throwing receipt accessor',
+    () => ({
+      get seats() {
+        throw Error('unreadable')
+      },
+    }),
+  ],
+] as const)('seals on %s before letting any later operation run', async (_name, broken) => {
+  const admit = vi.fn()
+  const step = vi.fn()
+  const lease = privateReplayLease(baseline, 5, 30, (receive) => ({
+    admit: (operation, tick, input) => {
+      admit()
+      receive({
+        kind: 'admission',
+        operation,
+        tick,
+        seats: input.map((p, i) => ({
+          playerId: i + 101,
+          hash: sha(p),
+          accepted: [42, 43, 44, 45, 46],
+        })),
+      })
+    },
+    stepOne: (operation, tick) => {
+      step()
+      receive(broken(operation, tick + 1))
+    },
+  }))
+  await lease.admit(packets)
+  await expect(lease.step()).rejects.toThrow('malformed receipt')
+  await expect(lease.step()).rejects.toThrow('malformed receipt')
+  await expect(lease.admit(packets)).rejects.toThrow('malformed receipt')
+  expect(lease.inspect()).toMatchObject({
+    tick: 300,
+    sealed: expect.stringContaining('malformed receipt'),
+  })
+  expect(admit).toHaveBeenCalledTimes(1)
   expect(step).toHaveBeenCalledTimes(1)
 })
