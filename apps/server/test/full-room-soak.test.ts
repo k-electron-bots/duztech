@@ -91,6 +91,7 @@ describe('E29: 12-client soak (6v6 full room)', () => {
     type Client = {
       ws: WebSocket
       id: number
+      host: boolean
       snaps: Snap[]
       snapBytes: number[]
       errors: string[]
@@ -101,7 +102,7 @@ describe('E29: 12-client soak (6v6 full room)', () => {
       new Promise<Client>((resolve, reject) => {
         const ws = new WebSocket(`ws://localhost:${PORT}/ws`)
         sockets.push(ws)
-        const rec: Client = { ws, id: -1, snaps: [], snapBytes: [], errors: [] }
+        const rec: Client = { ws, id: -1, host: false, snaps: [], snapBytes: [], errors: [] }
         const timer = setTimeout(() => reject(new Error(`Client ${i + 1}: welcome timeout`)), 10000)
         ws.on('message', (d) => {
           const raw = d.toString()
@@ -109,6 +110,7 @@ describe('E29: 12-client soak (6v6 full room)', () => {
           if (m.t === 'welcome') {
             clearTimeout(timer)
             rec.id = m.id
+            rec.host = m.host
             if (i === 0) code = m.code
             resolve(rec)
           } else if (m.t === 'snap') {
@@ -141,11 +143,32 @@ describe('E29: 12-client soak (6v6 full room)', () => {
       )
       if (errors.length) throw new Error(`E29 client errors: ${errors.join('; ')}`)
     }
+    // Use the public host setting before anyone joins a team. Auto-fill can otherwise
+    // race seat admission and count a bot in the team's balance check.
+    const setupDeadline = Date.now() + 15000
     for (let i = 0; i < 12; i++) {
       const c = await connect(i)
       clients.push(c)
       assertNoClientErrors()
-      c.ws.send(JSON.stringify({ t: 'team', team: teamFor(i) }))
+      if (i === 0) {
+        expect(c.host).toBe(true)
+        c.ws.send(JSON.stringify({ t: 'bots', max: 6, fill: false }))
+      }
+      // Waiting rooms with only one represented team do not advance the game tick.
+      // Verify actual server seat admission before proceeding, then independently
+      // verify the final roster from wire snapshots once both teams are present.
+      const team = teamFor(i)
+      c.ws.send(JSON.stringify({ t: 'team', team }))
+      for (;;) {
+        assertNoClientErrors()
+        const room = srv.rooms.get(code)
+        const player = room?.game.players.get(c.id)
+        if (room && !room.fillBotsOn && player && player.team === team && !player.bot) break
+        if (Date.now() >= setupDeadline) {
+          throw new Error(`E29 team admission not observed: id=${c.id} team=${team}`)
+        }
+        await new Promise((resolve) => setTimeout(resolve, 20))
+      }
     }
     expect(code).not.toBe('')
     const expectedIds = clients.map((c) => c.id)
@@ -207,6 +230,11 @@ describe('E29: 12-client soak (6v6 full room)', () => {
         `client ${c.id}: measured snapshots must retain the 12 human team seats`,
       ).toBe(true)
     }
+
+    console.log(
+      `E29 human roster: ${clients.map((c, i) => `${c.id}:${teamFor(i)}`).join(', ')}; ` +
+        `verified ${clients.reduce((sum, c) => sum + c.snaps.length, 0)} measured snapshots`,
+    )
 
     // --- bar 1: server tick budget.
     const tt = srv.tickTimes
