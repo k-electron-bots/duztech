@@ -94,6 +94,7 @@ export function buildTally(md: string): string {
       `${unclassified.length ? ` | UNCLASSIFIED ${unclassified.join(', ')}` : ''}.`,
     '> Regenerate: `UPDATE_TALLY=1 pnpm --filter @duztech/sim exec vitest run test/fidelity-tally.test.ts`.',
     '> Rule order (first match wins): PRODUCT CALL, OOS/DNP, superseded/N/A, GAP, OPEN/ticketed/deviation, part VERIFIED, accepted-as-unknown, PORTED, status starting with [R]/[E]/[U], TESTED, VERIFIED (data-identity), VERIFIED, [R]/[E]/[U] anywhere, CHECKED.',
+    '> Stale-tally pitfall (judge-recorded 2026-12-10): a branch based on pre-#992 main shows a stale-tally failure - checked-in OPEN 135 / VERIFIED 49 vs computed OPEN 136 / VERIFIED 48. Resolve by rebasing onto post-#992 main and regenerating; do not hand-patch counts.',
   ]
   return lines.join('\n')
 }
