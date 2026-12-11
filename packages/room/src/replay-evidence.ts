@@ -1,5 +1,5 @@
 import type { Cmd } from '@duztech/protocol'
-import type { GameEvent } from '@duztech/sim'
+import type { GameEvent, PlayerInput } from '@duztech/sim'
 
 export type ReplayBaseline = {
   tick: number
@@ -23,6 +23,7 @@ export type ReplayEvidenceRow =
       command: Cmd | null
       droppedSeqs: number[]
     }
+  | { kind: 'applied'; tick: number; playerId: number; input: PlayerInput }
   | { kind: 'step'; fromTick: number; toTick: number; events: GameEvent[] }
 
 export function commonReplaySequence(b: ReplayBaseline, commandCount: number) {
@@ -119,6 +120,7 @@ export class ReplayEvidenceRecorder {
       this.issues.push('command or step before valid baseline')
       return
     }
+    if (row.kind === 'applied') return // Bound to the exact input separately by the adapter.
     if (row.kind === 'admission' || row.kind === 'consumption') {
       if (!this.initial.seats.some((s) => s.playerId === row.playerId)) {
         this.issues.push('unmapped seat')

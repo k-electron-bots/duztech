@@ -463,6 +463,17 @@ export class Room {
       // Not while the game waits to start: the tick counter may not move, which would ping every call.
       if (!g.awaitingStart && (g.tick + seat.id) % PING_EVERY_TICKS === 0) this.pingSeat(seat.id)
     }
+    if (this.replayEvidence)
+      for (const playerId of this.seats.keys()) {
+        const player = g.players.get(playerId)
+        if (player)
+          this.replayEvidence({
+            kind: 'applied',
+            tick: g.tick,
+            playerId,
+            input: structuredClone(player.input),
+          })
+      }
     const fromTick = g.tick
     const events = g.step()
     this.replayEvidence?.({
