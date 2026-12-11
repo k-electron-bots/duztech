@@ -1,0 +1,57 @@
+from hashlib import md5
+from pathlib import Path
+
+HERE = Path(__file__).resolve().parent
+
+
+def read(name):
+    return (HERE / name).read_bytes()
+
+
+def capture(name, prefix):
+    rows = {}
+    for line in read(name + '.capture.txt').decode().splitlines():
+        if not line.startswith(prefix + ' '):
+            continue
+        data = dict(field.split('=', 1) for field in line.split()[1:])
+        rows.setdefault(int(data['row']), []).append(data)
+    return rows
+
+
+for index, checksum in enumerate((
+    '8e98f8331463b7ab5819461f985d7333',
+    '2372d033615cd1c3f6fc19e4ac9b3478',
+), 1):
+    snapshots = [read(f'H80-40-{run}.out{index}.csv') for run in ('r1', 'r2', 'c1')]
+    assert snapshots[0] == snapshots[1] == snapshots[2]
+    assert len(snapshots[0].splitlines()) == 121
+    assert md5(snapshots[0]).hexdigest() == checksum
+assert read('H80-40-r1.capture.txt') == read('H80-40-r2.capture.txt')
+for name, release in [('H80-40-r1', 70), ('H80-41-r1', 71), ('open-40-r1', 70)]:
+    held = [i for i, line in enumerate(read(f'hold{release - 30}.csv').splitlines())
+            if line.split(b',')[3] == b'4']
+    assert held == list(range(30, release))
+    states = capture(name, 'DUZDUCK')
+    traces = capture(name, 'DUZUNDOCK')
+    assert list(states) == list(range(30, 120))
+    assert all(len(row) == 1 for row in states.values())
+    assert read(name + '.capture.txt').splitlines()[-1].startswith(b'DUZDUCK ')
+    if name.startswith('open'):
+        assert list(traces) == [release]
+        assert [trace['phase'] for trace in traces[release]] == ['first', 'stand']
+        assert all(t['startsolid'] == t['allsolid'] == '0' for t in traces[release])
+        assert states[release][0]['bInDuck'] == states[release][0]['flDuckTime'] == '0'
+        continue
+    assert list(traces) == list(range(release, 120))
+    for index, row in traces.items():
+        assert len(row) == 1
+        t = row[0]
+        assert t['phase'] == 'first'
+        assert t['held'] == t['ducked'] == t['hull'] == '0'
+        assert t['in'] == t['startsolid'] == t['allsolid'] == '1'
+        assert t['z'] == '-27.9687996' and t['testz'] == '-9.96879959'
+        state = states[index][0]
+        assert state['bInDuck'] == '1' and state['btn'] == '0'
+        assert state['org'] == '-2499.9900,-987.9900,-27.9688'
+        assert int(t['timer']) == int(state['flDuckTime']) == 1000 - 10 * (index - 30)
+print('OK: blocked 40/41, open 40, threshold crossing, repeat and probe neutrality')

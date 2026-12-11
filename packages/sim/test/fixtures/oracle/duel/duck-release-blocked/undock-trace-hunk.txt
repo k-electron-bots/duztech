@@ -1,0 +1,17 @@
+Source-only probe; new lines shown without diff markers. The helper precedes PM_UnDuck.
+The first and stand call sites follow the existing traces at pristine lines 2068 and 2074.
+
+// DUZ rig-only log of the existing trace results, never an extra trace.
+static void DuzUnduckTrace(const char *phase, const pmtrace_t &tr, const vec3_t newOrigin)
+{
+	static bool enabled = getenv("DUZ_UNDOCK_TRACE") != nullptr && getenv("DUZ_DUEL") != nullptr;
+	if (!enabled || !pmove->server || pmove->player_index != 0 || (pmove->cmd.buttons & IN_DUCK)) return;
+	extern int g_duzRowDuel[3];
+	printf("DUZUNDOCK phase=%s row=%d held=%d in=%d ducked=%d hull=%d timer=%.9g z=%.9g testz=%.9g ground=%d startsolid=%d allsolid=%d ent=%d\n",
+		phase, g_duzRowDuel[1], !!(pmove->cmd.buttons & IN_DUCK), (int)pmove->bInDuck,
+		!!(pmove->flags & FL_DUCKING), pmove->usehull, (float)pmove->flDuckTime,
+		pmove->origin[2], newOrigin[2], pmove->onground, (int)tr.startsolid, (int)tr.allsolid, tr.ent);
+}
+
+	DuzUnduckTrace("first", trace, newOrigin);
+		DuzUnduckTrace("stand", trace, newOrigin);
