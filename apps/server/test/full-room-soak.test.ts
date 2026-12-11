@@ -30,6 +30,37 @@ const SOAK_MS = 5000
 
 type Snap = Extract<ServerMsg, { t: 'snap' }>
 
+type RosterPlayer = Pick<Snap['players'][number], 'id' | 'bot' | 'team' | 'alive'>
+const teamFor = (i: number): 'T' | 'CT' => (i % 2 === 0 ? 'T' : 'CT')
+const activeRoster = (
+  players: readonly RosterPlayer[],
+  ids: readonly number[],
+  requireAlive: boolean,
+) =>
+  players.length === 12 &&
+  ids.length === 12 &&
+  new Set(ids).size === 12 &&
+  ids.every((id, i) =>
+    players.some(
+      (p) => p.id === id && !p.bot && p.team === teamFor(i) && (!requireAlive || p.alive),
+    ),
+  )
+
+it('requires all connected human IDs on the intended teams, including after a death', () => {
+  const ids = Array.from({ length: 12 }, (_, i) => i + 1)
+  const humans = ids.map((id, i) => ({ id, team: teamFor(i), bot: false, alive: true }))
+  const replaced = [...humans.slice(0, 11), { id: 1012, team: teamFor(11), bot: true, alive: true }]
+  expect(replaced.filter((player) => player.alive).length).toBe(12) // the old ready gate accepted it
+  expect(activeRoster(replaced, ids, true)).toBe(false)
+  expect(activeRoster(replaced, ids, false)).toBe(false)
+  expect(activeRoster(humans, ids, true)).toBe(true)
+  const wrongTeam = humans.map((p) => (p.id === 12 ? { ...p, team: teamFor(0) } : p))
+  expect(activeRoster(wrongTeam, ids, true)).toBe(false)
+  const oneDead = humans.map((p) => (p.id === 12 ? { ...p, alive: false } : p))
+  expect(activeRoster(oneDead, ids, true)).toBe(false)
+  expect(activeRoster(oneDead, ids, false)).toBe(true)
+})
+
 const cmd = (seq: number, o: object = {}) => ({
   seq,
   forward: 0,
@@ -49,64 +80,100 @@ const cmd = (seq: number, o: object = {}) => ({
 
 describe('E29: 12-client soak (6v6 full room)', () => {
   const srv = startServer(PORT, { collectTickTimes: true })
-  afterAll(() => srv.stop())
+  const sockets: WebSocket[] = []
+  afterAll(() => {
+    for (const ws of sockets) ws.close()
+    srv.stop()
+  })
 
   it('full room: tick budget, snap size, delivery, shared state', async () => {
     // --- 12 real ws clients join one room and split 6v6.
-    const clients: {
+    type Client = {
       ws: WebSocket
       id: number
       snaps: Snap[]
       snapBytes: number[]
-    }[] = []
+      errors: string[]
+    }
+    const clients: Client[] = []
     let code = ''
     const connect = (i: number) =>
-      new Promise<{ ws: WebSocket; id: number; snaps: Snap[]; snapBytes: number[] }>(
-        (resolve, reject) => {
-          const ws = new WebSocket(`ws://localhost:${PORT}/ws`)
-          const rec = { ws, id: -1, snaps: [] as Snap[], snapBytes: [] as number[] }
-          ws.on('message', (d) => {
-            const raw = d.toString()
-            const m = JSON.parse(raw) as ServerMsg
-            if (m.t === 'welcome') {
-              rec.id = m.id
-              if (i === 0) code = m.code
-              resolve(rec)
-            } else if (m.t === 'snap') {
-              rec.snaps.push(m)
-              rec.snapBytes.push(raw.length)
+      new Promise<Client>((resolve, reject) => {
+        const ws = new WebSocket(`ws://localhost:${PORT}/ws`)
+        sockets.push(ws)
+        const rec: Client = { ws, id: -1, snaps: [], snapBytes: [], errors: [] }
+        const timer = setTimeout(() => reject(new Error(`Client ${i + 1}: welcome timeout`)), 10000)
+        ws.on('message', (d) => {
+          const raw = d.toString()
+          const m = JSON.parse(raw) as ServerMsg
+          if (m.t === 'welcome') {
+            clearTimeout(timer)
+            rec.id = m.id
+            if (i === 0) code = m.code
+            resolve(rec)
+          } else if (m.t === 'snap') {
+            rec.snaps.push(m)
+            rec.snapBytes.push(raw.length)
+          } else if (m.t === 'error') {
+            rec.errors.push(m.message)
+            if (rec.id === -1) {
+              clearTimeout(timer)
+              reject(new Error(`Client ${i + 1}: ${m.message}`))
             }
-          })
-          ws.on('error', reject)
-          ws.on('open', () =>
-            ws.send(
-              JSON.stringify(
-                i === 0 ? { t: 'create', name: 'P1' } : { t: 'join', code, name: `P${i + 1}` },
-              ),
+          }
+        })
+        ws.on('error', (err) => {
+          clearTimeout(timer)
+          rec.errors.push(err.message)
+          reject(err)
+        })
+        ws.on('open', () =>
+          ws.send(
+            JSON.stringify(
+              i === 0 ? { t: 'create', name: 'P1' } : { t: 'join', code, name: `P${i + 1}` },
             ),
-          )
-          setTimeout(() => reject(new Error('welcome timeout')), 10000)
-        },
+          ),
+        )
+      })
+    const assertNoClientErrors = () => {
+      const errors = clients.flatMap((c, i) =>
+        c.errors.map((error) => `id=${c.id} team=${teamFor(i)}: ${error}`),
       )
+      if (errors.length) throw new Error(`E29 client errors: ${errors.join('; ')}`)
+    }
     for (let i = 0; i < 12; i++) {
       const c = await connect(i)
       clients.push(c)
-      c.ws.send(JSON.stringify({ t: 'team', team: i % 2 === 0 ? 'T' : 'CT' }))
+      assertNoClientErrors()
+      c.ws.send(JSON.stringify({ t: 'team', team: teamFor(i) }))
     }
     expect(code).not.toBe('')
+    const expectedIds = clients.map((c) => c.id)
+    expect(new Set(expectedIds).size).toBe(12)
 
-    // --- wait for the round to be live for everyone (freeze over, 12 alive).
-    const live = (s: Snap) =>
-      !s.waiting && s.tick >= s.freezeUntil && s.players.filter((p) => p.alive).length === 12
-    await new Promise<void>((resolve, reject) => {
-      const t = setInterval(() => {
-        if (clients[0]?.snaps.some(live)) {
-          clearInterval(t)
-          resolve()
-        }
-      }, 50)
-      setTimeout(() => reject(new Error('never went live')), 30000)
-    })
+    // --- wait for a current live snapshot with every socket's own human team seat.
+    // A bot can keep the generic 12-alive count full after a rejected team pick.
+    const deadline = Date.now() + 30000
+    for (;;) {
+      assertNoClientErrors()
+      const snap = clients[0]?.snaps.at(-1)
+      if (
+        snap &&
+        !snap.waiting &&
+        snap.tick >= snap.freezeUntil &&
+        activeRoster(snap.players, expectedIds, true)
+      )
+        break
+      if (Date.now() >= deadline) {
+        const seen =
+          snap?.players.map((p) => `${p.id}:${p.team}:${p.bot ? 'bot' : 'human'}`).join(', ') ??
+          'none'
+        const wanted = clients.map((c, i) => `${c.id}:${teamFor(i)}`).join(', ')
+        throw new Error(`E29 never reached the live human roster. Expected ${wanted}; saw ${seen}`)
+      }
+      await new Promise((resolve) => setTimeout(resolve, 50))
+    }
+    expect(clients.every((c) => c.ws.readyState === WebSocket.OPEN)).toBe(true)
 
     // --- soak: every client sends movement + periodic fire at a production cadence (3 cmds per
     // 30 ms), for SOAK_MS. Tick-time collection starts now (the loaded window).
@@ -130,6 +197,16 @@ describe('E29: 12-client soak (6v6 full room)', () => {
     })
     await new Promise((r) => setTimeout(r, SOAK_MS))
     for (const t of timers) clearInterval(t)
+
+    // A disconnect with a bot filling in must not silently change the measured workload.
+    assertNoClientErrors()
+    for (const c of clients) {
+      expect(c.snaps.length).toBeGreaterThan(0)
+      expect(
+        c.snaps.every((s) => activeRoster(s.players, expectedIds, false)),
+        `client ${c.id}: measured snapshots must retain the 12 human team seats`,
+      ).toBe(true)
+    }
 
     // --- bar 1: server tick budget.
     const tt = srv.tickTimes
