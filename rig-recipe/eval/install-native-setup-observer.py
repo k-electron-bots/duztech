@@ -48,7 +48,7 @@ updates = {
         ('    for(int i=0;i<n;++i) Move(p[i],batch[tick%kBatch][i]);', wrapped('    if (tick == 0) DuzSetup::First(tick, n, frozen);') + '    for(int i=0;i<n;++i) Move(p[i],batch[tick%kBatch][i]);'),
     ]),
     rules: edit(rules, [
-        ('#include "precompiled.h"', '#include "precompiled.h"' + wrapped('namespace DuzSetup { void Round(bool, bool); void Freeze(bool, bool, const char *); void EquipBegin(CBasePlayer *, bool); void Equip(CBasePlayer *); }')),
+        ('#include "precompiled.h"', '#include "precompiled.h"' + wrapped('namespace DuzSetup { __attribute__((visibility("hidden"))) void Round(bool, bool); __attribute__((visibility("hidden"))) void Freeze(bool, bool, const char *); __attribute__((visibility("hidden"))) void EquipBegin(CBasePlayer *, bool); __attribute__((visibility("hidden"))) void Equip(CBasePlayer *); }')),
         ('void EXT_FUNC CHalfLifeMultiplay::__API_HOOK(RestartRound)()\n{', 'void EXT_FUNC CHalfLifeMultiplay::__API_HOOK(RestartRound)()\n{' + wrapped('\tDuzSetup::Round(IsFreezePeriod(), m_bCompleteReset);')),
         ('\tm_bFreezePeriod = TRUE;\n\tm_bRoundTerminating = false;', wrapped('\tconst bool setupWasFrozen = IsFreezePeriod();') + '\tm_bFreezePeriod = TRUE;' + wrapped('\tDuzSetup::Freeze(setupWasFrozen, IsFreezePeriod(), \"restart\");') + '\tm_bRoundTerminating = false;'),
         ('\t// Freeze period expired: kill the flag\n\tm_bFreezePeriod = FALSE;', '\t// Freeze period expired: kill the flag' + wrapped('\tconst bool setupWasFrozen = IsFreezePeriod();') + '\tm_bFreezePeriod = FALSE;' + wrapped('\tDuzSetup::Freeze(setupWasFrozen, IsFreezePeriod(), \"freeze-end\");')),
@@ -83,7 +83,7 @@ text = text[:a] + section + text[b:]
 anchor = '#include "precompiled.h"'
 if text.count(anchor) != 1:
     raise SystemExit('Unexpected include anchor')
-updates[items] = text.replace(anchor, anchor + wrapped('namespace DuzSetup { void Notice(CBasePlayer *, const char *, int); }')).replace('\n', sep.decode()).encode()
+updates[items] = text.replace(anchor, anchor + wrapped('namespace DuzSetup { __attribute__((visibility("hidden"))) void Notice(CBasePlayer *, const char *, int); }')).replace('\n', sep.decode()).encode()
 for f, data in updates.items():
     f.write_bytes(data)
 (source / 'game_shared/bot/duz_native_setup_observer.inc').write_bytes((base / 'native-setup-observer.inc').read_bytes())

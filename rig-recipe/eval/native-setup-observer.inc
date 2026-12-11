@@ -3,7 +3,7 @@
 #include <string>
 #include <unistd.h>
 
-namespace DuzSetup {
+namespace DuzSetup { // Cross-object hooks are hidden; bridge-only functions are file-local.
 static FILE *sink;
 static unsigned long ordinal;
 static unsigned roundId;
@@ -36,21 +36,21 @@ static FILE *Row(const char *kind) {
     return f;
 }
 
-void Initial(bool frozen) {
+static void Initial(bool frozen) {
     static bool seen;
     if (!Output() || seen) return;
     seen = true;
     if (auto *f = Row("initial-state")) fprintf(f, " %d\n", int(frozen));
 }
 
-void Round(bool frozen, bool reset) {
+__attribute__((visibility("hidden"))) void Round(bool frozen, bool reset) {
     if (!Output()) return;
     Initial(frozen);
     ++roundId;
     if (auto *f = Row("round")) fprintf(f, " %d %d\n", int(frozen), int(reset));
 }
 
-void Freeze(bool before, bool after, const char *reason) {
+__attribute__((visibility("hidden"))) void Freeze(bool before, bool after, const char *reason) {
     if (!Output()) return;
     Initial(before);
     if (before == after) {
@@ -61,13 +61,13 @@ void Freeze(bool before, bool after, const char *reason) {
     if (auto *f = Row("freeze-edge")) fprintf(f, " %d %d %s\n", int(before), int(after), reason);
 }
 
-void EquipBegin(CBasePlayer *p, bool frozen) {
+__attribute__((visibility("hidden"))) void EquipBegin(CBasePlayer *p, bool frozen) {
     if (!Output() || !p->IsBot()) return;
     Initial(frozen);
     equipping = p;
 }
 
-void Equip(CBasePlayer *p) {
+__attribute__((visibility("hidden"))) void Equip(CBasePlayer *p) {
     if (p != equipping) return;
     equipping = nullptr;
     auto *f = Row("equip-complete");
@@ -87,22 +87,22 @@ void Equip(CBasePlayer *p) {
     fputc('\n',f);
 }
 
-void Notice(CBasePlayer *p, const char *kind, int value) {
+__attribute__((visibility("hidden"))) void Notice(CBasePlayer *p, const char *kind, int value) {
     if (p != equipping) return;
     if (auto *f = Row(kind)) fprintf(f, " %d %d\n", p->entindex(), value);
 }
 
-void Neutral(int seat) {
+static void Neutral(int seat) {
     if (auto *f = Row("pre-header-neutral")) fprintf(f, " %d\n", seat);
 }
 
-void First(unsigned tick, int seats, bool frozen) {
+static void First(unsigned tick, int seats, bool frozen) {
     if (auto *f = Row("first-command")) fprintf(f, " %u %d %d\n", tick, seats, int(frozen));
 }
 
 // Only the existing bridge stop can seal evidence. Never quit or alter the stop.
 // A separate receipt is written only after a successful durable data close.
-void Seal(const char *reason) {
+static void Seal(const char *reason) {
     if (!sink) return;
     FILE *f = sink;
     sink = nullptr;
