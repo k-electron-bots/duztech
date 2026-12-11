@@ -1,0 +1,171 @@
+{
+  "schema": "paired-shakedown-draft/1",
+  "status": "blocked",
+  "countedHours": false,
+  "pairId": "obs4-21001",
+  "attemptId": "obs4-21001-a01",
+  "ordinal": 1,
+  "approvedToLaunch": false,
+  "identity": {
+    "weightsHash": "d099e802f20f912c5af733c6a074bfaa6c4d2b0cb2799d07159205637ce1861c",
+    "temperature": 1,
+    "matchSeed": 21001,
+    "seatSeeds": [
+      1754638135,
+      1771415754,
+      1788193373,
+      1670750040,
+      1687527659,
+      1704305278,
+      1721082897,
+      1335197660,
+      1351975279,
+      1368752898,
+      1385530517,
+      1268087184
+    ],
+    "obsVersion": 4,
+    "cadence": {
+      "decisionHz": 20,
+      "cmdsPerMessage": 5
+    },
+    "clock": {
+      "reference": "real-time engine frames; 10 ms command msec",
+      "replica": "virtual 10 ms/tick"
+    }
+  },
+  "commands": {
+    "msec": 10,
+    "zeroLatency": true,
+    "floodGuard": false,
+    "reloadPulseCommandIndex": 0
+  },
+  "teams": [
+    "T",
+    "CT",
+    "T",
+    "CT",
+    "T",
+    "CT",
+    "T",
+    "CT",
+    "T",
+    "CT",
+    "T",
+    "CT"
+  ],
+  "half": 0,
+  "cell": 0,
+  "secondHalf": "not in initial pilot",
+  "budgetProposal": {
+    "commandTicks": 30000,
+    "terminal": "first completed round or command cap",
+    "wallTimeoutSeconds": {
+      "reference": 420,
+      "replica": 180
+    },
+    "onTimeout": "censored; retain artifacts and stop"
+  },
+  "modes": {
+    "smokePlacement": false,
+    "terrainFixture": false,
+    "nativeTrace": false,
+    "legacyDuel": false,
+    "legacyReplay": false
+  },
+  "checkpoint": "Stop after seed 21001; review both sides before 21002. No automatic retry.",
+  "reference": {
+    "engine": "retail HLDS 10211",
+    "transportProtocol": 2,
+    "build": "2fa3d0e81cc8e82d804b52c948edae0cec46b43b",
+    "runtimeSha256": {
+      "hlds_linux": "00740520c04a9bd76c2eaa3f6d6744ab74da93577a919018741045c7665e0497",
+      "engine_i486.so": "31ff0e221742d46567de9b0c215471bb37238a603b7b11a70e2c2671c55da899",
+      "steamclient.so": "7cceb10c5c24beed4684803c808bb88ec9c3c29df39347bad3ca6edf666ecf8e",
+      "cstrike/dlls/cs.so": "30456a55b07fa3c69701fa76e4863ae27d245e80b54939225409829416f3a0c1",
+      "cstrike/maps/aim_duztec.bsp": "4e949f6f122c0aa0253847631e22cc906f0b5ffce217580ef68bc9aea3fdc2fc",
+      "cstrike/maps/aim_duztec.nav": "d35abb2346a73c91aa44260abcfa784f489e2ac3979760f13461086e85857a08",
+      "cstrike/BotProfile.db": "d35bac20abd7c3b9a1b173b6829b1e2a2665cfbd7cc0c77296f1507eb3db6e32",
+      "cstrike/server.cfg": "6cd9baf898f41fceaba49c79c06da96f9bb1943121cc268790c0dc0cfbd7646b"
+    },
+    "ordinaryFreshArmor": 0,
+    "preflightFreezeSeconds": 0,
+    "stockFreezeSeconds": 6,
+    "existingDriver": {
+      "path": "rig-recipe/eval/smoke.sh",
+      "sha256": "d00df896bb9a58bd8f1ea1ba6bbe4730e1f38ba688e55f6e0590fa93a8e15d81",
+      "status": "bounded preflight only; no paired launch"
+    },
+    "proposedConfig": {
+      "status": "not applied or approved",
+      "mp_free_armor": 1,
+      "mp_freezetime": 6,
+      "sha256": null,
+      "requiresEffectiveCvarReadback": true,
+      "noSurvivorCarryClaim": true
+    }
+  },
+  "replica": {
+    "build": "2fa3d0e81cc8e82d804b52c948edae0cec46b43b",
+    "mapSha256": {
+      "packages/sim/src/maps/arena-boxes.json": "d860bcc115620758cc75874e0a3da681047f69db07a6fbee78ede3aea04514d4",
+      "packages/sim/src/maps/arena-bsp.json": "4c103d73479eb17c335182bb13147616384cb5bdcbae2816feb179b046abb78a",
+      "packages/sim/src/maps/arena-entities-full.json": "dbb42ce77db5bf1327c07979eaf6e16a8850bc55094a4b1317005af3c77a1ebe",
+      "packages/sim/src/maps/arena-entities.json": "faded49ff4357c5afc7fb85d7689eb10818bbb0da5e5c854a0e4850f5d07b2b3",
+      "packages/sim/src/maps/arena-hiding-spots.json": "2623742f4e713081f9370d92c405ad030983fa6076ae11f52b2a6d87f7226383",
+      "packages/sim/src/maps/arena-nav-areas.json": "c450a355b55bf97c2723be099047a1994850cd78cf9214de844c590fbc7f753d",
+      "packages/sim/src/maps/arena-nav-components.json": "da59a4d5550c12eb57b33980011efb92c83ddfa02e7552b78cf519f9795ceb93",
+      "packages/sim/src/maps/arena-nav.json": "7c18f0bfe7f59d509cd9299a1da9bbc17885b95113cdc4b9dd9a5f50c3a90d58",
+      "packages/sim/src/maps/arena-render.json": "67eababdb9c74191cc5431f6e4f24ffe10688abe663146239a2701a7799dd9ee",
+      "packages/sim/src/maps/arena.ts": "c5f8d45e3dc49b20a41992bbb867ac4b916650eaf985d6244cf6cdd09bd380bf"
+    },
+    "configSha256": {
+      "packages/sim/src/constants.ts": "6719f22f984e5d73b9455f60e97301b066dcd78a9ba2e0efdbe2d126ce6c1a24",
+      "packages/sim/src/game.ts": "6afea90e7e0b3ece5a58eed6788e0e0957095ac7c97e95f6410563402421a0a1",
+      "packages/room/src/room.ts": "fa6d16d84dc50c930e147cae6122789de6411504e0495432c71afda79af46042",
+      "apps/server/src/server.ts": "fe181ba53c6ae8a37356ea903098ebb474556cd901ddfa3fd63e683e68f80ea2",
+      "packages/evals/src/client.ts": "21081c72e991a45d787b7e28695decaeca37dfbbdd20482e1f14b10b38b69321",
+      "packages/evals/src/policy.ts": "3d8b818ff1248fc8020408b20f3cde3d10171f541b5d4a9845881e47bce56694",
+      "pnpm-lock.yaml": "64324a96a51ed3610330e44a379f7f20949a224c1b99f18bee6518ad8d6059ae"
+    },
+    "ordinaryFreshArmor": 100,
+    "freezeSeconds": 6,
+    "existingDriver": {
+      "path": "packages/evals/scripts/probe-fire.ts",
+      "sha256": "052389f0fac5f2fc93cf6cf490d8d88a224adb59d869cb04e910f4ec4b4fac0e",
+      "status": "independent replica policy only; no recorded command injection"
+    }
+  },
+  "inventory": {
+    "pistol": {
+      "T": [
+        "glock18",
+        20,
+        40
+      ],
+      "CT": [
+        "usp",
+        12,
+        24
+      ]
+    },
+    "also": [
+      "knife"
+    ],
+    "armorMatched": false,
+    "helmet": false,
+    "checks": [
+      "fresh spawn armor and helmet, full loadout, clip and reserve, health, spawn position and view for every seat",
+      "separate injured/full survivor reset and fresh respawn control",
+      "raw pickup and armor notices, order and scope",
+      "freeze transition plus movement/fire/allowed input controls"
+    ]
+  },
+  "blockers": [
+    "0 vs 100 armor under observed defaults; non-default native proposal not verified and survivor refill can still differ",
+    "paired runner and boundary attestation not implemented",
+    "paired replay translation and canonical event extraction not approved",
+    "freeze/timeout/round-end settings not matched",
+    "metrics and counter integration pending"
+  ]
+}

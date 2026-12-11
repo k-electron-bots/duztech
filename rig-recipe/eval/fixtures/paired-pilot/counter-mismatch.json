@@ -1,0 +1,36 @@
+{
+  "schema": "paired-normalized/1",
+  "commandsHash": "0000000000000000000000000000000000000000000000000000000000000000",
+  "rows": [
+    {
+      "decision": 0,
+      "batchIndex": 0,
+      "seat": 2,
+      "layer": "living",
+      "kind": "armor",
+      "value": "100"
+    },
+    {
+      "decision": 1,
+      "batchIndex": 2,
+      "seat": 1,
+      "layer": "event",
+      "kind": "shot"
+    },
+    {
+      "decision": 1,
+      "batchIndex": 2,
+      "seat": 2,
+      "layer": "event",
+      "kind": "kill",
+      "actor": 1,
+      "cause": "firearm"
+    }
+  ],
+  "counters": {
+    "shots": 1,
+    "deaths": 1,
+    "gunKills": 0,
+    "selfDeaths": 0
+  }
+}

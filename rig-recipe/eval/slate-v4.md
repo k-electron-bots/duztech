@@ -1,6 +1,6 @@
 # OBS v4 paired shakedown slate (draft, not cleared to launch)
 
-The [original OBS v3 slate](slate.md) is historical and unexecuted. This draft carries its seed order forward without changing it: **21001, 21002, 21003, 21004, 21005, 21006, 21007, 21008, 21009, 21010**. These are not qualification or smoke seeds. Run the reference side in order before replica follow-up. Do not substitute seeds or discard incomplete attempts. The first ten pairs are an uncounted shakedown, not a win-rate conclusion. No paired launch until the judge approves the matched manifests, replay interface and metrics plan below. No hours are authorized by this document.
+The [original OBS v3 slate](slate.md) is historical and unexecuted. This draft carries its seed order forward without changing it: **21001, 21002, 21003, 21004, 21005, 21006, 21007, 21008, 21009, 21010**. These are not qualification or smoke seeds. Run the reference side in order before replica follow-up. Do not substitute seeds or discard incomplete attempts. Only the first declared seed, 21001, is proposed for the initial zero-hour pilot. Pause after its first attempt for review before 21002. The full order is an uncounted shakedown, not a win-rate conclusion. See the [blocked matched manifest](pilot-v4-21001.draft.json) and [setup and interface proposal](pilot-v4-21001.md). No paired launch until the judge approves the matched manifests, replay interface and metrics plan below. No hours are authorized by this document.
 
 ## Fixed inputs and isolation
 
