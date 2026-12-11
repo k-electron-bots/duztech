@@ -125,6 +125,28 @@ describe('detectors', () => {
     expect(run(60 + 11 + 30)).toBe(1)
   })
 
+  it('ignores presses made inside the silencer lock when nothing is pressed after it (bc-v2 probe false positive)', () => {
+    // The real probe pattern (firewin seed 4, m4a1, 2026-12-10): a scope press attaches the silencer,
+    // the policy presses fire five times while the lock is legitimately closed, then never presses
+    // again. The lock is ~3.0 s; well after it lapses the gun is live but untouched - no hit allowed.
+    const d = new Detectors()
+    d.decision(0, 0, obs({ weapon: 'm4a1', ammo: 30 }), { ...emptyAction(), scope: true })
+    for (let i = 1; i <= 200; i++)
+      d.decision(0, i, obs({ weapon: 'm4a1', ammo: 30 }), {
+        ...emptyAction(),
+        fire: i >= 10 && i <= 50 && i % 10 === 0, // five presses, all inside the lock
+      })
+    expect(d.hits.filter((h) => h.kind === 'fire-dead')).toEqual([])
+    // Control: the same five presses AFTER the lock (no scope at all) must still trip the detector.
+    const d2 = new Detectors()
+    for (let i = 0; i <= 200; i++)
+      d2.decision(0, i, obs({ weapon: 'm4a1', ammo: 30 }), {
+        ...emptyAction(),
+        fire: i >= 10 && i <= 50 && i % 10 === 0,
+      })
+    expect(d2.hits.filter((h) => h.kind === 'fire-dead')).toHaveLength(1)
+  })
+
   it('reports a drowning again in a later life (respawn clears the dedupe)', () => {
     const d = new Detectors()
     const wet = obs(
