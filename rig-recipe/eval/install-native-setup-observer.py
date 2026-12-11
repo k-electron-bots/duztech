@@ -54,7 +54,9 @@ updates = {
         ('\t// Freeze period expired: kill the flag\n\tm_bFreezePeriod = FALSE;', '\t// Freeze period expired: kill the flag' + wrapped('\tconst bool setupWasFrozen = IsFreezePeriod();') + '\tm_bFreezePeriod = FALSE;' + wrapped('\tDuzSetup::Freeze(setupWasFrozen, IsFreezePeriod(), \"freeze-end\");')),
         ('\tm_bFreezePeriod = FALSE;\n\tm_bCompleteReset = true;', wrapped('\tconst bool setupWasFrozen = IsFreezePeriod();') + '\tm_bFreezePeriod = FALSE;' + wrapped('\tDuzSetup::Freeze(setupWasFrozen, IsFreezePeriod(), \"commence\");') + '\tm_bCompleteReset = true;'),
         ('\t\t\t\t\tm_bFreezePeriod = TRUE;', wrapped('\t\t\t\t\tconst bool setupWasFrozen = IsFreezePeriod();') + '\t\t\t\t\tm_bFreezePeriod = TRUE;' + wrapped('\t\t\t\t\tDuzSetup::Freeze(setupWasFrozen, IsFreezePeriod(), \"career\");')),
-        ('\tpPlayer->OnSpawnEquip();\n\tpPlayer->SetPlayerModel(false);', wrapped('\tDuzSetup::EquipBegin(pPlayer, IsFreezePeriod());') + '\tpPlayer->OnSpawnEquip();' + wrapped('\tDuzSetup::Equip(pPlayer);') + '\tpPlayer->SetPlayerModel(false);'),
+        # Restore the unchanged suffix at the last observer block. The numeric
+        # form leaves the compiler's original __FILE__ unchanged.
+        ('\tpPlayer->OnSpawnEquip();\n\tpPlayer->SetPlayerModel(false);', wrapped('\tDuzSetup::EquipBegin(pPlayer, IsFreezePeriod());') + '\tpPlayer->OnSpawnEquip();' + wrapped('\tDuzSetup::Equip(pPlayer);') + '#line 3848\n\tpPlayer->SetPlayerModel(false);'),
     ]),
 }
 # Scope to the two setup notices actually emitted by CItemKevlar::MyTouch.
