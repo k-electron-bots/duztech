@@ -47,6 +47,7 @@ describe('frozen exceedance thresholds', () => {
         dist2d: 500,
         shotsToKill: 3,
         hitgroup: i < headPct * 10 ? 'head' : 'chest',
+        weapon: 'ak47',
       }))
     const ok = compare(cell({ kills: mk(10) }), cell({ kills: mk(12) }))
     expect(f(ok, 'hitgroup share, head')?.status).toBe('ok')
@@ -55,7 +56,12 @@ describe('frozen exceedance thresholds', () => {
   })
   it('K/D per policy and shots to kill flag over 10%', () => {
     const kills = (s: number) =>
-      Array.from({ length: 1000 }, () => ({ dist2d: 500, shotsToKill: s, hitgroup: 'chest' }))
+      Array.from({ length: 1000 }, () => ({
+        dist2d: 500,
+        shotsToKill: s,
+        hitgroup: 'chest',
+        weapon: 'ak47',
+      }))
     const r = compare(
       cell({ kills: kills(3), policies: { p0: { kills: 600, deaths: 500 } } }),
       cell({ kills: kills(3.4), policies: { p0: { kills: 500, deaths: 500 } } }),

@@ -9,7 +9,7 @@
  */
 import { createHash } from 'node:crypto'
 import { mkdirSync, readFileSync, writeFileSync } from 'node:fs'
-import { loadArena } from '@duztech/sim'
+import { loadArena, WEAPONS } from '@duztech/sim'
 import { startServer } from '../../../apps/server/src/server'
 import { Detectors } from '../src/detectors'
 import { simTerrain } from '../src/duztech-adapter'
@@ -25,6 +25,9 @@ const load = (f: string, seed: number): Weights =>
   f === 'random' ? randomWeights(seed) : (JSON.parse(readFileSync(f, 'utf8')) as Weights)
 const wa = a === 'fuzz' ? randomWeights(11) : load(a, 11)
 const wb = b === 'fuzz' ? randomWeights(12) : load(b, 12)
+// The game's firearm ids: every WEAPONS entry whose class is not 'knife' (world causes such as
+// 'drown', 'fall', 'suicide', 'telefrag' are never in this table, so they never classify as gun).
+const FIREARM_IDS = new Set(WEAPONS.filter((w) => w.cls !== 'knife').map((w) => w.id))
 const fileHash = (f: string): string | null =>
   f === 'random' || f === 'fuzz' ? null : createHash('sha256').update(readFileSync(f)).digest('hex')
 const hashA = fileHash(a)
@@ -155,8 +158,8 @@ for (let seed = Number(from); seed <= Number(to); seed++) {
     }),
   )
   // Auditable gun-only classification: a kill event (killer != victim) counts as a GUN kill only
-  // when a weapon hit was recorded as its killing blow (hitgroup known). hitgroup 'unknown' means
-  // no weapon hit was recorded for that kill - a non-gun elimination - and it never counts here.
+  // when the kill event's authoritative weapon id is one of the game's firearm ids (FIREARM_IDS:
+  // every WEAPONS class except knife). hitgroup is retained per kill for audit but never classifies.
   const kills = res.aggregate.kills
   const policyScores = Object.values(res.aggregate.policies)
   evidence.push({
@@ -166,12 +169,13 @@ for (let seed = Number(from); seed <= Number(to); seed++) {
     openRoundTicks: res.aggregate.openRoundTicks,
     finalScore: res.finalScore,
     killEvents: kills.length,
-    gunKills: kills.filter((k) => k.hitgroup !== 'unknown').length,
-    nonGunKills: kills.filter((k) => k.hitgroup === 'unknown').length,
+    gunKills: kills.filter((k) => FIREARM_IDS.has(k.weapon)).length,
+    nonGunKills: kills.filter((k) => !FIREARM_IDS.has(k.weapon)).length,
     selfDeaths: policyScores.reduce((n, p) => n + (p.selfDeaths ?? 0), 0),
     deaths: policyScores.reduce((n, p) => n + p.deaths, 0),
     detectorHits: byKind,
     kills: kills.map((k) => ({
+      weapon: k.weapon,
       hitgroup: k.hitgroup,
       shotsToKill: k.shotsToKill,
       dist2d: k.dist2d,
@@ -215,7 +219,7 @@ writeFileSync(
       },
       bar: '>=1 gun kill in >=3 of 5 probe seeds, 5-sim-minute matches (spec 012)',
       gunKillDefinition:
-        'kill event (killer != victim) whose killing blow was a recorded weapon hit (hitgroup known)',
+        "kill event (killer != victim) whose authoritative weapon id is a firearm (any WEAPONS class except 'knife')",
       seeds: evidence,
       result: { seedsWithGunKill, seedsTotal: evidence.length, pass: seedsWithGunKill >= 3 },
     },

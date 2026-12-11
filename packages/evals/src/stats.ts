@@ -20,6 +20,8 @@ export interface KillSample {
   /** Shots the killer fired since their previous kill (or the round start) up to this kill. */
   shotsToKill: number
   hitgroup: string
+  /** The kill event's authoritative weapon id (sim WEAPONS id, or world cause for non-firearm kills). */
+  weapon: string
 }
 export interface PolicyScore {
   kills: number

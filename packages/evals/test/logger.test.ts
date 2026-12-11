@@ -52,7 +52,7 @@ describe('MatchLogger', () => {
     l.snap(snap(900, [{ t: 'roundEnd', winner: 'T' }], { roundWinner: 'T' }))
     const r = l.result()
     expect(r.rounds).toEqual([{ winner: 'T', lengthTicks: 300, firstContactTicks: 50 }])
-    expect(r.kills).toEqual([{ dist2d: 300, shotsToKill: 2, hitgroup: 'head' }])
+    expect(r.kills).toEqual([{ dist2d: 300, shotsToKill: 2, hitgroup: 'head', weapon: 'usp' }])
     expect(r.policies.p0).toEqual({ kills: 1, deaths: 1, selfDeaths: 0 })
     expect(r.speeds.length).toBe(2)
     expect(r.meta.latency).toBe('zero')
