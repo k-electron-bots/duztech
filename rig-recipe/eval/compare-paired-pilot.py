@@ -73,7 +73,7 @@ def validate(side, command_path, event_path, seats):
             need(packet['seat'] == seat and msg['t'] == 'input', 'command seat/type')
             need(len(msg['cmds']) == 5, 'missing command slots')
             for j, cmd in enumerate(msg['cmds']):
-                need(cmd['seq'] == i * 5 + j and (not cmd['reload'] or j == 0), 'command sequence/reload')
+                need(cmd['seq'] == side['priorSeq'] + 1 + i * 5 + j and (not cmd['reload'] or j == 0), 'command sequence/reload')
     rows = side['rows']
     need(bool(rows), 'empty capture')
     terminal = side['terminal']

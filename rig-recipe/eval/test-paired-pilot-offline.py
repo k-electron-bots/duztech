@@ -12,7 +12,7 @@ HERE = Path(__file__).resolve().parent
 def command(fire):
     return (json.dumps({'tick': 0, 'packets': [
         {'seat': s, 'message': {'t': 'input', 'cmds': [
-            {'seq': i, 'reload': False, 'fire': fire} for i in range(5)]}}
+            {'seq': i + 1, 'reload': False, 'fire': fire} for i in range(5)]}}
         for s in (1, 2)]}) + '\n').encode()
 
 
@@ -27,7 +27,7 @@ def case(raw):
         dict(kind='shot', seat=1, eventIndex=0, actor=1, cause='firearm', weapon='usp'),
         dict(kind='kill', seat=2, eventIndex=1, actor=1, cause='firearm', weapon='usp'))]
     terminal = dict(decision=0, batchIndex=3, seat=0, round=1, layer='terminal', kind='first-round-end', value='T')
-    return dict(schema='paired-normalized/3', seatCount=2, commandsHash=sha256(raw).hexdigest(),
+    return dict(schema='paired-normalized/3', seatCount=2, priorSeq=0, commandsHash=sha256(raw).hexdigest(),
                 sourceEventCount=2, commandCap=5, terminal=dict(tick=3, status='first-round-end', round=1, winner='T'),
                 counters=dict(shots=1, deaths=1, gunKills=1, selfDeaths=0),
                 rows=states[:2] + events + states[2:] + [terminal])

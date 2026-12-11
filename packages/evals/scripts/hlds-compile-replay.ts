@@ -3,16 +3,21 @@ import { createHash } from 'node:crypto'
 import { readFileSync } from 'node:fs'
 import { CmdSchema } from '@duztech/protocol'
 
-const [capture, seatText, baseText] = process.argv.slice(2)
+const [capture, seatText, baseText, lastSeqText] = process.argv.slice(2)
 const seats = Number(seatText)
 const replicaStartTick = Number(baseText)
+const priorSeq = Number(lastSeqText)
 if (
   !capture ||
   ![2, 12].includes(seats) ||
   !Number.isSafeInteger(replicaStartTick) ||
-  replicaStartTick < 0
+  replicaStartTick < 0 ||
+  !Number.isSafeInteger(priorSeq) ||
+  priorSeq < 0
 )
-  throw Error('need an input capture, seat count (2 or 12), and explicit replica start tick')
+  throw Error(
+    'need an input capture, seat count (2 or 12), explicit replica start tick, and prior replica ack',
+  )
 const source = readFileSync(capture)
 const sha = (data: Buffer | string) => createHash('sha256').update(data).digest('hex')
 const int = (s: string) => {
@@ -61,7 +66,7 @@ for (const row of source.toString('utf8').trimEnd().split('\n')) {
       throw Error('unsupported input bits or reload outside command 0')
     cmds[i].push(
       CmdSchema.parse({
-        seq: tick + k,
+        seq: priorSeq + 1 + tick + k,
         forward: f32(forward, 1),
         side: f32(side, 1),
         pitch: f32(pitch, 89),
@@ -96,6 +101,7 @@ console.error(
     translatedPacketsSha256: sha(packets),
     batches,
     replicaStartTick,
+    priorSeq,
     commandMsec: 10,
     status: 'transport compilation only; playback not approved or measured',
   }),
