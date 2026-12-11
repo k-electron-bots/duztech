@@ -4,6 +4,7 @@ import { TICK_RATE } from '../src/constants'
 import { Game, type GameEvent } from '../src/game'
 import { deployGun, newGun } from '../src/gun'
 import { loadArena } from '../src/maps/arena'
+import { requireValue } from './support/require-value'
 
 // Round-flow differential: a T replay bot kills a stationary CT with 3 spaced AK taps, the round
 // ends (T win), the round restarts ~290 rows later and both players respawn. Replayed input for
@@ -82,7 +83,7 @@ describe.each([
     g.phase = 'live'
     // Mirror the DUZ_GIVE=weapon_ak47 latch on the T.
     p.guns = { 1: newGun('ak47'), 3: newGun('knife') }
-    const ak = p.guns[1]!
+    const ak = requireValue(p.guns[1], 'p.guns[1]')
     ak.reserve = 90
     p.slot = 1
     p.lastSlot = 0
@@ -114,9 +115,9 @@ describe.each([
     const events: { tick: number; e: GameEvent }[] = []
 
     for (let i = 0; i < ent1.length; i++) {
-      const row = inp[i]!
+      const row = requireValue(inp[i], 'inp[i]')
       // Pin the CT to the oracle row (see header: the oracle never ran its physics).
-      const oc = ent2[i]!
+      const oc = requireValue(ent2[i], 'ent2[i]')
       ct.move.pos = [oc[C('ox')] as number, oc[C('oy')] as number, (oc[C('oz')] as number) - 36]
       ct.move.vel = [0, 0, 0]
       ct.move.onGround = false
@@ -139,7 +140,7 @@ describe.each([
       }
       for (const e of g.step()) events.push({ tick: g.tick, e })
 
-      const o = ent1[i]!
+      const o = requireValue(ent1[i], 'ent1[i]')
       const gun = p.guns[p.slot]
       const checks: [string, number, number, number][] = [
         ['T.pos.x', p.move.pos[0], o[C('ox')] as number, TOL_XY],

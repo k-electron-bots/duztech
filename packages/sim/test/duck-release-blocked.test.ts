@@ -2,6 +2,7 @@ import { readFileSync } from 'node:fs'
 import { describe, expect, it } from 'vitest'
 import { Bsp, type BspData } from '../src/bsp'
 import { newPlayerMove, stepPlayer } from '../src/movement'
+import { requireValue } from './support/require-value'
 
 /**
  * Row 1.363: a duck release that is BLOCKED (PM_UnDuck's trace starts solid) must leave the transition
@@ -171,7 +172,7 @@ describe('row 1.363: blocked duck release never finishes while released (rig duc
       }
     })
     // The pop lands the origin 18 up on the release row (README: proposed z -9.9688).
-    expect(states[70]!.z).toBeGreaterThan(FEET + 17)
+    expect(requireValue(states[70], 'states[70]').z).toBeGreaterThan(FEET + 17)
   })
 
   it('air arm: a released duck mid-transition never finishes airborne under a blocked undock [R @1f16a7f]', () => {

@@ -18,6 +18,7 @@ import {
 import { loadArena } from '../src/maps/arena'
 import { bulletSpread, Rng } from '../src/rng'
 import { weapon } from '../src/weapons'
+import { requireValue } from './support/require-value'
 
 // Differential acceptance for issue #22 (reference-measured, desktop only):
 // toggle burst, single press -> 3 shots within 30 ms; semi single press -> 1 shot, next blocked until +0.2 s.
@@ -121,7 +122,7 @@ describe('glock burst mode: toggle during reload (judge 12-10 re-scope; ruling (
     g.step()
     a.guns[2] = newGun('glock18')
     a.slot = 2
-    const gun = a.guns[2]!
+    const gun = requireValue(a.guns[2], 'a.guns[2]')
     gun.ammo = 5 // a full mag refuses the reload (startReload, w.mag check)
     deployGun(gun, g.tick)
     for (let i = 0; i < 90; i++) g.step() // deploy over
@@ -152,7 +153,9 @@ describe('glock burst mode: toggle during reload (judge 12-10 re-scope; ruling (
     for (let i = 0; i < 3; i++) g.step() // held for 3 frames, still mid-reload
     a.input = { ...a.input, scope: false } // released well before completion
     while (g.tick <= done + 5) g.step()
-    expect(gun.burstMode, 'no toggle: the engine re-checks the held button, finds it up').toBe(false)
+    expect(gun.burstMode, 'no toggle: the engine re-checks the held button, finds it up').toBe(
+      false,
+    )
   })
 
   it('a HELD attack2 re-toggles at the 0.3 s cooldown cadence (level-triggered branch)', () => {

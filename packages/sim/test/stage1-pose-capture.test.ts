@@ -4,6 +4,7 @@ import { gunzipSync } from 'node:zlib'
 import { expect, it } from 'vitest'
 import { parseCsv } from './support/divergence'
 import { parsePoseRows } from './support/resync-pose'
+import { requireValue } from './support/require-value'
 
 const raw = (p: string) =>
   gunzipSync(readFileSync(new URL(`./fixtures/oracle/duel/${p}.gz`, import.meta.url)))
@@ -44,7 +45,7 @@ it.each([
     for (const ent of [0, 1] as const) {
       expect(p1[ent].size).toBe(rows)
       for (const [row, { frame, ...rest }] of p1[ent]) {
-        const { frame: other, ...same } = p2[ent].get(row)!
+        const { frame: other, ...same } = requireValue(p2[ent].get(row), 'p2[ent].get(row)')
         expect(rest).toEqual(same)
         if (frame !== other) changed.push([ent, row])
       }

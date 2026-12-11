@@ -6,7 +6,14 @@
  * prints all reproduce is MEASURED float32-origin; the gait code is not wrong for it.
  */
 import { describe, it, expect } from 'vitest'
-import { loadVictimCsv, loadVictimPrints, replayVictim, spawnSeed, type PrintCheck } from './support/gait-replay'
+import {
+  loadVictimCsv,
+  loadVictimPrints,
+  replayVictim,
+  spawnSeed,
+  type PrintCheck,
+} from './support/gait-replay'
+import { requireValue } from './support/require-value'
 
 const DIR = 'test/fixtures/oracle/duel/stage1-capture'
 const load = (c: string) => ({
@@ -28,7 +35,10 @@ describe('float32-origin replay (spawn-seeded)', () => {
   }
 
   it('s6-l2 t=207.77: reproduces gy 132.6027, ym 3.5, blend0 60', () => {
-    const c = run('s6-l2').find((x) => x.t === 207.77)!
+    const c = requireValue(
+      run('s6-l2').find((x) => x.t === 207.77),
+      "run('s6-l2').find((x) => x.t === 207.77)",
+    )
     expect(c.gy).toBeCloseTo(132.6027, 3)
     expect(c.ym).toBe(3.5)
     expect(c.b0).toBe(60)
@@ -41,6 +51,10 @@ describe('float32-origin replay (spawn-seeded)', () => {
   // KNOWN rig mismatch of the replay tool, not an oracle value to match: the row-3285 print is
   // the tool's known-wrong output (root OPEN); the pin records the mismatch so a fix must re-derive it.
   it('s7-l4: reproduces all prints except the row-3285 residual', () => {
-    expect(run('s7-l4').filter((x) => !x.ok).map((x) => x.row)).toEqual([3285])
+    expect(
+      run('s7-l4')
+        .filter((x) => !x.ok)
+        .map((x) => x.row),
+    ).toEqual([3285])
   })
 })

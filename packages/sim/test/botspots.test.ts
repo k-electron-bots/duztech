@@ -4,6 +4,7 @@ import { describe, expect, it } from 'vitest'
 import { RETREAT_RANGE } from '../src/botreload'
 import { loadArena } from '../src/maps/arena'
 import type { Vec3 } from '../src/vec'
+import { requireValue } from './support/require-value'
 
 // The arena's nav hiding spots (rig export, aim_duztec.nav): data pin and geometric pin against the rig's own
 // FindNearbyRetreatSpot log (fixtures/oracle/nav-hiding-spots, retreat-checks.txt). Source function: cs_bot.cpp:875-890.
@@ -49,7 +50,14 @@ describe('arena hiding spots', () => {
         const cand = /cand=(\S*)/.exec(l)?.[1] ?? ''
         const pre = new Set(
           spots
-            .filter((s) => Math.hypot(s[0] - pos[0]!, s[1] - pos[1]!, s[2] - pos[2]!) <= range)
+            .filter(
+              (s) =>
+                Math.hypot(
+                  s[0] - requireValue(pos[0], 'pos[0]'),
+                  s[1] - requireValue(pos[1], 'pos[1]'),
+                  s[2] - requireValue(pos[2], 'pos[2]'),
+                ) <= range,
+            )
             .map(key),
         )
         const list = cand === '' ? [] : cand.split(';')

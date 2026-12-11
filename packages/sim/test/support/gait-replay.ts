@@ -14,6 +14,7 @@
  */
 import { readFileSync } from 'node:fs'
 import { gunzipSync } from 'node:zlib'
+import { requireValue } from './require-value'
 
 const FR = Math.fround
 const dv = new DataView(new ArrayBuffer(4))
@@ -30,7 +31,8 @@ const round4 = (v: number) => Math.round(v * 1e4) / 1e4
 export function reconF32(v: number): number {
   const c = FR(v)
   if (round4(c) === v) return c
-  let up = c, dn = c
+  let up = c,
+    dn = c
   for (let i = 0; i < 8; i++) {
     up = nextF32(up, 1)
     if (round4(up) === v) return up
@@ -79,7 +81,7 @@ export function loadVictimPrints(eventsPath: string): RigPrint[] {
   const out: RigPrint[] = []
   for (const line of readFileSync(eventsPath, 'utf8').split('\n')) {
     if (!line.startsWith('DUZPOSE ') || !line.includes(' victim ')) continue
-    const num = (re: RegExp) => Number(re.exec(line)![1])
+    const num = (re: RegExp) => Number(requireValue(re.exec(line), 're.exec(line)')[1])
     out.push({
       t: num(/t=(\S+)/),
       gy: num(/gaityaw=(\S+)/),
@@ -105,7 +107,14 @@ export interface EngGait {
 }
 
 /** One engine gait frame: StudioEstimateGait then CalculateYawBlend, float32 member storage. */
-export function engGaitStep(st: EngGait, ox: number, oy: number, oz: number, vyaw: number, dt: number): void {
+export function engGaitStep(
+  st: EngGait,
+  ox: number,
+  oy: number,
+  oz: number,
+  vyaw: number,
+  dt: number,
+): void {
   let dx = ox - st.px
   let dy = oy - st.py
   const dz = oz - st.pz
@@ -191,8 +200,20 @@ export interface PrintCheck {
 }
 
 /** Replay from the seed across the csv; compare the state at each rig print's row. */
-export function replayVictim(csv: VictimCsv, prints: RigPrint[], seed: EngGait & { fromRow: number }): PrintCheck[] {
-  const st: EngGait = { gy: seed.gy, ym: seed.ym, movement: seed.movement, b0: seed.b0, px: seed.px, py: seed.py, pz: seed.pz }
+export function replayVictim(
+  csv: VictimCsv,
+  prints: RigPrint[],
+  seed: EngGait & { fromRow: number },
+): PrintCheck[] {
+  const st: EngGait = {
+    gy: seed.gy,
+    ym: seed.ym,
+    movement: seed.movement,
+    b0: seed.b0,
+    px: seed.px,
+    py: seed.py,
+    pz: seed.pz,
+  }
   const checks: PrintCheck[] = []
   let pi = 0
   for (let k = seed.fromRow; k < csv.time.length && pi < prints.length; k++) {

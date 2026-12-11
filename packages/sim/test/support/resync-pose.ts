@@ -1,5 +1,6 @@
 import type { Player } from '../../src/game'
 import type { Csv } from './divergence'
+import { requireValue } from './require-value'
 
 // Per-entity state at the same end-of-command sample as out.csv, before the next command.
 // Stage 1 path 2 uses only the fixed 10 ms streams: one consumed command per captured row.
@@ -32,7 +33,8 @@ export type PoseRows = readonly [ReadonlyMap<number, PoseRow>, ReadonlyMap<numbe
 const width = POSE_CSV_HEADER.split(',').length
 const uint = (n: number, max = Number.MAX_SAFE_INTEGER): boolean =>
   Number.isSafeInteger(n) && n >= 0 && n <= max
-const isTimingMatch = (a: number, b: number): boolean => Math.abs(a - b) <= 0.00006 // four-decimal out.csv rounding
+const isTimingMatch = (a: number | undefined, b: number): boolean =>
+  a !== undefined && Math.abs(a - b) <= 0.00006 // four-decimal out.csv rounding
 const decimal = /^[+-]?(?:\d+(?:\.\d*)?|\.\d+)(?:[eE][+-]?\d+)?$/
 
 export function parsePoseRows(text: string, rig: readonly [Csv, Csv]): PoseRows {
@@ -111,13 +113,7 @@ export function parsePoseRows(text: string, rig: readonly [Csv, Csv]): PoseRows 
     const idx = entity === 1 ? 0 : 1
     const out = rig[idx].rows[row]
     const [r, e, t, m] = keys[idx] as [number, number, number, number]
-    if (
-      !out ||
-      out[r] !== row ||
-      out[e] !== ent ||
-      out[m] !== msec ||
-      !isTimingMatch(out[t]!, time)
-    )
+    if (!out || out[r] !== row || out[e] !== ent || out[m] !== msec || !isTimingMatch(out[t], time))
       bad('does not align to out.csv')
     if (byEntity[idx].has(row)) bad('duplicate entity/row')
     byEntity[idx].set(row, {
@@ -141,7 +137,7 @@ export function parsePoseRows(text: string, rig: readonly [Csv, Csv]): PoseRows 
       activity,
     })
   }
-  if (byEntity.some((rows, idx) => rows.size !== rig[idx]!.rows.length))
+  if (byEntity.some((rows, idx) => rows.size !== requireValue(rig[idx], 'rig[idx]').rows.length))
     throw new Error('incomplete path-2 pose CSV coverage')
   return byEntity
 }

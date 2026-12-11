@@ -3,6 +3,7 @@ import { duelEnv, replayCell } from './support/diffloop'
 import type { Csv } from './support/divergence'
 import { ledgerLine, type ResyncEvent } from './support/resync'
 import { parsePoseRows, POSE_CSV_HEADER, type PoseRow } from './support/resync-pose'
+import { requireValue } from './support/require-value'
 
 const header = ['row', 'ent', 'time', 'msec']
 const sample =
@@ -47,7 +48,8 @@ it('opt-in pose callback receives the divergent entity and row after CSV injecti
     captures,
   ) => {
     const ox = captures[0].header.indexOf('ox')
-    captures[0].rows[20]![ox]! += 5
+    const row = requireValue(captures[0].rows[20], 'capture row 20')
+    row[ox] = requireValue(row[ox], 'capture origin X') + 5
   }
   cell({
     events,
@@ -68,8 +70,12 @@ it('opt-in pose callback receives the divergent entity and row after CSV injecti
     },
   })
   expect(calls[0]).toEqual([1, 20, events[0]?.tick, events[0]?.rig])
-  expect(ledgerLine('test', events[0]!)).toContain('injection=out.csv+pose pose=injected')
+  expect(ledgerLine('test', requireValue(events[0], 'events[0]'))).toContain(
+    'injection=out.csv+pose pose=injected',
+  )
   const v1: ResyncEvent[] = []
   cell({ events: v1, mutate })
-  expect(ledgerLine('test', v1[0]!)).toContain('injection=out.csv-only pose=not-injected')
+  expect(ledgerLine('test', requireValue(v1[0], 'v1[0]'))).toContain(
+    'injection=out.csv-only pose=not-injected',
+  )
 })

@@ -8,9 +8,17 @@ import { botMemOf, botThink } from '../src/bot'
 import { ORACLE_DEFAULT_PROFILE } from '../src/botprofile'
 import { botHear } from '../src/botsense'
 import { newGun } from '../src/gun'
-import { Game } from '../src/game'
+import { Game, type Player } from '../src/game'
 import { loadArena } from '../src/maps/arena'
 import { Rng } from '../src/rng'
+import { requireValue } from './support/require-value'
+
+// The sampler still recognizes the historical optional diagnostic fields when present.
+type SampleMem = NonNullable<ReturnType<typeof botMemOf>> & {
+  hide?: { spot: unknown; until: number }
+  friend?: { waiting: boolean }
+}
+const sampleMem = (player: Player): SampleMem | undefined => botMemOf(player)
 const FG = Number(process.env.FG ?? 150)
 const WHO = process.env.PROFILE === 'legacy' ? 0.5 : ORACLE_DEFAULT_PROFILE
 // Oracle kill-weapon mix (docs/oracle-kills-falls-drowning.md): approximation of what bots carried from 74 primaries across all kill lines incl. join rounds (the doc's 75 excludes join rounds); 'none' = pistol only. Teamwork 50 is documented but unmodeled (no profile field, no pin).
@@ -65,10 +73,10 @@ function jams(seed: number, minutes: number) {
     jamB: 0,
   }
   const per: Record<string, number> = {}
-  const tag = (p: any, k: string) => {
-    const m = botMemOf(p) as any
+  const tag = (p: Player, k: string) => {
+    const m = requireValue(sampleMem(p), `bot memory for ${p.id}`)
     const hid = m.hide && m.hide.spot !== null && g.tick < m.hide.until
-    let s = hid
+    const s = hid
       ? 'hide'
       : m.attack && m.attack.ambushUntil > g.tick
         ? 'ambushOld'
@@ -77,7 +85,8 @@ function jams(seed: number, minutes: number) {
           : g.tick < m.unstickUntil
             ? 'unstick'
             : 'other'
-    per[k + ':' + s] = (per[k + ':' + s] ?? 0) + 1
+    const key = `${k}:${s}`
+    per[key] = (per[key] ?? 0) + 1
   }
   let botSeconds = 0
   const total = minutes * 3600
@@ -120,10 +129,10 @@ function jams(seed: number, minutes: number) {
       const inWin = t >= 3000 && t < 15000
       if (inWin) botSeconds += 2
       if (inWin) {
-        const e0 = !!(botMemOf(p) as any)?.wasEngaging
+        const e0 = !!sampleMem(p)?.wasEngaging
         E[e0 ? 'wE' : 'wN'] = (E[e0 ? 'wE' : 'wN'] ?? 0) + 1
       }
-      const mm = botMemOf(p) as any
+      const mm = sampleMem(p)
       const A = !!(mm && mm.fightSince >= 0 && g.tick - mm.lastEngaged <= FG)
       if (inWin) E[A ? 'wA' : 'wB']++
       const prev = last.get(p.id)
@@ -143,9 +152,9 @@ function jams(seed: number, minutes: number) {
         }
       }
       // The original metric: only windows where the bot still pushes forward.
-      const eng = !!(botMemOf(p) as any)?.wasEngaging
+      const eng = !!sampleMem(p)?.wasEngaging
       if (p.input.cmd.forward > 0 && nearAny) {
-        tag(p, (eng ? 'E' : 'N') + 'jam')
+        tag(p, `${eng ? 'E' : 'N'}jam`)
         E[A ? 'jamA' : 'jamB']++
         jamEvents++
         E[eng ? 'jamE' : 'jamN']++
@@ -156,8 +165,8 @@ function jams(seed: number, minutes: number) {
         E[A ? 'standA' : 'standB']++
         standEvents++
         E[eng ? 'standE' : 'standN']++
-        tag(p, (eng ? 'E' : 'N') + 'stand')
-        if ((botMemOf(p) as any)?.friend?.waiting) standWait++
+        tag(p, `${eng ? 'E' : 'N'}stand`)
+        if (sampleMem(p)?.friend?.waiting) standWait++
       }
     }
   }
@@ -168,7 +177,8 @@ it.skipIf(!process.env.JAMSTAND)(
   'jam and stand sampler (opt-in)',
   () => {
     const [lo, hi] = (process.env.RANGE ?? '1,30').split(',').map(Number)
-    for (let s = lo!; s <= hi!; s++) {
+    const end = requireValue(hi, 'sampler end seed')
+    for (let s = requireValue(lo, 'sampler start seed'); s <= end; s++) {
       const r = jams(s, 2.5)
       const d = r.botSeconds / 2
       console.log(

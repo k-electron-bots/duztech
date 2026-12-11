@@ -1,4 +1,5 @@
 import type { Csv } from './divergence'
+import { requireValue } from './require-value'
 
 // s7-l4 probe companions (1.344 v2, judge-approved schema with the gait_order_at_shot
 // amendment, reconciled to the fields the read-only DUZFBV/DUZGORD prints emit). The v1
@@ -55,7 +56,8 @@ export interface GaitOrderRow {
 
 const uint = (n: number, max = Number.MAX_SAFE_INTEGER): boolean =>
   Number.isSafeInteger(n) && n >= 0 && n <= max
-const isTimingMatch = (a: number, b: number): boolean => Math.abs(a - b) <= 0.00006 // four-decimal out.csv rounding
+const isTimingMatch = (a: number | undefined, b: number): boolean =>
+  a !== undefined && Math.abs(a - b) <= 0.00006 // four-decimal out.csv rounding
 const decimal = /^[+-]?(?:\d+(?:\.\d*)?|\.\d+)(?:[eE][+-]?\d+)?$/
 
 const fields = (name: string, expected: string, text: string): string[][] => {
@@ -90,7 +92,7 @@ const align = (
   if (!out || out[r] !== outRow || out[m] !== 10 || cmdIndex !== outRow)
     bad('does not align to out.csv')
   const prev = rig.rows[outRow - 1]
-  if (!isTimingMatch(out[t]!, time) && !(prev && isTimingMatch(prev[t]!, time)))
+  if (!isTimingMatch(out[t], time) && !(prev && isTimingMatch(prev[t], time)))
     bad('event clock off the keyed command')
 }
 
@@ -120,8 +122,22 @@ export function parseFirePoseRows(text: string, victimOut: Csv): readonly FirePo
       blend1,
       pen,
     ] = n as [
-      number, number, number, number, number, number, number, number, number, number,
-      number, number, number, number, number, number,
+      number,
+      number,
+      number,
+      number,
+      number,
+      number,
+      number,
+      number,
+      number,
+      number,
+      number,
+      number,
+      number,
+      number,
+      number,
+      number,
     ]
     if (shot !== i || ent !== 2 || msec !== 10) bad('invalid shot/entity/msec key')
     if (!uint(attRow) || !uint(gaitOrderAtShot) || gaitOrderAtShot <= lastOrder)
@@ -181,8 +197,21 @@ export function parseGaitOrderRows(
       blend0,
       gaitSeq,
     ] = n as [
-      number, number, number, number, number, number, number, number, number, number,
-      number, number, number, number, number,
+      number,
+      number,
+      number,
+      number,
+      number,
+      number,
+      number,
+      number,
+      number,
+      number,
+      number,
+      number,
+      number,
+      number,
+      number,
     ]
     if (!uint(order) || order <= lastOrder || (ent !== 1 && ent !== 2))
       bad('invalid order/entity key')
@@ -195,7 +224,7 @@ export function parseGaitOrderRows(
       bad('invalid gait values')
     if (time < lastTime) bad('non-monotonic engine clock')
     lastTime = time
-    align(bad, rig[entity - 1]!, outRow, cmdIndex, time)
+    align(bad, requireValue(rig[entity - 1], 'rig[entity - 1]'), outRow, cmdIndex, time)
     rows.push({
       order,
       ent: entity,

@@ -5,11 +5,11 @@ import { expect, it } from 'vitest'
 import { parseCsv } from './support/divergence'
 import { parseFirePoseRows, parseGaitOrderRows } from './support/pose-probe'
 import { parsePoseRows } from './support/resync-pose'
+import { requireValue } from './support/require-value'
 
 const raw = (p: string) =>
   gunzipSync(readFileSync(new URL(`./fixtures/oracle/duel/${p}.gz`, import.meta.url)))
-const plain = (p: string) =>
-  readFileSync(new URL(`./fixtures/oracle/duel/${p}`, import.meta.url))
+const plain = (p: string) => readFileSync(new URL(`./fixtures/oracle/duel/${p}`, import.meta.url))
 const hash = (b: Buffer) => createHash('md5').update(b).digest('hex')
 
 const stem = 'p1-glock-v2-s7-l4-m10'
@@ -24,10 +24,16 @@ it('keeps the s7-l4 probe capture hash-neutral against the committed out.csv row
   expect(hash(raw(`stage1-pose/${stem}-r1.pose.csv`))).toBe('954a1ac2d8ee942743aacb90f7f00c9b')
   expect(hash(raw(`stage1-pose/${stem}-r2.pose.csv`))).toBe('44a83f8b94e14044b5fd591f47ccd7d3')
   expect(hash(raw(`stage1-pose/${stem}-r1.events.txt`))).toBe('cc8ba5adfc9f6b13995bde3bea351e83')
-  expect(hash(plain(`stage1-capture/${stem}-r1.events.txt`))).toBe('cc8ba5adfc9f6b13995bde3bea351e83')
+  expect(hash(plain(`stage1-capture/${stem}-r1.events.txt`))).toBe(
+    'cc8ba5adfc9f6b13995bde3bea351e83',
+  )
   expect(hash(plain(`stage1-pose/${stem}-r1.order.txt`))).toBe('41794522c50924b60b2357e372e52d0b')
-  expect(hash(plain(`stage1-pose/${stem}-r1.firepose.csv`))).toBe('1aa20fce8aa56f2007b359214596a3ee')
-  expect(hash(plain(`stage1-pose/${stem}-r1.gaitorder.csv`))).toBe('da1ba61a61e8bb1e8205f879a6a163be')
+  expect(hash(plain(`stage1-pose/${stem}-r1.firepose.csv`))).toBe(
+    '1aa20fce8aa56f2007b359214596a3ee',
+  )
+  expect(hash(plain(`stage1-pose/${stem}-r1.gaitorder.csv`))).toBe(
+    'da1ba61a61e8bb1e8205f879a6a163be',
+  )
 })
 
 it('validates both raw s7-l4 pose repeats against the exact out.csv rows', () => {
@@ -37,7 +43,7 @@ it('validates both raw s7-l4 pose repeats against the exact out.csv rows', () =>
   for (const ent of [0, 1] as const) {
     expect(p1[ent].size).toBe(6568)
     for (const [row, { frame, ...rest }] of p1[ent]) {
-      const { frame: other, ...same } = p2[ent].get(row)!
+      const { frame: other, ...same } = requireValue(p2[ent].get(row), 'p2[ent].get(row)')
       expect(rest).toEqual(same)
       if (frame !== other) changed.push([ent, row])
     }
@@ -49,12 +55,15 @@ it('reads every at-shot victim pose as the keyed end-of-command sidecar state', 
   const pose = parsePoseRows(raw(`stage1-pose/${stem}-r1.pose.csv`).toString(), rig)
   const shots = parseFirePoseRows(
     plain(`stage1-pose/${stem}-r1.firepose.csv`).toString(),
-    rig[1]!,
+    requireValue(rig[1], 'rig[1]'),
   )
   expect(shots).toHaveLength(110)
   for (const s of shots) {
     expect(s.attRow - s.outRow).toBe(1)
-    const keyed = pose[1]!.get(s.outRow)!
+    const keyed = requireValue(
+      requireValue(pose[1], 'pose[1]').get(s.outRow),
+      'pose[1].get(s.outRow)',
+    )
     expect(s.gaitYaw).toBe(keyed.gaitYaw)
     expect(s.yawBlend).toBe(keyed.yawBlend)
     expect(s.blend0).toBe(keyed.blend0)
@@ -66,7 +75,7 @@ it('rules out an update-order edge at the row-3285 shot with the mechanical disc
   const pose = parsePoseRows(raw(`stage1-pose/${stem}-r1.pose.csv`).toString(), rig)
   const shots = parseFirePoseRows(
     plain(`stage1-pose/${stem}-r1.firepose.csv`).toString(),
-    rig[1]!,
+    requireValue(rig[1], 'rig[1]'),
   )
   const order = parseGaitOrderRows(
     plain(`stage1-pose/${stem}-r1.gaitorder.csv`).toString(),
@@ -74,9 +83,12 @@ it('rules out an update-order edge at the row-3285 shot with the mechanical disc
     [3280, 3290],
   )
   expect(order).toHaveLength(44)
-  const shot = shots.find((s) => s.attRow === 3285)!
+  const shot = requireValue(
+    shots.find((s) => s.attRow === 3285),
+    'shots.find((s) => s.attRow === 3285)',
+  )
   expect(shot.outRow).toBe(3284)
-  const keyed = pose[1]!.get(3284)!
+  const keyed = requireValue(requireValue(pose[1], 'pose[1]').get(3284), 'pose[1].get(3284)')
   expect(shot.origin).toEqual(keyed.prevGaitOrigin)
   expect(shot.gaitYaw).toBe(keyed.gaitYaw)
   expect(shot.blend0).toBe(keyed.blend0)
@@ -93,12 +105,20 @@ it('rules out an update-order edge at the row-3285 shot with the mechanical disc
     for (let row = 3280; row <= 3290; row++) {
       const pair = order.filter((u) => u.ent === ent && u.outRow === row)
       expect(pair.map((u) => u.phase)).toEqual([0, 1])
-      expect(pair[0]!.order).toBeLessThan(pair[1]!.order)
+      expect(requireValue(pair[0], 'pair[0]').order).toBeLessThan(
+        requireValue(pair[1], 'pair[1]').order,
+      )
     }
   }
   for (let row = 3280; row <= 3290; row++) {
-    const att = order.find((u) => u.ent === 1 && u.outRow === row && u.phase === 1)!
-    const vic = order.find((u) => u.ent === 2 && u.outRow === row && u.phase === 0)!
+    const att = requireValue(
+      order.find((u) => u.ent === 1 && u.outRow === row && u.phase === 1),
+      'order.find((u) => u.ent === 1 && u.outRow === row && u.phase === 1)',
+    )
+    const vic = requireValue(
+      order.find((u) => u.ent === 2 && u.outRow === row && u.phase === 0),
+      'order.find((u) => u.ent === 2 && u.outRow === row && u.phase === 0)',
+    )
     expect(att.order).toBeLessThan(vic.order)
   }
 })

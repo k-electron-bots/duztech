@@ -4,6 +4,7 @@ import { fileURLToPath } from 'node:url'
 import { describe, expect, it } from 'vitest'
 import { Game, type Player } from '../src/game'
 import { loadArena } from '../src/maps/arena'
+import { requireValue } from './support/require-value'
 
 // Knife stab port acceptance suite (row 1.166; wpn_knife.cpp Stab :471-586), judge-released 2026-12-06.
 // DOMAIN LABEL (judge 12-08): these cells are ENTITY-domain - the fallback's target is the victim's
@@ -270,7 +271,9 @@ describe('md24d ducked-victim stab (clean-miss whiff class)', () => {
     expect(dmg, 'victim health drop').toBe(0)
     expect(trace.lineFrac, 'LINE frac').toBeCloseTo(1.0, 2)
     expect(trace.lineGroup, 'LINE hit nothing').toBeNull()
-    expect(trace.startSolid, 'LINE startsolid: the live crouch hull sits below the eye ray').toBe(false)
+    expect(trace.startSolid, 'LINE startsolid: the live crouch hull sits below the eye ray').toBe(
+      false,
+    )
     expect(trace.finalFrac, 'FINAL frac').toBeCloseTo(1.0, 2)
   })
   it('DUZPRB: the stab line traced against the world lands at frac 0.0322227 (8192-unit ray)', () => {
@@ -282,9 +285,12 @@ describe('md24d ducked-victim stab (clean-miss whiff class)', () => {
       prb.src[1] + prb.dir[1] * 8192,
       prb.src[2] + prb.dir[2] * 8192,
     ]
-    const tr = g.map.bsp.trace(g.map.bsp.hulls[0]!, prb.src, end)
+    const tr = g.map.bsp.trace(requireValue(g.map.bsp.hulls[0], 'g.map.bsp.hulls[0]'), prb.src, end)
     // Judge-ruled 0.01u bar. Measured delta 0.00039u: sim 263.96875 vs engine 263.9683584.
-    expect(Math.abs(tr.fraction * 8192 - prb.frac * 8192), 'DUZPRB contact distance within 0.01u').toBeLessThanOrEqual(0.01)
+    expect(
+      Math.abs(tr.fraction * 8192 - prb.frac * 8192),
+      'DUZPRB contact distance within 0.01u',
+    ).toBeLessThanOrEqual(0.01)
   })
   // PARKED (it.fails), judge-aware: the rig's FINAL hull trace reports the ducked victim with
   // startsolid=1/allsolid=1 ent 2 at frac 1.0 (the eye sits inside the sweep-expanded entity box),

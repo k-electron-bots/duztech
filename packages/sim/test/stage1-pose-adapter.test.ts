@@ -11,6 +11,7 @@ import { isQuarantined, type ResyncEvent } from './support/resync'
 import { parsePoseRows } from './support/resync-pose'
 import { stage1PoseAdapter } from './support/stage1-pose-adapter'
 import { streamCsv, streamPairRows } from './support/streams'
+import { requireValue } from './support/require-value'
 const read = (p: string) =>
   gunzipSync(readFileSync(new URL(`./fixtures/oracle/duel/${p}.gz`, import.meta.url))).toString()
 it.each([2, 6])('s%s-l2 opt-in path-2 continuation stays diagnostic', (seed) => {
@@ -56,18 +57,27 @@ it.each([2, 6])('s%s-l2 opt-in path-2 continuation stays diagnostic', (seed) => 
 it('restores an active flinch from observed command age with no future samples or raw aim-frame injection', () => {
   const stem = 'p1-glock-v2-s2-l2-m10'
   const rig = [1, 2].map((ent) => parseCsv(read(`stage1-capture/${stem}-r1.out${ent}.csv`)))
-  const rows = parsePoseRows(read(`stage1-pose/${stem}-r1.pose.csv`), [rig[0]!, rig[1]!])
+  const rows = parsePoseRows(read(`stage1-pose/${stem}-r1.pose.csv`), [
+    requireValue(rig[0], 'rig[0]'),
+    requireValue(rig[1], 'rig[1]'),
+  ])
   const truncated = rows.map((entity) => new Map([...entity].filter(([row]) => row <= 863)))
   const event = read(`stage1-pose/${stem}-r1.events.txt`)
-  const adapter = stage1PoseAdapter([truncated[0]!, truncated[1]!], event)
-  const missingOnset = event.replace(/^DUZDMG t=208\.6100 victim=2.*$/m, '')
-  expect(() => stage1PoseAdapter([truncated[0]!, truncated[1]!], missingOnset)).toThrow(
-    /unconfirmed flinch onset.*861/,
+  const adapter = stage1PoseAdapter(
+    [requireValue(truncated[0], 'truncated[0]'), requireValue(truncated[1], 'truncated[1]')],
+    event,
   )
+  const missingOnset = event.replace(/^DUZDMG t=208\.6100 victim=2.*$/m, '')
+  expect(() =>
+    stage1PoseAdapter(
+      [requireValue(truncated[0], 'truncated[0]'), requireValue(truncated[1], 'truncated[1]')],
+      missingOnset,
+    ),
+  ).toThrow(/unconfirmed flinch onset.*861/)
   const fake = new Game(loadArena(), 7).addPlayer(2, 'b', 'CT')
   fake.guns[2] = newGun('usp')
   fake.slot = 2
-  const active = rows[1].get(863)!
+  const active = requireValue(rows[1].get(863), 'rows[1].get(863)')
   expect(active.frame).toBeGreaterThan(0)
   adapter.apply(fake, active, 866)
   expect([fake.painSeq, fake.painUntilTick]).toEqual([99, 869])

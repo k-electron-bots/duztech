@@ -1,6 +1,7 @@
 import { DT } from '../../src/constants'
 import { flinchHoldTicks } from '../../src/game'
 import type { PoseResync, PoseRows } from './resync-pose'
+import { requireValue } from './require-value'
 
 /** Adapter for the two fixed 10 ms Stage 1 pistol cells, not a general animation port. */
 export function stage1PoseAdapter(rows: PoseRows, events: string): PoseResync {
@@ -10,12 +11,12 @@ export function stage1PoseAdapter(rows: PoseRows, events: string): PoseResync {
   const ages = rows.map((entity) => {
     const result = new Map<number, number>()
     for (let i = 0; i < entity.size; i++) {
-      const row = entity.get(i)!
+      const row = requireValue(entity.get(i), 'entity.get(i)')
       if (row.seq !== 99 && row.seq !== 100) continue
       const prior = entity.get(i - 1)
       let age = 0
       if (prior?.seq === row.seq) {
-        const previousAge = result.get(i - 1)!
+        const previousAge = requireValue(result.get(i - 1), 'result.get(i - 1)')
         age = previousAge + row.cmdIndex - prior.cmdIndex
       } else {
         // Damage is stamped at command start, while the sidecar uses the command end.
