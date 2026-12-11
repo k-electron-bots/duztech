@@ -1,6 +1,6 @@
 # Stage 1 end-of-command pose sidecars (1.344)
 
-Three fixed 10 ms Glock duel cells: s2-l2 and s6-l2 (below), and s7-l4 (probe capture, see the s7-l4 section). Each pose sidecar includes both entities at the end of their own consumed command, adjacent to the original out.csv sample. These are raw referee readings, not injected runs or parity results. Both cells remain quarantined in the existing table.
+Three fixed 10 ms Glock duel cells: s2-l2 and s6-l2 (below), and s7-l4 (probe capture, see the s7-l4 section). Each pose sidecar includes both entities at the end of their own consumed command, adjacent to the original out.csv sample. These are raw referee readings, not injected runs or parity results. s2-l2 and s6-l2 remain quarantined in the existing table.
 
 The probe runner used ReGameDLL on retail HLDS with read-only `DUZ_POSE=<path>` instrumentation in `DuzDuelExec2` (`cs.so` MD5 `de12d54a856d907475dd3d1552b03692`). The logger emits the exact original out.csv row key before increment, independently counts consumed commands per entity, and reads raw engine members to nine significant digits. It writes a separate CSV, without changing the commands, RNG, or the original output files. Both entities' out.csv hashes matched each cell's two instrumented runs, an uninstrumented control, and the already committed captures. The committed out.csv files are not duplicated here.
 
