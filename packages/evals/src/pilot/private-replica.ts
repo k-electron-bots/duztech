@@ -201,6 +201,17 @@ export function createPrivateReplica(
         if (result) finish(result.kind)
       })
     },
+    status() {
+      return structuredClone({
+        sealed: sealed !== null,
+        terminal: recorder.terminal,
+        problems: recorder.problems,
+      })
+    },
+    rawCapture() {
+      if (!sealed) throw Error('private capture not sealed')
+      return structuredClone(sealed)
+    },
     evidence() {
       if (!sealed) throw Error('private capture not sealed')
       const source = openSource(sealed, pinnedIdentity)

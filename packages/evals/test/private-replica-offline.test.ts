@@ -34,7 +34,14 @@ function fixture() {
     producer: 'fake-room',
   } as const
   const driver = createPrivateReplica(identity, 1, 5, 1)
-  expect(Object.keys(driver).sort()).toEqual(['admit', 'evidence', 'start', 'step'])
+  expect(Object.keys(driver).sort()).toEqual([
+    'admit',
+    'evidence',
+    'rawCapture',
+    'start',
+    'status',
+    'step',
+  ])
   driver.start()
   const packet = Buffer.from(
     JSON.stringify({
@@ -128,4 +135,20 @@ it('rejects an independently pinned side-manifest digest mismatch', () => {
       commandCap: 5,
     }),
   ).toThrow('side manifest')
+})
+
+it('retains sealed partial raw evidence after a rejected pre-cap operation', () => {
+  const identity = {
+    attempt: 'offline-invalid',
+    side: 'replica',
+    build: 'fake',
+    producer: 'fake-room',
+  } as const
+  const driver = createPrivateReplica(identity, 1, 5, 1)
+  driver.start()
+  expect(() => driver.admit([])).toThrow('not a fresh twelve-seat batch boundary')
+  const raw = driver.rawCapture()
+  expect(openSource(raw, identity).end).toEqual({ reason: 'invalid', tick: 1 })
+  expect(() => driver.step()).toThrow('private replica sealed')
+  expect(driver.rawCapture().hash).toBe(raw.hash)
 })
