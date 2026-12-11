@@ -1,3 +1,4 @@
+import { type Cmd, expectedInput } from './applied-input'
 import { parseClientMsg } from '@duztech/protocol'
 import { commonReplaySequence, ReplayEvidenceRecorder, Room } from '@duztech/room'
 import { ReplayStepController } from '../../../room/src/replay-step-controller'
@@ -10,37 +11,6 @@ import {
   SourceCapture,
   verifyApplied,
 } from './receipt-stream'
-
-type Cmd = Extract<NonNullable<ReturnType<typeof parseClientMsg>>, { t: 'input' }>['cmds'][number]
-
-// Match the audited Room fresh-input projection, not the packet's transport representation.
-function expectedInput(c: Cmd) {
-  return {
-    cmd: {
-      forward: c.forward,
-      side: c.side,
-      up: c.up,
-      jump: c.jump,
-      duck: c.duck,
-      walk: c.walk,
-      yaw: c.yaw,
-      pitch: c.pitch,
-      seed: c.seed,
-    },
-    fire: c.fire,
-    firePresses: c.firePresses ?? 0,
-    reload: c.reload,
-    scope: c.scope,
-    drop: c.drop,
-    suicide: c.suicide,
-    flashlight: c.flashlight,
-    slot: c.slot,
-    lastinv: c.lastinv,
-    autoSwitch: c.autoSwitch,
-    viewTick: c.viewTick,
-    hold: false,
-  }
-}
 
 /** Dedicated test-only adapter. Never imported by the production server. No listener or clock loop. */
 export function createPrivateReplica(

@@ -88,6 +88,11 @@ export function openSource(capture: Capture, identity: Identity) {
   return {
     end,
     count: ordinal,
+    records: () =>
+      [...records.entries()].map(([offset, { length, hash, row }]) => ({
+        ref: { offset, length, hash },
+        row: structuredClone(row),
+      })),
     resolve(ref: BytesRef) {
       const record = records.get(ref.offset)
       if (!record || record.length !== ref.length || record.hash !== ref.hash)

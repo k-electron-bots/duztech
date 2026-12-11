@@ -1,6 +1,7 @@
 import { expect, it, vi } from 'vitest'
 import { createPrivateReplica } from '../src/pilot/private-replica'
-import { openSource, verifyApplied } from '../src/pilot/receipt-stream'
+import { openSource, sha256, verifyApplied } from '../src/pilot/receipt-stream'
+import { verifyReplicaCapture } from '../src/pilot/verify-replica-capture'
 
 vi.mock('@duztech/sim', async (original) => {
   const sim = await original<typeof import('@duztech/sim')>()
@@ -25,7 +26,7 @@ vi.mock('@duztech/sim', async (original) => {
   return { ...sim, Game: FakeGame, loadArena: () => ({}), botHear: () => {} }
 })
 
-it('uses a closed private Room with a fake engine and binds raw admission and applied rows', () => {
+function fixture() {
   const identity = {
     attempt: 'offline',
     side: 'replica',
@@ -59,10 +60,72 @@ it('uses a closed private Room with a fake engine and binds raw admission and ap
   driver.step()
   driver.step()
   expect(() => driver.step()).toThrow('private replica sealed')
-  const result = driver.evidence()
+  return { identity, result: driver.evidence() }
+}
+
+it('uses a closed private Room with a fake engine and derives complete receipt chains from pinned bytes', () => {
+  const { identity, result } = fixture()
   const source = openSource(result.capture, identity)
   expect(source.end).toEqual({ reason: 'first-round-end', tick: 3 })
   expect(result.applied).toHaveLength(24)
   for (const pair of result.applied) verifyApplied(source, pair.admission, pair.consumption)
   expect(result.queuedTail.every(({ sequences }) => sequences.join(',') === '3,4,5')).toBe(true)
+  const verified = verifyReplicaCapture(result.capture, {
+    identity,
+    captureSha256: result.capture.hash,
+    commandCap: 5,
+  })
+  expect(verified).toMatchObject({
+    reason: 'first-round-end',
+    tick: 3,
+    winner: 'CT',
+    steps: 2,
+    tail: result.queuedTail,
+  })
+  expect(verified.chains).toEqual(result.applied)
+})
+
+it.each([
+  ['missing applied', 'applied'],
+  ['duplicate applied', 'applied'],
+  ['forged raw packet', 'raw packet digest'],
+  ['different applied payload', 'applied payload'],
+  ['forged closure', 'trailer or final tail'],
+  ['forged tail', 'trailer or final tail'],
+] as const)('rejects %s even when new bytes are rehashed', (kind, error) => {
+  const { identity, result } = fixture()
+  const lines = Buffer.from(result.capture.bytes)
+    .toString('utf8')
+    .trimEnd()
+    .split('\n')
+    .map((line) => JSON.parse(line))
+  const applied = lines.findIndex((r) => r.stage === 'applied')
+  if (kind === 'missing applied') lines.splice(applied, 1)
+  if (kind === 'duplicate applied') lines.splice(applied, 0, { ...lines[applied] })
+  if (kind === 'forged raw packet')
+    lines.find((r) => r.stage === 'packet').rawBase64 = Buffer.from('bogus').toString('base64')
+  if (kind === 'different applied payload') lines[applied].input.fire = true
+  if (kind === 'forged closure') lines.at(-1).tick++
+  if (kind === 'forged tail') lines.find((r) => r.stage === 'close').pending[0].sequences = []
+  for (let i = 1; i < lines.length - 1; i++) lines[i].ordinal = i - 1
+  lines.at(-1).count = lines.length - 2
+  const bytes = Buffer.from(lines.map((r) => JSON.stringify(r)).join('\n') + '\n')
+  const hash = sha256(bytes)
+  expect(() =>
+    verifyReplicaCapture(
+      { identity, bytes, hash },
+      { identity, captureSha256: hash, commandCap: 5 },
+    ),
+  ).toThrow(error)
+})
+
+it('rejects an independently pinned side-manifest digest mismatch', () => {
+  const { identity, result } = fixture()
+  expect(() =>
+    verifyReplicaCapture(result.capture, {
+      identity,
+      captureSha256: '0'.repeat(64),
+      commandCap: 5,
+    }),
+  ).toThrow('side manifest')
 })
