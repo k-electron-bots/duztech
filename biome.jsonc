@@ -10,7 +10,33 @@
     "enabled": true,
     "indentStyle": "space",
     "indentWidth": 2,
-    "lineWidth": 100
+    "lineWidth": 100,
+    // Keep generated artifacts and archived evidence bytes intact. Lint scope is unchanged.
+    "includes": [
+      "**",
+      "!packages/sim/src/hitbox-bones.ts",
+      "!packages/sim/src/maps/arena-hiding-spots.json",
+      "!packages/sim/src/maps/arena-nav-areas.json",
+      "!packages/sim/src/pose-grid-data.ts",
+      "!packages/sim/src/pose-grid-elite.ts",
+      "!packages/sim/src/pose-grid-knife.ts",
+      "!packages/sim/src/pose-grid-rifle.ts",
+      "!packages/sim/test/fixtures/oracle/duel/containment-cell/README.md",
+      "!packages/sim/test/fixtures/oracle/duel/dp-rider/README.md",
+      "!packages/sim/test/fixtures/oracle/duel/duck-ledge/README.md",
+      "!packages/sim/test/fixtures/oracle/duel/flinch-gates/README.md",
+      "!packages/sim/test/fixtures/oracle/duel/flinch-large/README.md",
+      "!packages/sim/test/fixtures/oracle/duel/flinch-pose/README.md",
+      "!packages/sim/test/fixtures/oracle/duel/hitbox-dump/README.md",
+      "!packages/sim/test/fixtures/oracle/duel/kb-flip/README.md",
+      "!packages/sim/test/fixtures/oracle/duel/punch-decay-2client/README.md",
+      "!packages/sim/test/fixtures/oracle/duel/punchz/README.md",
+      "!packages/sim/test/fixtures/oracle/duel/rng-pin/README.md",
+      "!packages/sim/test/fixtures/oracle/duel/rng-uniformity/README.md",
+      "!packages/sim/test/fixtures/oracle/duel/seq99-pose/README.md",
+      "!packages/sim/test/fixtures/oracle/duel/stage1-capture/README.md",
+      "!packages/sim/test/fixtures/oracle/duel/weaponbox-drop/README.md"
+    ]
   },
   "javascript": {
     "formatter": {
