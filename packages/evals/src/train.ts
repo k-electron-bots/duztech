@@ -90,6 +90,8 @@ export interface TrainOpts {
   batch?: number
   lr?: number
   hidden?: number[]
+  /** Per-sample loss weight (judge 12-10: firefight-weighted teacher mix for bc-v2). The sample's gradient scales by it; reported losses stay unweighted for comparability. */
+  weight?: (d: Sample) => number
 }
 
 export function trainBC(data: Sample[], o: TrainOpts): { weights: Weights; losses: number[] } {
@@ -119,7 +121,9 @@ export function trainBC(data: Sample[], o: TrainOpts): { weights: Weights; losse
       for (let k = 0; k < n; k++) {
         const d = data[idx[s + k] as number] as Sample
         const acts = forwardCache(w, d.x)
+        const wt = o.weight?.(d) ?? 1
         let delta = lossAndGrad(acts[acts.length - 1] as number[], d.y).g
+        if (wt !== 1) delta = delta.map((x) => x * wt)
         for (let l = w.layers.length - 1; l >= 0; l--) {
           const layer = at(w.layers, l)
           const inp = acts[l] as number[]
