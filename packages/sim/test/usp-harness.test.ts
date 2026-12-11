@@ -5,6 +5,7 @@ import {
   currentDamage,
   currentSpread,
   newGun,
+  secondaryAttack,
   deployGun,
   startReload,
   tickGun,
@@ -151,12 +152,41 @@ describe('USP gun core', () => {
     expect(g.ammo).toBe(10)
   })
 
-  it('silencer toggle is 3.13 s and blocks fire; the mode flips and a plain gun cannot toggle', () => {
-    const g = newGun('usp')
-    expect(toggleSilencer(g, 1000)).toBe(true)
-    expect(g.silenced).toBe(true)
-    expect(fire(g, 1312)).toBeNull()
-    expect(fire(g, 1313)).not.toBeNull()
+  it.each([false, true])(
+    'USP toggle starts primary countdown on attach/detach (initial silenced=%s)',
+    (initial) => {
+      const g = newGun('usp')
+      g.silenced = initial
+      expect(toggleSilencer(g, 1000)).toBe(true)
+      expect(g.silenced).toBe(!initial)
+      expect(g.primaryCd).toBe(Math.fround(3.13))
+      expect(g.nextFireTick).toBe(1313)
+      // Source-based held-primary control, not claimed by the alternating #514 fixture.
+      for (let tick = 1001; tick <= 1314; tick++) {
+        tickGun(g, tick, tick / 100, true)
+        const shot = fire(g, tick, { triggerEdge: tick === 1001 })
+        expect(shot !== null, `held fire at tick ${tick}`).toBe(tick === 1314)
+      }
+      expect(g.ammo).toBe(11)
+    },
+  )
+
+  it('does not arm a new countdown on refused deploy or reload input, or on M4A1/Glock', () => {
+    const deploying = newGun('usp')
+    deployGun(deploying, 1000)
+    const untouched = deploying.primaryCd
+    secondaryAttack(deploying, 1001)
+    expect([deploying.silenced, deploying.primaryCd]).toEqual([false, untouched])
+    const reloading = newGun('usp')
+    reloading.ammo--
+    expect(startReload(reloading, 1000)).toBe(true)
+    const prior = reloading.primaryCd
+    secondaryAttack(reloading, 1001)
+    expect([reloading.silenced, reloading.primaryCd]).toEqual([false, prior])
+    const m4 = newGun('m4a1')
+    const m4Primary = m4.primaryCd
+    expect(toggleSilencer(m4, 1000)).toBe(true)
+    expect([m4.nextFireTick, m4.primaryCd]).toEqual([1200, m4Primary])
     const glock = newGun('glock18')
     expect(toggleSilencer(glock, 1000)).toBe(false)
     expect(glock.silenced).toBe(false)
