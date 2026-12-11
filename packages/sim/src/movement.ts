@@ -35,7 +35,9 @@ export interface PlayerMove {
   duckTime: number // ms left in the ground duck transition (engine flDuckTime)
   duckRise: boolean // jumping mid ground-duck: the +18 hull shrink lands on the next frame (PM_Duck runs before PM_Jump)
   jumpHeld: boolean // jump button state of the previous frame (oldbuttons & IN_JUMP)
-  jumpSlow: number // post-jump slowdown timer in ms: set on jump, counts down, scales ground speed
+  // Post-jump slowdown timer in ms (the reference fuser2): set on every jump, decays by the frame
+  // msec clamped at 0, scales ground speed while it runs. [R] pm_shared.cpp:2812-2820, :3121-3128.
+  jumpSlow: number
   /** Downward speed (u/s, positive) tracked while airborne: the reference flFallVelocity. */
   fallVelocity: number
   /** Fall velocity of the landing that happened in the last step, 0 when the last step was not a landing. */
@@ -345,7 +347,9 @@ export function categorize(c: Ctx): void {
   }
 }
 
-/** Measured against the reference engine: 1315.789428 ms timer, ground speed scaled by 1 - t * 0.00019. */
+/** The reference fuser2 jump timer: PM_Jump sets fuser2 = 1315.789429f (pm_shared.cpp:2820); that float32 is
+ * 1315.7894287109375, and the rig measured 1315.789428 ms. The row 1.304 timer-boundary audit records no
+ * reachable boundary hazard from the sub-microsecond literal difference at 10 ms msec. [R] */
 const JUMP_SLOW_MS = 1315.789428
 /** PM_Duck press: flDuckTime = 1000 (pm_shared.cpp:2157). PM_ReduceTimers (:3101) takes cmd.msec off at the top of every frame, before PM_Duck. */
 export const DUCK_TIME_MS = 1000
@@ -827,7 +831,8 @@ export function stepPlayer(
         m.vel[1] *= k
       }
       m.jumpSpeed = Math.hypot(m.vel[0], m.vel[1], m.vel[2]) // PM_Jump fvel (pm_shared.cpp:2744)
-      // a jump made while the slowdown timer still runs is lower by the same ratio (measured)
+      // A jump made while the timer still runs is lower by the same ratio, then the timer resets:
+      // PM_Jump scales vz by (100 - fuser2*0.001*19)*0.01 and sets fuser2 (pm_shared.cpp:2812-2820). [R]
       m.vel[2] = JUMP_SPEED * (m.jumpSlow > 0 ? 1 - m.jumpSlow * 0.00019 : 1)
       m.jumpSlow = JUMP_SLOW_MS
       m.onGround = false
@@ -838,6 +843,10 @@ export function stepPlayer(
   if (m.onGround) {
     m.vel[2] = 0
     friction(c)
+    // PM_WalkMove:1059-1077 [R]: horizontal velocity scaled by (100 - fuser2*0.001*19)*0.01 before the
+    // accelerate; the frame-level friction runs first. Air frames are unpenalized (no fuser2 block in
+    // PM_AirMove). The REGAMEDLL_ADD stamina_restore_rate pow branch (:1065-1072) is inert at the stock
+    // cvar default 0 (row 1.71) and is not ported.
     if (m.jumpSlow > 0) {
       const ratio = 1 - m.jumpSlow * 0.00019
       m.vel[0] *= ratio
