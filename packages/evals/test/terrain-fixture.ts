@@ -133,3 +133,34 @@ export const ARENA_CASES: TerrainCase[] = [
     expect: { selfWater: 0, aheadWater: 0, dropF: 1, dropR: 1, dropB: 0, dropL: 0 },
   },
 ]
+
+/**
+ * OBS_VERSION 4 aim fixture (spec 011 v4): the nearest enemy's angular-error scalars, from its eye-frame
+ * components (fwd, right, up). Both adapters compute these from the same components they already build for
+ * the enemy block; a mismatch is a builder bug, not tunable. Pinned values are the spec's conformance vectors.
+ */
+export interface AimCase {
+  name: string
+  fwd: number
+  right: number
+  up: number
+  expect: [number, number] // [aimYaw, aimPitch]
+}
+
+export const AIM_CASES: AimCase[] = [
+  {
+    name: '45 deg right, above',
+    fwd: 100,
+    right: 100,
+    up: 50,
+    expect: [0.25, 0.21634689593878545],
+  },
+  {
+    name: 'behind-left, below',
+    fwd: -50,
+    right: 25,
+    up: -25,
+    expect: [0.8524163823495667, -0.26772047280123],
+  },
+  { name: 'left, level', fwd: 300, right: -400, up: 0, expect: [-0.2951672353008665, 0] },
+]

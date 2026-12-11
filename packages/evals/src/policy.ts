@@ -10,7 +10,8 @@ export const MAX_TURN_DEG = 30
 export const N_ENEMIES = 2
 export const N_MATES = 2
 export const N_SOUNDS = 2
-export const FEATURES = 12 + N_ENEMIES * 9 + N_MATES * 4 + N_SOUNDS * 5 + 6
+// +6 terrain scalars, +2 nearest-enemy angular-error scalars (OBS_VERSION 4, spec 011)
+export const FEATURES = 12 + N_ENEMIES * 9 + N_MATES * 4 + N_SOUNDS * 5 + 6 + 2
 export const OUTPUTS = 12
 
 export interface Layer {
@@ -115,6 +116,12 @@ export function features(o: Observation): number[] {
   }
   const t = o.terrain
   f.push(t.selfWater, t.aheadWater, t.dropF, t.dropR, t.dropB, t.dropL)
+  // OBS_VERSION 4 (spec 011): nearest-enemy angular error, from the same eye-frame components as its block.
+  const e0 = enemies[0]
+  f.push(
+    e0 ? Math.atan2(e0.right, e0.fwd) / Math.PI : 0,
+    e0 ? Math.atan2(e0.up, Math.hypot(e0.fwd, e0.right)) / (Math.PI / 2) : 0,
+  )
   return f
 }
 

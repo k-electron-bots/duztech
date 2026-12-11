@@ -5,6 +5,7 @@ import { simTerrain } from '../src/duztech-adapter'
 import type { MatchMeta } from '../src/logger'
 import type { Observation } from '../src/obs'
 import { runMatch } from '../src/orchestrator'
+import { AIM_CASES } from './terrain-fixture'
 import {
   agentSeed,
   decode,
@@ -19,7 +20,7 @@ import {
 } from '../src/policy'
 
 const obs = (o: Partial<Observation> = {}): Observation => ({
-  v: 3,
+  v: 4,
   self: {
     pos: [100, 200, 0],
     vel: [250, 0, 0],
@@ -48,7 +49,7 @@ describe('mlp policy', () => {
   it('forward pass matches a hand-computed tiny net', () => {
     const w: Weights = {
       version: 1,
-      obsVersion: 3,
+      obsVersion: 4,
       layers: [
         {
           w: [
@@ -76,7 +77,7 @@ describe('mlp policy', () => {
   })
   it('features have a fixed length with and without enemies, and carry no hidden-player data', () => {
     expect(features(obs())).toHaveLength(FEATURES)
-    expect(FEATURES).toBe(54)
+    expect(FEATURES).toBe(56)
     expect(
       features(
         obs({
@@ -89,7 +90,7 @@ describe('mlp policy', () => {
             dropL: 1,
           },
         }),
-      ).slice(-6),
+      ).slice(-8, -2),
     ).toEqual([1, 1 / 3, -0.5, 0.25, 0.5, 1])
     const e = {
       fwd: 400,
@@ -147,6 +148,27 @@ describe('mlp policy', () => {
       decode(Array(OUTPUTS).fill(50), rng(1)).slot,
     )
   })
+  it('OBS_VERSION 4: aimYaw/aimPitch append after the terrain block and match the shared fixture vectors', () => {
+    for (const c of AIM_CASES) {
+      const e = {
+        fwd: c.fwd,
+        right: c.right,
+        up: c.up,
+        dist2d: Math.hypot(c.fwd, c.right),
+        parts: [true, true, true] as [boolean, boolean, boolean],
+        vel: [0, 0, 0] as [number, number, number],
+        relYaw: 0,
+        weapon: 'usp',
+        ducked: false,
+      }
+      const f = features(obs({ enemies: [e] }))
+      expect(f).toHaveLength(FEATURES)
+      expect(f[FEATURES - 2]).toBeCloseTo(c.expect[0], 12)
+      expect(f[FEATURES - 1]).toBeCloseTo(c.expect[1], 12)
+    }
+    const none = features(obs())
+    expect([none[FEATURES - 2], none[FEATURES - 1]]).toEqual([0, 0])
+  })
   it('agent seeds are stable and distinct', () => {
     expect(agentSeed(1, 2, 3)).toBe(agentSeed(1, 2, 3))
     expect(new Set(Array.from({ length: 12 }, (_, i) => agentSeed(1, 0, i))).size).toBe(12)
@@ -165,7 +187,7 @@ describe('end to end: mlp agents, lockstep, logged aggregate', () => {
     const w = randomWeights(3)
     const meta: MatchMeta = {
       game: 'duztech',
-      obsVersion: 3,
+      obsVersion: 4,
       tickHz: 100,
       decisionHz: 20,
       cmdsPerMessage: 5,

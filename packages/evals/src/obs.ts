@@ -14,7 +14,7 @@
  */
 import { EYE_DUCK, EYE_STAND, type RayWorld } from '@duztech/sim'
 
-export const OBS_VERSION = 3
+export const OBS_VERSION = 4
 
 /** View frustum half angles in degrees: about 100 horizontal (judge ruling), 4:3 view for the vertical. */
 export const OBS_HALF_FOV_H = 50
