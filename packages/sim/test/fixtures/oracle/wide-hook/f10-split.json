@@ -1,124 +1,124 @@
 {
- "visible_s": 450.7,
- "causes": {
-  "F10off": {
-   "s": 336.2,
-   "pct": 74.6
+  "visible_s": 450.7,
+  "causes": {
+    "F10off": {
+      "s": 336.2,
+      "pct": 74.6
+    },
+    "F3 fireWeaponTimestamp not elapsed": {
+      "s": 36.7,
+      "pct": 8.1
+    },
+    "F13 fired primary": {
+      "s": 25.4,
+      "pct": 5.6
+    },
+    "F7 reloading": {
+      "s": 21.7,
+      "pct": 4.8
+    },
+    "N1": {
+      "s": 11.4,
+      "pct": 2.5
+    },
+    "N2": {
+      "s": 11.3,
+      "pct": 2.5
+    },
+    "F12 knife out of range": {
+      "s": 3.8,
+      "pct": 0.8
+    },
+    "F9 enemy not visible": {
+      "s": 1.4,
+      "pct": 0.3
+    },
+    "F8 clip empty": {
+      "s": 1.3,
+      "pct": 0.3
+    },
+    "N3": {
+      "s": 0.8,
+      "pct": 0.2
+    },
+    "N4": {
+      "s": 0.5,
+      "pct": 0.1
+    },
+    "F2 sniper not still": {
+      "s": 0.3,
+      "pct": 0.1
+    }
   },
-  "F3 fireWeaponTimestamp not elapsed": {
-   "s": 36.7,
-   "pct": 8.1
+  "f10off_s": 336.2,
+  "f10off_frames": 32079,
+  "split": {
+    "mismatch": {
+      "s": 0,
+      "pct_of_f10": 0.0,
+      "frames": 0
+    },
+    "inactive": {
+      "s": 0,
+      "pct_of_f10": 0.0,
+      "frames": 0
+    },
+    "frozen": {
+      "s": 314.9,
+      "pct_of_f10": 93.66,
+      "frames": 30048
+    },
+    "lagging": {
+      "s": 0.2,
+      "pct_of_f10": 0.06,
+      "frames": 19
+    },
+    "unexplained": {
+      "s": 21.1,
+      "pct_of_f10": 6.28,
+      "frames": 2012
+    }
   },
-  "F13 fired primary": {
-   "s": 25.4,
-   "pct": 5.6
+  "split_by_bot": {
+    "mismatch": {
+      "mean": 0.0,
+      "se": 0.0,
+      "min": 0.0,
+      "max": 0.0
+    },
+    "inactive": {
+      "mean": 0.0,
+      "se": 0.0,
+      "min": 0.0,
+      "max": 0.0
+    },
+    "frozen": {
+      "mean": 93.5,
+      "se": 0.5,
+      "min": 90.1,
+      "max": 95.9
+    },
+    "lagging": {
+      "mean": 0.0,
+      "se": 0.0,
+      "min": 0.0,
+      "max": 0.3
+    },
+    "unexplained": {
+      "mean": 6.4,
+      "se": 0.5,
+      "min": 3.8,
+      "max": 9.9
+    }
   },
-  "F7 reloading": {
-   "s": 21.7,
-   "pct": 4.8
+  "median_yaw_err_deg": 34.2,
+  "median_tol_deg": 3.53,
+  "err_by_range": {
+    "800+": 16.4,
+    "<400": 52.9,
+    "400-799": 46.7
   },
-  "N1": {
-   "s": 11.4,
-   "pct": 2.5
-  },
-  "N2": {
-   "s": 11.3,
-   "pct": 2.5
-  },
-  "F12 knife out of range": {
-   "s": 3.8,
-   "pct": 0.8
-  },
-  "F9 enemy not visible": {
-   "s": 1.4,
-   "pct": 0.3
-  },
-  "F8 clip empty": {
-   "s": 1.3,
-   "pct": 0.3
-  },
-  "N3": {
-   "s": 0.8,
-   "pct": 0.2
-  },
-  "N4": {
-   "s": 0.5,
-   "pct": 0.1
-  },
-  "F2 sniper not still": {
-   "s": 0.3,
-   "pct": 0.1
-  }
- },
- "f10off_s": 336.2,
- "f10off_frames": 32079,
- "split": {
-  "mismatch": {
-   "s": 0,
-   "pct_of_f10": 0.0,
-   "frames": 0
-  },
-  "inactive": {
-   "s": 0,
-   "pct_of_f10": 0.0,
-   "frames": 0
-  },
-  "frozen": {
-   "s": 314.9,
-   "pct_of_f10": 93.66,
-   "frames": 30048
-  },
-  "lagging": {
-   "s": 0.2,
-   "pct_of_f10": 0.06,
-   "frames": 19
-  },
-  "unexplained": {
-   "s": 21.1,
-   "pct_of_f10": 6.28,
-   "frames": 2012
-  }
- },
- "split_by_bot": {
-  "mismatch": {
-   "mean": 0.0,
-   "se": 0.0,
-   "min": 0.0,
-   "max": 0.0
-  },
-  "inactive": {
-   "mean": 0.0,
-   "se": 0.0,
-   "min": 0.0,
-   "max": 0.0
-  },
-  "frozen": {
-   "mean": 93.5,
-   "se": 0.5,
-   "min": 90.1,
-   "max": 95.9
-  },
-  "lagging": {
-   "mean": 0.0,
-   "se": 0.0,
-   "min": 0.0,
-   "max": 0.3
-  },
-  "unexplained": {
-   "mean": 6.4,
-   "se": 0.5,
-   "min": 3.8,
-   "max": 9.9
-  }
- },
- "median_yaw_err_deg": 34.2,
- "median_tol_deg": 3.53,
- "err_by_range": {
-  "800+": 16.4,
-  "<400": 52.9,
-  "400-799": 46.7
- },
- "median_look_vs_spot": 0.13,
- "median_v_vs_look": 34.09,
- "yawVel_nonzero": 0
+  "median_look_vs_spot": 0.13,
+  "median_v_vs_look": 34.09,
+  "yawVel_nonzero": 0
 }

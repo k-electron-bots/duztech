@@ -17,8 +17,13 @@ describe('s7-l1 reload caller-gate + level-triggered toggle (judge 12-10 re-scop
     const spec = { scenario: 'p1-glock-v2' as const, seed: 7, level: 1, msec: 10 }
     const { a, b } = streamPairRows(spec)
     const cell = replayCell(
-      's1t', 'duel/stage1-capture/', 'p1-glock-v2-s7-l1-m10-r1', 10, duelEnv(),
-      parseIn(streamCsv({ ...spec, client: 'b' }, b)), undefined,
+      's1t',
+      'duel/stage1-capture/',
+      'p1-glock-v2-s7-l1-m10-r1',
+      10,
+      duelEnv(),
+      parseIn(streamCsv({ ...spec, client: 'b' }, b)),
+      undefined,
       parseIn(streamCsv({ ...spec, client: 'a' }, a)),
     )
     const sim = cell.sim.out[0] as { rows: unknown[][] }

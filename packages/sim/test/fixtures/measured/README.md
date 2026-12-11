@@ -10,14 +10,14 @@ Default profile, 12 bots, live notice, real cadence, ticks 3000-15000, seeds 1-2
 
 Bar: F10off share 8.0-12.0% (stock 10.0% renormalised to F-class). Sim: 3.2% pooled (per-seed mean 3.2, sd 0.7, range 2.2-5.3; cluster (seed,bot) mean 3.5, SE 0.2). Gate-mismatch counter 0.
 
-| cause | sim pooled % | sim per-seed mean (sd) | stock renormalised % |
-| --- | --- | --- | --- |
-| F3 | 47.1 | 47.3 (3.7) | 41.5 |
-| F13 | 30.4 | 30.4 (2.7) | 37.2 |
-| F7 | 11.2 | 10.9 (3.7) | 6.9 |
-| F4 | 7.4 | 7.5 (1.9) | not in the stock list |
-| F10off | 3.2 | 3.2 (0.7) | 10.0 |
-| F8 | 0.7 | 0.7 (0.5) | |
+| cause  | sim pooled % | sim per-seed mean (sd) | stock renormalised %  |
+| ------ | ------------ | ---------------------- | --------------------- |
+| F3     | 47.1         | 47.3 (3.7)             | 41.5                  |
+| F13    | 30.4         | 30.4 (2.7)             | 37.2                  |
+| F7     | 11.2         | 10.9 (3.7)             | 6.9                   |
+| F4     | 7.4          | 7.5 (1.9)              | not in the stock list |
+| F10off | 3.2          | 3.2 (0.7)              | 10.0                  |
+| F8     | 0.7          | 0.7 (0.5)              |                       |
 
 Per-seed F10off %: 3.9 3.2 2.8 3.6 2.2 3.5 3.2 2.4 3.6 2.2 3.5 5.3 2.8 2.9 3.4 2.8 2.6 3.2 3.7 3.7.
 

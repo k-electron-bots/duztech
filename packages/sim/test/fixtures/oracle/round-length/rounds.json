@@ -1,686 +1,213 @@
 {
- "/tmp/rl-1.log": [
-  {
-   "start": "2026-12-06 18:58:05",
-   "dur": 174.0,
-   "kills": [
-    [
-     22.0,
-     "CT",
-     "TERRORIST",
-     "m4a1"
-    ],
-    [
-     37.0,
-     "CT",
-     "TERRORIST",
-     "m4a1"
-    ],
-    [
-     58.0,
-     "CT",
-     "TERRORIST",
-     "m4a1"
-    ],
-    [
-     174.0,
-     "CT",
-     "TERRORIST",
-     "usp"
-    ]
-   ],
-   "world": [
-    [
-     38.0,
-     "TERRORIST"
-    ],
-    [
-     40.0,
-     "CT"
-    ],
-    [
-     46.0,
-     "CT"
-    ],
-    [
-     80.0,
-     "CT"
-    ],
-    [
-     115.0,
-     "CT"
-    ],
-    [
-     126.0,
-     "CT"
-    ]
-   ],
-   "win": "CT"
-  },
-  {
-   "start": "2026-12-06 19:01:04",
-   "dur": 130.0,
-   "kills": [
-    [
-     13.0,
-     "CT",
-     "TERRORIST",
-     "mp5navy"
-    ],
-    [
-     44.0,
-     "CT",
-     "TERRORIST",
-     "usp"
-    ],
-    [
-     130.0,
-     "CT",
-     "TERRORIST",
-     "m4a1"
-    ],
-    [
-     130.0,
-     "CT",
-     "TERRORIST",
-     "usp"
-    ]
-   ],
-   "world": [
-    [
-     40.0,
-     "CT"
-    ],
-    [
-     46.0,
-     "CT"
-    ],
-    [
-     51.0,
-     "CT"
-    ],
-    [
-     73.0,
-     "TERRORIST"
-    ],
-    [
-     127.0,
-     "TERRORIST"
-    ]
-   ],
-   "win": "CT"
-  },
-  {
-   "start": "2026-12-06 19:03:19",
-   "dur": 172.0,
-   "kills": [
-    [
-     14.0,
-     "CT",
-     "TERRORIST",
-     "m4a1"
-    ],
-    [
-     66.0,
-     "CT",
-     "TERRORIST",
-     "tmp"
-    ],
-    [
-     172.0,
-     "CT",
-     "TERRORIST",
-     "usp"
-    ]
-   ],
-   "world": [
-    [
-     40.0,
-     "TERRORIST"
-    ],
-    [
-     57.0,
-     "TERRORIST"
-    ],
-    [
-     95.0,
-     "TERRORIST"
-    ],
-    [
-     98.0,
-     "CT"
-    ],
-    [
-     103.0,
-     "CT"
-    ],
-    [
-     143.0,
-     "CT"
-    ]
-   ],
-   "win": "CT"
-  },
-  {
-   "start": "2026-12-06 19:06:16",
-   "dur": 57.0,
-   "kills": [
-    [
-     14.0,
-     "CT",
-     "TERRORIST",
-     "usp"
-    ],
-    [
-     31.0,
-     "CT",
-     "TERRORIST",
-     "m4a1"
-    ],
-    [
-     44.0,
-     "CT",
-     "TERRORIST",
-     "scout"
-    ],
-    [
-     52.0,
-     "CT",
-     "TERRORIST",
-     "deagle"
-    ]
-   ],
-   "world": [],
-   "win": "CT"
-  }
- ],
- "/tmp/rl-2.log": [
-  {
-   "start": "2026-12-06 18:58:06",
-   "dur": 127.0,
-   "kills": [
-    [
-     41.0,
-     "CT",
-     "TERRORIST",
-     "usp"
-    ],
-    [
-     47.0,
-     "CT",
-     "TERRORIST",
-     "m4a1"
-    ],
-    [
-     81.0,
-     "CT",
-     "TERRORIST",
-     "m4a1"
-    ],
-    [
-     85.0,
-     "TERRORIST",
-     "CT",
-     "m4a1"
-    ],
-    [
-     114.0,
-     "CT",
-     "TERRORIST",
-     "usp"
-    ],
-    [
-     124.0,
-     "CT",
-     "TERRORIST",
-     "awp"
-    ],
-    [
-     127.0,
-     "CT",
-     "TERRORIST",
-     "m4a1"
-    ]
-   ],
-   "world": [
-    [
-     44.0,
-     "CT"
-    ],
-    [
-     119.0,
-     "CT"
-    ]
-   ],
-   "win": "CT"
-  },
-  {
-   "start": "2026-12-06 19:00:18",
-   "dur": 109.0,
-   "kills": [
-    [
-     39.0,
-     "CT",
-     "TERRORIST",
-     "m4a1"
-    ],
-    [
-     85.0,
-     "CT",
-     "TERRORIST",
-     "awp"
-    ]
-   ],
-   "world": [
-    [
-     40.0,
-     "CT"
-    ],
-    [
-     42.0,
-     "CT"
-    ],
-    [
-     57.0,
-     "TERRORIST"
-    ],
-    [
-     58.0,
-     "CT"
-    ],
-    [
-     64.0,
-     "TERRORIST"
-    ],
-    [
-     88.0,
-     "CT"
-    ],
-    [
-     93.0,
-     "CT"
-    ],
-    [
-     102.0,
-     "TERRORIST"
-    ],
-    [
-     109.0,
-     "CT"
-    ]
-   ],
-   "win": "TERRORIST"
-  },
-  {
-   "start": "2026-12-06 19:02:12",
-   "dur": 97.0,
-   "kills": [
-    [
-     9.0,
-     "CT",
-     "TERRORIST",
-     "mp5navy"
-    ],
-    [
-     16.0,
-     "CT",
-     "TERRORIST",
-     "mp5navy"
-    ],
-    [
-     25.0,
-     "CT",
-     "TERRORIST",
-     "aug"
-    ]
-   ],
-   "world": [
-    [
-     43.0,
-     "TERRORIST"
-    ],
-    [
-     70.0,
-     "CT"
-    ],
-    [
-     76.0,
-     "TERRORIST"
-    ],
-    [
-     97.0,
-     "TERRORIST"
-    ]
-   ],
-   "win": "CT"
-  },
-  {
-   "start": "2026-12-06 19:03:54",
-   "dur": 102.0,
-   "kills": [
-    [
-     8.0,
-     "CT",
-     "TERRORIST",
-     "m3"
-    ],
-    [
-     11.0,
-     "CT",
-     "TERRORIST",
-     "scout"
-    ],
-    [
-     14.0,
-     "CT",
-     "TERRORIST",
-     "ump45"
-    ],
-    [
-     23.0,
-     "CT",
-     "TERRORIST",
-     "mp5navy"
-    ],
-    [
-     38.0,
-     "CT",
-     "TERRORIST",
-     "mp5navy"
-    ],
-    [
-     69.0,
-     "TERRORIST",
-     "CT",
-     "mp5navy"
-    ]
-   ],
-   "world": [
-    [
-     55.0,
-     "CT"
-    ],
-    [
-     68.0,
-     "CT"
-    ],
-    [
-     85.0,
-     "CT"
-    ],
-    [
-     102.0,
-     "TERRORIST"
-    ]
-   ],
-   "win": "CT"
-  },
-  {
-   "start": "2026-12-06 19:05:41",
-   "dur": 93.0,
-   "kills": [
-    [
-     10.0,
-     "CT",
-     "TERRORIST",
-     "awp"
-    ]
-   ],
-   "world": [
-    [
-     31.0,
-     "CT"
-    ],
-    [
-     39.0,
-     "TERRORIST"
-    ],
-    [
-     52.0,
-     "CT"
-    ],
-    [
-     54.0,
-     "CT"
-    ],
-    [
-     56.0,
-     "TERRORIST"
-    ],
-    [
-     75.0,
-     "CT"
-    ],
-    [
-     85.0,
-     "CT"
-    ]
-   ],
-   "win": "TERRORIST"
-  }
- ],
- "/tmp/rl-3.log": [
-  {
-   "start": "2026-12-06 18:58:07",
-   "dur": 131.0,
-   "kills": [
-    [
-     13.0,
-     "CT",
-     "TERRORIST",
-     "usp"
-    ],
-    [
-     25.0,
-     "CT",
-     "TERRORIST",
-     "m4a1"
-    ],
-    [
-     45.0,
-     "CT",
-     "TERRORIST",
-     "m4a1"
-    ],
-    [
-     49.0,
-     "TERRORIST",
-     "CT",
-     "m4a1"
-    ]
-   ],
-   "world": [
-    [
-     38.0,
-     "TERRORIST"
-    ],
-    [
-     64.0,
-     "TERRORIST"
-    ],
-    [
-     98.0,
-     "CT"
-    ],
-    [
-     124.0,
-     "CT"
-    ],
-    [
-     131.0,
-     "TERRORIST"
-    ]
-   ],
-   "win": "CT"
-  },
-  {
-   "start": "2026-12-06 19:00:23",
-   "dur": 67.0,
-   "kills": [
-    [
-     7.0,
-     "CT",
-     "TERRORIST",
-     "tmp"
-    ],
-    [
-     31.0,
-     "TERRORIST",
-     "CT",
-     "m4a1"
-    ],
-    [
-     36.0,
-     "CT",
-     "TERRORIST",
-     "usp"
-    ],
-    [
-     42.0,
-     "CT",
-     "TERRORIST",
-     "usp"
-    ],
-    [
-     56.0,
-     "CT",
-     "TERRORIST",
-     "tmp"
-    ]
-   ],
-   "world": [
-    [
-     40.0,
-     "CT"
-    ],
-    [
-     57.0,
-     "CT"
-    ],
-    [
-     58.0,
-     "TERRORIST"
-    ],
-    [
-     67.0,
-     "TERRORIST"
-    ]
-   ],
-   "win": "CT"
-  },
-  {
-   "start": "2026-12-06 19:01:35",
-   "dur": 199.0,
-   "kills": [
-    [
-     34.0,
-     "CT",
-     "TERRORIST",
-     "m4a1"
-    ],
-    [
-     41.0,
-     "CT",
-     "TERRORIST",
-     "m4a1"
-    ],
-    [
-     115.0,
-     "CT",
-     "TERRORIST",
-     "famas"
-    ],
-    [
-     153.0,
-     "TERRORIST",
-     "CT",
-     "glock18"
-    ],
-    [
-     182.0,
-     "TERRORIST",
-     "CT",
-     "galil"
-    ],
-    [
-     199.0,
-     "TERRORIST",
-     "CT",
-     "galil"
-    ]
-   ],
-   "world": [
-    [
-     38.0,
-     "CT"
-    ],
-    [
-     42.0,
-     "CT"
-    ],
-    [
-     46.0,
-     "CT"
-    ],
-    [
-     137.0,
-     "TERRORIST"
-    ],
-    [
-     139.0,
-     "TERRORIST"
-    ]
-   ],
-   "win": "TERRORIST"
-  },
-  {
-   "start": "2026-12-06 19:04:59",
-   "dur": 136.0,
-   "kills": [
-    [
-     15.0,
-     "CT",
-     "TERRORIST",
-     "m249"
-    ],
-    [
-     29.0,
-     "CT",
-     "TERRORIST",
-     "m249"
-    ]
-   ],
-   "world": [
-    [
-     39.0,
-     "CT"
-    ],
-    [
-     40.0,
-     "CT"
-    ],
-    [
-     69.0,
-     "CT"
-    ],
-    [
-     80.0,
-     "TERRORIST"
-    ],
-    [
-     83.0,
-     "TERRORIST"
-    ],
-    [
-     93.0,
-     "CT"
-    ],
-    [
-     127.0,
-     "TERRORIST"
-    ]
-   ],
-   "win": "CT"
-  }
- ]
+  "/tmp/rl-1.log": [
+    {
+      "start": "2026-12-06 18:58:05",
+      "dur": 174.0,
+      "kills": [
+        [22.0, "CT", "TERRORIST", "m4a1"],
+        [37.0, "CT", "TERRORIST", "m4a1"],
+        [58.0, "CT", "TERRORIST", "m4a1"],
+        [174.0, "CT", "TERRORIST", "usp"]
+      ],
+      "world": [
+        [38.0, "TERRORIST"],
+        [40.0, "CT"],
+        [46.0, "CT"],
+        [80.0, "CT"],
+        [115.0, "CT"],
+        [126.0, "CT"]
+      ],
+      "win": "CT"
+    },
+    {
+      "start": "2026-12-06 19:01:04",
+      "dur": 130.0,
+      "kills": [
+        [13.0, "CT", "TERRORIST", "mp5navy"],
+        [44.0, "CT", "TERRORIST", "usp"],
+        [130.0, "CT", "TERRORIST", "m4a1"],
+        [130.0, "CT", "TERRORIST", "usp"]
+      ],
+      "world": [
+        [40.0, "CT"],
+        [46.0, "CT"],
+        [51.0, "CT"],
+        [73.0, "TERRORIST"],
+        [127.0, "TERRORIST"]
+      ],
+      "win": "CT"
+    },
+    {
+      "start": "2026-12-06 19:03:19",
+      "dur": 172.0,
+      "kills": [
+        [14.0, "CT", "TERRORIST", "m4a1"],
+        [66.0, "CT", "TERRORIST", "tmp"],
+        [172.0, "CT", "TERRORIST", "usp"]
+      ],
+      "world": [
+        [40.0, "TERRORIST"],
+        [57.0, "TERRORIST"],
+        [95.0, "TERRORIST"],
+        [98.0, "CT"],
+        [103.0, "CT"],
+        [143.0, "CT"]
+      ],
+      "win": "CT"
+    },
+    {
+      "start": "2026-12-06 19:06:16",
+      "dur": 57.0,
+      "kills": [
+        [14.0, "CT", "TERRORIST", "usp"],
+        [31.0, "CT", "TERRORIST", "m4a1"],
+        [44.0, "CT", "TERRORIST", "scout"],
+        [52.0, "CT", "TERRORIST", "deagle"]
+      ],
+      "world": [],
+      "win": "CT"
+    }
+  ],
+  "/tmp/rl-2.log": [
+    {
+      "start": "2026-12-06 18:58:06",
+      "dur": 127.0,
+      "kills": [
+        [41.0, "CT", "TERRORIST", "usp"],
+        [47.0, "CT", "TERRORIST", "m4a1"],
+        [81.0, "CT", "TERRORIST", "m4a1"],
+        [85.0, "TERRORIST", "CT", "m4a1"],
+        [114.0, "CT", "TERRORIST", "usp"],
+        [124.0, "CT", "TERRORIST", "awp"],
+        [127.0, "CT", "TERRORIST", "m4a1"]
+      ],
+      "world": [[44.0, "CT"], [119.0, "CT"]],
+      "win": "CT"
+    },
+    {
+      "start": "2026-12-06 19:00:18",
+      "dur": 109.0,
+      "kills": [[39.0, "CT", "TERRORIST", "m4a1"], [85.0, "CT", "TERRORIST", "awp"]],
+      "world": [
+        [40.0, "CT"],
+        [42.0, "CT"],
+        [57.0, "TERRORIST"],
+        [58.0, "CT"],
+        [64.0, "TERRORIST"],
+        [88.0, "CT"],
+        [93.0, "CT"],
+        [102.0, "TERRORIST"],
+        [109.0, "CT"]
+      ],
+      "win": "TERRORIST"
+    },
+    {
+      "start": "2026-12-06 19:02:12",
+      "dur": 97.0,
+      "kills": [
+        [9.0, "CT", "TERRORIST", "mp5navy"],
+        [16.0, "CT", "TERRORIST", "mp5navy"],
+        [25.0, "CT", "TERRORIST", "aug"]
+      ],
+      "world": [[43.0, "TERRORIST"], [70.0, "CT"], [76.0, "TERRORIST"], [97.0, "TERRORIST"]],
+      "win": "CT"
+    },
+    {
+      "start": "2026-12-06 19:03:54",
+      "dur": 102.0,
+      "kills": [
+        [8.0, "CT", "TERRORIST", "m3"],
+        [11.0, "CT", "TERRORIST", "scout"],
+        [14.0, "CT", "TERRORIST", "ump45"],
+        [23.0, "CT", "TERRORIST", "mp5navy"],
+        [38.0, "CT", "TERRORIST", "mp5navy"],
+        [69.0, "TERRORIST", "CT", "mp5navy"]
+      ],
+      "world": [[55.0, "CT"], [68.0, "CT"], [85.0, "CT"], [102.0, "TERRORIST"]],
+      "win": "CT"
+    },
+    {
+      "start": "2026-12-06 19:05:41",
+      "dur": 93.0,
+      "kills": [[10.0, "CT", "TERRORIST", "awp"]],
+      "world": [
+        [31.0, "CT"],
+        [39.0, "TERRORIST"],
+        [52.0, "CT"],
+        [54.0, "CT"],
+        [56.0, "TERRORIST"],
+        [75.0, "CT"],
+        [85.0, "CT"]
+      ],
+      "win": "TERRORIST"
+    }
+  ],
+  "/tmp/rl-3.log": [
+    {
+      "start": "2026-12-06 18:58:07",
+      "dur": 131.0,
+      "kills": [
+        [13.0, "CT", "TERRORIST", "usp"],
+        [25.0, "CT", "TERRORIST", "m4a1"],
+        [45.0, "CT", "TERRORIST", "m4a1"],
+        [49.0, "TERRORIST", "CT", "m4a1"]
+      ],
+      "world": [
+        [38.0, "TERRORIST"],
+        [64.0, "TERRORIST"],
+        [98.0, "CT"],
+        [124.0, "CT"],
+        [131.0, "TERRORIST"]
+      ],
+      "win": "CT"
+    },
+    {
+      "start": "2026-12-06 19:00:23",
+      "dur": 67.0,
+      "kills": [
+        [7.0, "CT", "TERRORIST", "tmp"],
+        [31.0, "TERRORIST", "CT", "m4a1"],
+        [36.0, "CT", "TERRORIST", "usp"],
+        [42.0, "CT", "TERRORIST", "usp"],
+        [56.0, "CT", "TERRORIST", "tmp"]
+      ],
+      "world": [[40.0, "CT"], [57.0, "CT"], [58.0, "TERRORIST"], [67.0, "TERRORIST"]],
+      "win": "CT"
+    },
+    {
+      "start": "2026-12-06 19:01:35",
+      "dur": 199.0,
+      "kills": [
+        [34.0, "CT", "TERRORIST", "m4a1"],
+        [41.0, "CT", "TERRORIST", "m4a1"],
+        [115.0, "CT", "TERRORIST", "famas"],
+        [153.0, "TERRORIST", "CT", "glock18"],
+        [182.0, "TERRORIST", "CT", "galil"],
+        [199.0, "TERRORIST", "CT", "galil"]
+      ],
+      "world": [
+        [38.0, "CT"],
+        [42.0, "CT"],
+        [46.0, "CT"],
+        [137.0, "TERRORIST"],
+        [139.0, "TERRORIST"]
+      ],
+      "win": "TERRORIST"
+    },
+    {
+      "start": "2026-12-06 19:04:59",
+      "dur": 136.0,
+      "kills": [[15.0, "CT", "TERRORIST", "m249"], [29.0, "CT", "TERRORIST", "m249"]],
+      "world": [
+        [39.0, "CT"],
+        [40.0, "CT"],
+        [69.0, "CT"],
+        [80.0, "TERRORIST"],
+        [83.0, "TERRORIST"],
+        [93.0, "CT"],
+        [127.0, "TERRORIST"]
+      ],
+      "win": "CT"
+    }
+  ]
 }

@@ -766,8 +766,17 @@ function collectShotDumps(
     rewindTicks,
     dmg,
     pose: {
-      victim: { ...poseDump(victim, tick), tracedPos, painSeqPre: preOf(victim), gaitSeq: fireGaitSeq(victim) },
-      shooter: { ...poseDump(shooter, tick), painSeqPre: preOf(shooter), gaitSeq: fireGaitSeq(shooter) },
+      victim: {
+        ...poseDump(victim, tick),
+        tracedPos,
+        painSeqPre: preOf(victim),
+        gaitSeq: fireGaitSeq(victim),
+      },
+      shooter: {
+        ...poseDump(shooter, tick),
+        painSeqPre: preOf(shooter),
+        gaitSeq: fireGaitSeq(shooter),
+      },
     },
   })
 }

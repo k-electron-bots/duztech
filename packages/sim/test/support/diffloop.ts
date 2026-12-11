@@ -117,7 +117,12 @@ export function replayCell(
   msec: number,
   env: Record<string, string>,
   in2Override?: number[][],
-  resync?: { events: ResyncEvent[]; mutate?: (rig: [Csv, Csv]) => void; onTick?: DuelSpec['onTick']; pose?: ResyncSpec['pose'] },
+  resync?: {
+    events: ResyncEvent[]
+    mutate?: (rig: [Csv, Csv]) => void
+    onTick?: DuelSpec['onTick']
+    pose?: ResyncSpec['pose']
+  },
   in1Override?: number[][],
 ): {
   rig: [Csv, Csv]

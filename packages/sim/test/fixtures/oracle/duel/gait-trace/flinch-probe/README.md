@@ -8,6 +8,7 @@ Prints (DUZGAIT lines, same fields as gait-trace): `TD_PRE_F`/`TD_POST_F` and `T
 Neutrality (MEASURED): out1/out2 csv md5 of s0-l2 and s4-l2, r1 and r2, equal the committed stage1-capture r1 raw md5s; events r1==r2 and line counts unchanged (366, 367). In-cell DUZGAIT lines (t 200..last csv time) r1==r2 on both cells (14295 and 14063 lines). md5sums-raw.txt.
 
 Sequence at the s0-l2 flinch (r1; fields gaitseq/act/ideal), t=221.35 to 221.36:
+
 - 221.35 SA_IN_a2 (JUMP) 1/3/3 -> SA_OUT_a2 6/7/7 (hop latched). Next PostThink SA_a0 6/7/7 in and out (no change).
 - 221.36 TD_PRE_F 6/7/7. SA_IN_a7 6/7/7 -> SA_OUT_a7 gaitseq 6, act 77, ideal 77, seq 99. TD_POST_F 6/77/77 (so the flinch call itself does NOT touch gaitsequence).
 - 221.36 same tick, ent2 PostThink: SA_IN_a0 (PLAYER_IDLE) 6/77/77 -> SA_OUT_a0 gaitseq=1 act=77 ideal=3. THIS is the writer of the revert.

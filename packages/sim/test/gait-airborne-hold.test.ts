@@ -18,8 +18,13 @@ describe('airborne gait hold (s2-l4)', () => {
     const { a, b } = streamPairRows(spec)
     const events: ResyncEvent[] = []
     return replayCell(
-      's1t', 'duel/stage1-capture/', 'p1-glock-v2-s2-l4-m10-r1', 10, duelEnv(),
-      parseIn(streamCsv({ ...spec, client: 'b' }, b)), { events },
+      's1t',
+      'duel/stage1-capture/',
+      'p1-glock-v2-s2-l4-m10-r1',
+      10,
+      duelEnv(),
+      parseIn(streamCsv({ ...spec, client: 'b' }, b)),
+      { events },
       parseIn(streamCsv({ ...spec, client: 'a' }, a)),
     )
   }
@@ -30,7 +35,8 @@ describe('airborne gait hold (s2-l4)', () => {
     expect(hit?.group).toBe('arms')
     expect(Math.abs((hit?.dist ?? 0) - 558.30518)).toBeLessThan(0.05)
     const out2 = cell.sim.out[1] as { rows: unknown[][] }
-    for (let r = 1279; r <= 1283; r++) expect(Math.abs(Number((out2.rows[r] as unknown[])[19]))).toBe(0)
+    for (let r = 1279; r <= 1283; r++)
+      expect(Math.abs(Number((out2.rows[r] as unknown[])[19]))).toBe(0)
     const shot = cell.sim.shots.find((s) => s.row === 1281 && s.ent === 1)
     expect(shot?.pose.victim.gaitSeq).toBe(1)
   })

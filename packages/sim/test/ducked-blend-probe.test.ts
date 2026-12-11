@@ -54,7 +54,14 @@ const parse = (file: string) => {
         ent: Number.parseInt(g('ent')),
       }
     })
-  return { org, ang, gaityaw: num(kv('gaityaw')), gaitseq: Number.parseInt(kv('gaitseq')), rays, probes }
+  return {
+    org,
+    ang,
+    gaityaw: num(kv('gaityaw')),
+    gaitseq: Number.parseInt(kv('gaitseq')),
+    rays,
+    probes,
+  }
 }
 
 const run = (file: string) => {

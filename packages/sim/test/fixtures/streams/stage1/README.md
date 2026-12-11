@@ -25,12 +25,12 @@ row's `padded` field records the side).
 
 All 40 cells use the committed p1-glock setup env that the v2 duel cells reuse (duel/manifest.json):
 
-| field | value |
-|---|---|
-| give | a: glock18, b: usp |
-| pos a | -2499.99,-987.99,-27.9688, yaw 0, hp 100, armor 0 |
+| field | value                                                |
+| ----- | ---------------------------------------------------- |
+| give  | a: glock18, b: usp                                   |
+| pos a | -2499.99,-987.99,-27.9688, yaw 0, hp 100, armor 0    |
 | pos b | -1929.99,-987.99,-27.9688, yaw 180, hp 9999, armor 0 |
-| first | a (t) |
+| first | a (t)                                                |
 
 Matches stay inside the staging box (spec 9G): no Stage 1 result is map-wide parity (spec 6 wording rule).
 

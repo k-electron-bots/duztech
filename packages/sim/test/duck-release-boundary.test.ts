@@ -22,49 +22,51 @@ const CELLS = [
 
 describe('duck-release timer-boundary ordering (1.359)', () => {
   for (const c of CELLS) {
-    it(
-      `s${c.seed}-l${c.level} (fd ${c.fd}:oz, ent${c.ent}) pops like the oracle and stays clean over the whole match`,
-      { timeout: 300000 },
-      () => {
-        const spec = { scenario: 'p1-glock-v2' as const, seed: c.seed, level: c.level, msec: 10 }
-        const base = `p1-glock-v2-s${c.seed}-l${c.level}-m10-r1`
-        const { a, b } = streamPairRows(spec)
-        const cell = replayCell(
-          's1t',
-          'duel/stage1-capture/',
-          base,
-          10,
-          duelEnv(),
-          parseIn(streamCsv({ ...spec, client: 'b' }, b)),
-          undefined,
-          parseIn(streamCsv({ ...spec, client: 'a' }, a)),
+    it(`s${c.seed}-l${c.level} (fd ${c.fd}:oz, ent${c.ent}) pops like the oracle and stays clean over the whole match`, {
+      timeout: 300000,
+    }, () => {
+      const spec = { scenario: 'p1-glock-v2' as const, seed: c.seed, level: c.level, msec: 10 }
+      const base = `p1-glock-v2-s${c.seed}-l${c.level}-m10-r1`
+      const { a, b } = streamPairRows(spec)
+      const cell = replayCell(
+        's1t',
+        'duel/stage1-capture/',
+        base,
+        10,
+        duelEnv(),
+        parseIn(streamCsv({ ...spec, client: 'b' }, b)),
+        undefined,
+        parseIn(streamCsv({ ...spec, client: 'a' }, a)),
+      )
+      // Mechanism pin: the rig pops +17.96 oz at the fd row; the sim must match to print precision
+      // (rig csv prints 4 decimals), with the same vz=-8 freefall start.
+      const entIdx = (c.ent - 1) as 0 | 1
+      const rig = cell.rig[entIdx]
+      const sim = cell.sim.out[entIdx] as { header: string[]; rows: number[][] }
+      const ozR = rig.header.indexOf('oz')
+      const vzR = rig.header.indexOf('vz')
+      const ozS = sim.header.indexOf('oz')
+      const vzS = sim.header.indexOf('vz')
+      const pop = (rig.rows[c.fd][ozR] as number) - (rig.rows[c.fd - 1][ozR] as number)
+      expect(pop).toBeGreaterThan(17.9) // the oracle's +17.96 unfinished-undock pop is present
+      for (let k = c.fd; k <= c.fd + 3; k++) {
+        expect(Math.abs((sim.rows[k][ozS] as number) - (rig.rows[k][ozR] as number))).toBeLessThan(
+          1e-4,
         )
-        // Mechanism pin: the rig pops +17.96 oz at the fd row; the sim must match to print precision
-        // (rig csv prints 4 decimals), with the same vz=-8 freefall start.
-        const entIdx = (c.ent - 1) as 0 | 1
-        const rig = cell.rig[entIdx]
-        const sim = cell.sim.out[entIdx] as { header: string[]; rows: number[][] }
-        const ozR = rig.header.indexOf('oz')
-        const vzR = rig.header.indexOf('vz')
-        const ozS = sim.header.indexOf('oz')
-        const vzS = sim.header.indexOf('vz')
-        const pop = (rig.rows[c.fd][ozR] as number) - (rig.rows[c.fd - 1][ozR] as number)
-        expect(pop).toBeGreaterThan(17.9) // the oracle's +17.96 unfinished-undock pop is present
-        for (let k = c.fd; k <= c.fd + 3; k++) {
-          expect(Math.abs((sim.rows[k][ozS] as number) - (rig.rows[k][ozR] as number))).toBeLessThan(1e-4)
-          expect(Math.abs((sim.rows[k][vzS] as number) - (rig.rows[k][vzR] as number))).toBeLessThan(1e-4)
+        expect(Math.abs((sim.rows[k][vzS] as number) - (rig.rows[k][vzR] as number))).toBeLessThan(
+          1e-4,
+        )
+      }
+      // Whole-match scan, both players, every injectable channel: nothing out of bar.
+      for (const i of [0, 1] as const) {
+        const r = cell.rig[i]
+        const s = cell.sim.out[i] as { header: string[]; rows: number[][] }
+        const n = Math.min(r.rows.length, s.rows.length)
+        for (let k = 1; k < n; k++) {
+          const d = firstOutOfBar(r.header, s.header, r.rows[k] as number[], s.rows[k] as number[])
+          expect(d, `ent${i + 1} row ${k}: ${d?.col} sim=${d?.sim} rig=${d?.rig}`).toBeNull()
         }
-        // Whole-match scan, both players, every injectable channel: nothing out of bar.
-        for (const i of [0, 1] as const) {
-          const r = cell.rig[i]
-          const s = cell.sim.out[i] as { header: string[]; rows: number[][] }
-          const n = Math.min(r.rows.length, s.rows.length)
-          for (let k = 1; k < n; k++) {
-            const d = firstOutOfBar(r.header, s.header, r.rows[k] as number[], s.rows[k] as number[])
-            expect(d, `ent${i + 1} row ${k}: ${d?.col} sim=${d?.sim} rig=${d?.rig}`).toBeNull()
-          }
-        }
-      },
-    )
+      }
+    })
   }
 })

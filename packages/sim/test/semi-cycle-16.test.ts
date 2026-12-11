@@ -48,13 +48,16 @@ const expectedCycles = [
   ['famas', Math.fround(0.0825)],
 ] as const
 
-it.each(expectedCycles)('%s stores the float32 cycle in both timers and decrements it once', (id, cycle) => {
-  const g = newGun(id)
-  expect(tryFire(g, input(100, true))).not.toBeNull()
-  expect(g.primaryCd).toBe(cycle)
-  expect(g.secondaryCd).toBe(cycle)
-  tickGun(g, 101)
-  const after = Math.fround(cycle - Math.fround(0.01))
-  expect(g.primaryCd).toBe(after)
-  expect(g.secondaryCd).toBe(after)
-})
+it.each(expectedCycles)(
+  '%s stores the float32 cycle in both timers and decrements it once',
+  (id, cycle) => {
+    const g = newGun(id)
+    expect(tryFire(g, input(100, true))).not.toBeNull()
+    expect(g.primaryCd).toBe(cycle)
+    expect(g.secondaryCd).toBe(cycle)
+    tickGun(g, 101)
+    const after = Math.fround(cycle - Math.fround(0.01))
+    expect(g.primaryCd).toBe(after)
+    expect(g.secondaryCd).toBe(after)
+  },
+)

@@ -1,620 +1,616 @@
 {
- "stage": 1,
- "generator": "streams.ts v2",
- "scenario": {
-  "id": "p1-glock-v2",
-  "give": {
-   "a": "glock18",
-   "b": "usp"
+  "stage": 1,
+  "generator": "streams.ts v2",
+  "scenario": {
+    "id": "p1-glock-v2",
+    "give": {
+      "a": "glock18",
+      "b": "usp"
+    },
+    "env": "duel/manifest.json: the p1-glock setup env the v2 cells reuse (DUZ_POS1 -2499.99,-987.99,-27.9688 yaw 0 hp 100, DUZ_POS2 -1929.99,-987.99,-27.9688 yaw 180 hp 9999, armor 0)"
   },
-  "env": "duel/manifest.json: the p1-glock setup env the v2 cells reuse (DUZ_POS1 -2499.99,-987.99,-27.9688 yaw 0 hp 100, DUZ_POS2 -1929.99,-987.99,-27.9688 yaw 180 hp 9999, armor 0)"
- },
- "notBuilt": [
-  "engagement order",
-  "weapon switch",
-  "reload"
- ],
- "repeatability": "n=2 on every cell (judge 12-08, spec section 11)",
- "cells": [
-  {
-   "id": "p1-glock-v2-s0-l0-m10",
-   "seed": 0,
-   "level": 0,
-   "msec": 10,
-   "a": {
-    "sha256": "62c605d95fd8c790abe75e426f13b510c450dbb4eca2c9fbca3e5968b6db06df",
-    "rows": 2684
-   },
-   "b": {
-    "sha256": "c931ca4160f24a4487f69edbf5fd8690ca637bb464a48e15c32fd0f33a0dc19e",
-    "rows": 2684
-   },
-   "padded": null
-  },
-  {
-   "id": "p1-glock-v2-s0-l1-m10",
-   "seed": 0,
-   "level": 1,
-   "msec": 10,
-   "a": {
-    "sha256": "4d07d10a5dcf12d8130597371cb88e3ba280ccb69d3dbc834582530be699825c",
-    "rows": 3372
-   },
-   "b": {
-    "sha256": "a15a576460ad0da6806bfce022fa7d3772c4e0df9649a1f1508d531e3495a5a1",
-    "rows": 3372
-   },
-   "padded": "b"
-  },
-  {
-   "id": "p1-glock-v2-s0-l2-m10",
-   "seed": 0,
-   "level": 2,
-   "msec": 10,
-   "a": {
-    "sha256": "cbe51830ce9595ec9fed38e8c048166712e69d0e1ce1d08bf0d3929305fd5954",
-    "rows": 4564
-   },
-   "b": {
-    "sha256": "ab17dfbb0b811110b2cdf8bb22a535f43ecf8436568c24ca1fff479bb96020d4",
-    "rows": 4564
-   },
-   "padded": "b"
-  },
-  {
-   "id": "p1-glock-v2-s0-l3-m10",
-   "seed": 0,
-   "level": 3,
-   "msec": 10,
-   "a": {
-    "sha256": "ea4749aa16677fb2bc42a8563798221c50dcc7150943b30d0e713b4b9b45b0fa",
-    "rows": 5358
-   },
-   "b": {
-    "sha256": "532fce336be0747c075c2a411465c81b50db89356b616031b4d7b6354a345d0c",
-    "rows": 5358
-   },
-   "padded": "b"
-  },
-  {
-   "id": "p1-glock-v2-s0-l4-m10",
-   "seed": 0,
-   "level": 4,
-   "msec": 10,
-   "a": {
-    "sha256": "0263c7d4bd31d5e12ce76f1c8f9952313746f97503b28ec2092c1cb20c87fceb",
-    "rows": 6695
-   },
-   "b": {
-    "sha256": "3975cdf2a62a44fee6477b9b7eb983e97d66db276c0a8b3992c83fdd58ba1514",
-    "rows": 6695
-   },
-   "padded": "b"
-  },
-  {
-   "id": "p1-glock-v2-s1-l0-m10",
-   "seed": 1,
-   "level": 0,
-   "msec": 10,
-   "a": {
-    "sha256": "4258a8722ea0b349a69a404bfa642f465e30f64aaebb9126824a8dcb4606c3a0",
-    "rows": 2684
-   },
-   "b": {
-    "sha256": "279be7157d9352743890c1527fab364082d1880bd05b5d8bfef730a57f6341ab",
-    "rows": 2684
-   },
-   "padded": null
-  },
-  {
-   "id": "p1-glock-v2-s1-l1-m10",
-   "seed": 1,
-   "level": 1,
-   "msec": 10,
-   "a": {
-    "sha256": "abb004b4e93ed66e3b750a208e2efe532525abd4157526813490259ab7a2fee2",
-    "rows": 3351
-   },
-   "b": {
-    "sha256": "81bfb691546adad5264f67b10cd740befef96cb8f8f4cb294f636e776ae7fd68",
-    "rows": 3351
-   },
-   "padded": "b"
-  },
-  {
-   "id": "p1-glock-v2-s1-l2-m10",
-   "seed": 1,
-   "level": 2,
-   "msec": 10,
-   "a": {
-    "sha256": "53bd8a1ad4a5d4f3b64e5c8433eef85b74ac7cc828f1b5c41304b951d716dd00",
-    "rows": 4431
-   },
-   "b": {
-    "sha256": "6106449ff6a428f95238a43540975dbf3c42b9ae6f4a4037a831b79b0c880a62",
-    "rows": 4431
-   },
-   "padded": "b"
-  },
-  {
-   "id": "p1-glock-v2-s1-l3-m10",
-   "seed": 1,
-   "level": 3,
-   "msec": 10,
-   "a": {
-    "sha256": "ce4f4d84b8ed81a2193140a6b044c55aef8129ae34abbfe4ef4cd5c3fb54e6f3",
-    "rows": 5755
-   },
-   "b": {
-    "sha256": "67465a9eb8b20ba15fac31f0da56e8bad666f62ea381edbfc7db4d322a074860",
-    "rows": 5755
-   },
-   "padded": "b"
-  },
-  {
-   "id": "p1-glock-v2-s1-l4-m10",
-   "seed": 1,
-   "level": 4,
-   "msec": 10,
-   "a": {
-    "sha256": "7cabfb09ff902f3e984b1605ac50676770083018bce4c6931e5c6947c32fd016",
-    "rows": 6809
-   },
-   "b": {
-    "sha256": "7a159539556005cfbda7051b366ca54108550dfd09456ba0d217fce042e8a680",
-    "rows": 6809
-   },
-   "padded": "b"
-  },
-  {
-   "id": "p1-glock-v2-s2-l0-m10",
-   "seed": 2,
-   "level": 0,
-   "msec": 10,
-   "a": {
-    "sha256": "ef27c3d7a12a9388ceb86048f740b46657a046595465d2df94967a433909ad7f",
-    "rows": 2684
-   },
-   "b": {
-    "sha256": "68fcecea84f9178ddc0357e8d0f3fb2f0a21f2993cfec9f3a7525f2f890597b3",
-    "rows": 2684
-   },
-   "padded": null
-  },
-  {
-   "id": "p1-glock-v2-s2-l1-m10",
-   "seed": 2,
-   "level": 1,
-   "msec": 10,
-   "a": {
-    "sha256": "03c59e32fd1bed956b4b1d6208ed2146edb79ce447c5ac1392bd82a0113aae31",
-    "rows": 3407
-   },
-   "b": {
-    "sha256": "b4d8e44d43b7c853df25dde2babbf26a75f015fec16626574f25c7079da43429",
-    "rows": 3407
-   },
-   "padded": "b"
-  },
-  {
-   "id": "p1-glock-v2-s2-l2-m10",
-   "seed": 2,
-   "level": 2,
-   "msec": 10,
-   "a": {
-    "sha256": "37b6e0cbd39201c5aa5cc57f0e46cb67d986d999528027415280a9bbe7974f60",
-    "rows": 4521
-   },
-   "b": {
-    "sha256": "6d580a70845953bf4bc86c167f0f0a05493dd5892b21d0db94f0053fdfc004b0",
-    "rows": 4521
-   },
-   "padded": "b"
-  },
-  {
-   "id": "p1-glock-v2-s2-l3-m10",
-   "seed": 2,
-   "level": 3,
-   "msec": 10,
-   "a": {
-    "sha256": "47e6069990d1182d0e48ef876003d201684a40c72cd9bf673ce8124630203921",
-    "rows": 5554
-   },
-   "b": {
-    "sha256": "a7b24cb8e897179bb0927e8c9747424c914db8d3fdc51c4464084eb0c9ebadd4",
-    "rows": 5554
-   },
-   "padded": "b"
-  },
-  {
-   "id": "p1-glock-v2-s2-l4-m10",
-   "seed": 2,
-   "level": 4,
-   "msec": 10,
-   "a": {
-    "sha256": "2224069dd4fb98d1871992c8f8d9a3121f2c697cb6aa955bd9c044f7007e9475",
-    "rows": 7098
-   },
-   "b": {
-    "sha256": "11e99a138d13b57ec8bd8576be8253d2d53448a7c0f7a979407b33082b014671",
-    "rows": 7098
-   },
-   "padded": "b"
-  },
-  {
-   "id": "p1-glock-v2-s3-l0-m10",
-   "seed": 3,
-   "level": 0,
-   "msec": 10,
-   "a": {
-    "sha256": "e72506b60ba8f91d5e1ae67ae88ecb1ef732e277a8464026aa538cfd6c01eb54",
-    "rows": 2684
-   },
-   "b": {
-    "sha256": "f50d63315ea7801ca2d163083e098d8f46b15f613739dd3a345dc7c0b881d0e9",
-    "rows": 2684
-   },
-   "padded": null
-  },
-  {
-   "id": "p1-glock-v2-s3-l1-m10",
-   "seed": 3,
-   "level": 1,
-   "msec": 10,
-   "a": {
-    "sha256": "6e9dec69d22922ca2ccbeefee9f68334acf5b00f65f53d0f686f2afadd1ae4eb",
-    "rows": 3320
-   },
-   "b": {
-    "sha256": "5ca19d43fe8e5d5a558cbcfa55ab0af3a4eb45517b01fc85eb988c71535a10ad",
-    "rows": 3320
-   },
-   "padded": "b"
-  },
-  {
-   "id": "p1-glock-v2-s3-l2-m10",
-   "seed": 3,
-   "level": 2,
-   "msec": 10,
-   "a": {
-    "sha256": "4986f77c29cc5be6fbb47947bdc8b8a9da3cc7f84f5ccd3b99d470bd16de0de3",
-    "rows": 4555
-   },
-   "b": {
-    "sha256": "181e94a5832e65bdc8bf103209785ac21cb6fc0be8e814f69e72dfe867b2f924",
-    "rows": 4555
-   },
-   "padded": "b"
-  },
-  {
-   "id": "p1-glock-v2-s3-l3-m10",
-   "seed": 3,
-   "level": 3,
-   "msec": 10,
-   "a": {
-    "sha256": "b3bb56b540180dc591f04e08c881d86e1de65c4f9a4d9438c4f623accf7ce26a",
-    "rows": 5368
-   },
-   "b": {
-    "sha256": "820b0af06a2cf5c8cb56c0d4e481d497adfa46a1d24a1cdb4ec5d84529f4b060",
-    "rows": 5368
-   },
-   "padded": "b"
-  },
-  {
-   "id": "p1-glock-v2-s3-l4-m10",
-   "seed": 3,
-   "level": 4,
-   "msec": 10,
-   "a": {
-    "sha256": "60e6edc092718a302db960217a4ae1c1f486d8b297fd7dbdc3d65abf49d77946",
-    "rows": 6576
-   },
-   "b": {
-    "sha256": "c9c6766b07fcf402534e3bc886dac5f81363701fb5630ad72a34701595d017d3",
-    "rows": 6576
-   },
-   "padded": "b"
-  },
-  {
-   "id": "p1-glock-v2-s4-l0-m10",
-   "seed": 4,
-   "level": 0,
-   "msec": 10,
-   "a": {
-    "sha256": "b4e0e140437d1a6f1f9d28da36f8cd031f8ba0467e066becffddbe8b9d9423d3",
-    "rows": 2684
-   },
-   "b": {
-    "sha256": "f4d06f6c80f1e18a3922dbc8bdf13ea3e7314c7973abdc5b36bfe22769a09e08",
-    "rows": 2684
-   },
-   "padded": null
-  },
-  {
-   "id": "p1-glock-v2-s4-l1-m10",
-   "seed": 4,
-   "level": 1,
-   "msec": 10,
-   "a": {
-    "sha256": "26db6929cb03b32d3719198865fb1182f6a492ab53c53e5571d78d503d29df1b",
-    "rows": 3361
-   },
-   "b": {
-    "sha256": "5437f4f20729a8f7de2bbfde506af1ab80e029c7211b10fc7a58f4c19a79b508",
-    "rows": 3361
-   },
-   "padded": "b"
-  },
-  {
-   "id": "p1-glock-v2-s4-l2-m10",
-   "seed": 4,
-   "level": 2,
-   "msec": 10,
-   "a": {
-    "sha256": "9abacb86426a463207eb5dbd0e602d3f953f68b08dc2d60a8331da32fcef0532",
-    "rows": 4543
-   },
-   "b": {
-    "sha256": "faed130e9748168f8d2838d97b9559e07f4b6685ef85d79b1eef2732e10ee63e",
-    "rows": 4543
-   },
-   "padded": "b"
-  },
-  {
-   "id": "p1-glock-v2-s4-l3-m10",
-   "seed": 4,
-   "level": 3,
-   "msec": 10,
-   "a": {
-    "sha256": "26ba30eede6ae13b8df0615700ea32d1937a0591db2b1739c40c9cc970846b3a",
-    "rows": 5643
-   },
-   "b": {
-    "sha256": "55594abf5ca7276b7dc481e66c7b5b199a7e741228e13dd9a25d65e39a579e02",
-    "rows": 5643
-   },
-   "padded": "b"
-  },
-  {
-   "id": "p1-glock-v2-s4-l4-m10",
-   "seed": 4,
-   "level": 4,
-   "msec": 10,
-   "a": {
-    "sha256": "621ebf4716d40d565de2240292f1351c19006343d9d6f110d33f1e1abd9aa3be",
-    "rows": 6789
-   },
-   "b": {
-    "sha256": "9c025fe398fd450f3fcf2a9449cd84d5295e8551f69585bf421e86b407009df3",
-    "rows": 6789
-   },
-   "padded": "b"
-  },
-  {
-   "id": "p1-glock-v2-s5-l0-m10",
-   "seed": 5,
-   "level": 0,
-   "msec": 10,
-   "a": {
-    "sha256": "a25db21b37cf5d77fe2dc481760c8cb55eff009224240137f4e62bbe61cbc4a2",
-    "rows": 2684
-   },
-   "b": {
-    "sha256": "c6882c351c20028f26399b0daf3635c97324cd82b7b06bf4524d3099a838d47e",
-    "rows": 2684
-   },
-   "padded": null
-  },
-  {
-   "id": "p1-glock-v2-s5-l1-m10",
-   "seed": 5,
-   "level": 1,
-   "msec": 10,
-   "a": {
-    "sha256": "b27ec12fbfc2ab59b54b136fada25c1e44062504da57e9ac283f5b81a7d2acc2",
-    "rows": 3328
-   },
-   "b": {
-    "sha256": "83a26e7c3da213c2511961c0c6825015d8fdc7a55afc466e9ab3f9a44111009f",
-    "rows": 3328
-   },
-   "padded": "b"
-  },
-  {
-   "id": "p1-glock-v2-s5-l2-m10",
-   "seed": 5,
-   "level": 2,
-   "msec": 10,
-   "a": {
-    "sha256": "2a60e893dda7b34f14eedaebb3a915f387370924938bbfc91755bd1ad676c38c",
-    "rows": 4643
-   },
-   "b": {
-    "sha256": "1f010716df6436f51ba90ebdba4bdd05fcf0d9327419423cfb4aed835d14b597",
-    "rows": 4643
-   },
-   "padded": "b"
-  },
-  {
-   "id": "p1-glock-v2-s5-l3-m10",
-   "seed": 5,
-   "level": 3,
-   "msec": 10,
-   "a": {
-    "sha256": "27c4d9d436ac807798f97933f327bae4d768b354eab1579de460c8b93725f161",
-    "rows": 6036
-   },
-   "b": {
-    "sha256": "75fc01df3b66a5f78d4699ee015c4a99f30405fb1b0faafda559d12fcae035fe",
-    "rows": 6036
-   },
-   "padded": "b"
-  },
-  {
-   "id": "p1-glock-v2-s5-l4-m10",
-   "seed": 5,
-   "level": 4,
-   "msec": 10,
-   "a": {
-    "sha256": "a2d5a646f0656f704f61706e72a9244bda85e12ea7e3569ff3ad7a411eebd428",
-    "rows": 7103
-   },
-   "b": {
-    "sha256": "eae762eeafbae5cb30f322c5c10c1b1229cc0369f6bcb9352968bfe721a2ef7d",
-    "rows": 7103
-   },
-   "padded": "b"
-  },
-  {
-   "id": "p1-glock-v2-s6-l0-m10",
-   "seed": 6,
-   "level": 0,
-   "msec": 10,
-   "a": {
-    "sha256": "d87f31bc12f72ef973d4938526caeba3c941d725924e665f37c322726ff45342",
-    "rows": 2684
-   },
-   "b": {
-    "sha256": "c3d7290c23f2636d81a4b41663915c8d87b38e9d470a2e3a27987eee7a7427c3",
-    "rows": 2684
-   },
-   "padded": null
-  },
-  {
-   "id": "p1-glock-v2-s6-l1-m10",
-   "seed": 6,
-   "level": 1,
-   "msec": 10,
-   "a": {
-    "sha256": "93f2db94d6cb57a930d088d01918d897f4ad580ed0e66cee68e43a978653f39b",
-    "rows": 3339
-   },
-   "b": {
-    "sha256": "855b0135a0044e187ebc2c81c0dec2af31fb775df70c17cfb70d70db03043afc",
-    "rows": 3339
-   },
-   "padded": "b"
-  },
-  {
-   "id": "p1-glock-v2-s6-l2-m10",
-   "seed": 6,
-   "level": 2,
-   "msec": 10,
-   "a": {
-    "sha256": "462ea4188e8e318114e733f6308a02dcac4f3a73f63a5b5577253ecd4dbfafe0",
-    "rows": 4402
-   },
-   "b": {
-    "sha256": "cb18c9e04d574d9580aff62c9784a7cdf980f61629752a7506992f6671195013",
-    "rows": 4402
-   },
-   "padded": "b"
-  },
-  {
-   "id": "p1-glock-v2-s6-l3-m10",
-   "seed": 6,
-   "level": 3,
-   "msec": 10,
-   "a": {
-    "sha256": "5af78c648607f39bce18d37082acc88386c4aa521176e02383b62c141352e886",
-    "rows": 5664
-   },
-   "b": {
-    "sha256": "20bd52ab895cb66043c9fb998a5d27fe75d1de92d7bc589b5bc9d5aba96f0887",
-    "rows": 5664
-   },
-   "padded": "b"
-  },
-  {
-   "id": "p1-glock-v2-s6-l4-m10",
-   "seed": 6,
-   "level": 4,
-   "msec": 10,
-   "a": {
-    "sha256": "71f262adaf2412b61e4961d371fc36f9c9cc8d4f259e296ede4f5830edb76933",
-    "rows": 7067
-   },
-   "b": {
-    "sha256": "6ab4cfbaa9f1ff5c4fd4dc41291bcca52745067c4a9dfd4c28f09135230c6104",
-    "rows": 7067
-   },
-   "padded": "b"
-  },
-  {
-   "id": "p1-glock-v2-s7-l0-m10",
-   "seed": 7,
-   "level": 0,
-   "msec": 10,
-   "a": {
-    "sha256": "25c8e81c49751a4caacb7758a4d0b68ae2d466ec99590f15358b0516cb90e402",
-    "rows": 2684
-   },
-   "b": {
-    "sha256": "913cbb16f422be5dc178289fbc73f241c18de6774348f6acf035aed61f1a9040",
-    "rows": 2684
-   },
-   "padded": null
-  },
-  {
-   "id": "p1-glock-v2-s7-l1-m10",
-   "seed": 7,
-   "level": 1,
-   "msec": 10,
-   "a": {
-    "sha256": "90041a79f76110ca1ec46d9a7642e9494aa58cb15a5798db85bc8a420cae634f",
-    "rows": 3323
-   },
-   "b": {
-    "sha256": "68237dfc8280b5cebb9d0af9c3f1674592f80d0b5dc2988d519ad4f95ff3dca2",
-    "rows": 3323
-   },
-   "padded": "b"
-  },
-  {
-   "id": "p1-glock-v2-s7-l2-m10",
-   "seed": 7,
-   "level": 2,
-   "msec": 10,
-   "a": {
-    "sha256": "a440466811172b641df8ec79f3b56f3055e5d6d30857740ddfe3addfe7fd83d3",
-    "rows": 4611
-   },
-   "b": {
-    "sha256": "662c9f58432e9b89e65a163ee722d87b8594d9789ccc3a0c8b90f6e17a0441fb",
-    "rows": 4611
-   },
-   "padded": "b"
-  },
-  {
-   "id": "p1-glock-v2-s7-l3-m10",
-   "seed": 7,
-   "level": 3,
-   "msec": 10,
-   "a": {
-    "sha256": "d93e598baa2b0574e9ed489f77d9a798c2404f76b4db7ef906de203bda74f612",
-    "rows": 5363
-   },
-   "b": {
-    "sha256": "a0d2b6d825f4faabb93ee7a7a609ec690634a1273904d15299de3467e09a72ec",
-    "rows": 5363
-   },
-   "padded": "b"
-  },
-  {
-   "id": "p1-glock-v2-s7-l4-m10",
-   "seed": 7,
-   "level": 4,
-   "msec": 10,
-   "a": {
-    "sha256": "b3227369b55ecb14f69052a89db8ec82dc20b21850b42d097fcae1561130551a",
-    "rows": 6568
-   },
-   "b": {
-    "sha256": "8a71a5aa9b61888dabbee080ce5666764a2308d44318b598d56c2b99f4d2afb4",
-    "rows": 6568
-   },
-   "padded": "b"
-  }
- ]
+  "notBuilt": ["engagement order", "weapon switch", "reload"],
+  "repeatability": "n=2 on every cell (judge 12-08, spec section 11)",
+  "cells": [
+    {
+      "id": "p1-glock-v2-s0-l0-m10",
+      "seed": 0,
+      "level": 0,
+      "msec": 10,
+      "a": {
+        "sha256": "62c605d95fd8c790abe75e426f13b510c450dbb4eca2c9fbca3e5968b6db06df",
+        "rows": 2684
+      },
+      "b": {
+        "sha256": "c931ca4160f24a4487f69edbf5fd8690ca637bb464a48e15c32fd0f33a0dc19e",
+        "rows": 2684
+      },
+      "padded": null
+    },
+    {
+      "id": "p1-glock-v2-s0-l1-m10",
+      "seed": 0,
+      "level": 1,
+      "msec": 10,
+      "a": {
+        "sha256": "4d07d10a5dcf12d8130597371cb88e3ba280ccb69d3dbc834582530be699825c",
+        "rows": 3372
+      },
+      "b": {
+        "sha256": "a15a576460ad0da6806bfce022fa7d3772c4e0df9649a1f1508d531e3495a5a1",
+        "rows": 3372
+      },
+      "padded": "b"
+    },
+    {
+      "id": "p1-glock-v2-s0-l2-m10",
+      "seed": 0,
+      "level": 2,
+      "msec": 10,
+      "a": {
+        "sha256": "cbe51830ce9595ec9fed38e8c048166712e69d0e1ce1d08bf0d3929305fd5954",
+        "rows": 4564
+      },
+      "b": {
+        "sha256": "ab17dfbb0b811110b2cdf8bb22a535f43ecf8436568c24ca1fff479bb96020d4",
+        "rows": 4564
+      },
+      "padded": "b"
+    },
+    {
+      "id": "p1-glock-v2-s0-l3-m10",
+      "seed": 0,
+      "level": 3,
+      "msec": 10,
+      "a": {
+        "sha256": "ea4749aa16677fb2bc42a8563798221c50dcc7150943b30d0e713b4b9b45b0fa",
+        "rows": 5358
+      },
+      "b": {
+        "sha256": "532fce336be0747c075c2a411465c81b50db89356b616031b4d7b6354a345d0c",
+        "rows": 5358
+      },
+      "padded": "b"
+    },
+    {
+      "id": "p1-glock-v2-s0-l4-m10",
+      "seed": 0,
+      "level": 4,
+      "msec": 10,
+      "a": {
+        "sha256": "0263c7d4bd31d5e12ce76f1c8f9952313746f97503b28ec2092c1cb20c87fceb",
+        "rows": 6695
+      },
+      "b": {
+        "sha256": "3975cdf2a62a44fee6477b9b7eb983e97d66db276c0a8b3992c83fdd58ba1514",
+        "rows": 6695
+      },
+      "padded": "b"
+    },
+    {
+      "id": "p1-glock-v2-s1-l0-m10",
+      "seed": 1,
+      "level": 0,
+      "msec": 10,
+      "a": {
+        "sha256": "4258a8722ea0b349a69a404bfa642f465e30f64aaebb9126824a8dcb4606c3a0",
+        "rows": 2684
+      },
+      "b": {
+        "sha256": "279be7157d9352743890c1527fab364082d1880bd05b5d8bfef730a57f6341ab",
+        "rows": 2684
+      },
+      "padded": null
+    },
+    {
+      "id": "p1-glock-v2-s1-l1-m10",
+      "seed": 1,
+      "level": 1,
+      "msec": 10,
+      "a": {
+        "sha256": "abb004b4e93ed66e3b750a208e2efe532525abd4157526813490259ab7a2fee2",
+        "rows": 3351
+      },
+      "b": {
+        "sha256": "81bfb691546adad5264f67b10cd740befef96cb8f8f4cb294f636e776ae7fd68",
+        "rows": 3351
+      },
+      "padded": "b"
+    },
+    {
+      "id": "p1-glock-v2-s1-l2-m10",
+      "seed": 1,
+      "level": 2,
+      "msec": 10,
+      "a": {
+        "sha256": "53bd8a1ad4a5d4f3b64e5c8433eef85b74ac7cc828f1b5c41304b951d716dd00",
+        "rows": 4431
+      },
+      "b": {
+        "sha256": "6106449ff6a428f95238a43540975dbf3c42b9ae6f4a4037a831b79b0c880a62",
+        "rows": 4431
+      },
+      "padded": "b"
+    },
+    {
+      "id": "p1-glock-v2-s1-l3-m10",
+      "seed": 1,
+      "level": 3,
+      "msec": 10,
+      "a": {
+        "sha256": "ce4f4d84b8ed81a2193140a6b044c55aef8129ae34abbfe4ef4cd5c3fb54e6f3",
+        "rows": 5755
+      },
+      "b": {
+        "sha256": "67465a9eb8b20ba15fac31f0da56e8bad666f62ea381edbfc7db4d322a074860",
+        "rows": 5755
+      },
+      "padded": "b"
+    },
+    {
+      "id": "p1-glock-v2-s1-l4-m10",
+      "seed": 1,
+      "level": 4,
+      "msec": 10,
+      "a": {
+        "sha256": "7cabfb09ff902f3e984b1605ac50676770083018bce4c6931e5c6947c32fd016",
+        "rows": 6809
+      },
+      "b": {
+        "sha256": "7a159539556005cfbda7051b366ca54108550dfd09456ba0d217fce042e8a680",
+        "rows": 6809
+      },
+      "padded": "b"
+    },
+    {
+      "id": "p1-glock-v2-s2-l0-m10",
+      "seed": 2,
+      "level": 0,
+      "msec": 10,
+      "a": {
+        "sha256": "ef27c3d7a12a9388ceb86048f740b46657a046595465d2df94967a433909ad7f",
+        "rows": 2684
+      },
+      "b": {
+        "sha256": "68fcecea84f9178ddc0357e8d0f3fb2f0a21f2993cfec9f3a7525f2f890597b3",
+        "rows": 2684
+      },
+      "padded": null
+    },
+    {
+      "id": "p1-glock-v2-s2-l1-m10",
+      "seed": 2,
+      "level": 1,
+      "msec": 10,
+      "a": {
+        "sha256": "03c59e32fd1bed956b4b1d6208ed2146edb79ce447c5ac1392bd82a0113aae31",
+        "rows": 3407
+      },
+      "b": {
+        "sha256": "b4d8e44d43b7c853df25dde2babbf26a75f015fec16626574f25c7079da43429",
+        "rows": 3407
+      },
+      "padded": "b"
+    },
+    {
+      "id": "p1-glock-v2-s2-l2-m10",
+      "seed": 2,
+      "level": 2,
+      "msec": 10,
+      "a": {
+        "sha256": "37b6e0cbd39201c5aa5cc57f0e46cb67d986d999528027415280a9bbe7974f60",
+        "rows": 4521
+      },
+      "b": {
+        "sha256": "6d580a70845953bf4bc86c167f0f0a05493dd5892b21d0db94f0053fdfc004b0",
+        "rows": 4521
+      },
+      "padded": "b"
+    },
+    {
+      "id": "p1-glock-v2-s2-l3-m10",
+      "seed": 2,
+      "level": 3,
+      "msec": 10,
+      "a": {
+        "sha256": "47e6069990d1182d0e48ef876003d201684a40c72cd9bf673ce8124630203921",
+        "rows": 5554
+      },
+      "b": {
+        "sha256": "a7b24cb8e897179bb0927e8c9747424c914db8d3fdc51c4464084eb0c9ebadd4",
+        "rows": 5554
+      },
+      "padded": "b"
+    },
+    {
+      "id": "p1-glock-v2-s2-l4-m10",
+      "seed": 2,
+      "level": 4,
+      "msec": 10,
+      "a": {
+        "sha256": "2224069dd4fb98d1871992c8f8d9a3121f2c697cb6aa955bd9c044f7007e9475",
+        "rows": 7098
+      },
+      "b": {
+        "sha256": "11e99a138d13b57ec8bd8576be8253d2d53448a7c0f7a979407b33082b014671",
+        "rows": 7098
+      },
+      "padded": "b"
+    },
+    {
+      "id": "p1-glock-v2-s3-l0-m10",
+      "seed": 3,
+      "level": 0,
+      "msec": 10,
+      "a": {
+        "sha256": "e72506b60ba8f91d5e1ae67ae88ecb1ef732e277a8464026aa538cfd6c01eb54",
+        "rows": 2684
+      },
+      "b": {
+        "sha256": "f50d63315ea7801ca2d163083e098d8f46b15f613739dd3a345dc7c0b881d0e9",
+        "rows": 2684
+      },
+      "padded": null
+    },
+    {
+      "id": "p1-glock-v2-s3-l1-m10",
+      "seed": 3,
+      "level": 1,
+      "msec": 10,
+      "a": {
+        "sha256": "6e9dec69d22922ca2ccbeefee9f68334acf5b00f65f53d0f686f2afadd1ae4eb",
+        "rows": 3320
+      },
+      "b": {
+        "sha256": "5ca19d43fe8e5d5a558cbcfa55ab0af3a4eb45517b01fc85eb988c71535a10ad",
+        "rows": 3320
+      },
+      "padded": "b"
+    },
+    {
+      "id": "p1-glock-v2-s3-l2-m10",
+      "seed": 3,
+      "level": 2,
+      "msec": 10,
+      "a": {
+        "sha256": "4986f77c29cc5be6fbb47947bdc8b8a9da3cc7f84f5ccd3b99d470bd16de0de3",
+        "rows": 4555
+      },
+      "b": {
+        "sha256": "181e94a5832e65bdc8bf103209785ac21cb6fc0be8e814f69e72dfe867b2f924",
+        "rows": 4555
+      },
+      "padded": "b"
+    },
+    {
+      "id": "p1-glock-v2-s3-l3-m10",
+      "seed": 3,
+      "level": 3,
+      "msec": 10,
+      "a": {
+        "sha256": "b3bb56b540180dc591f04e08c881d86e1de65c4f9a4d9438c4f623accf7ce26a",
+        "rows": 5368
+      },
+      "b": {
+        "sha256": "820b0af06a2cf5c8cb56c0d4e481d497adfa46a1d24a1cdb4ec5d84529f4b060",
+        "rows": 5368
+      },
+      "padded": "b"
+    },
+    {
+      "id": "p1-glock-v2-s3-l4-m10",
+      "seed": 3,
+      "level": 4,
+      "msec": 10,
+      "a": {
+        "sha256": "60e6edc092718a302db960217a4ae1c1f486d8b297fd7dbdc3d65abf49d77946",
+        "rows": 6576
+      },
+      "b": {
+        "sha256": "c9c6766b07fcf402534e3bc886dac5f81363701fb5630ad72a34701595d017d3",
+        "rows": 6576
+      },
+      "padded": "b"
+    },
+    {
+      "id": "p1-glock-v2-s4-l0-m10",
+      "seed": 4,
+      "level": 0,
+      "msec": 10,
+      "a": {
+        "sha256": "b4e0e140437d1a6f1f9d28da36f8cd031f8ba0467e066becffddbe8b9d9423d3",
+        "rows": 2684
+      },
+      "b": {
+        "sha256": "f4d06f6c80f1e18a3922dbc8bdf13ea3e7314c7973abdc5b36bfe22769a09e08",
+        "rows": 2684
+      },
+      "padded": null
+    },
+    {
+      "id": "p1-glock-v2-s4-l1-m10",
+      "seed": 4,
+      "level": 1,
+      "msec": 10,
+      "a": {
+        "sha256": "26db6929cb03b32d3719198865fb1182f6a492ab53c53e5571d78d503d29df1b",
+        "rows": 3361
+      },
+      "b": {
+        "sha256": "5437f4f20729a8f7de2bbfde506af1ab80e029c7211b10fc7a58f4c19a79b508",
+        "rows": 3361
+      },
+      "padded": "b"
+    },
+    {
+      "id": "p1-glock-v2-s4-l2-m10",
+      "seed": 4,
+      "level": 2,
+      "msec": 10,
+      "a": {
+        "sha256": "9abacb86426a463207eb5dbd0e602d3f953f68b08dc2d60a8331da32fcef0532",
+        "rows": 4543
+      },
+      "b": {
+        "sha256": "faed130e9748168f8d2838d97b9559e07f4b6685ef85d79b1eef2732e10ee63e",
+        "rows": 4543
+      },
+      "padded": "b"
+    },
+    {
+      "id": "p1-glock-v2-s4-l3-m10",
+      "seed": 4,
+      "level": 3,
+      "msec": 10,
+      "a": {
+        "sha256": "26ba30eede6ae13b8df0615700ea32d1937a0591db2b1739c40c9cc970846b3a",
+        "rows": 5643
+      },
+      "b": {
+        "sha256": "55594abf5ca7276b7dc481e66c7b5b199a7e741228e13dd9a25d65e39a579e02",
+        "rows": 5643
+      },
+      "padded": "b"
+    },
+    {
+      "id": "p1-glock-v2-s4-l4-m10",
+      "seed": 4,
+      "level": 4,
+      "msec": 10,
+      "a": {
+        "sha256": "621ebf4716d40d565de2240292f1351c19006343d9d6f110d33f1e1abd9aa3be",
+        "rows": 6789
+      },
+      "b": {
+        "sha256": "9c025fe398fd450f3fcf2a9449cd84d5295e8551f69585bf421e86b407009df3",
+        "rows": 6789
+      },
+      "padded": "b"
+    },
+    {
+      "id": "p1-glock-v2-s5-l0-m10",
+      "seed": 5,
+      "level": 0,
+      "msec": 10,
+      "a": {
+        "sha256": "a25db21b37cf5d77fe2dc481760c8cb55eff009224240137f4e62bbe61cbc4a2",
+        "rows": 2684
+      },
+      "b": {
+        "sha256": "c6882c351c20028f26399b0daf3635c97324cd82b7b06bf4524d3099a838d47e",
+        "rows": 2684
+      },
+      "padded": null
+    },
+    {
+      "id": "p1-glock-v2-s5-l1-m10",
+      "seed": 5,
+      "level": 1,
+      "msec": 10,
+      "a": {
+        "sha256": "b27ec12fbfc2ab59b54b136fada25c1e44062504da57e9ac283f5b81a7d2acc2",
+        "rows": 3328
+      },
+      "b": {
+        "sha256": "83a26e7c3da213c2511961c0c6825015d8fdc7a55afc466e9ab3f9a44111009f",
+        "rows": 3328
+      },
+      "padded": "b"
+    },
+    {
+      "id": "p1-glock-v2-s5-l2-m10",
+      "seed": 5,
+      "level": 2,
+      "msec": 10,
+      "a": {
+        "sha256": "2a60e893dda7b34f14eedaebb3a915f387370924938bbfc91755bd1ad676c38c",
+        "rows": 4643
+      },
+      "b": {
+        "sha256": "1f010716df6436f51ba90ebdba4bdd05fcf0d9327419423cfb4aed835d14b597",
+        "rows": 4643
+      },
+      "padded": "b"
+    },
+    {
+      "id": "p1-glock-v2-s5-l3-m10",
+      "seed": 5,
+      "level": 3,
+      "msec": 10,
+      "a": {
+        "sha256": "27c4d9d436ac807798f97933f327bae4d768b354eab1579de460c8b93725f161",
+        "rows": 6036
+      },
+      "b": {
+        "sha256": "75fc01df3b66a5f78d4699ee015c4a99f30405fb1b0faafda559d12fcae035fe",
+        "rows": 6036
+      },
+      "padded": "b"
+    },
+    {
+      "id": "p1-glock-v2-s5-l4-m10",
+      "seed": 5,
+      "level": 4,
+      "msec": 10,
+      "a": {
+        "sha256": "a2d5a646f0656f704f61706e72a9244bda85e12ea7e3569ff3ad7a411eebd428",
+        "rows": 7103
+      },
+      "b": {
+        "sha256": "eae762eeafbae5cb30f322c5c10c1b1229cc0369f6bcb9352968bfe721a2ef7d",
+        "rows": 7103
+      },
+      "padded": "b"
+    },
+    {
+      "id": "p1-glock-v2-s6-l0-m10",
+      "seed": 6,
+      "level": 0,
+      "msec": 10,
+      "a": {
+        "sha256": "d87f31bc12f72ef973d4938526caeba3c941d725924e665f37c322726ff45342",
+        "rows": 2684
+      },
+      "b": {
+        "sha256": "c3d7290c23f2636d81a4b41663915c8d87b38e9d470a2e3a27987eee7a7427c3",
+        "rows": 2684
+      },
+      "padded": null
+    },
+    {
+      "id": "p1-glock-v2-s6-l1-m10",
+      "seed": 6,
+      "level": 1,
+      "msec": 10,
+      "a": {
+        "sha256": "93f2db94d6cb57a930d088d01918d897f4ad580ed0e66cee68e43a978653f39b",
+        "rows": 3339
+      },
+      "b": {
+        "sha256": "855b0135a0044e187ebc2c81c0dec2af31fb775df70c17cfb70d70db03043afc",
+        "rows": 3339
+      },
+      "padded": "b"
+    },
+    {
+      "id": "p1-glock-v2-s6-l2-m10",
+      "seed": 6,
+      "level": 2,
+      "msec": 10,
+      "a": {
+        "sha256": "462ea4188e8e318114e733f6308a02dcac4f3a73f63a5b5577253ecd4dbfafe0",
+        "rows": 4402
+      },
+      "b": {
+        "sha256": "cb18c9e04d574d9580aff62c9784a7cdf980f61629752a7506992f6671195013",
+        "rows": 4402
+      },
+      "padded": "b"
+    },
+    {
+      "id": "p1-glock-v2-s6-l3-m10",
+      "seed": 6,
+      "level": 3,
+      "msec": 10,
+      "a": {
+        "sha256": "5af78c648607f39bce18d37082acc88386c4aa521176e02383b62c141352e886",
+        "rows": 5664
+      },
+      "b": {
+        "sha256": "20bd52ab895cb66043c9fb998a5d27fe75d1de92d7bc589b5bc9d5aba96f0887",
+        "rows": 5664
+      },
+      "padded": "b"
+    },
+    {
+      "id": "p1-glock-v2-s6-l4-m10",
+      "seed": 6,
+      "level": 4,
+      "msec": 10,
+      "a": {
+        "sha256": "71f262adaf2412b61e4961d371fc36f9c9cc8d4f259e296ede4f5830edb76933",
+        "rows": 7067
+      },
+      "b": {
+        "sha256": "6ab4cfbaa9f1ff5c4fd4dc41291bcca52745067c4a9dfd4c28f09135230c6104",
+        "rows": 7067
+      },
+      "padded": "b"
+    },
+    {
+      "id": "p1-glock-v2-s7-l0-m10",
+      "seed": 7,
+      "level": 0,
+      "msec": 10,
+      "a": {
+        "sha256": "25c8e81c49751a4caacb7758a4d0b68ae2d466ec99590f15358b0516cb90e402",
+        "rows": 2684
+      },
+      "b": {
+        "sha256": "913cbb16f422be5dc178289fbc73f241c18de6774348f6acf035aed61f1a9040",
+        "rows": 2684
+      },
+      "padded": null
+    },
+    {
+      "id": "p1-glock-v2-s7-l1-m10",
+      "seed": 7,
+      "level": 1,
+      "msec": 10,
+      "a": {
+        "sha256": "90041a79f76110ca1ec46d9a7642e9494aa58cb15a5798db85bc8a420cae634f",
+        "rows": 3323
+      },
+      "b": {
+        "sha256": "68237dfc8280b5cebb9d0af9c3f1674592f80d0b5dc2988d519ad4f95ff3dca2",
+        "rows": 3323
+      },
+      "padded": "b"
+    },
+    {
+      "id": "p1-glock-v2-s7-l2-m10",
+      "seed": 7,
+      "level": 2,
+      "msec": 10,
+      "a": {
+        "sha256": "a440466811172b641df8ec79f3b56f3055e5d6d30857740ddfe3addfe7fd83d3",
+        "rows": 4611
+      },
+      "b": {
+        "sha256": "662c9f58432e9b89e65a163ee722d87b8594d9789ccc3a0c8b90f6e17a0441fb",
+        "rows": 4611
+      },
+      "padded": "b"
+    },
+    {
+      "id": "p1-glock-v2-s7-l3-m10",
+      "seed": 7,
+      "level": 3,
+      "msec": 10,
+      "a": {
+        "sha256": "d93e598baa2b0574e9ed489f77d9a798c2404f76b4db7ef906de203bda74f612",
+        "rows": 5363
+      },
+      "b": {
+        "sha256": "a0d2b6d825f4faabb93ee7a7a609ec690634a1273904d15299de3467e09a72ec",
+        "rows": 5363
+      },
+      "padded": "b"
+    },
+    {
+      "id": "p1-glock-v2-s7-l4-m10",
+      "seed": 7,
+      "level": 4,
+      "msec": 10,
+      "a": {
+        "sha256": "b3227369b55ecb14f69052a89db8ec82dc20b21850b42d097fcae1561130551a",
+        "rows": 6568
+      },
+      "b": {
+        "sha256": "8a71a5aa9b61888dabbee080ce5666764a2308d44318b598d56c2b99f4d2afb4",
+        "rows": 6568
+      },
+      "padded": "b"
+    }
+  ]
 }

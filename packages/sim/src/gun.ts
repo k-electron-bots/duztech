@@ -8,7 +8,13 @@ import {
 import { countdownOpen, decPrimary, decSecondary, setCountdown } from './fire-countdown'
 import { buckshotSpread, bulletSpread, type Rng, sharedRandomFloat, sharedRandomLong } from './rng'
 import { forwardOf, norm, rightOf, upOf, type Vec3 } from './vec'
-import { type KickBack, type WeaponDef, weapon, BURST_CYCLE_SECONDS, PAIRED_FIRE_CYCLE_SECONDS } from './weapons'
+import {
+  type KickBack,
+  type WeaponDef,
+  weapon,
+  BURST_CYCLE_SECONDS,
+  PAIRED_FIRE_CYCLE_SECONDS,
+} from './weapons'
 
 export interface GunState {
   weaponId: string
@@ -800,8 +806,9 @@ function fireRound(g: GunState, w: WeaponDef, i: FireInput, followUp = false): V
   // SOURCE-READ (wpn_glock18.cpp:239): `m_flNextPrimaryAttack = m_flNextSecondaryAttack = GetNextAttackDelay(cycle)`, an assignment, on every shot.
   if (w.shotSetsSecondary && !followUp) g.nextSecondaryTick = g.nextFireTick
   if (!followUp) {
-    const cycle = (g.burstMode ? BURST_CYCLE_SECONDS[g.weaponId] : undefined)
-      ?? PAIRED_FIRE_CYCLE_SECONDS[g.weaponId]
+    const cycle =
+      (g.burstMode ? BURST_CYCLE_SECONDS[g.weaponId] : undefined) ??
+      PAIRED_FIRE_CYCLE_SECONDS[g.weaponId]
     if (cycle !== undefined) g.primaryCd = g.secondaryCd = setCountdown(cycle)
   }
   // m_iShotsFired in a burst (judge ruling 12-04, source-verified): the glock burst counts ZERO

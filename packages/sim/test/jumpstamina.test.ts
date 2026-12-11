@@ -23,7 +23,15 @@ const HALF_G = GRAVITY * 0.5 * DT // 4
 const bsp = loadArena().bsp
 const FLOOR = -64
 const START: Vec3 = [-2300, -416, FLOOR]
-const idle: UserCmd = { forward: 0, side: 0, jump: false, duck: false, walk: false, yaw: 180, pitch: 0 }
+const idle: UserCmd = {
+  forward: 0,
+  side: 0,
+  jump: false,
+  duck: false,
+  walk: false,
+  yaw: 180,
+  pitch: 0,
+}
 const run: UserCmd = { ...idle, forward: 1 }
 
 const settled = (): PlayerMove => {

@@ -31,7 +31,19 @@ import { streamCsv, streamPairRows } from './support/streams'
 const ATFIRE = new URL('./fixtures/oracle/duel/stage1-atfire/', import.meta.url)
 const CAPTURE = new URL('./fixtures/oracle/duel/stage1-capture/', import.meta.url)
 const CELLS: [number, number][] = [
-  [0, 1], [0, 2], [1, 3], [2, 2], [3, 3], [4, 2], [4, 3], [5, 2], [5, 4], [6, 2], [6, 3], [7, 2], [7, 3],
+  [0, 1],
+  [0, 2],
+  [1, 3],
+  [2, 2],
+  [3, 3],
+  [4, 2],
+  [4, 3],
+  [5, 2],
+  [5, 4],
+  [6, 2],
+  [6, 3],
+  [7, 2],
+  [7, 3],
 ]
 
 function rd(dir: URL, name: string): string {
@@ -255,10 +267,12 @@ describe('air gait latch: synthetic pins for the jump-clears-flinch rule', () =>
     expect(b.painSeq).toBe(0)
     expect(b.painUntilTick).toBe(0)
     expect(b.gait.airLatch).toBe(true)
-    expect(gaitSequence(Math.hypot(b.move.vel[0], b.move.vel[1]), b.move.ducked, b.gait.airLatch)).toBe(6)
+    expect(
+      gaitSequence(Math.hypot(b.move.vel[0], b.move.vel[1]), b.move.ducked, b.gait.airLatch),
+    ).toBe(6)
   })
 
-  it('a hit on the jump frame does not break the latch, and the jump wipes that hit\'s flinch (oracle: s1-l3; MEASURED-1-sample)', () => {
+  it("a hit on the jump frame does not break the latch, and the jump wipes that hit's flinch (oracle: s1-l3; MEASURED-1-sample)", () => {
     const { g, b } = mk()
     armShooter(g)
     aimAtVictim(g)
@@ -390,7 +404,9 @@ describe('moving-airborne flinch rule (player.cpp:5455-5466) [R]-only, no rig sa
     expect(b.painSeq).not.toBe(0) // the flinch runs
     expect(b.gait.airLatch).toBe(true) // but the hop gait survives
     expect(airFlinchOf(g)).toBe(true)
-    expect(gaitSequence(Math.hypot(b.move.vel[0], b.move.vel[1]), b.move.ducked, b.gait.airLatch)).toBe(6)
+    expect(
+      gaitSequence(Math.hypot(b.move.vel[0], b.move.vel[1]), b.move.ducked, b.gait.airLatch),
+    ).toBe(6)
   })
 
   it('an airborne victim with xy speed ZERO clears the latch at the flinch (the xy-zero PLAYER_IDLE dispatch, player.cpp:5463-5465) [R]-only', () => {
@@ -467,6 +483,8 @@ describe('moving-airborne flinch rule (player.cpp:5455-5466) [R]-only, no rig sa
     }
     expect(airborne).toBe(true) // still airborne past the flinch window
     expect(b.gait.airLatch).toBe(true)
-    expect(gaitSequence(Math.hypot(b.move.vel[0], b.move.vel[1]), b.move.ducked, b.gait.airLatch)).toBe(6)
+    expect(
+      gaitSequence(Math.hypot(b.move.vel[0], b.move.vel[1]), b.move.ducked, b.gait.airLatch),
+    ).toBe(6)
   })
 })

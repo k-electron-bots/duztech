@@ -85,19 +85,22 @@ describe('1.27 dry fire', () => {
   // Reload(), clicks if still empty, then sets the next attack to GetNextAttackDelay(1): the plain 1.0f
   // constant on the relative float32 countdown (1.357). 1.0f stays positive after 100 decrements and
   // crosses <= 0 at 101, so the lock runs 101 frames, one row past the clean 1.0 / 0.01 model.
-  it.each(['m3', 'xm1014'])('%s empty pull arms the 1.0f countdown, re-click at +101 not +100', (id) => {
-    const g = newGun(id)
-    g.ammo = 0
-    tryFire(g, fi(500))
-    expect(g.primaryCd).toBe(Math.fround(1))
-    g.dryClickTick = -1
-    for (let t = 501; t <= 600; t++) tickGun(g, t)
-    tryFire(g, fi(600, { triggerEdge: true })) // chain(100) still > 0
-    expect(g.dryClickTick).toBe(-1)
-    tickGun(g, 601)
-    tryFire(g, fi(601, { triggerEdge: true })) // chain(101) <= 0
-    expect(g.dryClickTick).toBe(601)
-  })
+  it.each(['m3', 'xm1014'])(
+    '%s empty pull arms the 1.0f countdown, re-click at +101 not +100',
+    (id) => {
+      const g = newGun(id)
+      g.ammo = 0
+      tryFire(g, fi(500))
+      expect(g.primaryCd).toBe(Math.fround(1))
+      g.dryClickTick = -1
+      for (let t = 501; t <= 600; t++) tickGun(g, t)
+      tryFire(g, fi(600, { triggerEdge: true })) // chain(100) still > 0
+      expect(g.dryClickTick).toBe(-1)
+      tickGun(g, 601)
+      tryFire(g, fi(601, { triggerEdge: true })) // chain(101) <= 0
+      expect(g.dryClickTick).toBe(601)
+    },
+  )
   // Order matters (wpn_m3.cpp:96-104): Reload() runs FIRST (DefaultShotgunReload sets m_fInSpecialReload = 1), then the
   // next attack is overwritten to +1.0 s. The reload must therefore have started after the empty pull.
   it.each(['m3', 'xm1014'])(

@@ -1,653 +1,327 @@
 [
- {
-  "pair": [
-   "legs",
-   "stomach"
-  ],
-  "rng": 320,
-  "yaw": 0,
-  "oracle_z": -2.96,
-  "oracle_lo": -3.43,
-  "oracle_hi": -2.48,
-  "sim_z": -2.85,
-  "off": 0.1,
-  "sim_seq": [
-   [
-    -2.85,
-    "legs",
-    "stomach"
-   ]
-  ]
- },
- {
-  "pair": [
-   "stomach",
-   "chest"
-  ],
-  "rng": 320,
-  "yaw": 0,
-  "oracle_z": 2.15,
-  "oracle_lo": 1.61,
-  "oracle_hi": 2.68,
-  "sim_z": 2.08,
-  "off": -0.06,
-  "sim_seq": [
-   [
-    2.08,
-    "stomach",
-    "chest"
-   ]
-  ]
- },
- {
-  "pair": [
-   "chest",
-   "arms"
-  ],
-  "rng": 320,
-  "yaw": 0,
-  "oracle_z": 6.11,
-  "oracle_lo": 5.62,
-  "oracle_hi": 6.59,
-  "sim_z": 6.54,
-  "off": 0.44,
-  "sim_seq": [
-   [
-    6.54,
-    "chest",
-    "arms"
-   ]
-  ]
- },
- {
-  "pair": [
-   "arms",
-   "head"
-  ],
-  "rng": 320,
-  "yaw": 0,
-  "oracle_z": 18.7,
-  "oracle_lo": 18.21,
-  "oracle_hi": 19.2,
-  "sim_z": 18.48,
-  "off": -0.22,
-  "sim_seq": [
-   [
-    18.48,
-    "arms",
-    "head"
-   ]
-  ]
- },
- {
-  "pair": [
-   "head",
-   "none"
-  ],
-  "rng": 320,
-  "yaw": 0,
-  "oracle_z": 25.71,
-  "oracle_last_hit": 25.21,
-  "sim_z": 25.13,
-  "sim_seq": [
-   [
-    25.13,
-    "head",
-    "none"
-   ]
-  ],
-  "bracketed": true,
-  "off": -0.08,
-  "top": true
- },
- {
-  "pair": [
-   "legs",
-   "stomach"
-  ],
-  "rng": 320,
-  "yaw": 45,
-  "oracle_z": -2.02,
-  "oracle_lo": -2.51,
-  "oracle_hi": -1.53,
-  "sim_z": -2.08,
-  "off": -0.06,
-  "sim_seq": [
-   [
-    -2.08,
-    "legs",
-    "stomach"
-   ],
-   [
-    0.96,
-    "stomach",
-    "chest"
-   ]
-  ]
- },
- {
-  "pair": [
-   "stomach",
-   "chest"
-  ],
-  "rng": 320,
-  "yaw": 45,
-  "oracle_z": 1.12,
-  "oracle_lo": 0.52,
-  "oracle_hi": 1.72,
-  "sim_z": 0.99,
-  "off": -0.13,
-  "sim_seq": [
-   [
-    -2.0,
-    "legs",
-    "stomach"
-   ],
-   [
-    0.99,
-    "stomach",
-    "chest"
-   ],
-   [
-    3.79,
-    "chest",
-    "arms"
-   ]
-  ]
- },
- {
-  "pair": [
-   "chest",
-   "arms"
-  ],
-  "rng": 320,
-  "yaw": 45,
-  "oracle_z": 4.29,
-  "oracle_lo": 3.68,
-  "oracle_hi": 4.91,
-  "sim_z": 4.0,
-  "off": -0.29,
-  "sim_seq": [
-   [
-    1.25,
-    "stomach",
-    "chest"
-   ],
-   [
-    4.0,
-    "chest",
-    "arms"
-   ]
-  ]
- },
- {
-  "pair": [
-   "arms",
-   "head"
-  ],
-  "rng": 320,
-  "yaw": 45,
-  "oracle_z": 18.71,
-  "oracle_lo": 18.21,
-  "oracle_hi": 19.21,
-  "sim_z": 19.04,
-  "off": 0.32,
-  "sim_seq": [
-   [
-    19.04,
-    "arms",
-    "head"
-   ],
-   [
-    20.54,
-    "head",
-    "chest"
-   ],
-   [
-    21.23,
-    "chest",
-    "none"
-   ]
-  ]
- },
- {
-  "pair": [
-   "head",
-   "chest"
-  ],
-  "rng": 320,
-  "yaw": 45,
-  "oracle_z": 20.71,
-  "oracle_lo": 20.2,
-  "oracle_hi": 21.22,
-  "sim_z": 20.58,
-  "off": -0.13,
-  "sim_seq": [
-   [
-    19.08,
-    "arms",
-    "head"
-   ],
-   [
-    20.58,
-    "head",
-    "chest"
-   ],
-   [
-    21.27,
-    "chest",
-    "none"
-   ]
-  ]
- },
- {
-  "pair": [
-   "chest",
-   "none"
-  ],
-  "rng": 320,
-  "yaw": 45,
-  "oracle_z": 21.72,
-  "oracle_last_hit": 21.22,
-  "sim_z": 21.34,
-  "sim_seq": [
-   [
-    20.65,
-    "head",
-    "chest"
-   ],
-   [
-    21.34,
-    "chest",
-    "none"
-   ]
-  ],
-  "bracketed": true,
-  "off": 0.0,
-  "top": true
- },
- {
-  "pair": [
-   "legs",
-   "stomach"
-  ],
-  "rng": 320,
-  "yaw": 90,
-  "oracle_z": -2.04,
-  "oracle_lo": -2.52,
-  "oracle_hi": -1.56,
-  "sim_z": -2.0,
-  "off": 0.04,
-  "sim_seq": [
-   [
-    -2.0,
-    "legs",
-    "stomach"
-   ]
-  ]
- },
- {
-  "pair": [
-   "stomach",
-   "arms"
-  ],
-  "rng": 320,
-  "yaw": 90,
-  "oracle_z": 2.23,
-  "oracle_lo": 1.48,
-  "oracle_hi": 2.97,
-  "sim_z": 2.35,
-  "off": 0.13,
-  "sim_seq": [
-   [
-    2.35,
-    "stomach",
-    "arms"
-   ]
-  ]
- },
- {
-  "pair": [
-   "arms",
-   "chest"
-  ],
-  "rng": 320,
-  "yaw": 90,
-  "oracle_z": 19.73,
-  "oracle_lo": 19.21,
-  "oracle_hi": 20.24,
-  "sim_z": 19.44,
-  "off": -0.29,
-  "sim_seq": [
-   [
-    16.63,
-    "head",
-    "arms"
-   ],
-   [
-    19.44,
-    "arms",
-    "chest"
-   ],
-   [
-    21.38,
-    "chest",
-    "none"
-   ]
-  ]
- },
- {
-  "pair": [
-   "chest",
-   "none"
-  ],
-  "rng": 320,
-  "yaw": 90,
-  "oracle_z": 21.75,
-  "oracle_last_hit": 21.25,
-  "sim_z": 21.48,
-  "sim_seq": [
-   [
-    21.48,
-    "chest",
-    "none"
-   ]
-  ],
-  "bracketed": true,
-  "off": 0.0,
-  "top": true
- },
- {
-  "pair": [
-   "legs",
-   "stomach"
-  ],
-  "rng": 800,
-  "yaw": 0,
-  "oracle_z": -3.9,
-  "oracle_lo": -4.34,
-  "oracle_hi": -3.45,
-  "sim_z": -3.52,
-  "off": 0.38,
-  "sim_seq": [
-   [
-    -3.52,
-    "legs",
-    "stomach"
-   ]
-  ]
- },
- {
-  "pair": [
-   "stomach",
-   "chest"
-  ],
-  "rng": 800,
-  "yaw": 0,
-  "oracle_z": 2.17,
-  "oracle_lo": 1.6,
-  "oracle_hi": 2.73,
-  "sim_z": 1.83,
-  "off": -0.34,
-  "sim_seq": [
-   [
-    1.83,
-    "stomach",
-    "chest"
-   ]
-  ]
- },
- {
-  "pair": [
-   "chest",
-   "arms"
-  ],
-  "rng": 800,
-  "yaw": 0,
-  "oracle_z": 6.21,
-  "oracle_lo": 5.72,
-  "oracle_hi": 6.71,
-  "sim_z": 6.54,
-  "off": 0.33,
-  "sim_seq": [
-   [
-    6.54,
-    "chest",
-    "arms"
-   ]
-  ]
- },
- {
-  "pair": [
-   "arms",
-   "head"
-  ],
-  "rng": 800,
-  "yaw": 0,
-  "oracle_z": 17.06,
-  "oracle_lo": 16.57,
-  "oracle_hi": 17.56,
-  "sim_z": 16.99,
-  "off": -0.07,
-  "sim_seq": [
-   [
-    16.99,
-    "arms",
-    "head"
-   ]
-  ]
- },
- {
-  "pair": [
-   "head",
-   "none"
-  ],
-  "rng": 800,
-  "yaw": 0,
-  "oracle_z": 24.01,
-  "oracle_last_hit": 23.51,
-  "sim_z": 27.63,
-  "sim_seq": [
-   [
-    27.63,
-    "head",
-    "none"
-   ]
-  ],
-  "bracketed": false,
-  "off": 3.12,
-  "top": true
- },
- {
-  "pair": [
-   "legs",
-   "stomach"
-  ],
-  "rng": 800,
-  "yaw": 45,
-  "oracle_z": -3.9,
-  "oracle_lo": -4.34,
-  "oracle_hi": -3.45,
-  "sim_z": -3.52,
-  "off": 0.38,
-  "sim_seq": [
-   [
-    -3.52,
-    "legs",
-    "stomach"
-   ]
-  ]
- },
- {
-  "pair": [
-   "stomach",
-   "arms"
-  ],
-  "rng": 800,
-  "yaw": 45,
-  "oracle_z": 2.25,
-  "oracle_lo": 1.61,
-  "oracle_hi": 2.9,
-  "sim_z": 1.69,
-  "off": -0.57,
-  "sim_seq": [
-   [
-    1.69,
-    "stomach",
-    "arms"
-   ]
-  ]
- },
- {
-  "pair": [
-   "arms",
-   "head"
-  ],
-  "rng": 800,
-  "yaw": 45,
-  "oracle_z": 17.06,
-  "oracle_lo": 16.57,
-  "oracle_hi": 17.56,
-  "sim_z": 16.59,
-  "off": -0.47,
-  "sim_seq": [
-   [
-    16.59,
-    "arms",
-    "head"
-   ]
-  ]
- },
- {
-  "pair": [
-   "head",
-   "none"
-  ],
-  "rng": 800,
-  "yaw": 45,
-  "oracle_z": 24.02,
-  "oracle_last_hit": 23.52,
-  "sim_z": 25.2,
-  "sim_seq": [
-   [
-    25.2,
-    "head",
-    "none"
-   ]
-  ],
-  "bracketed": false,
-  "off": 0.68,
-  "top": true
- },
- {
-  "pair": [
-   "legs",
-   "stomach"
-  ],
-  "rng": 800,
-  "yaw": 90,
-  "oracle_z": -3.89,
-  "oracle_lo": -4.34,
-  "oracle_hi": -3.44,
-  "sim_z": -3.77,
-  "off": 0.12,
-  "sim_seq": [
-   [
-    -3.77,
-    "legs",
-    "stomach"
-   ]
-  ]
- },
- {
-  "pair": [
-   "stomach",
-   "chest"
-  ],
-  "rng": 800,
-  "yaw": 90,
-  "oracle_z": 3.13,
-  "oracle_lo": 2.61,
-  "oracle_hi": 3.65,
-  "sim_z": 3.08,
-  "off": -0.04,
-  "sim_seq": [
-   [
-    3.08,
-    "stomach",
-    "chest"
-   ],
-   [
-    4.33,
-    "chest",
-    "arms"
-   ]
-  ]
- },
- {
-  "pair": [
-   "chest",
-   "arms"
-  ],
-  "rng": 800,
-  "yaw": 90,
-  "oracle_z": 4.25,
-  "oracle_lo": 3.65,
-  "oracle_hi": 4.84,
-  "sim_z": 4.38,
-  "off": 0.13,
-  "sim_seq": [
-   [
-    3.12,
-    "stomach",
-    "chest"
-   ],
-   [
-    4.38,
-    "chest",
-    "arms"
-   ]
-  ]
- },
- {
-  "pair": [
-   "arms",
-   "head"
-  ],
-  "rng": 800,
-  "yaw": 90,
-  "oracle_z": 19.02,
-  "oracle_lo": 18.52,
-  "oracle_hi": 19.53,
-  "sim_z": 19.2,
-  "off": 0.17,
-  "sim_seq": [
-   [
-    19.2,
-    "arms",
-    "head"
-   ]
-  ]
- },
- {
-  "pair": [
-   "head",
-   "none"
-  ],
-  "rng": 800,
-  "yaw": 90,
-  "oracle_z": 24.03,
-  "oracle_last_hit": 23.53,
-  "sim_z": 24.35,
-  "sim_seq": [
-   [
-    24.35,
-    "head",
-    "none"
-   ]
-  ],
-  "bracketed": false,
-  "off": 0.0,
-  "top": true
- }
+  {
+    "pair": ["legs", "stomach"],
+    "rng": 320,
+    "yaw": 0,
+    "oracle_z": -2.96,
+    "oracle_lo": -3.43,
+    "oracle_hi": -2.48,
+    "sim_z": -2.85,
+    "off": 0.1,
+    "sim_seq": [[-2.85, "legs", "stomach"]]
+  },
+  {
+    "pair": ["stomach", "chest"],
+    "rng": 320,
+    "yaw": 0,
+    "oracle_z": 2.15,
+    "oracle_lo": 1.61,
+    "oracle_hi": 2.68,
+    "sim_z": 2.08,
+    "off": -0.06,
+    "sim_seq": [[2.08, "stomach", "chest"]]
+  },
+  {
+    "pair": ["chest", "arms"],
+    "rng": 320,
+    "yaw": 0,
+    "oracle_z": 6.11,
+    "oracle_lo": 5.62,
+    "oracle_hi": 6.59,
+    "sim_z": 6.54,
+    "off": 0.44,
+    "sim_seq": [[6.54, "chest", "arms"]]
+  },
+  {
+    "pair": ["arms", "head"],
+    "rng": 320,
+    "yaw": 0,
+    "oracle_z": 18.7,
+    "oracle_lo": 18.21,
+    "oracle_hi": 19.2,
+    "sim_z": 18.48,
+    "off": -0.22,
+    "sim_seq": [[18.48, "arms", "head"]]
+  },
+  {
+    "pair": ["head", "none"],
+    "rng": 320,
+    "yaw": 0,
+    "oracle_z": 25.71,
+    "oracle_last_hit": 25.21,
+    "sim_z": 25.13,
+    "sim_seq": [[25.13, "head", "none"]],
+    "bracketed": true,
+    "off": -0.08,
+    "top": true
+  },
+  {
+    "pair": ["legs", "stomach"],
+    "rng": 320,
+    "yaw": 45,
+    "oracle_z": -2.02,
+    "oracle_lo": -2.51,
+    "oracle_hi": -1.53,
+    "sim_z": -2.08,
+    "off": -0.06,
+    "sim_seq": [[-2.08, "legs", "stomach"], [0.96, "stomach", "chest"]]
+  },
+  {
+    "pair": ["stomach", "chest"],
+    "rng": 320,
+    "yaw": 45,
+    "oracle_z": 1.12,
+    "oracle_lo": 0.52,
+    "oracle_hi": 1.72,
+    "sim_z": 0.99,
+    "off": -0.13,
+    "sim_seq": [[-2.0, "legs", "stomach"], [0.99, "stomach", "chest"], [3.79, "chest", "arms"]]
+  },
+  {
+    "pair": ["chest", "arms"],
+    "rng": 320,
+    "yaw": 45,
+    "oracle_z": 4.29,
+    "oracle_lo": 3.68,
+    "oracle_hi": 4.91,
+    "sim_z": 4.0,
+    "off": -0.29,
+    "sim_seq": [[1.25, "stomach", "chest"], [4.0, "chest", "arms"]]
+  },
+  {
+    "pair": ["arms", "head"],
+    "rng": 320,
+    "yaw": 45,
+    "oracle_z": 18.71,
+    "oracle_lo": 18.21,
+    "oracle_hi": 19.21,
+    "sim_z": 19.04,
+    "off": 0.32,
+    "sim_seq": [[19.04, "arms", "head"], [20.54, "head", "chest"], [21.23, "chest", "none"]]
+  },
+  {
+    "pair": ["head", "chest"],
+    "rng": 320,
+    "yaw": 45,
+    "oracle_z": 20.71,
+    "oracle_lo": 20.2,
+    "oracle_hi": 21.22,
+    "sim_z": 20.58,
+    "off": -0.13,
+    "sim_seq": [[19.08, "arms", "head"], [20.58, "head", "chest"], [21.27, "chest", "none"]]
+  },
+  {
+    "pair": ["chest", "none"],
+    "rng": 320,
+    "yaw": 45,
+    "oracle_z": 21.72,
+    "oracle_last_hit": 21.22,
+    "sim_z": 21.34,
+    "sim_seq": [[20.65, "head", "chest"], [21.34, "chest", "none"]],
+    "bracketed": true,
+    "off": 0.0,
+    "top": true
+  },
+  {
+    "pair": ["legs", "stomach"],
+    "rng": 320,
+    "yaw": 90,
+    "oracle_z": -2.04,
+    "oracle_lo": -2.52,
+    "oracle_hi": -1.56,
+    "sim_z": -2.0,
+    "off": 0.04,
+    "sim_seq": [[-2.0, "legs", "stomach"]]
+  },
+  {
+    "pair": ["stomach", "arms"],
+    "rng": 320,
+    "yaw": 90,
+    "oracle_z": 2.23,
+    "oracle_lo": 1.48,
+    "oracle_hi": 2.97,
+    "sim_z": 2.35,
+    "off": 0.13,
+    "sim_seq": [[2.35, "stomach", "arms"]]
+  },
+  {
+    "pair": ["arms", "chest"],
+    "rng": 320,
+    "yaw": 90,
+    "oracle_z": 19.73,
+    "oracle_lo": 19.21,
+    "oracle_hi": 20.24,
+    "sim_z": 19.44,
+    "off": -0.29,
+    "sim_seq": [[16.63, "head", "arms"], [19.44, "arms", "chest"], [21.38, "chest", "none"]]
+  },
+  {
+    "pair": ["chest", "none"],
+    "rng": 320,
+    "yaw": 90,
+    "oracle_z": 21.75,
+    "oracle_last_hit": 21.25,
+    "sim_z": 21.48,
+    "sim_seq": [[21.48, "chest", "none"]],
+    "bracketed": true,
+    "off": 0.0,
+    "top": true
+  },
+  {
+    "pair": ["legs", "stomach"],
+    "rng": 800,
+    "yaw": 0,
+    "oracle_z": -3.9,
+    "oracle_lo": -4.34,
+    "oracle_hi": -3.45,
+    "sim_z": -3.52,
+    "off": 0.38,
+    "sim_seq": [[-3.52, "legs", "stomach"]]
+  },
+  {
+    "pair": ["stomach", "chest"],
+    "rng": 800,
+    "yaw": 0,
+    "oracle_z": 2.17,
+    "oracle_lo": 1.6,
+    "oracle_hi": 2.73,
+    "sim_z": 1.83,
+    "off": -0.34,
+    "sim_seq": [[1.83, "stomach", "chest"]]
+  },
+  {
+    "pair": ["chest", "arms"],
+    "rng": 800,
+    "yaw": 0,
+    "oracle_z": 6.21,
+    "oracle_lo": 5.72,
+    "oracle_hi": 6.71,
+    "sim_z": 6.54,
+    "off": 0.33,
+    "sim_seq": [[6.54, "chest", "arms"]]
+  },
+  {
+    "pair": ["arms", "head"],
+    "rng": 800,
+    "yaw": 0,
+    "oracle_z": 17.06,
+    "oracle_lo": 16.57,
+    "oracle_hi": 17.56,
+    "sim_z": 16.99,
+    "off": -0.07,
+    "sim_seq": [[16.99, "arms", "head"]]
+  },
+  {
+    "pair": ["head", "none"],
+    "rng": 800,
+    "yaw": 0,
+    "oracle_z": 24.01,
+    "oracle_last_hit": 23.51,
+    "sim_z": 27.63,
+    "sim_seq": [[27.63, "head", "none"]],
+    "bracketed": false,
+    "off": 3.12,
+    "top": true
+  },
+  {
+    "pair": ["legs", "stomach"],
+    "rng": 800,
+    "yaw": 45,
+    "oracle_z": -3.9,
+    "oracle_lo": -4.34,
+    "oracle_hi": -3.45,
+    "sim_z": -3.52,
+    "off": 0.38,
+    "sim_seq": [[-3.52, "legs", "stomach"]]
+  },
+  {
+    "pair": ["stomach", "arms"],
+    "rng": 800,
+    "yaw": 45,
+    "oracle_z": 2.25,
+    "oracle_lo": 1.61,
+    "oracle_hi": 2.9,
+    "sim_z": 1.69,
+    "off": -0.57,
+    "sim_seq": [[1.69, "stomach", "arms"]]
+  },
+  {
+    "pair": ["arms", "head"],
+    "rng": 800,
+    "yaw": 45,
+    "oracle_z": 17.06,
+    "oracle_lo": 16.57,
+    "oracle_hi": 17.56,
+    "sim_z": 16.59,
+    "off": -0.47,
+    "sim_seq": [[16.59, "arms", "head"]]
+  },
+  {
+    "pair": ["head", "none"],
+    "rng": 800,
+    "yaw": 45,
+    "oracle_z": 24.02,
+    "oracle_last_hit": 23.52,
+    "sim_z": 25.2,
+    "sim_seq": [[25.2, "head", "none"]],
+    "bracketed": false,
+    "off": 0.68,
+    "top": true
+  },
+  {
+    "pair": ["legs", "stomach"],
+    "rng": 800,
+    "yaw": 90,
+    "oracle_z": -3.89,
+    "oracle_lo": -4.34,
+    "oracle_hi": -3.44,
+    "sim_z": -3.77,
+    "off": 0.12,
+    "sim_seq": [[-3.77, "legs", "stomach"]]
+  },
+  {
+    "pair": ["stomach", "chest"],
+    "rng": 800,
+    "yaw": 90,
+    "oracle_z": 3.13,
+    "oracle_lo": 2.61,
+    "oracle_hi": 3.65,
+    "sim_z": 3.08,
+    "off": -0.04,
+    "sim_seq": [[3.08, "stomach", "chest"], [4.33, "chest", "arms"]]
+  },
+  {
+    "pair": ["chest", "arms"],
+    "rng": 800,
+    "yaw": 90,
+    "oracle_z": 4.25,
+    "oracle_lo": 3.65,
+    "oracle_hi": 4.84,
+    "sim_z": 4.38,
+    "off": 0.13,
+    "sim_seq": [[3.12, "stomach", "chest"], [4.38, "chest", "arms"]]
+  },
+  {
+    "pair": ["arms", "head"],
+    "rng": 800,
+    "yaw": 90,
+    "oracle_z": 19.02,
+    "oracle_lo": 18.52,
+    "oracle_hi": 19.53,
+    "sim_z": 19.2,
+    "off": 0.17,
+    "sim_seq": [[19.2, "arms", "head"]]
+  },
+  {
+    "pair": ["head", "none"],
+    "rng": 800,
+    "yaw": 90,
+    "oracle_z": 24.03,
+    "oracle_last_hit": 23.53,
+    "sim_z": 24.35,
+    "sim_seq": [[24.35, "head", "none"]],
+    "bracketed": false,
+    "off": 0.0,
+    "top": true
+  }
 ]

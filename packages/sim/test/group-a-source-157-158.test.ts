@@ -182,7 +182,8 @@ describe('1.157 pistol cycle (Fire bodies subtract from the cycle argument)', ()
   // fiveseven's 0.05 is a double literal storing the same value, wpn_fiveseven.cpp:103), and the float32
   // countdown crosses one frame past the float64 floor: 16, not 15 (fire-countdown.test.ts pins).
   it('p228 0.15000000596 s = 16 frames (float32 crossing)', () => expect(gap('p228')).toBe(16))
-  it('fiveseven 0.15000000596 s = 16 frames (float32 crossing)', () => expect(gap('fiveseven')).toBe(16))
+  it('fiveseven 0.15000000596 s = 16 frames (float32 crossing)', () =>
+    expect(gap('fiveseven')).toBe(16))
   it('elite 0.075 s = 8 frames', () => expect(gap('elites')).toBe(8))
 })
 

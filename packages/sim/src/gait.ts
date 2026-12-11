@@ -181,7 +181,12 @@ export const GAITSEQ = { idle: 1, crouchIdle: 2, walk: 3, run: 4, crouchRun: 5, 
  * differ only at the next xy-zero dispatch. airLatch/airFlinch carry that m_Activity bit, so
  * they stay; this adds only the hold (judge 12-09 gait-hold PR req 1).
  */
-export function dispatchGaitSeq(s: GaitState, vel: Vec3, onGround: boolean, ducking: boolean): void {
+export function dispatchGaitSeq(
+  s: GaitState,
+  vel: Vec3,
+  onGround: boolean,
+  ducking: boolean,
+): void {
   const xy = vel[0] !== 0 || vel[1] !== 0
   if (xy && !onGround) return // airborne with xy: no dispatch, the value holds
   if (!xy && !onGround && s.airLatch && !s.airFlinch) return // PLAYER_IDLE holds HOP while m_Activity is HOP

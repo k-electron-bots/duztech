@@ -111,7 +111,16 @@ export function cellReport(
   const events: ResyncEvent[] = []
   // stage1-capture has no committed in1.csv (the v2 streams are generated): the batch runner passes
   // them in, so a clean checkout runs with no untracked files (judge 12-08 clean-worktree rule).
-  const cell = replayCell('stage1-report', capDir, stem, msec, duelEnv(), streams?.in2, { events }, streams?.in1)
+  const cell = replayCell(
+    'stage1-report',
+    capDir,
+    stem,
+    msec,
+    duelEnv(),
+    streams?.in2,
+    { events },
+    streams?.in1,
+  )
   const d1 = compare(cell.rig[0], cell.sim.out[0], { scenario: `${cellId} ent1` })
   const d2 = compare(cell.rig[1], cell.sim.out[1], { scenario: `${cellId} ent2` })
   const reps = [
