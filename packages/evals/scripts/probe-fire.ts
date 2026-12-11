@@ -7,6 +7,7 @@
  * gives rounds and self deaths. random-vs-random ends no round: the replica has no round timer (a round ends only
  * when a team is eliminated), so the logger reports the unfinished round as openRoundTicks instead.
  */
+import { createHash } from 'node:crypto'
 import { mkdirSync, readFileSync, writeFileSync } from 'node:fs'
 import { loadArena } from '@duztech/sim'
 import { startServer } from '../../../apps/server/src/server'
@@ -20,19 +21,46 @@ import { agentSeed, mlpPolicy, randomWeights, type Weights } from '../src/policy
 process.env.DUZ_TEST_LOCKSTEP = '1'
 const [a = 'random', b = 'random', dir = '/tmp/dry', from = '1', to = '1', ticks = '30000'] =
   process.argv.slice(2)
-let fireDec = 0
-let totalDec = 0
-let enemySeen = 0
 const load = (f: string, seed: number): Weights =>
   f === 'random' ? randomWeights(seed) : (JSON.parse(readFileSync(f, 'utf8')) as Weights)
 const wa = a === 'fuzz' ? randomWeights(11) : load(a, 11)
 const wb = b === 'fuzz' ? randomWeights(12) : load(b, 12)
+const fileHash = (f: string): string | null =>
+  f === 'random' || f === 'fuzz' ? null : createHash('sha256').update(readFileSync(f)).digest('hex')
+const hashA = fileHash(a)
+const hashB = fileHash(b)
+interface SeedEvidence {
+  seed: number
+  ticks: number
+  rounds: number
+  openRoundTicks: number
+  finalScore: unknown
+  killEvents: number
+  gunKills: number
+  nonGunKills: number
+  selfDeaths: number
+  deaths: number
+  detectorHits: Record<string, number>
+  kills: { hitgroup: string; shotsToKill: number; dist2d: number }[]
+  counters: {
+    fireDec: number
+    totalDec: number
+    enemySeen: number
+    firstContactTick?: number
+    fireAimAbsDeg: { median: number; p10: number; p90: number } | null
+  }
+}
+const evidence: SeedEvidence[] = []
 mkdirSync(dir, { recursive: true })
 for (let seed = Number(from); seed <= Number(to); seed++) {
   const port = 19000 + seed
   const srv = startServer(port, { lockstep: true })
   const t0 = Date.now()
   const det = new Detectors()
+  // Per-seed counters: declared inside the loop so no total accumulates across seeds.
+  let fireDec = 0
+  let totalDec = 0
+  let enemySeen = 0
   let nowTick = 0
   let firstContactTick: number | undefined
   const fireAim: number[] = []
@@ -126,4 +154,79 @@ for (let seed = Number(from); seed <= Number(to); seed++) {
       firstKill: res.aggregate.kills[0],
     }),
   )
+  // Auditable gun-only classification: a kill event (killer != victim) counts as a GUN kill only
+  // when a weapon hit was recorded as its killing blow (hitgroup known). hitgroup 'unknown' means
+  // no weapon hit was recorded for that kill - a non-gun elimination - and it never counts here.
+  const kills = res.aggregate.kills
+  const policyScores = Object.values(res.aggregate.policies)
+  evidence.push({
+    seed,
+    ticks: res.ticks,
+    rounds: res.aggregate.rounds.length,
+    openRoundTicks: res.aggregate.openRoundTicks,
+    finalScore: res.finalScore,
+    killEvents: kills.length,
+    gunKills: kills.filter((k) => k.hitgroup !== 'unknown').length,
+    nonGunKills: kills.filter((k) => k.hitgroup === 'unknown').length,
+    selfDeaths: policyScores.reduce((n, p) => n + (p.selfDeaths ?? 0), 0),
+    deaths: policyScores.reduce((n, p) => n + p.deaths, 0),
+    detectorHits: byKind,
+    kills: kills.map((k) => ({
+      hitgroup: k.hitgroup,
+      shotsToKill: k.shotsToKill,
+      dist2d: k.dist2d,
+    })),
+    counters: {
+      fireDec,
+      totalDec,
+      enemySeen,
+      firstContactTick,
+      fireAimAbsDeg: fireAim.length
+        ? {
+            median: [...fireAim].sort((x, y) => x - y)[Math.floor(fireAim.length / 2)] as number,
+            p10: [...fireAim].sort((x, y) => x - y)[Math.floor(fireAim.length / 10)] as number,
+            p90: [...fireAim].sort((x, y) => x - y)[
+              Math.floor((fireAim.length * 9) / 10)
+            ] as number,
+          }
+        : null,
+    },
+  })
 }
+const seedsWithGunKill = evidence.filter((e) => e.gunKills >= 1).length
+writeFileSync(
+  `${dir}/evidence.json`,
+  JSON.stringify(
+    {
+      kind: 'bc-policy-qualification',
+      artifacts: {
+        a: { path: a, sha256: hashA },
+        b: { path: b, sha256: hashB },
+      },
+      sourceRevision: process.env.SOURCE_REV ?? 'unspecified',
+      recordedAt: new Date().toISOString(),
+      obsVersion: OBS_VERSION,
+      match: {
+        ticksPerMatch: Number(ticks),
+        simMinutes: Number(ticks) / 6000,
+        cadence: 'decisionHz 20, cmdsPerMessage 5',
+        lockstep: true,
+        matchup: 'same policy vs itself (even seats A, odd seats B)',
+      },
+      bar: '>=1 gun kill in >=3 of 5 probe seeds, 5-sim-minute matches (spec 012)',
+      gunKillDefinition:
+        'kill event (killer != victim) whose killing blow was a recorded weapon hit (hitgroup known)',
+      seeds: evidence,
+      result: { seedsWithGunKill, seedsTotal: evidence.length, pass: seedsWithGunKill >= 3 },
+    },
+    null,
+    1,
+  ),
+)
+console.log(
+  JSON.stringify({
+    evidence: `${dir}/evidence.json`,
+    seedsWithGunKill,
+    pass: seedsWithGunKill >= 3,
+  }),
+)
