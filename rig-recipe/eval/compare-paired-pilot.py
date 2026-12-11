@@ -1,24 +1,81 @@
-"""Offline v1 normalized-pair comparator. Does not launch either engine."""
+"""Offline comparison of candidate normalized pilot captures. Never launches a rig."""
 import argparse
+from hashlib import sha256
 import json
 from itertools import zip_longest
 from pathlib import Path
 
+SCHEMA = 'paired-normalized/2'
+KINDS = {'shot', 'hit', 'damage', 'kill'}
 
-def compare(a, b):
-    for side in (a, b):
-        if side['schema'] != 'paired-normalized/1':
-            return {'passed': False, 'reason': 'schema'}
-        events = [r for r in side['rows'] if r['layer'] == 'event']
-        kills = [r for r in events if r['kind'] == 'kill']
-        counts = dict(shots=sum(r['kind'] == 'shot' for r in events),
-                      deaths=len(kills),
-                      gunKills=sum(r['cause'] == 'firearm' and r['actor'] not in (0, r['seat']) for r in kills),
-                      selfDeaths=sum(r['actor'] == r['seat'] for r in kills))
-        if counts != side['counters']:
-            return {'passed': False, 'reason': 'counter', 'expected': counts, 'got': side['counters']}
-    if a['commandsHash'] != b['commandsHash']:
-        return {'passed': False, 'reason': 'commandsHash'}
+
+def need(ok, reason):
+    if not ok:
+        raise ValueError(reason)
+
+
+def validate(side, command_path, seats):
+    need(side['schema'] == SCHEMA and side['seatCount'] == seats, 'schema or seats')
+    raw = command_path.read_bytes()
+    need(bool(raw) and raw.endswith(b'\n'), 'empty or incomplete command stream')
+    need(sha256(raw).hexdigest() == side['commandsHash'], 'command digest mismatch')
+    batches = [json.loads(row) for row in raw.splitlines()]
+    for i, group in enumerate(batches):
+        need(group['tick'] == 5 * i and len(group['packets']) == seats, 'command cadence/seats')
+        for seat, packet in enumerate(group['packets'], 1):
+            msg = packet['message']
+            need(packet['seat'] == seat and msg['t'] == 'input', 'command seat/type')
+            need(len(msg['cmds']) == 5, 'missing command slots')
+            for j, cmd in enumerate(msg['cmds']):
+                need(cmd['seq'] == i * 5 + j and (not cmd['reload'] or j == 0), 'command sequence/reload')
+    rows = side['rows']
+    need(bool(rows), 'empty capture')
+    terminal = side['terminal']
+    end = terminal['tick']
+    need(type(end) is int and 5 * (len(batches) - 1) < end <= 5 * len(batches), 'terminal tick/cadence')
+    need(terminal['status'] in ('first-round-end', 'command-cap') and terminal['round'] == 1,
+         'terminal status or second round')
+    need(rows[-1]['layer'] == 'terminal' and rows[-1]['kind'] == terminal['status']
+         and 5 * rows[-1]['decision'] + rows[-1]['batchIndex'] == end, 'missing terminal row')
+    winners = {'T', 'CT', 'draw'}
+    need((terminal['winner'] in winners) if terminal['status'] == 'first-round-end'
+         else (terminal['winner'] is None and end % 5 == 0 and end == side['commandCap']), 'winner or cap')
+    need(rows[-1]['value'] == terminal['winner'], 'terminal result mismatch')
+    observed, events = [], []
+    last = -1
+    for index, r in enumerate(rows):
+        d, b = r['decision'], r['batchIndex']
+        need(type(d) is int and type(b) is int and 0 <= b < 5, 'bad row cadence')
+        tick = 5 * d + b
+        need(last <= tick <= end and r['round'] == 1, 'row order/round')
+        last = tick
+        if r['layer'] == 'boundary':
+            need(r['kind'] == 'seat-state' and type(r['value']['alive']) is bool, 'invalid seat state')
+            observed.append((tick, r['seat']))
+        elif r['layer'] == 'event':
+            need(r['kind'] in KINDS and 1 <= r['seat'] <= seats, 'invalid event')
+            events.append(r)
+        else:
+            need(r['layer'] == 'terminal' and r['seat'] == 0 and index == len(rows) - 1, 'unexpected terminal or layer')
+    ticks = [*range(0, end, 5), end]
+    need(observed == [(t, s) for t in ticks for s in range(1, seats + 1)], 'missing, extra or unordered boundary seat rows')
+    need([r['eventIndex'] for r in events] == list(range(len(events))), 'missing or reordered event index')
+    need(len(events) == side['sourceEventCount'], 'event capture count mismatch')
+    kills = [r for r in events if r['kind'] == 'kill']
+    counts = dict(shots=sum(r['kind'] == 'shot' for r in events), deaths=len(kills),
+                  gunKills=sum(r['cause'] == 'firearm' and r['actor'] not in (0, r['seat']) for r in kills),
+                  selfDeaths=sum(r['actor'] == r['seat'] for r in kills))
+    need(counts == side['counters'], f'counter mismatch: expected {counts}, got {side["counters"]}')
+    return raw
+
+
+def compare(a, b, ac, bc, seats):
+    try:
+        need(validate(a, ac, seats) == validate(b, bc, seats), 'canonical command bytes differ')
+    except (ValueError, TypeError, KeyError, IndexError) as e:
+        return {'passed': False, 'reason': str(e)}
+    if a['terminal'] != b['terminal']:
+        return {'passed': False, 'reason': 'terminal', 'reference': a['terminal'], 'replica': b['terminal']}
     for i, (x, y) in enumerate(zip_longest(a['rows'], b['rows'])):
         if x != y:
             row = x if x is not None else y
@@ -29,10 +86,12 @@ def compare(a, b):
 
 
 if __name__ == '__main__':
-    parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument('reference', type=Path)
-    parser.add_argument('replica', type=Path)
-    args = parser.parse_args()
-    result = compare(*(json.loads(p.read_bytes()) for p in (args.reference, args.replica)))
+    p = argparse.ArgumentParser(description=__doc__)
+    p.add_argument('reference', type=Path)
+    p.add_argument('replica', type=Path)
+    p.add_argument('--commands', type=Path, nargs=2, required=True)
+    p.add_argument('--seats', type=int, choices=(2, 12), required=True)
+    a = p.parse_args()
+    result = compare(*(json.loads(s.read_bytes()) for s in (a.reference, a.replica)), *a.commands, a.seats)
     print(json.dumps(result))
     raise SystemExit(not result['passed'])

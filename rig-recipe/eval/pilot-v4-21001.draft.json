@@ -167,5 +167,12 @@
     "paired replay translation and canonical event extraction not approved",
     "freeze/timeout/round-end settings not matched",
     "metrics and counter integration pending"
-  ]
+  ],
+  "offlineTools": {
+    "commandCompiler": "packages/evals/scripts/hlds-compile-replay.ts",
+    "normalizedComparator": "rig-recipe/eval/compare-paired-pilot.py",
+    "controls": "rig-recipe/eval/test-paired-pilot-offline.py",
+    "startAttestationChecker": "rig-recipe/eval/check-pilot-start.py",
+    "liveProducers": "unimplemented; paired launch blocked"
+  }
 }
