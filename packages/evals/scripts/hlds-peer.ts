@@ -7,7 +7,7 @@ import { createInterface } from 'node:readline'
 import {
   commandBatch,
   HldsSeat,
-  NATIVE_WIRE_HEADER,
+  parseNativeHeader,
   observeNative,
   parseEvent,
   parsePlayer,
@@ -100,9 +100,9 @@ async function run(conn: Socket) {
     gunKills = 0,
     liveTicks = 0,
     stopRequested = false
+  let nativeWire: ReturnType<typeof parseNativeHeader> | null = null
   try {
-    if ((await line()) !== `${NATIVE_WIRE_HEADER} ${seatCount}`)
-      throw Error('native wire pin mismatch')
+    nativeWire = parseNativeHeader(await line(), seatCount)
     for (;;) {
       const row = await line()
       if (row.startsWith('Q ')) {
@@ -160,6 +160,7 @@ async function run(conn: Socket) {
         seatSeeds,
         cell,
         obsVersion: weights.obsVersion,
+        nativeWire,
         cadence: { tickHz: 100, decisionHz: 20, cmdsPerMessage: 5 },
         clock: 'real-time engine frames; 10 ms msec per command',
         tick,

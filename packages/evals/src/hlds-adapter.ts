@@ -231,7 +231,12 @@ export function observeNative(s: NativeSnapshot, seat: number): Observation {
   })
 }
 
-export const NATIVE_WIRE_HEADER = `H 2 ${OBS_VERSION}`
+const NATIVE_WIRE_PROTOCOL = 2
+export function parseNativeHeader(line: string, seats: number) {
+  if (line !== `H ${NATIVE_WIRE_PROTOCOL} ${OBS_VERSION} ${seats}`)
+    throw Error('native wire pin mismatch')
+  return { protocol: NATIVE_WIRE_PROTOCOL, obsVersion: OBS_VERSION }
+}
 
 export class HldsSeat {
   private step = 0
