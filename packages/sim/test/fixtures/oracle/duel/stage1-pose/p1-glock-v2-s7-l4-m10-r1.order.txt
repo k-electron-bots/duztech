@@ -1,0 +1,154 @@
+DUZFBV seq=0 att=1 vic=2 attrow=140 vicrow=139 pen=1 t=201.4000 org=-1929.9856,-988.904907,-27.9687996 gaityaw=-89.825119 blend=255,127 yawblend=255
+DUZFBV seq=1 att=1 vic=2 attrow=503 vicrow=502 pen=1 t=205.0300 org=-1930.01257,-984.267151,-27.96875 gaityaw=-89.944603 blend=255,127 yawblend=255
+DUZFBV seq=2 att=1 vic=2 attrow=519 vicrow=518 pen=1 t=205.1900 org=-1929.99951,-989.517151,-27.96875 gaityaw=-90.1017227 blend=255,127 yawblend=255
+DUZFBV seq=3 att=1 vic=2 attrow=551 vicrow=550 pen=1 t=205.5100 org=-1929.99719,-988.528076,10.7401638 gaityaw=143.013565 blend=75,127 yawblend=75.813736
+DUZFBV seq=4 att=1 vic=2 attrow=634 vicrow=633 pen=1 t=206.3400 org=-1929.99719,-988.528076,-27.96875 gaityaw=174.893204 blend=120,127 yawblend=120.925888
+DUZFBV seq=5 att=1 vic=2 attrow=669 vicrow=668 pen=1 t=206.6900 org=-1929.99719,-988.528076,-27.96875 gaityaw=174.893204 blend=121,127 yawblend=121.137001
+DUZFBV seq=6 att=1 vic=2 attrow=685 vicrow=684 pen=1 t=206.8500 org=-1929.99719,-988.528076,-27.96875 gaityaw=174.893204 blend=120,127 yawblend=120.398109
+DUZFBV seq=7 att=1 vic=2 attrow=742 vicrow=741 pen=1 t=207.4200 org=-1929.99719,-988.528076,-27.96875 gaityaw=174.893204 blend=120,127 yawblend=120.764778
+DUZFBV seq=8 att=1 vic=2 attrow=758 vicrow=757 pen=1 t=207.5800 org=-1929.99719,-988.528076,-27.96875 gaityaw=174.893204 blend=120,127 yawblend=120.481445
+DUZFBV seq=9 att=1 vic=2 attrow=825 vicrow=824 pen=1 t=208.2500 org=-1929.99719,-988.528076,-27.96875 gaityaw=174.893204 blend=120,127 yawblend=120.714775
+DUZFBV seq=10 att=1 vic=2 attrow=876 vicrow=875 pen=1 t=208.7600 org=-1929.99719,-988.528076,17.0228271 gaityaw=174.893204 blend=120,127 yawblend=120.681442
+DUZFBV seq=11 att=1 vic=2 attrow=933 vicrow=932 pen=1 t=209.3300 org=-1929.9425,-986.828125,-27.96875 gaityaw=140.347122 blend=71,127 yawblend=71.4270172
+DUZFBV seq=12 att=1 vic=2 attrow=999 vicrow=998 pen=1 t=209.9900 org=-1929.9425,-986.828125,-27.96875 gaityaw=175.070892 blend=120,127 yawblend=120.589714
+DUZFBV seq=13 att=1 vic=2 attrow=1045 vicrow=1044 pen=1 t=210.4500 org=-1929.9425,-986.828125,-27.96875 gaityaw=175.070892 blend=120,127 yawblend=120.861938
+DUZFBV seq=14 att=1 vic=2 attrow=1140 vicrow=1139 pen=1 t=211.4000 org=-1929.9425,-986.828125,-27.96875 gaityaw=175.070892 blend=120,127 yawblend=120.895271
+DUZFBV seq=15 att=1 vic=2 attrow=1156 vicrow=1155 pen=1 t=211.5600 org=-1929.9425,-986.828125,-27.96875 gaityaw=175.070892 blend=120,127 yawblend=120.895271
+DUZFBV seq=16 att=1 vic=2 attrow=1185 vicrow=1184 pen=1 t=211.8500 org=-1929.9425,-986.828125,9.69688225 gaityaw=175.070892 blend=120,127 yawblend=120.856377
+DUZFBV seq=17 att=1 vic=2 attrow=1214 vicrow=1213 pen=1 t=212.1400 org=-1929.9425,-986.828125,7.47204781 gaityaw=175.070892 blend=120,127 yawblend=120.295273
+DUZFBV seq=18 att=1 vic=2 attrow=1262 vicrow=1261 pen=1 t=212.6200 org=-1929.94519,-987.668396,-27.96875 gaityaw=-89.8466415 blend=255,127 yawblend=255
+DUZFBV seq=19 att=1 vic=2 attrow=1306 vicrow=1305 pen=1 t=213.0600 org=-1929.94592,-987.997375,-27.96875 gaityaw=-153.135132 blend=165,127 yawblend=165.552261
+DUZFBV seq=20 att=1 vic=2 attrow=1581 vicrow=1580 pen=1 t=215.8100 org=-1929.93115,-991.96875,-27.96875 gaityaw=-174.664948 blend=136,127 yawblend=136.076523
+DUZFBV seq=21 att=1 vic=2 attrow=1621 vicrow=1620 pen=1 t=216.2100 org=-1929.93115,-991.96875,-27.96875 gaityaw=-174.664948 blend=135,127 yawblend=135.493179
+DUZFBV seq=22 att=1 vic=2 attrow=1637 vicrow=1636 pen=1 t=216.3700 org=-1929.93115,-991.96875,-27.96875 gaityaw=-174.664948 blend=135,127 yawblend=135.859848
+DUZFBV seq=23 att=1 vic=2 attrow=1654 vicrow=1653 pen=1 t=216.5400 org=-1929.93115,-991.96875,-27.96875 gaityaw=-174.664948 blend=135,127 yawblend=135.84874
+DUZFBV seq=24 att=1 vic=2 attrow=1670 vicrow=1669 pen=1 t=216.7000 org=-1929.93115,-991.96875,-27.96875 gaityaw=-174.664948 blend=135,127 yawblend=135.987625
+DUZFBV seq=25 att=1 vic=2 attrow=1717 vicrow=1716 pen=1 t=217.1700 org=-1929.93115,-991.96875,15.8392324 gaityaw=-174.664948 blend=135,127 yawblend=135.337631
+DUZFBV seq=26 att=1 vic=2 attrow=1746 vicrow=1745 pen=1 t=217.4600 org=-1929.93115,-991.96875,-27.96875 gaityaw=-174.664948 blend=135,127 yawblend=135.582077
+DUZFBV seq=27 att=1 vic=2 attrow=1762 vicrow=1761 pen=1 t=217.6200 org=-1929.93152,-991.96875,-27.96875 gaityaw=-93.103363 blend=251,127 yawblend=251.691879
+DUZFBV seq=28 att=1 vic=2 attrow=1816 vicrow=1815 pen=1 t=218.1600 org=-1929.92749,-991.81427,-27.96875 gaityaw=-89.7195511 blend=255,127 yawblend=255
+DUZFBV seq=29 att=1 vic=2 attrow=1901 vicrow=1900 pen=1 t=219.0100 org=-1929.92896,-991.769958,-15.7287502 gaityaw=170.586639 blend=114,127 yawblend=114.67878
+DUZFBV seq=30 att=1 vic=2 attrow=1917 vicrow=1916 pen=1 t=219.1700 org=-1929.92896,-991.769958,-27.96875 gaityaw=174.700485 blend=120,127 yawblend=120.701797
+DUZFBV seq=31 att=1 vic=2 attrow=1963 vicrow=1962 pen=1 t=219.6300 org=-1929.92896,-991.769958,-25.3254681 gaityaw=174.885147 blend=120,127 yawblend=120.714432
+DUZFBV seq=32 att=1 vic=2 attrow=2016 vicrow=2015 pen=1 t=220.1600 org=-1929.92896,-991.769958,0.288456857 gaityaw=174.885147 blend=120,127 yawblend=120.919991
+DUZFBV seq=33 att=1 vic=2 attrow=2206 vicrow=2205 pen=1 t=222.0600 org=-1929.91772,-989.619995,-27.96875 gaityaw=90.063591 blend=0,127 yawblend=0
+DUZFBV seq=34 att=1 vic=2 attrow=2207 vicrow=2206 pen=1 t=222.0700 org=-1929.91821,-989.554993,-27.96875 gaityaw=90.4303818 blend=0,127 yawblend=0.773209631
+DUZFBV seq=35 att=1 vic=2 attrow=2208 vicrow=2207 pen=1 t=222.0800 org=-1929.9187,-989.39502,-27.96875 gaityaw=90.174881 blend=0,127 yawblend=0.132052958
+DUZFBV seq=36 att=1 vic=2 attrow=2402 vicrow=2401 pen=1 t=224.0200 org=-1929.95789,-991.96875,-22.9287491 gaityaw=-175.275909 blend=134,127 yawblend=134.585373
+DUZFBV seq=37 att=1 vic=2 attrow=2579 vicrow=2578 pen=1 t=225.7900 org=-1929.97913,-985.819031,-27.96875 gaityaw=-90 blend=255,127 yawblend=255
+DUZFBV seq=38 att=1 vic=2 attrow=2580 vicrow=2579 pen=1 t=225.8000 org=-1929.97913,-985.864014,-27.96875 gaityaw=-93.1535568 blend=251,127 yawblend=251.659378
+DUZFBV seq=39 att=1 vic=2 attrow=2581 vicrow=2580 pen=1 t=225.8100 org=-1929.97913,-985.879028,-27.96875 gaityaw=-96.1972809 blend=247,127 yawblend=247.352783
+DUZFBV seq=40 att=1 vic=2 attrow=2868 vicrow=2867 pen=1 t=228.6800 org=-1929.97131,-941.798645,13.3900089 gaityaw=174.80777 blend=120,127 yawblend=120.965492
+DUZFBV seq=41 att=1 vic=2 attrow=2869 vicrow=2868 pen=1 t=228.6900 org=-1929.97131,-941.798645,14.1132908 gaityaw=174.80777 blend=120,127 yawblend=120.932159
+DUZFBV seq=42 att=1 vic=2 attrow=2870 vicrow=2869 pen=1 t=228.7000 org=-1929.97131,-941.798645,14.7565727 gaityaw=174.80777 blend=120,127 yawblend=120.982162
+DUZFBV seq=43 att=1 vic=2 attrow=2922 vicrow=2921 pen=1 t=229.2200 org=-1929.97131,-941.798645,-27.96875 gaityaw=174.80777 blend=120,127 yawblend=120.804382
+DUZFBV seq=44 att=1 vic=2 attrow=2923 vicrow=2922 pen=1 t=229.2300 org=-1929.97131,-941.798645,-27.96875 gaityaw=174.80777 blend=120,127 yawblend=120.804382
+DUZFBV seq=45 att=1 vic=2 attrow=2924 vicrow=2923 pen=1 t=229.2400 org=-1929.97131,-941.798645,-27.96875 gaityaw=174.80777 blend=120,127 yawblend=120.804382
+DUZFBV seq=46 att=1 vic=2 attrow=2975 vicrow=2974 pen=1 t=229.7500 org=-1929.96448,-944.385376,-27.96875 gaityaw=-89.8023834 blend=255,127 yawblend=255
+DUZFBV seq=47 att=1 vic=2 attrow=2976 vicrow=2975 pen=1 t=229.7600 org=-1929.9635,-944.727905,-27.96875 gaityaw=-89.836647 blend=255,127 yawblend=255
+DUZFBV seq=48 att=1 vic=2 attrow=2977 vicrow=2976 pen=1 t=229.7700 org=-1929.96252,-945.165405,-27.96875 gaityaw=-89.8721085 blend=255,127 yawblend=255
+DUZFBV seq=49 att=1 vic=2 attrow=3043 vicrow=3042 pen=1 t=230.4300 org=-1929.95996,-945.948059,-27.96875 gaityaw=161.950928 blend=101,127 yawblend=101.930206
+DUZFBV seq=50 att=1 vic=2 attrow=3044 vicrow=3043 pen=1 t=230.4400 org=-1929.95996,-945.948059,-27.96875 gaityaw=162.585648 blend=103,127 yawblend=103.110703
+DUZFBV seq=51 att=1 vic=2 attrow=3045 vicrow=3044 pen=1 t=230.4500 org=-1929.95996,-945.948059,-27.96875 gaityaw=163.199936 blend=103,127 yawblend=103.912132
+DUZFBV seq=52 att=1 vic=2 attrow=3183 vicrow=3182 pen=1 t=231.8300 org=-1929.97546,-949.353027,-27.96875 gaityaw=-90 blend=255,127 yawblend=255
+DUZFBV seq=53 att=1 vic=2 attrow=3184 vicrow=3183 pen=1 t=231.8400 org=-1929.97546,-949.388,-27.96875 gaityaw=-93.1490402 blend=251,127 yawblend=251.482468
+DUZFBV seq=54 att=1 vic=2 attrow=3185 vicrow=3184 pen=1 t=231.8500 org=-1929.97546,-949.388,-27.96875 gaityaw=-96.1945648 blend=247,127 yawblend=247.423264
+DUZFBV seq=55 att=1 vic=2 attrow=3234 vicrow=3233 pen=1 t=232.3400 org=-1929.96545,-953.102783,-27.96875 gaityaw=-129.000977 blend=200,127 yawblend=200.204163
+DUZFBV seq=56 att=1 vic=2 attrow=3235 vicrow=3234 pen=1 t=232.3500 org=-1929.96545,-953.102783,-27.96875 gaityaw=-130.777878 blend=197,127 yawblend=197.677002
+DUZFBV seq=57 att=1 vic=2 attrow=3236 vicrow=3235 pen=1 t=232.3600 org=-1929.96545,-953.102783,-27.96875 gaityaw=-132.492584 blend=195,127 yawblend=195.238327
+DUZGORD seq=58 ent=1 row=3280 phase=PRE t=232.8000 gaitseq=3 gaityaw=-90.0359268 yawmod=0.0500000007 blend=0,127 yawblend=0 gmov=1.16796899 prevgait=-2499.85278,-962.677307,-27.96875
+DUZGORD seq=59 ent=1 row=3280 phase=POST t=232.8000 gaitseq=3 gaityaw=-90.0224457 yawmod=0.0500000007 blend=0,127 yawblend=0 gmov=1.24627697 prevgait=-2499.85327,-963.923584,-27.96875
+DUZGORD seq=60 ent=2 row=3280 phase=PRE t=232.8000 gaitseq=6 gaityaw=-169.921768 yawmod=3.5 blend=142,127 yawblend=142.011292 gmov=0 prevgait=-1929.96545,-953.102783,16.5526695
+DUZGORD seq=61 ent=2 row=3280 phase=POST t=232.8000 gaitseq=6 gaityaw=-170.266571 yawmod=3.5 blend=141,127 yawblend=141.520874 gmov=0 prevgait=-1929.96545,-953.102783,16.2359505
+DUZGORD seq=62 ent=1 row=3281 phase=PRE t=232.8100 gaitseq=3 gaityaw=-90.0224457 yawmod=0.0500000007 blend=0,127 yawblend=0 gmov=1.24627697 prevgait=-2499.85327,-963.923584,-27.96875
+DUZGORD seq=63 ent=1 row=3281 phase=POST t=232.8100 gaitseq=3 gaityaw=-90 yawmod=0.0500000007 blend=0,127 yawblend=0 gmov=1.32141113 prevgait=-2499.85327,-965.244995,-27.96875
+DUZGORD seq=64 ent=2 row=3281 phase=PRE t=232.8100 gaitseq=6 gaityaw=-170.266571 yawmod=3.5 blend=141,127 yawblend=141.520874 gmov=0 prevgait=-1929.96545,-953.102783,16.2359505
+DUZGORD seq=65 ent=2 row=3281 phase=POST t=232.8100 gaitseq=6 gaityaw=-170.599304 yawmod=3.5 blend=141,127 yawblend=141.047653 gmov=0 prevgait=-1929.96545,-953.102783,15.8392324
+DUZGORD seq=66 ent=1 row=3282 phase=PRE t=232.8200 gaitseq=4 gaityaw=-90 yawmod=0.0500000007 blend=0,127 yawblend=0 gmov=1.32141113 prevgait=-2499.85327,-965.244995,-27.96875
+DUZGORD seq=67 ent=1 row=3282 phase=POST t=232.8200 gaitseq=4 gaityaw=-89.9698868 yawmod=0.0500000007 blend=0,127 yawblend=0 gmov=1.39355493 prevgait=-2499.85254,-966.63855,-27.96875
+DUZGORD seq=68 ent=2 row=3282 phase=PRE t=232.8200 gaitseq=6 gaityaw=-170.599304 yawmod=3.5 blend=141,127 yawblend=141.047653 gmov=0 prevgait=-1929.96545,-953.102783,15.8392324
+DUZGORD seq=69 ent=2 row=3282 phase=POST t=232.8200 gaitseq=6 gaityaw=-170.920395 yawmod=3.5 blend=140,127 yawblend=140.590973 gmov=0 prevgait=-1929.96545,-953.102783,15.3625145
+DUZGORD seq=70 ent=1 row=3283 phase=PRE t=232.8300 gaitseq=4 gaityaw=-89.9698868 yawmod=0.0500000007 blend=0,127 yawblend=0 gmov=1.39355493 prevgait=-2499.85254,-966.63855,-27.96875
+DUZGORD seq=71 ent=1 row=3283 phase=POST t=232.8300 gaitseq=4 gaityaw=-89.942627 yawmod=0.0500000007 blend=0,127 yawblend=0 gmov=1.46283031 prevgait=-2499.85107,-968.101379,-27.96875
+DUZGORD seq=72 ent=2 row=3283 phase=PRE t=232.8300 gaitseq=6 gaityaw=-170.920395 yawmod=3.5 blend=140,127 yawblend=140.590973 gmov=0 prevgait=-1929.96545,-953.102783,15.3625145
+DUZGORD seq=73 ent=2 row=3283 phase=POST t=232.8300 gaitseq=6 gaityaw=-171.230255 yawmod=3.5 blend=140,127 yawblend=140.150299 gmov=0 prevgait=-1929.96545,-953.102783,14.8057957
+DUZGORD seq=74 ent=1 row=3284 phase=PRE t=232.8400 gaitseq=4 gaityaw=-89.942627 yawmod=0.0500000007 blend=0,127 yawblend=0 gmov=1.46283031 prevgait=-2499.85107,-968.101379,-27.96875
+DUZGORD seq=75 ent=1 row=3284 phase=POST t=232.8400 gaitseq=4 gaityaw=-89.9451218 yawmod=0.0500000007 blend=0,127 yawblend=0.0391601548 gmov=1.52929759 prevgait=-2499.84961,-969.630676,-27.96875
+DUZGORD seq=76 ent=2 row=3284 phase=PRE t=232.8400 gaitseq=6 gaityaw=-171.230255 yawmod=3.5 blend=140,127 yawblend=140.150299 gmov=0 prevgait=-1929.96545,-953.102783,14.8057957
+DUZGORD seq=77 ent=2 row=3284 phase=POST t=232.8400 gaitseq=6 gaityaw=-171.529266 yawmod=3.5 blend=139,127 yawblend=139.725037 gmov=0 prevgait=-1929.96545,-953.102783,14.1690769
+DUZFBV seq=78 att=1 vic=2 attrow=3285 vicrow=3284 pen=1 t=232.8500 org=-1929.96545,-953.102783,14.1690769 gaityaw=-171.529266 blend=139,127 yawblend=139.725037
+DUZGORD seq=79 ent=1 row=3285 phase=PRE t=232.8500 gaitseq=4 gaityaw=-89.9451218 yawmod=0.0500000007 blend=0,127 yawblend=0.0391601548 gmov=1.52929759 prevgait=-2499.84961,-969.630676,-27.96875
+DUZGORD seq=80 ent=1 row=3285 phase=POST t=232.8500 gaitseq=4 gaityaw=-89.947319 yawmod=0.0500000007 blend=0,127 yawblend=0 gmov=1.59314036 prevgait=-2499.84814,-971.223816,-27.96875
+DUZGORD seq=81 ent=2 row=3285 phase=PRE t=232.8500 gaitseq=1 gaityaw=-171.529266 yawmod=3.5 blend=139,127 yawblend=139.725037 gmov=0 prevgait=-1929.96545,-953.102783,14.1690769
+DUZGORD seq=82 ent=2 row=3285 phase=POST t=232.8500 gaitseq=1 gaityaw=-171.81781 yawmod=3.5 blend=139,127 yawblend=139.314667 gmov=0 prevgait=-1929.96545,-953.102783,13.4523582
+DUZFBV seq=83 att=1 vic=2 attrow=3286 vicrow=3285 pen=1 t=232.8600 org=-1929.96545,-953.102783,13.4523582 gaityaw=-171.81781 blend=139,127 yawblend=139.314667
+DUZGORD seq=84 ent=1 row=3286 phase=PRE t=232.8600 gaitseq=4 gaityaw=-89.947319 yawmod=0.0500000007 blend=0,127 yawblend=0 gmov=1.59314036 prevgait=-2499.84814,-971.223816,-27.96875
+DUZGORD seq=85 ent=1 row=3286 phase=POST t=232.8600 gaitseq=4 gaityaw=-89.9323578 yawmod=0.0500000007 blend=0,127 yawblend=0 gmov=1.65442014 prevgait=-2499.84619,-972.878235,-27.96875
+DUZGORD seq=86 ent=2 row=3286 phase=PRE t=232.8600 gaitseq=1 gaityaw=-171.81781 yawmod=3.5 blend=139,127 yawblend=139.314667 gmov=0 prevgait=-1929.96545,-953.102783,13.4523582
+DUZGORD seq=87 ent=2 row=3286 phase=POST t=232.8600 gaitseq=1 gaityaw=-172.096252 yawmod=3.5 blend=138,127 yawblend=138.918671 gmov=0 prevgait=-1929.96545,-953.102783,12.6556396
+DUZGORD seq=88 ent=1 row=3287 phase=PRE t=232.8700 gaitseq=4 gaityaw=-89.9323578 yawmod=0.0500000007 blend=0,127 yawblend=0 gmov=1.65442014 prevgait=-2499.84619,-972.878235,-27.96875
+DUZGORD seq=89 ent=1 row=3287 phase=POST t=232.8700 gaitseq=4 gaityaw=-89.9183502 yawmod=0.0500000007 blend=0,127 yawblend=0 gmov=1.71325862 prevgait=-2499.84375,-974.591492,-27.96875
+DUZGORD seq=90 ent=2 row=3287 phase=PRE t=232.8700 gaitseq=1 gaityaw=-172.096252 yawmod=3.5 blend=138,127 yawblend=138.918671 gmov=0 prevgait=-1929.96545,-953.102783,12.6556396
+DUZGORD seq=91 ent=2 row=3287 phase=POST t=232.8700 gaitseq=1 gaityaw=-172.36496 yawmod=3.5 blend=138,127 yawblend=138.536499 gmov=0 prevgait=-1929.96545,-953.102783,11.7789211
+DUZGORD seq=92 ent=1 row=3288 phase=PRE t=232.8800 gaitseq=4 gaityaw=-89.9183502 yawmod=0.0500000007 blend=0,127 yawblend=0 gmov=1.71325862 prevgait=-2499.84375,-974.591492,-27.96875
+DUZGORD seq=93 ent=1 row=3288 phase=POST t=232.8800 gaitseq=4 gaityaw=-89.9149475 yawmod=0.0500000007 blend=0,127 yawblend=0 gmov=1.64471614 prevgait=-2499.84131,-976.236206,-27.96875
+DUZGORD seq=94 ent=2 row=3288 phase=PRE t=232.8800 gaitseq=1 gaityaw=-172.36496 yawmod=3.5 blend=138,127 yawblend=138.536499 gmov=0 prevgait=-1929.96545,-953.102783,11.7789211
+DUZGORD seq=95 ent=2 row=3288 phase=POST t=232.8800 gaitseq=1 gaityaw=-172.624252 yawmod=3.5 blend=138,127 yawblend=138.167709 gmov=0 prevgait=-1929.96545,-953.102783,10.8222027
+DUZGORD seq=96 ent=1 row=3289 phase=PRE t=232.8900 gaitseq=4 gaityaw=-89.9149475 yawmod=0.0500000007 blend=0,127 yawblend=0 gmov=1.64471614 prevgait=-2499.84131,-976.236206,-27.96875
+DUZGORD seq=97 ent=1 row=3289 phase=POST t=232.8900 gaitseq=4 gaityaw=-89.9114075 yawmod=0.0500000007 blend=0,127 yawblend=0 gmov=1.57892036 prevgait=-2499.83887,-977.815125,-27.96875
+DUZGORD seq=98 ent=2 row=3289 phase=PRE t=232.8900 gaitseq=1 gaityaw=-172.624252 yawmod=3.5 blend=138,127 yawblend=138.167709 gmov=0 prevgait=-1929.96545,-953.102783,10.8222027
+DUZGORD seq=99 ent=2 row=3289 phase=POST t=232.8900 gaitseq=1 gaityaw=-172.874466 yawmod=3.5 blend=137,127 yawblend=137.81189 gmov=0 prevgait=-1929.96545,-953.102783,9.78548431
+DUZGORD seq=100 ent=1 row=3290 phase=PRE t=232.9000 gaitseq=4 gaityaw=-89.9114075 yawmod=0.0500000007 blend=0,127 yawblend=0 gmov=1.57892036 prevgait=-2499.83887,-977.815125,-27.96875
+DUZGORD seq=101 ent=1 row=3290 phase=POST t=232.9000 gaitseq=4 gaityaw=-89.9169464 yawmod=0.0500000007 blend=0,127 yawblend=0 gmov=1.51574862 prevgait=-2499.83667,-979.330872,-27.96875
+DUZGORD seq=102 ent=2 row=3290 phase=PRE t=232.9000 gaitseq=1 gaityaw=-172.874466 yawmod=3.5 blend=137,127 yawblend=137.81189 gmov=0 prevgait=-1929.96545,-953.102783,9.78548431
+DUZGORD seq=103 ent=2 row=3290 phase=POST t=232.9000 gaitseq=1 gaityaw=-173.115936 yawmod=3.5 blend=137,127 yawblend=137.468445 gmov=0 prevgait=-1929.96545,-953.102783,8.66876602
+DUZFBV seq=104 att=1 vic=2 attrow=3593 vicrow=3592 pen=1 t=235.9300 org=-1929.96545,-953.102783,-27.96875 gaityaw=-174.942215 blend=134,127 yawblend=134.871094
+DUZFBV seq=105 att=1 vic=2 attrow=3594 vicrow=3593 pen=1 t=235.9400 org=-1929.96545,-953.102783,-27.96875 gaityaw=-174.942215 blend=134,127 yawblend=134.871094
+DUZFBV seq=106 att=1 vic=2 attrow=3595 vicrow=3594 pen=1 t=235.9500 org=-1929.96545,-953.102783,-27.96875 gaityaw=-174.942215 blend=134,127 yawblend=134.871094
+DUZFBV seq=107 att=1 vic=2 attrow=3645 vicrow=3644 pen=1 t=236.4500 org=-1929.96545,-953.102783,-27.96875 gaityaw=-174.942215 blend=134,127 yawblend=134.871094
+DUZFBV seq=108 att=1 vic=2 attrow=3646 vicrow=3645 pen=1 t=236.4600 org=-1929.96545,-953.102783,-27.96875 gaityaw=-174.942215 blend=134,127 yawblend=134.871094
+DUZFBV seq=109 att=1 vic=2 attrow=3647 vicrow=3646 pen=1 t=236.4700 org=-1929.96545,-953.102783,-27.96875 gaityaw=-174.942215 blend=134,127 yawblend=134.871094
+DUZFBV seq=110 att=1 vic=2 attrow=3799 vicrow=3798 pen=1 t=237.9900 org=-1929.96545,-953.102783,-27.96875 gaityaw=-174.942215 blend=134,127 yawblend=134.871094
+DUZFBV seq=111 att=1 vic=2 attrow=3800 vicrow=3799 pen=1 t=238.0000 org=-1929.96545,-953.102783,-27.96875 gaityaw=-174.942215 blend=134,127 yawblend=134.871094
+DUZFBV seq=112 att=1 vic=2 attrow=3801 vicrow=3800 pen=1 t=238.0100 org=-1929.96545,-953.102783,-27.96875 gaityaw=-174.942215 blend=134,127 yawblend=134.871094
+DUZFBV seq=113 att=1 vic=2 attrow=3854 vicrow=3853 pen=1 t=238.5400 org=-1929.96545,-953.102783,-27.96875 gaityaw=-174.942215 blend=134,127 yawblend=134.871094
+DUZFBV seq=114 att=1 vic=2 attrow=3855 vicrow=3854 pen=1 t=238.5500 org=-1929.96545,-953.102783,-27.96875 gaityaw=-174.942215 blend=134,127 yawblend=134.871094
+DUZFBV seq=115 att=1 vic=2 attrow=3856 vicrow=3855 pen=1 t=238.5600 org=-1929.96545,-953.102783,-27.96875 gaityaw=-174.942215 blend=134,127 yawblend=134.871094
+DUZFBV seq=116 att=1 vic=2 attrow=3934 vicrow=3933 pen=1 t=239.3400 org=-1929.96545,-953.102783,-27.96875 gaityaw=-174.942215 blend=134,127 yawblend=134.871094
+DUZFBV seq=117 att=1 vic=2 attrow=3935 vicrow=3934 pen=1 t=239.3500 org=-1929.96545,-953.102783,-27.96875 gaityaw=-174.942215 blend=134,127 yawblend=134.871094
+DUZFBV seq=118 att=1 vic=2 attrow=3936 vicrow=3935 pen=1 t=239.3600 org=-1929.96545,-953.102783,-27.96875 gaityaw=-174.942215 blend=134,127 yawblend=134.871094
+DUZFBV seq=119 att=1 vic=2 attrow=4008 vicrow=4007 pen=1 t=240.0800 org=-1929.96545,-953.102783,-27.96875 gaityaw=-174.942215 blend=134,127 yawblend=134.871094
+DUZFBV seq=120 att=1 vic=2 attrow=4009 vicrow=4008 pen=1 t=240.0900 org=-1929.96545,-953.102783,-27.96875 gaityaw=-174.942215 blend=134,127 yawblend=134.871094
+DUZFBV seq=121 att=1 vic=2 attrow=4010 vicrow=4009 pen=1 t=240.1000 org=-1929.96545,-953.102783,-27.96875 gaityaw=-174.942215 blend=134,127 yawblend=134.871094
+DUZFBV seq=122 att=1 vic=2 attrow=4079 vicrow=4078 pen=1 t=240.7900 org=-1929.96545,-953.102783,-27.96875 gaityaw=-174.942215 blend=134,127 yawblend=134.871094
+DUZFBV seq=123 att=1 vic=2 attrow=4080 vicrow=4079 pen=1 t=240.8000 org=-1929.96545,-953.102783,-27.96875 gaityaw=-174.942215 blend=134,127 yawblend=134.871094
+DUZFBV seq=124 att=1 vic=2 attrow=4469 vicrow=4468 pen=1 t=244.6900 org=-1929.96545,-953.102783,-27.96875 gaityaw=-174.942215 blend=134,127 yawblend=134.871094
+DUZFBV seq=125 att=1 vic=2 attrow=4470 vicrow=4469 pen=1 t=244.7000 org=-1929.96545,-953.102783,-27.96875 gaityaw=-174.942215 blend=134,127 yawblend=134.871094
+DUZFBV seq=126 att=1 vic=2 attrow=4471 vicrow=4470 pen=1 t=244.7100 org=-1929.96545,-953.102783,-27.96875 gaityaw=-174.942215 blend=134,127 yawblend=134.871094
+DUZFBV seq=127 att=1 vic=2 attrow=4529 vicrow=4528 pen=1 t=245.2900 org=-1929.96545,-953.102783,-27.96875 gaityaw=-174.942215 blend=134,127 yawblend=134.871094
+DUZFBV seq=128 att=1 vic=2 attrow=4530 vicrow=4529 pen=1 t=245.3000 org=-1929.96545,-953.102783,-27.96875 gaityaw=-174.942215 blend=134,127 yawblend=134.871094
+DUZFBV seq=129 att=1 vic=2 attrow=4531 vicrow=4530 pen=1 t=245.3100 org=-1929.96545,-953.102783,-27.96875 gaityaw=-174.942215 blend=134,127 yawblend=134.871094
+DUZFBV seq=130 att=1 vic=2 attrow=4581 vicrow=4580 pen=1 t=245.8100 org=-1929.96545,-953.102783,-27.96875 gaityaw=-174.942215 blend=134,127 yawblend=134.871094
+DUZFBV seq=131 att=1 vic=2 attrow=4582 vicrow=4581 pen=1 t=245.8200 org=-1929.96545,-953.102783,-27.96875 gaityaw=-174.942215 blend=134,127 yawblend=134.871094
+DUZFBV seq=132 att=1 vic=2 attrow=4583 vicrow=4582 pen=1 t=245.8300 org=-1929.96545,-953.102783,-27.96875 gaityaw=-174.942215 blend=134,127 yawblend=134.871094
+DUZFBV seq=133 att=1 vic=2 attrow=4658 vicrow=4657 pen=1 t=246.5800 org=-1929.96545,-953.102783,-27.96875 gaityaw=-174.942215 blend=134,127 yawblend=134.871094
+DUZFBV seq=134 att=1 vic=2 attrow=4659 vicrow=4658 pen=1 t=246.5900 org=-1929.96545,-953.102783,-27.96875 gaityaw=-174.942215 blend=134,127 yawblend=134.871094
+DUZFBV seq=135 att=1 vic=2 attrow=4660 vicrow=4659 pen=1 t=246.6000 org=-1929.96545,-953.102783,-27.96875 gaityaw=-174.942215 blend=134,127 yawblend=134.871094
+DUZFBV seq=136 att=1 vic=2 attrow=4864 vicrow=4863 pen=1 t=248.6400 org=-1929.96545,-953.102783,-27.96875 gaityaw=-174.942215 blend=134,127 yawblend=134.871094
+DUZFBV seq=137 att=1 vic=2 attrow=4865 vicrow=4864 pen=1 t=248.6500 org=-1929.96545,-953.102783,-27.96875 gaityaw=-174.942215 blend=134,127 yawblend=134.871094
+DUZFBV seq=138 att=1 vic=2 attrow=4866 vicrow=4865 pen=1 t=248.6600 org=-1929.96545,-953.102783,-27.96875 gaityaw=-174.942215 blend=134,127 yawblend=134.871094
+DUZFBV seq=139 att=1 vic=2 attrow=4916 vicrow=4915 pen=1 t=249.1600 org=-1929.96545,-953.102783,-27.96875 gaityaw=-174.942215 blend=134,127 yawblend=134.871094
+DUZFBV seq=140 att=1 vic=2 attrow=4917 vicrow=4916 pen=1 t=249.1700 org=-1929.96545,-953.102783,-27.96875 gaityaw=-174.942215 blend=134,127 yawblend=134.871094
+DUZFBV seq=141 att=1 vic=2 attrow=4918 vicrow=4917 pen=1 t=249.1800 org=-1929.96545,-953.102783,-27.96875 gaityaw=-174.942215 blend=134,127 yawblend=134.871094
+DUZFBV seq=142 att=1 vic=2 attrow=4968 vicrow=4967 pen=1 t=249.6800 org=-1929.96545,-953.102783,-27.96875 gaityaw=-174.942215 blend=134,127 yawblend=134.871094
+DUZFBV seq=143 att=1 vic=2 attrow=4969 vicrow=4968 pen=1 t=249.6900 org=-1929.96545,-953.102783,-27.96875 gaityaw=-174.942215 blend=134,127 yawblend=134.871094
+DUZFBV seq=144 att=1 vic=2 attrow=5406 vicrow=5405 pen=1 t=254.0600 org=-1929.96545,-953.102783,-27.96875 gaityaw=-174.942215 blend=134,127 yawblend=134.871094
+DUZFBV seq=145 att=1 vic=2 attrow=5407 vicrow=5406 pen=1 t=254.0700 org=-1929.96545,-953.102783,-27.96875 gaityaw=-174.942215 blend=134,127 yawblend=134.871094
+DUZFBV seq=146 att=1 vic=2 attrow=5408 vicrow=5407 pen=1 t=254.0800 org=-1929.96545,-953.102783,-27.96875 gaityaw=-174.942215 blend=134,127 yawblend=134.871094
+DUZFBV seq=147 att=1 vic=2 attrow=5492 vicrow=5491 pen=1 t=254.9200 org=-1929.96545,-953.102783,-27.96875 gaityaw=-174.942215 blend=134,127 yawblend=134.871094
+DUZFBV seq=148 att=1 vic=2 attrow=5493 vicrow=5492 pen=1 t=254.9300 org=-1929.96545,-953.102783,-27.96875 gaityaw=-174.942215 blend=134,127 yawblend=134.871094
+DUZFBV seq=149 att=1 vic=2 attrow=5494 vicrow=5493 pen=1 t=254.9400 org=-1929.96545,-953.102783,-27.96875 gaityaw=-174.942215 blend=134,127 yawblend=134.871094
+DUZFBV seq=150 att=1 vic=2 attrow=5543 vicrow=5542 pen=1 t=255.4300 org=-1929.96545,-953.102783,-27.96875 gaityaw=-174.942215 blend=134,127 yawblend=134.871094
+DUZFBV seq=151 att=1 vic=2 attrow=5544 vicrow=5543 pen=1 t=255.4400 org=-1929.96545,-953.102783,-27.96875 gaityaw=-174.942215 blend=134,127 yawblend=134.871094
+DUZFBV seq=152 att=1 vic=2 attrow=5545 vicrow=5544 pen=1 t=255.4500 org=-1929.96545,-953.102783,-27.96875 gaityaw=-174.942215 blend=134,127 yawblend=134.871094
+DUZFBV seq=153 att=1 vic=2 attrow=5653 vicrow=5652 pen=1 t=256.5300 org=-1929.96545,-953.102783,-27.96875 gaityaw=-174.942215 blend=134,127 yawblend=134.871094

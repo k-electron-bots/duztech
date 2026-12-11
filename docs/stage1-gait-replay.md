@@ -18,7 +18,7 @@ Verdicts (spawn-seeded replay vs every rig DUZPOSE print in the cell):
 | s7-l2 | 27/27 | MEASURED float32-origin (incl. wrap row 2188: rig gy exactly 90.00000, replay exactly 90.0, the dx=0 quantization signature) |
 | s1-l2 | 33/33 | MEASURED float32-origin (incl. wrap row 1139) |
 | s7-l1 | 28/28 | MEASURED float32-origin (incl. wrap row 616) |
-| s7-l4 | 23/24 | wrap row 140 reproduces; one residual at row 3285 (root OPEN, below) |
+| s7-l4 | 23/24 | wrap row 140 reproduces; one residual at row 3285 (root MEASURED, below) |
 
 Path-2 resync diagnostics (opt-in, diagnostic-only; adapter merged b6bcdfec):
 
@@ -35,11 +35,20 @@ s3-l3 599, s7-l1 616, s7-l2 2188) reproduce. The rig's exact +-90 values are ata
 the engine's float32 origin grid; the sim carries sub-ulp float64 drift. No unwind-branch
 source read was needed; the failing-first pins are dropped per the judge.
 
-s7-l4 row-3285 residual: 0.2995 deg (one ym=3.5 climb frame; the print lands mid-climb at
-0.29 deg/frame, airborne) at the end of a 1269-row print-free span containing two +17.96 z
-capture teleports and repeated +-5 band crossings under aim jitter. Candidate: a single
-mis-timed band decision at the +-5 edge beyond the 4-decimal capture's input precision
-(INFERRED). All other prints in the cell reproduce to print precision.
+s7-l4 row-3285 residual: 0.2995 deg at the end of a 1269-row print-free span containing
+two +17.96 z capture teleports and repeated +-5 band crossings under aim jitter. Root
+MEASURED by the authorized probe capture (stage1-pose s7-l4 sidecar, at-shot FireBullets3
+victim poses, gait-order record): the shot (attacker row 3285) reads the victim's true
+end-of-row-3284 state (victim row-3285 updates at orders 81/82, after the shot's order 78;
+all 110 shots equal their keyed sidecar state exactly), ruling out a per-entity
+update-order edge. The replay first departs at row 3218: the victim's displacement crosses
+the 5 u/s StudioEstimateGait movement threshold (player.cpp:9027-9031 at 1f16a7f); the
+engine takes the not-moving turn branch (sidecar gmov 0, step -3.1444 deg) while the
+4-decimal reconstructed displacement (0.05005 units/10 ms) keeps the replay in the atan2
+branch, pinned at exactly -90. The ~3.14 deg gap decays over the following climb (82
+rows) and reconverges at row 3300; the shot lands mid-decay with 0.2995 deg remaining.
+The class folds into float32-origin input precision at a decision edge. Verdict
+unchanged: 23/24. All other prints in the cell reproduce to print precision.
 
 s6-l2 decisive rows (engine replay vs sim vs rig; full series in the lane-run log):
 
