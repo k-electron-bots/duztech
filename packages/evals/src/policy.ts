@@ -120,18 +120,22 @@ export function features(o: Observation): number[] {
 
 const sig = (x: number) => 1 / (1 + Math.exp(-x))
 
-/** Network outputs -> an Action. Continuous: forward, side, dyaw, dpitch. Bernoulli (seeded): fire, jump, duck, reload, scope. Slot: argmax of 3 logits over the protocol values 0 (no change), 2 (pistol), 3 (knife); the default loadout has no primary. */
-export function decode(out: number[], r: () => number): Action {
+/** Network outputs -> an Action. Continuous: forward, side, dyaw, dpitch. Bernoulli (seeded): fire, jump, duck, reload, scope. Slot: argmax of 3 logits over the protocol values 0 (no change), 2 (pistol), 3 (knife); the default loadout has no primary.
+ * Temperature (spec 012, judge 12-10): each Bernoulli logit is divided by the declared match temperature T > 0
+ * before the sigmoid; T = 1 is the frozen default and byte-compatible with pre-temperature weights, lower T
+ * sharpens toward deterministic, higher T flattens toward coin flips. The draw order is fixed (fire, jump,
+ * duck, reload, scope - five draws per decision, always) so both games consume the seeded stream identically. */
+export function decode(out: number[], r: () => number, temperature = 1): Action {
   const a = emptyAction()
   a.forward = clamp(out[0] ?? 0)
   a.side = clamp(out[1] ?? 0)
   a.dyaw = clamp(out[2] ?? 0) * MAX_TURN_DEG
   a.dpitch = clamp(out[3] ?? 0) * MAX_TURN_DEG
-  a.fire = r() < sig(out[4] ?? -9)
-  a.jump = r() < sig(out[5] ?? -9)
-  a.duck = r() < sig(out[6] ?? -9)
-  a.reload = r() < sig(out[7] ?? -9)
-  a.scope = r() < sig(out[8] ?? -9)
+  a.fire = r() < sig((out[4] ?? -9) / temperature)
+  a.jump = r() < sig((out[5] ?? -9) / temperature)
+  a.duck = r() < sig((out[6] ?? -9) / temperature)
+  a.reload = r() < sig((out[7] ?? -9) / temperature)
+  a.scope = r() < sig((out[8] ?? -9) / temperature)
   const sl = [out[9] ?? 0, out[10] ?? 0, out[11] ?? 0]
   const best = sl.indexOf(Math.max(...sl))
   a.slot = ([0, 2, 3] as const)[best] as 0 | 2 | 3
@@ -147,10 +151,10 @@ export function assertWeights(w: Weights): void {
     throw new Error(`weights first layer is ${width} wide, this build has ${FEATURES} features`)
 }
 
-export function mlpPolicy(w: Weights, seed: number): Policy {
+export function mlpPolicy(w: Weights, seed: number, temperature = 1): Policy {
   assertWeights(w)
   const r = rng(seed)
-  return (obs) => decode(forward(w, features(obs)), r)
+  return (obs) => decode(forward(w, features(obs)), r, temperature)
 }
 
 /** Random-init weights, for pipeline tests only (no learning here). */

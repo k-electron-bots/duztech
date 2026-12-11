@@ -124,6 +124,29 @@ describe('mlp policy', () => {
     expect(decode([0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 5, 0], rng(1)).slot).toBe(2)
     expect(decode([0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 5], rng(1)).slot).toBe(3)
   })
+  it('temperature: T=1 is byte-compatible with the legacy decode; lower T sharpens, higher T flattens (spec 012)', () => {
+    const out = Array(OUTPUTS).fill(0)
+    // Legacy call and explicit T=1 consume the rng identically and produce identical actions.
+    expect(JSON.stringify(decode(out, rng(5)))).toBe(JSON.stringify(decode(out, rng(5), 1)))
+    // Sharpness: at T=0.25 a +1 logit fires with p > 0.98 (always over a long draw), at T=8 p ~ 0.53.
+    const fireRate = (logit: number, T: number) => {
+      const o = Array(OUTPUTS).fill(-9)
+      o[4] = logit
+      let n = 0
+      const r = rng(9)
+      for (let i = 0; i < 2000; i++) if (decode(o, r, T).fire) n++
+      return n / 2000
+    }
+    expect(fireRate(1, 0.25)).toBeGreaterThan(0.95)
+    expect(fireRate(1, 1)).toBeGreaterThan(0.7)
+    expect(fireRate(1, 1)).toBeLessThan(0.78)
+    expect(fireRate(1, 8)).toBeGreaterThan(0.45)
+    expect(fireRate(1, 8)).toBeLessThan(0.6)
+    // Draw order stays five fixed draws per decision at any temperature: the slot argmax is unaffected.
+    expect(decode(Array(OUTPUTS).fill(50), rng(1), 2).slot).toBe(
+      decode(Array(OUTPUTS).fill(50), rng(1)).slot,
+    )
+  })
   it('agent seeds are stable and distinct', () => {
     expect(agentSeed(1, 2, 3)).toBe(agentSeed(1, 2, 3))
     expect(new Set(Array.from({ length: 12 }, (_, i) => agentSeed(1, 0, i))).size).toBe(12)
