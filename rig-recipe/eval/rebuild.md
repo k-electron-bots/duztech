@@ -1,6 +1,6 @@
-# Restore the isolated HLDS reference rig
+# Restore the archived OBS v3 HLDS reference rig
 
-This is the OBS v3 bridge-only recipe at `6bdd30ea35bcf0e5cb61115ea8d5b211d2b7ea0b` (PR #1005). Use a disposable HLDS install and a disposable ReGameDLL source checkout. Do not copy any probe patch from the older duel rig. No retail executable, DLL or BSP is distributed here.
+This is the OBS v3 bridge-only recipe at `6bdd30ea35bcf0e5cb61115ea8d5b211d2b7ea0b` (PR #1005). Detach a separate checkout at exactly `6bdd30ea35bcf0e5cb61115ea8d5b211d2b7ea0b` for the build and replay tools, v3 weights and historical fixture inputs. Current OBS v4 `main` rejects the OBS v3 weights. The depot evidence is in this recipe branch, so use its absolute path from the detached checkout. Use a disposable HLDS install and a disposable ReGameDLL source checkout. Do not copy any probe patch from the older duel rig. No retail executable, DLL or BSP is distributed here.
 
 ## Pins and validation status
 
@@ -117,4 +117,21 @@ All runs below were OBS v3, zero-hour checks with untouched executable `53a8bd12
 - All 17 native terrain cases passed. The entire raw terrain file matches the historical `terrain-native.txt` byte for byte (SHA-256 `e99abcbb06c067121e9dcd0f5d1214810045b9733f694b2ee630f6efc3f740de`).
 - At weights SHA-256 `ccc1a1d76e139c44fe7f912fe0ad6878a310ad804f4b28ee842eb1551f28c83d`, temperature 1, match seed 1 and cell 0, the shared policy reproduced 400/400 and 1920/1920 actions from each run's recorded observations byte for byte. The 2-seat recheck SHA-256 is `6925c6a6da142547f06830ba0aaf9f371f6ca72139c8df085bb338c9816471a9`. The new 12-seat recheck SHA-256 is `c313a9f5f206c3b7c216f3a6d823607974fff96dc18cddc25af73351e5877cd6`. This is a within-run, same-observation check. The historical live observation streams are not committed, so those run figures are not evidence for this check or paired identical-input evidence. Both new policy runs remained censored with no winner and no gun kills. The 12-seat run was native-spawn, with all non-policy modes off.
 
-Evidence is in `evidence/depot-host-v3/`. Verify `SHA256SUMS` there. Decompress each `policy-{2,12}.jsonl.gz` into a temporary file and run `tsx packages/evals/scripts/hlds-recheck-policy.ts <decompressed.jsonl> packages/evals/weights/bc-v1.json <policy-N.json>` to reproduce the action check. For the historical trace check, pass `native.trace.txt` and `commands.jsonl` from this directory to `compare-repeats.py` with the historical trace and command file, then compare the raw living `P`/`F`, `H`/`S`/`V`, event `E` and terminal `Q` rows literally. The gate accepted these comparators on December 10, 2026, and adopted `53a8bd12` for bridge-mode native work only. Stage 1 stays on `86a1107b`. The acceptance does not require action SHA equality across different live observation streams. The 10 corpse differences are in the watch record and within the measured noise floor. No v4 adapter or counted matches resulted from these checks.
+The replay tools must run from the archived checkout above, with its historical workspace dependencies. For offline policy replay, run the following in that detached checkout, setting `E` to the absolute path to `rig-recipe/eval/evidence/depot-host-v3` in the recipe branch checkout:
+
+```bash
+set -euo pipefail
+test "$(git rev-parse HEAD)" = 6bdd30ea35bcf0e5cb61115ea8d5b211d2b7ea0b
+pnpm --filter @duztech/evals... install --frozen-lockfile --ignore-scripts
+(cd "$E"; sha256sum -c SHA256SUMS)
+tmp=$(mktemp -d)
+trap 'rm -rf "$tmp"' EXIT
+for n in 2 12; do
+  gzip -dc "$E/policy-$n.jsonl.gz" > "$tmp/policy-$n.jsonl"
+  tsx packages/evals/scripts/hlds-recheck-policy.ts "$tmp/policy-$n.jsonl" \
+    packages/evals/weights/bc-v1.json "$E/policy-$n.json" | tee "$tmp/recheck-$n.json"
+  diff -u "$E/recheck-$n.json" "$tmp/recheck-$n.json"
+done
+```
+
+For the historical trace check, from the same detached checkout pass `$E/native.trace.txt` and `$E/commands.jsonl` to `compare-repeats.py` with the historical trace and command file in that checkout, then compare the raw living `P`/`F`, `H`/`S`/`V`, event `E` and terminal `Q` rows literally. The gate accepted these comparators on December 10, 2026, and adopted `53a8bd12` for bridge-mode native work only. Stage 1 stays on `86a1107b`. The acceptance does not require action SHA equality across different live observation streams. The 10 corpse differences are in the watch record and within the measured noise floor. No v4 adapter or counted matches resulted from these checks.
