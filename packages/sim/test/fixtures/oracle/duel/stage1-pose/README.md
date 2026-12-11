@@ -61,3 +61,9 @@ With the adapter merged (b6bcdfec), the opt-in continuation diagnostic on these 
 - s6-l2: the same injection set leaves the cell unchanged (first difference remains row 812: health 9765 vs 9837; punchx rows 1036-1039), consistent with the measured continuous float32-origin drift. The cell stays quarantined.
 
 These readings are diagnostic-only: they do not arm the pose seam by default and assert no corrected cell status.
+
+### Additional s0-l3 flinch-wipe exposure (n=2)
+
+Same frozen Stage 1 inputs and weapon state (ent1 Glock18, ent2 USP, no armor). Both instrumented runs and the control match committed out1/out2 byte-for-byte (raw MD5 `d72845cc0914d7e7c6276506eaa4d2bc` and `982c1197020e7f9593d14eccc6f1d40f`); original-format events match the committed 170-line event fixture. The 55-line flinch window and 164-line order trace are byte-identical across repeats. Both raw sidecars pass `parsePoseRows` with 5,358 samples/entity; 250 rows differ only in `frame` outside the decisive sample. `cs.so` MD5 `ce024d470bdbef0ceba90eb6349fa4cd`.
+
+At event time 201.2500, attacker row 125 sees victim row 124 (`DUZFBV`). For ent2, the `SetAnimation` trace records flinch (sequence 19 to 99, activity 3 to 77, gait stays 1) and then jump in the same tick (sequence 99 to 19, activity 77 to 7, gait 1 to 6). PostThink leaves hop in place. The outgoing ent2 sample at row 125 (201.2600) is identical across repeats: gait 6, sequence 19, activity 7, frame 0, and animation time 201.25. The per-row state therefore does not show the intermediate flinch; the call trace does. No cell status change.
