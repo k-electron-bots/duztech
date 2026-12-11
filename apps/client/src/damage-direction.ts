@@ -30,8 +30,6 @@ interface Hit {
   /** World bearing from the victim to the attacker, sim degrees. */
   bearing: number
   at: number
-  /** Server tick the hit arrived on; undefined for events from servers that send no tick. */
-  tick?: number
 }
 
 /** Normalize to (-180, 180] so an attacker dead behind reads 180, not -180. */
@@ -45,41 +43,16 @@ function normDeg(d: number): number {
 export class PainCompass {
   private hits: Hit[] = []
 
-  /**
-   * Record a hit: attacker at (fromX, fromY), victim at (myX, myY), at time nowMs.
-   * tick is the OCCURRENCE tick: the sim step that produced the hit (the hit event's `et`,
-   * stamped at the room's enqueue boundary; the snap tick batches up to SNAP_EVERY steps and is
-   * NOT the occurrence tick). Row 1.41: the source emits ONE Damage message per frame carrying
-   * the LAST inflictor's Center (dmg_inflictor is overwritten per hit, basemonster.cpp:436-439;
-   * player.cpp:7785-7824), while the wire carries one hit event per hit (per-hit origins, health
-   * sums identical - packages/sim/test/damage-direction-message.test.ts). So a hit on the same
-   * occurrence tick as ANY live entry REPLACES that entry instead of stacking a second arc: one
-   * tick, one arc, last origin. Hits on different ticks stack as before. Events without an
-   * occurrence tick never collapse (old servers).
-   */
-  addHit(
-    nowMs: number,
-    fromX: number,
-    fromY: number,
-    myX: number,
-    myY: number,
-    tick?: number,
-  ): void {
+  /** Record a hit: attacker at (fromX, fromY), victim at (myX, myY), at time nowMs. */
+  addHit(nowMs: number, fromX: number, fromY: number, myX: number, myY: number): void {
     const bearing = (Math.atan2(fromY - myY, fromX - myX) * 180) / Math.PI
-    const same = tick === undefined ? undefined : this.hits.find((h) => h.tick === tick)
-    if (same) {
-      same.bearing = bearing
-      same.at = nowMs
-      return
-    }
     const near = this.hits.find((h) => Math.abs(normDeg(h.bearing - bearing)) < MERGE_DEG)
     if (near) {
       near.bearing = bearing
       near.at = nowMs
-      near.tick = tick
       return
     }
-    this.hits.push({ bearing, at: nowMs, tick })
+    this.hits.push({ bearing, at: nowMs })
     if (this.hits.length > PAIN_POOL) this.hits = this.hits.slice(-PAIN_POOL)
   }
 
@@ -99,14 +72,47 @@ export class PainCompass {
   }
 }
 
+/** Minimal wire-event shape the compass reads (protocol NetEvent is assignable to this). */
+export interface CompassEvent {
+  t: string
+  id?: number
+  target?: number
+  from?: [number, number, number]
+  /** Occurrence tick stamped by the room (the sim step that produced the hit); old servers omit it. */
+  et?: number
+}
+
 /**
  * Victim-side filter: only a hit on me from someone else shows a direction. Fall damage emits a
  * separate 'fall' event with no origin, so it can never show one (row 1.41); self damage shows none.
  */
-export function showsPainDirection(
-  e: { t: string; id?: number; target?: number; from?: [number, number, number] },
-  myId: number,
-): boolean {
+export function showsPainDirection(e: CompassEvent, myId: number): boolean {
   // No origin, no direction: old servers (and non-victim seats) send the hit without `from`.
   return e.t === 'hit' && e.target === myId && e.id !== myId && e.from !== undefined
+}
+
+/**
+ * Row 1.41, the one-message-per-frame projection (source message semantics: dmg_take accumulates
+ * per frame and dmg_inflictor keeps the LAST inflictor, basemonster.cpp:436-441, so the single
+ * per-frame Damage message shows only the last attacker's origin, player.cpp:7785-7824). The wire
+ * carries one hit event per hit, so the client preselects - BEFORE any compass mutation - the
+ * indexes of the compass-eligible hits that may add an arc: the LAST eligible hit of each
+ * occurrence tick (the hit event's et, stamped by the room from the producing sim step), plus
+ * every eligible hit without an et (old servers: nothing collapses). Two-pass use: compute this
+ * set, then process the snap's events in order as usual, skipping only the compass add for
+ * preselected-out hits; flash, confirmations and death/spawn ordering stay per-event and intact.
+ *
+ * This is source message semantics, not independent proof of the original renderer's appearance.
+ */
+export function lastCompassHitIndexes(events: readonly CompassEvent[], myId: number): Set<number> {
+  const lastByTick = new Map<number, number>()
+  events.forEach((e, i) => {
+    if (e.et !== undefined && showsPainDirection(e, myId)) lastByTick.set(e.et, i)
+  })
+  const keep = new Set<number>()
+  events.forEach((e, i) => {
+    if (!showsPainDirection(e, myId)) return
+    if (e.et === undefined || lastByTick.get(e.et) === i) keep.add(i)
+  })
+  return keep
 }

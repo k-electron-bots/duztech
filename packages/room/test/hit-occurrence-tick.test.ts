@@ -1,6 +1,6 @@
 import type { NetEvent, ServerMsg } from '@duztech/protocol'
 import { describe, expect, it } from 'vitest'
-import { Room } from '../src/room'
+import { Room, SNAP_EVERY } from '../src/room'
 import type { PlayerInput } from '@duztech/sim'
 
 // Row 1.41, room seam: the pain compass groups hits by the tick that PRODUCED them, because the
@@ -66,6 +66,29 @@ const setup = () => {
   return { room, snaps, a1, a2, v }
 }
 
+/**
+ * Independent step identity, not the wire stamp: observe Game.step calls directly and record
+ * each step's sequence number, post-step game tick, and the ORDERED attacker ids of the victim's
+ * hit events it emitted. The et assertions below are checked against this record, never against
+ * themselves.
+ */
+const instrument = (room: Room, victim: number) => {
+  const g = room.game
+  const record: { seq: number; tick: number; ids: number[] }[] = []
+  const orig = g.step.bind(g)
+  let seq = 0
+  g.step = () => {
+    const evs = orig()
+    const ids = evs
+      .map((e) => (e.t === 'hit' && e.target === victim ? e.id : -1))
+      .filter((id) => id >= 0)
+    if (ids.length > 0) record.push({ seq, tick: g.tick, ids })
+    seq++
+    return evs
+  }
+  return record
+}
+
 const fire = (room: Room, id: number, at: number, on: boolean) => {
   const s = room.game.players.get(id)
   if (!s) throw new Error('x')
@@ -73,33 +96,39 @@ const fire = (room: Room, id: number, at: number, on: boolean) => {
   s.input = { ...s.input, fire: on, cmd: { ...s.input.cmd, ...aim } } as PlayerInput
 }
 
-const hitsOn = (evs: NetEvent[], v: number) =>
-  evs.filter((e): e is Hit => e.t === 'hit' && e.target === v)
-
 describe('hit occurrence tick at the room boundary (row 1.41)', () => {
-  it('two hits from the SAME step carry one shared occurrence tick in the snap', () => {
+  it('two hits from the SAME step share one occurrence tick, attacker order preserved', () => {
     const { room, snaps, a1, a2, v } = setup()
-    let found: Hit[] = []
-    for (let i = 0; i < 600 && found.length < 2; i++) {
+    const record = instrument(room, v)
+    for (let i = 0; i < 600; i++) {
       fire(room, a1, v, i % 5 === 0)
       fire(room, a2, v, i % 5 === 0)
       room.tick()
-      for (const s of snaps.get(v) ?? []) {
-        const hs = s.events.filter((e): e is Hit => e.t === 'hit' && e.target === v)
-        if (hs.length >= 2 && new Set(hs.map((h) => h.id)).size >= 2) found = hs
-      }
     }
-    expect(found.length).toBeGreaterThanOrEqual(2)
-    const first = found[0]
-    const sameStep = found.filter((h) => h.et === first.et)
-    expect(first.et).toBeDefined()
-    // The sim emits both events from one step (damage-direction-message.test.ts pins the
-    // per-hit origins); same-step hits must share the occurrence tick.
-    expect(sameStep.length).toBeGreaterThanOrEqual(2)
+    // Independent evidence: one recorded step emitted BOTH attackers' hits, in order.
+    const both = record.find((r) => r.ids.includes(a1) && r.ids.includes(a2))
+    expect(both).toBeDefined()
+    // The snap carries exactly those hits, in the same attacker order...
+    const snap = (snaps.get(v) ?? []).find((s) => {
+      const ids = s.events.filter((e): e is Hit => e.t === 'hit' && e.target === v).map((h) => h.id)
+      return ids.includes(a1) && ids.includes(a2)
+    })
+    expect(snap).toBeDefined()
+    if (!snap || !both) throw new Error('x')
+    const hs = snap.events.filter((e): e is Hit => e.t === 'hit' && e.target === v)
+    const hx = hs.find((h) => h.id === a1)
+    const hy = hs.find((h) => h.id === a2)
+    if (!hx || !hy) throw new Error('x')
+    expect(hs.indexOf(hx)).toBeLessThan(hs.indexOf(hy)) // wire order = step order
+    // ...and both carry the SAME occurrence tick, matching the recorded step's game tick.
+    expect(hx.et).toBeDefined()
+    expect(hx.et).toBe(hy.et)
+    expect(hx.et).toBe(both.tick)
   })
 
-  it('two hits from ADJACENT steps batched into one snap carry DISTINCT occurrence ticks', () => {
+  it('two hits from DIFFERENT steps batched into one snap carry distinct occurrence ticks', () => {
     const { room, snaps, a1, a2, v } = setup()
+    const record = instrument(room, v)
     // a1 may only fire on even call indices, a2 only on odd ones: their hits can never come
     // from the same step (hitscan lands on the step that processes the press).
     let pair: { snapTick: number; x: Hit; y: Hit } | undefined
@@ -108,16 +137,23 @@ describe('hit occurrence tick at the room boundary (row 1.41)', () => {
       fire(room, a2, v, i % 2 === 1)
       room.tick()
       for (const s of snaps.get(v) ?? []) {
-        const hs = hitsOn(s.events, v)
+        const hs = s.events.filter((e): e is Hit => e.t === 'hit' && e.target === v)
         const x = hs.find((h) => h.id === a1)
         const y = hs.find((h) => h.id === a2)
         if (x && y) pair = { snapTick: s.tick, x, y }
       }
     }
-    expect(pair).toBeDefined()
-    expect(pair!.x.et).toBeDefined()
-    expect(pair!.y.et).toBeDefined()
-    expect(pair!.x.et).not.toBe(pair!.y.et)
+    if (!pair) throw new Error('x')
+    const { x, y } = pair
+    if (x.et === undefined || y.et === undefined) throw new Error('x')
+    expect(x.et).not.toBe(y.et)
+    // One snap spans at most SNAP_EVERY steps, so the offset is bounded by the batching window.
+    expect(Math.abs(x.et - y.et)).toBeLessThan(SNAP_EVERY)
+    // Each stamp matches the game tick of the step that independently recorded the hit.
+    const stepOf = (id: number, et: number) =>
+      record.find((r) => r.tick === et && r.ids.includes(id))
+    expect(stepOf(a1, x.et)).toBeDefined()
+    expect(stepOf(a2, y.et)).toBeDefined()
   })
 
   it('a hit event without an occurrence tick stays valid on the wire (old servers)', () => {

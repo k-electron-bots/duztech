@@ -21,7 +21,7 @@ import { RadarTracker, drawRadar, radarVisible } from './radar'
 import { renderDisabled } from './render-flag'
 import { sceneStats } from './scene-stats'
 import { newScopeTrack, scopeToggleInput, scopeTrackReset, scopeTrackUpdate } from './scope'
-import { PainCompass, showsPainDirection } from './damage-direction'
+import { lastCompassHitIndexes, PainCompass, showsPainDirection } from './damage-direction'
 import { FireFeedback } from './fire-feedback'
 import { ImpactDecals, decalPosition, puffAlpha, type Decal, type Puff } from './impact-decals'
 import { InputSampler } from './input'
@@ -370,11 +370,20 @@ function onMsg(m: ServerMsg) {
       onCorrection: logCorrection,
     })
     if (pendingWeapon && m.ack >= pendingWeapon.seq) pendingWeapon = null
+    // Row 1.41 two-pass: preselect the last compass-eligible hit per occurrence tick BEFORE any
+    // compass mutation (source: one Damage message per frame, last inflictor's Center,
+    // basemonster.cpp:436-441). The loop itself stays in wire order and every other effect
+    // (flash, confirmations, death/spawn ordering) is unchanged; only the compass add is skipped
+    // for preselected-out hits.
+    const keepIdx = lastCompassHitIndexes(m.events, myId)
+    compassKeep = new Set(m.events.filter((_, i) => keepIdx.has(i)))
     for (const e of m.events) handleEvent(e, m)
   }
 }
 
 const _nameOf = (id: number) => lastSnap?.players.find((p) => p.id === id)?.name ?? '?'
+// Row 1.41: the snap handler replaces this per message; a hit not in it adds no compass arc.
+let compassKeep: ReadonlySet<unknown> = new Set()
 function handleEvent(e: NetEvent, m: Extract<ServerMsg, { t: 'snap' }>) {
   if (e.t === 'shot') {
     for (const end of e.ends) tracer(e.from, end)
@@ -460,16 +469,13 @@ function handleEvent(e: NetEvent, m: Extract<ServerMsg, { t: 'snap' }>) {
   } else if (e.t === 'hit' && e.target === myId) {
     showDamageFlash(e.dmg)
     // Row 1.41: pain compass from the attacker origin; never for self damage (falls emit no hit).
-    if (showsPainDirection(e, myId) && e.from)
+    if (compassKeep.has(e) && showsPainDirection(e, myId) && e.from)
       painCompass.addHit(
         performance.now(),
         e.from[0],
         e.from[1],
         predSt.pred.pos[0],
         predSt.pred.pos[1],
-        // The OCCURRENCE tick, not the snap tick (a snap batches up to SNAP_EVERY steps):
-        // same-step hits collapse to the last origin (source: one message per frame).
-        e.et,
       )
   } else if ((e.t === 'fall' || e.t === 'drown') && e.id === myId) {
     // Row 1.90 trigger [R]: the reference's Damage message covers every damage source; fall and

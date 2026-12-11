@@ -1,5 +1,11 @@
 import { describe, expect, it } from 'vitest'
-import { PAIN_FADE_MS, PAIN_POOL, PainCompass, showsPainDirection } from '../src/damage-direction'
+import {
+  lastCompassHitIndexes,
+  PAIN_FADE_MS,
+  PAIN_POOL,
+  PainCompass,
+  showsPainDirection,
+} from '../src/damage-direction'
 
 // Row 1.41: pain compass. angleDeg is CSS-clockwise: 0 = attacker dead ahead on screen,
 // +90 = screen right, -90 = screen left, 180 = behind. viewYaw uses the sim convention
@@ -85,62 +91,80 @@ describe('pain compass angles', () => {
   })
 })
 
-describe('same-tick collapse (row 1.41, source one message per frame)', () => {
-  // Source: dmg_take accumulates per frame and dmg_inflictor keeps the LAST inflictor
-  // (basemonster.cpp:436-441), so the single per-frame Damage message shows ONE compass arc at
-  // the last attacker's origin (player.cpp:7785-7824). The wire keeps one hit event per hit
-  // (pinned in packages/sim/test/damage-direction-message.test.ts: health sums identical); the
-  // collapse is the client compass projection only. main.ts passes the snap tick.
-  it('two hits in one tick show a single arc at the LAST attacker bearing', () => {
+describe('snap preselection (row 1.41, source one message per frame)', () => {
+  // Source message semantics: dmg_take accumulates per frame and dmg_inflictor keeps the LAST
+  // inflictor (basemonster.cpp:436-441), so the single per-frame Damage message shows only the
+  // last attacker's origin (player.cpp:7785-7824). The wire carries one hit event per hit with
+  // an occurrence tick (et) stamped by the room; lastCompassHitIndexes preselects, BEFORE any
+  // compass mutation, the last eligible hit per et plus every unstamped hit, and the ingestion
+  // loop skips only the compass add for preselected-out hits. Not renderer-appearance proof.
+  const feedSnap = (
+    m: PainCompass,
+    nowMs: number,
+    events: Parameters<typeof lastCompassHitIndexes>[0],
+    myId = 1,
+  ) => {
+    const keep = lastCompassHitIndexes(events, myId)
+    events.forEach((e, i) => {
+      if (keep.has(i) && e.from) m.addHit(nowMs, e.from[0], e.from[1], 100, 200)
+    })
+  }
+  const hit = (id: number, from: [number, number, number], et?: number) =>
+    ({ t: 'hit', id, target: 1, from, et }) as const
+
+  it('two hits from one step show a single arc at the LAST attacker bearing', () => {
     const m = new PainCompass()
-    m.addHit(1000, 150, 200, 100, 200, 7) // attacker due +x: bearing 0
-    m.addHit(1000, 100, 150, 100, 200, 7) // attacker due +y: bearing 90, same tick
+    feedSnap(m, 1000, [hit(2, [150, 200, 0], 8), hit(3, [100, 150, 0], 8)])
     const a = m.active(1000, 0)
     expect(a).toHaveLength(1)
     expect(a[0].angleDeg).toBeCloseTo(90, 5)
   })
-  it('three hits in one tick: the last origin wins, still one arc', () => {
+  it('three hits from one step: the last origin wins, still one arc', () => {
     const m = new PainCompass()
-    m.addHit(1000, 150, 200, 100, 200, 7) // bearing 0
-    m.addHit(1000, 100, 150, 100, 200, 7) // bearing 90
-    m.addHit(1000, 50, 200, 100, 200, 7) // bearing 180
+    feedSnap(m, 1000, [hit(2, [150, 200, 0], 8), hit(3, [100, 150, 0], 8), hit(4, [50, 200, 0], 8)])
     const a = m.active(1000, 0)
     expect(a).toHaveLength(1)
     expect(Math.abs(a[0].angleDeg)).toBeCloseTo(180, 5)
   })
-  it('hits in different ticks still stack by direction', () => {
+  it('hits from different steps in one snap still stack by direction', () => {
     const m = new PainCompass()
-    m.addHit(1000, 150, 200, 100, 200, 7) // bearing 0, tick 7
-    m.addHit(1000, 100, 150, 100, 200, 8) // bearing 90, tick 8
+    feedSnap(m, 1000, [hit(2, [150, 200, 0], 8), hit(3, [100, 150, 0], 9)])
     expect(m.active(1000, 0)).toHaveLength(2)
   })
-  it('a hit without a tick never collapses (old server events keep stacking)', () => {
+  it('an earlier same-step hit never touches an older arc (the 0/90 then 3/180 case)', () => {
+    // Preexisting arcs 0 (step 6) and 90 (step 7); a new step delivers 3 then 180. The 3 hit is
+    // invisible in the source (not the frame's last origin), so it must not merge into the 0
+    // arc: the compass keeps 0 and 90 and adds 180 only.
     const m = new PainCompass()
-    m.addHit(1000, 150, 200, 100, 200) // no tick
-    m.addHit(1000, 100, 150, 100, 200, 7) // tick 7
-    expect(m.active(1000, 0)).toHaveLength(2)
-  })
-  it('a same-tick hit through the near-merge path still lets the next same-tick hit replace it', () => {
-    const m = new PainCompass()
-    m.addHit(1000, 150, 200, 100, 200, 6) // bearing 0, tick 6
-    m.addHit(1100, 150, 203, 100, 200, 7) // ~3.4 deg away: near-merge refreshes, tick becomes 7
-    m.addHit(1100, 100, 150, 100, 200, 7) // bearing 90, same tick 7: replaces
+    m.addHit(1000, 150, 200, 100, 200) // 0 deg, an older step
+    m.addHit(1000, 100, 150, 100, 200) // 90 deg, an older step
+    feedSnap(m, 1100, [hit(2, [150, 203, 0], 8), hit(3, [50, 200, 0], 8)])
     const a = m.active(1100, 0)
+    expect(a.map((e) => Math.round(e.angleDeg)).sort((x, y) => x - y)).toEqual([0, 90, 180])
+  })
+  it('mixed stamped and unstamped hits: the unstamped one never collapses', () => {
+    const m = new PainCompass()
+    feedSnap(m, 1000, [hit(2, [150, 200, 0], 8), hit(3, [100, 150, 0])]) // old server event: no et
+    expect(m.active(1000, 0)).toHaveLength(2)
+    const m2 = new PainCompass()
+    feedSnap(m2, 1000, [hit(2, [150, 200, 0]), hit(3, [100, 150, 0])])
+    expect(m2.active(1000, 0)).toHaveLength(2)
+  })
+  it('keeps wire order and ignores non-compass events and other victims when preselecting', () => {
+    const events: import('../src/damage-direction').CompassEvent[] = [
+      { t: 'fall', id: 1 },
+      hit(2, [150, 200, 0], 8),
+      { t: 'hit', id: 3, target: 9, from: [0, 0, 0], et: 8 }, // another victim: skipped
+      hit(4, [50, 200, 0], 8),
+      { t: 'kill', id: 2 },
+    ]
+    const keep = lastCompassHitIndexes(events, 1)
+    expect([...keep].sort((x, y) => x - y)).toEqual([3]) // only the last eligible hit of step 8
+    const m = new PainCompass()
+    feedSnap(m, 1000, events)
+    const a = m.active(1000, 0)
     expect(a).toHaveLength(1)
-    expect(a[0].angleDeg).toBeCloseTo(90, 5)
-  })
-  it('a near-merge into a non-tail arc still collapses the next same-tick hit into it', () => {
-    // Regression: the tick-7 arc lives mid-stack after C refreshes an older entry; the next
-    // tick-7 hit must still replace it, not stack a second tick-7 arc (source: one message per
-    // frame, last inflictor origin).
-    const m = new PainCompass()
-    m.addHit(1000, 150, 200, 100, 200, 6) // bearing 0, tick 6
-    m.addHit(1000, 100, 150, 100, 200, 7) // bearing 90, tick 7: a second, newer arc
-    m.addHit(1100, 150, 203, 100, 200, 8) // ~3.4 deg from the OLDER arc: near-merge, non-tail
-    m.addHit(1100, 50, 200, 100, 200, 8) // bearing 180, same tick 8
-    const a = m.active(1100, 0)
-    expect(a).toHaveLength(2)
-    expect(a.map((e) => Math.round(e.angleDeg)).sort((x, y) => x - y)).toEqual([90, 180])
+    expect(Math.abs(a[0].angleDeg)).toBeCloseTo(180, 5)
   })
 })
 
