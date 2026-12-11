@@ -2,23 +2,18 @@
 import { createHash } from 'node:crypto'
 import { readFileSync } from 'node:fs'
 import { CmdSchema } from '@duztech/protocol'
+import { commonReplaySequence, type ReplayBaseline } from '@duztech/room'
 
-const [capture, seatText, baseText, lastSeqText] = process.argv.slice(2)
-const seats = Number(seatText)
-const replicaStartTick = Number(baseText)
-const priorSeq = Number(lastSeqText)
-if (
-  !capture ||
-  ![2, 12].includes(seats) ||
-  !Number.isSafeInteger(replicaStartTick) ||
-  replicaStartTick < 0 ||
-  !Number.isSafeInteger(priorSeq) ||
-  priorSeq < 0
-)
-  throw Error(
-    'need an input capture, seat count (2 or 12), explicit replica start tick, and prior replica ack',
-  )
+const [capture, baselinePath] = process.argv.slice(2)
+if (!capture || !baselinePath || process.argv.length !== 4)
+  throw Error('need a capture and a twelve-seat server-side baseline file')
 const source = readFileSync(capture)
+const rawBaseline = readFileSync(baselinePath)
+const baseline: ReplayBaseline = JSON.parse(rawBaseline.toString('utf8'))
+const seats = 12
+const replicaStartTick = baseline.tick
+const records = source.toString('utf8').trimEnd().split('\n')
+const priorSeq = commonReplaySequence(baseline, (records.length - 1) * 5)
 const sha = (data: Buffer | string) => createHash('sha256').update(data).digest('hex')
 const int = (s: string) => {
   if (!/^\d+$/.test(s) || !Number.isSafeInteger(Number(s))) throw Error(`bad integer: ${s}`)
@@ -33,7 +28,7 @@ const f32 = (s: string, limit: number) => {
 let batches = 0
 let terminal = false
 const out: string[] = []
-for (const row of source.toString('utf8').trimEnd().split('\n')) {
+for (const row of records) {
   const { tick, batch } = JSON.parse(row) as { tick: number; batch: string | null }
   if (
     terminal ||
@@ -102,6 +97,7 @@ console.error(
     batches,
     replicaStartTick,
     priorSeq,
+    baselineSha256: sha(rawBaseline),
     commandMsec: 10,
     status: 'transport compilation only; playback not approved or measured',
   }),

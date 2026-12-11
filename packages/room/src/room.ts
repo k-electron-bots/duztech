@@ -20,6 +20,7 @@ import {
 } from '@duztech/sim'
 import type { Cmd, NetEvent, PlayerSnap, ServerMsg } from '@duztech/protocol'
 import { ROOM_ALPHABET, ROOM_CODE_LEN } from '@duztech/protocol'
+import type { ReplayEvidenceRow } from './replay-evidence'
 
 /** Rewind allowance before the first RTT measurement (the old fixed window). */
 const UNMEASURED_REWIND_TICKS = 16
@@ -60,6 +61,22 @@ export function makeCode(rand: () => number): string {
 export class Room {
   readonly game: G
   private seats = new Map<number, Seat>()
+  private replayEvidence?: (row: ReplayEvidenceRow) => void
+
+  /** Only the dedicated server lockstep path installs an observer. */
+  attachReplayEvidence(ids: readonly number[], sink: (row: ReplayEvidenceRow) => void): void {
+    if (this.replayEvidence) throw Error('replay evidence observer already attached')
+    if (ids.length !== this.seats.size || new Set(ids).size !== this.seats.size)
+      throw Error('replay seats must map every room connection once')
+    const seats = ids.map((id, i) => {
+      const seat = this.seats.get(id)
+      if (!seat) throw Error('unknown replay room seat')
+      return { seat: i + 1, playerId: id, lastSeq: seat.lastSeq, queued: seat.queue.length }
+    })
+    sink({ kind: 'baseline', value: { tick: this.game.tick, seats } })
+    this.replayEvidence = sink
+  }
+
   private nextId = 1
   private botRng: Rng
   private pending: NetEvent[] = []
@@ -194,11 +211,21 @@ export class Room {
     const s = this.seats.get(id)
     if (!s) return
     let accepted = false
-    for (const c of cmds)
-      if (c.seq > s.lastSeq && s.queue.length < 60) {
+    for (const c of cmds) {
+      const reason = !(c.seq > s.lastSeq) ? 'stale' : s.queue.length >= 60 ? 'queue-full' : null
+      if (reason === null) {
         s.queue.push(c)
         accepted = true
       }
+      this.replayEvidence?.({
+        kind: 'admission',
+        tick: this.game.tick,
+        playerId: id,
+        command: structuredClone(c),
+        accepted: reason === null,
+        reason,
+      })
+    }
     if (accepted) s.lastCmdAt = this.now()
   }
 
@@ -339,6 +366,17 @@ export class Room {
       if (!p) continue
       const fresh = s.queue.shift()
       const c = fresh ?? s.last
+      this.replayEvidence?.({
+        kind: 'consumption',
+        tick: g.tick,
+        playerId: s.id,
+        mode: fresh ? 'fresh' : c ? 'fallback' : 'idle',
+        command: fresh ? structuredClone(fresh) : null,
+        droppedSeqs:
+          fresh && s.queue.length > 40
+            ? s.queue.slice(0, s.queue.length - 20).map((x) => x.seq)
+            : [],
+      })
       if (c && !fresh) {
         // Starved: stand still and stay killable (row E34, judge ruling 2026-12-05). The sim
         // runs no movement step on a hold tick (game.ts:697), so the position was already
@@ -425,7 +463,14 @@ export class Room {
       // Not while the game waits to start: the tick counter may not move, which would ping every call.
       if (!g.awaitingStart && (g.tick + seat.id) % PING_EVERY_TICKS === 0) this.pingSeat(seat.id)
     }
+    const fromTick = g.tick
     const events = g.step()
+    this.replayEvidence?.({
+      kind: 'step',
+      fromTick,
+      toTick: g.tick,
+      events: structuredClone(events),
+    })
     botHear(g, events, this.botRng)
     // reload and zoom are bot-hearing inputs only (row 1.193); the wire protocol does not carry them.
     for (const e of events) if (e.t !== 'reload' && e.t !== 'zoom') this.pending.push(toNet(e))

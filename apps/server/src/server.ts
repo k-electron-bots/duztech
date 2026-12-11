@@ -4,7 +4,7 @@ import { extname, join, normalize } from 'node:path'
 import { fileURLToPath } from 'node:url'
 import { WebSocketServer, type WebSocket } from 'ws'
 import { parseClientMsg, type ServerMsg } from '@duztech/protocol'
-import { type Conn, Room, makeCode } from '@duztech/room'
+import { type Conn, Room, makeCode, type ReplayEvidenceRecorder } from '@duztech/room'
 import { type LagOpts, makeLag } from './lag'
 
 const MAX_ROOMS = Number(process.env.MAX_ROOMS ?? 3)
@@ -222,6 +222,20 @@ export function startServer(
     wss,
     rooms,
     step,
+    attachReplayEvidence: (
+      code: string,
+      ids: readonly number[],
+      recorder: ReplayEvidenceRecorder,
+    ) => {
+      if (!lockstep) throw Error('replay evidence needs an explicitly enabled lockstep server')
+      const room = rooms.get(code)
+      if (!room) throw Error('unknown replay room')
+      room.attachReplayEvidence(ids, (row) => {
+        recorder.record(row)
+        if (row.kind === 'baseline' && !recorder.started)
+          throw Error('invalid replay baseline; observer not attached')
+      })
+    },
     tickTimes,
     stop: () => {
       if (loop) clearInterval(loop)
