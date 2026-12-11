@@ -735,11 +735,18 @@ export function stepPlayer(
   // the else branch (PM_UnDuck, :2212) and never finishes, so a release at the timer boundary is always an
   // unfinished undock (+18 pop, oracle s3-l3 951 / s3-l4 1813 / s7-l3 1361 / s5-l3 672). Finish therefore
   // runs after the release handling, not before it.
-  if (m.ducking && !m.ducked && m.duckTime < DUCK_FINISH_MS && m.onGround) m.ducked = true
+  // Row 1.363: the finish checks are also gated on the HELD button. When a release is blocked (PM_UnDuck's
+  // trace starts solid, e.g. the 80u ceiling box), the transition stays unfinished for as long as the button
+  // is released - the reference never finishes it from the else branch, even after the timer crosses the
+  // threshold on a released row (rig duck-release-blocked: H80-40 timer 600 -> 110 over 50 released rows,
+  // H80-41 crossing ON the release row; both stay bInDuck=1, FL_DUCKING clear, origin pinned, n=2
+  // byte-identical). A later re-press finishes at once, since the timer has already crossed.
+  if (cmd.duck && m.ducking && !m.ducked && m.duckTime < DUCK_FINISH_MS && m.onGround)
+    m.ducked = true
   // PM_Duck finishes at once when not on the ground (pm_shared.cpp:2164 `|| onground == -1`). PM_CategorizePosition runs before PM_Duck in the same
   // frame (:3196, :3224), so a walk off a ledge mid-transition finishes on the frame AFTER the first airborne row (rig duck-ledge, 5 cells, one row).
   // In the air the feet rise 18 with the hull shrink, as in the air press above (no origin change, :2166-2178 only adjusts on the ground).
-  if (m.ducking && !m.ducked && !m.onGround) {
+  if (cmd.duck && m.ducking && !m.ducked && !m.onGround) {
     m.ducked = true
     m.pos[2] += 18
   }
