@@ -3,8 +3,9 @@ import { Game } from '../src/game'
 import type { GameEvent } from '../src/game'
 import { loadArena } from '../src/maps/arena'
 
-// Issue #57, row 1.50 [R] (multiplay_gamerules.cpp:3928-4036):
-// enemy kill: killer +1, victim deaths +1; team kill: killer -1 and a team-kill count +1; suicide / world / fall: -1 and deaths +1.
+// Row 1.50 [R], multiplay_gamerules.cpp:3928-4066: all victims gain one death. Enemy killer +1 frag,
+// team killer -1 frag and +1 team kill, console self -1 frag. Drown/telefrag debit the world only;
+// a lethal fall leaves player frags unchanged with or without REGAMEDLL_FIXES.
 type Dmg = (
   att: unknown,
   victim: unknown,

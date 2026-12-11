@@ -2,8 +2,9 @@ import { describe, expect, it } from 'vitest'
 import { Game, type GameEvent } from '../src/game'
 import { loadArena } from '../src/maps/arena'
 
-// Row 1.50, verification batch: the kill event is the replica's DeathMsg (the kill feed's only
-// input): killer, victim, the weapon id, and the headshot flag. The frags/deaths arithmetic is
+// Row 1.50: these replica kill-event fields correspond to the common player-kill fields of
+// DeathMsg: killer, victim, weapon token, and headshot bit. These are not wire-identity pins.
+// The frags/deaths arithmetic is
 // pinned in scoring.test.ts and group-a-source-50.test.ts, the world-death events in
 // fall-damage.test.ts, drowning.test.ts, suicide.test.ts and spawn-rules.test.ts (telefrag).
 type Dmg = (

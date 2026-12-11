@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { Game } from '../src/game'
+import { Game, type GameEvent } from '../src/game'
 import { loadArena, spawnYawOf } from '../src/maps/arena'
 
 /**
@@ -111,11 +111,12 @@ describe('1.135 spawn-point selection (source cycling)', () => {
     const t0 = map.spawns.T[0] as number[]
     near.move.pos = [t0[0] + 40, t0[1], t0[2]] as typeof near.move.pos
     const late = g.addPlayer(99, 'late', 'T')
-    g.spawn(late)
+    const events: GameEvent[] = []
+    g.spawn(late, events)
     expect(late.alive).toBe(true)
     expect(late.move.pos).toEqual(map.spawnAir.T[0])
-    // World damage (200 DMG_GENERIC, no attacker; player.cpp:5618): stock PlayerKilled world branch
-    // lowers the world entity's frags, so the victim keeps its frags (multiplay_gamerules.cpp:3939-4057); health clamps at 0, armor untouched (DMG_GENERIC skips kevlar).
+    // World damage (200 DMG_GENERIC; player.cpp:5616): the world loses a frag, not the victim
+    // (multiplay_gamerules.cpp:4063-4066). Health clamps at 0 and armor is untouched.
     for (const id of [10, 50]) {
       const v = g.players.get(id)
       expect(v?.alive).toBe(false)
@@ -131,8 +132,15 @@ describe('1.135 spawn-point selection (source cycling)', () => {
       expect(v?.alive).toBe(false)
       expect(v?.health).toBe(0)
     }
-    // Outside the box radius (T[1] is 90.5u origin / 74.5u box away): unharmed.
+    // Outside the box radius (T[1] is 90.5u origin / 67.9u box away): unharmed.
     expect(g.players.get(11)?.alive).toBe(true)
+    // Exact replica producer payload; [R] world DeathMsg has killer 0, not victim ID.
+    // Compare event counts and fields without assuming sweep order.
+    expect(events.filter((e) => e.t === 'kill').sort((a, b) => a.victim - b.victim)).toEqual([
+      { t: 'kill', killer: 10, victim: 10, weapon: 'telefrag', headshot: false },
+      { t: 'kill', killer: 13, victim: 13, weapon: 'telefrag', headshot: false },
+      { t: 'kill', killer: 50, victim: 50, weapon: 'telefrag', headshot: false },
+    ])
   })
 
   it('box boundary vs a fixed blocker: 79u origin (63u box) blocks, 80u origin (64u box) leaves free (engine strict <)', () => {

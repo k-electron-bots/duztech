@@ -3,13 +3,13 @@ import { Game, type GameEvent } from '../src/game'
 import { loadArena } from '../src/maps/arena'
 
 /**
- * Group A verification, batch 2b: row 1.50 scoring. Label: reviewed (source-derived) pending.
- * Source: the reference source tree, multiplay_gamerules.cpp PlayerKilled 3938-4057 and IPointsForKill (1), stock
- * build (no the fixes flag): deaths +1 in every case; killer = victim (kill command) frags -1;
- * killer is an enemy player +1; killer is a teammate -1 and teamKills +1; any other killer (the
- * world: fall damage dealt by VARS(eoNullEntity) at player.cpp:5416-5426, drowning at
- * player.cpp:3253) takes the "killed by the world" branch, which lowers the WORLD entity's frags
- * (`pKiller->frags -= 1`), not the victim's.
+ * Row 1.50, source-derived scoring pins (reference revision 1f16a7f).
+ * multiplay_gamerules.cpp:3928-4066: every victim gains one death. Console self loses 1 frag;
+ * enemy killer gains 1; teammate killer loses 1 and gains one team kill. Drowning passes the
+ * world attacker (player.cpp:3253-3256), so only the world loses a frag. Without REGAMEDLL_FIXES,
+ * fall also passes world. With FIXES, fall passes self (player.cpp:5420-5426), and the base damage
+ * path sets DMG_FALL before death (basemonster.cpp:410,452-459), selecting the no-op at
+ * multiplay_gamerules.cpp:3972-3977 before the self penalty. Both builds preserve player frags.
  */
 type Dmg = (
   att: unknown,
@@ -64,7 +64,7 @@ describe('1.50 frags and deaths per source', () => {
       1200,
       [],
     )
-  // Stock source: the victim of a fall or drowning death keeps its frags (the world is penalized).
+  // Both reference build paths preserve player frags for a fall or drowning.
   it('fall death: deaths +1, victim frags unchanged', () => {
     const { g, a } = setup()
     a.health = 5
