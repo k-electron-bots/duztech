@@ -1,0 +1,17 @@
+{"index":0,"name":"ledge, 35u short of the edge (x -1920): the 40u probe is past it, drop saturates at 1 (a 30u probe would read 0)","got":{"selfWater":0,"aheadWater":0,"dropF":1,"dropR":0,"dropB":0,"dropL":0},"differences":[]}
+{"index":1,"name":"ledge, 45u short of the edge: the 40u probe is still on the ledge, level (a 50u probe would read 1)","got":{"selfWater":0,"aheadWater":0,"dropF":0,"dropR":0,"dropB":-0.18,"dropL":0},"differences":[]}
+{"index":2,"name":"ledge, 20u short of the edge, facing it","got":{"selfWater":0,"aheadWater":0,"dropF":1,"dropR":0,"dropB":0,"dropL":0},"differences":[]}
+{"index":3,"name":"same ledge facing away: level","got":{"selfWater":0,"aheadWater":0,"dropF":0,"dropR":0,"dropB":1,"dropL":0},"differences":[]}
+{"index":4,"name":"probe only: feet in the ledge solid at z -80 (dry), the 40u probe is in the water at feet level only","got":{"selfWater":0,"aheadWater":0.3333333333333333,"dropF":1,"dropR":0,"dropB":0,"dropL":0},"differences":[]}
+{"index":5,"name":"feet-only water (level 1)","got":{"selfWater":0.3333333333333333,"aheadWater":0.3333333333333333,"dropF":0,"dropR":0,"dropB":0,"dropL":0},"differences":[]}
+{"index":6,"name":"waist-deep standing (level 2)","got":{"selfWater":0.6666666666666666,"aheadWater":0.6666666666666666,"dropF":0,"dropR":0,"dropB":0,"dropL":0},"differences":[]}
+{"index":7,"name":"ducked at z -100: duck centre and eyes (18, +12) are wet, level 3 (standing reads 1)","got":{"selfWater":1,"aheadWater":1,"dropF":0,"dropR":0,"dropB":0,"dropL":0},"differences":[]}
+{"index":8,"name":"standing at the same z -100: level 1","got":{"selfWater":0.3333333333333333,"aheadWater":0.3333333333333333,"dropF":0,"dropR":0,"dropB":0,"dropL":0},"differences":[]}
+{"index":9,"name":"ducked at z -88: level 2 (standing reads 1)","got":{"selfWater":0.6666666666666666,"aheadWater":0.6666666666666666,"dropF":0,"dropR":0,"dropB":0,"dropL":0},"differences":[]}
+{"index":10,"name":"trench floor: eyes under water here and one probe ahead","got":{"selfWater":1,"aheadWater":1,"dropF":0,"dropR":0,"dropB":0,"dropL":0},"differences":[]}
+{"index":11,"name":"dry flat ground","got":{"selfWater":0,"aheadWater":0,"dropF":0,"dropR":0.640000027122,"dropB":0,"dropL":0},"differences":[]}
+{"index":12,"name":"rim yaw 0: only forward drops","got":{"selfWater":0,"aheadWater":0,"dropF":1,"dropR":0,"dropB":0,"dropL":0},"differences":[]}
+{"index":13,"name":"rim yaw 90 (facing +y): the edge is on the right","got":{"selfWater":0,"aheadWater":0,"dropF":0,"dropR":1,"dropB":0,"dropL":0},"differences":[]}
+{"index":14,"name":"rim yaw 180 (facing away from the trench): the edge is behind","got":{"selfWater":0,"aheadWater":0,"dropF":0,"dropR":0,"dropB":1,"dropL":0},"differences":[]}
+{"index":15,"name":"rim yaw 270 (facing -y): the edge is on the left","got":{"selfWater":0,"aheadWater":0,"dropF":0,"dropR":0,"dropB":0,"dropL":1},"differences":[]}
+{"index":16,"name":"rim diagonal yaw 45: forward and right cross the edge, back and left do not","got":{"selfWater":0,"aheadWater":0,"dropF":1,"dropR":1,"dropB":0,"dropL":0},"differences":[]}
