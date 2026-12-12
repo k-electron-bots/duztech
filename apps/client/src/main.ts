@@ -1,4 +1,5 @@
 import { lookFor } from './appearance'
+import { makeAvatarHead } from './avatar-head'
 import { lockPromptVisible, shouldRequestLock } from './pointerlock'
 import { autobalForFill, botsFromQuery, botsMsg, levelOptions, maxOptions } from './botsetup'
 import type { Cmd, NetEvent, PlayerSnap, ServerMsg } from '@duztech/protocol'
@@ -178,11 +179,7 @@ function avatar(p: PlayerSnap): Avatar {
       new THREE.MeshLambertMaterial({ color: look0.body }),
     )
     body.position.z = 47
-    const head = new THREE.Mesh(
-      new THREE.BoxGeometry(16, 16, 16),
-      new THREE.MeshLambertMaterial({ color: 0xe0b890 }),
-    )
-    head.position.z = 70
+    const head = makeAvatarHead(look0.head)
     const gun = new THREE.Mesh(
       new THREE.BoxGeometry(30, 4, 5),
       new THREE.MeshLambertMaterial({ color: 0x222222 }),
