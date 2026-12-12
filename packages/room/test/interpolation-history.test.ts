@@ -34,14 +34,15 @@ const cmd = (seq: number, bump: Partial<Cmd> = {}): Cmd => ({
 })
 // Room's ordinary serialized snapshots feed the production client interpolation/command tick,
 // then an ordinary one-command shot returns through the real room to Game.
-for (const [phase, edge] of [
+for (const [phase, edge, direct] of [
   [-1, false],
   [0, false],
   [1, false],
   [4, false],
   [0, true],
+  [0, true, true],
 ] as const)
-  it(`rewinds to the published moving target at frame ${phase}ms${edge ? ' (edge miss)' : ''}`, () => {
+  it(`rewinds to the published moving target at frame ${phase}ms${direct ? ' (direct sim input keeps pre-step edge hit)' : edge ? ' (edge miss)' : ''}`, () => {
     let clock = 1000,
       seq = 0
     const sent: { at: number; msg: ServerMsg }[] = []
@@ -118,11 +119,13 @@ for (const [phase, edge] of [
     const dx = tx - x,
       dy = ty - y + (edge ? -8 : 0),
       dz = tz + 43 - z
-    const o = g as unknown as { bodies(tick: number): { id: number; pos: number[] }[] }
+    const o = g as unknown as {
+      bodies(tick: number, fromSnapshot?: boolean): { id: number; pos: number[] }[]
+    }
     const old = o.bodies
     let read: { tick: number; pos: number[] } | undefined
-    o.bodies = function (tick) {
-      const p = old.call(this, tick)
+    o.bodies = function (tick, fromSnapshot) {
+      const p = old.call(this, tick, fromSnapshot)
       read = {
         tick,
         pos: [
@@ -137,16 +140,34 @@ for (const [phase, edge] of [
     const hp = t.health,
       clip = s.guns[1].ammo,
       shotTick = g.tick + 1
-    step(
-      {
-        yaw: (Math.atan2(dy, dx) * 180) / Math.PI,
-        pitch: (-Math.atan2(dz, Math.hypot(dx, dy)) * 180) / Math.PI,
-        viewTick: sentTick,
+    const fire = {
+      yaw: (Math.atan2(dy, dx) * 180) / Math.PI,
+      pitch: (-Math.atan2(dz, Math.hypot(dx, dy)) * 180) / Math.PI,
+      viewTick: sentTick,
+      fire: true,
+      firePresses: 1,
+    }
+    if (direct) {
+      // Same human seat, same command values, but no Room-produced snapshot contract.
+      // This catches both global reindexing and using the player's bot flag as a proxy.
+      const { viewTickFromSnapshot: _roomMarker, ...input } = s.input
+      s.input = {
+        ...input,
+        cmd: { ...input.cmd, yaw: fire.yaw, pitch: fire.pitch },
         fire: true,
         firePresses: 1,
-      },
-      targetCmd,
-    )
+        viewTick: sentTick,
+        hold: false,
+      }
+      const events = g.step()
+      o.bodies = old
+      expect(events.filter((e) => e.t === 'shot' && e.id === a)).toHaveLength(1)
+      expect(events.filter((e) => e.t === 'hit' && e.target === b)).toHaveLength(1)
+      expect(hp - t.health).toBe(70)
+      expect(read).toEqual({ tick: sentTick, pos: previous })
+      return
+    }
+    step(fire, targetCmd)
     o.bodies = old
     expect(s.guns[1].ammo).toBe(clip - 1)
     expect(read?.tick).toBe(sentTick)

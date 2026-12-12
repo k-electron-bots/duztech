@@ -150,6 +150,8 @@ export interface PlayerInput {
   lastinv?: boolean // `lastinv` command (SelectLastItem): swap to the previous weapon (edge, one-shot)
   autoSwitch?: number // _cl_autowepswitch userinfo: 0 off, 1 on (default 1)
   viewTick: number // tick the shooter was seeing (lag compensation)
+  /** Room client commands refer to post-step snapshot ticks. Internal callers use start-of-step ticks. */
+  viewTickFromSnapshot?: boolean
   dt?: number // seconds of the command (a bot's cmd.msec / 1000, bot.cpp ThrottledMsec); unset = one sim tick
   hold?: boolean // no fresh command this tick: the player does not move (keeps server and prediction in step)
 }
@@ -745,12 +747,12 @@ export class Game {
     return (g && weapon(g.weaponId).zoomSpeed) || DEFAULT_ZOOM_SPEED
   }
 
-  private bodies(atTick: number): Body[] {
+  private bodies(atTick: number, fromSnapshot = false): Body[] {
     // Room snapshots label each position with the tick that just finished. History is
     // recorded before a step, so the start of N+1 is the position sent as N.
     // An unrewound shot still uses this step's starting position.
     const age = this.tick - atTick
-    const snap = this.history[Math.max(0, age - 1)]
+    const snap = this.history[Math.max(0, age - (fromSnapshot ? 1 : 0))]
     const out: Body[] = []
     for (const p of this.players.values()) {
       const rewound = snap?.get(p.id)
@@ -1121,7 +1123,7 @@ export class Game {
     // The claimed viewTick is client-supplied: the room caps it from a server-measured RTT (maxRewindTicks).
     const cap = Math.min(HISTORY, p.maxRewindTicks ?? HISTORY)
     const viewTick = Math.max(this.tick - cap, Math.min(this.tick, p.input.viewTick || this.tick))
-    const bodies = this.bodies(viewTick)
+    const bodies = this.bodies(viewTick, p.input.viewTickFromSnapshot)
     const ends: Vec3[] = []
     const ammo = w.fire ? AMMO[w.fire.bullet] : undefined
     const pen: PenSpec | undefined =

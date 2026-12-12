@@ -420,6 +420,7 @@ export class Room {
           lastinv: c.lastinv,
           autoSwitch: c.autoSwitch,
           viewTick: c.viewTick,
+          viewTickFromSnapshot: true,
           hold: false,
         }
       }
