@@ -1,3 +1,4 @@
+import { AdaptiveQuality, adaptiveQualityEnabled } from './adaptive-quality'
 import { lookFor } from './appearance'
 import { makeAvatarHead } from './avatar-head'
 import { lockPromptVisible, shouldRequestLock } from './pointerlock'
@@ -18,6 +19,7 @@ import { AimTracker } from './aim-name'
 import { newXhairState, xhairStep } from './crosshair'
 import { decideOverlay } from './overlay-decision'
 import { meleeEventSounds } from './melee-feedback'
+import { QualityPipeline } from './quality-pipeline'
 import { RadarTracker, drawRadar, radarVisible } from './radar'
 import { renderDisabled } from './render-flag'
 import { createPerfMeter, perfMeterEnabled } from './perf-meter'
@@ -114,13 +116,24 @@ const MAP = loadArena()
 const INTERP_MS = 100
 
 // ---------- three setup ----------
-const renderer = new THREE.WebGLRenderer({ antialias: true, preserveDrawingBuffer: true })
+// antialias stays off on the canvas: MSAA lives on QualityPipeline's render target so the
+// tier can change at runtime (a context's own MSAA is fixed at creation).
+const renderer = new THREE.WebGLRenderer({ antialias: false, preserveDrawingBuffer: true })
 // #81: real sun shadows (world and avatars). #85 r3: wiring lives in lighting.ts under test.
 const shadowQ = shadowQuality()
 configureShadowMap(renderer, shadowQ)
 let shadowFrame = 0
 renderer.setPixelRatio(Math.min(devicePixelRatio, 2))
 document.body.prepend(renderer.domElement)
+// Adaptive quality (Karim, 2026-12-11): the controller watches engaged frame intervals and
+// steps render scale / MSAA tier along its ladder; the pipeline applies each level. HUD is
+// DOM and never scales. ?quality=off pins full quality for QA capture harnesses.
+const pipeline = new QualityPipeline(renderer)
+const adaptive =
+  !renderDisabled(location.search) && adaptiveQualityEnabled(location.search)
+    ? new AdaptiveQuality()
+    : undefined
+let appliedLevel = adaptive?.level ?? 0
 const scene = new THREE.Scene()
 const camera = new THREE.PerspectiveCamera(cameraFovDeg(DEFAULT_FOV), 4 / 3, 2, 8000)
 camera.up.set(0, 0, 1)
@@ -136,6 +149,7 @@ function applyLayout() {
   rs.setProperty('--vw', `${view.width}px`)
   rs.setProperty('--vh', `${view.height}px`)
   renderer.setSize(view.width, view.height)
+  pipeline.setSize(view.width, view.height, renderer.getPixelRatio(), adaptive?.current.scale ?? 1)
   const cs = renderer.domElement.style
   cs.position = 'fixed'
   cs.left = `${view.x}px`
@@ -285,15 +299,19 @@ const perfMeter =
         renderer.domElement,
         renderer.getContext() as WebGL2RenderingContext,
         __BUILD_SHA__,
+        adaptive
+          ? () => `${adaptive.label}, ${adaptive.changes} changes since load`
+          : undefined,
       )
     : undefined
 function draw() {
   if (skipDraw) return
-  renderer.clear()
+  pipeline.begin()
   // #85 r3: half-rate shadow updates on low; avatars move, so it's a rate cut, not a freeze.
   renderer.shadowMap.needsUpdate = shadowMapNeedsUpdate(shadowFrame++, shadowQ)
   renderer.render(scene, camera)
   if (!camOverride) viewModel.render(renderer) // pinned-camera shots show the world only
+  pipeline.end()
 }
 
 // ---------- game state ----------
@@ -999,6 +1017,7 @@ function frame() {
     input.captureFrame(frameInput)
     draw()
     perfMeter?.record(now, false, 0, 0)
+    adaptive?.record(now, false)
     return
   }
   const simStart = perfMeter ? performance.now() : 0
@@ -1283,16 +1302,19 @@ function frame() {
   draw()
   const submitTime = perfMeter ? performance.now() - submitStart : 0
   hud(me)
-  perfMeter?.record(
-    now,
+  const engaged =
     me?.alive === true &&
-      !lastSnap.waiting &&
-      lastSnap.tick >= lastSnap.freezeUntil &&
-      !document.hidden &&
-      document.pointerLockElement === renderer.domElement,
-    simTime,
-    submitTime,
-  )
+    !lastSnap.waiting &&
+    lastSnap.tick >= lastSnap.freezeUntil &&
+    !document.hidden &&
+    document.pointerLockElement === renderer.domElement
+  perfMeter?.record(now, engaged, simTime, submitTime)
+  adaptive?.record(now, engaged)
+  if (adaptive && adaptive.level !== appliedLevel) {
+    appliedLevel = adaptive.level
+    pipeline.setSamples(adaptive.current.msaa)
+    pipeline.setSize(view.width, view.height, renderer.getPixelRatio(), adaptive.current.scale)
+  }
 }
 
 // Playtest seam (`__duz.camAt`): pins the camera at a world point for same-camera screenshot diffs and

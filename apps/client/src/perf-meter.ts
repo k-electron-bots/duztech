@@ -92,6 +92,7 @@ interface PerfContext {
   dpr: number
   userAgent: string
   adapter: string
+  quality?: string
 }
 
 export function captureWindowLabel(elapsed: number): string {
@@ -110,6 +111,7 @@ export function formatPerfSummary(context: PerfContext, data: FrameStats) {
     `Full browser user agent: ${context.userAgent}`,
     captureWindowLabel(data.elapsed),
     `WebGL renderer: ${context.adapter}`,
+    ...(context.quality ? [`Adaptive quality: ${context.quality}`] : []),
     `${data.count} animation callback intervals; ${data.fps.toFixed(1)} callback FPS; ${data.over33} over 33 ms`,
     `p50 / p95 / p99 animation callback interval: ${timing(data.frame)}`,
     `p50 / p95 / p99 CPU command/prediction: ${timing(data.sim)}`,
@@ -118,11 +120,13 @@ export function formatPerfSummary(context: PerfContext, data: FrameStats) {
   ].join('\n')
 }
 
-/** Created only on an explicit diagnostic link. No network, storage or automatic clipboard writes. */
+/** Created only on an explicit diagnostic link. No network, storage or automatic clipboard writes.
+ * `quality` reports the live adaptive-quality level (scale/MSAA/changes) at format time. */
 export function createPerfMeter(
   canvas: HTMLCanvasElement,
   gl: WebGL2RenderingContext,
   build: string,
+  quality?: () => string,
 ) {
   const capture = new FrameCapture()
   const root = document.createElement('aside')
@@ -179,7 +183,12 @@ export function createPerfMeter(
     const locked = document.pointerLockElement === canvas
     nextUpdate = now + 500
     const data = capture.state === 'done' ? capture.summary() : undefined
-    if (data?.count && context) current = formatPerfSummary(context, data)
+    if (data?.count && context) {
+      // Read the level at format time so the summary shows where the controller ended the
+      // capture, not where it started.
+      if (quality) context.quality = quality()
+      current = formatPerfSummary(context, data)
+    }
     controls.hidden = locked || capture.state !== 'done'
     text.hidden = !reveal || controls.hidden
     text.style.display = text.hidden ? 'none' : 'block'

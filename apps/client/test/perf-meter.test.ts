@@ -89,6 +89,25 @@ describe('opt-in frame meter', () => {
     expect(summary).toContain('Partial capture (ended early): 0.0 s of 15 s target.')
     expect(summary).toContain('Callback intervals are not completed or presented GPU frames.')
     expect(summary).toContain('WebGL renderer: NVIDIA')
+    expect(summary).not.toContain('Adaptive quality')
     expect(summary).toContain('CPU times are not GPU completion or server tick measurements.')
+  })
+
+  it('includes the live adaptive quality level when a provider supplies it', () => {
+    const summary = formatPerfSummary(
+      {
+        build: 'abc',
+        viewport: '1920×1080',
+        backing: '1920×1080',
+        dpr: 1,
+        userAgent: 'browser',
+        adapter: 'NVIDIA',
+        quality: '70% scale, MSAA 2x (level 4/6), 3 changes since load',
+      },
+      summarizeFrames([{ interval: 16, sim: 1, submit: 2 }]),
+    )
+    expect(summary).toContain(
+      'Adaptive quality: 70% scale, MSAA 2x (level 4/6), 3 changes since load',
+    )
   })
 })
