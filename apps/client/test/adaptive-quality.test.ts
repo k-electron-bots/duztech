@@ -93,7 +93,12 @@ describe('adaptive quality controller', () => {
     now = feed(q, now, Math.ceil(ADAPTIVE_TUNING.settleMs / 40), 40)
     expect(q.level).toBe(1)
     // Once settled, sustained load steps down again.
-    now = feed(q, now, ADAPTIVE_TUNING.minSamples + Math.ceil(ADAPTIVE_TUNING.downDwellMs / 40) + 1, 40)
+    now = feed(
+      q,
+      now,
+      ADAPTIVE_TUNING.minSamples + Math.ceil(ADAPTIVE_TUNING.downDwellMs / 40) + 1,
+      40,
+    )
     expect(q.level).toBe(2)
   })
 
@@ -135,7 +140,12 @@ describe('adaptive quality controller', () => {
     const q = new AdaptiveQuality()
     let now = feed(q, 0, ADAPTIVE_TUNING.minSamples, 100)
     for (let i = 0; i < 30; i++)
-      now = feed(q, now, Math.ceil(ADAPTIVE_TUNING.settleMs / 100) + ADAPTIVE_TUNING.minSamples + 8, 100)
+      now = feed(
+        q,
+        now,
+        Math.ceil(ADAPTIVE_TUNING.settleMs / 100) + ADAPTIVE_TUNING.minSamples + 8,
+        100,
+      )
     expect(q.level).toBe(QUALITY_LEVELS.length - 1)
     const changesAtFloor = q.changes
     now = feed(q, now, 60, 100)

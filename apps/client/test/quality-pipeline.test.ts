@@ -61,8 +61,7 @@ describe('quality pipeline render path', () => {
 
   it('keeps the blit full-frame with no depth interaction', () => {
     const pipe = new QualityPipeline(stubRenderer([]))
-    const quad = (pipe as unknown as { blitScene: THREE.Scene }).blitScene
-      .children[0] as THREE.Mesh
+    const quad = (pipe as unknown as { blitScene: THREE.Scene }).blitScene.children[0] as THREE.Mesh
     expect(quad.frustumCulled).toBe(false)
     const mat = quad.material as THREE.ShaderMaterial
     expect(mat.depthTest).toBe(false)

@@ -300,9 +300,7 @@ const perfMeter =
         renderer.domElement,
         renderer.getContext() as WebGL2RenderingContext,
         __BUILD_SHA__,
-        adaptive
-          ? () => `${adaptive.label}, ${adaptive.changes} changes since load`
-          : undefined,
+        adaptive ? () => `${adaptive.label}, ${adaptive.changes} changes since load` : undefined,
       )
     : undefined
 function draw() {
