@@ -19,6 +19,7 @@ import { decideOverlay } from './overlay-decision'
 import { meleeEventSounds } from './melee-feedback'
 import { RadarTracker, drawRadar, radarVisible } from './radar'
 import { renderDisabled } from './render-flag'
+import { createPerfMeter, perfMeterEnabled } from './perf-meter'
 import { sceneStats } from './scene-stats'
 import { newScopeTrack, scopeToggleInput, scopeTrackReset, scopeTrackUpdate } from './scope'
 import { lastCompassHitIndexes, PainCompass, showsPainDirection } from './damage-direction'
@@ -281,6 +282,14 @@ applyLayout()
 renderer.autoClear = false
 /** Render the world, then the held weapon on top with a cleared depth buffer. */
 const skipDraw = renderDisabled(location.search) // ?norender=1: test harness only, see render-flag.ts
+const perfMeter =
+  !skipDraw && perfMeterEnabled(location.search)
+    ? createPerfMeter(
+        renderer.domElement,
+        renderer.getContext() as WebGL2RenderingContext,
+        __BUILD_SHA__,
+      )
+    : undefined
 function draw() {
   if (skipDraw) return
   renderer.clear()
@@ -992,9 +1001,12 @@ function frame() {
     viewMotion.onSnapshot(undefined, now) // not playing / no snap: reset so the next alive snapshot draws
     input.captureFrame(frameInput)
     draw()
+    perfMeter?.record(now, false, 0, 0)
     return
   }
+  const simStart = perfMeter ? performance.now() : 0
   simTicks(dt)
+  const simTime = perfMeter ? performance.now() - simStart : 0
   const renderT = now - INTERP_MS
   const me = lastSnap.players.find((p) => p.id === myId)
   const seen = new Set<number>()
@@ -1270,8 +1282,20 @@ function frame() {
   // observer controls own the live sampler's latches, exactly as before this change.
   input.captureFrame(frameInput)
   applyCamOverride()
+  const submitStart = perfMeter ? performance.now() : 0
   draw()
+  const submitTime = perfMeter ? performance.now() - submitStart : 0
   hud(me)
+  perfMeter?.record(
+    now,
+    me?.alive === true &&
+      !lastSnap.waiting &&
+      lastSnap.tick >= lastSnap.freezeUntil &&
+      !document.hidden &&
+      document.pointerLockElement === renderer.domElement,
+    simTime,
+    submitTime,
+  )
 }
 
 // Playtest seam (`__duz.camAt`): pins the camera at a world point for same-camera screenshot diffs and
