@@ -746,7 +746,11 @@ export class Game {
   }
 
   private bodies(atTick: number): Body[] {
-    const snap = this.history[this.tick - atTick]
+    // Room snapshots label each position with the tick that just finished. History is
+    // recorded before a step, so the start of N+1 is the position sent as N.
+    // An unrewound shot still uses this step's starting position.
+    const age = this.tick - atTick
+    const snap = this.history[Math.max(0, age - 1)]
     const out: Body[] = []
     for (const p of this.players.values()) {
       const rewound = snap?.get(p.id)
