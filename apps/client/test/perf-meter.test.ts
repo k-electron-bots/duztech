@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest'
 import {
+  captureWindowLabel,
   FrameCapture,
   formatPerfSummary,
   perfMeterEnabled,
@@ -51,6 +52,25 @@ describe('opt-in frame meter', () => {
     expect(meter.summary()).toMatchObject({ count: 1, elapsed: 31_000, over33: 1 })
   })
 
+  it('caches one completed summary and labels partial vs full windows', () => {
+    const meter = new FrameCapture()
+    meter.record(0, true, 1, 2)
+    meter.record(2_000, true, 1, 2)
+    meter.record(3_000, false, 0, 0)
+    const completed = meter.summary()
+    expect(meter.summary()).toBe(completed)
+    expect(captureWindowLabel(completed.elapsed)).toBe(
+      'Partial capture (ended early): 2.0 s of 15 s target.',
+    )
+    meter.reset()
+    meter.record(0, true, 1, 2)
+    meter.record(15_000, true, 1, 2)
+    expect(meter.summary()).not.toBe(completed)
+    expect(captureWindowLabel(meter.summary().elapsed)).toBe(
+      'Capture complete: 15.0 s (15 s target).',
+    )
+  })
+
   it('marks captured metadata and time attribution honestly', () => {
     const summary = formatPerfSummary(
       {
@@ -65,7 +85,9 @@ describe('opt-in frame meter', () => {
     )
     expect(summary).toContain('build abc')
     expect(summary).toContain('1920×1080')
-    expect(summary).toContain('Browser: browser')
+    expect(summary).toContain('Full browser user agent: browser')
+    expect(summary).toContain('Partial capture (ended early): 0.0 s of 15 s target.')
+    expect(summary).toContain('Callback intervals are not completed or presented GPU frames.')
     expect(summary).toContain('WebGL renderer: NVIDIA')
     expect(summary).toContain('CPU times are not GPU completion or server tick measurements.')
   })

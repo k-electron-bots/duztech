@@ -36,16 +36,20 @@ export function summarizeFrames(samples: readonly FrameTiming[]) {
   }
 }
 
+export type FrameStats = ReturnType<typeof summarizeFrames>
+
 export class FrameCapture {
   private prev: number | undefined
   private frames: FrameTiming[] = []
   private duration = 0
+  private finished: FrameStats | undefined
   state: 'armed' | 'running' | 'done' = 'armed'
 
   reset(): void {
     this.prev = undefined
     this.frames = []
     this.duration = 0
+    this.finished = undefined
     this.state = 'armed'
   }
 
@@ -66,12 +70,18 @@ export class FrameCapture {
     if (this.duration >= PERF_WINDOW_MS || this.frames.length >= MAX_SAMPLES) this.state = 'done'
   }
 
+  get done(): boolean {
+    return this.state === 'done'
+  }
+
   get elapsed(): number {
     return this.duration
   }
 
   summary() {
-    return summarizeFrames(this.frames)
+    if (this.state !== 'done') return summarizeFrames(this.frames)
+    this.finished ??= summarizeFrames(this.frames)
+    return this.finished
   }
 }
 
@@ -84,19 +94,27 @@ interface PerfContext {
   adapter: string
 }
 
-export function formatPerfSummary(context: PerfContext, data: ReturnType<typeof summarizeFrames>) {
+export function captureWindowLabel(elapsed: number): string {
+  const seconds = (elapsed / 1000).toFixed(1)
+  return elapsed < PERF_WINDOW_MS
+    ? `Partial capture (ended early): ${seconds} s of 15 s target.`
+    : `Capture complete: ${seconds} s (15 s target).`
+}
+
+export function formatPerfSummary(context: PerfContext, data: FrameStats) {
   const timing = ({ p50, p95, p99 }: TimingStats) =>
     `${p50.toFixed(1)} / ${p95.toFixed(1)} / ${p99.toFixed(1)} ms`
   return [
     `Duztech frame capture | build ${context.build}`,
     `Viewport CSS: ${context.viewport}; canvas backing: ${context.backing}; DPR: ${context.dpr}`,
-    `Browser: ${context.userAgent}`,
+    `Full browser user agent: ${context.userAgent}`,
+    captureWindowLabel(data.elapsed),
     `WebGL renderer: ${context.adapter}`,
-    `${data.count} intervals in ${(data.elapsed / 1000).toFixed(1)} s; ${data.fps.toFixed(1)} FPS; ${data.over33} over 33 ms`,
-    `p50 / p95 / p99 frame interval: ${timing(data.frame)}`,
+    `${data.count} animation callback intervals; ${data.fps.toFixed(1)} callback FPS; ${data.over33} over 33 ms`,
+    `p50 / p95 / p99 animation callback interval: ${timing(data.frame)}`,
     `p50 / p95 / p99 CPU command/prediction: ${timing(data.sim)}`,
     `p50 / p95 / p99 CPU draw submission: ${timing(data.submit)}`,
-    'CPU times are not GPU completion or server tick measurements.',
+    'Callback intervals are not completed or presented GPU frames. CPU times are not GPU completion or server tick measurements.',
   ].join('\n')
 }
 
@@ -168,7 +186,7 @@ export function createPerfMeter(
     copy.disabled = !current
     copy.textContent = copied ? 'Copied' : 'Copy summary'
     if (data)
-      status.textContent = `Capture ready: ${(data.elapsed / 1000).toFixed(1)} s, ${data.fps.toFixed(1)} FPS, p95 ${data.frame.p95.toFixed(1)} ms. ${locked ? 'Press Esc to copy.' : 'Copy the summary to share it.'}`
+      status.textContent = `${captureWindowLabel(data.elapsed)} ${data.fps.toFixed(1)} callback FPS, p95 ${data.frame.p95.toFixed(1)} ms. ${locked ? 'Press Esc to copy.' : 'Copy the summary to share it.'}`
     else if (capture.state === 'running')
       status.textContent = `Capturing frames… ${(capture.elapsed / 1000).toFixed(1)} / 15 s`
     else
@@ -209,12 +227,13 @@ export function createPerfMeter(
   render(performance.now())
   return {
     record(now: number, active: boolean, sim: number, submit: number) {
+      if (capture.done) return
       if (active && (!context || (capture.elapsed === 0 && dims() !== captureViewport))) {
         context = readContext()
         captureViewport = dims()
       }
       capture.record(now, active && dims() === captureViewport, sim, submit)
-      if (now >= nextUpdate) render(now)
+      if (now >= nextUpdate || capture.done) render(now)
     },
   }
 }
