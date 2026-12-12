@@ -1,4 +1,4 @@
-import { AdaptiveQuality, adaptiveQualityEnabled } from './adaptive-quality'
+import { AdaptiveQuality, pinnedQualityLevel, QUALITY_LEVELS } from './adaptive-quality'
 import { lookFor } from './appearance'
 import { makeAvatarHead } from './avatar-head'
 import { lockPromptVisible, shouldRequestLock } from './pointerlock'
@@ -128,12 +128,13 @@ document.body.prepend(renderer.domElement)
 // Adaptive quality (Karim, 2026-12-11): the controller watches engaged frame intervals and
 // steps render scale / MSAA tier along its ladder; the pipeline applies each level. HUD is
 // DOM and never scales. ?quality=off pins full quality for QA capture harnesses.
-const pipeline = new QualityPipeline(renderer)
+// ?quality=off|N pins a level for QA captures; otherwise the controller adapts live.
+const qualityPin = pinnedQualityLevel(location.search)
 const adaptive =
-  !renderDisabled(location.search) && adaptiveQualityEnabled(location.search)
-    ? new AdaptiveQuality()
-    : undefined
-let appliedLevel = adaptive?.level ?? 0
+  !renderDisabled(location.search) && qualityPin === undefined ? new AdaptiveQuality() : undefined
+const levelAt = () => adaptive?.current ?? QUALITY_LEVELS[qualityPin ?? 0]
+const pipeline = new QualityPipeline(renderer, levelAt().msaa)
+let appliedLevel = adaptive?.level ?? qualityPin ?? 0
 const scene = new THREE.Scene()
 const camera = new THREE.PerspectiveCamera(cameraFovDeg(DEFAULT_FOV), 4 / 3, 2, 8000)
 camera.up.set(0, 0, 1)
@@ -149,7 +150,7 @@ function applyLayout() {
   rs.setProperty('--vw', `${view.width}px`)
   rs.setProperty('--vh', `${view.height}px`)
   renderer.setSize(view.width, view.height)
-  pipeline.setSize(view.width, view.height, renderer.getPixelRatio(), adaptive?.current.scale ?? 1)
+  pipeline.setSize(view.width, view.height, renderer.getPixelRatio(), levelAt().scale)
   const cs = renderer.domElement.style
   cs.position = 'fixed'
   cs.left = `${view.x}px`
@@ -838,6 +839,15 @@ addEventListener('mousemove', (e) => {
   camAt: (x: number, y: number, z: number, yaw: number, pitch: number) => {
     camOverride = { x, y, z, yaw, pitch }
   },
+  // Playtest seam (adaptive quality): the live controller (undefined when ?quality=off|N
+  // pins a level), its current label, and the shading resolution the pipeline is using.
+  quality: () => ({
+    adaptive: adaptive?.label,
+    changes: adaptive?.changes,
+    render: [pipeline.renderWidth, pipeline.renderHeight],
+    msaa: pipeline.samples,
+  }),
+  qualityRecord: (now: number, active: boolean) => adaptive?.record(now, active),
   camClear: () => {
     camOverride = null
   },

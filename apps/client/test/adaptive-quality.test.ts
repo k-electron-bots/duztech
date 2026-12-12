@@ -3,7 +3,7 @@ import {
   ADAPTIVE_TUNING,
   AdaptiveQuality,
   QUALITY_LEVELS,
-  adaptiveQualityEnabled,
+  pinnedQualityLevel,
   qualityLabel,
 } from '../src/adaptive-quality'
 
@@ -31,10 +31,18 @@ describe('adaptive quality ladder', () => {
     expect(QUALITY_LEVELS.filter((l) => l.msaa === 4)).toHaveLength(1)
   })
 
-  it('is on by default and only pinned off explicitly for QA captures', () => {
-    for (const search of ['', '?perf=1', '?quality=1', '?other=off'])
-      expect(adaptiveQualityEnabled(search)).toBe(true)
-    expect(adaptiveQualityEnabled('?quality=off')).toBe(false)
+  it('adapts by default; ?quality=off|N pins a deterministic level for QA captures', () => {
+    for (const search of ['', '?perf=1', '?other=off', '?quality=fast'])
+      expect(pinnedQualityLevel(search)).toBeUndefined()
+    expect(pinnedQualityLevel('?quality=off')).toBe(0)
+    expect(pinnedQualityLevel('?quality=0')).toBe(0)
+    expect(pinnedQualityLevel('?quality=4')).toBe(4)
+    expect(pinnedQualityLevel(`?quality=${QUALITY_LEVELS.length - 1}`)).toBe(
+      QUALITY_LEVELS.length - 1,
+    )
+    // Out-of-range pins clamp into the ladder.
+    expect(pinnedQualityLevel('?quality=99')).toBe(QUALITY_LEVELS.length - 1)
+    expect(pinnedQualityLevel('?quality=-2')).toBe(0)
   })
 })
 

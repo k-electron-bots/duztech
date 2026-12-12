@@ -57,8 +57,18 @@ export const ADAPTIVE_TUNING = {
   minSamples: 8,
 } as const
 
-export function adaptiveQualityEnabled(search: string): boolean {
-  return new URLSearchParams(search).get('quality') !== 'off'
+/**
+ * QA pin: ?quality=off pins full quality (level 0), ?quality=N pins level N, both with
+ * adaptation disabled so capture harnesses are deterministic. Absent or invalid values
+ * leave the adaptive controller on.
+ */
+export function pinnedQualityLevel(search: string): number | undefined {
+  const q = new URLSearchParams(search).get('quality')
+  if (q === null) return undefined
+  if (q === 'off') return 0
+  const n = Number(q)
+  if (!Number.isFinite(n)) return undefined
+  return Math.max(0, Math.min(QUALITY_LEVELS.length - 1, Math.trunc(n)))
 }
 
 export function qualityLabel(level: number): string {
