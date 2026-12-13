@@ -30,10 +30,11 @@ export function sampleAt<P extends InterpPlayer>(
   snaps: InterpSnap<P>[],
   id: number,
   renderTick: number,
+  firstIndex = 0,
 ): { pos: number[]; yaw: number; s: P } | null {
   const n = snaps.length
-  if (n === 0) return null
-  const first = snaps[0] as InterpSnap<P>
+  if (n <= firstIndex) return null
+  const first = snaps[firstIndex] as InterpSnap<P>
   const last = snaps[n - 1] as InterpSnap<P>
   if (renderTick <= first.tick) {
     const p = first.players.find((q) => q.id === id)
@@ -42,7 +43,7 @@ export function sampleAt<P extends InterpPlayer>(
   if (renderTick > last.tick) {
     const pb = last.players.find((q) => q.id === id)
     if (!pb) return null
-    const prev = snaps[n - 2]
+    const prev = n - 2 >= firstIndex ? snaps[n - 2] : undefined
     const pa = prev?.players.find((q) => q.id === id)
     if (!prev || !pa || prev.tick === last.tick || jumped(pa.pos, pb.pos))
       return { pos: pb.pos, yaw: pb.yaw, s: pb }
@@ -55,7 +56,7 @@ export function sampleAt<P extends InterpPlayer>(
       s: pb,
     }
   }
-  for (let i = n - 1; i > 0; i--) {
+  for (let i = n - 1; i > firstIndex; i--) {
     const b = snaps[i] as InterpSnap<P>
     const a = snaps[i - 1] as InterpSnap<P>
     if (a.tick <= renderTick && renderTick <= b.tick) {

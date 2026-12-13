@@ -99,6 +99,7 @@ import { newBobState, viewBob } from './viewbob'
 import { ViewModel } from './viewmodel'
 import { cameraFovDeg, cameraZoomFovDeg, layoutViewport } from './viewport'
 import { TickClock, sampleAt, viewTickAt } from './interp'
+import { sampleRemoteAt } from './remote-interp'
 import { bannerState, roundRestarted } from './round-banner'
 import { MODE_PRINT_MS, type ModeView, modePrint } from './mode-print'
 import { ViewMotionTracker } from './viewmotion'
@@ -982,8 +983,10 @@ function simTicks(dt: number) {
 function interpolated(
   id: number,
   renderMs: number,
+  life: 'remote' | 'unchanged' = 'unchanged',
 ): { pos: number[]; yaw: number; s: PlayerSnap } | null {
-  const r = sampleAt(snaps, id, tickClock.tickAt(renderMs))
+  const sample = life === 'remote' ? sampleRemoteAt : sampleAt
+  const r = sample(snaps, id, tickClock.tickAt(renderMs))
   if (r) return r
   const last = lastSnap?.players.find((p) => p.id === id)
   return last ? { pos: last.pos, yaw: last.yaw, s: last } : null
@@ -1041,7 +1044,7 @@ function frame() {
       a.g.visible = false
       continue
     }
-    const ip = interpolated(p.id, renderT)
+    const ip = interpolated(p.id, renderT, 'remote')
     if (!ip) continue
     a.g.visible = true
     a.g.position.set(ip.pos[0] as number, ip.pos[1] as number, ip.pos[2] as number)
@@ -1441,7 +1444,11 @@ function hud(me: PlayerSnap | undefined) {
           myId,
           myTeam: me.team,
           players: lastSnap.players.map((p) => {
-            const ip = interpolated(p.id, performance.now() - INTERP_MS)
+            const ip = interpolated(
+              p.id,
+              performance.now() - INTERP_MS,
+              p.id !== myId ? 'remote' : 'unchanged',
+            )
             return {
               id: p.id,
               name: p.name,
