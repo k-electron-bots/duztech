@@ -109,16 +109,17 @@ describe('drowning (#77, row 1.12)', () => {
     stepAt(g, b, WET)
     for (let i = 0; i < 1400; i++) stepAt(g, b, WET) // two ticks taken: 3 + 4 (wet ticks 1201, 1302)
     expect(b.health).toBe(93)
-    // Surface: ticks stop immediately.
+    // Surface: ticks stop immediately. Row 1.227 (DMG_DROWNRECOVER, player.cpp:3216-3228, :5082-5087):
+    // the 7 hp of unrecovered drowning damage is given back, +min(7, 10) on the surfacing tick itself.
     for (let i = 0; i < 2000; i++) for (const e of stepAt(g, b, dry)) expect(e.t).not.toBe('drown')
-    expect(b.health).toBe(93)
+    expect(b.health).toBe(100)
     // Re-submersion: a FULL fresh 12 s window, then the ramp restarts at 3.
     stepAt(g, b, WET)
     for (let i = 0; i < 1199; i++) for (const e of stepAt(g, b, WET)) expect(e.t).not.toBe('drown')
-    expect(b.health).toBe(93)
+    expect(b.health).toBe(100)
     const dmgs: number[] = []
     dmgs.push(...drownEv(stepAt(g, b, WET)).map((e) => e.dmg))
     expect(dmgs).toEqual([3])
-    expect(b.health).toBe(90)
+    expect(b.health).toBe(97)
   })
 })

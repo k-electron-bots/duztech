@@ -127,6 +127,24 @@ export const DROWN_PAIN_TICKS = 1 * TICK_RATE + 1
 /** The k-th (0-based) drown hit lands this many ticks after the first wet tick. */
 export const drownTickAt = (k: number): number => DROWN_FIRST_TICK + DROWN_PAIN_TICKS * k
 
+/**
+ * Drowning health give-back on surfacing (row 1.227, DMG_DROWNRECOVER; [R] source-read, not measured).
+ * CheckTimeBasedDamage pulses only when Q_abs(time - m_tbdPrev) >= 2.0f (player.cpp:5049-5056, FIXES float
+ * compare): at exact 10 ms ticks every 200 ticks. m_tbdPrev is stale on the first arming (0, or the last
+ * pulse), so the first pulse lands on the surfacing tick itself. Each pulse restores
+ * Q_min(m_idrowndmg - m_idrownrestored, 10) (player.cpp:5082-5087) through TakeHealth, which caps at
+ * max_health (cbase.cpp, CBaseEntity::TakeHealth) while the restored credit is consumed regardless.
+ * bDuration 4 (player.cpp:5090) is a pulse COUNT, not wall time: the bit survives 4 pulses after re-arming
+ * stops (player.cpp:5110-5134); that tail is health-invisible here because a fresh 12 s air window always
+ * outlasts the 2 s pulse period. Oracle float32 frame jitter can stretch a 2.0 s gate to 201 ticks, the
+ * same [U] jitter class as row 1.223's 1.010 s vs 1.0049 s gap; not tuned.
+ */
+export const DROWN_RECOVER_PERIOD_TICKS = 2 * TICK_RATE
+/** Give-back per pulse: Q_min(m_idrowndmg - m_idrownrestored, 10) (player.cpp:5084). */
+export const DROWN_RECOVER_MAX_PULSE = 10
+/** bDuration = 4 (player.cpp:5090): pulses the recover bit survives without re-arming. */
+export const DROWN_RECOVER_DURATION_PULSES = 4
+
 /** Dropped weapon boxes expire 300 s after spawn (nextthink = spawn + mp_item_staytime; 300 = stock mp_item_staytime default, game.cpp:133; the dw cell ran mp_item_staytime 8 and measured 8.00 s; oracle #591 pins 300). */
 export const WEAPON_BOX_LIFETIME_TICKS = 300 * TICK_RATE
 /** ENTITY domain: height of the player origin above the feet, 36 standing / 18 ducked (box -36/+36 and -18/+32, util.h:86-87), keyed on the settled flag. No BSP hull is consulted. */
@@ -203,6 +221,17 @@ export interface Player {
   drownSince: number | null
   /** Drowning damage ticks taken this submersion (ramp 3, 4, then 5 steady). */
   drownTicks: number
+  /** Row 1.227 [R]: drowning damage taken and applied (m_idrowndmg, player.cpp:3263); persists across surfacing, reset at spawn. */
+  drownDmg: number
+  /** Row 1.227 [R]: drowning damage already given back (m_idrownrestored, player.cpp:5084-5087). */
+  drownRestored: number
+  /** Row 1.227 [R]: DMG_DROWNRECOVER bit - armed at the surface while damage is unrecovered (player.cpp:3216-3228),
+   *  cleared under water (:3234-3237) and 4 pulses after re-arming stops (:5090, :5110-5134). */
+  drownRecover: boolean
+  /** Row 1.227 [R]: m_rgbTimeBasedDamage[ITBD_DROWN_RECOVER], the bDuration pulse counter. */
+  drownRecoverLeft: number
+  /** Row 1.227 [R]: m_tbdPrev, the last time-based pulse tick (player.cpp:5049-5056); NOT reset at spawn. */
+  tbdPrev: number
   /** Frags [R]: +1 enemy kill, -1 team kill or console kill. A world, fall or drown death leaves the victim frags unchanged (the world entity takes the frag, multiplay_gamerules.cpp:3939-4057). Can be negative. */
   kills: number
   deaths: number
@@ -452,6 +481,11 @@ export class Game {
       alive: false,
       drownSince: null,
       drownTicks: 0,
+      drownDmg: 0,
+      drownRestored: 0,
+      drownRecover: false,
+      drownRecoverLeft: 0,
+      tbdPrev: 0,
       kills: 0,
       deaths: 0,
       teamKills: 0,
@@ -620,6 +654,11 @@ export class Game {
     p.step = newStepState() // a fresh pmove: the step timer does not carry across spawns/rounds
     p.drownSince = null
     p.drownTicks = 0
+    // player.cpp:5903-5906: spawn clears both drown counters, the recover bit and its counter (m_tbdPrev survives).
+    p.drownDmg = 0
+    p.drownRestored = 0
+    p.drownRecover = false
+    p.drownRecoverLeft = 0
     p.health = MAX_HEALTH
     if (!keepKit) {
       // [U] No buy phase here, so every default loadout carries Kevlar (armor 100) and no helmet. The reference
@@ -975,6 +1014,9 @@ export class Game {
       // the drown timer act on that stale reading (frozen round starts are dry, but a held tick
       // mid-swim must not start or advance the window early).
       if (!inp.hold && p.alive) this.drown(p, ev)
+      // CheckTimeBasedDamage follows WaterMove in PreThink (player.cpp:4772, :4833): the give-back pulse
+      // runs on the same tick, so the first pulse lands on the surfacing tick itself.
+      if (!inp.hold && p.alive) this.drownRecover(p)
       // A player killed by this tick's landing plays no step.
       if (!inp.hold && p.alive) {
         p.cmdMs = inp.dt === undefined ? 1000 / TICK_RATE : inp.dt * 1000
@@ -1305,8 +1347,18 @@ export class Game {
     if (p.move.waterLevel < 3) {
       p.drownSince = null
       p.drownTicks = 0
+      // Surfacing with unrecovered drowning damage arms the give-back, re-armed every surface frame
+      // (player.cpp:3216-3228: counter zeroed, DMG_DROWNRECOVER set, DMG_DROWN cleared).
+      if (p.drownDmg > p.drownRestored) {
+        p.drownRecoverLeft = 0
+        p.drownRecover = true
+      }
       return
     }
+    // Fully under water the give-back pauses (player.cpp:3234-3237: counter zeroed, bit cleared);
+    // m_idrownrestored persists, so a later surfacing resumes where it left off.
+    p.drownRecoverLeft = 0
+    p.drownRecover = false
     p.drownSince ??= this.tick
     const under = this.tick - p.drownSince
     if (under < drownTickAt(p.drownTicks)) return
@@ -1315,6 +1367,9 @@ export class Game {
     p.health -= dmg
     const killed = p.health <= 0
     if (killed) p.health = 0 // dead health clamps at 0, like fall and bullet deaths
+    // REGAMEDLL_FIXES (player.cpp:3253-3254): m_idrowndmg accumulates only when TakeDamage applied the hit;
+    // a killing hit returns FALSE from CBaseMonster::TakeDamage (basemonster.cpp:451-461) and is skipped.
+    if (!killed) p.drownDmg += dmg
     ev.push({ t: 'drown', id: p.id, dmg, killed })
     if (killed) {
       p.alive = false
@@ -1323,6 +1378,27 @@ export class Game {
       this.dropWeapon(p)
       ev.push({ t: 'kill', killer: p.id, victim: p.id, weapon: 'drown', headshot: false })
       this.onDeath(ev)
+    }
+  }
+
+  /**
+   * Drowning give-back pulse (row 1.227; CheckTimeBasedDamage, player.cpp:5040-5137). Runs right after
+   * drown() in the same step, as WaterMove precedes CheckTimeBasedDamage in PreThink (:4772, :4833).
+   */
+  private drownRecover(p: Player): void {
+    if (!p.drownRecover) return // the DMG_TIMEBASED guard (player.cpp:5046)
+    if (Math.abs(this.tick - p.tbdPrev) < DROWN_RECOVER_PERIOD_TICKS) return // Q_abs(time - m_tbdPrev) < 2.0f (:5049-5056)
+    p.tbdPrev = this.tick
+    if (p.drownDmg > p.drownRestored) {
+      const idif = Math.min(p.drownDmg - p.drownRestored, DROWN_RECOVER_MAX_PULSE)
+      // TakeHealth caps at max_health (cbase.cpp); the restored credit is consumed regardless (:5084-5087).
+      p.health = Math.min(p.health + idif, MAX_HEALTH)
+      p.drownRestored += idif
+    }
+    if (p.drownRecoverLeft > 0) {
+      if (--p.drownRecoverLeft === 0) p.drownRecover = false // the last of bDuration pulses clears the bit (:5110-5131)
+    } else {
+      p.drownRecoverLeft = DROWN_RECOVER_DURATION_PULSES // first pulse after arming: init to bDuration 4 (:5133-5134)
     }
   }
 
