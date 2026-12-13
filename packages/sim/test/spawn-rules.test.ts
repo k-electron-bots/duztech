@@ -184,7 +184,8 @@ describe('1.135 spawn-point selection (source cycling)', () => {
   })
 
   it('box z axis: feet 63u directly above a spot block it (dz 63), 64u do not (strict <)', () => {
-    const near = map.spawns.T[1] as number[]
+    // Row 1.218: the check point is the airborne spawn entity point (spawnAir), not the dropped point.
+    const near = map.spawnAir.T[1] as number[]
     for (const [zoff, ix] of [
       [63, 2],
       [64, 1],
@@ -202,7 +203,8 @@ describe('1.135 spawn-point selection (source cycling)', () => {
   })
 
   it('box z axis: a DUCKED blocker 100u below BLOCKS - the engine ducked box is 50 tall, not 36', () => {
-    const near = map.spawns.T[1] as number[]
+    // Row 1.218: offsets are measured from the airborne spawn entity point (spawnAir).
+    const near = map.spawnAir.T[1] as number[]
     // The engine's ducked entity box is mins (-16,-16,-18) / maxs (16,16,32)
     // (client.cpp:5177-5181, util.h:86-87) with the origin dropped 18u by PM_Duck
     // (pm_shared.cpp:2176): a ducked player on the floor spans floor to floor+50, not the 36
@@ -230,5 +232,57 @@ describe('1.135 spawn-point selection (source cycling)', () => {
       g.spawn(b)
       expect(b.move.pos).toEqual(map.spawnAir.T[ix])
     }
+  })
+})
+
+describe('1.218 spawn-validity sphere tests the spawn entity point (air), not the floor-dropped point', () => {
+  // Row 1.218 (judge 1.207/#556 ruling): placement puts the player at the spawn entity origin + 1
+  // (map.spawnAir, ~25u above the floor) and the source's IsSpawnPointValid sphere test reads the
+  // same airborne spawn point. The blocked-scan and the telefrag sweep must both test map.spawnAir,
+  // not the floor-dropped map.spawns. The discriminator is the 24.97u vertical gap: a box top 5u
+  // under the dropped point is 60.2u from it (blocks the dropped check) but 67.1u from the air
+  // point at 76u horizontal (free under the source check).
+  it('the arena T spawns really float ~25u, so the gap discriminator is not vacuous', () => {
+    const lift = map.spawnAir.T.map((s, i) => s[2] - (map.spawns.T[i] as number[])[2])
+    expect(Math.min(...lift)).toBeGreaterThan(20)
+  })
+
+  it('blocked-scan: a box in the gap does NOT block the spot (spot taken)', () => {
+    const g = newGame()
+    // Gap blocker 76u west of T[0] (open map edge, no other spot interaction): 60.2 from the
+    // dropped point (<64, blocks the old check) but 67.1 from the air point (free). T[0] is the
+    // first candidate, so the fixed scan takes it; the dropped check skips past it.
+    const blocker = g.addPlayer(50, 'gap', 'CT')
+    blocker.alive = true
+    const d = map.spawns.T[0] as number[]
+    blocker.move.pos = [d[0] - 76, d[1], d[2] - 77] as typeof blocker.move.pos
+    const b = g.addPlayer(99, 'b', 'T')
+    g.spawn(b)
+    expect(b.move.pos).toEqual(map.spawnAir.T[0])
+  })
+
+  it('telefrag sweep: a player in the gap near the first candidate is NOT fragged', () => {
+    const g = newGame()
+    // Occupy every T spot at its air point (blocks both check points), forcing a full circle.
+    map.spawnAir.T.forEach((s, i) => {
+      const o = g.addPlayer(10 + i, `x${i}`, 'CT')
+      o.alive = true
+      o.armor = 100
+      o.move.pos = [...s] as typeof o.move.pos
+    })
+    // Victim 76u west of T[0], box top 5u under the dropped point: inside the dropped sphere
+    // (60.2), outside the air sphere (67.1). x-76 is open map edge; no other spot interaction.
+    const victim = g.addPlayer(50, 'victim', 'CT')
+    victim.alive = true
+    victim.armor = 100
+    const d = map.spawns.T[0] as number[]
+    victim.move.pos = [d[0] - 76, d[1], d[2] - 77] as typeof victim.move.pos
+    const late = g.addPlayer(99, 'late', 'T')
+    const events: GameEvent[] = []
+    g.spawn(late, events)
+    expect(late.move.pos).toEqual(map.spawnAir.T[0])
+    expect(victim.alive).toBe(true)
+    expect(victim.deaths).toBe(0)
+    expect(events.filter((e) => e.t === 'kill').map((e) => e.victim)).not.toContain(50)
   })
 })

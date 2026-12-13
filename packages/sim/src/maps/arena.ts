@@ -42,7 +42,8 @@ export interface GameMap {
    * Where a respawn actually places the player (feet): entity origin + (0,0,1) (player.cpp:6231), origin = hull centre,
    * so feet = entity z + 1 - 36. T spawns sit ~25u above the floor, CT ~29u: the player falls after every respawn
    * (oracle: plateau-lip/lip-void-west-restart rows 429-452, docs/roundtime-spawns-oracle.md). `spawns` stays the
-   * floor-dropped list (nav seeds, spawn-validity point). Index-parallel to `spawns`.
+   * floor-dropped list (nav seeds only; spawn validity and telefrag test this airborne list, row 1.218).
+   * Index-parallel to `spawns`.
    */
   spawnAir: { T: Vec3[]; CT: Vec3[] }
   /** Per-spawn facing from the entity's angles ("pitch yaw roll"), index-parallel to spawns (row 1.123). */

@@ -563,7 +563,10 @@ export class Game {
     p.numSpawns++
     p.joinTried = true
     p.radar = newRadarState(this.tick) // row 1.92: next = time, lastOrigin = 0
-    const list = this.map.spawns[p.team]
+    // Row 1.218 (judge 1.207/#556 ruling): the validity and telefrag checks read the same
+    // airborne spawn point the player is placed at (entity origin + 1, spawnAir), NOT the
+    // floor-dropped point; the dropped list only feeds nav seeds.
+    const list = this.map.spawnAir[p.team]
     const n = list.length
     // Source SelectSpawnSpot (player.cpp): cycle FORWARD in entity order from the team's last
     // spot, skipping any spot with a living player within 64u (IsSpawnPointValid, living-only).
