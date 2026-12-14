@@ -2,7 +2,7 @@
  * QualityPipeline: the render path that lets quality move at runtime. The world and
  * viewmodel draw into an offscreen multisampled target, then a fullscreen blit
  * (with the linear-to-sRGB output conversion the direct canvas path used to do per
- * material) presents that target at native canvas size.
+ * material) presents that target to the canvas drawing buffer.
  *
  * Why a target instead of the canvas: a WebGL context's own MSAA is fixed at creation,
  * so canvas antialias cannot change tier at runtime. A render target's sample count is
@@ -107,7 +107,7 @@ export class QualityPipeline {
     this.renderer.clear()
   }
 
-  /** Unbind and present the target to the canvas at its native size. */
+  /** Unbind and present the target to the canvas. */
   end(): void {
     this.renderer.setRenderTarget(null)
     this.renderer.render(this.blitScene, this.blitCamera)

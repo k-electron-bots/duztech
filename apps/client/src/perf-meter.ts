@@ -89,6 +89,7 @@ interface PerfContext {
   build: string
   viewport: string
   backing: string
+  endBacking?: string
   dpr: number
   userAgent: string
   adapter: string
@@ -107,7 +108,7 @@ export function formatPerfSummary(context: PerfContext, data: FrameStats) {
     `${p50.toFixed(1)} / ${p95.toFixed(1)} / ${p99.toFixed(1)} ms`
   return [
     `Duztech frame capture | build ${context.build}`,
-    `Viewport CSS: ${context.viewport}; canvas backing: ${context.backing}; DPR: ${context.dpr}`,
+    `Viewport CSS: ${context.viewport}; canvas backing: ${context.backing}${context.endBacking ? ` to ${context.endBacking}` : ''}; DPR: ${context.dpr}`,
     `Full browser user agent: ${context.userAgent}`,
     captureWindowLabel(data.elapsed),
     `WebGL renderer: ${context.adapter}`,
@@ -178,7 +179,7 @@ export function createPerfMeter(
       adapter,
     }
   }
-  const dims = () => `${viewport()}|${backing()}|${devicePixelRatio}`
+  const dims = () => `${viewport()}|${devicePixelRatio}`
   function render(now: number) {
     const locked = document.pointerLockElement === canvas
     nextUpdate = now + 500
@@ -241,7 +242,12 @@ export function createPerfMeter(
         context = readContext()
         captureViewport = dims()
       }
-      capture.record(now, active && dims() === captureViewport, sim, submit)
+      const sameViewport = active && dims() === captureViewport
+      if (sameViewport && context) {
+        const currentBacking = backing()
+        context.endBacking = currentBacking !== context.backing ? currentBacking : undefined
+      }
+      capture.record(now, sameViewport, sim, submit)
       if (now >= nextUpdate || capture.done) render(now)
     },
   }

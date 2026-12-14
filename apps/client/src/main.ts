@@ -126,7 +126,7 @@ const renderer = new THREE.WebGLRenderer({ antialias: false, preserveDrawingBuff
 const shadowQ = shadowQuality()
 configureShadowMap(renderer, shadowQ)
 let shadowFrame = 0
-renderer.setPixelRatio(Math.min(devicePixelRatio, 2))
+const nativePixelRatio = Math.min(devicePixelRatio, 2)
 document.body.prepend(renderer.domElement)
 // Adaptive quality (Karim, 2026-12-11): the controller watches engaged frame intervals and
 // steps render scale / MSAA tier along its ladder; the pipeline applies each level. HUD is
@@ -145,6 +145,11 @@ buildMap(MAP, scene)
 // Spec 008: only 4:3, 16:10 and 16:9 are rendered; the rest of the window is black bars. The canvas
 // and every HUD layer live inside this rectangle (CSS vars read by index.html).
 let view = layoutViewport(innerWidth, innerHeight)
+function sizeRenderBuffers() {
+  const { scale } = levelAt()
+  renderer.setDrawingBufferSize(view.width, view.height, nativePixelRatio * scale)
+  pipeline.setSize(view.width, view.height, nativePixelRatio, scale)
+}
 function applyLayout() {
   view = layoutViewport(innerWidth, innerHeight)
   const rs = document.documentElement.style
@@ -152,9 +157,10 @@ function applyLayout() {
   rs.setProperty('--vy', `${view.y}px`)
   rs.setProperty('--vw', `${view.width}px`)
   rs.setProperty('--vh', `${view.height}px`)
-  renderer.setSize(view.width, view.height)
-  pipeline.setSize(view.width, view.height, renderer.getPixelRatio(), levelAt().scale)
+  sizeRenderBuffers()
   const cs = renderer.domElement.style
+  cs.width = `${view.width}px`
+  cs.height = `${view.height}px`
   cs.position = 'fixed'
   cs.left = `${view.x}px`
   cs.top = `${view.y}px`
@@ -1009,6 +1015,12 @@ function interpolated(
 function frame() {
   requestAnimationFrame(frame)
   const now = performance.now()
+  // A backing resize clears the canvas. Apply the selected tier before this frame draws.
+  if (adaptive && adaptive.level !== appliedLevel) {
+    appliedLevel = adaptive.level
+    pipeline.setSamples(adaptive.current.msaa)
+    if (renderer.getPixelRatio() !== nativePixelRatio * adaptive.current.scale) sizeRenderBuffers()
+  }
   const dt = Math.min((now - prevT) / 1000, MAX_FRAME_DT)
   if (playing) {
     const kl = keyLook(yaw, pitch, input.held, dt)
@@ -1346,11 +1358,6 @@ function frame() {
     document.pointerLockElement === renderer.domElement
   perfMeter?.record(now, engaged, simTime, submitTime)
   adaptive?.record(now, engaged)
-  if (adaptive && adaptive.level !== appliedLevel) {
-    appliedLevel = adaptive.level
-    pipeline.setSamples(adaptive.current.msaa)
-    pipeline.setSize(view.width, view.height, renderer.getPixelRatio(), adaptive.current.scale)
-  }
 }
 
 // Playtest seam (`__duz.camAt`): pins the camera at a world point for same-camera screenshot diffs and

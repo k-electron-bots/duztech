@@ -68,3 +68,20 @@ viewport aspect.
 `apps/client/test/viewport.test.ts` pin the five verification windows, the ratio choice, bars, and the
 per-ratio FOV numbers. `hud-layout.test.ts` keeps pinning the HUD stack. Screenshots at 1280x720,
 1440x900, 1024x768, 2560x1080 and 900x900 are the pixel check (in the PR).
+
+## Adaptive 3D canvas backing
+
+The 3D scene target and the canvas drawing buffer both follow the selected render scale. At
+100% the original native backing and antialiasing are unchanged. Lower tiers change only the
+3D pixel buffers, never the CSS rectangle, HUD, crosshair, FOV, input or MSAA ladder. The browser
+scales the resolved 3D canvas to the same CSS rectangle. This can change texture or edge filtering
+at reduced tiers.
+
+Apply quality-driven backing changes before drawing the first frame at the new tier so changing
+the canvas size cannot clear a frame just drawn. A viewport resize uses the current tier and keeps
+the existing centered bands. Restore the original backing when quality returns to 100%.
+
+Browser seam: verify drawing buffer size, CSS and HUD bounds and pixels in the existing two-seat
+client for pinned tiers, quality transitions, and aspect-ratio resize. Compare the same camera for
+pixel equality at full quality and inspect weapon, remote avatar and HUD at the lower tiers. Frame
+capture should keep recording through quality changes, but still end on a real viewport/DPR change.
