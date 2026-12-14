@@ -464,3 +464,12 @@ Client presentation only. No sim change and no gameplay effect.
 - Tests: `apps/client/test/viewmodel-spec.test.ts` (shape contract), `viewmodel.test.ts` (view state, hide rules, depth-clear order),
   `apps/server/test/silenced-snap.test.ts` (silenced reaches snapshots after a toggle: USP, M4A1, switch away and back).
   Rendered screenshots from the real client (all weapons, silencer on/off, scoped, dead, against a wall) are in `docs/qa/2i-viewmodel/`. Placement tunables live in `PLACEMENT` in `viewmodel.ts`.
+
+### First-person flash under delayed rendering
+
+The existing first-person muzzle flash keeps its 40 ms timer. If an eligible flash has not yet
+been drawn when that timer expires, the next visible viewmodel draw can show it once, provided
+the shot is less than 200 ms old. A hidden viewmodel, weapon change, silenced shot, or expired
+shot discards the undrawn flash. No scope, damage, networking, firing rate or remote FX change.
+The viewmodel render seam and a controlled delayed-frame browser fixture distinguish an undrawn
+expired flash from a flash that was already rendered normally.

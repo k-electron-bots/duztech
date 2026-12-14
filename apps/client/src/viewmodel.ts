@@ -30,6 +30,8 @@ export interface PassRenderer {
 // Three.js side of the first-person viewmodel. Presentation only: it reads the local player's
 // snapshot (weapon id, silenced) and draws boxes. It never feeds anything back into the sim.
 
+// [U] Recovery bound for an undrawn first-person flash after a slow frame, not its normal lifetime.
+const UNSEEN_FLASH_MAX_MS = 200
 const geoCache = new Map<string, THREE.BoxGeometry>()
 const matCache = new Map<number, THREE.MeshLambertMaterial>()
 
@@ -76,13 +78,13 @@ export class ViewModel {
       side: THREE.DoubleSide,
     }),
   )
-  private flashUntil = 0
+  private shotFlash: { at: number; weapon: string; drawn: boolean } | undefined
+  private weaponId = ''
   private kickStart = -1
   private kickMs = 0
 
   /** Muzzle position per shape+silencer variant, computed once when the variant is built. */
   private readonly muzzles = new Map<string, [number, number, number]>()
-  private curMuzzle: [number, number, number] = [0, 0, -40]
 
   private static muzzleOf(weaponId: string, silenced: boolean): [number, number, number] {
     let best: [number, number, number] = [0, 0, -40]
@@ -106,12 +108,15 @@ export class ViewModel {
     this.kickStart = nowMs
     this.kickMs = kickDurationMs(weaponId)
     const f = flashFor(weaponId, silenced)
+    this.shotFlash = undefined
     if (f) {
-      const m = this.curMuzzle
+      const m =
+        this.muzzles.get(`${viewKind(weaponId)}:${silenced ? 's' : 'n'}`) ??
+        ViewModel.muzzleOf(weaponId, silenced)
       this.flash.position.set(m[0], m[1], m[2] - 1)
       this.flash.scale.setScalar(f.size)
       this.flash.rotation.z = Math.random() * Math.PI
-      this.flashUntil = nowMs + MUZZLE_FLASH_MS
+      this.shotFlash = { at: nowMs, weapon: weaponId, drawn: false }
     }
   }
 
@@ -133,7 +138,13 @@ export class ViewModel {
       PLACEMENT.rot[1] + vb.angles[1],
       PLACEMENT.rot[2] + motion.roll + vb.angles[2],
     )
-    this.flash.visible = this.visible && nowMs < this.flashUntil
+    const f = this.shotFlash
+    const age = f ? nowMs - f.at : Infinity
+    this.flash.visible =
+      this.visible &&
+      f?.weapon === this.weaponId &&
+      age >= 0 &&
+      (age < MUZZLE_FLASH_MS || (!f.drawn && age < UNSEEN_FLASH_MAX_MS))
   }
 
   constructor() {
@@ -173,7 +184,7 @@ export class ViewModel {
       g.visible = true
       this.shown = g
     }
-    this.curMuzzle = this.muzzles.get(key) ?? this.curMuzzle
+    this.weaponId = weaponId
     this.kind = kind
     this.silenced = silenced
     return kind
@@ -183,6 +194,10 @@ export class ViewModel {
   update(me: ViewSource | undefined): void {
     const st = viewState(me)
     this.visible = st.visible
+    if (!st.visible || st.silenced || this.shotFlash?.weapon !== st.weapon) {
+      this.shotFlash = undefined
+      this.flash.visible = false
+    }
     if (st.visible) this.set(st.weapon, st.silenced)
   }
 
@@ -190,5 +205,6 @@ export class ViewModel {
     if (!this.visible) return
     renderer.clearDepth()
     renderer.render(this.scene, this.camera)
+    if (this.flash.visible && this.shotFlash) this.shotFlash.drawn = true
   }
 }

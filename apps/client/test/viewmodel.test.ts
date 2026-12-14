@@ -76,6 +76,7 @@ describe('muzzle flash follows the viewmodel (#53)', () => {
     v.fire('m4a1', false, 1000)
     v.animate(1010)
     expect(v.flashVisible).toBe(true)
+    v.render({ clearDepth: () => {}, render: () => {} })
     v.animate(1000 + MUZZLE_FLASH_MS)
     expect(v.flashVisible).toBe(false)
     v.fire('m4a1', false, 2000)
@@ -85,6 +86,38 @@ describe('muzzle flash follows the viewmodel (#53)', () => {
     v.update(me({ weapon: 'm4a1', alive: false }))
     expect(v.flashVisible).toBe(false)
   })
+  it('draws an eligible flash once after a missed short window', () => {
+    const v = new ViewModel()
+    const frames: boolean[] = []
+    const renderer = { clearDepth: () => {}, render: () => frames.push(v.flashVisible) }
+    v.update(me({ weapon: 'glock18' }))
+    v.fire('glock18', false, 1000)
+    v.animate(1140)
+    v.render(renderer)
+    v.animate(1160)
+    v.render(renderer)
+    expect(frames).toEqual([true, false])
+  })
+
+  it('does not replay an undrawn flash after scope, death, weapon switch or a long gap', () => {
+    for (const next of [me({ scoped: 1 }), me({ alive: false }), me({ weapon: 'awp' })]) {
+      const v = new ViewModel()
+      v.update(me())
+      v.fire('usp', false, 1000)
+      v.update(next)
+      v.animate(1010)
+      expect(v.flashVisible).toBe(false)
+      v.update(me())
+      v.animate(1050)
+      expect(v.flashVisible).toBe(false)
+    }
+    const v = new ViewModel()
+    v.update(me())
+    v.fire('usp', false, 1000)
+    v.animate(1200)
+    expect(v.flashVisible).toBe(false)
+  })
+
   it('a silenced gun never shows a flash', () => {
     const v = new ViewModel()
     v.update(me({ weapon: 'm4a1', silenced: true }))
