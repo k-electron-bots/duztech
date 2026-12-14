@@ -56,3 +56,7 @@ When a received snapshot carries a remote player's `spawn` event, the player's v
 ## Continuous correction of the presentation clock
 
 Snapshot arrival should not itself shift a displayed remote pose. Keep the 5 ms correction limit but apply the bounded correction over one nominal 50 ms snapshot period. A new packet begins from the offset already reached, including when packets arrive together. The avatar, spectator sample and aim label use the same fractional render tick for a frame. The outgoing view tick uses the same mapping and 100 ms delay, floored for the wire. No change to snapshots, prediction, server rewind policy, spawn boundaries, or the extrapolation cap.
+
+## Remote vertical extrapolation during a packet gap
+
+For the remote avatar and matching aim-label sample only, extrapolate Z using the newest received vertical velocity when that pose is grounded, rather than deriving it from the last two positions. A stair step or landing can change position without leaving vertical velocity, so the earlier method could keep moving the avatar up or down after that change. Airborne and horizontal extrapolation, the 25-tick cap, the 100 ms buffer, interpolation between received poses, spawn and teleport handling, spectator sampling, and the server rewind path stay as before. This is still linear prediction during a gap: it cannot know about a step, jump, collision, or landing not yet received.

@@ -31,6 +31,7 @@ export function sampleAt<P extends InterpPlayer>(
   id: number,
   renderTick: number,
   firstIndex = 0,
+  verticalVelocity?: (p: P) => number | undefined,
 ): { pos: number[]; yaw: number; s: P } | null {
   const n = snaps.length
   if (n <= firstIndex) return null
@@ -50,8 +51,13 @@ export function sampleAt<P extends InterpPlayer>(
     const dt = Math.min(renderTick - last.tick, EXTRAPOLATE_TICKS)
     const span = last.tick - prev.tick
     const k = dt / span
+    const vz = verticalVelocity?.(pb)
     return {
-      pos: pb.pos.map((v, i) => v + (v - (pa.pos[i] as number)) * k),
+      pos: pb.pos.map((v, i) =>
+        i === 2 && vz !== undefined && Number.isFinite(vz)
+          ? v + vz * dt * 0.01
+          : v + (v - (pa.pos[i] as number)) * k,
+      ),
       yaw: pb.yaw,
       s: pb,
     }

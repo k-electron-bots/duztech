@@ -999,8 +999,8 @@ function interpolated(
   renderTick: number,
   life: 'remote' | 'unchanged' = 'unchanged',
 ): { pos: number[]; yaw: number; s: PlayerSnap } | null {
-  const sample = life === 'remote' ? sampleRemoteAt : sampleAt
-  const r = sample(snaps, id, renderTick)
+  const r =
+    life === 'remote' ? sampleRemoteAt(snaps, id, renderTick) : sampleAt(snaps, id, renderTick)
   if (r) return r
   const last = lastSnap?.players.find((p) => p.id === id)
   return last ? { pos: last.pos, yaw: last.yaw, s: last } : null
