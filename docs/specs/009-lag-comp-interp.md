@@ -52,3 +52,7 @@ Demo clip: (pending. The recorder replays the scenario above on the live build a
 ## Remote avatar spawn boundary
 
 When a received snapshot carries a remote player's `spawn` event, the player's visible avatar starts at the pose in that snapshot. Delayed render samples must not use poses from before that boundary, even when the two positions are close or the player survived the previous round. Normal interpolation resumes between poses from the new life. The viewer's aim label uses the same remote pose. Keep local prediction, spectator camera, snapshot timing, and server rewind unchanged. Test against a real room round transition driven by normal input commands and compare the delayed pose to the first new-life snapshot.
+
+## Continuous correction of the presentation clock
+
+Snapshot arrival should not itself shift a displayed remote pose. Keep the 5 ms correction limit but apply the bounded correction over one nominal 50 ms snapshot period. A new packet begins from the offset already reached, including when packets arrive together. The avatar, spectator sample and aim label use the same fractional render tick for a frame. The outgoing view tick uses the same mapping and 100 ms delay, floored for the wire. No change to snapshots, prediction, server rewind policy, spawn boundaries, or the extrapolation cap.

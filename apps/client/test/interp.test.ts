@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { EXTRAPOLATE_TICKS, TickClock, sampleAt, viewTickAt } from '../src/interp'
+import { EXTRAPOLATE_TICKS, TickClock, renderTickAt, sampleAt, viewTickAt } from '../src/interp'
 
 // Row 1.72 / spec 009 S1. Entity interpolation on the SERVER tick timeline (10 ms per tick, snapshots every 5).
 // Past the newest snapshot: linear extrapolation for at most 25 ticks (0.25 s), then hold. [U]: the cap is the
@@ -84,12 +84,41 @@ describe('TickClock (maps the local clock to the server tick, smoothing arrival 
     expect(c.tickAt(5000)).toBe(100)
     expect(c.tickAt(5100)).toBe(110)
   })
-  it('a snapshot arriving 40 ms late moves the clock by at most 5 ms', () => {
+  it('a late snapshot slews at most 5 ms without jumping on arrival', () => {
     const c = new TickClock()
     c.onSnap(100, 5000)
     c.onSnap(105, 5090) // nominal 5050, 40 ms late
-    expect(c.tickAt(5090)).toBeCloseTo(108.5, 9) // unclamped would be 105; the clamped step is 5 ms
+    expect(c.tickAt(5090)).toBeCloseTo(109, 9)
+    expect(c.tickAt(5140)).toBeCloseTo(113.5, 9)
   })
+  it('does not jerk a 250 u/s remote avatar when a snapshot lands between draw frames', () => {
+    const c = new TickClock()
+    const trail = Array.from({ length: 20 }, (_, i) => ({
+      tick: 95 + i * 5,
+      players: [P(1, i * 12.5)],
+    }))
+    c.onSnap(100, 5000)
+    const draw = (ms: number) => sampleAt(trail, 1, viewTickAt(c, ms, 100))
+    const x = (ms: number) => sampleAt(trail, 1, renderTickAt(c, ms, 100))?.pos[0] as number
+    const before = x(5090)
+    c.onSnap(105, 5090)
+    expect(x(5090)).toBeCloseTo(before, 9)
+    expect(x(5100) - before).toBeCloseTo(2.25, 9)
+    expect(draw(5100)?.pos[0]).toBeLessThanOrEqual(x(5100))
+  })
+
+  it('keeps time increasing when multiple late snapshots arrive in a burst', () => {
+    const c = new TickClock()
+    c.onSnap(100, 5000)
+    c.onSnap(105, 5090)
+    const before = c.tickAt(5091)
+    c.onSnap(110, 5091)
+    c.onSnap(115, 5091)
+    expect(c.tickAt(5091)).toBe(before)
+    expect(c.tickAt(5092)).toBeGreaterThan(before)
+    expect(c.tickAt(5101) - before).toBeCloseTo(1.1, 9)
+  })
+
   it('converges to a steady shift with repeated samples', () => {
     const c = new TickClock()
     c.onSnap(0, 0)

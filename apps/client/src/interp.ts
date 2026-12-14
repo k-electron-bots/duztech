@@ -79,32 +79,49 @@ export function sampleAt<P extends InterpPlayer>(
   return null
 }
 
-/** Max change of the clock mapping per snapshot, in ms. Absorbs arrival jitter without bending the timeline. */
+// Keep the existing 5 ms correction budget, but spend it over one nominal 50 ms snapshot period.
 const CLOCK_STEP_MS = 5
+const CLOCK_SLEW_MS = 50
 
-/** Maps the local clock (ms) to the server tick (10 ms each). The first snapshot sets it, later ones nudge it. */
+/** Maps local wall time to server ticks without stepping the presentation clock on packet arrival. */
 export class TickClock {
   private offset = 0
+  private correction = 0
+  private anchorMs = 0
   private set = false
+
+  private offsetAt(localMs: number): number {
+    const fraction = Math.max(0, Math.min(1, (localMs - this.anchorMs) / CLOCK_SLEW_MS))
+    return this.offset + fraction * this.correction
+  }
+
   onSnap(tick: number, localMs: number): void {
     const sample = tick * 10 - localMs
-    if (!this.set) {
-      this.offset = sample
-      this.set = true
-      return
-    }
-    const d = sample - this.offset
-    this.offset += Math.max(-CLOCK_STEP_MS, Math.min(CLOCK_STEP_MS, d))
+    const offset = this.set ? this.offsetAt(localMs) : sample
+    this.offset = offset
+    this.correction = Math.max(-CLOCK_STEP_MS, Math.min(CLOCK_STEP_MS, sample - offset))
+    this.anchorMs = localMs
+    this.set = true
   }
+
   tickAt(localMs: number): number {
-    return (localMs + this.offset) / 10
+    return (localMs + this.offsetAt(localMs)) / 10
   }
+
   reset(): void {
+    this.offset = 0
+    this.correction = 0
+    this.anchorMs = 0
     this.set = false
   }
 }
 
-/** The tick a shot is judged against: the server tick of what is drawn (clock tick minus the interp delay). */
+/** Fractional server tick drawn at this wall time. Apply delay after sampling the wall clock. */
+export function renderTickAt(clock: TickClock, nowMs: number, interpMs: number): number {
+  return clock.tickAt(nowMs) - interpMs / 10
+}
+
+/** The tick a shot is judged against: the server tick of what is drawn, rounded down for the wire. */
 export function viewTickAt(clock: TickClock, nowMs: number, interpMs: number): number {
-  return Math.max(0, Math.floor(clock.tickAt(nowMs) - interpMs / 10))
+  return Math.max(0, Math.floor(renderTickAt(clock, nowMs, interpMs)))
 }

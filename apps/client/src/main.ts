@@ -98,7 +98,7 @@ import { muzzleWorld, ThirdPersonFx, type TpShell } from './third-person-fx'
 import { newBobState, viewBob } from './viewbob'
 import { ViewModel } from './viewmodel'
 import { cameraFovDeg, cameraZoomFovDeg, layoutViewport } from './viewport'
-import { TickClock, sampleAt, viewTickAt } from './interp'
+import { TickClock, renderTickAt, sampleAt, viewTickAt } from './interp'
 import { sampleRemoteAt } from './remote-interp'
 import { bannerState, roundRestarted } from './round-banner'
 import { MODE_PRINT_MS, type ModeView, modePrint } from './mode-print'
@@ -982,11 +982,11 @@ function simTicks(dt: number) {
 
 function interpolated(
   id: number,
-  renderMs: number,
+  renderTick: number,
   life: 'remote' | 'unchanged' = 'unchanged',
 ): { pos: number[]; yaw: number; s: PlayerSnap } | null {
   const sample = life === 'remote' ? sampleRemoteAt : sampleAt
-  const r = sample(snaps, id, tickClock.tickAt(renderMs))
+  const r = sample(snaps, id, renderTick)
   if (r) return r
   const last = lastSnap?.players.find((p) => p.id === id)
   return last ? { pos: last.pos, yaw: last.yaw, s: last } : null
@@ -1034,7 +1034,7 @@ function frame() {
   const simStart = perfMeter ? performance.now() : 0
   simTicks(dt)
   const simTime = perfMeter ? performance.now() - simStart : 0
-  const renderT = now - INTERP_MS
+  const renderT = renderTickAt(tickClock, now, INTERP_MS)
   const me = lastSnap.players.find((p) => p.id === myId)
   const seen = new Set<number>()
   for (const p of lastSnap.players) {
@@ -1312,7 +1312,7 @@ function frame() {
   const submitStart = perfMeter ? performance.now() : 0
   draw()
   const submitTime = perfMeter ? performance.now() - submitStart : 0
-  hud(me)
+  hud(me, renderT)
   const engaged =
     me?.alive === true &&
     !lastSnap.waiting &&
@@ -1367,7 +1367,7 @@ function setArm(el: HTMLElement | undefined, l: number, t: number, w: number, h:
   el.style.width = `${w}px`
   el.style.height = `${h}px`
 }
-function hud(me: PlayerSnap | undefined) {
+function hud(me: PlayerSnap | undefined, renderTick: number) {
   if (!me || !lastSnap) return
   // Dead: no HP/ammo readout while spectating.
   $('hp').textContent = me.alive ? `HP ${me.health}  AP ${Math.floor(me.armor)}` : ''
@@ -1444,11 +1444,7 @@ function hud(me: PlayerSnap | undefined) {
           myId,
           myTeam: me.team,
           players: lastSnap.players.map((p) => {
-            const ip = interpolated(
-              p.id,
-              performance.now() - INTERP_MS,
-              p.id !== myId ? 'remote' : 'unchanged',
-            )
+            const ip = interpolated(p.id, renderTick, p.id !== myId ? 'remote' : 'unchanged')
             return {
               id: p.id,
               name: p.name,
