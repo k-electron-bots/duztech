@@ -22,7 +22,7 @@ export function lerpYaw(a: number, b: number, t: number): number {
   return a + d * t
 }
 
-const jumped = (a: number[], b: number[]) =>
+export const interpTeleport = (a: number[], b: number[]) =>
   Math.hypot((b[0] as number) - (a[0] as number), (b[1] as number) - (a[1] as number)) >
   TELEPORT_UNITS
 
@@ -45,7 +45,7 @@ export function sampleAt<P extends InterpPlayer>(
     if (!pb) return null
     const prev = n - 2 >= firstIndex ? snaps[n - 2] : undefined
     const pa = prev?.players.find((q) => q.id === id)
-    if (!prev || !pa || prev.tick === last.tick || jumped(pa.pos, pb.pos))
+    if (!prev || !pa || prev.tick === last.tick || interpTeleport(pa.pos, pb.pos))
       return { pos: pb.pos, yaw: pb.yaw, s: pb }
     const dt = Math.min(renderTick - last.tick, EXTRAPOLATE_TICKS)
     const span = last.tick - prev.tick
@@ -63,7 +63,7 @@ export function sampleAt<P extends InterpPlayer>(
       const pb = b.players.find((q) => q.id === id)
       if (!pb) return null
       const pa = a.players.find((q) => q.id === id)
-      if (!pa || jumped(pa.pos, pb.pos)) return { pos: pb.pos, yaw: pb.yaw, s: pb }
+      if (!pa || interpTeleport(pa.pos, pb.pos)) return { pos: pb.pos, yaw: pb.yaw, s: pb }
       const t = (renderTick - a.tick) / (b.tick - a.tick || 1)
       return {
         pos: [

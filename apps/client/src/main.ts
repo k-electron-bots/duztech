@@ -5,6 +5,7 @@ import { lockPromptVisible, shouldRequestLock } from './pointerlock'
 import { autobalForFill, botsFromQuery, botsMsg, levelOptions, maxOptions } from './botsetup'
 import type { Cmd, NetEvent, PlayerSnap, ServerMsg } from '@duztech/protocol'
 import {
+  CONTENTS_WATER,
   eyeHeight,
   loadArena,
   newPlayerMove,
@@ -100,6 +101,7 @@ import { ViewModel } from './viewmodel'
 import { cameraFovDeg, cameraZoomFovDeg, layoutViewport } from './viewport'
 import { TickClock, renderTickAt, sampleAt, viewTickAt } from './interp'
 import { sampleRemoteAt } from './remote-interp'
+import { RemoteStride } from './remote-stride'
 import { bannerState, roundRestarted } from './round-banner'
 import { MODE_PRINT_MS, type ModeView, modePrint } from './mode-print'
 import { ViewMotionTracker } from './viewmotion'
@@ -168,6 +170,8 @@ interface Avatar {
   head: THREE.Mesh
   gun: THREE.Mesh
   legs: THREE.Mesh[]
+  legPivots: [THREE.Group, THREE.Group]
+  stride: RemoteStride
 }
 
 function makeLegs(color: number): THREE.Mesh[] {
@@ -202,10 +206,17 @@ function avatar(p: PlayerSnap): Avatar {
       new THREE.MeshLambertMaterial({ color: 0x222222 }),
     )
     gun.position.set(20, -8, 44)
-    g.add(...legs, body, head, gun)
+    const legPivots: [THREE.Group, THREE.Group] = [new THREE.Group(), new THREE.Group()]
+    for (const [i, pivot] of legPivots.entries()) {
+      const leg = legs[i] as THREE.Mesh
+      pivot.position.set(0, leg.position.y, 32)
+      leg.position.set(0, 0, -16)
+      pivot.add(leg)
+    }
+    g.add(...legPivots, body, head, gun)
     markShadowCasters(g)
     scene.add(g)
-    a = { g, body, head, gun, legs }
+    a = { g, body, head, gun, legs, legPivots, stride: new RemoteStride() }
     avatars.set(p.id, a)
   }
   ;(a.body.material as THREE.MeshLambertMaterial).color.setHex(look.body)
@@ -506,7 +517,10 @@ function handleEvent(e: NetEvent, m: Extract<ServerMsg, { t: 'snap' }>) {
     // drown flash at the truncated integer damage (flashDmgFor, pinned in damage-flash.test.ts).
     showDamageFlash(flashDmgFor(e, myId) ?? 0)
   } else if (e.t === 'radar') radarTracker.onEvent(e)
-  else if (e.t === 'spawn' && e.id === myId) predSt.predInit = false
+  else if (e.t === 'spawn') {
+    if (e.id === myId) predSt.predInit = false
+    else avatars.get(e.id)?.stride.reset()
+  }
 }
 
 /** Row 1.90: damage flash; strength scales with damage taken (curve is a recorded interpretation). */
@@ -1042,6 +1056,7 @@ function frame() {
     const a = avatar(p)
     if (p.id === myId || !p.alive) {
       a.g.visible = false
+      a.stride.reset()
       continue
     }
     const ip = interpolated(p.id, renderT, 'remote')
@@ -1050,6 +1065,16 @@ function frame() {
     a.g.position.set(ip.pos[0] as number, ip.pos[1] as number, ip.pos[2] as number)
     a.g.rotation.z = (ip.yaw * Math.PI) / 180
     a.g.scale.z = p.ducked ? 0.62 : 1
+    const pos = ip.pos as [number, number, number]
+    const hull = MAP.bsp.hulls[0]
+    // Same feet+1 point used by the movement water query, at the displayed location.
+    const wet =
+      ip.s.onGround &&
+      !!hull &&
+      MAP.bsp.pointContents(hull, [pos[0], pos[1], pos[2] + 1]) === CONTENTS_WATER
+    const [left, right] = a.stride.sample(pos, { alive: true, grounded: ip.s.onGround, wet })
+    a.legPivots[0].rotation.y = left
+    a.legPivots[1].rotation.y = right
   }
   for (const [id, a] of avatars)
     if (!seen.has(id)) {
@@ -1508,6 +1533,7 @@ function hud(me: PlayerSnap | undefined, renderTick: number) {
 function start() {
   playing = true
   snaps = []
+  for (const a of avatars.values()) a.stride.reset()
   tickClock.reset()
   predSt.predInit = false
   $('lobby').style.display = 'none'
