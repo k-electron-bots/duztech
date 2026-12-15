@@ -57,6 +57,11 @@ export class TargetImpact {
     scene.add(this.sprite)
   }
 
+  reset(): void {
+    this.hit = undefined
+    this.sprite.visible = false
+  }
+
   onHit(target: number, group: string, at: number): void {
     this.hit = { target, group, at }
   }

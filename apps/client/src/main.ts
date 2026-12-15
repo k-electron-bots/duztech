@@ -378,6 +378,7 @@ function onMsg(m: ServerMsg) {
   } else if (m.t === 'error') {
     $('msg').textContent = m.message
     if (playing && m.message === 'Disconnected') {
+      targetImpact.reset()
       scopeTrackReset(scopeTrack)
       playing = false
       document.exitPointerLock()
@@ -1565,6 +1566,7 @@ function hud(me: PlayerSnap | undefined, renderTick: number) {
 
 // ---------- lobby ----------
 function start() {
+  targetImpact.reset()
   playing = true
   snaps = []
   for (const a of avatars.values()) a.stride.reset()

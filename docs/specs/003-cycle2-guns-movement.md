@@ -480,4 +480,5 @@ After a positive-damage, nonlethal enemy hit, the shooter sees a small cluster o
 flecks that spreads slightly and fades. The mark is depth-tested at the visible opponent's
 rendered hitgroup region, not at a reconstructed bullet contact. It leaves no persistent
 stain, adds no light, and does not reveal an occluded target. The existing center marker and
-first-person muzzle flash are unchanged. No change to damage, simulation, or networking.
+first-person muzzle flash are unchanged. Disconnect and room entry immediately clear any old
+spatter. No change to damage, simulation, or networking.
