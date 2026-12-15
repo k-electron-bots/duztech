@@ -95,6 +95,7 @@ import {
   MUZZLE_LIGHT_REACH,
   MuzzleLight,
 } from './muzzle-light'
+import { TargetImpact } from './target-impact'
 import { muzzleWorld, ThirdPersonFx, type TpShell } from './third-person-fx'
 import { newBobState, viewBob } from './viewbob'
 import { ViewModel } from './viewmodel'
@@ -194,6 +195,7 @@ const ownLegs = new THREE.Group()
 for (const l of makeLegs(0x8a3325)) ownLegs.add(l)
 scene.add(ownLegs)
 const avatars = new Map<number, Avatar>()
+const targetImpact = new TargetImpact(scene)
 function avatar(p: PlayerSnap): Avatar {
   let a = avatars.get(p.id)
   const look = lookFor(p.team, p.appearance)
@@ -468,6 +470,7 @@ function handleEvent(e: NetEvent, m: Extract<ServerMsg, { t: 'snap' }>) {
     const vol = distanceGain(Math.hypot(e.from[0] - c.x, e.from[1] - c.y, e.from[2] - c.z))
     for (const id of meleeEventSounds(e, myId)) sfx.play(id, vol)
   } else if (e.t === 'kill') {
+    targetImpact.clear(e.victim)
     // The dying view chases the killer (rows 1.89/1.137); a suicide has no attacker to chase.
     if (e.victim === myId) deathAttacker = e.killer !== myId ? e.killer : null
     feed.push(
@@ -481,6 +484,11 @@ function handleEvent(e: NetEvent, m: Extract<ServerMsg, { t: 'snap' }>) {
     )
   } else if (e.t === 'hit' && e.id === myId && e.target !== myId) {
     showHitMarker(e.group, e.killed)
+    const shooter = m.players.find((p) => p.id === myId)
+    const victim = m.players.find((p) => p.id === e.target)
+    if (e.killed) targetImpact.clear(e.target)
+    else if (e.dmg > 0 && shooter?.alive && victim?.alive && shooter.team !== victim.team)
+      targetImpact.onHit(e.target, e.group, performance.now())
     sfx.play(hitSoundId(e.group), 1)
   } else if (e.t === 'step') {
     // Row 1.51: own steps non-positional, everyone else's at the normal distance curve.
@@ -525,7 +533,10 @@ function handleEvent(e: NetEvent, m: Extract<ServerMsg, { t: 'snap' }>) {
   } else if (e.t === 'radar') radarTracker.onEvent(e)
   else if (e.t === 'spawn') {
     if (e.id === myId) predSt.predInit = false
-    else avatars.get(e.id)?.stride.reset()
+    else {
+      avatars.get(e.id)?.stride.reset()
+      targetImpact.clear(e.id)
+    }
   }
 }
 
@@ -1346,6 +1357,22 @@ function frame() {
   // observer controls own the live sampler's latches, exactly as before this change.
   input.captureFrame(frameInput)
   applyCamOverride()
+  targetImpact.update(
+    now,
+    camera,
+    (id, group) => {
+      const a = avatars.get(id)
+      const victim = lastSnap?.players.find((p) => p.id === id)
+      if (!me?.alive || !victim?.alive || victim.team === me.team || !a?.g.visible) return undefined
+      if (group === 'head') return { mesh: a.head }
+      if (group === 'legs' && a.legs[0]) return { mesh: a.legs[0] }
+      return { mesh: a.body, localZ: group === 'stomach' ? -8 : undefined }
+    },
+    (from, to) => {
+      const hull = MAP.bsp.hulls[0]
+      return !!hull && MAP.bsp.trace(hull, from.toArray(), to.toArray()).fraction === 1
+    },
+  )
   const submitStart = perfMeter ? performance.now() : 0
   draw()
   const submitTime = perfMeter ? performance.now() - submitStart : 0

@@ -473,3 +473,11 @@ the shot is less than 200 ms old. A hidden viewmodel, weapon change, silenced sh
 shot discards the undrawn flash. No scope, damage, networking, firing rate or remote FX change.
 The viewmodel render seam and a controlled delayed-frame browser fixture distinguish an undrawn
 expired flash from a flash that was already rendered normally.
+
+### Preview: localized confirmed-hit spatter
+
+After a positive-damage, nonlethal enemy hit, the shooter sees a small cluster of muted green
+flecks that spreads slightly and fades. The mark is depth-tested at the visible opponent's
+rendered hitgroup region, not at a reconstructed bullet contact. It leaves no persistent
+stain, adds no light, and does not reveal an occluded target. The existing center marker and
+first-person muzzle flash are unchanged. No change to damage, simulation, or networking.
