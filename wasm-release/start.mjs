@@ -5,7 +5,7 @@ const root=fileURLToPath(new URL('./build/',import.meta.url));
 const load=async url=>JSON.parse(await readFile(url));
 const expected=await load(new URL('./release.json',import.meta.url));
 const got=await load(join(root,'build-ok.json'));
-if(got.sha256!==expected.sha256)throw Error('Wrong release build');
+if(JSON.stringify(got)!==JSON.stringify(expected))throw Error('Wrong release build');
 const pin=await load(join(root,'release-pins.json'));
 const stage=join(root,'stage');
 Object.assign(process.env,{

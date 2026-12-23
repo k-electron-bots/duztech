@@ -1,7 +1,17 @@
 {
   "sha256": "7034f150a33bea8fb5fd4b4c5c371a8a91de0216c67239c8311031f300fcce71",
   "bytes": 27700914,
-  "approvedVisuals": 151,
+  "approvedVisuals": 152,
   "sealedSha256": "310576cdb2588273abd6b006618ffe3d717236f5d7716e0eea545fe0b2b47196",
-  "sealedBytes": 27700942
+  "sealedBytes": 27700942,
+  "overlays": [
+    {
+      "file": "overlay-1ab2e517b595.sealed",
+      "sha256": "c379925c4e2dcc7b16474cab9e1e8091fe2530c26efafb49c059552615001893",
+      "bytes": 399253,
+      "sealedSha256": "1ab2e517b595b97b1d263f7ba9ab8055c454f6029f00142291d0af5f24bd28e3",
+      "sealedBytes": 399281
+    }
+  ],
+  "sourceSha256": "21558d1f9d93a78e189df9f08d33a61cdbeb764080dcc6085c8a2f0363de9fd7"
 }
