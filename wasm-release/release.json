@@ -11,7 +11,15 @@
       "bytes": 399253,
       "sealedSha256": "1ab2e517b595b97b1d263f7ba9ab8055c454f6029f00142291d0af5f24bd28e3",
       "sealedBytes": 399281
+    },
+    {
+      "file": "overlay-e5735199f941.sealed",
+      "sha256": "3b21e05d7cacf7c5c57a5c0545f009e604c157cf7e7eb383c8f76a1c1156f79a",
+      "bytes": 355170,
+      "sealedSha256": "e5735199f941731d5d198114624323f85c980ee9ea6b7f46e2e79c4c03efa0ed",
+      "sealedBytes": 355198
     }
   ],
-  "sourceSha256": "21558d1f9d93a78e189df9f08d33a61cdbeb764080dcc6085c8a2f0363de9fd7"
+  "sourceSha256": "9362ad009f3faa7435f2f68861305bd70738a35556d0454cc31c60ad02950171",
+  "browserOnlyVisuals": 2
 }

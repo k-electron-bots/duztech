@@ -39,9 +39,9 @@ try{
   if(hash(await readFile(runtime))!==inner.runtimeSha256)throw Error('Runtime digest mismatch');
   const stage=join(build,'stage');await mkdir(stage);
   run('tar',['xzf',runtime,'--strip-components=1','--no-same-owner','-C',stage]);await rm(runtime);
-  for(const e of pin.overlays??[]){
+  for(const [index,e] of (pin.overlays??[]).entries()){
     if(!/^overlay-[a-f0-9]{12}\.sealed$/.test(e.file)||e.file!==`overlay-${e.sealedSha256.slice(0,12)}.sealed`)throw Error('Invalid overlay name');
-    await applyReleaseOverlay(build,await unpack(e,e.file,process.env.DUZ_OVERLAY_KEY_FILE));
+    await applyReleaseOverlay(build,await unpack(e,e.file,index===0?process.env.DUZ_OVERLAY_KEY_FILE:process.env.DUZ_RIFLE_KEY_FILE));
   }
   if(pin.sourceSha256)await refreshCorrespondingSource(build,pin.sourceSha256,run);
   run('sha256sum',['-c','SHA256SUMS','--quiet'],stage);
