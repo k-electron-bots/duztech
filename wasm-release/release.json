@@ -1,25 +1,8 @@
 {
-  "sha256": "7034f150a33bea8fb5fd4b4c5c371a8a91de0216c67239c8311031f300fcce71",
-  "bytes": 27700914,
+  "sha256": "67968cd59d5742c115c472e46a857ab532e86d8de6bde3f69ad77ea984bb8aed",
+  "bytes": 27803423,
+  "sealedSha256": "cd547b105fcbfcbd7468c809c771cccff0ee43ef4b812788b9b2cbef145b66bd",
+  "sealedBytes": 27803451,
   "approvedVisuals": 152,
-  "sealedSha256": "310576cdb2588273abd6b006618ffe3d717236f5d7716e0eea545fe0b2b47196",
-  "sealedBytes": 27700942,
-  "overlays": [
-    {
-      "file": "overlay-1ab2e517b595.sealed",
-      "sha256": "c379925c4e2dcc7b16474cab9e1e8091fe2530c26efafb49c059552615001893",
-      "bytes": 399253,
-      "sealedSha256": "1ab2e517b595b97b1d263f7ba9ab8055c454f6029f00142291d0af5f24bd28e3",
-      "sealedBytes": 399281
-    },
-    {
-      "file": "overlay-e5735199f941.sealed",
-      "sha256": "3b21e05d7cacf7c5c57a5c0545f009e604c157cf7e7eb383c8f76a1c1156f79a",
-      "bytes": 355170,
-      "sealedSha256": "e5735199f941731d5d198114624323f85c980ee9ea6b7f46e2e79c4c03efa0ed",
-      "sealedBytes": 355198
-    }
-  ],
-  "sourceSha256": "9362ad009f3faa7435f2f68861305bd70738a35556d0454cc31c60ad02950171",
   "browserOnlyVisuals": 2
 }
