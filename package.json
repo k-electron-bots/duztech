@@ -9,8 +9,10 @@
     "lint": "biome lint .",
     "format": "biome format .",
     "check": "pnpm typecheck && pnpm lint && pnpm test",
-    "build": "pnpm --filter @duztech/client build",
-    "start": "pnpm --filter @duztech/server start"
+    "build": "node wasm-release/build.mjs",
+    "start": "node wasm-release/start.mjs",
+    "build:legacy": "pnpm --filter @duztech/client build",
+    "start:legacy": "pnpm --filter @duztech/server start"
   },
   "devDependencies": {
     "@biomejs/biome": "2.6.6",
